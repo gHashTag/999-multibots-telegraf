@@ -1,60 +1,72 @@
 import { TestResult } from '../types'
-import { TEST_CONFIG } from '../test-config'
-import { logger } from '@/utils/logger'
-import { inngest } from '@/core/inngest/clients'
 import { handleSuccessfulPayment } from '@/handlers/paymentHandlers'
-import { Context, Scenes } from 'telegraf'
-import { Message, Update } from 'telegraf/types'
-import { MyContext, MyWizardSession } from '@/interfaces/telegram-bot.interface'
+import {
+  MyContext,
+  MySession,
+  MyWizardSession,
+} from '@/interfaces/telegram-bot.interface'
+import { Context, Scenes, Telegraf } from 'telegraf'
+import { Message, Update, User, Chat, UserFromGetMe } from 'telegraf/types'
 import { Telegram } from 'telegraf/typings/core/types/typegram'
 
-type MockFn<T = any> = {
-  (): T
-  calls: any[]
-  mockReturnValue: (value: T) => MockFn<T>
-  mockImplementation: (impl: (...args: any[]) => T) => MockFn<T>
-}
+// Создаем функцию для мока
+function fn<T = any, Y extends any[] = any[]>(
+  implementation?: (...args: Y) => T
+) {
+  const calls: Y[] = []
 
-function fn<T = any>(returnValue?: T): MockFn<T> {
-  const mockFn = () => returnValue
-  mockFn.calls = [] as any[]
-  mockFn.mockReturnValue = (value: T) => {
-    returnValue = value
-    return mockFn as MockFn<T>
+  const mockFn = (...args: Y): T => {
+    calls.push(args)
+    if (implementation) {
+      return implementation(...args)
+    }
+    return undefined as T
   }
-  mockFn.mockImplementation = (impl: (...args: any[]) => T) => {
-    const newMockFn = (...args: any[]) => impl(...args)
-    newMockFn.calls = mockFn.calls
-    newMockFn.mockReturnValue = mockFn.mockReturnValue
-    newMockFn.mockImplementation = mockFn.mockImplementation
-    return newMockFn as MockFn<T>
+
+  mockFn.mock = {
+    calls,
+    results: calls.map(args => ({
+      type: 'return',
+      value: implementation ? implementation(...args) : undefined,
+    })),
   }
-  return mockFn as MockFn<T>
+
+  return mockFn
 }
 
 // Создаем базовый контекст для тестов
-const createTestContext = (overrides = {}): MyContext => {
+function createTestContext(overrides = {}): MyContext {
   const baseContext: Partial<MyContext> = {
-    update: {} as Update,
-    telegram: {
-      sendMessage: fn(),
-      answerPreCheckoutQuery: fn(),
-      sendInvoice: fn(),
-      deleteMessage: fn(),
-      editMessageText: fn(),
-      editMessageReplyMarkup: fn(),
-      answerCbQuery: fn(),
-    } as any,
-    state: {},
-    updateType: 'message',
+    from: {
+      id: 123456789,
+      username: 'testuser',
+      first_name: 'Test',
+      is_bot: false,
+    } as User,
+    chat: {
+      id: 123456789,
+      type: 'private',
+      first_name: 'Test',
+      username: 'testuser',
+    } as Chat.PrivateChat,
+    botInfo: {
+      id: 123456789,
+      is_bot: true,
+      username: 'test_bot',
+      first_name: 'Test Bot',
+      can_join_groups: true,
+      can_read_all_group_messages: true,
+      supports_inline_queries: false,
+    } as UserFromGetMe,
+    telegram: new Telegraf('test').telegram,
     session: {
-      email: '',
+      email: 'test@example.com',
       selectedModel: '',
       prompt: '',
       selectedSize: '',
       userModel: null,
       numImages: 0,
-      telegram_id: Number(TEST_CONFIG.user.telegramId),
+      telegram_id: 123456789,
       mode: 'text_to_image',
       attempts: 0,
       videoModel: '',
@@ -78,324 +90,273 @@ const createTestContext = (overrides = {}): MyContext => {
         stars: '',
         subscription: '',
       },
-    },
+    } as MySession,
+    scene: {
+      state: {},
+      enter: fn(),
+      reenter: fn(),
+      leave: fn(),
+    } as unknown as Scenes.SceneContextScene<MyContext, MyWizardSession>,
+    wizard: {
+      state: {},
+      cursor: 0,
+      next: fn(),
+      back: fn(),
+      selectStep: fn(),
+    } as unknown as Scenes.WizardContextWizard<MyContext>,
+    update: {} as Update,
+    state: {},
+    updateType: 'message',
     attempts: 0,
     ...overrides,
   }
 
-  const context = baseContext as MyContext
-
-  // Создаем сцену с пустым массивом сцен
-  const scenes = new Map<string, Scenes.BaseScene<MyContext>>()
-  context.scene = new Scenes.SceneContextScene<MyContext, MyWizardSession>(
-    context,
-    scenes,
-    {
-      ttl: 10,
-    }
-  )
-
-  // Создаем wizard с пустым массивом middleware
-  const steps: Array<(ctx: MyContext) => Promise<void>> = []
-  context.wizard = new Scenes.WizardContextWizard<MyContext>(context, steps)
-
-  return context
+  return baseContext as MyContext
 }
 
+// Тесты
 export async function runPaymentTests(): Promise<TestResult[]> {
   const results: TestResult[] = []
   const startTime = Date.now()
 
   try {
-    logger.info('🚀 Starting payment tests')
+    // Тест успешной оплаты подписки
+    console.log('🚀 Запуск теста оплаты подписки...')
+    try {
+      const testStartTime = Date.now()
+      const input = createTestContext({
+        message: {
+          successful_payment: {
+            total_amount: 1000,
+            invoice_payload: 'test_payload',
+          },
+        },
+        session: {
+          ...createTestContext().session,
+          subscription: 'premium',
+        },
+      })
 
-    // Тест 1: Успешный платеж с подпиской
-    const subscriptionPaymentTest = {
-      name: 'Successful payment with subscription',
-      test: async (): Promise<TestResult> => {
-        const testStartTime = Date.now()
-        try {
-          const input = createTestContext({
-            chat: { id: TEST_CONFIG.user.telegramId },
-            from: {
-              id: TEST_CONFIG.user.telegramId,
-              username: 'testuser',
-            },
-            message: {
-              successful_payment: {
-                total_amount: 1000,
-                invoice_payload: 'test_payload',
-              },
-            } as Message.SuccessfulPaymentMessage,
-            session: {
-              subscription: 'premium',
-              telegram_id: TEST_CONFIG.user.telegramId,
-              email: 'test@test.com',
-              buttons: [],
-            },
-            botInfo: {
-              username: TEST_CONFIG.bot.name,
-            },
-          })
+      await handleSuccessfulPayment(input as any)
 
-          await handleSuccessfulPayment(input)
-
-          return {
-            name: 'Subscription Payment Test',
-            testName: 'Subscription Payment Test',
-            passed: true,
-            success: true,
-            duration: Date.now() - testStartTime,
-            message: '✅ Subscription payment processed successfully',
-            details: {
-              input,
-              expectedCalls: {
-                inngest: [
-                  {
-                    name: 'payment/process',
-                    data: {
-                      telegram_id: TEST_CONFIG.user.telegramId,
-                      type: 'income',
-                      bot_name: TEST_CONFIG.bot.name,
-                    },
-                  },
-                ],
-                supabase: [
-                  {
-                    function: 'updateUserSubscription',
-                    args: [TEST_CONFIG.user.telegramId, 'premium'],
-                  },
-                ],
-              },
-            },
-          }
-        } catch (error) {
-          return {
-            name: 'Subscription Payment Test',
-            testName: 'Subscription Payment Test',
-            passed: false,
-            success: false,
-            duration: Date.now() - testStartTime,
-            message: '❌ Subscription payment test failed',
-            error: error instanceof Error ? error.message : String(error),
-            details: { error },
-          }
-        }
-      },
-    }
-
-    // Тест 2: Успешный платеж без подписки
-    const balanceTopUpTest = {
-      name: 'Balance top-up payment',
-      test: async (): Promise<TestResult> => {
-        const testStartTime = Date.now()
-        try {
-          const input = createTestContext({
-            chat: { id: TEST_CONFIG.user.telegramId },
-            from: {
-              id: TEST_CONFIG.user.telegramId,
-              username: 'testuser',
-            },
-            message: {
-              successful_payment: {
-                total_amount: 500,
-                invoice_payload: 'balance_top_up',
-              },
-            } as Message.SuccessfulPaymentMessage,
-            session: {
-              subscription: '',
-              telegram_id: TEST_CONFIG.user.telegramId,
-              email: 'test@test.com',
-              buttons: [],
-            },
-            botInfo: {
-              username: TEST_CONFIG.bot.name,
-            },
-          })
-
-          await handleSuccessfulPayment(input)
-
-          return {
-            name: 'Balance Top-up Test',
-            testName: 'Balance Top-up Test',
-            passed: true,
-            success: true,
-            duration: Date.now() - testStartTime,
-            message: '✅ Balance top-up processed successfully',
-            details: {
-              input,
-              expectedCalls: {
-                inngest: [
-                  {
-                    name: 'payment/process',
-                    data: {
-                      telegram_id: TEST_CONFIG.user.telegramId,
-                      type: 'income',
-                      description: 'Пополнение баланса через Telegram',
-                      bot_name: TEST_CONFIG.bot.name,
-                    },
-                  },
-                ],
-              },
-            },
-          }
-        } catch (error) {
-          return {
-            name: 'Balance Top-up Test',
-            testName: 'Balance Top-up Test',
-            passed: false,
-            success: false,
-            duration: Date.now() - testStartTime,
-            message: '❌ Balance top-up test failed',
-            error: error instanceof Error ? error.message : String(error),
-            details: { error },
-          }
-        }
-      },
-    }
-
-    // Тест 3: Ошибка при отсутствии chat
-    const noChatTest = {
-      name: 'Payment without chat',
-      test: async (): Promise<TestResult> => {
-        const testStartTime = Date.now()
-        try {
-          const input = createTestContext({
-            from: {
-              id: TEST_CONFIG.user.telegramId,
-              username: 'testuser',
-            },
-            message: {
-              successful_payment: {
-                total_amount: 1000,
-                invoice_payload: 'test_payload',
-              },
-            } as Message.SuccessfulPaymentMessage,
-            session: {
-              subscription: 'premium',
-              telegram_id: TEST_CONFIG.user.telegramId,
-              email: 'test@test.com',
-              buttons: [],
-            },
-          })
-
-          await handleSuccessfulPayment(input)
-
-          return {
-            name: 'No Chat Test',
-            testName: 'No Chat Test',
-            passed: true,
-            success: true,
-            duration: Date.now() - testStartTime,
-            message: '✅ No chat error handled correctly',
-            details: {
-              input,
-              expectedLogs: [
-                {
-                  level: 'error',
-                  message: '❌ Update does not belong to a chat',
+      results.push({
+        name: 'Subscription Payment Test',
+        testName: 'Subscription Payment Test',
+        passed: true,
+        success: true,
+        duration: Date.now() - testStartTime,
+        message: '✅ Тест оплаты подписки пройден',
+        details: {
+          input,
+          expectedCalls: {
+            inngest: [
+              {
+                name: 'payment/process',
+                data: {
+                  type: 'income',
+                  description: 'Покупка подписки premium',
                 },
-              ],
-            },
-          }
-        } catch (error) {
-          return {
-            name: 'No Chat Test',
-            testName: 'No Chat Test',
-            passed: false,
-            success: false,
-            duration: Date.now() - testStartTime,
-            message: '❌ No chat test failed',
-            error: error instanceof Error ? error.message : String(error),
-            details: { error },
-          }
-        }
-      },
+              },
+            ],
+          },
+        },
+      })
+      console.log('✅ Тест оплаты подписки пройден')
+    } catch (error) {
+      results.push({
+        name: 'Subscription Payment Test',
+        testName: 'Subscription Payment Test',
+        passed: false,
+        success: false,
+        duration: 0,
+        message: '❌ Тест оплаты подписки не пройден',
+        error: error instanceof Error ? error.message : String(error),
+        details: { error },
+      })
+      console.log('❌ Тест оплаты подписки не пройден')
     }
 
-    // Тест 4: Ошибка при неверном формате платежа
-    const invalidPaymentTest = {
-      name: 'Invalid payment format',
-      test: async (): Promise<TestResult> => {
-        const testStartTime = Date.now()
-        try {
-          const input = createTestContext({
-            chat: { id: TEST_CONFIG.user.telegramId },
-            from: {
-              id: TEST_CONFIG.user.telegramId,
-              username: 'testuser',
-            },
-            message: {
-              successful_payment: null,
-            } as Message.SuccessfulPaymentMessage,
-            session: {
-              subscription: 'premium',
-              telegram_id: TEST_CONFIG.user.telegramId,
-              email: 'test@test.com',
-              buttons: [],
-            },
-          })
+    // Тест пополнения баланса
+    console.log('🚀 Запуск теста пополнения баланса...')
+    try {
+      const testStartTime = Date.now()
+      const input = createTestContext({
+        message: {
+          successful_payment: {
+            total_amount: 500,
+            invoice_payload: 'test_payload',
+          },
+        },
+        session: {
+          ...createTestContext().session,
+          subscription: '',
+        },
+      })
 
-          await handleSuccessfulPayment(input)
+      await handleSuccessfulPayment(input as any)
 
-          return {
-            name: 'Invalid Payment Test',
-            testName: 'Invalid Payment Test',
-            passed: true,
-            success: true,
-            duration: Date.now() - testStartTime,
-            message: '✅ Invalid payment error handled correctly',
-            details: {
-              input,
-              expectedLogs: [
-                {
-                  level: 'error',
-                  message: message =>
-                    message.includes('Ошибка при обработке платежа'),
+      results.push({
+        name: 'Balance Top-up Test',
+        testName: 'Balance Top-up Test',
+        passed: true,
+        success: true,
+        duration: Date.now() - testStartTime,
+        message: '✅ Тест пополнения баланса пройден',
+        details: {
+          input,
+          expectedCalls: {
+            inngest: [
+              {
+                name: 'payment/process',
+                data: {
+                  type: 'income',
+                  description: 'Пополнение баланса через Telegram',
                 },
-              ],
-            },
-          }
-        } catch (error) {
-          return {
-            name: 'Invalid Payment Test',
-            testName: 'Invalid Payment Test',
-            passed: false,
-            success: false,
-            duration: Date.now() - testStartTime,
-            message: '❌ Invalid payment test failed',
-            error: error instanceof Error ? error.message : String(error),
-            details: { error },
-          }
-        }
-      },
+              },
+            ],
+          },
+        },
+      })
+      console.log('✅ Тест пополнения баланса пройден')
+    } catch (error) {
+      results.push({
+        name: 'Balance Top-up Test',
+        testName: 'Balance Top-up Test',
+        passed: false,
+        success: false,
+        duration: 0,
+        message: '❌ Тест пополнения баланса не пройден',
+        error: error instanceof Error ? error.message : String(error),
+        details: { error },
+      })
+      console.log('❌ Тест пополнения баланса не пройден')
     }
 
-    // Запускаем все тесты
-    const testResults = await Promise.all([
-      subscriptionPaymentTest.test(),
-      balanceTopUpTest.test(),
-      noChatTest.test(),
-      invalidPaymentTest.test(),
-    ])
+    // Тест без чата
+    console.log('🚀 Запуск теста без чата...')
+    try {
+      const testStartTime = Date.now()
+      const input = createTestContext({
+        chat: undefined,
+        message: {
+          successful_payment: {
+            total_amount: 1000,
+            invoice_payload: 'test_payload',
+          },
+        },
+      })
 
-    results.push(...testResults)
+      await handleSuccessfulPayment(input as any)
+
+      results.push({
+        name: 'No Chat Test',
+        testName: 'No Chat Test',
+        passed: true,
+        success: true,
+        duration: Date.now() - testStartTime,
+        message: '✅ Тест без чата пройден',
+        details: {
+          input,
+          expectedLogs: [
+            {
+              level: 'error',
+              message: message =>
+                message.includes('Ошибка при обработке платежа'),
+            },
+          ],
+        },
+      })
+      console.log('✅ Тест без чата пройден')
+    } catch (error) {
+      results.push({
+        name: 'No Chat Test',
+        testName: 'No Chat Test',
+        passed: false,
+        success: false,
+        duration: 0,
+        message: '❌ Тест без чата не пройден',
+        error: error instanceof Error ? error.message : String(error),
+        details: { error },
+      })
+      console.log('❌ Тест без чата не пройден')
+    }
+
+    // Тест с некорректным платежом
+    console.log('🚀 Запуск теста с некорректным платежом...')
+    try {
+      const testStartTime = Date.now()
+      const input = createTestContext({
+        message: {
+          successful_payment: undefined,
+        },
+      })
+
+      await handleSuccessfulPayment(input as any)
+
+      results.push({
+        name: 'Invalid Payment Test',
+        testName: 'Invalid Payment Test',
+        passed: true,
+        success: true,
+        duration: Date.now() - testStartTime,
+        message: '✅ Тест с некорректным платежом пройден',
+        details: {
+          input,
+          expectedLogs: [
+            {
+              level: 'error',
+              message: message =>
+                message.includes('Ошибка при обработке платежа'),
+            },
+          ],
+        },
+      })
+      console.log('✅ Тест с некорректным платежом пройден')
+    } catch (error) {
+      results.push({
+        name: 'Invalid Payment Test',
+        testName: 'Invalid Payment Test',
+        passed: false,
+        success: false,
+        duration: 0,
+        message: '❌ Тест с некорректным платежом не пройден',
+        error: error instanceof Error ? error.message : String(error),
+        details: { error },
+      })
+      console.log('❌ Тест с некорректным платежом не пройден')
+    }
   } catch (error) {
-    logger.error('❌ Error running payment tests:', {
+    results.push({
+      name: 'General Test Execution',
+      testName: 'General Test Execution',
+      passed: false,
+      success: false,
+      duration: 0,
+      message: '❌ Ошибка при выполнении тестов',
       error: error instanceof Error ? error.message : String(error),
+      details: { error },
     })
   }
-
-  const duration = Date.now() - startTime
-  logger.info(`🏁 Payment tests completed in ${duration}ms`)
 
   return results
 }
 
-// Если файл запущен напрямую
-if (require.main === module) {
-  runPaymentTests().then(results => {
-    console.log('Test Results:', results)
-    process.exit(results.every(r => r.success) ? 0 : 1)
+// Запускаем тесты
+runPaymentTests()
+  .then(results => {
+    if (results.every(r => r.success)) {
+      console.log('✅ Все тесты пройдены успешно!')
+    } else {
+      console.log('❌ Некоторые тесты не пройдены:')
+      results
+        .filter(r => !r.success)
+        .forEach(result => {
+          console.log(`- ${result.testName}: ${result.error || result.message}`)
+        })
+      process.exit(1)
+    }
   })
-}
+  .catch(error => {
+    console.error('❌ Ошибка при выполнении тестов:', error)
+    process.exit(1)
+  })

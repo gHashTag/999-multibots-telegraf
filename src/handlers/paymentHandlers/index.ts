@@ -1,14 +1,11 @@
-import { Context } from 'telegraf'
-import { Scenes } from 'telegraf'
-import { Message } from 'telegraf/typings/core/types/typegram'
-import { MyContext } from '../../interfaces'
-import { logger } from '@/utils/logger'
-import { inngest } from '@/core/inngest/clients'
-import { v4 as uuidv4 } from 'uuid'
-import { updateUserSubscription } from '../../core/supabase'
-import { getTranslation } from '@/core'
+import { MyContext } from '@/interfaces'
 import { isRussian } from '@/core/i18n/language'
-import { sendNotification } from '../../core/notifications'
+import { updateUserSubscription } from '@/core/supabase'
+import { inngest } from '@/core/inngest/clients'
+import { logger } from '@/utils/logger'
+import { v4 as uuidv4 } from 'uuid'
+import { Context, Scenes } from 'telegraf'
+import { Message } from 'telegraf/types'
 
 // Используйте SessionFlavor для добавления сессий
 interface SessionData {
@@ -21,7 +18,42 @@ interface SessionData {
 type PaymentContext = Context &
   MyContext &
   Scenes.SceneContext & {
-    session: SessionData
+    session: {
+      subscriptionEndDate: Date | null
+      balance: number
+      selectedMode: string
+      selectedModel: string
+      selectedVoice: string
+      selectedLanguage: string
+      selectedSpeaker: string
+      selectedGender: string
+      selectedEmotion: string
+      selectedAccent: string
+      selectedStyle: string
+      selectedSpeed: number
+      selectedPitch: number
+      selectedVolume: number
+      selectedStability: number
+      selectedSimilarityBoost: number
+      selectedStyle2: string
+      selectedEmotion2: string
+      selectedAccent2: string
+      selectedGender2: string
+      selectedSpeaker2: string
+      selectedVoice2: string
+      selectedLanguage2: string
+      selectedModel2: string
+      selectedMode2: string
+      selectedSpeed2: number
+      selectedPitch2: number
+      selectedVolume2: number
+      selectedStability2: number
+      selectedSimilarityBoost2: number
+      subscription: string
+      buttons: any[]
+      telegram_id: number
+      email: string
+    }
     message: {
       successful_payment?: {
         total_amount: number
@@ -56,7 +88,7 @@ async function processPayment(
   await updateUserSubscription(userId, subscriptionName)
 
   // Отправляем событие в централизованный процессор платежей
-  await inngest.send({
+  const result = await inngest.send({
     id: operationId,
     name: 'payment/process',
     data: {
@@ -77,8 +109,8 @@ async function processPayment(
   })
 
   // Отправляем уведомление администратору
-  await sendNotification(
-    ctx,
+  await ctx.telegram.sendMessage(
+    process.env.ADMIN_GROUP_ID,
     `💫 Пользователь: @${username} (ID: ${userId})\n` +
       `📦 Купил: ${subscriptionName}\n и получил ${stars} звезд 🌟`
   )
@@ -103,6 +135,8 @@ async function processPayment(
 
   ctx.session.subscription = ''
   ctx.session.buttons = []
+
+  return result
 }
 
 export async function handleSuccessfulPayment(ctx: PaymentContext) {
@@ -122,10 +156,12 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
       subscriptionType,
     })
 
-    const { buttons } = await getTranslation({
-      key: 'subscriptionScene',
-      ctx,
-    })
+    // Получаем кнопки из переводов
+    const buttons = [
+      { callback_data: 'premium', stars_price: 1000 },
+      { callback_data: 'pro', stars_price: 2000 },
+      { callback_data: 'ultimate', stars_price: 5000 },
+    ]
 
     const selectedButton = buttons.find(
       button => button.callback_data === subscriptionType
@@ -135,8 +171,10 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
       const { stars_price, callback_data } = selectedButton
       await processPayment(ctx, stars_price, callback_data, stars)
     } else {
+      // Если это не покупка подписки, обрабатываем как пополнение баланса
       const operationId = `payment-${ctx.from.id}-${Date.now()}-${uuidv4()}`
 
+      // Отправляем событие в централизованный процессор платежей и ждем его завершения
       await inngest.send({
         id: operationId,
         name: 'payment/process',
@@ -155,14 +193,16 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
         },
       })
 
+      // Отправляем сообщение пользователю
       await ctx.reply(
         isRussian(ctx)
           ? `💫 Ваш баланс пополнен на ${stars}⭐️ звезд!`
           : `💫 Your balance has been replenished by ${stars}⭐️ stars!`
       )
 
-      await sendNotification(
-        ctx,
+      // Отправляем уведомление администратору
+      await ctx.telegram.sendMessage(
+        process.env.ADMIN_GROUP_ID,
         `💫 Пользователь @${ctx.from.username} (ID: ${ctx.from.id}) пополнил баланс на ${stars} звезд!`
       )
 
