@@ -1,5 +1,5 @@
 import { Inngest } from 'inngest'
-import { INNGEST_EVENT_KEY } from '@config'
+import { INNGEST_EVENT_KEY } from '../../config'
 // Добавляем лог для проверки инициализации
 console.log('🔄 Initializing Inngest client...')
 console.log('🔑 INNGEST_EVENT_KEY available:', !!INNGEST_EVENT_KEY)

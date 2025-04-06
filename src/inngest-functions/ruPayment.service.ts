@@ -272,11 +272,33 @@ export const ruPaymentProcessPayment = inngest.createFunction(
         // 7. Обновляем подписку только если платеж соответствует тарифу - отдельный шаг
         if (subscription) {
           await step.run('update-subscription', async () => {
+            // Обновляем подписку
             await updateUserSubscription(telegram_id, subscription)
-            console.log(
-              '🔄 processPayment: подписка обновлена на',
-              subscription
-            )
+            
+            // Обновляем баланс через централизованный процессор платежей
+            await inngest.send({
+              name: 'payment/process',
+              data: {
+                telegram_id,
+                paymentAmount: stars,
+                type: 'income',
+                description: `Покупка подписки ${subscription}`,
+                bot_name,
+                metadata: {
+                  payment_method: 'RuPayment',
+                  subscription,
+                  operation_id: `payment-${telegram_id}-${Date.now()}-${subscription}`,
+                  amount_paid: roundedIncSum
+                }
+              }
+            })
+
+            logger.info('🔄 Подписка и баланс обновлены', {
+              description: 'Subscription and balance updated',
+              telegram_id,
+              subscription,
+              stars
+            })
             return { success: true }
           })
         }

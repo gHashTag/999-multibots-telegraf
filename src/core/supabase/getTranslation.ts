@@ -25,7 +25,7 @@ export async function getTranslation({
   buttons: TranslationButton[]
 }> {
   console.log('CASE: getTranslation:', key)
-  const { language_code } = ctx.from
+  const language_code = ctx.from?.language_code || 'en'
   const token = ctx.telegram.token
 
   const botName = bot_name ? bot_name : getBotNameByToken(token).bot_name

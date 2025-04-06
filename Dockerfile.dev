@@ -1,20 +1,40 @@
-FROM node:20-alpine
+FROM node:18-alpine
 
 WORKDIR /app
 
 # Установка зависимостей для сборки
 RUN apk add --no-cache python3 make g++ git
 
-# Установка pnpm и concurrently
-RUN npm install -g pnpm concurrently
+# Создаем пользователя node если его нет
+RUN addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node || true
 
-# Копирование файлов проекта
-COPY package.json pnpm-lock.yaml ./
-COPY . .
+# Установка pnpm
+RUN npm install -g pnpm
 
-# Установка зависимостей и сборка
+# Настройка pnpm
+RUN mkdir -p /app/.pnpm-store/v10 && \
+    chown -R node:node /app
+
+# Переключаемся на пользователя node
+USER node
+
+# Настройка хранилища pnpm
+RUN pnpm config set store-dir /app/.pnpm-store/v10
+
+# Копирование файлов package.json и pnpm-lock.yaml
+COPY --chown=node:node package.json pnpm-lock.yaml ./
+
+# Установка зависимостей
 RUN pnpm install
-RUN pnpm build
 
-# Команда для запуска тестов с concurrently
-CMD ["concurrently", "\"pnpm run bots\"", "\"pnpm run dev:inngest\""]
+# Установка дополнительных зависимостей для разработки
+RUN pnpm add -D @types/node@latest ts-node typescript tsconfig-paths @swc/core @swc/cli
+
+# Копирование исходного кода
+COPY --chown=node:node . .
+
+# Компиляция TypeScript
+RUN pnpm run build
+
+# Команда для запуска приложения в режиме разработки
+CMD ["pnpm", "run", "dev"]

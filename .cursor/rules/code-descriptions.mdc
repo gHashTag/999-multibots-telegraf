@@ -3,105 +3,111 @@ description:
 globs: 
 alwaysApply: false
 ---
-# Правила написания описаний в коде 📖
+---
+description: Code style and development rules for the project (English version)
+globs: ["**/*.ts"]
+alwaysApply: true
+---
 
-## Общие правила
+# Code Documentation Rules 📖
 
-1. Все описания должны быть на русском языке
-2. Консольные логи должны содержать эмодзи
-3. Описания в консольных логах на английском
+## General Rules
 
-## Структура описания функции
+1. All descriptions must be in English
+2. Console logs must contain emojis
+3. Console log descriptions must be in English
+
+## Function Documentation Structure
 
 ```typescript
 /**
- * 🎯 Описание основной цели функции
+ * 🎯 Main purpose of the function
  *
- * @param {тип} параметр - Описание параметра
- * @returns {тип} - Описание возвращаемого значения
- * @throws {тип} - Описание возможных ошибок
+ * @param {type} parameter - Parameter description
+ * @returns {type} - Return value description
+ * @throws {type} - Possible errors description
  *
  * @example
- * // Пример использования
- * const result = функция(параметр)
+ * // Usage example
+ * const result = function(parameter)
  */
 ```
 
-## Эмодзи для консольных логов
+## Console Log Emojis
 
-- ℹ️ Информационные сообщения
-- ✅ Успешные операции
-- ❌ Ошибки и исключения
-- 🚀 Начало операций
-- 🏁 Завершение операций
-- 🔍 Валидация и проверки
-- ⚡ События Inngest
-- 🎯 Тестовые случаи
-- 🔄 Повторные попытки
-- 💾 Операции с данными
+- ℹ️ Informational messages
+- ✅ Successful operations
+- ❌ Errors and exceptions
+- 🚀 Start of operations
+- 🏁 Completion of operations
+- 🔍 Validation and checks
+- ⚡ Inngest events
+- 🎯 Test cases
+- 🔄 Retry attempts
+- 💾 Data operations
 
-## Примеры консольных логов
+## Console Log Examples
 
 ```typescript
-// Информационное сообщение
-console.log('ℹ️ Инициализация бота:', {
+// Informational message
+console.log('ℹ️ Bot initialization:', {
   description: 'Bot initialization started',
   botName,
   mode
 })
 
-// Успешная операция
-console.log('✅ Платеж обработан:', {
+// Successful operation
+console.log('✅ Payment processed:', {
   description: 'Payment processed successfully',
   amount,
   userId
 })
 
-// Ошибка
-console.error('❌ Ошибка при обработке платежа:', {
+// Error
+console.error('❌ Payment processing error:', {
   description: 'Payment processing failed',
   error: error?.message || 'Unknown error',
   userId
 })
 ```
 
-## Структура описания класса
+## Class Documentation Structure
 
 ```typescript
 /**
- * 📦 Описание назначения класса
+ * 📦 Class purpose description
  *
  * @class
- * @implements {Interface} - Реализуемые интерфейсы
- * @extends {Parent} - Родительский класс
+ * @implements {Interface} - Implemented interfaces
+ * @extends {Parent} - Parent class
  */
 ```
 
-## Структура описания интерфейса
+## Interface Documentation Structure
 
 ```typescript
 /**
- * 🔌 Описание назначения интерфейса
+ * 🔌 Interface purpose description
  *
  * @interface
- * @property {тип} свойство - Описание свойства
+ * @property {type} property - Property description
  */
 ```
 
-## Правила для MCP сервисов
+## MCP Services Rules
 
-При работе с MCP сервисами:
+When working with MCP services:
 
-1. Добавляйте префикс `[MCP]` в логи
-2. Используйте дополнительные эмодзи:
-   - 🤖 Для операций с ИИ
-   - 🔗 Для межсервисного взаимодействия
-   - 📡 Для RPC вызовов
+1. Add `[MCP]` prefix to logs
+2. Use additional emojis:
+   - 🤖 For AI operations
+   - 🔗 For inter-service communication
+   - 📡 For RPC calls
 
 ```typescript
-console.log('🤖 [MCP] Запрос к ИИ:', {
+console.log('🤖 [MCP] AI request:', {
   description: 'AI request initiated',
   model: 'sequential-thinking',
   prompt
 })
-``` 
+```

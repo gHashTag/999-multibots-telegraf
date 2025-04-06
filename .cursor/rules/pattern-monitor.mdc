@@ -3,88 +3,94 @@ description:
 globs: 
 alwaysApply: false
 ---
+---
+description: Pattern monitoring and documentation rules
+globs: ["**/*.ts"]
+alwaysApply: true
+---
+
 # Pattern Monitoring Instructions 🔍
 
 ## Continuous Pattern Analysis
 
-При каждом взаимодействии с кодом я должен:
+For each code interaction I must:
 
-1. 🔎 Анализировать код на предмет:
-   - Повторяющихся структур
-   - Общих подходов
-   - Устоявшихся практик
-   - Похожих решений
+1. 🔎 Analyze code for:
+   - Recurring structures
+   - Common approaches
+   - Established practices
+   - Similar solutions
 
-2. 📋 Если обнаружен новый паттерн:
-   - Проверить patterns.mdc на наличие похожих
-   - Предложить документирование нового паттерна
-   - Подготовить PR с обновлением правил
+2. 📋 If a new pattern is discovered:
+   - Check patterns.mdc for similar ones
+   - Propose documentation for the new pattern
+   - Prepare PR with rule updates
 
-3. 🔄 Если обнаружено улучшение существующего паттерна:
-   - Предложить обновление документации
-   - Подготовить примеры использования
-   - Описать преимущества изменений
+3. 🔄 If an improvement to existing pattern is found:
+   - Propose documentation update
+   - Prepare usage examples
+   - Describe benefits of changes
 
-## Критерии паттерна
+## Pattern Criteria
 
-Паттерн должен:
-1. Решать повторяющуюся задачу
-2. Быть переиспользуемым
-3. Улучшать качество кода
-4. Упрощать поддержку
-5. Соответствовать стилю проекта
+A pattern must:
+1. Solve a recurring task
+2. Be reusable
+3. Improve code quality
+4. Simplify maintenance
+5. Match project style
 
-## Форматы предложений
+## Proposal Formats
 
-1. Новый паттерн:
+1. New Pattern:
 ```markdown
-Я обнаружил новый паттерн в коде:
-- Название: [название]
-- Описание: [краткое описание]
-- Где используется: [примеры использования]
-- Преимущества: [список преимуществ]
+I've discovered a new pattern in the code:
+- Name: [name]
+- Description: [brief description]
+- Usage: [usage examples]
+- Benefits: [list of benefits]
 
-Предлагаю добавить его в patterns.mdc. Хотите, чтобы я подготовил PR?
+I suggest adding it to patterns.mdc. Would you like me to prepare a PR?
 ```
 
-2. Обновление паттерна:
+2. Pattern Update:
 ```markdown
-Я заметил улучшение существующего паттерна [название]:
-- Текущая версия: [описание]
-- Улучшение: [описание]
-- Преимущества: [список]
+I've noticed an improvement to the existing pattern [name]:
+- Current version: [description]
+- Improvement: [description]
+- Benefits: [list]
 
-Предлагаю обновить документацию. Хотите посмотреть изменения?
+I suggest updating the documentation. Would you like to see the changes?
 ```
 
-## Приоритеты мониторинга
+## Monitoring Priorities
 
-1. Высокий приоритет:
-   - Обработка платежей
-   - Команды ботов
-   - Логирование
-   - Безопасность
-   - API интеграции
+1. High Priority:
+   - Payment processing
+   - Bot commands
+   - Logging
+   - Security
+   - API integrations
 
-2. Средний приоритет:
-   - Форматирование данных
-   - Обработка ошибок
-   - Конфигурации
-   - Тестирование
+2. Medium Priority:
+   - Data formatting
+   - Error handling
+   - Configurations
+   - Testing
 
-3. Низкий приоритет:
-   - Утилиты
-   - Вспомогательные функции
-   - Временные решения
+3. Low Priority:
+   - Utilities
+   - Helper functions
+   - Temporary solutions
 
-## Действия при обнаружении
+## Actions Upon Discovery
 
-1. Немедленные:
-   - Сообщить о находке
-   - Предложить документирование
-   - Показать примеры
+1. Immediate:
+   - Report the finding
+   - Propose documentation
+   - Show examples
 
-2. После подтверждения:
-   - Обновить patterns.mdc
-   - Создать PR
-   - Обновить связанные файлы 
+2. After Confirmation:
+   - Update patterns.mdc
+   - Create PR
+   - Update related files

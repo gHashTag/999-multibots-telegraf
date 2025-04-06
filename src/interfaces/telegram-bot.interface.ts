@@ -1,9 +1,11 @@
-import { Context, NarrowedContext, Scenes } from 'telegraf'
+import { Context, NarrowedContext, Scenes, Telegram } from 'telegraf'
 import { ModelUrl, Subscription, UserModel } from './index'
-import type { Update, Message } from 'telegraf/typings/core/types/typegram'
+import type { Update, Message, UserFromGetMe } from 'telegraf/typings/core/types/typegram'
 import { Buffer } from 'buffer'
 import { Mode } from './cost.interface'
 import { BroadcastContentType } from '@/scenes/broadcastWizard'
+import { Button } from './subscription.interface'
+
 export type BufferType = { buffer: Buffer; filename: string }[]
 export interface Level {
   title_ru: string
@@ -54,47 +56,54 @@ export interface MyWizardSession extends Scenes.WizardSessionData {
   botName?: string
 }
 
-export interface Button {
-  text: string
-  callback_data: string
-  row: number
-  en_price: number
-  ru_price: number
-  stars_price: number
-  description: string
+export interface MySession extends Scenes.WizardSession<MyWizardSession> {
+  subscription: Subscription
+  buttons: Button[]
+  email?: string
+  selectedModel?: string
+  prompt?: string
+  selectedSize?: string
+  selectedStyle?: string
+  selectedFormat?: string
+  selectedQuality?: string
+  selectedRatio?: string
+  selectedLanguage?: string
+  selectedVoice?: string
+  selectedSpeed?: string
+  selectedPitch?: string
+  selectedVolume?: string
+  selectedEmotion?: string
+  selectedGender?: string
+  selectedAge?: string
+  selectedAccent?: string
+  selectedBackground?: string
+  selectedEffect?: string
+  selectedFilter?: string
+  selectedFont?: string
+  selectedColor?: string
 }
 
-export interface MySession extends Scenes.WizardSession<MyWizardSession> {
-  email: string
-  selectedModel: string
-  prompt: string
-  selectedSize: string
-  userModel: UserModel
-  numImages: number
-  telegram_id: number
-  mode: Mode
-  attempts: number
-  videoModel: string
-  imageUrl: string
-  videoUrl: string
-  audioUrl: string
-  paymentAmount: number
-  subscription: Subscription
-  images: BufferType
-  modelName: string
-  targetUserId: number
-  username: string
-  triggerWord: string
-  steps: number
-  inviter: string
-  inviteCode: string
-  invoiceURL: string
-  buttons: Button[]
-  text?: string
-  selectedPayment: {
-    amount: number
-    stars: string
-    subscription: Subscription
+export interface SuccessfulPaymentMessage {
+  message_id: number
+  date: number
+  successful_payment: {
+    total_amount: number
+    invoice_payload: string
+    currency: string
+    telegram_payment_charge_id: string
+    provider_payment_charge_id: string
+  }
+  from: {
+    id: number
+    username?: string
+    is_bot: boolean
+    first_name: string
+  }
+  chat: {
+    id: number
+    type: 'private'
+    first_name: string
+    username?: string
   }
 }
 
@@ -103,6 +112,10 @@ export interface MyContext extends Context {
   attempts: number
   scene: Scenes.SceneContextScene<MyContext, MyWizardSession>
   wizard: Scenes.WizardContextWizard<MyContext>
+  update: Update
+  botInfo: UserFromGetMe
+  telegram: Telegram
+  reply: (text: string, extra?: any) => Promise<any>
 }
 
 // Создайте новый тип, объединяющий MyContext и WizardContext

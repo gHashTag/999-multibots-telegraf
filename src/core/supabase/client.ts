@@ -1,22 +1,28 @@
 import { createClient } from '@supabase/supabase-js'
-import { SUPABASE_URL, SUPABASE_SERVICE_KEY } from '@config'
+import { logger } from '../../utils/logger'
 
-if (!process.env.SUPABASE_URL) {
-  throw new Error('Missing SUPABASE_URL')
+// Проверяем наличие необходимых переменных окружения
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_KEY) {
+  logger.error({
+    message: '❌ Missing Supabase environment variables',
+    SUPABASE_URL: !!process.env.SUPABASE_URL,
+    SUPABASE_KEY: !!process.env.SUPABASE_KEY
+  })
+  throw new Error('Missing required Supabase environment variables')
 }
 
-if (!process.env.SUPABASE_SERVICE_KEY) {
-  throw new Error('Missing SUPABASE_SERVICE_KEY')
-}
-
+// Создаем и экспортируем клиент Supabase
 export const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY,
+  process.env.SUPABASE_KEY,
   {
     auth: {
-      persistSession: false,
-    },
+      persistSession: false
+    }
   }
 )
 
-export const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+logger.info({
+  message: '🔌 Supabase client initialized',
+  url: process.env.SUPABASE_URL
+})

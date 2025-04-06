@@ -22,14 +22,12 @@ export interface ModelTraining {
   model_url: string
   finetune_id: string
 }
+
 export type Subscription =
+  | 'none'
+  | 'free'
   | 'neurobase'
-  | 'neuromeeting'
-  | 'neuroblogger'
-  | 'neurotester'
-  | 'neurophoto'
-  | 'neuromentor'
-  | 'stars'
+  | 'neurolite'
   | ''
 
 export interface UserType {
