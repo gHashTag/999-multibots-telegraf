@@ -3,6 +3,12 @@ description:
 globs: 
 alwaysApply: false
 ---
+---
+description: Docker development environment configuration and rules
+globs: ["docker-compose*.yml", "Dockerfile*", ".env*"]
+alwaysApply: true
+---
+
 # Docker Development Environment Rules 🐳
 
 ## Key Files and Environment Variables 📝
@@ -172,4 +178,4 @@ docker compose -f docker-compose.dev.yml [command]
 
    # Restart problematic service
    docker compose -f docker-compose.dev.yml restart [service_name]
-   ``` 
+   ```

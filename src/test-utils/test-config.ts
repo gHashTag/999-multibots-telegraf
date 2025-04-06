@@ -7,6 +7,30 @@ import { config } from 'dotenv'
 config({ path: '.env.test' })
 
 export const TEST_CONFIG = {
+  // Общие настройки для тестов
+  timeout: 5000, // Таймаут для тестов в миллисекундах
+  retries: 3, // Количество попыток выполнения теста
+  
+  // Настройки для тестов платежей
+  payments: {
+    neurobase: {
+      cost: 2999,
+      stars: 1303
+    }
+  },
+
+  // Настройки для моков
+  mocks: {
+    telegram: {
+      token: 'test-token',
+      adminGroupId: 'test-admin-group'
+    },
+    user: {
+      id: 123456789,
+      username: 'testuser'
+    }
+  },
+
   // Базовая конфигурация
   server: {
     apiUrl: 'http://localhost:2999',

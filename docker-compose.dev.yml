@@ -1,15 +1,14 @@
-version: '3.9'
+version: '3.8'
 
 services:
   app:
-    container_name: neuro-blogger-telegram-bot-dev
+    container_name: neuro-blogger-telegram-bot
     build:
       context: ./
       dockerfile: Dockerfile.dev
     ports:
-      - '2998:2998'  # API порт для dev
-      - '3007:3007'  # Dev бот
-      - '8287:8287'  # Inngest порт для dev
+      - '3000:3000'
+      - '2999:2999'
     volumes:
       - .:/app
       - /app/node_modules
@@ -17,13 +16,9 @@ services:
       - .env.dev
     environment:
       - NODE_ENV=development
-      - PORT=3007
+      - PORT=3000
+      - API_PORT=2999
       - LOG_DIR=/tmp/logs
-      - CREDENTIALS=true
-      - ORIGIN=*
-      - LOG_FORMAT=dev
-      - INNGEST_DEV_URL=http://localhost:8287
-      - DEBUG=true
     dns:
       - 8.8.8.8
       - 8.8.4.4
@@ -34,6 +29,7 @@ services:
     restart: 'unless-stopped'
     depends_on:
       - db
+      - inngest
 
   nginx:
     container_name: nginx-proxy-dev
@@ -67,9 +63,21 @@ services:
       - dev-network
     restart: 'unless-stopped'
 
+  inngest:
+    container_name: inngest-dev
+    image: inngest/inngest:latest
+    ports:
+      - '8288:8288'
+    environment:
+      - INNGEST_DEV=1
+      - INNGEST_BASE_URL=http://inngest:8288
+    volumes:
+      - inngest_data:/data
+
 networks:
   dev-network:
     driver: bridge
 
 volumes:
   postgres_data:
+  inngest_data:

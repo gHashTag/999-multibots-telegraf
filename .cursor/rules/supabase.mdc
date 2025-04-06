@@ -3,6 +3,12 @@ description:
 globs: 
 alwaysApply: false
 ---
+---
+description: SQL database access patterns and templates
+globs: ["**/*.sql", "**/migrations/*"]
+alwaysApply: true
+---
+
 # SQL Database Access Patterns
 
 ## Detect SQL DDL Operations
@@ -18,7 +24,7 @@ When you see SQL queries that try to modify database structure (DDL operations),
     "isRegex": true,
     "caseSensitive": false
   },
-  "message": "❌ MCP имеет только READ доступ к базе данных\n\n📝 Правильное решение:\n1. Создайте файл миграции в src/db/migrations/\n2. Добавьте ваш SQL-код в файл миграции\n3. Примените миграцию через администратора БД\n\nПодробные правила: src/db/README.md"
+  "message": "❌ MCP has READ-ONLY access to the database\n\n📝 Correct solution:\n1. Create a migration file in src/db/migrations/\n2. Add your SQL code to the migration file\n3. Apply migration through DB administrator\n\nDetailed rules: src/db/README.md"
 }
 ```
 
@@ -35,7 +41,7 @@ When you see errors about read-only transactions, provide guidance:
     "isRegex": true,
     "caseSensitive": false
   },
-  "message": "❌ Ошибка: MCP имеет только READ доступ к базе данных\n\n📝 Как это исправить:\n1. Все изменения структуры БД должны быть через миграции\n2. Создайте файл в src/db/migrations/\n3. Следуйте инструкциям в src/db/README.md"
+  "message": "❌ Error: MCP has READ-ONLY access to the database\n\n📝 How to fix:\n1. All DB structure changes must be through migrations\n2. Create a file in src/db/migrations/\n3. Follow instructions in src/db/README.md"
 }
 ```
 
@@ -52,7 +58,7 @@ When creating a new SQL migration file, use this template:
     "isRegex": true,
     "caseSensitive": false
   },
-  "template": "-- Описание миграции\n-- Дата: {date}\n-- Автор: {author}\n\n-- Проверяем существование объекта\nDO $$ \nBEGIN\n    -- Ваш SQL код здесь\n    \nEND $$;\n"
+  "template": "-- Migration description\n-- Date: {date}\n-- Author: {author}\n\n-- Check if object exists\nDO $$ \nBEGIN\n    -- Your SQL code here\n    \nEND $$;\n"
 }
 ```
 
@@ -69,7 +75,7 @@ When creating a new SQL function in a migration, use this template:
     "isRegex": true,
     "caseSensitive": false
   },
-  "template": "CREATE OR REPLACE FUNCTION public.{function_name}(\n    p_param1 type1,\n    p_param2 type2\n) RETURNS return_type AS $$\nBEGIN\n    -- Ваш код здесь\n    \nEND;\n$$ LANGUAGE plpgsql;"
+  "template": "CREATE OR REPLACE FUNCTION public.{function_name}(\n    p_param1 type1,\n    p_param2 type2\n) RETURNS return_type AS $$\nBEGIN\n    -- Your code here\n    \nEND;\n$$ LANGUAGE plpgsql;"
 }
 ```
 
@@ -88,4 +94,5 @@ When creating a new SQL type in a migration, use this template:
   },
   "template": "DO $$ \nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = '{type_name}') THEN\n        CREATE TYPE {type_name} AS ENUM (\n            'value1',\n            'value2'\n        );\n    END IF;\nEND $$;"
 }
+```
 ```

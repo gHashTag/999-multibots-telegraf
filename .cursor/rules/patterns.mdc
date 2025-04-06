@@ -3,67 +3,73 @@ description:
 globs: 
 alwaysApply: false
 ---
+---
+description: Pattern management and monitoring rules for the project
+globs: ["**/*.ts", "*s", "**/*.jsx"]
+alwaysApply: true
+---
+
 # Pattern Management Rules 🎯
 
-> ⚠️ For code style rules including language requirements, see [Code Style Rules](mdc:.cursor/rules/code_style.mdc)
+> ⚠️ For code style rules including language requirements, see @Code Style Rules
 
 ## Pattern Detection 🔍
 
 1. Monitoring Criteria
-   - Повторяющийся код в разных файлах
-   - Похожие структуры данных
-   - Одинаковые бизнес-процессы
-   - Схожие интеграции с внешними сервисами
+   - Recurring code in different files
+   - Similar data structures
+   - Identical business processes
+   - Similar integrations with external services
 
-2. Триггеры для анализа 🚨
-   - 3+ повторений паттерна
-   - 2+ разработчика используют похожий подход
-   - Частые копипасты кода
-   - Похожие конфигурации
+2. Analysis Triggers 🚨
+   - 3+ pattern repetitions
+   - 2+ developers using similar approach
+   - Frequent code copy-pastes
+   - Similar configurations
 
 ## Pattern Documentation 📝
 
-1. Структура описания
+1. Description Structure
    ```markdown
    ### Pattern Name 📌
-   - Описание: Краткое описание паттерна
-   - Применение: Где используется
-   - Преимущества: Почему этот паттерн полезен
-   - Примеры: Код или конфигурация
-   - Дата добавления: YYYY-MM-DD
+   - Description: Brief pattern description
+   - Usage: Where it's used
+   - Benefits: Why this pattern is useful
+   - Examples: Code or configuration
+   - Date Added: YYYY-MM-DD
    ```
 
-2. Категории паттернов
-   - 🏗️ Архитектурные
-   - 🔧 Инфраструктурные
-   - 📦 Кодовые
-   - 🔄 Процессные
-   - 🔌 Интеграционные
+2. Pattern Categories
+   - 🏗️ Architectural
+   - 🔧 Infrastructure
+   - 📦 Code
+   - 🔄 Process
+   - 🔌 Integration
 
 ## Update Process 🔄
 
-1. Мониторинг изменений
-   - Регулярный анализ PR
-   - Обзор новых фич
-   - Анализ рефакторинга
-   - Отзывы разработчиков
+1. Change Monitoring
+   - Regular PR analysis
+   - New feature review
+   - Refactoring analysis
+   - Developer feedback
 
-2. Процесс обновления
-   - Создание PR с новым паттерном
-   - Обсуждение с командой
-   - Документирование в rules
-   - Обновление существующего кода
+2. Update Process
+   - Create PR with new pattern
+   - Team discussion
+   - Document in rules
+   - Update existing code
 
 ## Current Patterns 📚
 
 ### Payment Processing Pattern 💰
-- Описание: Централизованная обработка платежей через Inngest
-- Применение: Все операции с балансом
-- Преимущества: 
-  - Единая точка обработки
-  - Retry механизм
-  - Консистентность данных
-- Пример:
+- Description: Centralized payment processing through Inngest
+- Usage: All balance operations
+- Benefits: 
+  - Single processing point
+  - Retry mechanism
+  - Data consistency
+- Example:
   ```typescript
   await inngest.send({
     name: 'payment/process',
@@ -76,16 +82,16 @@ alwaysApply: false
     }
   })
   ```
-- Дата: 2024-03-31
+- Date: 2024-03-31
 
 ### Bot Command Registration Pattern 🤖
-- Описание: Единый подход к регистрации команд бота
-- Применение: Все Telegram боты
-- Преимущества:
-  - Консистентный UX
-  - Централизованное управление
-  - Легкое масштабирование
-- Пример:
+- Description: Unified approach to bot command registration
+- Usage: All Telegram bots
+- Benefits:
+  - Consistent UX
+  - Centralized management
+  - Easy scaling
+- Example:
   ```typescript
   await bot.telegram.setMyCommands([
     {
@@ -98,45 +104,45 @@ alwaysApply: false
     }
   })
   ```
-- Дата: 2024-03-31
+- Date: 2024-03-31
 
 ### Logging Pattern 📊
-- Описание: Стандартизированное логирование с эмодзи
-- Применение: Весь проект
-- Преимущества:
-  - Единый формат
-  - Легкий поиск
-  - Наглядность
-- Пример:
+- Description: Standardized logging with emojis
+- Usage: Entire project
+- Benefits:
+  - Unified format
+  - Easy search
+  - Visibility
+- Example:
   ```typescript
-  console.log('✅ Команды бота успешно установлены:', {
+  console.log('✅ Bot commands set successfully:', {
     description: 'Bot commands set successfully',
     botName
   })
   ```
-- Дата: 2024-03-31
+- Date: 2024-03-31
 
 ### SSE Communication Pattern 🔄
-- Описание: Стандартизированный подход к Server-Sent Events
-- Применение: Все real-time коммуникации
-- Преимущества:
-  - Постоянное соединение
-  - Эффективная передача данных
-  - Автоматический ping/pong
-- Пример:
+- Description: Standardized approach to Server-Sent Events
+- Usage: All real-time communications
+- Benefits:
+  - Persistent connection
+  - Efficient data transfer
+  - Automatic ping/pong
+- Example:
   ```typescript
   DEBUG:sse_starlette.sse:ping: b': ping - [timestamp]\r\n\r\n'
   ```
-- Дата: 2024-03-31
+- Date: 2024-03-31
 
 ### MCP Server Launch Pattern 🚀
-- Описание: Стандартизированный запуск MCP серверов с конфигурацией
-- Применение: Все MCP сервисы
-- Преимущества:
-  - Единый подход к запуску
-  - Изолированные окружения
-  - Четкие параметры конфигурации
-- Пример:
+- Description: Standardized MCP server launch with configuration
+- Usage: All MCP services
+- Benefits:
+  - Unified launch approach
+  - Isolated environments
+  - Clear configuration parameters
+- Example:
   ```bash
   ALLOWED_DIR="/Users/playra/999-multibots-telegraf" \
   ALLOWED_COMMANDS="ls,cat,pwd,echo,docker,git" \
@@ -145,18 +151,18 @@ alwaysApply: false
   COMMAND_TIMEOUT="60" \
   uvx cli-mcp-server
   ```
-- Дата: 2024-03-31
+- Date: 2024-03-31
 
 ### Status Pattern 🔄
-- Описание: Унифицированные статусы в верхнем регистре
-- Применение: Все статусы в системе
-- Преимущества:
-  - Единый формат
-  - Предсказуемость
-  - Легкое сравнение
-- Пример:
+- Description: Unified uppercase statuses
+- Usage: All system statuses
+- Benefits:
+  - Unified format
+  - Predictability
+  - Easy comparison
+- Example:
   ```typescript
-  // Статусы для Replicate
+  // Replicate statuses
   type Status =
     | 'STARTING'
     | 'PROCESSING'
@@ -165,7 +171,7 @@ alwaysApply: false
     | 'FAILED'
     | 'CANCELED'
   ```
-- Дата: 2024-03-31
+- Date: 2024-03-31
 
 # SQL Database Access Patterns
 
@@ -182,7 +188,7 @@ When you see SQL queries that try to modify database structure (DDL operations),
     "isRegex": true,
     "caseSensitive": false
   },
-  "message": "❌ MCP имеет только READ доступ к базе данных\n\n📝 Правильное решение:\n1. Создайте файл миграции в src/db/migrations/\n2. Добавьте ваш SQL-код в файл миграции\n3. Примените миграцию через администратора БД\n\nПодробные правила: src/db/README.md"
+  "message": "❌ MCP has READ-ONLY access to the database\n\n📝 Correct solution:\n1. Create a migration file in src/db/migrations/\n2. Add your SQL code to the migration file\n3. Apply migration through DB administrator\n\nDetailed rules: src/db/README.md"
 }
 ```
 
@@ -199,7 +205,7 @@ When you see errors about read-only transactions, provide guidance:
     "isRegex": true,
     "caseSensitive": false
   },
-  "message": "❌ Ошибка: MCP имеет только READ доступ к базе данных\n\n📝 Как это исправить:\n1. Все изменения структуры БД должны быть через миграции\n2. Создайте файл в src/db/migrations/\n3. Следуйте инструкциям в src/db/README.md"
+  "message": "❌ Error: MCP has READ-ONLY access to the database\n\n📝 How to fix:\n1. All DB structure changes must be through migrations\n2. Create a file in src/db/migrations/\n3. Follow instructions in src/db/README.md"
 }
 ```
 
@@ -216,7 +222,7 @@ When creating a new SQL migration file, use this template:
     "isRegex": true,
     "caseSensitive": false
   },
-  "template": "-- Описание миграции\n-- Дата: {date}\n-- Автор: {author}\n\n-- Проверяем существование объекта\nDO $$ \nBEGIN\n    -- Ваш SQL код здесь\n    \nEND $$;\n"
+  "template": "-- Migration description\n-- Date: {date}\n-- Author: {author}\n\n-- Check if object exists\nDO $$ \nBEGIN\n    -- Your SQL code here\n    \nEND $$;\n"
 }
 ```
 
@@ -233,7 +239,7 @@ When creating a new SQL function in a migration, use this template:
     "isRegex": true,
     "caseSensitive": false
   },
-  "template": "CREATE OR REPLACE FUNCTION public.{function_name}(\n    p_param1 type1,\n    p_param2 type2\n) RETURNS return_type AS $$\nBEGIN\n    -- Ваш код здесь\n    \nEND;\n$$ LANGUAGE plpgsql;"
+  "template": "CREATE OR REPLACE FUNCTION public.{function_name}(\n    p_param1 type1,\n    p_param2 type2\n) RETURNS return_type AS $$\nBEGIN\n    -- Your code here\n    \nEND;\n$$ LANGUAGE plpgsql;"
 }
 ```
 
@@ -256,29 +262,29 @@ When creating a new SQL type in a migration, use this template:
 
 ## Pattern Review Schedule 📅
 
-1. Еженедельно
-   - Анализ новых PR
-   - Поиск повторяющихся паттернов
-   - Обновление документации
+1. Weekly
+   - New PR analysis
+   - Search for recurring patterns
+   - Documentation updates
 
-2. Ежемесячно
-   - Полный аудит паттернов
-   - Рефакторинг устаревших
-   - Добавление новых
+2. Monthly
+   - Full pattern audit
+   - Refactor outdated ones
+   - Add new patterns
 
 ## Action Items on Pattern Detection 📋
 
-1. При обнаружении нового паттерна:
-   - Создать описание в patterns.mdc
-   - Обновить связанные правила
-   - Предложить рефакторинг
-   - Добавить в CI проверки
+1. When detecting a new pattern:
+   - Create description in patterns.mdc
+   - Update related rules
+   - Propose refactoring
+   - Add to CI checks
 
-2. При обновлении существующего:
-   - Обновить документацию
-   - Создать PR с изменениями
-   - Обновить тесты
-   - Обновить примеры 
+2. When updating existing:
+   - Update documentation
+   - Create PR with changes
+   - Update tests
+   - Update examples
 
 # MCP Servers Configuration 🖥️
 
@@ -309,94 +315,89 @@ When creating a new SQL type in a migration, use this template:
 - Connection: postgresql://postgres.yuukfqcsdhkyxegfwlcb:...@aws-0-eu-central-2.pooler.supabase.com:5432/postgres
 
 ## Remotion MCP
-- Purpose: Video rendering and processing 
+- Purpose: Video rendering and processing
 
 # Bot Structure Rules 🤖
 
 ## Core Components
 
 1. Commands 📝
-   - Регистрация в `registerCommands.ts`
-   - Настройка в `setCommands.ts`
-   - Отдельные директории для каждой команды
-   - Тесты для каждой команды
+   - Registration in `registerCommands.ts`
+   - Configuration in `setCommands.ts`
+   - Separate directories for each command
+   - Tests for each command
 
 2. Scenes 🎬
-   - Отдельный файл для каждой сцены
-   - Стандартный интерфейс (enter, leave, handlers)
-   - Документация использования
-   - Тесты сценариев
+   - Separate file for each scene
+   - Standard interface (enter, leave, handlers)
+   - Usage documentation
+   - Scenario tests
 
 3. Services 🛠
-   - Бизнес-логика в отдельных сервисах
-   - Интеграции в core/[service-name]
-   - Тесты для каждого сервиса
-   - Документация API
+   - Business logic in separate services
+   - Integrations in core/[service-name]
+   - Tests for each service
+   - API documentation
 
 4. Inngest Functions ⚡
-   - Отдельный файл для каждой функции
-   - Стандартный формат именования
-   - Документация событий
-   - Тесты для каждой функции
+   - Separate file for each function
+   - Standard naming format
+   - Event documentation
+   - Tests for each function
 
 ## Testing Strategy
 
 1. Unit Tests
-   - Для каждой команды
-   - Для каждого сервиса
-   - Для каждой сцены
-   - Для утилит
+   - For each command
+   - For each service
+   - For each scene
+   - For utilities
 
 2. Integration Tests
-   - Для последовательностей команд
-   - Для полных сценариев
-   - Для внешних интеграций
+   - For command sequences
+   - For complete scenarios
+   - For external integrations
 
 3. E2E Tests
-   - Для критических путей
-   - Для платежных операций
-   - Для генерации контента 
+   - For critical paths
+   - For payment operations
+   - For content generation
 
 ## MCP Integration Monitoring 🔌
 
-1. Критерии проверки:
-   - Безопасность команд
-   - Изоляция окружений
-   - Обработка ошибок
-   - Логирование
+1. Check Criteria:
+   - Command security
+   - Environment isolation
+   - Error handling
+   - Logging
 
-2. Приоритеты:
-   - Критический:
-     * CLI команды
-     * Docker операции
-     * Git операции
-   - Высокий:
+2. Priorities:
+   - Critical:
+     * CLI commands
+     * Docker operations
+     * Git operations
+   - High:
      * Browser tools
-     * Database операции
-   - Средний:
-     * Apify интеграции
-     * Remotion рендеринг
+     * Database operations
+   - Medium:
+     * Apify integrations
+     * Remotion rendering
 
 ## AI Service Monitoring 🤖
 
-1. Критерии проверки:
-   - Валидация запросов
-   - Обработка ошибок API
-   - Retry стратегии
-   - Мониторинг токенов
+1. Check Criteria:
+   - Request validation
+   - API error handling
+   - Retry strategies
+   - Token monitoring
 
-2. Приоритеты:
-   - Критический:
-     * OpenAI интеграции
-     * ElevenLabs генерация
-   - Высокий:
-     * Replicate модели
-     * SyncLabs операции
-   - Средний:
-     * Тестовые запросы
-     * Эксперименты 
-     * Replicate модели
-     * SyncLabs операции
-   - Средний:
-     * Тестовые запросы
-     * Эксперименты 
+2. Priorities:
+   - Critical:
+     * OpenAI integrations
+     * ElevenLabs generation
+   - High:
+     * Replicate models
+     * SyncLabs operations
+   - Medium:
+     * Test requests
+     * Experiments

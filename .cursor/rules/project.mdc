@@ -3,190 +3,196 @@ description:
 globs: 
 alwaysApply: false
 ---
+---
+description: Project structure and organization rules
+globs: ["**/*"]
+alwaysApply: true
+---
+
 # Project Structure Rules 🏗️
 
 ## Root Directory Organization 📁
 
 ### Core Directories
-1. `src/` - Основной код приложения
-2. `dist/` - Скомпилированные файлы
-3. `uploads/` - Загруженные файлы
-4. `supabase/` - База данных и миграции
-5. `sql/` - SQL скрипты и схемы
-6. `tmp/` - Временные файлы
-7. `roles/` - Ansible роли
-8. `etc/` - Конфигурационные файлы
+1. `src/` - Main application code
+2. `dist/` - Compiled files
+3. `uploads/` - Uploaded files
+4. `supabase/` - Database and migrations
+5. `sql/` - SQL scripts and schemas
+6. `tmp/` - Temporary files
+7. `roles/` - Ansible roles
+8. `etc/` - Configuration files
 
 ### Configuration Files
 1. Docker 🐳
-   - `docker-compose.dev.yml` - Основной файл для разработки
-   - `Dockerfile.dev` - Сборка для разработки
-   - `nginx.conf` - Настройки прокси
+   - `docker-compose.dev.yml` - Main development file
+   - `Dockerfile.dev` - Development build
+   - `nginx.conf` - Proxy settings
 
 2. TypeScript/Node.js 📦
-   - `package.json` - Зависимости и скрипты
-   - `tsconfig.json` - Конфигурация TypeScript
-   - `.env` - Переменные окружения
+   - `package.json` - Dependencies and scripts
+   - `tsconfig.json` - TypeScript configuration
+   - `.env` - Environment variables
 
 3. CI/CD 🔄
-   - `ansible.cfg` - Конфигурация Ansible
-   - `playbook.yml` - Плейбуки
-   - `inventory` - Список серверов
-   - `vault.yml` - Защищенные переменные
+   - `ansible.cfg` - Ansible configuration
+   - `playbook.yml` - Playbooks
+   - `inventory` - Server list
+   - `vault.yml` - Protected variables
 
 ## Source Code Structure 🗂️
 
 ### Core Modules
-1. `core/` - Базовые модули
-   - База данных
-   - Логгер
-   - Конфигурация
-   - Общие утилиты
+1. `core/` - Base modules
+   - Database
+   - Logger
+   - Configuration
+   - Common utilities
 
-2. `config/` - Конфигурации
-   - Настройки ботов
-   - Переменные окружения
-   - Константы
+2. `config/` - Configurations
+   - Bot settings
+   - Environment variables
+   - Constants
 
-3. `interfaces/` - TypeScript интерфейсы
-   - Общие типы
-   - Модели данных
-   - DTO объекты
+3. `interfaces/` - TypeScript interfaces
+   - Common types
+   - Data models
+   - DTO objects
 
 ### Bot Components
-1. `commands/` - Команды ботов
-   - Регистрация
-   - Обработчики
-   - Валидация
+1. `commands/` - Bot commands
+   - Registration
+   - Handlers
+   - Validation
 
-2. `scenes/` - Сцены диалогов
-   - Пошаговые диалоги
-   - Формы
-   - Опросы
+2. `scenes/` - Dialog scenes
+   - Step-by-step dialogs
+   - Forms
+   - Surveys
 
-3. `menu/` - Меню и клавиатуры
-   - Главное меню
-   - Подменю
-   - Инлайн клавиатуры
+3. `menu/` - Menus and keyboards
+   - Main menu
+   - Submenus
+   - Inline keyboards
 
 ### Business Logic
-1. `services/` - Бизнес-логика
-   - Обработка платежей
-   - Работа с API
-   - Валидация данных
+1. `services/` - Business logic
+   - Payment processing
+   - API integration
+   - Data validation
 
-2. `handlers/` - Обработчики событий
-   - Входящие сообщения
-   - Колбэки
-   - Веб-хуки
+2. `handlers/` - Event handlers
+   - Incoming messages
+   - Callbacks
+   - Webhooks
 
-3. `inngest-functions/` - Фоновые задачи
-   - Обработка платежей
-   - Отложенные действия
-   - Периодические задачи
+3. `inngest-functions/` - Background tasks
+   - Payment processing
+   - Delayed actions
+   - Periodic tasks
 
 ### Support Modules
-1. `utils/` - Утилиты
-   - Форматирование
-   - Валидация
-   - Хелперы
+1. `utils/` - Utilities
+   - Formatting
+   - Validation
+   - Helpers
 
-2. `middlewares/` - Промежуточные обработчики
-   - Аутентификация
-   - Логирование
-   - Обработка ошибок
+2. `middlewares/` - Middleware handlers
+   - Authentication
+   - Logging
+   - Error handling
 
-3. `test-utils/` - Тестирование
-   - Моки
-   - Фикстуры
-   - Хелперы для тестов
+3. `test-utils/` - Testing
+   - Mocks
+   - Fixtures
+   - Test helpers
 
 ## Port Management 🔌
 
 ### Development Ports
-- 3000: Основное приложение
+- 3000: Main application
 - 8288: Inngest Dev Server
-- 80: Nginx прокси
+- 80: Nginx proxy
 - 54322: Supabase Studio
 - 54321: Supabase API
 
 ### Production Ports
 - 443: HTTPS
-- 80: HTTP (редирект на HTTPS)
+- 80: HTTP (redirect to HTTPS)
 - 5432: PostgreSQL
 - 6379: Redis
 
 ## Naming Conventions 📝
 
-1. Файлы и директории
-   - kebab-case для директорий
-   - camelCase для TypeScript файлов
-   - SCREAMING_SNAKE_CASE для констант
-   - PascalCase для классов и интерфейсов
+1. Files and directories
+   - kebab-case for directories
+   - camelCase for TypeScript files
+   - SCREAMING_SNAKE_CASE for constants
+   - PascalCase for classes and interfaces
 
-2. Функции и методы
+2. Functions and methods
    - camelCase
-   - Глагол + Существительное
-   - Пример: `processPayment`, `validateUser`
+   - Verb + Noun
+   - Example: `processPayment`, `validateUser`
 
-3. Переменные
+3. Variables
    - camelCase
-   - Существительное + Описание
-   - Пример: `userBalance`, `paymentStatus`
+   - Noun + Description
+   - Example: `userBalance`, `paymentStatus`
 
 ## Testing Structure 🧪
 
 1. `test-utils/`
-   - `fixtures/` - Тестовые данные
-   - `mocks/` - Моки сервисов
-   - `helpers/` - Вспомогательные функции
-   - `inngest-tests.ts` - Тесты Inngest функций
+   - `fixtures/` - Test data
+   - `mocks/` - Service mocks
+   - `helpers/` - Helper functions
+   - `inngest-tests.ts` - Inngest function tests
 
-2. Правила тестирования
-   - Тесты рядом с тестируемым кодом
-   - Описательные названия тестов
-   - Изоляция тестов
-   - Моки внешних зависимостей
+2. Testing rules
+   - Tests next to tested code
+   - Descriptive test names
+   - Test isolation
+   - Mock external dependencies
 
 ## Documentation 📚
 
 1. README.md
-   - Описание проекта
-   - Инструкции по установке
-   - Примеры использования
-   - API документация
+   - Project description
+   - Installation instructions
+   - Usage examples
+   - API documentation
 
-2. Комментарии в коде
-   - JSDoc для публичных методов
-   - Inline комментарии для сложной логики
-   - TODO для планируемых изменений
+2. Code comments
+   - JSDoc for public methods
+   - Inline comments for complex logic
+   - TODO for planned changes
 
 ## Git Workflow 🔄
 
-1. Ветки
-   - `main` - основная ветка
-   - `feature/*` - новые функции
-   - `fix/*` - исправления
-   - `release/*` - релизы
+1. Branches
+   - `main` - main branch
+   - `feature/*` - new features
+   - `fix/*` - fixes
+   - `release/*` - releases
 
-2. Коммиты
+2. Commits
    - Conventional Commits
-   - Emoji в сообщениях
-   - Ссылки на задачи
+   - Emoji in messages
+   - Task references
 
 ## Logging Standards 📊
 
-Все логи должны содержать эмодзи:
-- ℹ️ Информация
-- ✅ Успех
-- ❌ Ошибка
-- 🚀 Старт операции
-- 🏁 Завершение
-- 🔍 Валидация
-- ⚡ События
-- 🎯 Тесты
-- 🔄 Повторы
-- 💾 Операции с данными
+All logs must contain emoji:
+- ℹ️ Information
+- ✅ Success
+- ❌ Error
+- 🚀 Operation start
+- 🏁 Completion
+- 🔍 Validation
+- ⚡ Events
+- 🎯 Tests
+- 🔄 Retries
+- 💾 Data operations
 
 # Project Structure Rules 📁
 
@@ -194,88 +200,88 @@ alwaysApply: false
 
 ### 1. Commands Directory 🎮
 - `src/commands/`
-  - `stats/` - Статистика и аналитика
-  - `httpRequest/` - HTTP запросы
-  - `glamaMcp/` - Интеграция с Glama MCP
-  - `inngest/` - Команды для Inngest
-  - `handleTechSupport/` - Техподдержка
-  - `get100Command/` - Команда получения 100
-  - `priceCommand/` - Команды для цен
-  - `selectModelCommand/` - Выбор модели
+  - `stats/` - Statistics and analytics
+  - `httpRequest/` - HTTP requests
+  - `glamaMcp/` - Glama MCP integration
+  - `inngest/` - Inngest commands
+  - `handleTechSupport/` - Technical support
+  - `get100Command/` - Get 100 command
+  - `priceCommand/` - Price commands
+  - `selectModelCommand/` - Model selection
 
 ### 2. Core Systems 🔧
 - `src/core/`
-  - `supabase/` - База данных
-  - `bot/` - Базовая логика бота
-  - `elevenlabs/` - Интеграция с ElevenLabs
-  - `inngest/` - Inngest интеграция
-  - `bfl/` - BFL интеграция
-  - `pinata/` - Pinata интеграция
-  - `axios/` - HTTP клиент
-  - `synclabs/` - SyncLabs интеграция
+  - `supabase/` - Database
+  - `bot/` - Basic bot logic
+  - `elevenlabs/` - ElevenLabs integration
+  - `inngest/` - Inngest integration
+  - `bfl/` - BFL integration
+  - `pinata/` - Pinata integration
+  - `axios/` - HTTP client
+  - `synclabs/` - SyncLabs integration
   - `replicate/` - Replicate AI
-  - `openai/` - OpenAI интеграция
+  - `openai/` - OpenAI integration
 
 ### 3. Inngest Functions 🔄
 - `src/inngest-functions/`
-  - `textToImage.inngest.ts` - Конвертация текста в изображение
-  - `textToSpeech.inngest.ts` - Конвертация текста в речь
-  - `ruPayment.service.ts` - Сервис оплаты
-  - `paymentProcessor.ts` - Обработчик платежей
-  - `neuroImageGeneration.ts` - Генерация изображений
-  - `neuroPhotoV2Generation.ts` - Генерация фото V2
-  - `generateModelTraining.ts` - Обучение моделей
-  - `modelTrainingV2.ts` - Обучение моделей V2
-  - `broadcastMessage.ts` - Рассылка сообщений
-  - `createVoiceAvatar.inngest.ts` - Создание голосового аватара
+  - `textToImage.inngest.ts` - Text to image conversion
+  - `textToSpeech.inngest.ts` - Text to speech conversion
+  - `ruPayment.service.ts` - Payment service
+  - `paymentProcessor.ts` - Payment processor
+  - `neuroImageGeneration.ts` - Image generation
+  - `neuroPhotoV2Generation.ts` - Photo generation V2
+  - `generateModelTraining.ts` - Model training
+  - `modelTrainingV2.ts` - Model training V2
+  - `broadcastMessage.ts` - Message broadcasting
+  - `createVoiceAvatar.inngest.ts` - Voice avatar creation
 
 ### 4. Interfaces 📋
 - `src/interfaces/`
-  - Типы данных
-  - DTO объекты
-  - Общие интерфейсы
+  - Data types
+  - DTO objects
+  - Common interfaces
 
 ### 5. Services 🛠
 - `src/services/`
-  - Бизнес-логика
-  - Внешние интеграции
-  - Обработка данных
+  - Business logic
+  - External integrations
+  - Data processing
 
 ### 6. Handlers 🎯
 - `src/handlers/`
-  - Обработчики событий
+  - Event handlers
   - Middleware
-  - Роутинг
+  - Routing
 
 ### 7. Test Utils 🧪
 - `src/test-utils/`
-  - Тестовые утилиты
-  - Моки
-  - Фикстуры
+  - Test utilities
+  - Mocks
+  - Fixtures
 
 ### 8. Config 🔧
 - `src/config/`
-  - Конфигурации
-  - Константы
-  - Переменные окружения
+  - Configurations
+  - Constants
+  - Environment variables
 
 ## File Organization Rules 📑
 
-1. Модульная структура
-   - Каждый модуль в отдельной директории
-   - Индексный файл для экспорта
-   - Тесты рядом с кодом
+1. Modular structure
+   - Each module in separate directory
+   - Index file for exports
+   - Tests next to code
 
-2. Именование файлов
-   - `.ts` для TypeScript
-   - `.inngest.ts` для Inngest функций
-   - `.service.ts` для сервисов
-   - `.test.ts` для тестов
+2. File naming
+   - `.ts` for TypeScript
+   - `.inngest.ts` for Inngest functions
+   - `.service.ts` for services
+   - `.test.ts` for tests
 
-3. Группировка файлов
-   - По функциональности
-   - По типу (handlers, services, etc)
-   - По модулю (bot, payment, etc)
+3. File grouping
+   - By functionality
+   - By type (handlers, services, etc)
+   - By module (bot, payment, etc)
 
 ## Port Management 🔌
 
@@ -313,21 +319,21 @@ alwaysApply: false
 ## Testing Strategy 🧪
 
 1. Test Location
-   - Unit tests рядом с кодом
-   - Integration tests в test-utils
-   - E2E tests в отдельной директории
+   - Unit tests next to code
+   - Integration tests in test-utils
+   - E2E tests in separate directory
 
 2. Test Naming
-   - `*.test.ts` для unit tests
-   - `*.spec.ts` для integration tests
-   - `*.e2e.ts` для E2E tests
+   - `*.test.ts` for unit tests
+   - `*.spec.ts` for integration tests
+   - `*.e2e.ts` for E2E tests
 
 ## Documentation 📚
 
 1. Code Documentation
-   - JSDoc для публичных методов
-   - README.md в каждой директории
-   - Swagger для API
+   - JSDoc for public methods
+   - README.md in each directory
+   - Swagger for API
 
 2. Project Documentation
    - Architecture diagrams
@@ -337,10 +343,10 @@ alwaysApply: false
 ## Logging Standards 📊
 
 1. Log Levels
-   - ERROR: Критические ошибки
-   - WARN: Предупреждения
-   - INFO: Информационные сообщения
-   - DEBUG: Отладочная информация
+   - ERROR: Critical errors
+   - WARN: Warnings
+   - INFO: Information messages
+   - DEBUG: Debug information
 
 2. Log Format
    ```typescript
@@ -359,12 +365,12 @@ alwaysApply: false
 ## Security Rules 🔒
 
 1. Sensitive Data
-   - Все токены в .env
-   - Шифрование в базе данных
-   - Безопасное хранение ключей
+   - All tokens in .env
+   - Database encryption
+   - Secure key storage
 
 2. Access Control
-   - Роли пользователей
+   - User roles
    - Permissions
    - Rate limiting
 
@@ -376,8 +382,8 @@ alwaysApply: false
    - Production
 
 2. Container Organization
-   - Отдельные контейнеры для сервисов
-   - Общая сеть
+   - Separate containers for services
+   - Shared network
    - Persistent volumes
 
 ## Monitoring 📈

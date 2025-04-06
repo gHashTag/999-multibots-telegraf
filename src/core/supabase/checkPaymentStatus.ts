@@ -1,4 +1,5 @@
-import { MyWizardContext, Subscription } from '@/interfaces'
+import { MyWizardContext } from '@/interfaces'
+import { Subscription } from '@/interfaces/subscription.interface'
 import { supabase } from '.'
 import { isRussian } from '@/core/i18n/language'
 import { checkFullAccess } from '@/handlers/checkFullAccess'

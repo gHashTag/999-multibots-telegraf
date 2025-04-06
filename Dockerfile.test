@@ -1,0 +1,35 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Устанавливаем необходимые системные зависимости
+RUN apk add --no-cache python3 make g++ git
+
+# Копируем файлы package.json и package-lock.json
+COPY package*.json ./
+
+# Устанавливаем зависимости
+RUN npm install
+
+# Устанавливаем дополнительные dev-зависимости
+RUN npm install --save-dev @jest/globals @types/jest @types/node tslib jest ts-jest
+
+# Устанавливаем Telegraf
+RUN npm install telegraf@4.15.3 --save-dev
+
+# Устанавливаем глобальные инструменты
+RUN npm install -g ts-node typescript @types/node tsconfig-paths @swc/core @swc/cli
+
+# Копируем все файлы проекта
+COPY . .
+
+# Собираем проект
+RUN npm run build
+
+# Меняем владельца файлов
+RUN chown -R node:node /app
+
+USER node
+
+# Запускаем тесты
+CMD ["npm", "run", "test:handlers"] 

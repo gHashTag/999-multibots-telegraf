@@ -5,3 +5,8 @@ export * from './telegram-bot.interface'
 export * from './supabase.interface'
 export * from './api.interface'
 export * from './inngest.interface'
+
+export interface SuccessfulPayment {
+  total_amount: number
+  invoice_payload: string
+}

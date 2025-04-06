@@ -3,6 +3,12 @@ description:
 globs: 
 alwaysApply: false
 ---
+---
+description: Code style and development rules for the project
+globs: ["**/*.ts"]
+alwaysApply: true
+---
+
 # Git Commit Message Rules
 
 ## Structure
