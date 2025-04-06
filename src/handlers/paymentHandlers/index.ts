@@ -1,18 +1,22 @@
 import { TelegramId } from '@/interfaces/telegram.interface'
 import { Context, Scenes } from 'telegraf'
 import { isRussian } from '@/helpers'
-import { setPayments, getTranslation } from '@/core/supabase'
+import { getTranslation } from '@/core/supabase'
 import { Message } from 'telegraf/typings/core/types/typegram'
-import { updateUserSubscription } from '@/core/supabase/updateUserSubscription'
+import { updateUserSubscription, createPayment } from '@/core/supabase'
 import { MyContext } from '@/interfaces'
 
 import { supabase } from '@/core/supabase'
 import { logger } from '@/utils/logger'
 
 import { createBotByName } from '@/core/bot'
+<<<<<<< HEAD
 import { PaymentStatus, TransactionType } from '@/interfaces/payments.interface'
 import { ModeEnum } from '@/interfaces/modes.interface'
 import { LocalSubscription } from '@/scenes/getRuBillWizard'
+=======
+import { inngest } from '@/inngest-functions/clients'
+>>>>>>> origin/main
 // Используйте SessionFlavor для добавления сессий
 interface SessionData {
   subscription: string
@@ -210,23 +214,24 @@ async function processPayment(
 
   await updateUserSubscription(userId, subscriptionName)
 
-  await setPayments({
+  await createPayment({
     telegram_id: userId.toString(),
+    amount: Number(amount),
     OutSum: amount.toString(),
     InvId: payload || '',
-    currency: 'STARS',
+    inv_id: payload || '',
+    currency: 'RUB',
     stars: Number(stars),
-    status: 'COMPLETED' as PaymentStatus,
-    payment_method: 'Telegram',
+    status: 'SUCCESS',
+    payment_method: 'Robokassa',
     bot_name: ctx.botInfo.username,
-    description: `Payment completed - ${amount.toString()} STARS`,
+    description: `Payment completed - ${amount.toString()} RUB`,
     metadata: {
-      payment_method: 'TELEGRAM',
+      payment_method: 'Robokassa',
       email: ctx.session.email,
     },
+    language: 'ru',
     invoice_url: '',
-    type: 'money_income' as TransactionType,
-    service_type: ModeEnum.NeuroPhoto,
   })
 
   await sendNotification(
@@ -290,10 +295,34 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
       const { stars_price, callback_data } = selectedButton
       await processPayment(ctx, stars_price, callback_data, stars)
     } else {
+<<<<<<< HEAD
       logger.info('💰 Создание платежа через Robokassa', {
         description: 'Creating Robokassa payment',
         stars,
         subscriptionType,
+=======
+      console.log('CASE: subscriptionType not in buttons', selectedButton)
+      await createPayment({
+        telegram_id: ctx.from?.id?.toString() || '',
+        amount: Number(stars),
+        OutSum: stars.toString(),
+        InvId: ctx.message?.successful_payment?.invoice_payload || '',
+        inv_id: ctx.message?.successful_payment?.invoice_payload || '',
+        currency: 'RUB',
+        stars: Number(stars),
+        status: 'SUCCESS',
+        payment_method: 'Robokassa',
+        bot_name: ctx.botInfo.username,
+        description: `Subscription payment completed - ${stars.toString()} RUB`,
+        subscription: subscriptionType,
+        metadata: {
+          payment_method: 'Robokassa',
+          email: ctx.session.email,
+          subscription: subscriptionType,
+        },
+        language: 'ru',
+        invoice_url: '',
+>>>>>>> origin/main
       })
 
       // Переходим в сцену создания счета
@@ -307,8 +336,58 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
       }
     }
 
+<<<<<<< HEAD
     ctx.session.subscription = ''
     ctx.session.buttons = []
+=======
+    logger.info('✅ Обработка успешного платежа:', {
+      description: 'Processing successful payment',
+      telegram_id: ctx.from?.id,
+      amount: stars,
+      inv_id: ctx.message?.successful_payment?.invoice_payload,
+    })
+
+    await inngest.send({
+      name: 'payment/process',
+      data: {
+        telegram_id: String(ctx.from?.id),
+        amount: Number(stars),
+        type: 'money_income',
+        description: `Purchase and sale:: ${stars}`,
+        bot_name: ctx.botInfo.username,
+        inv_id: ctx.message?.successful_payment?.invoice_payload,
+        stars: Number(stars),
+      },
+    })
+
+    await createPayment({
+      telegram_id: ctx.from?.id?.toString() || '',
+      amount: stars,
+      OutSum: stars.toString(),
+      InvId: ctx.message?.successful_payment?.invoice_payload || '',
+      inv_id: ctx.message?.successful_payment?.invoice_payload || '',
+      currency: 'RUB',
+      stars: Number(stars),
+      status: 'PENDING',
+      payment_method: 'Telegram',
+      subscription: subscriptionType,
+      bot_name: ctx.botInfo.username,
+      description: subscriptionType
+        ? `Покупка подписки ${subscriptionType}`
+        : `Пополнение баланса на ${stars} звезд`,
+      metadata: {
+        payment_method: 'Telegram',
+        subscription: subscriptionType || undefined,
+        stars: Number(stars),
+        email: ctx.session.email || undefined,
+      },
+      language: ctx.from?.language_code || 'ru',
+      invoice_url: '',
+    })
+    logger.info('💾 Платеж сохранен со статусом PENDING', {
+      description: 'Payment saved with PENDING status',
+    })
+>>>>>>> origin/main
   } catch (error) {
     logger.error('❌ Ошибка обработки платежа', {
       description: 'Error processing payment',

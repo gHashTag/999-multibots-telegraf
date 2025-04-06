@@ -7,15 +7,20 @@ import {
   description,
   subscriptionTitles,
 } from './helper'
+<<<<<<< HEAD
 import {
   setPayments,
   updateUserSubscription,
   getUserBalance,
 } from '@/core/supabase'
+=======
+import { updateUserSubscription } from '@/core/supabase'
+>>>>>>> origin/main
 import { WizardScene } from 'telegraf/scenes'
 import { getBotNameByToken } from '@/core'
-
+import { v4 as uuidv4 } from 'uuid'
 import { logger } from '@/utils/logger'
+<<<<<<< HEAD
 import { generateInvId } from '@/utils/generateInvId'
 import { Subscription } from '@/interfaces/supabase.interface'
 import { ModeEnum } from '@/interfaces/modes.interface'
@@ -25,6 +30,11 @@ export type LocalSubscription = Extract<
   Subscription,
   'neurophoto' | 'neurobase' | 'neuroblogger'
 >
+=======
+import { inngest } from '@/inngest-functions/clients'
+import { createPayment } from '@/core/supabase/createPayment'
+type Subscription = 'neurophoto' | 'neurobase' | 'neuroblogger'
+>>>>>>> origin/main
 
 const generateInvoiceStep = async (ctx: MyContext) => {
   logger.info('🚀 Начало создания счета', {
@@ -48,9 +58,13 @@ const generateInvoiceStep = async (ctx: MyContext) => {
   })
 
   const stars = selectedPayment.amount
+<<<<<<< HEAD
   const subscription = selectedPayment.subscription as
     | LocalSubscription
     | undefined
+=======
+  const subscription = selectedPayment.subscription as Subscription | undefined
+>>>>>>> origin/main
 
   try {
     const userId = ctx.from?.id
@@ -64,8 +78,8 @@ const generateInvoiceStep = async (ctx: MyContext) => {
     })
 
     // Генерируем уникальный InvId
-    const invId = generateInvId(userId, stars)
-    const numericInvId = parseInt(invId.split('-')[0]) // Используем timestamp как числовой ID
+    const invId = uuidv4()
+    const numericInvId = parseInt(invId.replace(/-/g, '').slice(0, 9), 16)
 
     logger.info('🔢 Сгенерирован ID счета:', {
       description: 'Generated invoice ID',
@@ -92,15 +106,15 @@ const generateInvoiceStep = async (ctx: MyContext) => {
     const { bot_name } = getBotNameByToken(ctx.telegram.token)
 
     // Сохранение платежа со статусом PENDING
-    await setPayments({
+    await createPayment({
       telegram_id: userId.toString(),
+      amount: stars,
       OutSum: stars.toString(),
       InvId: invId,
       inv_id: invId,
       currency: 'RUB',
       stars: Number(selectedPayment.stars),
       status: 'PENDING',
-      email: email || undefined,
       payment_method: 'Telegram',
       subscription: subscription,
       bot_name,
@@ -110,22 +124,12 @@ const generateInvoiceStep = async (ctx: MyContext) => {
       metadata: {
         payment_method: 'Telegram',
         subscription: subscription || undefined,
-        stars: Number(selectedPayment.stars),
       },
       language: ctx.from?.language_code || 'ru',
       invoice_url: invoiceURL,
-      type: 'money_expense',
-      service_type: ModeEnum.NeuroPhoto,
     })
     logger.info('💾 Платеж сохранен со статусом PENDING', {
       description: 'Payment saved with PENDING status',
-    })
-
-    // Получаем текущий баланс пользователя
-    const balance = await getUserBalance(userId.toString(), bot_name)
-    logger.info('💰 Текущий баланс пользователя:', {
-      description: 'Current user balance',
-      balance,
     })
 
     // Формируем и отправляем сообщение с кнопкой оплаты
@@ -160,18 +164,6 @@ const generateInvoiceStep = async (ctx: MyContext) => {
       description: 'Payment message sent to user',
     })
 
-    // Отправляем информацию о цене и балансе
-    await ctx.reply(
-      isRu
-        ? `⭐️ Цена: ${stars} звезд\n💰 Баланс: ${balance} звезд`
-        : `⭐️ Price: ${stars} stars\n💰 Balance: ${balance} stars`
-    )
-    logger.info('💫 Информация о цене и балансе отправлена', {
-      description: 'Price and balance information sent',
-      stars,
-      balance,
-    })
-
     // Обновление подписки пользователя
     if (subscription) {
       await updateUserSubscription(userId.toString(), subscription)
@@ -179,6 +171,26 @@ const generateInvoiceStep = async (ctx: MyContext) => {
         description: 'User subscription updated',
       })
     }
+
+    logger.info('✅ Обработка платежа в RuBillWizard:', {
+      description: 'Processing payment in RuBillWizard',
+      telegram_id: userId,
+      amount: stars,
+      inv_id: invId,
+    })
+
+    await inngest.send({
+      name: 'payment/process',
+      data: {
+        telegram_id: String(userId),
+        amount: Number(stars),
+        type: 'money_income',
+        description: `RuBill payment:: ${stars}`,
+        bot_name,
+        inv_id: invId,
+        stars: Number(stars),
+      },
+    })
 
     return ctx.scene.leave()
   } catch (error) {

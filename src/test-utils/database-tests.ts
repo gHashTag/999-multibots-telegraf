@@ -1,7 +1,22 @@
 import { testSupabase } from './test-env'
 import { TEST_CONFIG } from './test-config'
 import { logger } from '@/utils/logger'
+<<<<<<< HEAD
 import { TestResult } from './types'
+=======
+
+/**
+ * Интерфейс для результатов тестирования
+ */
+interface TestResult {
+  name: string
+  success: boolean
+  message: string
+  details?: any
+  error?: string
+  duration?: number
+}
+>>>>>>> origin/main
 
 /**
  * Класс для тестирования базы данных

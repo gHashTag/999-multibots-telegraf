@@ -8,12 +8,24 @@ import os from 'os'
 import fs from 'fs'
 import { createWriteStream } from 'fs'
 import { getBotByName } from '@/core/bot'
-import { ModeEnum } from '@/interfaces/modes.interface'
+import { ModeEnum } from '@/price/helpers/modelsCost'
 import { TelegramId } from '@/interfaces/telegram.interface'
 import { Inngest } from 'inngest'
 import { TestResult } from './types'
 
 // Интерфейсы и типы
+<<<<<<< HEAD
+=======
+interface TestResult {
+  name: string
+  success: boolean
+  message: string
+  details?: any
+  error?: string
+  duration?: number
+}
+
+>>>>>>> origin/main
 interface TextToSpeechParams {
   text: string
   voice_id: string
@@ -104,7 +116,11 @@ export class InngestTester {
 
       const duration = Date.now() - startTime
       return {
+<<<<<<< HEAD
         name: testName,
+=======
+        name,
+>>>>>>> origin/main
         success: response.status === 200,
         message: `Событие "${name}" успешно отправлено за ${duration}мс`,
         details: {
@@ -126,7 +142,11 @@ export class InngestTester {
       })
 
       return {
+<<<<<<< HEAD
         name: testName,
+=======
+        name,
+>>>>>>> origin/main
         success: false,
         message: `Ошибка при отправке события "${name}"`,
         error: errorMessage,
@@ -269,7 +289,11 @@ export class InngestTester {
 
       const duration = Date.now() - startTime
       return {
+<<<<<<< HEAD
         name: testName,
+=======
+        name: functionId,
+>>>>>>> origin/main
         success: response.status === 200,
         message: `Функция "${functionId}" успешно вызвана за ${duration}мс`,
         details: {
@@ -290,7 +314,11 @@ export class InngestTester {
       })
 
       return {
+<<<<<<< HEAD
         name: testName,
+=======
+        name: functionId,
+>>>>>>> origin/main
         success: false,
         message: `Ошибка при вызове функции "${functionId}"`,
         error: errorMessage,
@@ -751,14 +779,9 @@ export class InngestTester {
       description: 'Test money_income operation',
       bot_name,
       is_ru,
-      payment_id: 1,
-      stars: 100,
-      status: 'COMPLETED',
-      payment_method: 'test',
-      currency: 'RUB',
-      subscription: 'test',
-      language: 'ru',
-      inv_id: '123456789',
+      payment_type: 'regular',
+      currency: 'STARS',
+      money_amount: 0,
     }
 
     const result = await this.sendEvent('payment/process', paymentData)
@@ -792,14 +815,9 @@ export class InngestTester {
       description: 'Test money_expense operation',
       bot_name,
       is_ru,
-      payment_id: 2,
-      stars: 100,
-      status: 'COMPLETED',
-      payment_method: 'test',
-      currency: 'RUB',
-      subscription: 'test',
-      language: 'ru',
-      inv_id: '123456789',
+      payment_type: 'regular',
+      currency: 'STARS',
+      money_amount: 0,
     }
 
     const result = await this.sendEvent('payment/process', paymentData)
@@ -838,14 +856,9 @@ export class InngestTester {
         description,
         bot_name,
         is_ru,
-        payment_id: 3,
-        stars: 100,
-        status: 'COMPLETED',
-        payment_method: 'test',
-        currency: 'RUB',
-        subscription: 'test',
-        language: 'ru',
-        inv_id: '123456789',
+        payment_type: 'regular',
+        currency: 'STARS',
+        money_amount: 0,
       }
 
       const result = await this.sendEvent('payment/process', paymentData)
@@ -881,14 +894,9 @@ export class InngestTester {
       description: 'Test payment with metadata',
       bot_name,
       is_ru,
-      payment_id: 4,
-      stars: 100,
-      status: 'COMPLETED',
-      payment_method: 'test',
+      payment_type: 'subscription',
       currency: 'RUB',
-      subscription: 'test',
-      language: 'ru',
-      inv_id: '123456789',
+      money_amount: 1000,
       metadata: {
         service_type: ModeEnum.TextToImage,
         campaign: 'test_campaign',
