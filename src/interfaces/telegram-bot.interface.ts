@@ -109,7 +109,10 @@ export interface MyContext extends Context {
   scene: Scenes.SceneContextScene<MyContext, MyWizardSession>
   wizard: Scenes.WizardContextWizard<MyContext>
   amount: number
+<<<<<<< HEAD
   match?: RegExpMatchArray
+=======
+>>>>>>> origin/main
 }
 
 // Создайте новый тип, объединяющий MyContext и WizardContext

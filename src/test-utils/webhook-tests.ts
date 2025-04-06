@@ -2,7 +2,22 @@ import axios from 'axios'
 import { TEST_CONFIG } from './test-config'
 import { logger } from '@/utils/logger'
 import { testSupabase } from './test-env'
+<<<<<<< HEAD
 import { TestResult } from './types'
+=======
+
+/**
+ * Интерфейс для результатов теста
+ */
+interface TestResult {
+  name: string
+  success: boolean
+  message: string
+  details?: any
+  error?: string
+  duration?: number
+}
+>>>>>>> origin/main
 
 /**
  * Класс для тестирования вебхуков Replicate

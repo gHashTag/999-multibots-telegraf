@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { ModeEnum } from '@/interfaces/modes.interface'
 
 /**
@@ -31,6 +32,8 @@ export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
 /**
  * Результат операции с балансом
  */
+=======
+>>>>>>> origin/main
 export interface BalanceOperationResult {
   newBalance: number
   success: boolean
@@ -38,6 +41,7 @@ export interface BalanceOperationResult {
   error?: string
 }
 
+<<<<<<< HEAD
 /**
  * Платежные системы
  */
@@ -524,3 +528,23 @@ function getStarsWord(amount: number): string {
 }
 
 export { ModeEnum } from '@/interfaces/modes.interface';
+=======
+export interface Payment {
+  id: string
+  user_id: string
+  level: string
+  created_at: string
+}
+
+export type PaymentService =
+  | 'NeuroPhoto'
+  | 'Text to speech'
+  | 'Image to video'
+  | 'Text to image'
+  | 'Training'
+  | 'Refund'
+  | 'System'
+  | 'Telegram'
+  | 'Robokassa'
+  | 'Unknown'
+>>>>>>> origin/main

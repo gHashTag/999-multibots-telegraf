@@ -18,7 +18,6 @@ export interface TestResult {
   name: string
   message?: string
   details?: string
-  context?: MyContext
 }
 
 export async function generateAudioBuffer(
