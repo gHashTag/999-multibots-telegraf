@@ -34,7 +34,7 @@ export const createBots = async () => {
     NODE_ENV === 'development'
       ? bots.filter(bot => {
           const { bot_name } = getBotNameByToken(bot.telegram.token)
-          return bot_name === 'ai_koshey_bot'
+          return bot_name === process.env.DEV_BOT_NAME
         })
       : bots
 
@@ -63,7 +63,7 @@ export const createBots = async () => {
     })
 
     const webhookPath = `/${bot_name}`
-    const webhookUrl = `https://999-multibots-telegraf-u14194.vm.elestio.app`
+    const webhookUrl = `https://999-multibots-telegraf-u14194.vm.elestio.app${webhookPath}`
 
     if (NODE_ENV === 'development') {
       development(bot)
