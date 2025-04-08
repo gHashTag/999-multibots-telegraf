@@ -18,6 +18,7 @@ import { getTranslation } from '@/core/supabase/getTranslation'
 import { getUserBalance } from '@/core/supabase'
 import { sendInsufficientStarsMessage } from '@/price/helpers'
 import { ReplyKeyboardMarkup, Message } from 'telegraf/typings/core/types/typegram'
+import { SceneEnum } from '@/types/scenes'
 
 const zepClient = ZepClient.getInstance()
 
@@ -33,7 +34,7 @@ const createHelpCancelKeyboard = (isRu: boolean): ReplyKeyboardMarkup => {
 }
 
 export const chatWithAvatarWizard = new Scenes.WizardScene<MyContext>(
-  ModeEnum.ChatWithAvatar,
+  SceneEnum.ChatWithAvatar,
   async (ctx) => {
     const telegramId = ctx.from?.id
     logger.info('🎯 Entering chat with avatar wizard', {
