@@ -12,7 +12,7 @@ import { SceneEnum } from '@/types/scenes'
 const modeToSceneMap: Record<ModeEnum, SceneEnum> = {
   [ModeEnum.ChatWithAvatar]: SceneEnum.ChatWithAvatar,
   [ModeEnum.NeuroPhoto]: SceneEnum.NeuroPhoto,
-  [ModeEnum.ImageToPrompt]: SceneEnum.ImageToPrompt,
+  [ModeEnum.NeuroPhotoV2]: SceneEnum.NeuroPhotoV2,
   [ModeEnum.Voice]: SceneEnum.Voice,
   [ModeEnum.TextToSpeech]: SceneEnum.TextToSpeech,
   [ModeEnum.ImageToVideo]: SceneEnum.ImageToVideo,
@@ -21,8 +21,41 @@ const modeToSceneMap: Record<ModeEnum, SceneEnum> = {
   [ModeEnum.MainMenu]: SceneEnum.MainMenu,
   [ModeEnum.CheckBalanceScene]: SceneEnum.CheckBalance,
   [ModeEnum.SubscriptionCheckScene]: SceneEnum.SubscriptionCheck,
-  // Add other mappings as needed
-} as const
+  [ModeEnum.SubscriptionScene]: SceneEnum.Subscription,
+  [ModeEnum.DigitalAvatarBody]: SceneEnum.DigitalAvatarBody,
+  [ModeEnum.DigitalAvatarBodyV2]: SceneEnum.DigitalAvatarBodyV2,
+  [ModeEnum.InviteScene]: SceneEnum.Invite,
+  // Map remaining modes to MainMenu
+  [ModeEnum.Subscribe]: SceneEnum.MainMenu,
+  [ModeEnum.ImageToPrompt]: SceneEnum.MainMenu,
+  [ModeEnum.Avatar]: SceneEnum.MainMenu,
+  [ModeEnum.SelectModel]: SceneEnum.SelectModel,
+  [ModeEnum.SelectModelWizard]: SceneEnum.SelectModelWizard,
+  [ModeEnum.LipSync]: SceneEnum.MainMenu,
+  [ModeEnum.SelectNeuroPhoto]: SceneEnum.SelectNeuroPhoto,
+  [ModeEnum.ChangeSize]: SceneEnum.ChangeSize,
+  [ModeEnum.Invite]: SceneEnum.Invite,
+  [ModeEnum.Help]: SceneEnum.Help,
+  [ModeEnum.Balance]: SceneEnum.Balance,
+  [ModeEnum.ImprovePrompt]: SceneEnum.ImprovePrompt,
+  [ModeEnum.TopUpBalance]: SceneEnum.MainMenu,
+  [ModeEnum.VideoInUrl]: SceneEnum.MainMenu,
+  [ModeEnum.Tech]: SceneEnum.MainMenu,
+  [ModeEnum.Stats]: SceneEnum.MainMenu,
+  [ModeEnum.BroadcastWizard]: SceneEnum.MainMenu,
+  [ModeEnum.ImprovePromptWizard]: SceneEnum.ImprovePrompt,
+  [ModeEnum.SizeWizard]: SceneEnum.ChangeSize,
+  [ModeEnum.PaymentScene]: SceneEnum.Payment,
+  [ModeEnum.Step0]: SceneEnum.MainMenu,
+  [ModeEnum.NeuroCoderScene]: SceneEnum.NeuroCoder,
+  [ModeEnum.HelpScene]: SceneEnum.Help,
+  [ModeEnum.CancelPredictionsWizard]: SceneEnum.CancelPredictions,
+  [ModeEnum.EmailWizard]: SceneEnum.Email,
+  [ModeEnum.GetRuBillWizard]: SceneEnum.GetRuBill,
+  [ModeEnum.CreateUserScene]: SceneEnum.CreateUser,
+  [ModeEnum.VoiceToText]: SceneEnum.VoiceToText,
+  [ModeEnum.BalanceScene]: SceneEnum.Balance
+}
 
 export const checkBalanceScene = new Scenes.BaseScene<MyContext>(ModeEnum.CheckBalanceScene)
 
@@ -92,37 +125,12 @@ checkBalanceScene.enter(async (ctx) => {
 
     // Transition to appropriate scene based on mode
     if (mode in ModeEnum) {
-      // Map ModeEnum to SceneEnum
-      let targetScene: SceneEnum
-      switch (mode) {
-        case ModeEnum.ChatWithAvatar:
-          targetScene = SceneEnum.ChatWithAvatar
-          break
-        case ModeEnum.NeuroPhoto:
-          targetScene = SceneEnum.NeuroPhoto
-          break
-        case ModeEnum.TextToImage:
-          targetScene = SceneEnum.TextToImage
-          break
-        case ModeEnum.Voice:
-          targetScene = SceneEnum.Voice
-          break
-        case ModeEnum.TextToSpeech:
-          targetScene = SceneEnum.TextToSpeech
-          break
-        case ModeEnum.ImageToVideo:
-          targetScene = SceneEnum.ImageToVideo
-          break
-        case ModeEnum.TextToVideo:
-          targetScene = SceneEnum.TextToVideo
-          break
-        case ModeEnum.MainMenu:
-          targetScene = SceneEnum.MainMenu
-          break
-        default:
-          logger.info('⚠️ Falling back to main menu for mode:', { mode })
-          targetScene = SceneEnum.MainMenu
-      }
+      const targetScene = modeToSceneMap[mode as ModeEnum] || SceneEnum.MainMenu
+      logger.info('🎯 Transitioning to scene', {
+        mode,
+        targetScene,
+        telegram_id: telegramId
+      })
       return enterScene(ctx, targetScene, telegramId)
     } else {
       logger.error('❌ Invalid mode for scene transition', {
