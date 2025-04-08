@@ -1,7 +1,7 @@
 import { SceneEnum } from '@/types/scenes'
 import { Logger as logger } from '@/utils/logger'
 import { MyContext } from '@/interfaces'
-
+import { ModeEnum } from '@/price/helpers/modelsCost'
 export async function enterScene(ctx: MyContext, scene: SceneEnum, telegramId?: string | number) {
   const sceneMap: Record<SceneEnum, string> = {
     [SceneEnum.MainMenu]: 'main_menu',
@@ -52,5 +52,6 @@ export async function enterScene(ctx: MyContext, scene: SceneEnum, telegramId?: 
   })
 
   ctx.session.mode = scene
-  return ctx.scene.enter(sceneName)
+
+  return ctx.scene.enter(ModeEnum.CheckBalanceScene)
 } 
