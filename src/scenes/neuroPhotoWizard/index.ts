@@ -1,37 +1,47 @@
-import { ModelUrl, UserModel } from '@/interfaces'
-
+import { Scenes } from 'telegraf'
+import { MyContext, UserModel } from '@/interfaces'
+import { mainMenu, mainMenuButton, sendPhotoDescriptionRequest, sendGenericErrorMessage } from '@/menu'
+import { isRussian } from '@/helpers/language'
 import { generateNeuroImage } from '@/services/generateNeuroImage'
+import { checkBalanceAndNotify } from '@/helpers/checkBalanceAndNotify'
+import { calculateModeCost, ModeEnum } from '@/price/helpers/modelsCost'
+import { getUserInfo } from '@/handlers/getUserInfo'
 import {
   getLatestUserModel,
   getReferalsCountAndUserData,
 } from '@/core/supabase'
-import { mainMenuButton, mainMenu } from '@/menu'
-import { sendGenericErrorMessage, sendPhotoDescriptionRequest } from '@/menu'
 import { handleHelpCancel } from '@/handlers/handleHelpCancel'
 import { WizardScene } from 'telegraf/scenes'
-import { ModeEnum } from '@/price/helpers/modelsCost'
-import { MyContext } from '@/interfaces'
-import { getUserInfo } from '@/handlers/getUserInfo'
 import { handleMenu } from '@/handlers'
+import { logger } from '@/utils/logger'
 
-const neuroPhotoConversationStep = async (ctx: MyContext) => {
-  const isRu = ctx.from?.language_code === 'ru'
+export const neuroPhotoConversationStep = async (ctx: MyContext) => {
+  const isRu = isRussian(ctx)
+  
   try {
-    console.log('CASE 1: neuroPhotoConversation')
+    if (!ctx.botInfo) {
+      throw new Error('Bot info is not available')
+    }
 
-    const { telegramId } = getUserInfo(ctx)
-    if (!telegramId) {
+    if (!ctx.message || !('text' in ctx.message)) {
+      throw new Error('Invalid message type')
+    }
+
+    const userInfo = getUserInfo(ctx)
+
+    if (!userInfo.telegramId) {
       await ctx.reply(
         isRu
-          ? 'Произошла ошибка при обработке вашего профиля 😔'
-          : 'An error occurred while processing your profile 😔'
+          ? 'Ошибка получения данных пользователя'
+          : 'Error getting user data'
       )
-      return ctx.scene.leave()
+      return
     }
-    const userModel = await getLatestUserModel(telegramId, 'replicate')
+
+    const userModel = await getLatestUserModel(userInfo.telegramId, 'replicate')
 
     const { count, subscription, level } = await getReferalsCountAndUserData(
-      telegramId
+      userInfo.telegramId
     )
 
     if (!userModel || !userModel.model_url) {
@@ -76,50 +86,98 @@ const neuroPhotoConversationStep = async (ctx: MyContext) => {
 }
 
 const neuroPhotoPromptStep = async (ctx: MyContext) => {
-  console.log('CASE 2: neuroPhotoPromptStep')
-  const isRu = ctx.from?.language_code === 'ru'
-  const promptMsg = ctx.message
-  console.log(promptMsg, 'promptMsg')
+  try {
+    console.log('Starting neuroPhotoPromptStep')
+    
+    // Get user info and language
+    const userInfo = await getUserInfo(ctx)
+    const { telegramId } = userInfo
+    const isRu = ctx.from?.language_code === 'ru'
+    console.log('User language:', isRu ? 'Russian' : 'English')
+    console.log('Telegram ID:', telegramId)
 
-  if (promptMsg && 'text' in promptMsg) {
-    const promptText = promptMsg.text
-
-    const isCancel = await handleHelpCancel(ctx)
-
-    if (isCancel) {
-      return ctx.scene.leave()
-    } else {
-      ctx.session.prompt = promptText
-      const model_url = ctx.session.userModel.model_url as ModelUrl
-      const trigger_word = ctx.session.userModel.trigger_word as string
-
-      const telegramId = ctx.from?.id.toString()
-      if (!telegramId) {
-        await ctx.reply(
-          isRu
-            ? 'Произошла ошибка при обработке вашего профиля 😔'
-            : 'An error occurred while processing your profile 😔'
-        )
-        return ctx.scene.leave()
-      }
-      if (model_url && trigger_word) {
-        const fullPrompt = `${trigger_word}, ${promptText}`
-        await generateNeuroImage(
-          fullPrompt,
-          model_url,
-          1,
-          telegramId,
-          ctx,
-          ctx.botInfo?.username
-        )
-        ctx.wizard.next()
-        return
-      } else {
-        await ctx.reply(isRu ? '❌ Некорректный промпт' : '❌ Invalid prompt')
-        ctx.scene.leave()
-        return
-      }
+    // Check if message exists and is text
+    const message = ctx.message
+    if (!message || !('text' in message)) {
+      console.log('Message is not text, sending error')
+      await ctx.reply(isRu ? 'Пожалуйста, отправьте текстовое сообщение' : 'Please send a text message')
+      return
     }
+
+    const promptText = message.text
+    console.log('Prompt text:', promptText)
+
+    // Check for cancel command
+    if (await handleHelpCancel(ctx)) {
+      console.log('Cancel command detected')
+      return
+    }
+
+    // Get model URL and trigger word
+    const modelUrl = process.env.MODEL_URL
+    const triggerWord = process.env.TRIGGER_WORD
+    console.log('Model URL:', modelUrl)
+    console.log('Trigger word:', triggerWord)
+
+    // Calculate cost and check balance
+    const cost = calculateModeCost({ mode: ModeEnum.NeuroPhoto }).stars
+    logger.info('💫 Проверка баланса для генерации изображения', {
+      telegram_id: telegramId,
+      cost,
+      bot: ctx.botInfo?.username
+    })
+    
+    const balanceCheck = await checkBalanceAndNotify({
+      telegram_id: telegramId,
+      bot: ctx as any,
+      cost: cost,
+      isRu,
+      showCost: true,
+      showNewBalance: true,
+      showInsufficientMessage: true,
+      customMessage: isRu 
+        ? `⭐️ Генерация изображения\n\nСтоимость: ${cost} звезд\nВаш баланс: \${currentBalance} звезд`
+        : `⭐️ Image Generation\n\nCost: ${cost} stars\nYour balance: \${currentBalance} stars`
+    })
+
+    logger.info('✅ Результат проверки баланса:', {
+      telegram_id: telegramId,
+      success: balanceCheck.success,
+      balance: balanceCheck.balance,
+      cost,
+      bot: ctx.botInfo?.username
+    })
+
+    if (!balanceCheck.success || balanceCheck.balance < cost) {
+      logger.warn('⚠️ Недостаточно средств для генерации:', {
+        telegram_id: telegramId,
+        balance: balanceCheck.balance,
+        required: cost,
+        bot: ctx.botInfo?.username
+      })
+      return ctx.scene.leave()
+    }
+
+    if (modelUrl && triggerWord) {
+      const fullPrompt = `${triggerWord}, ${promptText}`
+      await generateNeuroImage(
+        fullPrompt,
+        modelUrl,
+        1,
+        telegramId,
+        ctx,
+        ctx.botInfo?.username
+      )
+      ctx.wizard.next()
+      return
+    } else {
+      await ctx.reply(isRu ? '❌ Некорректный промпт' : '❌ Invalid prompt')
+      ctx.scene.leave()
+      return
+    }
+  } catch (error) {
+    console.error('Error in neuroPhotoPromptStep:', error)
+    throw error
   }
 }
 

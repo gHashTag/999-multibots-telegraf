@@ -10,6 +10,7 @@ import { getPaymentByInvId } from '@/core/supabase/getPaymentByInvId'
 import { createSuccessfulPayment } from '@/core/supabase/createSuccessfulPayment'
 import { supabase } from '@/core/supabase'
 import { ModeEnum } from '@/price/helpers/modelsCost'
+import { normalizeTelegramId } from '@/interfaces/telegram.interface'
 
 export interface PaymentProcessEvent {
   data: {
@@ -50,144 +51,140 @@ export const paymentProcessor = inngest.createFunction(
     })
 
     try {
-      // Проверяем, что amount положительное
+      // Валидация входных данных
+      if (!telegram_id || !type || !description || !bot_name || !service_type) {
+        throw new Error('Отсутствуют обязательные поля платежа')
+      }
+
+      // Нормализация telegram_id
+      const normalizedTelegramId = normalizeTelegramId(telegram_id)
+
+      // Проверка существования пользователя
+      const user = await step.run('check-user', async () => {
+        const user = await getUserByTelegramId(normalizedTelegramId)
+        if (!user) {
+          throw new Error(`Пользователь с ID ${normalizedTelegramId} не найден`)
+        }
+        return user
+      })
+
+      // Проверка суммы и звезд
       if (amount <= 0) {
         throw new Error(`Некорректная сумма платежа: ${amount}. Сумма должна быть положительной.`)
       }
 
-      // Проверяем, что stars положительное, если указано
       if (stars !== undefined && stars <= 0) {
         throw new Error(`Некорректное количество звезд: ${stars}. Количество должно быть положительным.`)
       }
 
-      // Получаем текущий баланс
-      const currentBalance = await step.run('get-balance', async () => {
-        logger.info('💰 Получение текущего баланса', {
-          description: 'Getting current balance',
-          telegram_id,
-        })
-        return getUserBalance(telegram_id)
-      })
-
-      // Проверяем баланс для списания
-      if (type === 'money_expense') {
-        logger.info('💰 Проверка баланса для списания', {
-          description: 'Checking balance for expense',
-          telegram_id,
-          currentBalance,
-          amount,
+      // Проверка дублирования платежа
+      if (event.data.inv_id) {
+        const existingPayment = await step.run('check-duplicate', async () => {
+          return getPaymentByInvId(event.data.inv_id!)
         })
 
-        if (currentBalance < amount) {
-          throw new Error(
-            `Недостаточно средств. Баланс: ${currentBalance}, требуется: ${amount}`
-          )
+        if (existingPayment) {
+          logger.info('⚠️ Дублирующий платеж', {
+            description: 'Duplicate payment detected',
+            inv_id: event.data.inv_id,
+            telegram_id: normalizedTelegramId,
+          })
+          return {
+            success: true,
+            payment: existingPayment,
+            isDuplicate: true,
+          }
         }
       }
 
-      // Создаем запись о платеже 
-      const payment = await step.run('create-payment', async () => {
-        logger.info('💳 Создание записи о платеже', {
-          description: 'Creating payment record',
-          telegram_id,
-          amount,
-          type,
-        })
-
-        return createSuccessfulPayment({
-          telegram_id,
-          amount,
-          stars: stars || amount,
-          type,
-          description,
-          bot_name,
-          service_type,
-          payment_method: 'balance',
-          status: 'COMPLETED',
-          inv_id: event.data.inv_id,
-          metadata: event.data.metadata,
-        })
-      })
-
-      // Обновляем баланс пользователя
-      await step.run('update-balance', async () => {
-        logger.info('💰 Обновление баланса', {
-          description: 'Updating balance',
-          telegram_id,
-          type,
-          amount,
-        })
-
-        const updateQuery = supabase
-          .from('users')
-          .update({
-            updated_at: new Date().toISOString(),
-          })
-          .eq('telegram_id', telegram_id)
-          .eq('bot_name', bot_name)
-
-        const { error } = await updateQuery
-
-        if (error) {
-          throw new Error(`Ошибка обновления баланса: ${error.message}`)
+      // Начинаем транзакцию
+      const { data: transactionResult, error: transactionError } = await supabase.rpc(
+        'process_payment_transaction',
+        {
+          p_telegram_id: normalizedTelegramId,
+          p_amount: amount,
+          p_stars: stars || amount,
+          p_type: type,
+          p_description: description,
+          p_bot_name: bot_name,
+          p_service_type: service_type,
+          p_payment_method: 'balance',
+          p_inv_id: event.data.inv_id || uuidv4(),
+          p_metadata: event.data.metadata || {}
         }
-      })
+      )
 
-      // Получаем новый баланс
-      const newBalance = await step.run('get-new-balance', async () => {
-        return getUserBalance(telegram_id)
-      })
+      if (transactionError) {
+        throw new Error(`Ошибка транзакции: ${transactionError.message}`)
+      }
 
-      // Отправляем уведомление
-      await step.run('send-notification', async () => {
-        const operationId = uuidv4()
-        logger.info('📨 Отправка уведомления', {
-          description: 'Sending notification',
-          telegram_id,
-          amount,
-          operationId,
+      const { payment, old_balance, new_balance } = transactionResult
+
+      // Отправляем уведомление только если баланс действительно изменился
+      const balanceDifference = Math.abs(new_balance - old_balance)
+      
+      if (balanceDifference > 0.01) { // Допускаем небольшую погрешность из-за округления
+        await step.run('send-notification', async () => {
+          const operationId = event.data.inv_id || payment.payment_id
+          logger.info('📨 Отправка уведомления', {
+            description: 'Sending notification',
+            telegram_id: normalizedTelegramId,
+            amount,
+            operationId,
+            old_balance,
+            new_balance,
+          })
+
+          return sendTransactionNotification({
+            telegram_id: Number(normalizedTelegramId),
+            operationId,
+            amount,
+            currentBalance: old_balance,
+            newBalance: new_balance,
+            description,
+            isRu: true,
+            bot_name,
+          })
         })
-
-        return sendTransactionNotification({
-          telegram_id: Number(telegram_id),
-          operationId,
+      } else {
+        logger.info('ℹ️ Пропуск уведомления - баланс не изменился', {
+          description: 'Skipping notification - balance unchanged',
+          telegram_id: normalizedTelegramId,
           amount,
-          currentBalance,
-          newBalance,
-          description,
-          isRu: true,
-          bot_name,
+          old_balance,
+          new_balance,
         })
-      })
+      }
 
       logger.info('✅ Платеж успешно обработан', {
         description: 'Payment processed successfully',
-        telegram_id,
+        telegram_id: normalizedTelegramId,
         amount,
         type,
-        currentBalance,
-        newBalance,
+        old_balance,
+        new_balance,
       })
 
       return { 
         success: true, 
         payment,
         balanceChange: {
-          before: currentBalance,
-          after: newBalance,
-          difference: newBalance - currentBalance
+          before: old_balance,
+          after: new_balance,
+          difference: new_balance - old_balance
         }
       }
     } catch (error) {
       logger.error('❌ Ошибка при обработке платежа', {
         description: 'Error processing payment',
+        error: error instanceof Error ? error.message : String(error),
         telegram_id,
         amount,
         type,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        service_type,
       })
-      throw error
+
+      throw error // Пробрасываем ошибку для ретрая Inngest
     }
   }
 )

@@ -21,66 +21,110 @@ export const sendTransactionNotification = async ({
   isRu,
   bot_name,
 }: TransactionNotificationParams) => {
+  const logContext = {
+    telegram_id,
+    operationId,
+    amount,
+    currentBalance,
+    newBalance,
+  }
+
   try {
-    logger.info('📝 Отправка уведомления о транзакции:', {
-      description: 'Sending transaction notification',
-      telegram_id,
-      operationId,
-      amount,
-      currentBalance,
-      newBalance,
-    })
-
-    const botData = await createBotByName(bot_name)
-
-    if (!botData) {
-      throw new Error(`Bot ${bot_name} not found`)
+    // Проверка валидности telegram_id
+    if (!telegram_id || telegram_id <= 0) {
+      logger.error('❌ Некорректный telegram_id:', {
+        description: 'Invalid telegram_id',
+        ...logContext,
+      })
+      throw new Error('Invalid telegram_id')
     }
 
     // Преобразуем баланс к числу для корректных вычислений
     const oldBalanceNumber = Number(currentBalance)
     const newBalanceNumber = Number(newBalance)
+    const amountNumber = Number(amount)
 
-    // Проверяем направление операции
-    // Если amount отрицательный, но новый баланс выше старого, значит есть ошибка отображения
-    if (amount < 0 && newBalanceNumber > oldBalanceNumber) {
+    if (isNaN(oldBalanceNumber) || isNaN(newBalanceNumber) || isNaN(amountNumber)) {
+      logger.error('❌ Некорректные значения баланса:', {
+        description: 'Invalid balance values',
+        ...logContext,
+      })
+      throw new Error('Invalid balance values')
+    }
+
+    // Проверяем направление операции и корректность изменения баланса
+    const expectedNewBalance = oldBalanceNumber + amountNumber
+    const balanceDifference = Math.abs(expectedNewBalance - newBalanceNumber)
+    
+    if (balanceDifference > 0.01) { // Допускаем небольшую погрешность из-за округления
       logger.warn('⚠️ Подозрительное изменение баланса:', {
         description: 'Suspicious balance change',
-        amount,
-        currentBalance: oldBalanceNumber,
-        newBalance: newBalanceNumber,
-        expected_new_balance: oldBalanceNumber + amount,
+        expected_new_balance: expectedNewBalance,
+        balance_difference: balanceDifference,
+        ...logContext,
       })
+    }
+
+    const botData = await createBotByName(bot_name)
+
+    if (!botData?.bot) {
+      logger.error('❌ Бот не найден:', {
+        description: 'Bot not found',
+        bot_name,
+        ...logContext,
+      })
+      throw new Error(`Bot ${bot_name} not found or invalid`)
     }
 
     const message = isRu
       ? `
 ID: ${operationId}
-Сумма: ${amount} ⭐️
-Старый баланс: ${oldBalanceNumber} ⭐️
-Новый баланс: ${newBalanceNumber} ⭐️`
+Сумма: ${amountNumber.toFixed(2)} ⭐️
+Старый баланс: ${oldBalanceNumber.toFixed(2)} ⭐️
+Новый баланс: ${newBalanceNumber.toFixed(2)} ⭐️`
       : `
 ID: ${operationId}
-Amount: ${amount} ⭐️
-Old balance: ${oldBalanceNumber} ⭐️
-New balance: ${newBalanceNumber} ⭐️`
+Amount: ${amountNumber.toFixed(2)} ⭐️
+Old balance: ${oldBalanceNumber.toFixed(2)} ⭐️
+New balance: ${newBalanceNumber.toFixed(2)} ⭐️`
 
-    await botData.bot.telegram.sendMessage(telegram_id, message)
-
-    logger.info('✅ Уведомление отправлено:', {
-      description: 'Transaction notification sent',
-      telegram_id,
-      operationId,
-      amount,
-      old_balance: oldBalanceNumber,
-      new_balance: newBalanceNumber,
-    })
+    try {
+      await botData.bot.telegram.sendMessage(telegram_id, message.trim())
+      
+      logger.info('✅ Уведомление отправлено:', {
+        description: 'Transaction notification sent',
+        ...logContext,
+      })
+    } catch (sendError) {
+      logger.error('❌ Ошибка при отправке сообщения:', {
+        description: 'Error sending message',
+        error: sendError instanceof Error ? sendError.message : String(sendError),
+        ...logContext,
+      })
+      
+      // Пробуем отправить сообщение еще раз через 1 секунду
+      try {
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        await botData.bot.telegram.sendMessage(telegram_id, message.trim())
+        
+        logger.info('✅ Уведомление отправлено со второй попытки:', {
+          description: 'Transaction notification sent on retry',
+          ...logContext,
+        })
+      } catch (retrySendError) {
+        logger.error('❌ Ошибка при повторной отправке сообщения:', {
+          description: 'Error sending message on retry',
+          error: retrySendError instanceof Error ? retrySendError.message : String(retrySendError),
+          ...logContext,
+        })
+        throw retrySendError
+      }
+    }
   } catch (error) {
     logger.error('❌ Ошибка при отправке уведомления:', {
       description: 'Error sending transaction notification',
       error: error instanceof Error ? error.message : String(error),
-      telegram_id,
-      operationId,
+      ...logContext,
     })
     throw error
   }

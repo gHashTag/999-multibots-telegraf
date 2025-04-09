@@ -1,7 +1,7 @@
 import { MyContext } from '@/interfaces'
 
 import { calculateTrainingCost } from './calculateTrainingCost'
-import { getUserBalance } from '@/core/supabase'
+import { checkBalanceAndNotify } from '@/helpers/balanceNotifications'
 
 export async function handleTrainingCostV2(
   ctx: MyContext,
@@ -13,18 +13,28 @@ export async function handleTrainingCostV2(
   trainingCostInStars: number
   currentBalance: number
 }> {
-  const telegram_id = ctx.from?.id?.toString() || ''
-  const currentBalance = await getUserBalance(telegram_id, ctx.botInfo.username)
   const trainingCostInStars = calculateTrainingCost(steps, version)
+  
+  // Используем новый универсальный хелпер для проверки баланса
+  const { success, currentBalance } = await checkBalanceAndNotify(
+    ctx.from?.id.toString() || '',
+    trainingCostInStars,
+    isRu,
+    ctx,
+    ctx.botInfo.username,
+    {
+      showCost: true,
+      showNewBalance: true,
+      showInsufficientMessage: true,
+      customMessage: isRu
+        ? '\nДля продолжения обучения модели пополните баланс командой /buy'
+        : '\nTo continue model training, top up your balance using the /buy command'
+    }
+  )
 
-  if (currentBalance < trainingCostInStars) {
-    await ctx.reply(
-      isRu
-        ? `❌ Недостаточно звезд для обучения модели.\n\nСтоимость: ${trainingCostInStars}⭐️\nВаш баланс: ${currentBalance}⭐️\n\nПожалуйста, пополните баланс.`
-        : `❌ Insufficient stars for model training.\n\nCost: ${trainingCostInStars}⭐️\nYour balance: ${currentBalance}⭐️\n\nPlease top up your balance.`
-    )
-    return { leaveScene: true, trainingCostInStars, currentBalance }
+  return {
+    leaveScene: !success,
+    trainingCostInStars,
+    currentBalance,
   }
-
-  return { leaveScene: false, trainingCostInStars, currentBalance }
 }

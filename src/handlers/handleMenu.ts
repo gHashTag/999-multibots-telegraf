@@ -50,6 +50,10 @@ export const handleMenu = async (ctx: MyContext) => {
         console.log('CASE handleMenu: 📸 Нейрофото')
         await ctx.scene.enter(ModeEnum.NeuroPhoto)
       },
+      [levels[2].title_en]: async () => {
+        console.log('CASE handleMenu: 📸 NeuroPhoto')
+        await ctx.scene.enter(ModeEnum.SelectNeuroPhoto)
+      },
       [levels[3].title_ru]: async () => {
         console.log('CASE: 🔍 Промпт из фото')
         ctx.session.mode = ModeEnum.ImageToPrompt
