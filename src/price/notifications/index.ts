@@ -2,79 +2,99 @@ import { MyContext } from '@/interfaces'
 import { logger } from '@/utils/logger'
 import { getStarsWord } from '@/utils/getStarsWord'
 
+interface MessageOptions {
+  ctx?: MyContext
+  bot?: any
+  telegram_id?: number
+  isRu: boolean
+}
+
 /**
- * Отправляет сообщение о балансе пользователя
+ * Sends a message about user's balance
+ * Can work with either ctx or bot+telegram_id
  */
 export async function sendBalanceMessage(
-  ctx: MyContext,
   balance: number,
-  isRu: boolean
+  options: MessageOptions
 ): Promise<void> {
   try {
-    const message = isRu
-      ? `💰 Ваш баланс: ${balance} ${getStarsWord(balance)}`
+    const message = options.isRu
+      ? `💰 Ваш баланс: ${balance} ${getStarsWord(balance, options.isRu)}`
       : `💰 Your balance: ${balance} stars`
 
-    await ctx.reply(message)
+    if (options.ctx) {
+      await options.ctx.reply(message)
+    } else if (options.bot && options.telegram_id) {
+      await options.bot.telegram.sendMessage(options.telegram_id, message)
+    } else {
+      throw new Error('Either ctx or bot+telegram_id must be provided')
+    }
   } catch (error) {
     logger.error({
-      message: '❌ Ошибка при отправке сообщения о балансе',
-      description: 'Error sending balance message',
+      message: '❌ Error sending balance message',
       error: error instanceof Error ? error.message : 'Unknown error',
       balance,
-      isRu,
+      options,
     })
   }
 }
 
 /**
- * Отправляет сообщение о недостаточном балансе
+ * Sends a message about insufficient balance
+ * Can work with either ctx or bot+telegram_id
  */
 export async function sendInsufficientStarsMessage(
-  ctx: MyContext,
   balance: number,
-  isRu: boolean
+  options: MessageOptions
 ): Promise<void> {
   try {
-    const message = isRu
-      ? `⚠️ Недостаточно звезд на балансе. Текущий баланс: ${balance} ${getStarsWord(
-          balance
-        )}`
-      : `⚠️ Insufficient stars balance. Current balance: ${balance} stars`
+    const message = options.isRu
+      ? `⚠️ Недостаточно звезд. У вас ${balance} ${getStarsWord(balance, options.isRu)}`
+      : `⚠️ Insufficient stars. You have ${balance} stars`
 
-    await ctx.reply(message)
+    if (options.ctx) {
+      await options.ctx.reply(message)
+    } else if (options.bot && options.telegram_id) {
+      await options.bot.telegram.sendMessage(options.telegram_id, message)
+    } else {
+      throw new Error('Either ctx or bot+telegram_id must be provided')
+    }
   } catch (error) {
     logger.error({
-      message: '❌ Ошибка при отправке сообщения о недостаточном балансе',
-      description: 'Error sending insufficient stars message',
+      message: '❌ Error sending insufficient stars message',
       error: error instanceof Error ? error.message : 'Unknown error',
       balance,
-      isRu,
+      options,
     })
   }
 }
 
 /**
- * Отправляет сообщение о стоимости операции
+ * Sends a message about operation cost
+ * Can work with either ctx or bot+telegram_id
  */
 export async function sendCostMessage(
-  ctx: MyContext,
   cost: number,
-  isRu: boolean
+  options: MessageOptions
 ): Promise<void> {
   try {
-    const message = isRu
-      ? `💫 Стоимость операции: ${cost} ${getStarsWord(cost)}`
-      : `💫 Operation cost: ${cost} stars`
+    const message = options.isRu
+      ? `💫 Стоимость: ${cost} ${getStarsWord(cost, options.isRu)}`
+      : `💫 Cost: ${cost} stars`
 
-    await ctx.reply(message)
+    if (options.ctx) {
+      await options.ctx.reply(message)
+    } else if (options.bot && options.telegram_id) {
+      await options.bot.telegram.sendMessage(options.telegram_id, message)
+    } else {
+      throw new Error('Either ctx or bot+telegram_id must be provided')
+    }
   } catch (error) {
     logger.error({
-      message: '❌ Ошибка при отправке сообщения о стоимости',
-      description: 'Error sending cost message',
+      message: '❌ Error sending cost message',
       error: error instanceof Error ? error.message : 'Unknown error',
       cost,
-      isRu,
+      options,
     })
   }
 } 

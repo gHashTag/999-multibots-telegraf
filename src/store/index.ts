@@ -1,6 +1,7 @@
 import { MySession } from '../interfaces'
 import { ModeEnum } from '../price/helpers/modelsCost'
 import { LocalSubscription } from '../scenes/getRuBillWizard'
+import { Button } from '@/interfaces/telegram-bot.interface'
 
 export const defaultSession = (): MySession => ({
   memory: {
@@ -37,9 +38,11 @@ export const defaultSession = (): MySession => ({
   inviter: '',
   inviteCode: '',
   invoiceURL: '',
-  buttons: [],
+  buttons: [] as Button[],
+  text: '',
   selectedPayment: {
     amount: 0,
-    stars: 0
+    stars: 0,
+    subscription: undefined
   }
 })

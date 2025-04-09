@@ -1,112 +1,139 @@
 import { Scenes } from 'telegraf'
-import { MyContext } from '../interfaces'
-import { isRussian } from '../helpers'
-import { getUserBalance } from '../core/supabase'
-import { calculateModeCost } from '../price/helpers/modelsCost'
-import { sendInsufficientStarsMessage } from '../price/helpers'
+import { MyContext } from '@/interfaces'
+import { getUserBalance } from '@/core/supabase'
+import { calculateModeCost } from '@/price/helpers'
+import { getUserInfo } from '@/handlers/getUserInfo'
 import { logger } from '@/utils/logger'
 import { ModeEnum } from '@/price/helpers/modelsCost'
-import { enterScene } from '@/utils/sceneHelpers'
+import { isRussian } from '@/helpers/language'
+import { checkBalanceAndNotify } from '@/helpers/checkBalanceAndNotify'
+import { createBotByName } from '@/core/bot'
 
-export const checkBalanceScene = new Scenes.BaseScene<MyContext>(ModeEnum.CheckBalanceScene)
+export const checkBalanceScene = new Scenes.BaseScene<MyContext>(
+  ModeEnum.CheckBalanceScene
+)
 
-checkBalanceScene.enter(async (ctx) => {
-  const telegramId = ctx.from?.id
-  const mode = ctx.session?.mode
+checkBalanceScene.enter(async ctx => {
+  const isRu = isRussian(ctx)
+  const { telegramId } = await getUserInfo(ctx)
+  const mode = ctx.session.mode as ModeEnum
+  const botName = ctx.botInfo?.username
 
-  logger.info('🎯 Entering check balance scene', {
+  logger.info('💫 Вход в сцену проверки баланса', {
     telegram_id: telegramId,
-    mode: mode
+    mode,
+    bot: botName
   })
 
-  if (!telegramId) {
-    logger.error('❌ Telegram ID not found in check balance scene', {
-      telegram_id: telegramId
-    })
-    return
-  }
-
-  if (!mode) {
-    logger.error('❌ Mode not found in check balance scene', {
-      telegram_id: telegramId
-    })
-    return
-  }
-
   try {
-    // Get user's current balance
-    const balance = await getUserBalance(telegramId.toString())
-    if (balance === null) {
-      logger.error('❌ Failed to get user balance', {
-        telegram_id: telegramId
-      })
-      return
-    }
-
-    // Calculate cost for the selected mode
     const costResult = calculateModeCost({ mode })
-    if (!costResult || !costResult.stars) {
-      logger.error('❌ Failed to calculate mode cost', {
-        telegram_id: telegramId,
-        mode: mode
-      })
-      return
-    }
-
     const cost = costResult.stars
 
-    // Check if user has sufficient balance
-    if (balance < cost) {
-      logger.info('⚠️ Insufficient balance', {
-        telegram_id: telegramId,
-        balance: balance,
-        cost: cost,
-        mode: mode
-      })
-      await sendInsufficientStarsMessage(ctx, balance, cost)
-      return
-    }
-
-    logger.info('✅ Balance check passed', {
+    logger.info('💰 Расчет стоимости операции', {
       telegram_id: telegramId,
-      balance: balance,
-      cost: cost,
-      mode: mode
+      cost,
+      mode,
+      bot: botName
     })
 
-    // Transition to appropriate scene based on mode
-    if (mode in ModeEnum) {
-      logger.info('🎯 Transitioning to scene', {
-        from_scene: ctx.session?.mode,
-        to_scene: mode,
-        telegram_id: telegramId
-      })
-      ctx.session.mode = mode
-      return enterScene(ctx, mode as ModeEnum, telegramId)
-    } else {
-      logger.error('❌ Invalid mode for scene transition', {
+    const bot = await createBotByName(botName)
+    if (!bot) {
+      throw new Error('Failed to create bot instance')
+    }
+
+    const balanceCheck = await checkBalanceAndNotify({
+      telegram_id: telegramId,
+      bot: bot as any,
+      botName,
+      cost,
+      showCost: true,
+      showNewBalance: true,
+      showInsufficientMessage: true,
+      customMessage: isRu 
+        ? `💫 Стоимость операции: ${cost} звезд`
+        : `💫 Operation cost: ${cost} stars`,
+      isRu
+    })
+
+    if (!balanceCheck.success) {
+      logger.warn('⚠️ Недостаточно средств', {
         telegram_id: telegramId,
-        mode: mode
+        current_balance: balanceCheck.balance,
+        cost,
+        mode,
+        bot: botName
       })
-      const isRu = isRussian(ctx)
-      await ctx.reply(
-        isRu
-          ? '❌ Неверный режим работы'
-          : '❌ Invalid operation mode'
-      )
-      return
+      return ctx.scene.leave()
+    }
+
+    logger.info('✅ Проверка баланса успешна', {
+      telegram_id: telegramId,
+      current_balance: balanceCheck.balance,
+      cost,
+      mode,
+      bot: botName
+    })
+
+    // Переход к соответствующей сцене в зависимости от режима
+    logger.info('🔄 Переход к следующей сцене', {
+      telegram_id: telegramId,
+      target_scene: mode,
+      bot: botName
+    })
+
+    switch (mode) {
+      case ModeEnum.DigitalAvatarBody:
+        return ctx.scene.enter(ModeEnum.DigitalAvatarBody)
+      case ModeEnum.DigitalAvatarBodyV2:
+        return ctx.scene.enter(ModeEnum.DigitalAvatarBodyV2)
+      case ModeEnum.NeuroPhoto:
+        return ctx.scene.enter(ModeEnum.NeuroPhoto)
+      case ModeEnum.NeuroPhotoV2:
+        return ctx.scene.enter(ModeEnum.NeuroPhotoV2)
+      case ModeEnum.ImageToPrompt:
+        return ctx.scene.enter(ModeEnum.ImageToPrompt)
+      case ModeEnum.Avatar:
+        return ctx.scene.enter(ModeEnum.Avatar)
+      case ModeEnum.ChatWithAvatar:
+        return ctx.scene.enter(ModeEnum.ChatWithAvatar)
+      case ModeEnum.SelectModel:
+        return ctx.scene.enter(ModeEnum.SelectModel)
+      case ModeEnum.Voice:
+        return ctx.scene.enter(ModeEnum.Voice)
+      case ModeEnum.TextToSpeech:
+        return ctx.scene.enter(ModeEnum.TextToSpeech)
+      case ModeEnum.ImageToVideo:
+        return ctx.scene.enter(ModeEnum.ImageToVideo)
+      case ModeEnum.TextToVideo:
+        return ctx.scene.enter(ModeEnum.TextToVideo)
+      case ModeEnum.TextToImage:
+        return ctx.scene.enter(ModeEnum.TextToImage)
+      case ModeEnum.LipSync:
+        return ctx.scene.enter(ModeEnum.LipSync)
+      case ModeEnum.SelectModelWizard:
+        return ctx.scene.enter(ModeEnum.SelectModelWizard)
+      default:
+        logger.warn('⚠️ Неизвестный режим', {
+          telegram_id: telegramId,
+          mode,
+          bot: botName
+        })
+        return ctx.scene.leave()
     }
   } catch (error) {
-    logger.error('❌ Error in check balance scene', {
+    logger.error('❌ Ошибка в сцене проверки баланса', {
       telegram_id: telegramId,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      mode: mode
+      error: error instanceof Error ? error.message : String(error),
+      mode,
+      bot: botName
     })
-    const isRu = isRussian(ctx)
+    
     await ctx.reply(
-      isRu
-        ? '❌ Произошла ошибка при проверке баланса'
-        : '❌ Error occurred while checking balance'
+      isRu 
+        ? '❌ Произошла ошибка при проверке баланса. Пожалуйста, попробуйте позже.' 
+        : '❌ An error occurred while checking the balance. Please try again later.'
     )
+    
+    return ctx.scene.leave()
   }
 })

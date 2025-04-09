@@ -7,6 +7,7 @@ import { errorMessage, errorMessageAdmin } from '@/helpers'
 import { v4 as uuidv4 } from 'uuid'
 import { ModeEnum } from '@/price/helpers/modelsCost'
 import { getUserBalance } from '@/core/supabase'
+import { checkBalanceAndNotify } from '@/helpers/balanceNotifications'
 
 if (!process.env.ELESTIO_URL) {
   throw new Error('ELESTIO_URL is not set')
@@ -44,6 +45,28 @@ export const imageToPromptFunction = inngest.createFunction(
           bot_name,
         })
 
+        if (!bot) {
+          throw new Error('Bot instance not found')
+        }
+
+        // Проверяем баланс с помощью универсального хелпера
+        const { success, currentBalance } = await checkBalanceAndNotify(
+          telegram_id,
+          cost_per_image,
+          is_ru,
+          bot.telegram,
+          bot_name,
+          {
+            showCost: true,
+            showNewBalance: true,
+            showInsufficientMessage: true
+          }
+        )
+
+        if (!success) {
+          return { success: false }
+        }
+
         // Генерируем уникальный ID для операции
         const payment_operation_id = `image-to-prompt-${telegram_id}-${Date.now()}-${uuidv4()}`
 
@@ -74,16 +97,10 @@ export const imageToPromptFunction = inngest.createFunction(
           amount: cost_per_image,
         })
 
-        // Даем время на обработку платежа
-        await new Promise(resolve => setTimeout(resolve, 500))
-
-        // Получаем актуальный баланс из базы данных
-        const newBalance = await getUserBalance(telegram_id, bot_name)
-
         return {
           success: true,
           paymentAmount: cost_per_image,
-          newBalance: Number(newBalance) || 0,
+          newBalance: currentBalance,
         }
       })
 

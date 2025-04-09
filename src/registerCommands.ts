@@ -1,6 +1,6 @@
-import { Telegraf, Scenes, session, Composer, Context } from 'telegraf'
-import { Update, CallbackQuery } from 'telegraf/types'
-import { MyContext, MySession } from './interfaces'
+import { Telegraf, Scenes, session, Composer, Context, Middleware } from 'telegraf'
+import { Update, CallbackQuery, Message } from 'telegraf/types'
+import { MyContext, MySession, MyWizardSession, SessionData } from './interfaces'
 import { ModeEnum } from '@/price/helpers/modelsCost'
 import {
   handleTechSupport,
@@ -10,6 +10,7 @@ import {
   httpRequestCommand,
 } from './commands'
 import { privateChat } from './middlewares/privateChat'
+import { defaultSession } from '@/store'
 
 import {
   avatarBrainWizard,
@@ -63,13 +64,11 @@ import { getReferalsCountAndUserData } from './core/supabase'
 
 import { setupLevelHandlers } from './handlers/setupLevelHandlers'
 
-import { defaultSession } from '@/store/index'
 import { getTrainingCancelUrl } from './core/supabase'
 import fetch from 'node-fetch'
 // import { handleTextMessage } from './handlers'
 
 import { get100Command } from './commands/get100Command'
-
 
 import { logger } from '@/utils/logger'
 import { enterScene } from '@/utils/sceneHelpers'
@@ -115,125 +114,68 @@ export const stage = new Scenes.Stage<MyContext>([
   uploadVideoScene,
 ])
 
-export function registerCommands({
-  bot,
-  composer,
-}: {
-  bot: Telegraf<MyContext>
-  composer: Composer<MyContext>
-}) {
-  bot.use(session({ defaultSession }))
-  bot.use(stage.middleware())
-  bot.use(composer.middleware())
-  bot.use(privateChat)
-  // bot.use(subscriptionMiddleware as Middleware<MyContext>)
-  // composer.use(subscriptionMiddleware as Middleware<MyContext>)
-  setupLevelHandlers(bot)
-
-  // Добавляем команды для работы с Glama MCP
-  bot.use(glamaMcpCommand.middleware())
-  composer.use(glamaMcpCommand.middleware())
-
-  // Добавляем команду для HTTP-запросов
-  bot.use(httpRequestCommand.middleware())
-  composer.use(httpRequestCommand.middleware())
-
-  // Регистрация команд
-  bot.command('start', async ctx => {
-    logger.info('🚀 Команда start:', {
-      description: 'Start command received',
-      telegramId: ctx.from?.id
+export const registerCommands = async (bot: Telegraf<MyContext>) => {
+  // Initialize session middleware with proper typing
+  bot.use(
+    session<MyContext>({
+      defaultSession: defaultSession
     })
-    return enterScene(ctx, ModeEnum.MainMenu, ctx.from?.id)
-  })
+  )
 
-  bot.command('stats', async ctx => {
-    logger.info('🚀 Команда stats:', {
-      description: 'Stats command received',
-      telegramId: ctx.from?.id
-    })
-    await getStatsCommand(ctx)
-  })
+  // Register stage middleware with proper typing
+  bot.use(stage.middleware() as Middleware<MyContext>)
 
-  composer.command('stats', async ctx => {
-    logger.info('📊 Команда stats (composer):', {
-      description: 'Stats command received (composer)',
-      telegramId: ctx.from?.id
-    })
-    await getStatsCommand(ctx)
-  })
+  // Use composer middleware with proper typing
+  const composer = new Composer<MyContext>()
+  bot.use(composer.middleware() as Middleware<MyContext>)
+  
+  // Use private chat middleware with proper typing
+  bot.use(privateChat as Middleware<MyContext>)
 
-  bot.command('price', async ctx => {
-    logger.info('💰 Команда price:', {
-      description: 'Price command received',
-      telegramId: ctx.from?.id
-    })
-    await priceCommand(ctx)
-  })
+  // Register commands with proper context typing
+  const commandHandler = (handler: (ctx: MyContext) => Promise<unknown>) => {
+    return async (ctx: Context & { session?: MySession }) => {
+      if (!ctx.session) {
+        ctx.session = defaultSession()
+      }
+      return handler(ctx as MyContext)
+    }
+  }
 
-  composer.command('price', async ctx => {
-    logger.info('💰 Команда price (composer):', {
-      description: 'Price command received (composer)',
-      telegramId: ctx.from?.id
-    })
-    await priceCommand(ctx)
-  })
+  bot.command('start', commandHandler(async (ctx) => {
+    return ctx.scene.enter('startScene')
+  }))
 
-  // Команда для запуска рассылки
-  bot.command('broadcast', async ctx => {
+  bot.command('stats', commandHandler(getStatsCommand))
+  bot.command('price', commandHandler(priceCommand))
+  bot.command('tech_support', commandHandler(handleTechSupport))
+
+  bot.command('broadcast', commandHandler(async (ctx) => {
     logger.info('📢 Команда broadcast:', {
       description: 'Broadcast command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     return enterScene(ctx, ModeEnum.MainMenu, ctx.from?.id)
-  })
+  }))
 
-  composer.command('broadcast', async ctx => {
-    logger.info('📢 Команда broadcast (composer):', {
-      description: 'Broadcast command received (composer)',
-      telegramId: ctx.from?.id
-    })
-    return enterScene(ctx, ModeEnum.MainMenu, ctx.from?.id)
-  })
-
-  bot.command('menu', async ctx => {
+  bot.command('menu', commandHandler(async (ctx) => {
     logger.info('📋 Команда menu:', {
       description: 'Menu command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     ctx.session.mode = ModeEnum.MainMenu
     return enterScene(ctx, ModeEnum.MainMenu, ctx.from?.id)
-  })
+  }))
 
-  composer.command('menu', async ctx => {
-    logger.info('📋 Команда menu (composer):', {
-      description: 'Menu command received (composer)',
-      telegramId: ctx.from?.id
-    })
-    ctx.session.mode = ModeEnum.MainMenu
-    return enterScene(ctx, ModeEnum.MainMenu, ctx.from?.id)
-  })
-
-  bot.command('tech', async ctx => {
-    logger.info('🛠️ Команда tech:', {
-      description: 'Tech command received',
-      telegramId: ctx.from?.id
-    })
-    await handleTechSupport(ctx)
-  })
-
-  bot.hears(['⬆️ Улучшить промпт', '⬆️ Improve prompt'], async ctx => {
-    logger.info('⬆️ Улучшение промпта:', {
-      description: 'Improve prompt requested',
-      telegramId: ctx.from?.id
-    })
-    await ctx.scene.enter(ModeEnum.ImprovePromptWizard)
+  // Handle text messages
+  bot.hears(['⬆️ Улучшить промпт', '⬆️ Improve prompt'], async (ctx: MyContext) => {
+    return enterScene(ctx, ModeEnum.ImprovePromptWizard)
   })
 
   bot.hears(['📐 Изменить размер', '📐 Change size'], async ctx => {
     logger.info('📐 Изменение размера:', {
       description: 'Change size requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     await ctx.scene.enter(ModeEnum.ChangeSize)
   })
@@ -241,7 +183,7 @@ export function registerCommands({
   composer.command('tech', async ctx => {
     logger.info('🛠️ Команда tech (composer):', {
       description: 'Tech command received (composer)',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     await handleTechSupport(ctx)
   })
@@ -251,7 +193,7 @@ export function registerCommands({
   composer.command('get100', async ctx => {
     logger.info('👥 Команда get100:', {
       description: 'Get100 command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     await get100Command(ctx)
   })
@@ -259,7 +201,7 @@ export function registerCommands({
   bot.command('buy', async ctx => {
     logger.info('💸 Команда buy:', {
       description: 'Buy command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     ctx.session.subscription = 'stars'
     await ctx.scene.enter(ModeEnum.PaymentScene)
@@ -268,7 +210,7 @@ export function registerCommands({
   composer.command('buy', async ctx => {
     logger.info('💸 Команда buy (composer):', {
       description: 'Buy command received (composer)',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     ctx.session.subscription = 'stars'
     await ctx.scene.enter(ModeEnum.PaymentScene)
@@ -277,7 +219,7 @@ export function registerCommands({
   composer.command('invite', async ctx => {
     logger.info('👥 Команда invite:', {
       description: 'Invite command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     return enterScene(ctx, ModeEnum.InviteScene, ctx.from?.id)
   })
@@ -285,7 +227,7 @@ export function registerCommands({
   composer.command('balance', async ctx => {
     logger.info('💰 Команда balance:', {
       description: 'Balance command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     return enterScene(ctx, ModeEnum.BalanceScene, ctx.from?.id)
   })
@@ -293,7 +235,7 @@ export function registerCommands({
   composer.command('help', async ctx => {
     logger.info('❓ Помощь:', {
       description: 'Help requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     return enterScene(ctx, ModeEnum.HelpScene, ctx.from?.id)
   })
@@ -316,7 +258,7 @@ export function registerCommands({
       description: 'Neurophoto selected',
       level: levels[2].title_ru
     })
-    await ctx.scene.enter(ModeEnum.SelectNeuroPhoto)
+    await ctx.scene.enter(ModeEnum.CheckBalanceScene)
   })
 
   composer.hears([levels[3].title_ru, levels[3].title_en], async ctx => {
@@ -417,7 +359,7 @@ export function registerCommands({
   composer.hears(['❓ Помощь', '❓ Help'], async ctx => {
     logger.info('❓ Помощь:', {
       description: 'Help requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     return enterScene(ctx, ModeEnum.HelpScene, ctx.from?.id)
   })
@@ -453,7 +395,7 @@ export function registerCommands({
   composer.hears(['🏠 Главное меню', '🏠 Main menu'], async ctx => {
     logger.info('🏠 Главное меню:', {
       description: 'Main menu requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     ctx.session.mode = ModeEnum.MainMenu
     await ctx.scene.enter(ModeEnum.MainMenu)
@@ -467,7 +409,7 @@ export function registerCommands({
   bot.hears(['/get100'], async ctx => {
     logger.info('/get100:', {
       description: 'Get100 command received',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     await get100Command(ctx)
   })
@@ -477,7 +419,7 @@ export function registerCommands({
     async ctx => {
       logger.info('🎥 Сгенерировать новое видео:', {
         description: 'Generate new video requested',
-        telegramId: ctx.from?.id
+        telegram_id: ctx.from?.id
       })
       const mode = ctx.session.mode
       logger.info('mode:', { mode })
@@ -500,7 +442,7 @@ export function registerCommands({
     logger.info(`CASE: Нажата кнопка ${text}:`, {
       description: 'Button pressed',
       text: text,
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     const isRu = isRussian(ctx)
     const prompt = ctx.session.prompt
@@ -584,7 +526,7 @@ export function registerCommands({
     logger.info(`CASE: Нажата кнопка ${text}:`, {
       description: 'Button pressed',
       text: text,
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     const isRu = isRussian(ctx)
     const prompt = ctx.session.prompt
@@ -666,7 +608,7 @@ export function registerCommands({
   composer.hears(['⬆️ Улучшить промпт', '⬆️ Improve prompt'], async ctx => {
     logger.info('⬆️ Улучшение промпта:', {
       description: 'Improve prompt requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
 
     await ctx.scene.enter(ModeEnum.ImprovePromptWizard)
@@ -675,7 +617,7 @@ export function registerCommands({
   composer.hears(['📐 Изменить размер', '📐 Change size'], async ctx => {
     logger.info('📐 Изменение размера:', {
       description: 'Change size requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
 
     await ctx.scene.enter(ModeEnum.SizeWizard)
@@ -698,7 +640,7 @@ export function registerCommands({
     async ctx => {
       logger.info('📐 Изменение размера:', {
         description: 'Change size requested',
-        telegramId: ctx.from?.id
+        telegram_id: ctx.from?.id
       })
       const size = ctx.message.text
       await handleSizeSelection(ctx, size)
@@ -708,7 +650,7 @@ export function registerCommands({
   composer.hears(/^(Отмена|отмена|Cancel|cancel)$/i, async ctx => {
     logger.info('Отмена:', {
       description: 'Cancel requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     const isRu = isRussian(ctx)
     const telegram_id = ctx.from?.id?.toString() || ''
@@ -730,7 +672,7 @@ export function registerCommands({
   composer.hears(['Справка по команде', 'Help for the command'], async ctx => {
     logger.info('Справка по команде:', {
       description: 'Help for the command requested',
-      telegramId: ctx.from?.id
+      telegram_id: ctx.from?.id
     })
     await ctx.scene.enter(ModeEnum.HelpScene)
   })
@@ -825,69 +767,69 @@ export function registerCommands({
   // Register callback query handlers
   bot.on('callback_query', async (ctx) => {
     const query = ctx.callbackQuery as CallbackQuery.DataQuery
-    const telegramId = ctx.from?.id
+    const telegram_id = ctx.from?.id
 
     if (!query?.data) {
-      logger.error('❌ No callback data', { telegram_id: telegramId })
+      logger.error('❌ No callback data', { telegram_id: telegram_id })
       return
     }
 
     logger.info('🎯 Received callback query', {
       data: query.data,
-      telegram_id: telegramId
+      telegram_id: telegram_id
     })
 
     switch (query.data) {
       case 'neuro_photo':
-        return enterScene(ctx, ModeEnum.NeuroPhoto, telegramId)
+        return enterScene(ctx, ModeEnum.NeuroPhoto, telegram_id)
       case 'improve_prompt':
-        return enterScene(ctx, ModeEnum.ImprovePromptWizard, telegramId)
+        return enterScene(ctx, ModeEnum.ImprovePromptWizard, telegram_id)
       case 'change_size':
-        return enterScene(ctx, ModeEnum.SizeWizard, telegramId)
+        return enterScene(ctx, ModeEnum.SizeWizard, telegram_id)
       case 'select_model':
-        return enterScene(ctx, ModeEnum.SelectModelWizard, telegramId)
+        return enterScene(ctx, ModeEnum.SelectModelWizard, telegram_id)
       case 'digital_avatar_body':
-        return enterScene(ctx, ModeEnum.DigitalAvatarBody, telegramId)
+        return enterScene(ctx, ModeEnum.DigitalAvatarBody, telegram_id)
       case 'digital_avatar_body_v2':
-        return enterScene(ctx, ModeEnum.DigitalAvatarBodyV2, telegramId)
+        return enterScene(ctx, ModeEnum.DigitalAvatarBodyV2, telegram_id)
       case 'chat_with_avatar':
-        return enterScene(ctx, ModeEnum.ChatWithAvatar, telegramId)
+        return enterScene(ctx, ModeEnum.ChatWithAvatar, telegram_id)
       case 'voice':
-        return enterScene(ctx, ModeEnum.Voice, telegramId)
+        return enterScene(ctx, ModeEnum.Voice, telegram_id)
       case 'text_to_speech':
-        return enterScene(ctx, ModeEnum.TextToSpeech, telegramId)
+        return enterScene(ctx, ModeEnum.TextToSpeech, telegram_id)
       case 'image_to_video':
-        return enterScene(ctx, ModeEnum.ImageToVideo, telegramId)
+        return enterScene(ctx, ModeEnum.ImageToVideo, telegram_id)
       case 'text_to_video':
-        return enterScene(ctx, ModeEnum.TextToVideo, telegramId)
+        return enterScene(ctx, ModeEnum.TextToVideo, telegram_id)
       case 'text_to_image':
-        return enterScene(ctx, ModeEnum.TextToImage, telegramId)
+        return enterScene(ctx, ModeEnum.TextToImage, telegram_id)
       case 'select_neuro_photo':
-        return enterScene(ctx, ModeEnum.SelectNeuroPhoto, telegramId)
+        return enterScene(ctx, ModeEnum.SelectNeuroPhoto, telegram_id)
       case 'voice_to_text':
-        return enterScene(ctx, ModeEnum.VoiceToText, telegramId)
+        return enterScene(ctx, ModeEnum.VoiceToText, telegram_id)
       case 'neuro_coder':
-        return enterScene(ctx, ModeEnum.NeuroCoderScene, telegramId)
+        return enterScene(ctx, ModeEnum.NeuroCoderScene, telegram_id)
       case 'cancel_predictions':
-        return enterScene(ctx, ModeEnum.CancelPredictionsWizard, telegramId)
+        return enterScene(ctx, ModeEnum.CancelPredictionsWizard, telegram_id)
       case 'email':
-        return enterScene(ctx, ModeEnum.EmailWizard, telegramId)
+        return enterScene(ctx, ModeEnum.EmailWizard, telegram_id)
       case 'get_ru_bill':
-        return enterScene(ctx, ModeEnum.GetRuBillWizard, telegramId)
+        return enterScene(ctx, ModeEnum.GetRuBillWizard, telegram_id)
       case 'menu':
-        return enterScene(ctx, ModeEnum.MainMenu, telegramId)
+        return enterScene(ctx, ModeEnum.MainMenu, telegram_id)
       case 'help':
-        return enterScene(ctx, ModeEnum.HelpScene, telegramId)
+        return enterScene(ctx, ModeEnum.HelpScene, telegram_id)
       case 'balance':
-        return enterScene(ctx, ModeEnum.BalanceScene, telegramId)
+        return enterScene(ctx, ModeEnum.BalanceScene, telegram_id)
       case 'invite':
-        return enterScene(ctx, ModeEnum.InviteScene, telegramId)
+        return enterScene(ctx, ModeEnum.InviteScene, telegram_id)
       case 'subscribe':
-          return enterScene(ctx, ModeEnum.SubscriptionScene, telegramId)
+          return enterScene(ctx, ModeEnum.SubscriptionScene, telegram_id)
       default:
         logger.error('❌ Unknown callback query', {
           data: query.data,
-          telegram_id: telegramId
+          telegram_id: telegram_id
         })
     }
   })

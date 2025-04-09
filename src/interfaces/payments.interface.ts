@@ -1,4 +1,5 @@
 import { ModeEnum } from '@/price/helpers/modelsCost'
+import { getStarsWord } from '@/utils/getStarsWord'
 
 /**
  * Типы подписок, доступные для оплаты
@@ -336,297 +337,275 @@ export const SERVICE_DESCRIPTIONS: Record<
 > = {
   [ModeEnum.NeuroPhoto]: {
     expense: (amount: number) =>
-      `🎨 Генерация изображения: ${amount} ${getStarsWord(amount)}`,
+      `🎨 Генерация изображения: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.NeuroPhotoV2]: {
     expense: (amount: number) =>
-      `🎨 Генерация изображения V2: ${amount} ${getStarsWord(amount)}`,
+      `🎨 Генерация изображения V2: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.DigitalAvatarBody]: {
     expense: (amount: number) =>
-      `👤 Создание цифрового аватара: ${amount} ${getStarsWord(amount)}`,
+      `👤 Создание цифрового аватара: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.DigitalAvatarBodyV2]: {
     expense: (amount: number) =>
-      `👤 Создание цифрового аватара V2: ${amount} ${getStarsWord(amount)}`,
+      `👤 Создание цифрового аватара V2: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.TextToSpeech]: {
     expense: (amount: number) =>
-      `🗣️ Преобразование текста в речь: ${amount} ${getStarsWord(amount)}`,
+      `🗣️ Преобразование текста в речь: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.TextToVideo]: {
     expense: (amount: number) =>
-      `🎬 Создание видео из текста: ${amount} ${getStarsWord(amount)}`,
+      `🎬 Создание видео из текста: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.TextToImage]: {
     expense: (amount: number) =>
-      `🖼️ Создание изображения из текста: ${amount} ${getStarsWord(amount)}`,
+      `🖼️ Создание изображения из текста: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.ImageToVideo]: {
     expense: (amount: number) =>
-      `🎬 Создание видео из изображения: ${amount} ${getStarsWord(amount)}`,
+      `🎬 Создание видео из изображения: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Voice]: {
     expense: (amount: number) =>
-      `🎤 Создание голосового аватара: ${amount} ${getStarsWord(amount)}`,
+      `🎤 Создание голосового аватара: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.ImageToPrompt]: {
     expense: (amount: number) =>
-      `🔍 Анализ изображения: ${amount} ${getStarsWord(amount)}`,
+      `🔍 Анализ изображения: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.ChatWithAvatar]: {
     expense: (amount: number) =>
-      `💬 Чат с аватаром: ${amount} ${getStarsWord(amount)}`,
+      `�� Чат с аватаром: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.LipSync]: {
     expense: (amount: number) =>
-      `👄 Синхронизация губ: ${amount} ${getStarsWord(amount)}`,
+      `👄 Синхронизация губ: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Subscribe]: {
     expense: (amount: number) =>
-      `📅 Подписка: ${amount} ${getStarsWord(amount)}`,
+      `📅 Подписка: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Avatar]: {
     expense: (amount: number) =>
-      `👤 Создание аватара: ${amount} ${getStarsWord(amount)}`,
+      `👤 Создание аватара: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.SelectModel]: {
     expense: (amount: number) =>
-      `🎯 Выбор модели: ${amount} ${getStarsWord(amount)}`,
+      `🎯 Выбор модели: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.SelectModelWizard]: {
     expense: (amount: number) =>
-      `🎯 Мастер выбора модели: ${amount} ${getStarsWord(amount)}`,
+      `🎯 Мастер выбора модели: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.SelectNeuroPhoto]: {
     expense: (amount: number) =>
-      `🎨 Выбор NeuroPhoto: ${amount} ${getStarsWord(amount)}`,
+      `🎨 Выбор NeuroPhoto: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.ChangeSize]: {
     expense: (amount: number) =>
-      `📐 Изменение размера: ${amount} ${getStarsWord(amount)}`,
+      `📐 Изменение размера: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Invite]: {
     expense: (amount: number) =>
-      `📨 Приглашение: ${amount} ${getStarsWord(amount)}`,
+      `📨 Приглашение: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Help]: {
-    expense: (amount: number) => `❓ Помощь: ${amount} ${getStarsWord(amount)}`,
+    expense: (amount: number) => `❓ Помощь: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.MainMenu]: {
     expense: (amount: number) =>
-      `📋 Главное меню: ${amount} ${getStarsWord(amount)}`,
+      `📋 Главное меню: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Balance]: {
-    expense: (amount: number) => `💰 Баланс: ${amount} ${getStarsWord(amount)}`,
+    expense: (amount: number) => `💰 Баланс: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.ImprovePrompt]: {
     expense: (amount: number) =>
-      `✨ Улучшение промпта: ${amount} ${getStarsWord(amount)}`,
+      `✨ Улучшение промпта: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.TopUpBalance]: {
     expense: (amount: number) =>
-      `💳 Пополнение баланса: ${amount} ${getStarsWord(amount)}`,
+      `💳 Пополнение баланса: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.VideoInUrl]: {
     expense: (amount: number) =>
-      `🎥 Видео по URL: ${amount} ${getStarsWord(amount)}`,
+      `🎥 Видео по URL: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Tech]: {
     expense: (amount: number) =>
-      `🧠 Нейросеть: ${amount} ${getStarsWord(amount)}`,
+      `🧠 Нейросеть: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Stats]: {
     expense: (amount: number) =>
-      `📊 Статистика: ${amount} ${getStarsWord(amount)}`,
+      `📊 Статистика: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.BroadcastWizard]: {
     expense: (amount: number) =>
-      `📢 Мастер рассылки: ${amount} ${getStarsWord(amount)}`,
+      `📢 Мастер рассылки: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.SubscriptionCheckScene]: {
     expense: (amount: number) =>
-      `🔄 Проверка подписки: ${amount} ${getStarsWord(amount)}`,
+      `🔄 Проверка подписки: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.ImprovePromptWizard]: {
     expense: (amount: number) =>
-      `✨ Мастер улучшения промпта: ${amount} ${getStarsWord(amount)}`,
+      `✨ Мастер улучшения промпта: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.SizeWizard]: {
     expense: (amount: number) =>
-      `📐 Мастер размера: ${amount} ${getStarsWord(amount)}`,
+      `📐 Мастер размера: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.MenuScene]: {
     expense: (amount: number) =>
-      `📋 Главное меню: ${amount} ${getStarsWord(amount)}`,
+      `📋 Главное меню: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.StartScene]: {
     expense: (amount: number) =>
-      `🎬 Начальная сцена: ${amount} ${getStarsWord(amount)}`,
+      `🎬 Начальная сцена: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.PaymentScene]: {
-    expense: (amount: number) => `💳 Оплата: ${amount} ${getStarsWord(amount)}`,
+    expense: (amount: number) => `💳 Оплата: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.InviteScene]: {
     expense: (amount: number) =>
-      `📨 Сцена приглашения: ${amount} ${getStarsWord(amount)}`,
+      `📨 Сцена приглашения: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.BalanceScene]: {
     expense: (amount: number) =>
-      `💰 Сцена баланса: ${amount} ${getStarsWord(amount)}`,
+      `💰 Сцена баланса: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.Step0]: {
     expense: (amount: number) =>
-      `🔄 Начальный шаг: ${amount} ${getStarsWord(amount)}`,
+      `🔄 Начальный шаг: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.NeuroCoderScene]: {
     expense: (amount: number) =>
-      `🤖 Сцена NeuroCoder: ${amount} ${getStarsWord(amount)}`,
+      `🤖 Сцена NeuroCoder: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.CheckBalanceScene]: {
     expense: (amount: number) =>
-      `💰 Проверка баланса: ${amount} ${getStarsWord(amount)}`,
+      `💰 Проверка баланса: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.HelpScene]: {
     expense: (amount: number) =>
-      `❓ Сцена помощи: ${amount} ${getStarsWord(amount)}`,
+      `❓ Сцена помощи: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.CancelPredictionsWizard]: {
     expense: (amount: number) =>
-      `❌ Отмена предсказаний: ${amount} ${getStarsWord(amount)}`,
+      `❌ Отмена предсказаний: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.EmailWizard]: {
     expense: (amount: number) =>
-      `📧 Мастер email: ${amount} ${getStarsWord(amount)}`,
+      `📧 Мастер email: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.CreateUserScene]: {
     expense: (amount: number) =>
-      `👤 Создание пользователя: ${amount} ${getStarsWord(amount)}`,
+      `👤 Создание пользователя: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.GetRuBillWizard]: {
     expense: (amount: number) =>
-      `📑 Получение счета: ${amount} ${getStarsWord(amount)}`,
+      `📑 Получение счета: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.SubscriptionScene]: {
     expense: (amount: number) =>
-      `📲 Управление подписками: ${amount} ${getStarsWord(amount)}`,
+      `📲 Управление подписками: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
   [ModeEnum.VoiceToText]: {
     expense: (amount: number) =>
-      `🎤 Преобразование голоса в текст: ${amount} ${getStarsWord(amount)}`,
+      `🎤 Преобразование голоса в текст: ${amount} ${getStarsWord(amount, true)}`,
     income: (amount: number) =>
-      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
+      `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount, true)}`,
   },
 } as const
-
-/**
- * Получает правильное склонение слова "звезда" в зависимости от количества
- */
-function getStarsWord(amount: number): string {
-  const lastDigit = Math.abs(amount) % 10
-  const lastTwoDigits = Math.abs(amount) % 100
-
-  if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
-    return 'звезд'
-  }
-
-  if (lastDigit === 1) {
-    return 'звезду'
-  }
-
-  if (lastDigit >= 2 && lastDigit <= 4) {
-    return 'звезды'
-  }
-
-  return 'звезд'
-}

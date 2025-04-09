@@ -108,6 +108,26 @@ export const textToImageFunction = inngest.createFunction(
 
       const params = validatedParams
 
+      // Ранняя проверка баланса
+      const initialBalance = await step.run('check-initial-balance', async () => {
+        const balance = await getUserBalance(params.telegram_id, params.bot_name)
+        const cost = calculateModeCost({ mode: ModeEnum.TextToImage }).stars * params.num_images
+
+        logger.info('💰 Проверка начального баланса', {
+          description: 'Checking initial balance',
+          telegram_id: params.telegram_id,
+          balance,
+          required_cost: cost,
+          bot_name: params.bot_name,
+        })
+
+        if (balance < cost) {
+          throw new Error(`Недостаточно средств. Баланс: ${balance}, требуется: ${cost}`)
+        }
+
+        return balance
+      })
+
       await step.run('get-user-info', async () => {
         const userData = await getUserByTelegramIdString(params.telegram_id)
         if (!userData) throw new Error('User not found')

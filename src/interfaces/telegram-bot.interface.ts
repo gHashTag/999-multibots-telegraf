@@ -8,28 +8,28 @@ import { BroadcastContentType } from '@/scenes/broadcastWizard'
 import { LocalSubscription } from '@/scenes/getRuBillWizard'
 
 export type BufferType = { buffer: Buffer; filename: string }[]
+
 export interface Level {
   title_ru: string
   title_en: string
 }
 
-export interface SessionData {
-  selectedModel: string
+export interface Button {
   text: string
-  model_type: ModelUrl
-  selectedSize: string
-  userModel: UserModel
-  mode: Mode
-  videoModel: string
-  imageUrl: string
-  amount: number
-  images: BufferType
-  modelName: string
-  targetUserId: number
-  username: string
-  triggerWord: string
-  steps: number
-  selectedPayment: string
+  callback_data: string
+  row: number
+  en_price: number
+  ru_price: number
+  stars_price: number
+  description: string
+}
+
+export interface Memory {
+  messages: Array<{
+    role: 'user' | 'assistant'
+    content: string
+    timestamp?: number
+  }>
 }
 
 export interface MyWizardSession extends Scenes.WizardSessionData {
@@ -59,25 +59,7 @@ export interface MyWizardSession extends Scenes.WizardSessionData {
   botName?: string
 }
 
-export interface Button {
-  text: string
-  callback_data: string
-  row: number
-  en_price: number
-  ru_price: number
-  stars_price: number
-  description: string
-}
-
-export interface Memory {
-  messages: Array<{
-    role: 'user' | 'assistant'
-    content: string
-    timestamp?: number
-  }>
-}
-
-export interface MySession extends Scenes.WizardSession<MyWizardSession> {
+export interface SessionData {
   memory?: Memory
   email: string
   selectedModel: string
@@ -93,7 +75,7 @@ export interface MySession extends Scenes.WizardSession<MyWizardSession> {
   videoUrl: string
   audioUrl: string
   amount: number
-  subscription: Subscription
+  subscription: string | Subscription
   images: BufferType
   modelName: string
   targetUserId: number
@@ -114,6 +96,8 @@ export interface MySession extends Scenes.WizardSession<MyWizardSession> {
   }
 }
 
+export interface MySession extends Scenes.WizardSession<MyWizardSession>, SessionData {}
+
 export interface MyContext extends Context {
   session: MySession
   attempts: number
@@ -123,10 +107,10 @@ export interface MyContext extends Context {
   match?: RegExpMatchArray
 }
 
-// Создайте новый тип, объединяющий MyContext и WizardContext
-export type MyWizardContext = MyContext & Scenes.WizardContext<MyWizardSession>
-
 export type MyTextMessageContext = NarrowedContext<
   MyContext,
   Update.MessageUpdate<Message.TextMessage>
 >
+
+// Создайте новый тип, объединяющий MyContext и WizardContext
+export type MyWizardContext = MyContext & Scenes.WizardContext<MyWizardSession>
