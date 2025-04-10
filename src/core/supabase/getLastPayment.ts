@@ -1,9 +1,14 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import {
   TelegramId,
   normalizeTelegramId,
 } from '@/interfaces/telegram.interface'
+=======
+import { logger } from '@/utils/logger'
+import { TelegramId, normalizeTelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 
 export interface GetLastPaymentParams {
   telegram_id: TelegramId

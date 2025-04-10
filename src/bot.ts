@@ -1,10 +1,9 @@
 import dotenv from 'dotenv'
 dotenv.config()
 
-import { Composer } from 'telegraf'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { NODE_ENV } from './config'
-
+import { Composer } from 'telegraf'
 import { development, production } from '@/utils/launch'
 import express from 'express'
 import { registerCallbackActions } from './handlers/сallbackActions'
@@ -18,8 +17,6 @@ import { bots } from './core/bot'
 import { Logger as logger } from '@/utils/logger'
 
 dotenv.config()
-
-export const composer = new Composer<MyContext>()
 
 type NextFunction = (err?: Error) => void
 
@@ -37,27 +34,28 @@ export const createBots = async () => {
   }
 
   // В режиме разработки используем только один тестовый бот
-  const testBot = NODE_ENV === 'development' 
-    ? bots.find(bot => {
-        const { bot_name } = getBotNameByToken(bot.telegram.token)
-        return bot_name ===  process.env.DEV_BOT_NAME
-      })
-    : null
+  const testBot =
+    NODE_ENV === 'development'
+      ? bots.find(bot => {
+          const { bot_name } = getBotNameByToken(bot.telegram.token)
+          return bot_name === process.env.DEV_BOT_NAME
+        })
+      : null
 
-  const activeBots = NODE_ENV === 'development' 
-    ? (testBot ? [testBot] : [])
-    : bots
+  const activeBots =
+    NODE_ENV === 'development' ? (testBot ? [testBot] : []) : bots
 
   if (NODE_ENV === 'development' && activeBots.length === 0) {
     logger.error('❌ Тестовый бот не найден', {
       description: 'Test bot not found',
-      environment: NODE_ENV
+      environment: NODE_ENV,
     })
     throw new Error('Test bot not found')
   }
 
   activeBots.forEach((bot, index) => {
     const app = express()
+    const composer = new Composer<MyContext>()
 
     const port = 3001 + index
     logger.info('🔌 Порт для бота:', {

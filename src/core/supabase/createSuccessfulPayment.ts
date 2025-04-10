@@ -1,7 +1,13 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { TelegramId } from '@/interfaces/telegram.interface'
 import { TransactionType } from '@/interfaces/payments.interface'
+=======
+import { logger } from '@/utils/logger'
+import { TelegramId } from '@/types/telegram.interface'
+import { TransactionType } from '@/types/payments.interface'
+>>>>>>> feature/digital-avatar-body-tests
 
 interface CreateSuccessfulPaymentParams {
   telegram_id: TelegramId
@@ -14,7 +20,6 @@ interface CreateSuccessfulPaymentParams {
   status: 'COMPLETED' | 'PENDING' | 'FAILED'
   metadata?: Record<string, any>
   currency?: string
-  subscription?: string
   language?: string
   inv_id?: string
   service_type: string
@@ -39,7 +44,10 @@ export const createSuccessfulPayment = async (
       status,
       metadata = {},
       currency = 'STARS',
+<<<<<<< HEAD
       subscription,
+=======
+>>>>>>> feature/digital-avatar-body-tests
       language = 'ru',
       inv_id,
     } = params

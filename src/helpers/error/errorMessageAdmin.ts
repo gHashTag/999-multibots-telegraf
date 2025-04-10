@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { MyContext } from '@/interfaces'
+=======
+import { logger } from '@/utils/logger'
+import { MyContext } from '@/types'
+>>>>>>> feature/digital-avatar-body-tests
 import { Telegraf } from 'telegraf'
 
 export const errorMessageAdmin = async (error: Error) => {

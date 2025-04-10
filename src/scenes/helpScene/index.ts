@@ -1,5 +1,5 @@
 import { Scenes } from 'telegraf'
-import { MyContext } from '../../interfaces'
+import { MyContext } from '@/types'
 import {
   handleLevel1,
   handleLevel2,
@@ -18,17 +18,16 @@ import {
 import { mainMenu } from '@/menu'
 import { isRussian } from '@/helpers'
 import { getReferalsCountAndUserData } from '@/core/supabase'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 
-export const helpScene = new Scenes.BaseScene<MyContext>('helpScene')
+export const helpScene = new Scenes.BaseScene<MyContext>(ModeEnum.HelpScene)
 
 helpScene.enter(async ctx => {
   const mode = ctx.session.mode
   const isRu = isRussian(ctx)
   const telegram_id = ctx.from?.id?.toString() || ''
-  const { count, subscription, level } = await getReferalsCountAndUserData(
-    telegram_id
-  )
+  const { count, subscription, level } =
+    await getReferalsCountAndUserData(telegram_id)
   const newSub = subscription || 'stars'
 
   try {
@@ -174,14 +173,22 @@ helpScene.enter(async ctx => {
         })
         break
       case ModeEnum.Help:
-        ctx.scene.enter('step0')
+        ctx.scene.enter(ModeEnum.Step0)
         break
       default:
-        ctx.scene.enter('step0')
+        ctx.scene.enter(ModeEnum.Step0)
         break
     }
   } catch (error) {
     console.error('Error in helpScene:', error)
     await ctx.reply('Произошла ошибка. Пожалуйста, попробуйте снова.')
   }
+})
+
+helpScene.command('start', async ctx => {
+  ctx.scene.enter(ModeEnum.Step0)
+})
+
+helpScene.command('help', async ctx => {
+  ctx.scene.enter(ModeEnum.Step0)
 })

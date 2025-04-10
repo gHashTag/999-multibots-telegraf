@@ -1,4 +1,4 @@
-import { MyContext } from '@/interfaces/telegram-bot.interface'
+import { MyContext } from '@/types/telegram-bot.interface'
 import { isRussian } from '@/helpers'
 import {
   getInvoiceId,
@@ -12,9 +12,14 @@ import {
 import { updateUserSubscription } from '@/core/supabase'
 import { WizardScene } from 'telegraf/scenes'
 import { getBotNameByToken } from '@/core'
+import { ModeEnum } from '@/types/modes'
 
+<<<<<<< HEAD
 import { v4 as uuidv4 } from 'uuid'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 import { inngest } from '@/inngest-functions/clients'
 
 import { createPayment } from '@/core/supabase/createPayment'
@@ -192,6 +197,6 @@ const generateInvoiceStep = async (ctx: MyContext) => {
 }
 
 export const getRuBillWizard = new WizardScene(
-  'getRuBillWizard',
+  ModeEnum.GetRuBillWizard,
   generateInvoiceStep
 )

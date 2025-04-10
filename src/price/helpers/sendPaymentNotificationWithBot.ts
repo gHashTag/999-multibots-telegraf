@@ -1,6 +1,11 @@
 import { pulseBot } from '@/core/bot'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { TelegramId } from '@/interfaces/telegram.interface'
+=======
+import { logger } from '@/utils/logger'
+import { TelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 
 export interface Payments {
   telegram_id: TelegramId

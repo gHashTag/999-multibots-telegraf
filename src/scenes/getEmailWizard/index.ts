@@ -1,9 +1,11 @@
-import { MyContext } from '../../interfaces'
+import { MyContext } from '@/types'
 import { isRussian } from '@/helpers'
 import { handleHelpCancel } from '@/handlers'
 import { paymentOptionsPlans } from '@/price/priceCalculator'
 import { WizardScene } from 'telegraf/scenes'
 import { LocalSubscription } from '@/scenes/getRuBillWizard'
+import { ModeEnum } from '@/types/modes'
+
 const selectPaymentOptionStep = async (ctx: MyContext) => {
   console.log('CASE 3: selectPaymentOptionStep')
   const isRu = isRussian(ctx)
@@ -47,6 +49,6 @@ const selectPaymentOptionStep = async (ctx: MyContext) => {
 }
 
 export const getEmailWizard = new WizardScene(
-  'getEmailWizard',
+  ModeEnum.EmailWizard,
   selectPaymentOptionStep
 )

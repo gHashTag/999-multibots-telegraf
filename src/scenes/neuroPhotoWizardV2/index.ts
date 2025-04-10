@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * ⚠️⚠️⚠️ ВНИМАНИЕ! ⚠️⚠️⚠️
  *
@@ -9,6 +10,9 @@
  */
 
 import { UserModel } from '../../interfaces'
+=======
+import { UserModel } from '@/types'
+>>>>>>> feature/digital-avatar-body-tests
 import { mainMenuButton } from '@/menu'
 import { generateNeuroImageV2 } from '@/services/generateNeuroImageV2'
 import {
@@ -23,10 +27,10 @@ import {
 import { handleHelpCancel } from '@/handlers/handleHelpCancel'
 import { WizardScene } from 'telegraf/scenes'
 
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { getUserInfo } from '@/handlers/getUserInfo'
 import { handleMenu } from '@/handlers'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 
 const neuroPhotoConversationStep = async (ctx: MyContext) => {
   const isRu = ctx.from?.language_code === 'ru'
@@ -154,7 +158,7 @@ const neuroPhotoButtonStep = async (ctx: MyContext) => {
     // Обработка кнопок "Улучшить промпт" и "Изменить размер"
     if (text === '⬆️ Улучшить промпт' || text === '⬆️ Improve prompt') {
       console.log('CASE: Улучшить промпт')
-      await ctx.scene.enter('improvePromptWizard')
+      await ctx.scene.enter(ModeEnum.ImprovePrompt)
       return
     }
 

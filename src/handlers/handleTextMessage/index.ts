@@ -1,8 +1,12 @@
 import { answerAi, model } from '../../core/openai'
 import { getUserData } from '../../core/supabase'
+<<<<<<< HEAD
 import { MyContext } from '../../interfaces'
 import { Context } from 'telegraf'
 import { normalizeTelegramId } from '@/interfaces/telegram.interface'
+=======
+import { MyContext } from '@/types'
+>>>>>>> feature/digital-avatar-body-tests
 
 /**
  * Функция для безопасной обработки Markdown в сообщениях Telegram

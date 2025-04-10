@@ -1,6 +1,11 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { TelegramId } from '@/interfaces/telegram.interface'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { TelegramId } from '@/types/telegram.interface'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 // Определяем тип для обновлений и экспортируем его
 export type UpdateLatestModelTraining = {
   status?: string

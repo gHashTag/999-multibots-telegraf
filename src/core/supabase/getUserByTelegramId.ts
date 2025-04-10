@@ -1,7 +1,13 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { User } from '@/interfaces/user.interface'
 import { TelegramId } from '@/interfaces/telegram.interface'
+=======
+import { logger } from '@/utils/logger'
+import { User } from '@/types/user.interface'
+import { TelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 
 /**
  * Получает информацию о пользователе по его Telegram ID

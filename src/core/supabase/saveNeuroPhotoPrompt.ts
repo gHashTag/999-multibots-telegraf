@@ -1,7 +1,13 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { Mode } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
 import { TelegramId } from '@/interfaces/telegram.interface'
+=======
+import { Mode } from '@/types'
+import { logger } from '@/utils/logger'
+import { TelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 export const saveNeuroPhotoPrompt = async (
   id: string,
   prompt: string,

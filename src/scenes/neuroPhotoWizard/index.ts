@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * ⚠️⚠️⚠️ ВНИМАНИЕ! ⚠️⚠️⚠️
  *
@@ -9,6 +10,9 @@
  */
 
 import { ModelUrl, UserModel } from '@/interfaces'
+=======
+import { ModelUrl, UserModel } from '@/types'
+>>>>>>> feature/digital-avatar-body-tests
 
 import { generateNeuroImage } from '@/services/generateNeuroImage'
 import {
@@ -19,8 +23,8 @@ import { mainMenuButton, mainMenu } from '@/menu'
 import { sendGenericErrorMessage, sendPhotoDescriptionRequest } from '@/menu'
 import { handleHelpCancel } from '@/handlers/handleHelpCancel'
 import { WizardScene } from 'telegraf/scenes'
-import { ModeEnum } from '@/price/helpers/modelsCost'
-import { MyContext } from '@/interfaces'
+import { ModeEnum } from '@/types/modes'
+import { MyContext } from '@/types'
 import { getUserInfo } from '@/handlers/getUserInfo'
 import { handleMenu } from '@/handlers'
 import { Markup } from 'telegraf'
@@ -155,7 +159,7 @@ const neuroPhotoButtonStep = async (ctx: MyContext) => {
     // Обработка кнопок "Улучшить промпт" и "Изменить размер"
     if (text === '⬆️ Улучшить промпт' || text === '⬆️ Improve prompt') {
       console.log('CASE: Улучшить промпт')
-      await ctx.scene.enter('improvePromptWizard')
+      await ctx.scene.enter(ModeEnum.ImprovePrompt)
       return
     }
 
@@ -194,6 +198,7 @@ const neuroPhotoButtonStep = async (ctx: MyContext) => {
         ctx,
         ctx.botInfo?.username
       )
+      ctx.session.mode = ModeEnum.NeuroPhoto
     }
 
     if (numImages >= 1 && numImages <= 4) {

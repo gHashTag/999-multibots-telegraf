@@ -1,14 +1,15 @@
-import { TelegramId } from '@/interfaces/telegram.interface'
+import { TelegramId } from '@/types/telegram.interface'
 import { inngest } from '@/inngest-functions/clients'
 import {
   getUserByTelegramIdString,
   updateUserLevelPlusOne,
 } from '@/core/supabase'
 import { supabase } from '@/core/supabase'
-import { createVoiceElevenLabs } from '@/core/elevenlabs/createVoiceElevenLabs'
+import { createVoiceElevenLabs } from '@/core/elevenlabs'
 
 import { getBotByName } from '@/core/bot'
-import { ModeEnum, calculateModeCost } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
+import { calculateModeCost } from '@/price/helpers/modelsCost'
 import { v4 as uuidv4 } from 'uuid'
 import { Logger as logger } from '@/utils/logger'
 
@@ -141,8 +142,10 @@ export const createVoiceAvatarFunction = inngest.createFunction(
           })
 
           const voiceId = await createVoiceElevenLabs({
+            name: validatedParams.username,
+            description: `Voice avatar for ${validatedParams.username}`,
             fileUrl: validatedParams.fileUrl,
-            username: validatedParams.username,
+            labels: 'neutral accent',
           })
 
           if (!voiceId) {

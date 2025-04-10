@@ -1,22 +1,19 @@
 import { supabase } from '@/core/supabase'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import {
   TelegramId,
   normalizeTelegramId,
 } from '@/interfaces/telegram.interface'
+=======
+import { logger } from '@/utils/logger'
+import { TelegramId, normalizeTelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 
 /**
  * 🔄 Обновляет статус платежа
  */
 export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED'
-
-interface UpdatePaymentStatusProps {
-  inv_id: string
-  status: PaymentStatus
-  stars?: number
-  description?: string
-  metadata?: Record<string, any>
-}
 
 export interface UpdatePaymentStatusParams {
   telegram_id: TelegramId

@@ -1,15 +1,19 @@
 import { Markup, Scenes } from 'telegraf'
-import { MyContext } from '../../interfaces'
+import { MyContext } from '@/types'
 import { handleMenu } from '@/handlers'
 import { getTranslation } from '@/core/supabase'
 import { isRussian } from '@/helpers'
-import { ModeEnum } from '@/price/helpers/modelsCost'
-import { paymentOptionsPlans } from '@/price/priceCalculator'
-import { isValidPaymentSubscription } from '@/interfaces/payments.interface'
+import { ModeEnum } from '@/types/modes'
+
+import { isValidPaymentSubscription } from '@/types/payments.interface'
 import { LocalSubscription } from '@/scenes/getRuBillWizard'
+<<<<<<< HEAD
 import { TranslationButton } from '@/interfaces/supabase.interface'
 import { TranslationCategory } from '@/interfaces/translations.interface'
 
+=======
+import { TranslationButton } from '@/types/supabase.interface'
+>>>>>>> feature/digital-avatar-body-tests
 interface KeyboardButton {
   text: string
   callback_data: string
@@ -21,7 +25,15 @@ export const subscriptionScene = new Scenes.WizardScene<MyContext>(
   async ctx => {
     console.log('CASE: subscriptionScene', ctx)
     const isRu = isRussian(ctx)
+<<<<<<< HEAD
     const { translation, buttons } = await getTranslation('subscriptionScene', ctx, undefined, TranslationCategory.SPECIFIC)
+=======
+    const { translation, buttons } = await getTranslation({
+      key: 'subscriptionScene',
+      ctx,
+      bot_name: ctx.botInfo.username,
+    })
+>>>>>>> feature/digital-avatar-body-tests
     console.log('buttons!!!', buttons)
 
     // Проверяем, является ли пользователь администратором
@@ -123,7 +135,11 @@ export const subscriptionScene = new Scenes.WizardScene<MyContext>(
     ctx.session.selectedPayment = {
       amount: price,
       stars: selectedButton.stars_price,
+<<<<<<< HEAD
       subscription: data as LocalSubscription
+=======
+      subscription: data as LocalSubscription,
+>>>>>>> feature/digital-avatar-body-tests
     }
 
     if (!isValidPaymentSubscription(data as LocalSubscription)) {

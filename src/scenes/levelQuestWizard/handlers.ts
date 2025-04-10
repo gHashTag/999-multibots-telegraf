@@ -2,7 +2,7 @@ import { errorMessage } from '@/helpers/error'
 import { getReferalsCountAndUserData } from '@/core/supabase'
 import { getSubScribeChannel } from '@/core/supabase'
 import { mainMenu } from '@/menu'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 
 export async function handleQuestRules(ctx: MyContext) {
   try {
@@ -701,9 +701,8 @@ export async function handleQuestComplete(ctx: MyContext) {
   try {
     const isRu = ctx.from?.language_code === 'ru'
     const telegram_id = ctx.from?.id?.toString() || ''
-    const { count, subscription, level } = await getReferalsCountAndUserData(
-      telegram_id
-    )
+    const { count, subscription, level } =
+      await getReferalsCountAndUserData(telegram_id)
     console.log('handleQuestComplete count', count)
     console.log('handleQuestComplete subscription', subscription)
     const message = isRu

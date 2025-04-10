@@ -1,13 +1,17 @@
 import { Scenes } from 'telegraf'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 
 import { createHelpCancelKeyboard } from '@/menu'
-import { imageToPromptFunction } from '@/price/helpers/imageToPrompt'
 import { handleHelpCancel } from '@/handlers/handleHelpCancel'
 import { getBotToken } from '@/handlers'
 import { handleMenu } from '@/handlers/handleMenu'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { ModeEnum } from '@/price/helpers/modelsCost'
+=======
+import { logger } from '@/utils/logger'
+import { ModeEnum } from '@/types/modes'
+>>>>>>> feature/digital-avatar-body-tests
 import { inngest } from '@/inngest-functions/clients'
 import { v4 as uuidv4 } from 'uuid'
 import { calculateModeCost } from '@/price/helpers/modelsCost'
@@ -17,10 +21,10 @@ if (!process.env.HUGGINGFACE_TOKEN) {
 }
 
 export const imageToPromptWizard = new Scenes.WizardScene<MyContext>(
-  ModeEnum.ImageToPrompt,
+  'image_to_prompt_wizard',
   async ctx => {
-    logger.info('🎯 Запуск сцены image_to_prompt', {
-      description: 'Starting image_to_prompt scene',
+    logger.info('🎯 Запуск сцены ModeEnum.ImageToPrompt', {
+      description: 'Starting ModeEnum.ImageToPrompt scene',
       telegram_id: ctx.from?.id,
       bot_name: ctx.botInfo?.username,
     })

@@ -1,4 +1,3 @@
-import 'dotenv/config'
 import path from 'path'
 import { Logger as logger } from '@/utils/logger'
 

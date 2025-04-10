@@ -1,5 +1,5 @@
 import { getReferalsCountAndUserData } from '@/core/supabase'
-import { MyContext } from '../interfaces'
+import { MyContext } from '@/types'
 import { mainMenu } from './mainMenu'
 
 export const sendGenerationCancelledMessage = async (
@@ -8,9 +8,8 @@ export const sendGenerationCancelledMessage = async (
 ) => {
   const message = isRu ? '❌ Генерация отменена' : '❌ Generation cancelled'
   const telegram_id = ctx.from?.id?.toString() || ''
-  const { count, subscription, level } = await getReferalsCountAndUserData(
-    telegram_id
-  )
+  const { count, subscription, level } =
+    await getReferalsCountAndUserData(telegram_id)
 
   await ctx.reply(message, {
     reply_markup: {

@@ -2,7 +2,7 @@ import { inngest } from '@/inngest-functions/clients'
 import { broadcastService } from '@/services/broadcast.service'
 import { Logger as logger } from '@/utils/logger'
 import { Telegraf } from 'telegraf'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { BroadcastService } from '@/services/broadcast.class'
 
 // Интерфейс для данных события
@@ -179,8 +179,8 @@ export const broadcastMessage = inngest.createFunction(
         message: params.test_mode
           ? 'Test broadcast completed'
           : params.bot_name
-          ? `Broadcast completed for bot ${params.bot_name}`
-          : 'Broadcast completed for all users',
+            ? `Broadcast completed for bot ${params.bot_name}`
+            : 'Broadcast completed for all users',
         statistics: summary,
         contentType: params.contentType || 'photo',
         bot_name: params.bot_name || 'all',

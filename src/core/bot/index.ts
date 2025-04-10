@@ -3,9 +3,14 @@ import dotenv from 'dotenv'
 dotenv.config()
 
 import { Telegraf } from 'telegraf'
+<<<<<<< HEAD
 import { MyContext } from '@/interfaces/telegram-bot.interface'
 import { Logger as logger } from '@/utils/logger'
 import { TEST_CONFIG } from '@/test-utils/test-config'
+=======
+import { MyContext } from '@/types/telegram-bot.interface'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 import { NODE_ENV } from '@/config'
 import { getBotGroupFromAvatars } from '@/core/supabase'
 
@@ -21,8 +26,10 @@ if (process.env.NODE_ENV === 'production') {
   if (!process.env.BOT_TOKEN_7) throw new Error('❌ BOT_TOKEN_7 must be set')
 } else {
   // Check test tokens
-  if (!process.env.BOT_TOKEN_TEST_1) throw new Error('❌ BOT_TOKEN_TEST_1 must be set')
-  if (!process.env.BOT_TOKEN_TEST_2) throw new Error('❌ BOT_TOKEN_TEST_2 must be set')
+  if (!process.env.BOT_TOKEN_TEST_1)
+    throw new Error('❌ BOT_TOKEN_TEST_1 must be set')
+  if (!process.env.BOT_TOKEN_TEST_2)
+    throw new Error('❌ BOT_TOKEN_TEST_2 must be set')
 }
 
 const BOT_TOKENS_PROD = [
@@ -184,15 +191,18 @@ export async function createBotByName(
 export function getBotByName(bot_name: string): {
   bot?: Telegraf<MyContext>
   error?: string | null
+  token?: string
 } {
-  // В тестовом окружении возвращаем мок
+  // В тестовом окружении возвращаем тестового бота
   if (process.env.NODE_ENV === 'test') {
     logger.info({
-      message: '🧪 Возвращаем мок бота для тестов',
-      description: 'Returning mock bot for tests',
+      message: '🧪 Возвращаем тестового бота',
+      description: 'Returning test bot',
       bot_name,
     })
-    return { bot: TEST_CONFIG.mocks.bot }
+    return {
+      bot: new Telegraf<MyContext>(process.env.BOT_TOKEN_TEST_1 || ''),
+    }
   }
 
   logger.info({
@@ -228,7 +238,7 @@ export function getBotByName(bot_name: string): {
     return { error: 'Bot instance not found' }
   }
 
-  return { bot }
+  return { bot, token }
 }
 
 export const supportRequest = async (title: string, data: any) => {

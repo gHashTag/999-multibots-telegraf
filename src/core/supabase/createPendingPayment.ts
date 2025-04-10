@@ -1,7 +1,13 @@
 import { supabase } from '@/core/supabase'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { normalizeTelegramId } from '@/interfaces/telegram.interface'
 import { ModeEnum } from '@/price/helpers/modelsCost'
+=======
+import { logger } from '@/utils/logger'
+import { normalizeTelegramId } from '@/types/telegram.interface'
+import { ModeEnum } from '@/types/modes'
+>>>>>>> feature/digital-avatar-body-tests
 
 interface CreatePendingPaymentParams {
   telegram_id: string | number

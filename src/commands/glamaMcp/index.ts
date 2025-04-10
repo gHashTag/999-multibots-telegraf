@@ -1,7 +1,12 @@
 import { Composer } from 'telegraf'
 import { glamaMcpService } from '@/services/glamaMcpService'
+<<<<<<< HEAD
 import { MyContext } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/types'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 /**
  * Команда для работы с Glama MCP серверами

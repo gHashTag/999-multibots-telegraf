@@ -1,10 +1,10 @@
-import { TelegramId } from '@/interfaces/telegram.interface'
+import { TelegramId } from '@/types/telegram.interface'
 import { Context, Scenes } from 'telegraf'
 import { isRussian } from '@/helpers'
 import { getTranslation } from '@/core/supabase'
 import { Message } from 'telegraf/typings/core/types/typegram'
 import { updateUserSubscription, createPayment } from '@/core/supabase'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 
 import { supabase } from '@/core/supabase'
 import { Logger as logger } from '@/utils/logger'
@@ -278,7 +278,15 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
       subscriptionType,
     })
 
+<<<<<<< HEAD
     const translation = await getTranslation('subscriptionScene', ctx)
+=======
+    const translation = await getTranslation({
+      key: 'subscriptionScene',
+      ctx,
+      bot_name: ctx.botInfo.username,
+    })
+>>>>>>> feature/digital-avatar-body-tests
     const buttons = translation.buttons || []
 
     const selectedButton = buttons.find(

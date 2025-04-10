@@ -1,5 +1,5 @@
 import { Scenes } from 'telegraf'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { generateVoiceAvatar } from '@/services/generateVoiceAvatar'
 import { isRussian } from '@/helpers/language'
 import { getUserBalance } from '@/core/supabase'
@@ -27,7 +27,7 @@ export const voiceAvatarWizard = new Scenes.WizardScene<MyContext>(
     )
     const price = voiceConversationCost || 0
     if (currentBalance < price) {
-      await sendInsufficientStarsMessage(ctx, currentBalance, isRu)
+      await sendInsufficientStarsMessage(ctx, currentBalance, price)
       return ctx.scene.leave()
     }
 
@@ -64,8 +64,8 @@ export const voiceAvatarWizard = new Scenes.WizardScene<MyContext>(
         'voice' in message
           ? message.voice.file_id
           : 'audio' in message
-          ? message.audio.file_id
-          : undefined
+            ? message.audio.file_id
+            : undefined
       if (!fileId) {
         await ctx.reply(
           isRu
