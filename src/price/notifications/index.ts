@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { MyContext } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/types'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 import { getStarsWord } from '@/utils/getStarsWord'
 
 /**
@@ -12,7 +17,11 @@ export async function sendBalanceMessage(
 ): Promise<void> {
   try {
     const message = isRu
+<<<<<<< HEAD
       ? `💰 Ваш баланс: ${balance} ${getStarsWord(balance)}`
+=======
+      ? `💰 Ваш баланс: ${balance} ${getStarsWord(balance, isRu)}`
+>>>>>>> feature/digital-avatar-body-tests
       : `💰 Your balance: ${balance} stars`
 
     await ctx.reply(message)
@@ -38,7 +47,12 @@ export async function sendInsufficientStarsMessage(
   try {
     const message = isRu
       ? `⚠️ Недостаточно звезд на балансе. Текущий баланс: ${balance} ${getStarsWord(
+<<<<<<< HEAD
           balance
+=======
+          balance,
+          isRu
+>>>>>>> feature/digital-avatar-body-tests
         )}`
       : `⚠️ Insufficient stars balance. Current balance: ${balance} stars`
 
@@ -64,7 +78,11 @@ export async function sendCostMessage(
 ): Promise<void> {
   try {
     const message = isRu
+<<<<<<< HEAD
       ? `💫 Стоимость операции: ${cost} ${getStarsWord(cost)}`
+=======
+      ? `💫 Стоимость операции: ${cost} ${getStarsWord(cost, isRu)}`
+>>>>>>> feature/digital-avatar-body-tests
       : `💫 Operation cost: ${cost} stars`
 
     await ctx.reply(message)
@@ -77,4 +95,8 @@ export async function sendCostMessage(
       isRu,
     })
   }
+<<<<<<< HEAD
 } 
+=======
+}
+>>>>>>> feature/digital-avatar-body-tests

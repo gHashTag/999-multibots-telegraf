@@ -1,5 +1,9 @@
 import { Scenes } from 'telegraf'
+<<<<<<< HEAD
 import { MyContext } from './interfaces'
+=======
+import { MyContext } from '@/types'
+>>>>>>> feature/digital-avatar-body-tests
 import {
   startScene,
   subscriptionScene,
@@ -21,7 +25,11 @@ import {
   neuroCoderScene,
   cancelPredictionsWizard,
   selectModelScene,
+<<<<<<< HEAD
   selectNeuroPhotoScene
+=======
+  selectNeuroPhotoScene,
+>>>>>>> feature/digital-avatar-body-tests
 } from './scenes'
 
 export const stage = new Scenes.Stage<MyContext>([
@@ -45,5 +53,10 @@ export const stage = new Scenes.Stage<MyContext>([
   neuroCoderScene,
   cancelPredictionsWizard,
   selectModelScene,
+<<<<<<< HEAD
   selectNeuroPhotoScene
 ]) 
+=======
+  selectNeuroPhotoScene,
+])
+>>>>>>> feature/digital-avatar-body-tests

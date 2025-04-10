@@ -1,7 +1,12 @@
-import { TelegramId } from '@/interfaces/telegram.interface'
+import { TelegramId } from '@/types/telegram.interface'
 import { supabase } from '.'
+<<<<<<< HEAD
 import { ModelTraining } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { ModelTraining } from '@/types'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 export async function getLatestUserModel(
   telegram_id: TelegramId,

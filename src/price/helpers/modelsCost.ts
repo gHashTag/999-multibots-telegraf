@@ -1,8 +1,16 @@
 import { calculateCost } from './calculateCost'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { VIDEO_MODELS_CONFIG } from '@/menu/videoModelMenu'
 import { interestRate } from '../interestRate'
+=======
+import { logger } from '@/utils/logger'
+import { CostCalculationParams, CostCalculationResult } from '@/types'
+import { ModeEnum } from '@/types/modes'
+import { interestRate } from '@/price/constants'
+>>>>>>> feature/digital-avatar-body-tests
 
+export { ModeEnum }
 export const starCost = 0.016
 
 export const SYSTEM_CONFIG = {
@@ -15,6 +23,7 @@ export function calculateCostInStars(costInDollars: number): number {
   return costInDollars / starCost
 }
 
+<<<<<<< HEAD
 export enum ModeEnum {
   Subscribe = 'subscribe',
   DigitalAvatarBody = 'digital_avatar_body',
@@ -74,6 +83,8 @@ export interface CostCalculationResult {
   dollars: number
 }
 
+=======
+>>>>>>> feature/digital-avatar-body-tests
 type BaseCosts = {
   [key in ModeEnum | 'neuro_photo_2']?: number
 }
@@ -83,7 +94,7 @@ const BASE_COSTS: BaseCosts = {
   [ModeEnum.NeuroPhotoV2]: 0.14,
   neuro_photo_2: 0.14,
   [ModeEnum.ImageToPrompt]: 0.03,
-  [ModeEnum.Avatar]: 0,
+  [ModeEnum.AvatarBrainWizard]: 0,
   [ModeEnum.ChatWithAvatar]: 0,
   [ModeEnum.SelectModel]: 0,
   [ModeEnum.SelectModelWizard]: 0,
@@ -94,6 +105,11 @@ const BASE_COSTS: BaseCosts = {
   [ModeEnum.TextToImage]: 0.08,
   [ModeEnum.LipSync]: 0.9,
   [ModeEnum.VoiceToText]: 0.08,
+<<<<<<< HEAD
+=======
+  [ModeEnum.DigitalAvatarBody]: 0,
+  [ModeEnum.DigitalAvatarBodyV2]: 0,
+>>>>>>> feature/digital-avatar-body-tests
 }
 
 export function calculateModeCost(
@@ -170,7 +186,9 @@ export const modeCosts: Record<string, number | ((param?: any) => number)> = {
   neuro_photo_2: calculateModeCost({ mode: 'neuro_photo_2' }).stars,
   [ModeEnum.ImageToPrompt]: calculateModeCost({ mode: ModeEnum.ImageToPrompt })
     .stars,
-  [ModeEnum.Avatar]: calculateModeCost({ mode: ModeEnum.Avatar }).stars,
+  [ModeEnum.AvatarBrainWizard]: calculateModeCost({
+    mode: ModeEnum.AvatarBrainWizard,
+  }).stars,
   [ModeEnum.ChatWithAvatar]: calculateModeCost({
     mode: ModeEnum.ChatWithAvatar,
   }).stars,
@@ -189,7 +207,12 @@ export const modeCosts: Record<string, number | ((param?: any) => number)> = {
   [ModeEnum.TextToImage]: calculateModeCost({ mode: ModeEnum.TextToImage })
     .stars,
   [ModeEnum.LipSync]: calculateModeCost({ mode: ModeEnum.LipSync }).stars,
+<<<<<<< HEAD
   [ModeEnum.VoiceToText]: calculateModeCost({ mode: ModeEnum.VoiceToText }).stars,
+=======
+  [ModeEnum.VoiceToText]: calculateModeCost({ mode: ModeEnum.VoiceToText })
+    .stars,
+>>>>>>> feature/digital-avatar-body-tests
 }
 
 export const minCost = Math.min(
@@ -197,6 +220,7 @@ export const minCost = Math.min(
     typeof cost === 'function' ? cost(1) : cost
   )
 )
+
 export const maxCost = Math.max(
   ...Object.values(modeCosts).map(cost =>
     typeof cost === 'function' ? cost(1) : cost

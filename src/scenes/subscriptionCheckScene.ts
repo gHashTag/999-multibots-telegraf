@@ -1,12 +1,17 @@
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { WizardScene } from 'telegraf/scenes'
 import { getUserByTelegramIdString } from '@/core/supabase'
 import { verifySubscription } from '@/middlewares/verifySubscription'
 import { getSubScribeChannel } from '@/core/supabase'
 import { isDev } from '@/helpers'
+<<<<<<< HEAD
 import { ModeEnum } from '@/price/helpers/modelsCost'
 import { Logger as logger } from '@/utils/logger'
 import { SceneEnum } from '@/types/scenes'
+=======
+import { ModeEnum } from '@/types/modes'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 const subscriptionCheckStep = async (ctx: MyContext) => {
   if (!ctx.from?.id) {
@@ -28,7 +33,7 @@ const subscriptionCheckStep = async (ctx: MyContext) => {
   if (subscription !== 'stars') {
     logger.info('CASE: subscription not stars')
     if (isDev) {
-      return ctx.scene.enter('menuScene')
+      return ctx.scene.enter(ModeEnum.MenuScene)
     }
     const SUBSCRIBE_CHANNEL_ID = await getSubScribeChannel(ctx)
     const language_code = existingUser.language_code
@@ -48,6 +53,7 @@ const subscriptionCheckStep = async (ctx: MyContext) => {
       SUBSCRIBE_CHANNEL_ID
     )
     if (!isSubscribed) {
+<<<<<<< HEAD
       // Если подписка не существует, то выходим из сцены
       logger.info('CASE: not subscribed')
       // Если подписка существует, то переходим к стартовой сцене
@@ -60,10 +66,29 @@ const subscriptionCheckStep = async (ctx: MyContext) => {
     return ctx.scene.enter(ModeEnum.MainMenu)
   } else {
     return ctx.scene.enter(SceneEnum.MainMenu)
+=======
+      // Если подписка не существует, то переходим в главное меню
+      console.log('CASE: not subscribed')
+      return ctx.scene.enter(ModeEnum.MenuScene)
+    }
+  }
+
+  // If we reach here, subscription is valid
+  if (ctx.session.mode === ModeEnum.MenuScene) {
+    return ctx.scene.enter(ModeEnum.MenuScene)
+  } else {
+    // If we have a target scene in session, go there
+    const targetScene = ctx.session.targetScene || ModeEnum.StartScene
+    // Clear the target scene after use
+    if (ctx.session.targetScene) {
+      ctx.session.targetScene
+    }
+    return ctx.scene.enter(targetScene)
+>>>>>>> feature/digital-avatar-body-tests
   }
 }
 
-export const subscriptionCheckScene = new WizardScene(
+export const subscriptionCheckScene = new WizardScene<MyContext>(
   ModeEnum.SubscriptionCheckScene,
   subscriptionCheckStep
 )

@@ -1,6 +1,11 @@
 import { Telegraf } from 'telegraf'
+<<<<<<< HEAD
 import { MyContext } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/types'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 const production = async (
   bot: Telegraf<MyContext>,
@@ -12,12 +17,12 @@ const production = async (
     logger.info('🔄 Удаляем старый вебхук...', {
       description: 'Deleting old webhook',
       webhookUrl,
-      path
+      path,
     })
-    
+
     await bot.telegram.deleteWebhook({ drop_pending_updates: true })
     logger.info('✅ Старый вебхук удален', {
-      description: 'Old webhook deleted'
+      description: 'Old webhook deleted',
     })
 
     // Ждем 3 секунды перед установкой нового вебхука
@@ -26,7 +31,7 @@ const production = async (
     logger.info('🔄 Устанавливаем новый вебхук...', {
       description: 'Setting up new webhook',
       webhookUrl,
-      path
+      path,
     })
 
     await bot.launch({
@@ -41,14 +46,14 @@ const production = async (
     logger.info('✅ Бот запущен в режиме webhook', {
       description: 'Bot launched in webhook mode',
       webhookUrl,
-      path
+      path,
     })
 
     return
   } catch (e) {
     logger.error('❌ Ошибка при настройке production режима:', {
       description: 'Error in production setup',
-      error: e instanceof Error ? e.message : String(e)
+      error: e instanceof Error ? e.message : String(e),
     })
     throw e
   }
@@ -56,28 +61,42 @@ const production = async (
 
 const development = async (bot: Telegraf<MyContext>): Promise<void> => {
   try {
-    logger.info('🔄 Удаляем вебхук для development режима...', {
-      description: 'Deleting webhook for development mode'
+    logger.info('🔄 Проверяем текущий webhook...', {
+      description: 'Checking current webhook',
     })
 
-    await bot.telegram.deleteWebhook({ drop_pending_updates: true })
-    logger.info('✅ Вебхук удален, запускаем polling...', {
-      description: 'Webhook deleted, starting polling'
-    })
+    const webhookInfo = await bot.telegram.getWebhookInfo()
 
-    // Ждем 2 секунды перед запуском polling
-    await new Promise(resolve => setTimeout(resolve, 2000))
+    if (webhookInfo.url) {
+      logger.info('🔄 Найден активный webhook, удаляем...', {
+        description: 'Found active webhook, deleting',
+        url: webhookInfo.url,
+      })
+
+      await bot.telegram.deleteWebhook({ drop_pending_updates: true })
+
+      // Увеличиваем время ожидания до 5 секунд
+      logger.info('⏳ Ждем 5 секунд перед запуском polling...', {
+        description: 'Waiting 5 seconds before starting polling',
+      })
+      await new Promise(resolve => setTimeout(resolve, 5000))
+    }
+
+    logger.info('🚀 Запускаем бота в режиме polling...', {
+      description: 'Starting bot in polling mode',
+    })
 
     await bot.launch()
-    logger.info('✅ Бот запущен в режиме polling', {
-      description: 'Bot launched in polling mode'
+
+    logger.info('✅ Бот успешно запущен в режиме polling', {
+      description: 'Bot successfully launched in polling mode',
     })
-    
+
     return
   } catch (e) {
     logger.error('❌ Ошибка при настройке development режима:', {
       description: 'Error in development setup',
-      error: e instanceof Error ? e.message : String(e)
+      error: e instanceof Error ? e.message : String(e),
     })
     throw e
   }

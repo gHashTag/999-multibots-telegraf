@@ -1,10 +1,10 @@
 import { Markup, Scenes } from 'telegraf'
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { isRussian } from '@/helpers'
 import { handleSelectStars } from '@/handlers/handleSelectStars'
 import { starAmounts } from '@/price/helpers/starAmounts'
 import { handleBuySubscription } from '@/handlers/handleBuySubscription'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 import { createPendingPayment } from '@/core/supabase/createPendingPayment'
 import md5 from 'md5'
 import { MERCHANT_LOGIN, PASSWORD1, TEST_PASSWORD1, isDev } from '@/config'
@@ -342,7 +342,7 @@ paymentScene.hears(['💳 Рублями', '💳 In rubles'], async ctx => {
         ? 'Пожалуйста, сначала выберите тариф.'
         : 'Please select a subscription plan first.'
     )
-    await ctx.scene.enter('menuScene')
+    await ctx.scene.enter(ModeEnum.MenuScene)
     return
   }
 
@@ -415,5 +415,5 @@ Click the button below to proceed with payment. After successful payment, stars 
 
 paymentScene.hears(['🏠 Главное меню', '🏠 Main menu'], async ctx => {
   console.log('CASE: 🏠 Главное меню', ctx.match)
-  await ctx.scene.enter('menuScene')
+  await ctx.scene.enter(ModeEnum.MenuScene)
 })

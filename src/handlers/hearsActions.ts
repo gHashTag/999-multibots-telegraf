@@ -1,6 +1,6 @@
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { isRussian } from '@/helpers/language'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 
 import { Telegraf } from 'telegraf'
 
@@ -10,14 +10,14 @@ export function registerHearsActions(bot: Telegraf<MyContext>) {
     async (ctx: MyContext) => {
       console.log('CASE bot: 🎙️ Текст в голос')
       ctx.session.mode = ModeEnum.TextToSpeech
-      await ctx.scene.enter('text_to_speech')
+      await ctx.scene.enter(ModeEnum.TextToSpeech)
     }
   )
 
   bot.hears(['🏠 Главное меню', '🏠 Main menu'], async (ctx: MyContext) => {
     console.log('CASE: Главное меню')
-    ctx.session.mode = 'main_menu'
-    await ctx.scene.enter('menuScene')
+    ctx.session.mode = ModeEnum.MenuScene
+    await ctx.scene.enter(ModeEnum.MenuScene)
   })
 
   bot.hears(

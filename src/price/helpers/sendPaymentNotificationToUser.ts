@@ -1,6 +1,11 @@
 import { Telegraf } from 'telegraf'
+<<<<<<< HEAD
 import { MyContext } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/types'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 interface SendPaymentNotificationToUserProps {
   amount: string

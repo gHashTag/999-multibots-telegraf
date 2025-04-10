@@ -1,4 +1,5 @@
-import { MyContext } from '../interfaces'
+import { errorMessageAdmin } from '@/helpers'
+import { MyContext } from '@/types'
 
 export async function sendGenericErrorMessage(
   ctx: MyContext,
@@ -13,6 +14,6 @@ export async function sendGenericErrorMessage(
     ? `\n${isRu ? 'Ошибка:' : 'Error:'} ${error.message}`
     : ''
 
-  await ctx.reply(baseMessage + errorMessage)
+  await errorMessageAdmin(new Error(baseMessage + errorMessage))
   throw error
 }

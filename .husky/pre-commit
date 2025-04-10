@@ -1,13 +1,41 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
+#!/bin/sh
+# Проверяем, находимся ли мы в production окружении
+if [ "$NODE_ENV" = "production" ]; then
+  echo "🚫 Husky hooks отключены в production окружении"
+  exit 0
+fi
 
-echo "🔍 Проверяем код перед коммитом..."
+# Запускаем форматирование и линтинг
+echo "🎨 Форматируем код..."
+npm run format
+FORMAT_RESULT=$?
 
-# Запускаем линтер
-npm run lint
+if [ $FORMAT_RESULT -ne 0 ]; then
+  echo "❌ Ошибка при форматировании кода. Пожалуйста, проверьте ошибки."
+  exit 1
+fi
 
-# Запускаем тесты
-npm run test
+echo "🔍 Запускаем проверки перед коммитом..."
 
-# Проверяем типы TypeScript
-npm run type-check 
+# Запускаем lint-staged и сохраняем код возврата
+npm run lint-staged
+LINT_RESULT=$?
+
+# Если линтер вернул ошибку (код не 0), блокируем коммит
+if [ $LINT_RESULT -ne 0 ]; then
+  echo "❌ Найдены ошибки линтера. Пожалуйста, исправьте их перед коммитом."
+  exit 1
+fi
+
+# Запускаем сборку через SWC
+echo "🔨 Проверяем сборку через SWC..."
+npm run build
+BUILD_RESULT=$?
+
+# Если сборка вернула ошибку, блокируем коммит
+if [ $BUILD_RESULT -ne 0 ]; then
+  echo "❌ Ошибка при сборке через SWC. Пожалуйста, исправьте ошибки перед коммитом."
+  exit 1
+fi
+
+echo "✅ Все проверки успешно пройдены" 

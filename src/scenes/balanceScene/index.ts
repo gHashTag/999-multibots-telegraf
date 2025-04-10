@@ -1,9 +1,15 @@
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { Scenes } from 'telegraf'
 import { getUserBalanceStats } from '@/core/supabase'
+<<<<<<< HEAD
 import { ModeEnum } from '@/price/helpers/modelsCost'
 import { Logger as logger } from '@/utils/logger'
 import { normalizeTelegramId } from '@/interfaces/telegram.interface'
+=======
+import { ModeEnum } from '@/types/modes'
+import { logger } from '@/utils/logger'
+import { normalizeTelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 import { isDev } from '@/config'
 import { convertRublesToStars } from '@/price/helpers'
 
@@ -282,7 +288,7 @@ export const balanceScene = new Scenes.WizardScene<MyContext>(
       })
 
       await ctx.reply(message, { parse_mode: 'HTML' })
-      await ctx.scene.enter('menuScene')
+      await ctx.scene.enter(ModeEnum.MenuScene)
     } catch (error) {
       logger.error('❌ Ошибка в сцене баланса:', {
         description: 'Error in balance scene',
@@ -295,7 +301,7 @@ export const balanceScene = new Scenes.WizardScene<MyContext>(
         : '❌ Error getting balance information. Please try again later.'
 
       await ctx.reply(errorMessage)
-      await ctx.scene.enter('menuScene')
+      await ctx.scene.enter(ModeEnum.MenuScene)
     }
   }
 )
@@ -312,7 +318,6 @@ function getServiceEmoji(service: string): string {
     case 'text_to_image':
       return '🎨'
     case ModeEnum.TextToSpeech:
-    case 'text_to_speech':
       return '🔊'
     case ModeEnum.Voice:
     case 'voice':
@@ -339,7 +344,6 @@ function getServiceEmoji(service: string): string {
     case 'avatar':
       return '👤'
     case ModeEnum.ImageToPrompt:
-    case 'image_to_prompt':
       return '🔍'
     case ModeEnum.SelectModel:
     case 'select_model':
@@ -365,7 +369,6 @@ function getServiceName(service: string, isRu: boolean): string {
     case 'text_to_image':
       return isRu ? 'Текст в изображение' : 'Text to Image'
     case ModeEnum.TextToSpeech:
-    case 'text_to_speech':
       return isRu ? 'Текст в речь' : 'Text to Speech'
     case ModeEnum.Voice:
     case 'voice':
@@ -392,7 +395,6 @@ function getServiceName(service: string, isRu: boolean): string {
     case 'avatar':
       return isRu ? 'Аватар' : 'Avatar'
     case ModeEnum.ImageToPrompt:
-    case 'image_to_prompt':
       return isRu ? 'Анализ изображения' : 'Image Analysis'
     case ModeEnum.SelectModel:
     case 'select_model':

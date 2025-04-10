@@ -1,5 +1,7 @@
 import { Telegraf, Scenes, session, Composer } from 'telegraf'
-import { MyContext } from './interfaces'
+import { CallbackQuery } from 'telegraf/types'
+import { MyContext } from '@/types'
+import { ModeEnum } from '@/types/modes'
 import {
   handleTechSupport,
   getStatsCommand,
@@ -61,13 +63,14 @@ import { getReferalsCountAndUserData } from './core/supabase'
 
 import { setupLevelHandlers } from './handlers/setupLevelHandlers'
 
-import { defaultSession } from './store'
+import { defaultSession } from '@/store/index'
 import { getTrainingCancelUrl } from './core/supabase'
 import fetch from 'node-fetch'
 // import { handleTextMessage } from './handlers'
 
 import { get100Command } from './commands/get100Command'
 
+<<<<<<< HEAD
 import { ModeEnum } from '@/price/helpers/modelsCost'
 import { Logger as logger } from '@/utils/logger'
 
@@ -79,6 +82,10 @@ import { Logger as logger } from '@/utils/logger'
  * Согласуйте все изменения с команией разработки.
  * И не удалять этот комментарий!!!
  */
+=======
+import { logger } from '@/utils/logger'
+import { enterScene } from '@/utils/sceneHelpers'
+>>>>>>> feature/digital-avatar-body-tests
 
 export const stage = new Scenes.Stage<MyContext>([
   startScene,
@@ -133,7 +140,7 @@ export function registerCommands({
   bot.use(privateChat)
   // bot.use(subscriptionMiddleware as Middleware<MyContext>)
   // composer.use(subscriptionMiddleware as Middleware<MyContext>)
-  setupLevelHandlers(bot as Telegraf<MyContext>)
+  setupLevelHandlers(bot)
 
   // Добавляем команды для работы с Glama MCP
   bot.use(glamaMcpCommand.middleware())
@@ -149,11 +156,19 @@ export function registerCommands({
       description: 'Start command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.SubscriptionCheckScene)
   })
 
   bot.command('stats', async ctx => {
     logger.info('📊 Команда stats:', {
+=======
+    return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+  })
+
+  bot.command('stats', async ctx => {
+    logger.info('🚀 Команда stats:', {
+>>>>>>> feature/digital-avatar-body-tests
       description: 'Stats command received',
       telegramId: ctx.from?.id,
     })
@@ -190,7 +205,11 @@ export function registerCommands({
       description: 'Broadcast command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.BroadcastWizard)
+=======
+    return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.command('broadcast', async ctx => {
@@ -198,7 +217,11 @@ export function registerCommands({
       description: 'Broadcast command received (composer)',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.BroadcastWizard)
+=======
+    return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   bot.command('menu', async ctx => {
@@ -206,8 +229,12 @@ export function registerCommands({
       description: 'Menu command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.MainMenu
     await ctx.scene.enter(ModeEnum.SubscriptionCheckScene)
+=======
+    return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.command('menu', async ctx => {
@@ -215,8 +242,13 @@ export function registerCommands({
       description: 'Menu command received (composer)',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.MainMenu
     await ctx.scene.enter(ModeEnum.SubscriptionCheckScene)
+=======
+    ctx.session.mode = ModeEnum.MenuScene
+    return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   bot.command('tech', async ctx => {
@@ -240,7 +272,11 @@ export function registerCommands({
       description: 'Change size requested',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.SizeWizard)
+=======
+    await ctx.scene.enter(ModeEnum.ChangeSize)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.command('tech', async ctx => {
@@ -284,7 +320,11 @@ export function registerCommands({
       description: 'Invite command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.InviteScene)
+=======
+    return enterScene(ctx, ModeEnum.InviteScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.command('balance', async ctx => {
@@ -292,11 +332,19 @@ export function registerCommands({
       description: 'Balance command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.BalanceScene)
+=======
+    return enterScene(ctx, ModeEnum.BalanceScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.command('help', async ctx => {
-    await ctx.scene.enter('step0')
+    logger.info('❓ Помощь:', {
+      description: 'Help requested',
+      telegramId: ctx.from?.id,
+    })
+    return enterScene(ctx, ModeEnum.HelpScene, ctx.from?.id)
   })
 
   composer.command('neuro_coder', async ctx => {
@@ -308,8 +356,12 @@ export function registerCommands({
       description: 'Digital avatar body selected',
       level: levels[1].title_ru,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.DigitalAvatarBodyV2
     await ctx.scene.enter(ModeEnum.SelectModelWizard)
+=======
+    await ctx.scene.enter('select_model')
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.hears([levels[2].title_ru, levels[2].title_en], async ctx => {
@@ -420,8 +472,12 @@ export function registerCommands({
       description: 'Help requested',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.Help
     await ctx.scene.enter(ModeEnum.HelpScene)
+=======
+    return enterScene(ctx, ModeEnum.HelpScene, ctx.from?.id)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.hears([levels[100].title_ru, levels[100].title_en], async ctx => {
@@ -457,8 +513,13 @@ export function registerCommands({
       description: 'Main menu requested',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.MainMenu
     await ctx.scene.enter(ModeEnum.MainMenu)
+=======
+    ctx.session.mode = ModeEnum.MenuScene
+    await ctx.scene.enter(ModeEnum.MenuScene)
+>>>>>>> feature/digital-avatar-body-tests
   })
 
   composer.hears(
@@ -512,8 +573,13 @@ export function registerCommands({
     logger.info('ctx.session.mode:', { mode: ctx.session.mode })
     logger.info('ctx.session.prompt:', { prompt })
     logger.info('ctx.session.userModel:', { userModel: ctx.session.userModel })
+<<<<<<< HEAD
     logger.info('ctx.session.selectedModel:', {
       selectedModel: ctx.session.selectedModel,
+=======
+    logger.info('ctx.session.selected_model:', {
+      selectedModel: ctx.session.selected_model,
+>>>>>>> feature/digital-avatar-body-tests
     })
 
     // Проверяем наличие необходимых данных
@@ -546,7 +612,7 @@ export function registerCommands({
           ctx.botInfo?.username
         )
       } else {
-        if (!ctx.session.selectedModel) {
+        if (!ctx.session.selected_model) {
           await ctx.reply(
             isRu
               ? '⚠️ Ошибка: модель не выбрана. Пожалуйста, начните сначала.'
@@ -557,7 +623,7 @@ export function registerCommands({
 
         logger.info('Вызов generateTextToImage с параметрами:', {
           prompt,
-          model: ctx.session.selectedModel,
+          model: ctx.session.selected_model,
           numImages: num,
           userId: userId.toString(),
           isRu,
@@ -566,7 +632,7 @@ export function registerCommands({
 
         await generateTextToImage(
           prompt,
-          ctx.session.selectedModel || '',
+          ctx.session.selected_model || '',
           num,
           userId.toString(),
           isRu,
@@ -598,8 +664,13 @@ export function registerCommands({
     logger.info('ctx.session.mode:', { mode: ctx.session.mode })
     logger.info('ctx.session.prompt:', { prompt })
     logger.info('ctx.session.userModel:', { userModel: ctx.session.userModel })
+<<<<<<< HEAD
     logger.info('ctx.session.selectedModel:', {
       selectedModel: ctx.session.selectedModel,
+=======
+    logger.info('ctx.session.selected_model:', {
+      selectedModel: ctx.session.selected_model,
+>>>>>>> feature/digital-avatar-body-tests
     })
 
     // Проверяем наличие необходимых данных
@@ -632,7 +703,7 @@ export function registerCommands({
           ctx.botInfo?.username
         )
       } else {
-        if (!ctx.session.selectedModel) {
+        if (!ctx.session.selected_model) {
           await ctx.reply(
             isRu
               ? '⚠️ Ошибка: модель не выбрана. Пожалуйста, начните сначала.'
@@ -643,7 +714,7 @@ export function registerCommands({
 
         logger.info('Вызов generateTextToImage с параметрами:', {
           prompt,
-          model: ctx.session.selectedModel,
+          model: ctx.session.selected_model,
           numImages: num,
           userId: userId.toString(),
           isRu,
@@ -652,7 +723,7 @@ export function registerCommands({
 
         await generateTextToImage(
           prompt,
-          ctx.session.selectedModel || '',
+          ctx.session.selected_model || '',
           num,
           userId.toString(),
           isRu,
@@ -827,4 +898,81 @@ export function registerCommands({
   //   console.log('CASE: text')
   //   handleTextMessage(ctx)
   // })
+<<<<<<< HEAD
+=======
+
+  // Register callback query handlers
+  bot.on('callback_query', async ctx => {
+    const query = ctx.callbackQuery as CallbackQuery.DataQuery
+    const telegramId = ctx.from?.id
+
+    if (!query?.data) {
+      logger.error('❌ No callback data', { telegram_id: telegramId })
+      return
+    }
+
+    logger.info('🎯 Received callback query', {
+      data: query.data,
+      telegram_id: telegramId,
+    })
+
+    switch (query.data) {
+      case 'neuro_photo':
+        return enterScene(ctx, ModeEnum.NeuroPhoto, telegramId)
+      case 'improve_prompt':
+        return enterScene(ctx, ModeEnum.ImprovePromptWizard, telegramId)
+      case 'change_size':
+        return enterScene(ctx, ModeEnum.SizeWizard, telegramId)
+      case 'select_model':
+        return enterScene(ctx, ModeEnum.SelectModelWizard, telegramId)
+      case 'digital_avatar_body':
+        return enterScene(ctx, ModeEnum.DigitalAvatarBody, telegramId)
+      case 'digital_avatar_body_v2':
+        return enterScene(ctx, ModeEnum.DigitalAvatarBodyV2, telegramId)
+      case 'chat_with_avatar':
+        return enterScene(ctx, ModeEnum.ChatWithAvatar, telegramId)
+      case 'voice':
+        return enterScene(ctx, ModeEnum.Voice, telegramId)
+      case ModeEnum.TextToSpeech:
+        logger.info('🎙️ Переход к генерации речи:', {
+          description: 'Switching to text-to-speech generation',
+          telegram_id: telegramId,
+        })
+        return enterScene(ctx, ModeEnum.TextToSpeech, telegramId)
+      case 'image_to_video':
+        return enterScene(ctx, ModeEnum.ImageToVideo, telegramId)
+      case 'text_to_video':
+        return enterScene(ctx, ModeEnum.TextToVideo, telegramId)
+      case 'text_to_image':
+        return enterScene(ctx, ModeEnum.TextToImage, telegramId)
+      case 'select_neuro_photo':
+        return enterScene(ctx, ModeEnum.SelectNeuroPhoto, telegramId)
+      case 'voice_to_text':
+        return enterScene(ctx, ModeEnum.VoiceToText, telegramId)
+      case 'neuro_coder':
+        return enterScene(ctx, ModeEnum.NeuroCoderScene, telegramId)
+      case 'cancel_predictions':
+        return enterScene(ctx, ModeEnum.CancelPredictionsWizard, telegramId)
+      case 'email':
+        return enterScene(ctx, ModeEnum.EmailWizard, telegramId)
+      case 'get_ru_bill':
+        return enterScene(ctx, ModeEnum.GetRuBillWizard, telegramId)
+      case 'menu':
+        return enterScene(ctx, ModeEnum.MenuScene, telegramId)
+      case 'help':
+        return enterScene(ctx, ModeEnum.HelpScene, telegramId)
+      case 'balance':
+        return enterScene(ctx, ModeEnum.BalanceScene, telegramId)
+      case 'invite':
+        return enterScene(ctx, ModeEnum.InviteScene, telegramId)
+      case 'subscribe':
+        return enterScene(ctx, ModeEnum.SubscriptionScene, telegramId)
+      default:
+        logger.error('❌ Unknown callback query', {
+          data: query.data,
+          telegram_id: telegramId,
+        })
+    }
+  })
+>>>>>>> feature/digital-avatar-body-tests
 }

@@ -1,8 +1,13 @@
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { inngest } from '@/inngest-functions/clients'
 import { sendGenericErrorMessage } from '@/menu'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { TelegramId } from '@/interfaces/telegram.interface'
+=======
+import { logger } from '@/utils/logger'
+import { TelegramId } from '@/types/telegram.interface'
+>>>>>>> feature/digital-avatar-body-tests
 interface VoiceAvatarResponse {
   success: boolean
   message: string

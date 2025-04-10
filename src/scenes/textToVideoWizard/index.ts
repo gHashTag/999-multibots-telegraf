@@ -1,5 +1,5 @@
 import { Scenes, Markup } from 'telegraf'
-import { MyContext, VideoModel } from '@/interfaces'
+import { MyContext, VideoModel } from '@/types'
 import {
   sendBalanceMessage,
   validateAndCalculateVideoModelPrice,
@@ -7,7 +7,7 @@ import {
 import { isRussian } from '@/helpers/language'
 import { sendGenericErrorMessage, videoModelKeyboard } from '@/menu'
 import { getUserBalance } from '@/core/supabase'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 import { handleHelpCancel } from '@/handlers'
 import { inngest } from '@/inngest-functions/clients'
 import { VIDEO_MODELS_CONFIG } from '@/menu/videoModelMenu'
@@ -19,8 +19,8 @@ export const textToVideoWizard = new Scenes.WizardScene<MyContext>(
     try {
       // Запрашиваем модель
       await ctx.reply(
-        isRu 
-          ? '🎥 Выберите модель для генерации видео:' 
+        isRu
+          ? '🎥 Выберите модель для генерации видео:'
           : '🎥 Choose video generation model:',
         {
           reply_markup: videoModelKeyboard(isRu, 'text').reply_markup,
@@ -83,22 +83,38 @@ export const textToVideoWizard = new Scenes.WizardScene<MyContext>(
           ctx,
           'text'
         )
-        if (!result) {
-          return ctx.scene.leave()
+
+        if (!result.success) {
+          // Если есть ошибка, показываем сообщение об ошибке
+          let errorMessage = result.error.message
+          
+          // Если есть список доступных моделей, добавляем их к сообщению
+          if (result.error.availableModels) {
+            errorMessage += isRu 
+              ? '\n\nДоступные модели:'
+              : '\n\nAvailable models:'
+          }
+
+          await ctx.reply(errorMessage, {
+            reply_markup: videoModelKeyboard(isRu, 'text').reply_markup,
+          })
+          return // Остаемся на текущем шаге
         }
+
+        // Теперь TypeScript знает, что amount и modelId существуют
         const { amount, modelId } = result
         console.log('💵 Generation cost:', amount)
         console.log('🆔 Model ID:', modelId)
-        if (amount === null) {
-          return ctx.scene.leave()
-        }
 
         // Устанавливаем videoModel в сессии
         ctx.session.videoModel = modelId as VideoModel
+        ctx.session.amount = amount
 
         // Проверяем, требует ли модель изображение
         const modelConfig = VIDEO_MODELS_CONFIG[modelId]
-        const requiresImage = modelConfig?.inputType.includes('image') && !modelConfig?.inputType.includes('text')
+        const requiresImage =
+          modelConfig?.inputType.includes('image') &&
+          !modelConfig?.inputType.includes('text')
         if (requiresImage) {
           await ctx.reply(
             isRu
@@ -106,7 +122,6 @@ export const textToVideoWizard = new Scenes.WizardScene<MyContext>(
               : '🖼️ This model requires an image for video generation. Please send an image.',
             Markup.removeKeyboard()
           )
-          ctx.session.amount = amount
           return ctx.wizard.next()
         }
 
@@ -125,7 +140,6 @@ export const textToVideoWizard = new Scenes.WizardScene<MyContext>(
             : '✍️ Please send a text description for video generation',
           Markup.removeKeyboard()
         )
-        ctx.session.amount = amount
         return ctx.wizard.next()
       }
     } else {
@@ -140,7 +154,9 @@ export const textToVideoWizard = new Scenes.WizardScene<MyContext>(
 
     // Проверяем, требует ли модель изображение
     const modelConfig = VIDEO_MODELS_CONFIG[ctx.session.videoModel || '']
-    const requiresImage = modelConfig?.inputType.includes('image') && !modelConfig?.inputType.includes('text')
+    const requiresImage =
+      modelConfig?.inputType.includes('image') &&
+      !modelConfig?.inputType.includes('text')
     if (requiresImage) {
       // Проверяем, что получили изображение
       if (!message || !('photo' in message)) {

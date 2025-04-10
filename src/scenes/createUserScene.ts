@@ -1,4 +1,4 @@
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { WizardScene } from 'telegraf/scenes'
 import {
   createUser,
@@ -7,8 +7,9 @@ import {
   CreateUserParams,
 } from '@/core/supabase'
 
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 import { isRussian } from '@/helpers/language'
+import { pulseBot } from '@/core'
 
 // const BONUS_AMOUNT = 100
 
@@ -94,7 +95,7 @@ const createUserStep = async (ctx: MyContext) => {
     }
   } else {
     try {
-      await ctx.telegram.sendMessage(
+      await pulseBot.telegram.sendMessage(
         `@neuro_blogger_pulse`,
         `🔗 Новый пользователь зарегистрировался в боте: ${finalUsername}.`
       )

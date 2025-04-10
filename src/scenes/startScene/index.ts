@@ -1,4 +1,4 @@
-import { MyContext } from '@/interfaces'
+import { MyContext } from '@/types'
 import { Markup, Scenes } from 'telegraf'
 import {
   checkPaymentStatus,
@@ -7,7 +7,8 @@ import {
 } from '@/core/supabase'
 import { mainMenuButton } from '@/menu/mainMenu'
 import { BOT_URLS } from '@/core/bot'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
+
 async function sendTutorialMessage(ctx: MyContext, isRu: boolean) {
   const botName = ctx.botInfo.username
   let postUrl = ''
@@ -43,9 +44,10 @@ async function sendTutorialMessage(ctx: MyContext, isRu: boolean) {
 }
 
 export const startScene = new Scenes.WizardScene<MyContext>(
-  'startScene',
+  ModeEnum.StartScene,
   async ctx => {
     const isRu = ctx.from?.language_code === 'ru'
+<<<<<<< HEAD
     const { translation, url } = await getTranslation('start', ctx)
 
     if (url) {
@@ -76,6 +78,27 @@ export const startScene = new Scenes.WizardScene<MyContext>(
           .oneTime().reply_markup,
       })
     }
+=======
+    const { translation, url } = await getTranslation({
+      key: 'start',
+      ctx,
+      bot_name: ctx.botInfo.username,
+    })
+
+    await ctx.replyWithPhoto(url || '', {
+      caption: translation,
+      parse_mode: 'Markdown',
+      reply_markup: Markup.keyboard([
+        [
+          Markup.button.text(
+            isRu ? mainMenuButton.title_ru : mainMenuButton.title_en
+          ),
+        ],
+      ])
+        .resize()
+        .oneTime().reply_markup,
+    })
+>>>>>>> feature/digital-avatar-body-tests
 
     await sendTutorialMessage(ctx, isRu)
 
@@ -84,9 +107,8 @@ export const startScene = new Scenes.WizardScene<MyContext>(
   async (ctx: MyContext) => {
     const isRu = ctx.from?.language_code === 'ru'
     const telegram_id = ctx.from?.id?.toString() || ''
-    const { subscription, isExist } = await getReferalsCountAndUserData(
-      telegram_id
-    )
+    const { subscription, isExist } =
+      await getReferalsCountAndUserData(telegram_id)
     console.log('isExist', isExist)
     if (!isExist) {
       await ctx.scene.enter(ModeEnum.CreateUserScene)
@@ -107,7 +129,7 @@ export const startScene = new Scenes.WizardScene<MyContext>(
     }
     const hasFullAccess = await checkPaymentStatus(ctx, subscription)
     if (hasFullAccess) {
-      await ctx.scene.enter('menuScene')
+      await ctx.scene.enter(ModeEnum.MenuScene)
     } else {
       await ctx.scene.enter('subscriptionScene')
     }

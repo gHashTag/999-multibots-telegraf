@@ -1,9 +1,14 @@
 import { v4 as uuidv4 } from 'uuid'
 import { inngest } from '@/inngest-functions/clients'
-import { TelegramId } from '@/interfaces/telegram.interface'
+import { TelegramId } from '@/types/telegram.interface'
 import { isRussian } from '@/helpers/language'
+<<<<<<< HEAD
 import { MyContext } from '@/interfaces'
 import { Logger as logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/types'
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 export async function generateNeuroImageV2(
   prompt: string,

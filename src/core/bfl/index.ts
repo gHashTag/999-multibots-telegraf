@@ -1,6 +1,9 @@
-import { TelegramId } from '@/interfaces/telegram.interface';
 import { supabase } from '../supabase'
+<<<<<<< HEAD
 import { Logger as logger } from '../../utils/logger'
+=======
+import { logger } from '@/utils/logger'
+>>>>>>> feature/digital-avatar-body-tests
 
 /**
  * Получает Telegram ID пользователя по ID финтюна

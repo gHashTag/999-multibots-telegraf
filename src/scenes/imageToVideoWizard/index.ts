@@ -1,5 +1,5 @@
 import { Scenes, Markup } from 'telegraf'
-import { MyContext, VideoModel } from '@/interfaces'
+import { MyContext, VideoModel } from '@/types'
 import {
   sendBalanceMessage,
   validateAndCalculateVideoModelPrice,
@@ -7,7 +7,7 @@ import {
 import { isRussian } from '@/helpers/language'
 import { sendGenericErrorMessage, videoModelKeyboard } from '@/menu'
 import { getUserBalance } from '@/core/supabase'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 import { handleHelpCancel } from '@/handlers'
 import { inngest } from '@/inngest-functions/clients'
 import { VIDEO_MODELS_CONFIG } from '@/menu/videoModelMenu'
@@ -19,8 +19,8 @@ export const imageToVideoWizard = new Scenes.WizardScene<MyContext>(
     try {
       // Запрашиваем модель
       await ctx.reply(
-        isRu 
-          ? '🎥 Выберите модель для генерации видео:' 
+        isRu
+          ? '🎥 Выберите модель для генерации видео:'
           : '🎥 Choose video generation model:',
         {
           reply_markup: videoModelKeyboard(isRu, 'image').reply_markup,

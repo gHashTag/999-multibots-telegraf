@@ -1,7 +1,12 @@
-import { TelegramId } from '@/interfaces/telegram.interface'
+import { TelegramId } from '@/types/telegram.interface'
 import { supabase } from './index'
+<<<<<<< HEAD
 import { Logger as logger } from '@/utils/logger'
 import { TransactionType } from '@/interfaces/payments.interface'
+=======
+import { logger } from '@/utils/logger'
+import { TransactionType } from '@/types/payments.interface'
+>>>>>>> feature/digital-avatar-body-tests
 
 interface UpdateUserBalanceParams {
   telegram_id: TelegramId

@@ -1,8 +1,8 @@
 import { Scenes } from 'telegraf'
 import { getReferalsCountAndUserData } from '../../core/supabase'
-import { MyContext } from '../../interfaces'
-
-export const inviteScene = new Scenes.BaseScene<MyContext>('inviteScene')
+import { MyContext } from '@/types'
+import { ModeEnum } from '@/types/modes'
+export const inviteScene = new Scenes.BaseScene<MyContext>(ModeEnum.InviteScene)
 
 inviteScene.enter(async ctx => {
   const isRu = ctx.from?.language_code === 'ru'
@@ -30,7 +30,7 @@ inviteScene.enter(async ctx => {
 
     await ctx.reply(introText, { parse_mode: 'HTML' })
     await ctx.reply(linkText, { parse_mode: 'HTML' })
-    await ctx.scene.enter('menuScene')
+    await ctx.scene.enter(ModeEnum.MenuScene)
   } catch (error) {
     console.error('Error fetching referral count:', error)
     await ctx.reply(

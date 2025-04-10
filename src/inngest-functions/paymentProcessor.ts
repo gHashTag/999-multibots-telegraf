@@ -1,15 +1,13 @@
 import { inngest } from '@/inngest-functions/clients'
 import { Logger as logger } from '@/utils/logger'
 
-import { sendTransactionNotificationTest } from '@/helpers/sendTransactionNotification'
+import { sendTransactionNotification } from '@/helpers/sendTransactionNotification'
 import { getUserBalance } from '@/core/supabase/getUserBalance'
 import { v4 as uuidv4 } from 'uuid'
 
-import { getUserByTelegramId } from '@/core/supabase/getUserByTelegramId'
-import { getPaymentByInvId } from '@/core/supabase/getPaymentByInvId'
 import { createSuccessfulPayment } from '@/core/supabase/createSuccessfulPayment'
 import { supabase } from '@/core/supabase'
-import { ModeEnum } from '@/price/helpers/modelsCost'
+import { ModeEnum } from '@/types/modes'
 
 export interface PaymentProcessEvent {
   data: {
@@ -37,8 +35,20 @@ export const paymentProcessor = inngest.createFunction(
   },
   { event: 'payment/process' },
   async ({ event, step }) => {
+<<<<<<< HEAD
     const { telegram_id, amount, type, description, bot_name, service_type, stars } =
       event.data
+=======
+    const {
+      telegram_id,
+      amount,
+      type,
+      description,
+      bot_name,
+      service_type,
+      stars,
+    } = event.data
+>>>>>>> feature/digital-avatar-body-tests
 
     logger.info('🚀 Начало обработки платежа', {
       description: 'Starting payment processing',
@@ -52,12 +62,24 @@ export const paymentProcessor = inngest.createFunction(
     try {
       // Проверяем, что amount положительное
       if (amount <= 0) {
+<<<<<<< HEAD
         throw new Error(`Некорректная сумма платежа: ${amount}. Сумма должна быть положительной.`)
+=======
+        throw new Error(
+          `Некорректная сумма платежа: ${amount}. Сумма должна быть положительной.`
+        )
+>>>>>>> feature/digital-avatar-body-tests
       }
 
       // Проверяем, что stars положительное, если указано
       if (stars !== undefined && stars <= 0) {
+<<<<<<< HEAD
         throw new Error(`Некорректное количество звезд: ${stars}. Количество должно быть положительным.`)
+=======
+        throw new Error(
+          `Некорректное количество звезд: ${stars}. Количество должно быть положительным.`
+        )
+>>>>>>> feature/digital-avatar-body-tests
       }
 
       // Получаем текущий баланс
@@ -121,9 +143,12 @@ export const paymentProcessor = inngest.createFunction(
         const updateQuery = supabase
           .from('users')
           .update({
+<<<<<<< HEAD
             balance: type === 'money_expense' 
               ? currentBalance - amount 
               : currentBalance + amount,
+=======
+>>>>>>> feature/digital-avatar-body-tests
             updated_at: new Date().toISOString(),
           })
           .eq('telegram_id', telegram_id)
@@ -151,6 +176,7 @@ export const paymentProcessor = inngest.createFunction(
           operationId,
         })
 
+<<<<<<< HEAD
         return sendTransactionNotificationTest({
           telegram_id: Number(telegram_id),
           operationId,
@@ -161,6 +187,20 @@ export const paymentProcessor = inngest.createFunction(
           isRu: true,
           bot_name,
         })
+=======
+        if (service_type !== ModeEnum.VoiceToText) {
+          return sendTransactionNotification({
+            telegram_id: Number(telegram_id),
+            operationId,
+            amount,
+            currentBalance,
+            newBalance,
+            description,
+            isRu: true,
+            bot_name,
+          })
+        }
+>>>>>>> feature/digital-avatar-body-tests
       })
 
       logger.info('✅ Платеж успешно обработан', {
@@ -172,14 +212,24 @@ export const paymentProcessor = inngest.createFunction(
         newBalance,
       })
 
+<<<<<<< HEAD
       return { 
         success: true, 
+=======
+      return {
+        success: true,
+>>>>>>> feature/digital-avatar-body-tests
         payment,
         balanceChange: {
           before: currentBalance,
           after: newBalance,
+<<<<<<< HEAD
           difference: newBalance - currentBalance
         }
+=======
+          difference: newBalance - currentBalance,
+        },
+>>>>>>> feature/digital-avatar-body-tests
       }
     } catch (error) {
       logger.error('❌ Ошибка при обработке платежа', {
