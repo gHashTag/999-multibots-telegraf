@@ -1,21 +1,30 @@
 #!/bin/sh
+<<<<<<< HEAD
 # Проверяем, находимся ли мы в production окружении
 if [ "$NODE_ENV" = "production" ]; then
   echo "🚫 Husky hooks отключены в production окружении"
   exit 0
 fi
+=======
+>>>>>>> origin/main-with-tests
 
 # Запускаем форматирование и линтинг
 echo "🎨 Форматируем код..."
 npm run format
 FORMAT_RESULT=$?
 
+<<<<<<< HEAD
 if [ $FORMAT_RESULT -ne 0 ]; then
   echo "❌ Ошибка при форматировании кода. Пожалуйста, проверьте ошибки."
   exit 1
 fi
 
 echo "🔍 Запускаем проверки перед коммитом..."
+=======
+# Запускаем все тесты
+echo "🧪 Запускаем все тесты..."
+npm run test
+>>>>>>> origin/main-with-tests
 
 # Запускаем lint-staged и сохраняем код возврата
 npm run lint-staged

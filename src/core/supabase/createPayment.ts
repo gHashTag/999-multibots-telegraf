@@ -1,6 +1,11 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { normalizeTelegramId } from '@/types/telegram.interface'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { normalizeTelegramId } from '@/interfaces/telegram.interface'
+>>>>>>> origin/main-with-tests
 
 interface PaymentData {
   telegram_id: string

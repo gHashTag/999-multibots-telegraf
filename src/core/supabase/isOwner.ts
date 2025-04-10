@@ -1,5 +1,9 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
+=======
+import { Logger as logger } from '../../utils/logger'
+>>>>>>> origin/main-with-tests
 
 export async function isOwner(
   userId: number,

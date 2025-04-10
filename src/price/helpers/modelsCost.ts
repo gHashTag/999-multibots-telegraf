@@ -1,8 +1,14 @@
 import { calculateCost } from './calculateCost'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { CostCalculationParams, CostCalculationResult } from '@/types'
 import { ModeEnum } from '@/types/modes'
 import { interestRate } from '@/price/constants'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { VIDEO_MODELS_CONFIG } from '@/menu/videoModelMenu'
+import { interestRate } from '../interestRate'
+>>>>>>> origin/main-with-tests
 
 export { ModeEnum }
 export const starCost = 0.016
@@ -17,6 +23,68 @@ export function calculateCostInStars(costInDollars: number): number {
   return costInDollars / starCost
 }
 
+<<<<<<< HEAD
+=======
+export enum ModeEnum {
+  Subscribe = 'subscribe',
+  DigitalAvatarBody = 'digital_avatar_body',
+  DigitalAvatarBodyV2 = 'digital_avatar_body_v2',
+  NeuroPhoto = 'neuro_photo',
+  NeuroPhotoV2 = 'neuro_photo_v2',
+  ImageToPrompt = 'image_to_prompt',
+  Avatar = 'avatar',
+  ChatWithAvatar = 'chat_with_avatar',
+  SelectModel = 'select_model',
+  SelectModelWizard = 'select_model_wizard',
+  Voice = 'voice',
+  TextToSpeech = 'text_to_speech',
+  ImageToVideo = 'image_to_video',
+  TextToVideo = 'text_to_video',
+  TextToImage = 'text_to_image',
+  LipSync = 'lip_sync',
+  SelectNeuroPhoto = 'select_neuro_photo',
+  ChangeSize = 'change_size',
+  Invite = 'invite',
+  Help = 'help',
+  MainMenu = 'main_menu',
+  Balance = 'balance',
+  ImprovePrompt = 'improve_prompt',
+  TopUpBalance = 'top_up_balance',
+  VideoInUrl = 'video_in_url',
+  Tech = 'tech',
+  Stats = 'stats',
+  BroadcastWizard = 'broadcast_wizard',
+  SubscriptionCheckScene = 'subscription_check_scene',
+  ImprovePromptWizard = 'improve_prompt_wizard',
+  SizeWizard = 'size_wizard',
+  PaymentScene = 'payment_scene',
+  InviteScene = 'invite_scene',
+  BalanceScene = 'balance_scene',
+  Step0 = 'step0',
+  NeuroCoderScene = 'neuro_coder_scene',
+  CheckBalanceScene = 'check_balance_scene',
+  HelpScene = 'help_scene',
+  CancelPredictionsWizard = 'cancel_predictions_wizard',
+  EmailWizard = 'email_wizard',
+  GetRuBillWizard = 'get_ru_bill_wizard',
+  SubscriptionScene = 'subscription_scene',
+  CreateUserScene = 'create_user_scene',
+  VoiceToText = 'voice_to_text',
+}
+
+export interface CostCalculationParams {
+  mode: ModeEnum | string
+  steps?: number
+  numImages?: number
+}
+
+export interface CostCalculationResult {
+  stars: number
+  rubles: number
+  dollars: number
+}
+
+>>>>>>> origin/main-with-tests
 type BaseCosts = {
   [key in ModeEnum | 'neuro_photo_2']?: number
 }
@@ -37,8 +105,11 @@ const BASE_COSTS: BaseCosts = {
   [ModeEnum.TextToImage]: 0.08,
   [ModeEnum.LipSync]: 0.9,
   [ModeEnum.VoiceToText]: 0.08,
+<<<<<<< HEAD
   [ModeEnum.DigitalAvatarBody]: 0,
   [ModeEnum.DigitalAvatarBodyV2]: 0,
+=======
+>>>>>>> origin/main-with-tests
 }
 
 export function calculateModeCost(
@@ -80,6 +151,10 @@ export function calculateModeCost(
       } else {
         stars = (baseCostInDollars / starCost) * numImages
       }
+    }
+
+    if (mode === ModeEnum.VoiceToText) {
+      stars = 5
     }
 
     stars = parseFloat(stars.toFixed(2))
@@ -132,8 +207,12 @@ export const modeCosts: Record<string, number | ((param?: any) => number)> = {
   [ModeEnum.TextToImage]: calculateModeCost({ mode: ModeEnum.TextToImage })
     .stars,
   [ModeEnum.LipSync]: calculateModeCost({ mode: ModeEnum.LipSync }).stars,
+<<<<<<< HEAD
   [ModeEnum.VoiceToText]: calculateModeCost({ mode: ModeEnum.VoiceToText })
     .stars,
+=======
+  [ModeEnum.VoiceToText]: calculateModeCost({ mode: ModeEnum.VoiceToText }).stars,
+>>>>>>> origin/main-with-tests
 }
 
 export const minCost = Math.min(

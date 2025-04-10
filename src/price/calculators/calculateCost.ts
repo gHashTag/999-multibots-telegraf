@@ -1,6 +1,12 @@
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { BASE_COSTS, interestRate, starCost } from '../constants'
 import { ModeEnum, CostCalculationParams, CostCalculationResult } from '@/types'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { BASE_COSTS, interestRate, starCost } from '../constants'
+import { CostCalculationParams, CostCalculationResult, ModeEnum } from '../types/modes'
+>>>>>>> origin/main-with-tests
 
 /**
  * Рассчитывает стоимость для определенного режима
@@ -72,6 +78,7 @@ export function calculateModeCost(
 /**
  * Рассчитывает стоимость на основе количества шагов
  */
+<<<<<<< HEAD
 function calculateStepsCost(
   steps: number,
   version: 'v1' | 'v2'
@@ -81,6 +88,14 @@ function calculateStepsCost(
   const dollars = stars * starCost
   const rubles = dollars * interestRate
 
+=======
+function calculateStepsCost(steps: number, version: 'v1' | 'v2'): CostCalculationResult {
+  const baseStepCost = version === 'v1' ? 0.1 : 0.2
+  const stars = steps * baseStepCost / starCost
+  const dollars = stars * starCost
+  const rubles = dollars * interestRate
+  
+>>>>>>> origin/main-with-tests
   return {
     stars: parseFloat(stars.toFixed(2)),
     dollars: parseFloat(dollars.toFixed(2)),
@@ -93,4 +108,8 @@ function calculateStepsCost(
  */
 export function calculateCostInStars(costInDollars: number): number {
   return costInDollars / starCost
+<<<<<<< HEAD
 }
+=======
+} 
+>>>>>>> origin/main-with-tests

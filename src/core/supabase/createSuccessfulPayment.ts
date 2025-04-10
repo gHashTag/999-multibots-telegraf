@@ -1,7 +1,13 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { TelegramId } from '@/types/telegram.interface'
 import { TransactionType } from '@/types/payments.interface'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { TelegramId } from '@/interfaces/telegram.interface'
+import { TransactionType } from '@/interfaces/payments.interface'
+>>>>>>> origin/main-with-tests
 
 interface CreateSuccessfulPaymentParams {
   telegram_id: TelegramId
@@ -38,6 +44,10 @@ export const createSuccessfulPayment = async (
       status,
       metadata = {},
       currency = 'STARS',
+<<<<<<< HEAD
+=======
+      subscription,
+>>>>>>> origin/main-with-tests
       language = 'ru',
       inv_id,
     } = params
@@ -56,6 +66,11 @@ export const createSuccessfulPayment = async (
 
     // Нормализуем telegram_id к строке
     const normalizedTelegramId = String(telegram_id)
+
+    // Если подписка передана, добавляем её в метаданные
+    if (subscription) {
+      metadata.subscription = subscription
+    }
 
     // Создаем запись в таблице payments_v2
     const { data, error } = await supabase

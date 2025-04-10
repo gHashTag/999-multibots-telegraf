@@ -1,5 +1,9 @@
 import { supabase } from '../supabase'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
+=======
+import { Logger as logger } from '../../utils/logger'
+>>>>>>> origin/main-with-tests
 
 /**
  * Получает Telegram ID пользователя по ID финтюна

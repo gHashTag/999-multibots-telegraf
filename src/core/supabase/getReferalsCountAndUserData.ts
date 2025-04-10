@@ -1,8 +1,13 @@
 import { TelegramId } from '@/types/telegram.interface'
 import { Subscription } from '@/types/supabase.interface'
 import { supabase } from '.'
+<<<<<<< HEAD
 import { UserType } from '@/types/supabase.interface'
 import { logger } from '@/utils/logger'
+=======
+import { UserType } from '@/interfaces/supabase.interface'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 interface ReferralsResponse {
   count: number

@@ -5,9 +5,16 @@ import { sendGenericErrorMessage } from '@/menu'
 import { isRussian } from '@/helpers/language'
 import { setModel } from '@/core/supabase'
 import { handleHelpCancel } from '@/handlers'
+<<<<<<< HEAD
 import { ModeEnum } from '@/types/modes'
 import { logger } from '@/utils/logger'
 //
+=======
+import { getUserByTelegramId, updateUserLevelPlusOne } from '@/core/supabase'
+import { ModeEnum } from '@/price/helpers/modelsCost'
+import { Logger as logger } from '@/utils/logger'
+
+>>>>>>> origin/main-with-tests
 export const selectModelWizard = new Scenes.WizardScene<MyContext>(
   ModeEnum.SelectModelWizard,
   async ctx => {
@@ -21,10 +28,16 @@ export const selectModelWizard = new Scenes.WizardScene<MyContext>(
 
     try {
       const models = await getAvailableModels()
+<<<<<<< HEAD
       logger.info('✅ Получен список доступных моделей', {
         description: 'Retrieved available models',
         telegram_id: ctx.from?.id,
         models_count: models.length,
+=======
+      logger.info('🔄 Получены доступные модели:', {
+        description: 'Available models fetched',
+        models
+>>>>>>> origin/main-with-tests
       })
 
       // Создаем кнопки для каждой модели, по 3 в ряд
@@ -61,11 +74,21 @@ export const selectModelWizard = new Scenes.WizardScene<MyContext>(
     } catch (error) {
       logger.error('❌ Ошибка при создании меню выбора модели:', {
         description: 'Error creating model selection menu',
+<<<<<<< HEAD
         telegram_id: ctx.from?.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       })
       await sendGenericErrorMessage(ctx, isRu, error as Error)
+=======
+        error: error instanceof Error ? error.message : String(error)
+      })
+      await ctx.reply(
+        isRu
+          ? '❌ Ошибка при получении списка моделей'
+          : '❌ Error fetching models list'
+      )
+>>>>>>> origin/main-with-tests
       return ctx.scene.leave()
     }
   },
@@ -93,6 +116,7 @@ export const selectModelWizard = new Scenes.WizardScene<MyContext>(
       return ctx.scene.leave()
     }
 
+<<<<<<< HEAD
     try {
       const isCancel = await handleHelpCancel(ctx)
       if (isCancel) {
@@ -121,16 +145,64 @@ export const selectModelWizard = new Scenes.WizardScene<MyContext>(
         logger.error('❌ Не удалось получить ID пользователя', {
           description: 'Failed to get user ID',
           telegram_id: ctx.from?.id,
+=======
+    const isCancel = await handleHelpCancel(ctx)
+    if (isCancel) {
+      return ctx.scene.leave()
+    }
+
+    const model = message.text
+    const models = await getAvailableModels()
+    
+    if (!models.includes(model)) {
+      await ctx.reply(isRu ? '❌ Модель не найдена' : '❌ Model not found')
+      return ctx.scene.leave()
+    }
+
+    const telegramId = ctx.from?.id.toString()
+    if (!telegramId) {
+      await ctx.reply(
+        isRu
+          ? '❌ Ошибка: не удалось получить ID пользователя'
+          : '❌ Error: User ID not found'
+      )
+      return ctx.scene.leave()
+    }
+
+    try {
+      // Проверяем существование пользователя
+      const user = await getUserByTelegramIdString(telegramId)
+      if (!user) {
+        logger.error('❌ Пользователь не найден:', {
+          description: 'User not found',
+          telegramId
+>>>>>>> origin/main-with-tests
         })
         await ctx.reply(
           isRu
-            ? '❌ Ошибка: не удалось получить ID пользователя'
-            : '❌ Error: User ID not found'
+            ? '❌ Ошибка: пользователь не найден'
+            : '❌ Error: User not found'
         )
         return ctx.scene.leave()
       }
 
+      // Устанавливаем модель
       await setModel(telegramId, model)
+      logger.info('✅ Модель успешно установлена:', {
+        description: 'Model successfully set',
+        telegramId,
+        model
+      })
+
+      // Обновляем уровень пользователя если нужно
+      if (user.level === 5) {
+        await updateUserLevelPlusOne(telegramId, user.level)
+        logger.info('✅ Уровень пользователя обновлен:', {
+          description: 'User level updated',
+          telegramId,
+          newLevel: user.level + 1
+        })
+      }
 
       logger.info('✅ Модель успешно установлена', {
         description: 'Model set successfully',
@@ -149,6 +221,7 @@ export const selectModelWizard = new Scenes.WizardScene<MyContext>(
         }
       )
 
+<<<<<<< HEAD
       // Сохраняем выбранную модель в сессии
       ctx.session.selected_model = model
 
@@ -169,6 +242,22 @@ export const selectModelWizard = new Scenes.WizardScene<MyContext>(
         stack: error instanceof Error ? error.stack : undefined,
       })
       await sendGenericErrorMessage(ctx, isRu, error as Error)
+=======
+      // Переходим в сцену чата с аватаром
+      return ctx.scene.enter(ModeEnum.ChatWithAvatar)
+    } catch (error) {
+      logger.error('❌ Ошибка при установке модели:', {
+        description: 'Error setting model',
+        error: error instanceof Error ? error.message : String(error),
+        telegramId,
+        model
+      })
+      await ctx.reply(
+        isRu
+          ? '❌ Ошибка при установке модели'
+          : '❌ Error setting model'
+      )
+>>>>>>> origin/main-with-tests
       return ctx.scene.leave()
     }
   }

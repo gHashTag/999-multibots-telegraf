@@ -1,7 +1,13 @@
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { ModeEnum } from '@/types/modes'
 import { calculateModeCost } from '@/price/helpers/modelsCost'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { ModeEnum, calculateModeCost } from '@/price/helpers'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 /** Диапазон цен с минимальным и максимальным значением */
 type PriceRange = { min: number; max: number }

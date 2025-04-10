@@ -1,3 +1,21 @@
+/**
+ * ⚠️⚠️⚠️ ВНИМАНИЕ! КРИТИЧЕСКИ ВАЖНЫЙ ФАЙЛ! ⚠️⚠️⚠️
+ *
+ * КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО:
+ * - УДАЛЯТЬ ЭТОТ ФАЙЛ
+ * - РЕДАКТИРОВАТЬ КОД БЕЗ СОГЛАСОВАНИЯ
+ * - МЕНЯТЬ ЛОГИКУ ПРОВЕРКИ БАЛАНСА
+ * - ПЕРЕПИСЫВАТЬ ПОД СВОИ НУЖДЫ
+ *
+ * Данный файл содержит корректную реализацию сцены проверки баланса,
+ * которая влияет на работу всего платежного функционала.
+ *
+ * Любые изменения должны быть согласованы с ведущим разработчиком
+ * и тщательно протестированы в тестовом окружении.
+ *
+ * ⚠️ КРИТИЧЕСКИЙ КОМПОНЕНТ ПЛАТЕЖНОЙ СИСТЕМЫ ⚠️
+ */
+
 import { Scenes } from 'telegraf'
 import { MyContext } from '@/types'
 import { getUserBalance } from '@/core/supabase'
@@ -7,9 +25,15 @@ import {
   calculateModeCost,
 } from '@/price/helpers'
 import { getUserInfo } from '@/handlers/getUserInfo'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { ModeEnum } from '@/types/modes'
 
+=======
+import { Logger as logger } from '@/utils/logger'
+import { ModeEnum } from '@/price/helpers/modelsCost'
+//
+>>>>>>> origin/main-with-tests
 export const checkBalanceScene = new Scenes.BaseScene<MyContext>(
   'check_balance_scene'
 )
@@ -124,6 +148,7 @@ checkBalanceScene.enter(async ctx => {
         targetScene: ctx.session?.targetScene,
       },
     })
+<<<<<<< HEAD
 
     await sendInsufficientStarsMessage(ctx, currentBalance, cost)
 
@@ -134,6 +159,10 @@ checkBalanceScene.enter(async ctx => {
     })
 
     return ctx.scene.enter(ModeEnum.PaymentScene)
+=======
+    await sendInsufficientStarsMessage(ctx, currentBalance, cost)
+    return ctx.scene.leave()
+>>>>>>> origin/main-with-tests
   }
 
   // Переход к соответствующей сцене в зависимости от режима

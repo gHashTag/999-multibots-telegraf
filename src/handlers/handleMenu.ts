@@ -1,6 +1,21 @@
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
 import { ModeEnum } from '@/types/modes'
+=======
+/**
+ * ⚠️⚠️⚠️ ВНИМАНИЕ! КРИТИЧЕСКИ ВАЖНЫЙ ФАЙЛ! ⚠️⚠️⚠️
+ *
+ * КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО МЕНЯТЬ МАРШРУТИЗАЦИЮ
+ * БЕЗ СОГЛАСОВАНИЯ С ВЕДУЩИМ РАЗРАБОТЧИКОМ!
+ *
+ * Данный файл содержит корректную маршрутизацию всех
+ * команд меню, нарушение которой может привести к
+ * некорректной работе бота.
+ */
+
+import { MyContext } from '@/interfaces'
+>>>>>>> origin/main-with-tests
 import { levels } from '@/menu/mainMenu'
 import { isRussian } from '@/helpers'
 import { priceCommand } from '@/commands/priceCommand'
@@ -8,7 +23,12 @@ import { handleTechSupport } from '@/commands/handleTechSupport'
 import { mainMenuButton } from '@/menu/mainMenu'
 import { get100Command } from '@/commands'
 import { getStatsCommand } from '@/commands/stats'
+<<<<<<< HEAD
 import { logAction } from '@/utils/logger'
+=======
+import { ModeEnum } from '@/price/helpers/modelsCost'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 // Функция, которая обрабатывает логику сцены
 export const handleMenu = async (ctx: MyContext) => {
@@ -51,7 +71,14 @@ export const handleMenu = async (ctx: MyContext) => {
       },
       [isRu ? levels[2].title_ru : levels[2].title_en]: async () => {
         console.log('CASE handleMenu: 📸 Нейрофото')
-        await ctx.scene.enter(ModeEnum.NeuroPhoto)
+        logger.info({
+          message: '📸 Выбрана команда Нейрофото из меню',
+          description: 'NeuroPhoto command selected from menu',
+          telegram_id: ctx.from?.id,
+          should_enter: ModeEnum.SelectNeuroPhoto,
+          action: 'Entering selection scene',
+        })
+        await ctx.scene.enter(ModeEnum.SelectNeuroPhoto)
       },
       [isRu ? levels[3].title_ru : levels[3].title_en]: async () => {
         console.log('CASE: 🔍 Промпт из фото')

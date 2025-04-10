@@ -1,6 +1,11 @@
 import { Telegraf } from 'telegraf'
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 interface SendPaymentNotificationToUserProps {
   amount: string

@@ -1,7 +1,12 @@
 import { TelegramId } from '@/types/telegram.interface'
 import { supabase } from './index'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { TransactionType } from '@/types/payments.interface'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { TransactionType } from '@/interfaces/payments.interface'
+>>>>>>> origin/main-with-tests
 
 interface UpdateUserBalanceParams {
   telegram_id: TelegramId

@@ -1,4 +1,18 @@
+<<<<<<< HEAD
 import { UserModel } from '@/types'
+=======
+/**
+ * ⚠️⚠️⚠️ ВНИМАНИЕ! ⚠️⚠️⚠️
+ *
+ * Этот файл реализует сцену NeuroPhoto V2 (Flux Pro)!
+ *
+ * Его нельзя путать с обычной сценой NeuroPhoto (Flux).
+ * Файл содержит логику генерации нейрофото с использованием
+ * API BFL для версии Flux Pro.
+ */
+
+import { UserModel } from '../../interfaces'
+>>>>>>> origin/main-with-tests
 import { mainMenuButton } from '@/menu'
 import { generateNeuroImageV2 } from '@/services/generateNeuroImageV2'
 import {
@@ -22,6 +36,17 @@ const neuroPhotoConversationStep = async (ctx: MyContext) => {
   const isRu = ctx.from?.language_code === 'ru'
   try {
     console.log('CASE 1: neuroPhotoConversationV2')
+
+    const logger = require('@/utils/logger').Logger
+    logger.info({
+      message: '🚀 ЗАПУСК neuroPhotoWizardV2 (v2)',
+      description: 'Starting neuroPhotoWizardV2 (v2)',
+      telegram_id: ctx.from?.id,
+      session_data: {
+        mode: ctx.session.mode,
+        user_model: ctx.session.userModel ? 'exists' : 'not exists',
+      },
+    })
 
     const { telegramId } = getUserInfo(ctx)
     const userModel = await getLatestUserModel(telegramId, 'bfl')
@@ -100,13 +125,18 @@ const neuroPhotoPromptStep = async (ctx: MyContext) => {
           )
           return ctx.scene.leave()
         }
-        await generateNeuroImageV2(
+        const result = await generateNeuroImageV2(
           fullPrompt,
           1,
           telegramId,
           ctx,
           ctx.botInfo?.username
         )
+
+        if (result === null) {
+          return
+        }
+
         ctx.wizard.next()
         return
       } else {
@@ -162,13 +192,15 @@ const neuroPhotoButtonStep = async (ctx: MyContext) => {
         )
         return ctx.scene.leave()
       }
-      await generateNeuroImageV2(
+      const result = await generateNeuroImageV2(
         fullPrompt,
         num,
         telegramId,
         ctx,
         ctx.botInfo?.username
       )
+
+      return result !== null
     }
 
     if (numImages >= 1 && numImages <= 4) {

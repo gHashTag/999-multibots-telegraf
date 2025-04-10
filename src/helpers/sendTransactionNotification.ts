@@ -85,3 +85,59 @@ New balance: ${newBalanceNumber} ⭐️`
     throw error
   }
 }
+<<<<<<< HEAD
+=======
+
+export async function sendTransactionNotificationTest(
+  params: SendTransactionNotificationParams
+): Promise<{ success: boolean }> {
+  // В тестовом окружении просто логируем и возвращаем успех
+  if (process.env.NODE_ENV === 'test') {
+    logger.info('📨 Мок уведомления о транзакции:', {
+      description: 'Mock transaction notification',
+      telegram_id: params.telegram_id,
+      operationId: params.operationId,
+      amount: params.amount,
+      currentBalance: params.currentBalance,
+      newBalance: params.newBalance,
+    })
+    return { success: true }
+  }
+
+  // Реальная реализация для продакшена
+  try {
+    const {
+      telegram_id,
+      operationId,
+      amount,
+      currentBalance,
+      newBalance,
+      description,
+      isRu = true,
+      bot_name = 'default',
+    } = params
+
+    await sendTransactionNotification({
+      telegram_id,
+      operationId,
+      amount,
+      currentBalance,
+      newBalance,
+      description,
+      isRu,
+      bot_name,
+    })
+
+    return { success: true }
+  } catch (error) {
+    logger.error('❌ Ошибка при отправке уведомления о транзакции:', {
+      description: 'Error sending transaction notification',
+      error: error instanceof Error ? error.message : String(error),
+      telegram_id: params.telegram_id,
+      operationId: params.operationId,
+      amount: params.amount,
+    })
+    return { success: false }
+  }
+}
+>>>>>>> origin/main-with-tests

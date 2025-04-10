@@ -1,7 +1,12 @@
 import { Composer } from 'telegraf'
 import axios from 'axios'
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 /**
  * Команда для отправки HTTP-запросов прямо из чата

@@ -15,7 +15,7 @@ import { calculateModeCost } from '@/price/helpers/modelsCost'
 import path from 'path'
 import { API_URL } from '@/config'
 import fs from 'fs'
-import { logger } from '@/utils/logger'
+import { Logger as logger } from '@/utils/logger'
 import { getBotByName } from '@/core/bot'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -29,6 +29,14 @@ export const neuroImageGeneration = inngest.createFunction(
   },
   { event: 'neuro/photo.generate' },
   async ({ event, step }) => {
+    logger.info('🎬 Начало обработки события neuro/photo.generate', {
+      description: 'Starting neuro image generation event processing',
+      event_id: event.id || '(отсутствует)',
+      event_name: event.name,
+      event_data: JSON.stringify(event.data),
+      timestamp: new Date().toISOString(),
+    })
+
     try {
       const {
         prompt,
@@ -39,6 +47,19 @@ export const neuroImageGeneration = inngest.createFunction(
         is_ru,
         bot_name,
       } = event.data
+
+      logger.info('📥 Получены данные для генерации', {
+        description: 'Received data for generation',
+        prompt: prompt ? prompt.substring(0, 50) + '...' : '(отсутствует)',
+        model_url: model_url
+          ? model_url.substring(0, 50) + '...'
+          : '(отсутствует)',
+        numImages,
+        telegram_id,
+        is_ru,
+        bot_name,
+        timestamp: new Date().toISOString(),
+      })
 
       // Проверяем, не обрабатывается ли уже этот запрос
       const isProcessing = await step.run('check-processing', async () => {
@@ -60,6 +81,7 @@ export const neuroImageGeneration = inngest.createFunction(
           description: 'Request is already being processed',
           telegram_id,
           prompt: prompt.substring(0, 50) + '...',
+          timestamp: new Date().toISOString(),
         })
         return { success: false, error: 'Request is already being processed' }
       }
@@ -87,6 +109,7 @@ export const neuroImageGeneration = inngest.createFunction(
         num_images: validNumImages,
         original_numImages: numImages,
         original_numImages_type: typeof numImages,
+        timestamp: new Date().toISOString(),
       })
 
       const botData = (await step.run('get-bot', async () => {
@@ -94,6 +117,7 @@ export const neuroImageGeneration = inngest.createFunction(
           description: 'Retrieving bot instance by name',
           botName: bot_name,
           step: 'get-bot',
+          timestamp: new Date().toISOString(),
         })
 
         return getBotByName(bot_name)
@@ -106,12 +130,14 @@ export const neuroImageGeneration = inngest.createFunction(
           description: 'Bot instance not found by name',
           bot_name,
           telegram_id,
+          timestamp: new Date().toISOString(),
         })
       } else {
         logger.info('✅ Bot instance found', {
           description: 'Successfully found bot instance by name',
           bot_name,
           telegram_id,
+          timestamp: new Date().toISOString(),
         })
       }
 

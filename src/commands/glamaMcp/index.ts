@@ -1,7 +1,12 @@
 import { Composer } from 'telegraf'
 import { glamaMcpService } from '@/services/glamaMcpService'
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 /**
  * Команда для работы с Glama MCP серверами

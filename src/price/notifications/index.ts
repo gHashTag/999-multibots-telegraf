@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 import { getStarsWord } from '@/utils/getStarsWord'
 
 /**
@@ -12,7 +17,11 @@ export async function sendBalanceMessage(
 ): Promise<void> {
   try {
     const message = isRu
+<<<<<<< HEAD
       ? `💰 Ваш баланс: ${balance} ${getStarsWord(balance, isRu)}`
+=======
+      ? `💰 Ваш баланс: ${balance} ${getStarsWord(balance)}`
+>>>>>>> origin/main-with-tests
       : `💰 Your balance: ${balance} stars`
 
     await ctx.reply(message)
@@ -38,8 +47,12 @@ export async function sendInsufficientStarsMessage(
   try {
     const message = isRu
       ? `⚠️ Недостаточно звезд на балансе. Текущий баланс: ${balance} ${getStarsWord(
+<<<<<<< HEAD
           balance,
           isRu
+=======
+          balance
+>>>>>>> origin/main-with-tests
         )}`
       : `⚠️ Insufficient stars balance. Current balance: ${balance} stars`
 
@@ -65,7 +78,11 @@ export async function sendCostMessage(
 ): Promise<void> {
   try {
     const message = isRu
+<<<<<<< HEAD
       ? `💫 Стоимость операции: ${cost} ${getStarsWord(cost, isRu)}`
+=======
+      ? `💫 Стоимость операции: ${cost} ${getStarsWord(cost)}`
+>>>>>>> origin/main-with-tests
       : `💫 Operation cost: ${cost} stars`
 
     await ctx.reply(message)
@@ -78,4 +95,8 @@ export async function sendCostMessage(
       isRu,
     })
   }
+<<<<<<< HEAD
 }
+=======
+} 
+>>>>>>> origin/main-with-tests

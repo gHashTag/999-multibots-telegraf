@@ -83,12 +83,25 @@ if (isInCategory(TestCategory.Inngest, args.category)) {
    - Тестирует синтез речи из текста с разными параметрами
    - Проверяет различные голоса и языки
 
+<<<<<<< HEAD
+=======
+6. **paymentProcessorTest.ts** - Тест для функции обработки платежей
+   - Проверяет корректное пополнение баланса пользователя
+   - Проверяет корректное списание средств с баланса пользователя
+   - Тестирует обработку ошибок при недостаточном балансе
+   - Проверяет корректность ведения истории операций
+
+>>>>>>> origin/main-with-tests
 ### Использование в тестах:
 
 ```typescript
 // Пример запуска нескольких тестов Inngest функций
 import { testTextToImage } from './textToImageTest'
 import { testTextToVideo } from './textToVideoTest'
+<<<<<<< HEAD
+=======
+import { testPaymentProcessorIncome } from './paymentProcessorTest'
+>>>>>>> origin/main-with-tests
 
 export async function runAllInngestTests() {
   const results = []
@@ -96,6 +109,10 @@ export async function runAllInngestTests() {
   // Запуск тестов последовательно
   results.push(await testTextToImage())
   results.push(await testTextToVideo())
+<<<<<<< HEAD
+=======
+  results.push(await testPaymentProcessorIncome())
+>>>>>>> origin/main-with-tests
   
   return results
 }

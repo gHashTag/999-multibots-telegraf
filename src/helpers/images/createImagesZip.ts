@@ -2,8 +2,13 @@ import { createWriteStream } from 'fs'
 import path from 'path'
 import archiver from 'archiver'
 import * as fs from 'fs/promises'
+<<<<<<< HEAD
 import { BufferType } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { BufferType } from '../../interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 export async function createImagesZip(images: BufferType): Promise<string> {
   const tmpDir = path.join(process.cwd(), 'tmp')

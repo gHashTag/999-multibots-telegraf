@@ -5,5 +5,8 @@ export * from './telegram-bot.interface'
 export * from './supabase.interface'
 export * from './api.interface'
 export * from './translations.interface'
+<<<<<<< HEAD:src/types/index.ts
 export * from './modes'
 export * from './scenes'
+=======
+>>>>>>> origin/main-with-tests:src/interfaces/index.ts

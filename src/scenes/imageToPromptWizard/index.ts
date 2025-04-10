@@ -5,8 +5,13 @@ import { createHelpCancelKeyboard } from '@/menu'
 import { handleHelpCancel } from '@/handlers/handleHelpCancel'
 import { getBotToken } from '@/handlers'
 import { handleMenu } from '@/handlers/handleMenu'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { ModeEnum } from '@/types/modes'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { ModeEnum } from '@/price/helpers/modelsCost'
+>>>>>>> origin/main-with-tests
 import { inngest } from '@/inngest-functions/clients'
 import { v4 as uuidv4 } from 'uuid'
 import { calculateModeCost } from '@/price/helpers/modelsCost'

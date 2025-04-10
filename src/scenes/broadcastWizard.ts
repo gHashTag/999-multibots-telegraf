@@ -1,7 +1,12 @@
 import { Scenes, Markup } from 'telegraf'
 
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 import { broadcastService, BroadcastResult } from '@/services/broadcast.service'
 
 // Типы контента для рассылки

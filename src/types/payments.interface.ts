@@ -618,6 +618,7 @@ export const SERVICE_DESCRIPTIONS: Record<
     income: (amount: number) =>
       `⭐️ Пополнение баланса на ${amount} ${getStarsWord(amount)}`,
   },
+<<<<<<< HEAD:src/types/payments.interface.ts
   price: {
     expense: () => `💰 Просмотр цен и тарифов`,
     income: (amount: number) => `💰 Пополнение баланса на ${amount} звезд`,
@@ -626,6 +627,9 @@ export const SERVICE_DESCRIPTIONS: Record<
   ModeEnum,
   { expense: (amount: number) => string; income: (amount: number) => string }
 >
+=======
+} as const
+>>>>>>> origin/main-with-tests:src/interfaces/payments.interface.ts
 
 /**
  * Получает правильное склонение слова "звезда" в зависимости от количества

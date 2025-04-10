@@ -3,8 +3,14 @@ import dotenv from 'dotenv'
 dotenv.config()
 
 import { Telegraf } from 'telegraf'
+<<<<<<< HEAD
 import { MyContext } from '@/types/telegram-bot.interface'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces/telegram-bot.interface'
+import { Logger as logger } from '@/utils/logger'
+import { TEST_CONFIG } from '@/test-utils/test-config'
+>>>>>>> origin/main-with-tests
 import { NODE_ENV } from '@/config'
 import { getBotGroupFromAvatars } from '@/core/supabase'
 

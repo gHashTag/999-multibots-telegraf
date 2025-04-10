@@ -1,5 +1,6 @@
 import path from 'path'
-import { logger } from '@/utils/logger'
+import { Logger as logger } from '@/utils/logger'
+import { mcpManager } from '@/core/mcp'
 
 logger.info('🔍 Загрузка переменных окружения:', {
   description: 'Loading environment variables',
@@ -15,6 +16,8 @@ logger.info('🔍 Переменные окружения в config/index.ts:', 
 })
 
 // Экспортируем переменные окружения
+export { mcpManager }
+
 export const {
   NODE_ENV,
   PORT,

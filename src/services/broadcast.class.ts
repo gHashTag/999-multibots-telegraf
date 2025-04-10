@@ -1,8 +1,13 @@
 import { Telegraf } from 'telegraf'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/core/supabase'
+<<<<<<< HEAD
 import { TelegramId } from '@/types/telegram.interface'
 import { logger } from '@/utils/logger'
+=======
+import { TelegramId } from '@/interfaces/telegram.interface'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 import { getErrorMessage, getErrorDetails } from '@/utils/error'
 import { fetch } from 'undici'
 
