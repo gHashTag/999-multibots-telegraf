@@ -16,8 +16,12 @@ import {
   textToSpeechFunction,
   ruPaymentProcessPayment,
   imageToPromptFunction,
+<<<<<<< HEAD
   voiceToTextFunction,
   textToVideoFunction,
+=======
+  voiceToTextProcessor,
+>>>>>>> origin/main-with-tests
 } from './inngest-functions'
 import { uploadZipFile } from './controllers/uploadZipFile'
 import { handleReplicateWebhook } from './controllers/replicateWebhook'
@@ -27,7 +31,11 @@ import {
   handleWebhookNeurophotoDebug,
 } from './controllers/neurophotoWebhook'
 import { UPLOAD_DIR } from './config'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
+=======
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 import multer from 'multer'
 import path from 'path'
 import fs from 'fs'
@@ -415,8 +423,12 @@ app.use(
       createVoiceAvatarFunction,
       ruPaymentProcessPayment,
       imageToPromptFunction,
+<<<<<<< HEAD
       textToVideoFunction,
       voiceToTextFunction,
+=======
+      voiceToTextProcessor,
+>>>>>>> origin/main-with-tests
     ],
   })
 )

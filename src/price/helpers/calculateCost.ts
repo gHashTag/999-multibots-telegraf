@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 import { ModeEnum } from '@/types/modes'
+=======
+import { ModeEnum } from '@/price/helpers/modelsCost'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 import {
   conversionRates,
   conversionRatesV2,

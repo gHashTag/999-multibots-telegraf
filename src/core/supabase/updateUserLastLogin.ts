@@ -1,6 +1,14 @@
 import { supabase } from '.'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { TelegramId, normalizeTelegramId } from '@/types/telegram.interface'
+=======
+import { Logger as logger } from '@/utils/logger'
+import {
+  TelegramId,
+  normalizeTelegramId,
+} from '@/interfaces/telegram.interface'
+>>>>>>> origin/main-with-tests
 
 export interface UpdateUserLastLoginParams {
   telegram_id: TelegramId

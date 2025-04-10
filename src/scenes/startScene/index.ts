@@ -47,6 +47,7 @@ export const startScene = new Scenes.WizardScene<MyContext>(
   ModeEnum.StartScene,
   async ctx => {
     const isRu = ctx.from?.language_code === 'ru'
+<<<<<<< HEAD
     const { translation, url } = await getTranslation({
       key: 'start',
       ctx,
@@ -66,6 +67,38 @@ export const startScene = new Scenes.WizardScene<MyContext>(
         .resize()
         .oneTime().reply_markup,
     })
+=======
+    const { translation, url } = await getTranslation('start', ctx)
+
+    if (url) {
+      await ctx.replyWithPhoto(url, {
+        caption: translation,
+        parse_mode: 'Markdown',
+        reply_markup: Markup.keyboard([
+          [
+            Markup.button.text(
+              isRu ? mainMenuButton.title_ru : mainMenuButton.title_en
+            ),
+          ],
+        ])
+          .resize()
+          .oneTime().reply_markup,
+      })
+    } else {
+      await ctx.reply(translation, {
+        parse_mode: 'Markdown',
+        reply_markup: Markup.keyboard([
+          [
+            Markup.button.text(
+              isRu ? mainMenuButton.title_ru : mainMenuButton.title_en
+            ),
+          ],
+        ])
+          .resize()
+          .oneTime().reply_markup,
+      })
+    }
+>>>>>>> origin/main-with-tests
 
     await sendTutorialMessage(ctx, isRu)
 

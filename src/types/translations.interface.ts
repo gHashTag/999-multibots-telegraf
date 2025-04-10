@@ -6,8 +6,12 @@ export const TranslationCategory = {
   SYSTEM: 'system',
 } as const
 
+<<<<<<< HEAD:src/types/translations.interface.ts
 export type TranslationCategoryType =
   (typeof TranslationCategory)[keyof typeof TranslationCategory]
+=======
+export type TranslationCategoryType = typeof TranslationCategory[keyof typeof TranslationCategory]
+>>>>>>> origin/main-with-tests:src/interfaces/translations.interface.ts
 
 export interface Translation {
   id: number
@@ -41,4 +45,8 @@ export const SystemTranslationKeys = {
   MAINTENANCE: createTranslationKey('maintenance'),
   RATE_LIMIT: createTranslationKey('rate_limit'),
   SUBSCRIPTION_REQUIRED: createTranslationKey('subscription_required'),
+<<<<<<< HEAD:src/types/translations.interface.ts
 } as const
+=======
+} as const 
+>>>>>>> origin/main-with-tests:src/interfaces/translations.interface.ts

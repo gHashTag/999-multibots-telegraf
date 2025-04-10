@@ -4,8 +4,14 @@ import { getUserByTelegramIdString } from '@/core/supabase'
 import { verifySubscription } from '@/middlewares/verifySubscription'
 import { getSubScribeChannel } from '@/core/supabase'
 import { isDev } from '@/helpers'
+<<<<<<< HEAD
 import { ModeEnum } from '@/types/modes'
 import { logger } from '@/utils/logger'
+=======
+import { ModeEnum } from '@/price/helpers/modelsCost'
+import { Logger as logger } from '@/utils/logger'
+import { SceneEnum } from '@/types/scenes'
+>>>>>>> origin/main-with-tests
 
 const subscriptionCheckStep = async (ctx: MyContext) => {
   if (!ctx.from?.id) {
@@ -47,6 +53,7 @@ const subscriptionCheckStep = async (ctx: MyContext) => {
       SUBSCRIBE_CHANNEL_ID
     )
     if (!isSubscribed) {
+<<<<<<< HEAD
       // Если подписка не существует, то переходим в главное меню
       console.log('CASE: not subscribed')
       return ctx.scene.enter(ModeEnum.MenuScene)
@@ -64,6 +71,20 @@ const subscriptionCheckStep = async (ctx: MyContext) => {
       ctx.session.targetScene
     }
     return ctx.scene.enter(targetScene)
+=======
+      // Если подписка не существует, то выходим из сцены
+      logger.info('CASE: not subscribed')
+      // Если подписка существует, то переходим к стартовой сцене
+      logger.info('CASE: isSubscribed', isSubscribed)
+      return ctx.scene.leave()
+    }
+  }
+
+  if (ctx.session.mode === ModeEnum.MainMenu) {
+    return ctx.scene.enter(ModeEnum.MainMenu)
+  } else {
+    return ctx.scene.enter(SceneEnum.MainMenu)
+>>>>>>> origin/main-with-tests
   }
 }
 

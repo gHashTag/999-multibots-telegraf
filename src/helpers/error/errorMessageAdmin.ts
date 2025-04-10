@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { MyContext } from '@/types'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { MyContext } from '@/interfaces'
+>>>>>>> origin/main-with-tests
 import { Telegraf } from 'telegraf'
 
 export const errorMessageAdmin = async (error: Error) => {

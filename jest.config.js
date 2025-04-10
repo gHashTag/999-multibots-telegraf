@@ -1,9 +1,13 @@
+<<<<<<< HEAD
 /** @type {import('ts-jest').JestConfigWithTsJest} */
+=======
+>>>>>>> origin/main-with-tests
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+<<<<<<< HEAD
     '^@test-utils/(.*)$': '<rootDir>/src/test-utils/$1',
     '^@utils/(.*)$': '<rootDir>/src/utils/$1',
     '^@config$': '<rootDir>/src/config',
@@ -30,3 +34,18 @@ module.exports = {
   ],
   moduleFileExtensions: ['ts', 'js', 'json', 'node']
 } 
+=======
+    '^@/core/elevenlabs$': '<rootDir>/src/test-utils/mocks/elevenlabs.mock.ts'
+  },
+  setupFiles: ['<rootDir>/src/test-utils/setup.ts'],
+  testMatch: ['**/*.test.ts'],
+  transform: {
+    '^.+\\.tsx?$': 'ts-jest'
+  },
+  globals: {
+    'ts-jest': {
+      tsconfig: 'tsconfig.json'
+    }
+  }
+}
+>>>>>>> origin/main-with-tests

@@ -1,7 +1,12 @@
 import { TelegramId } from '@/types/telegram.interface'
 import { supabase } from '.'
+<<<<<<< HEAD
 import { ModelTraining } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { ModelTraining } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 export async function getLatestUserModel(
   telegram_id: TelegramId,

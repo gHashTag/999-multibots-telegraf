@@ -1,9 +1,15 @@
 import { MyContext } from '@/types'
 import { Scenes } from 'telegraf'
 import { getUserBalanceStats } from '@/core/supabase'
+<<<<<<< HEAD
 import { ModeEnum } from '@/types/modes'
 import { logger } from '@/utils/logger'
 import { normalizeTelegramId } from '@/types/telegram.interface'
+=======
+import { ModeEnum } from '@/price/helpers/modelsCost'
+import { Logger as logger } from '@/utils/logger'
+import { normalizeTelegramId } from '@/interfaces/telegram.interface'
+>>>>>>> origin/main-with-tests
 import { isDev } from '@/config'
 import { convertRublesToStars } from '@/price/helpers'
 

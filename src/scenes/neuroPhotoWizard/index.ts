@@ -1,4 +1,18 @@
+<<<<<<< HEAD
 import { ModelUrl, UserModel } from '@/types'
+=======
+/**
+ * ⚠️⚠️⚠️ ВНИМАНИЕ! ⚠️⚠️⚠️
+ *
+ * Этот файл реализует сцену NeuroPhoto V1 (Flux)!
+ *
+ * Его нельзя путать со сценой NeuroPhoto V2 (Flux Pro).
+ * Файл содержит логику генерации нейрофото с использованием
+ * Replicate API для версии Flux.
+ */
+
+import { ModelUrl, UserModel } from '@/interfaces'
+>>>>>>> origin/main-with-tests
 
 import { generateNeuroImage } from '@/services/generateNeuroImage'
 import {
@@ -13,11 +27,24 @@ import { ModeEnum } from '@/types/modes'
 import { MyContext } from '@/types'
 import { getUserInfo } from '@/handlers/getUserInfo'
 import { handleMenu } from '@/handlers'
+import { Markup } from 'telegraf'
+import { Logger as logger } from '@/utils/logger'
 
 const neuroPhotoConversationStep = async (ctx: MyContext) => {
   const isRu = ctx.from?.language_code === 'ru'
   try {
     console.log('CASE 1: neuroPhotoConversation')
+
+    const logger = require('@/utils/logger').Logger
+    logger.info({
+      message: '🚀 ЗАПУСК neuroPhotoWizard (v1)',
+      description: 'Starting neuroPhotoWizard (v1)',
+      telegram_id: ctx.from?.id,
+      session_data: {
+        mode: ctx.session.mode,
+        user_model: ctx.session.userModel ? 'exists' : 'not exists',
+      },
+    })
 
     const { telegramId } = getUserInfo(ctx)
     if (!telegramId) {

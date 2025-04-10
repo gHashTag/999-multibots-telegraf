@@ -13,6 +13,10 @@ export enum TestCategory {
   Payment = 'payment',
   Speech = 'speech',
   Api = 'api',
+<<<<<<< HEAD
+=======
+  Translations = 'translations',
+>>>>>>> origin/main-with-tests
   
   // Подкатегории
   NeuroPhoto = 'neurophoto',

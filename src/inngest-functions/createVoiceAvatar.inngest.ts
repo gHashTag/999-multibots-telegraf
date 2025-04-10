@@ -11,7 +11,7 @@ import { getBotByName } from '@/core/bot'
 import { ModeEnum } from '@/types/modes'
 import { calculateModeCost } from '@/price/helpers/modelsCost'
 import { v4 as uuidv4 } from 'uuid'
-import { logger } from '@/utils/logger'
+import { Logger as logger } from '@/utils/logger'
 
 interface CreateVoiceAvatarEvent {
   data: {

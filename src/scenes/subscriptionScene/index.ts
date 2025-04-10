@@ -7,7 +7,13 @@ import { ModeEnum } from '@/types/modes'
 
 import { isValidPaymentSubscription } from '@/types/payments.interface'
 import { LocalSubscription } from '@/scenes/getRuBillWizard'
+<<<<<<< HEAD
 import { TranslationButton } from '@/types/supabase.interface'
+=======
+import { TranslationButton } from '@/interfaces/supabase.interface'
+import { TranslationCategory } from '@/interfaces/translations.interface'
+
+>>>>>>> origin/main-with-tests
 interface KeyboardButton {
   text: string
   callback_data: string
@@ -19,11 +25,15 @@ export const subscriptionScene = new Scenes.WizardScene<MyContext>(
   async ctx => {
     console.log('CASE: subscriptionScene', ctx)
     const isRu = isRussian(ctx)
+<<<<<<< HEAD
     const { translation, buttons } = await getTranslation({
       key: 'subscriptionScene',
       ctx,
       bot_name: ctx.botInfo.username,
     })
+=======
+    const { translation, buttons } = await getTranslation('subscriptionScene', ctx, undefined, TranslationCategory.SPECIFIC)
+>>>>>>> origin/main-with-tests
     console.log('buttons!!!', buttons)
 
     // Проверяем, является ли пользователь администратором
@@ -125,7 +135,11 @@ export const subscriptionScene = new Scenes.WizardScene<MyContext>(
     ctx.session.selectedPayment = {
       amount: price,
       stars: selectedButton.stars_price,
+<<<<<<< HEAD
       subscription: data as LocalSubscription,
+=======
+      subscription: data as LocalSubscription
+>>>>>>> origin/main-with-tests
     }
 
     if (!isValidPaymentSubscription(data as LocalSubscription)) {

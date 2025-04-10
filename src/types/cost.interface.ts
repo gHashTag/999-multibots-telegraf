@@ -1,5 +1,12 @@
+<<<<<<< HEAD:src/types/cost.interface.ts
 import { VideoModel } from '@/types'
 import { ModeEnum } from '@/types/modes'
+=======
+import { VideoModel } from '@/interfaces'
+import { ModeEnum } from '../price/helpers/modelsCost'
+import { ServiceEnum } from '@/types/services'
+import { SceneEnum } from '@/types/scenes'
+>>>>>>> origin/main-with-tests:src/interfaces/cost.interface.ts
 
 export interface VideoModelConfig {
   name: VideoModel
@@ -47,6 +54,10 @@ export type AdditionalMode =
   | 'invite'
   | 'help'
 
+<<<<<<< HEAD:src/types/cost.interface.ts
 export type Mode = ModeEnum | string
+=======
+export type Mode = ServiceEnum | SceneEnum | string
+>>>>>>> origin/main-with-tests:src/interfaces/cost.interface.ts
 
 export type ModeCosts = Required<Record<Mode, number>>

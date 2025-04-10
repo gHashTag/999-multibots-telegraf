@@ -1,6 +1,6 @@
 import { TelegramId } from '@/types/telegram.interface'
 import { supabase } from '@/core/supabase'
-import { logger } from '@/utils/logger'
+import { Logger as logger } from '@/utils/logger'
 
 export interface Avatar {
   telegram_id: TelegramId

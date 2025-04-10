@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { ModeEnum } from '@/types/modes'
+=======
+import { MyContext } from '@/interfaces'
+import { ModeEnum } from '@/price/helpers/modelsCost'
+>>>>>>> origin/main-with-tests
 import { getUserByTelegramIdString, getSubScribeChannel } from '@/core/supabase'
 import { verifySubscription } from '@/middlewares/verifySubscription'
 import { isDev } from '@/helpers'

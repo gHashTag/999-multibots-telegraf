@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { MyContext } from '@/types/telegram-bot.interface'
 import { supabase } from '@/core/supabase'
 import { TranslationButton } from '@/types/supabase.interface'
@@ -7,6 +8,19 @@ import {
   TranslationCategoryType,
   Translation,
 } from '@/types/translations.interface'
+=======
+import { MyContext } from '@/interfaces/telegram-bot.interface'
+import { supabase } from '@/core/supabase'
+import { getBotNameByToken, DEFAULT_BOT_NAME } from '@/core/bot'
+import { TranslationButton } from '@/interfaces/supabase.interface'
+import { Logger as logger } from '@/utils/logger'
+import { PostgrestError } from '@supabase/supabase-js'
+import { 
+  TranslationCategory,
+  TranslationCategoryType,
+  Translation 
+} from '@/interfaces/translations.interface'
+>>>>>>> origin/main-with-tests
 
 interface TranslationResponse {
   translation: string
@@ -38,6 +52,7 @@ async function fetchTranslation(
     if (is_override !== undefined) {
       query.eq('is_override', is_override)
     }
+<<<<<<< HEAD
   }
 
   const { data, error } = await query
@@ -201,5 +216,76 @@ export async function getTranslation({
 
   return {
     translation: defaultMessage,
+=======
+  }
+
+  const { data, error } = await query.single()
+
+  if (error) {
+    logger.error('Error fetching translation:', { error, key, bot_name, language_code, category })
+    return null
+  }
+
+  return data
+}
+
+export async function getTranslation(
+  key: string,
+  ctx: MyContext,
+  bot_name?: string,
+  category: TranslationCategoryType = TranslationCategory.SPECIFIC
+): Promise<TranslationResponse> {
+  const language_code = ctx.from?.language_code || 'en'
+  const current_bot = bot_name || ctx.botInfo.username || ''
+
+  // Try to find specific override translation for current bot
+  let translation = await fetchTranslation(key, current_bot, language_code, TranslationCategory.SPECIFIC, true)
+  if (translation) {
+    logger.debug('Found override translation', { key, bot: current_bot })
+    return {
+      translation: translation.translation,
+      url: translation.url,
+      buttons: translation.buttons,
+    }
+  }
+
+  // Try to find specific translation for current bot
+  translation = await fetchTranslation(key, current_bot, language_code, TranslationCategory.SPECIFIC)
+  if (translation) {
+    logger.debug('Found specific translation', { key, bot: current_bot })
+    return {
+      translation: translation.translation,
+      url: translation.url,
+      buttons: translation.buttons,
+    }
+  }
+
+  // Try to find common translation
+  translation = await fetchTranslation(key, current_bot, language_code, TranslationCategory.COMMON)
+  if (translation) {
+    logger.debug('Found common translation', { key })
+    return {
+      translation: translation.translation,
+      url: translation.url,
+      buttons: translation.buttons,
+    }
+  }
+
+  // Try to find system translation
+  translation = await fetchTranslation(key, current_bot, language_code, TranslationCategory.SYSTEM)
+  if (translation) {
+    logger.debug('Found system translation', { key })
+    return {
+      translation: translation.translation,
+      url: translation.url,
+      buttons: translation.buttons,
+    }
+  }
+
+  // No translation found
+  logger.warn('Translation not found', { key, bot: current_bot, language: language_code })
+  return {
+    translation: `Translation not found for key: ${key}`,
+>>>>>>> origin/main-with-tests
   }
 }

@@ -1,7 +1,12 @@
 import { pulseBot } from '@/core/bot'
 import * as fs from 'fs'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { TelegramId } from '@/types/telegram.interface'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { TelegramId } from '@/interfaces/telegram.interface'
+>>>>>>> origin/main-with-tests
 export const pulseNeuroImageV2 = async (
   imagePath: string,
   prompt: string,

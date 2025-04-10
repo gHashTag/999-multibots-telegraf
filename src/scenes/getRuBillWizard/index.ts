@@ -14,7 +14,12 @@ import { WizardScene } from 'telegraf/scenes'
 import { getBotNameByToken } from '@/core'
 import { ModeEnum } from '@/types/modes'
 
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
+=======
+import { v4 as uuidv4 } from 'uuid'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 import { inngest } from '@/inngest-functions/clients'
 
 import { createPayment } from '@/core/supabase/createPayment'

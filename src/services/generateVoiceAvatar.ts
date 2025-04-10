@@ -1,8 +1,13 @@
 import { MyContext } from '@/types'
 import { inngest } from '@/inngest-functions/clients'
 import { sendGenericErrorMessage } from '@/menu'
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { TelegramId } from '@/types/telegram.interface'
+=======
+import { Logger as logger } from '@/utils/logger'
+import { TelegramId } from '@/interfaces/telegram.interface'
+>>>>>>> origin/main-with-tests
 interface VoiceAvatarResponse {
   success: boolean
   message: string

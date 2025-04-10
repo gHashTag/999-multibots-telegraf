@@ -10,7 +10,7 @@ import {
   httpRequestCommand,
 } from './commands'
 import { privateChat } from './middlewares/privateChat'
-
+import { zepMemoryMiddleware } from './middlewares/zepMemory'
 import {
   avatarBrainWizard,
   textToVideoWizard,
@@ -70,10 +70,23 @@ import fetch from 'node-fetch'
 
 import { get100Command } from './commands/get100Command'
 
+<<<<<<< HEAD
 import { logger } from '@/utils/logger'
 import { enterScene } from '@/utils/sceneHelpers'
+=======
+import { ModeEnum } from '@/price/helpers/modelsCost'
+import { Logger as logger } from '@/utils/logger'
 
-//https://github.com/telegraf/telegraf/issues/705
+/**
+ * ВНИМАНИЕ! ⚠️
+ * ФАЙЛ registerCommands.ts НЕЛЬЗЯ ПРАВИТЬ БЕЗ СОГЛАСОВАНИЯ!
+ * Этот файл является критическим для работы всего бота.
+ * Любые изменения могут привести к нестабильной работе системы.
+ * Согласуйте все изменения с команией разработки.
+ * И не удалять этот комментарий!!!
+ */
+>>>>>>> origin/main-with-tests
+
 export const stage = new Scenes.Stage<MyContext>([
   startScene,
   subscriptionScene,
@@ -143,11 +156,19 @@ export function registerCommands({
       description: 'Start command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
   })
 
   bot.command('stats', async ctx => {
     logger.info('🚀 Команда stats:', {
+=======
+    await ctx.scene.enter(ModeEnum.SubscriptionCheckScene)
+  })
+
+  bot.command('stats', async ctx => {
+    logger.info('📊 Команда stats:', {
+>>>>>>> origin/main-with-tests
       description: 'Stats command received',
       telegramId: ctx.from?.id,
     })
@@ -184,7 +205,11 @@ export function registerCommands({
       description: 'Broadcast command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+=======
+    await ctx.scene.enter(ModeEnum.BroadcastWizard)
+>>>>>>> origin/main-with-tests
   })
 
   composer.command('broadcast', async ctx => {
@@ -192,7 +217,11 @@ export function registerCommands({
       description: 'Broadcast command received (composer)',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+=======
+    await ctx.scene.enter(ModeEnum.BroadcastWizard)
+>>>>>>> origin/main-with-tests
   })
 
   bot.command('menu', async ctx => {
@@ -200,7 +229,12 @@ export function registerCommands({
       description: 'Menu command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+=======
+    ctx.session.mode = ModeEnum.MainMenu
+    await ctx.scene.enter(ModeEnum.SubscriptionCheckScene)
+>>>>>>> origin/main-with-tests
   })
 
   composer.command('menu', async ctx => {
@@ -208,8 +242,13 @@ export function registerCommands({
       description: 'Menu command received (composer)',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.MenuScene
     return enterScene(ctx, ModeEnum.MenuScene, ctx.from?.id)
+=======
+    ctx.session.mode = ModeEnum.MainMenu
+    await ctx.scene.enter(ModeEnum.SubscriptionCheckScene)
+>>>>>>> origin/main-with-tests
   })
 
   bot.command('tech', async ctx => {
@@ -233,7 +272,11 @@ export function registerCommands({
       description: 'Change size requested',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     await ctx.scene.enter(ModeEnum.ChangeSize)
+=======
+    await ctx.scene.enter(ModeEnum.SizeWizard)
+>>>>>>> origin/main-with-tests
   })
 
   composer.command('tech', async ctx => {
@@ -277,7 +320,11 @@ export function registerCommands({
       description: 'Invite command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.InviteScene, ctx.from?.id)
+=======
+    await ctx.scene.enter(ModeEnum.InviteScene)
+>>>>>>> origin/main-with-tests
   })
 
   composer.command('balance', async ctx => {
@@ -285,7 +332,11 @@ export function registerCommands({
       description: 'Balance command received',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.BalanceScene, ctx.from?.id)
+=======
+    await ctx.scene.enter(ModeEnum.BalanceScene)
+>>>>>>> origin/main-with-tests
   })
 
   composer.command('help', async ctx => {
@@ -305,7 +356,12 @@ export function registerCommands({
       description: 'Digital avatar body selected',
       level: levels[1].title_ru,
     })
+<<<<<<< HEAD
     await ctx.scene.enter('select_model')
+=======
+    ctx.session.mode = ModeEnum.DigitalAvatarBodyV2
+    await ctx.scene.enter(ModeEnum.SelectModelWizard)
+>>>>>>> origin/main-with-tests
   })
 
   composer.hears([levels[2].title_ru, levels[2].title_en], async ctx => {
@@ -416,7 +472,12 @@ export function registerCommands({
       description: 'Help requested',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     return enterScene(ctx, ModeEnum.HelpScene, ctx.from?.id)
+=======
+    ctx.session.mode = ModeEnum.Help
+    await ctx.scene.enter(ModeEnum.HelpScene)
+>>>>>>> origin/main-with-tests
   })
 
   composer.hears([levels[100].title_ru, levels[100].title_en], async ctx => {
@@ -452,8 +513,13 @@ export function registerCommands({
       description: 'Main menu requested',
       telegramId: ctx.from?.id,
     })
+<<<<<<< HEAD
     ctx.session.mode = ModeEnum.MenuScene
     await ctx.scene.enter(ModeEnum.MenuScene)
+=======
+    ctx.session.mode = ModeEnum.MainMenu
+    await ctx.scene.enter(ModeEnum.MainMenu)
+>>>>>>> origin/main-with-tests
   })
 
   composer.hears(
@@ -507,8 +573,13 @@ export function registerCommands({
     logger.info('ctx.session.mode:', { mode: ctx.session.mode })
     logger.info('ctx.session.prompt:', { prompt })
     logger.info('ctx.session.userModel:', { userModel: ctx.session.userModel })
+<<<<<<< HEAD
     logger.info('ctx.session.selected_model:', {
       selectedModel: ctx.session.selected_model,
+=======
+    logger.info('ctx.session.selectedModel:', {
+      selectedModel: ctx.session.selectedModel,
+>>>>>>> origin/main-with-tests
     })
 
     // Проверяем наличие необходимых данных
@@ -593,8 +664,13 @@ export function registerCommands({
     logger.info('ctx.session.mode:', { mode: ctx.session.mode })
     logger.info('ctx.session.prompt:', { prompt })
     logger.info('ctx.session.userModel:', { userModel: ctx.session.userModel })
+<<<<<<< HEAD
     logger.info('ctx.session.selected_model:', {
       selectedModel: ctx.session.selected_model,
+=======
+    logger.info('ctx.session.selectedModel:', {
+      selectedModel: ctx.session.selectedModel,
+>>>>>>> origin/main-with-tests
     })
 
     // Проверяем наличие необходимых данных
@@ -815,10 +891,14 @@ export function registerCommands({
     }
   })
 
+  composer.use(zepMemoryMiddleware)
+  bot.use(zepMemoryMiddleware)
+
   // myComposer.on('text', (ctx: MyContext) => {
   //   console.log('CASE: text')
   //   handleTextMessage(ctx)
   // })
+<<<<<<< HEAD
 
   // Register callback query handlers
   bot.on('callback_query', async ctx => {
@@ -893,4 +973,6 @@ export function registerCommands({
         })
     }
   })
+=======
+>>>>>>> origin/main-with-tests
 }

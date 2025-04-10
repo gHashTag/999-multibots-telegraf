@@ -2,8 +2,13 @@ import { v4 as uuidv4 } from 'uuid'
 import { inngest } from '@/inngest-functions/clients'
 import { TelegramId } from '@/types/telegram.interface'
 import { isRussian } from '@/helpers/language'
+<<<<<<< HEAD
 import { MyContext } from '@/types'
 import { logger } from '@/utils/logger'
+=======
+import { MyContext } from '@/interfaces'
+import { Logger as logger } from '@/utils/logger'
+>>>>>>> origin/main-with-tests
 
 export async function generateNeuroImageV2(
   prompt: string,
@@ -73,6 +78,13 @@ export async function generateNeuroImageV2(
       error: error instanceof Error ? error.message : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
     })
+
+    // Отправляем пользователю сообщение об ошибке
+    await ctx.reply(
+      isRussian(ctx)
+        ? '😔 Произошла ошибка при отправке запроса. Пожалуйста, попробуйте позже.'
+        : '😔 An error occurred while sending the request. Please try again later.'
+    )
 
     return null
   }

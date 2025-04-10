@@ -7,7 +7,7 @@ import { updateUserSubscription, createPayment } from '@/core/supabase'
 import { MyContext } from '@/types'
 
 import { supabase } from '@/core/supabase'
-import { logger } from '@/utils/logger'
+import { Logger as logger } from '@/utils/logger'
 
 import { createBotByName } from '@/core/bot'
 import { LocalSubscription } from '@/scenes/getRuBillWizard'
@@ -278,11 +278,15 @@ export async function handleSuccessfulPayment(ctx: PaymentContext) {
       subscriptionType,
     })
 
+<<<<<<< HEAD
     const translation = await getTranslation({
       key: 'subscriptionScene',
       ctx,
       bot_name: ctx.botInfo.username,
     })
+=======
+    const translation = await getTranslation('subscriptionScene', ctx)
+>>>>>>> origin/main-with-tests
     const buttons = translation.buttons || []
 
     const selectedButton = buttons.find(

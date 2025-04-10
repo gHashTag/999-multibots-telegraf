@@ -6,8 +6,12 @@ import { getUserBalance } from '@/core/supabase/getUserBalance'
 import { v4 as uuidv4 } from 'uuid'
 
 import { createSuccessfulPayment } from '@/core/supabase/createSuccessfulPayment'
+<<<<<<< HEAD
 import { supabase } from '@/core/supabase'
 import { ModeEnum } from '@/types/modes'
+=======
+import { ModeEnum } from '@/price/helpers/modelsCost'
+>>>>>>> origin/main-with-tests
 
 export interface PaymentProcessEvent {
   data: {
@@ -118,6 +122,7 @@ export const paymentProcessor = inngest.createFunction(
         })
       })
 
+<<<<<<< HEAD
       // Обновляем баланс пользователя
       await step.run('update-balance', async () => {
         logger.info('💰 Обновление баланса', {
@@ -142,6 +147,8 @@ export const paymentProcessor = inngest.createFunction(
         }
       })
 
+=======
+>>>>>>> origin/main-with-tests
       // Получаем новый баланс
       const newBalance = await step.run('get-new-balance', async () => {
         return getUserBalance(telegram_id)
@@ -157,6 +164,7 @@ export const paymentProcessor = inngest.createFunction(
           operationId,
         })
 
+<<<<<<< HEAD
         if (service_type !== ModeEnum.VoiceToText) {
           return sendTransactionNotification({
             telegram_id: Number(telegram_id),
@@ -169,6 +177,18 @@ export const paymentProcessor = inngest.createFunction(
             bot_name,
           })
         }
+=======
+        return sendTransactionNotificationTest({
+          telegram_id: Number(telegram_id),
+          operationId,
+          amount,
+          currentBalance,
+          newBalance,
+          description,
+          isRu: true,
+          bot_name,
+        })
+>>>>>>> origin/main-with-tests
       })
 
       logger.info('✅ Платеж успешно обработан', {

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Этап сборки
 FROM node:20-alpine as builder
 
@@ -31,11 +32,34 @@ WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci --ignore-scripts --omit=dev
+=======
+FROM node:20-alpine
 
-# Копируем только необходимые файлы из этапа сборки
-COPY --from=builder /app/dist ./dist
+WORKDIR /app
 
-# Экспортируем порт для API и боты
-EXPOSE 3000 3001 3002 3003 3004 3005 3006 3007 2999
+# Установка глобальных пакетов
+RUN npm install -g tsx
 
-CMD ["node", "dist/bot.js"]
+# Копируем файлы package.json и package-lock.json
+COPY package*.json ./
+>>>>>>> origin/main-with-tests
+
+# Устанавливаем зависимости (включая рабочие и dev зависимости, но пропуская husky)
+RUN npm ci --ignore-scripts
+
+# Копируем исходный код приложения
+COPY . .
+
+# Создаем директорию для логов внутри контейнера
+RUN mkdir -p /app/logs && \
+    chmod -R 777 /app/logs
+
+# Устанавливаем переменные окружения для production
+ENV NODE_ENV=production
+ENV LOG_DIR=/app/logs
+
+# Экспонируем порты
+EXPOSE 2999 3008
+
+# Запускаем приложение
+CMD ["npm", "run", "bots"]

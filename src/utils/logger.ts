@@ -28,12 +28,30 @@ const colors = {
 
 winston.addColors(colors)
 
+<<<<<<< HEAD
 // Define format for file transport
 const fileFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
   winston.format.json()
 )
 
+=======
+// Define format for console transport
+const consoleFormat = winston.format.combine(
+  winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
+  winston.format.colorize({ all: true }),
+  winston.format.printf(
+    info => `${info.timestamp} ${info.level}: ${info.message}`
+  )
+)
+
+// Define format for file transport
+const fileFormat = winston.format.combine(
+  winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
+  winston.format.json()
+)
+
+>>>>>>> origin/main-with-tests
 // Create transports
 const transports = [
   // Console transport for non-production environments
@@ -61,7 +79,11 @@ const transports = [
 ]
 
 // Create a logger instance
+<<<<<<< HEAD
 export const logger = winston.createLogger({
+=======
+export const Logger = winston.createLogger({
+>>>>>>> origin/main-with-tests
   level: level(),
   levels,
   format: winston.format.combine(
@@ -73,6 +95,7 @@ export const logger = winston.createLogger({
   transports,
 })
 
+<<<<<<< HEAD
 // Function to log user actions
 export const logAction = (
   action: string,
@@ -120,3 +143,7 @@ export class Logger {
     }
   }
 }
+=======
+// Экспортируем logger для обратной совместимости
+export const logger = Logger
+>>>>>>> origin/main-with-tests
