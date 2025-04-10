@@ -1,5 +1,17 @@
 # 🧪 Тестовая система проекта
 
+> ## ⚠️ ВАЖНО! ИСПОЛЬЗОВАТЬ ТОЛЬКО НАТИВНУЮ СИСТЕМУ ТЕСТИРОВАНИЯ
+> 
+> **В данном проекте запрещено использование Jest для тестирования функций!**
+> 
+> Все тесты должны быть написаны с использованием только нативной системы тестирования, расположенной в директории `src/test-utils/`. 
+> 
+> Запрещается создавать новые файлы тестов в директории `__tests__` или использовать Jest-специфичные функции, такие как `jest.mock()`, `jest.fn()`, `describe`, `it`, `beforeEach` и т.д.
+> 
+> Вместо этого, все тесты Inngest-функций должны использовать структуру, представленную в файлах в директории `src/test-utils/tests/inngest/`. Примеры правильного тестирования можно найти в файлах `textToImageTest.ts`, `imageToPromptTest.ts` и других.
+> 
+> Пожалуйста, следуйте этому правилу для обеспечения единообразия и поддерживаемости кодовой базы.
+
 В этой директории находятся инструменты для комплексного тестирования всех компонентов системы, включая нейрофункции, базу данных, вебхуки, Inngest функции и другие модули.
 
 ## 🔄 Функциональный подход к тестированию
@@ -596,3 +608,257 @@ snapshot.toMatchSnapshot('snapshot-name', myObject);
 ```
 
 ### TestContext (Контекст тестов)
+
+```
+
+## 🧪 Тесты для Inngest функций
+
+Для тестирования Inngest функций реализована отдельная подсистема тестирования, которая позволяет:
+
+1. Симулировать вызовы Inngest функций
+2. Проверять их корректное выполнение
+3. Тестировать взаимодействие с внешними сервисами
+
+### Доступные тесты Inngest функций
+
+| Функция | Тест | Описание |
+|---------|------|----------|
+| modelTraining.ts | `modelTrainingTest.ts` | Тестирование функции тренировки моделей |
+| textToImage.inngest.ts | `textToImageTest.ts` | Тестирование генерации изображений из текста |
+| textToVideo.inngest.ts | `textToVideoTest.ts` | Тестирование генерации видео из текста |
+| imageToPrompt.ts | `imageToPromptTest.ts` | Тестирование распознавания промпта из изображения |
+| createVoiceAvatar.inngest.ts | `createVoiceAvatarTest.ts` | Тестирование создания голосовых аватаров |
+| textToSpeech.ts | `textToSpeechTest.ts` | Тестирование преобразования текста в речь |
+| voiceToText.ts | `voiceToTextTest.ts` | Тестирование распознавания текста из речи |
+| imageToVideo.inngest.ts | `imageToVideoTest.ts` | Тестирование преобразования изображения в видео |
+| digitalAvatar.ts | `digitalAvatarTest.ts` | Тестирование работы с цифровыми аватарами |
+
+### Запуск тестов для Inngest функций
+
+Для запуска всех тестов Inngest функций:
+
+```bash
+npm run test:inngest
+```
+
+Для запуска конкретного теста Inngest функции:
+
+```bash
+# Тестирование Text to Image
+npx ts-node -r tsconfig-paths/register src/test-utils/tests/inngest/textToImageTest.ts
+
+# Тестирование Image to Prompt
+npx ts-node -r tsconfig-paths/register src/test-utils/tests/inngest/imageToPromptTest.ts
+```
+
+### Пример теста Inngest функции
+
+```typescript
+import { TestResult } from '../../core/types';
+import { logger } from '@/utils/logger';
+import { TestCategory } from '../../core/categories';
+import assert from '../../core/assert';
+
+export async function testSomeFunctionality(options = {}): Promise<TestResult> {
+  const testName = 'Test Some Functionality';
+  const startTime = Date.now();
+  
+  try {
+    // Подготовка тестовых данных
+    // ...
+    
+    // Проверка результатов
+    assert.ok(result.success, 'Operation should be successful');
+    
+    const endTime = Date.now();
+    const executionTime = endTime - startTime;
+    
+    return {
+      success: true,
+      passed: true,
+      name: testName,
+      message: 'Successfully tested functionality',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      details: { executionTime }
+    };
+  } catch (error) {
+    const endTime = Date.now();
+    const executionTime = endTime - startTime;
+    
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Test failed: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error
+    };
+  }
+}
+```
+
+## 🔄 Миграция с Jest на нативную систему тестирования
+
+> ## ⚠️ ВАЖНОЕ ПРАВИЛО
+> 
+> С июля 2025 года в проекте запрещено использование Jest для тестирования функций. Все новые тесты должны быть написаны с использованием только нативной системы тестирования. Все существующие тесты на Jest должны быть постепенно мигрированы.
+
+Нативная система тестирования имеет значительные преимущества по сравнению с Jest:
+
+- Лучшая интеграция с существующей инфраструктурой проекта
+- Более быстрое выполнение тестов
+- Лучшая изоляция тестовых сред
+- Единый подход к мокированию и тестированию
+- Отсутствие зависимости от внешних библиотек тестирования
+
+### Подход к миграции тестов
+
+Миграция тестов с Jest на нативную систему осуществляется следующим образом:
+
+1. **Создание нового тестового файла** в директории `src/inngest-functions/__tests__/`, используя класс `InngestFunctionTester`:
+
+```typescript
+import { imageToPromptFunction } from '../imageToPrompt'
+import { InngestFunctionTester } from '@/test-utils/testers/InngestFunctionTester'
+import { logger } from '@/utils/logger'
+import assert from '@/test-utils/core/assert'
+
+// Расширяем тип для InngestFunctionTester
+declare module '@/test-utils/testers/InngestFunctionTester' {
+  interface InngestFunctionTester {
+    mockFunction(path: string, implementation: (...args: any[]) => any): void;
+    sendEvent(name: string, payload: any): Promise<any>;
+  }
+}
+
+/**
+ * Базовый тест функции
+ */
+export async function testMyFunctionBasic(): Promise<any> {
+  const tester = new InngestFunctionTester({
+    name: 'My Function Basic Test',
+    verbose: true,
+  })
+
+  // Мокирование зависимостей
+  tester.mockFunction('@/core/someModule', async () => {
+    return { success: true, data: 'mocked data' }
+  })
+
+  // Отправка события для тестирования
+  const result = await tester.sendEvent('my-function.event', {
+    data: {
+      // данные события
+    }
+  })
+
+  // Проверки результата
+  assert.equal(result.success, true, 'Operation should be successful')
+
+  return {
+    success: true,
+    name: 'My Function Basic Test',
+    result,
+  }
+}
+```
+
+2. **Создание адаптера** в директории `src/test-utils/tests/inngest/` для интеграции в общую систему тестирования:
+
+```typescript
+import { logger } from '@/utils/logger'
+import { TestCategory } from '../../core/categories'
+import { TestResult } from '../../core/types'
+import { testMyFunctionBasic } from '@/inngest-functions/__tests__/myFunction.test'
+
+/**
+ * Запуск базового теста через нативную систему тестирования
+ */
+export async function testMyFunctionBasicNative(
+  options: { verbose?: boolean } = {}
+): Promise<TestResult> {
+  const testName = 'My Function - Basic Test (Native)'
+  const startTime = Date.now()
+  
+  try {
+    const result = await testMyFunctionBasic()
+    
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    return {
+      success: result.success,
+      passed: result.success,
+      name: testName,
+      message: 'Successfully tested my function using native test system',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      details: {
+        executionTime,
+        originalTestResult: result
+      }
+    }
+  } catch (error: any) {
+    // Обработка ошибок...
+  }
+}
+
+/**
+ * Запуск всех тестов для моей функции
+ */
+export async function runMyFunctionNativeTests(
+  options: { verbose?: boolean } = {}
+): Promise<TestResult[]> {
+  // Реализация запуска всех тестов...
+}
+```
+
+3. **Обновление файла `runTests.ts`** для включения новых тестов в общий запуск:
+
+```typescript
+import { runMyFunctionNativeTests } from './inngest/myFunctionTestNative'
+
+export async function runAllTests(options: { verbose?: boolean } = {}): Promise<TestResult[]> {
+  // ...
+  
+  // Запуск новых нативных тестов
+  const myFunctionResults = await runMyFunctionNativeTests(options)
+  allResults.push(...myFunctionResults)
+  
+  // ...
+}
+```
+
+### Примеры успешной миграции
+
+- Функция `imageToPrompt.ts`: 
+  - Новый тест: `src/inngest-functions/__tests__/imageToPrompt.test.ts`
+  - Адаптер: `src/test-utils/tests/inngest/imageToPromptTestNative.ts`
+
+- Функция `textToImage.inngest.ts`:
+  - Новый тест: `src/inngest-functions/__tests__/textToImage.test.ts`
+  - Адаптер: `src/test-utils/tests/inngest/textToImageTestNative.ts`
+  - Особенности:
+    - Добавлены тесты для разных моделей генерации (Recraft v3, Luma/photon)
+    - Тестируется специфическая логика установки соотношения сторон для разных моделей
+    - Тестирование многоязычной поддержки (русский/английский)
+    - Проверка обработки многоэтапного процесса с множеством изображений
+
+### Преимущества нового подхода
+
+Новый подход к тестированию обеспечивает:
+
+1. **Стандартизацию** тестов в рамках всего проекта
+2. **Улучшенную изоляцию** тестов друг от друга
+3. **Легкость мокирования** внешних зависимостей
+4. **Простоту интеграции** с существующей системой тестирования
+5. **Детальное логирование** и отчетность
+6. **Единый подход** к написанию и запуску тестов
+7. **Лучшую организацию** тестового кода
+8. **Возможность расширения** системы тестирования в будущем
+
+### График миграции
+
+В соответствии с roadmap проекта, все тесты Inngest функций должны быть мигрированы до конца 2025 года. Подробный график и прогресс миграции можно найти в файле [roadmap.md](./roadmap.md).

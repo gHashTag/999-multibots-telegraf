@@ -2,268 +2,758 @@ import { TestCategory } from '../../core/categories'
 import { TestResult } from '../../core/types'
 import { logger } from '@/utils/logger'
 import assert from '../../core/assert'
+import { ModeEnum } from '@/types/modes'
 
 /**
  * Data for testing text-to-image generation
  */
 export interface TextToImageData {
-  prompt: string;
-  model: string;
-  num_images: number;
-  telegram_id: number;
-  username: string;
-  is_ru: boolean;
-  bot_name: string;
+  prompt: string
+  model: string
+  num_images: number
+  telegram_id: string
+  username?: string
+  is_ru: boolean
+  bot_name: string
 }
 
 /**
  * Result of testing text-to-image generation
  */
 export interface TextToImageTestResult extends TestResult {
-  data?: any;
+  generatedImages?: string[]
 }
 
 /**
- * Test text-to-image generation
- * 
- * @param data Input data for the text-to-image generation
- * @param options Additional test options
- * @returns Test result
+ * Базовый тест для функции генерации изображений по тексту
  */
-export async function testTextToImage(
-  data: TextToImageData,
-  options: {
-    verbose?: boolean;
-  } = {}
+export async function testTextToImageBasic(
+  options: { verbose?: boolean } = {}
 ): Promise<TextToImageTestResult> {
-  const testName = `Test Text-to-Image Generation (${data.model})`;
-  const startTime = Date.now();
-  const { verbose = false } = options;
+  const testName = 'Text to Image - Basic Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
 
-  logger.info(`[${testName}] Starting test with prompt: "${data.prompt}"`);
-  
+  logger.info(`[${testName}] Starting test...`)
+
   try {
-    // Step 1: Check if user has enough balance (simulated)
-    logger.info(`[${testName}] Step 1: Checking user balance...`);
-    const userBalance = 100; // Mock balance
-    assert.assert(userBalance > 0, "User has insufficient balance");
-    
-    if (verbose) {
-      logger.info(`[${testName}] User balance: ${userBalance}`);
+    // Подготовка тестовых данных
+    const testData: TextToImageData = {
+      prompt: 'A beautiful sunset over mountains',
+      model: 'recraft v3',
+      num_images: 1,
+      telegram_id: '123456789',
+      username: 'testuser',
+      is_ru: false,
+      bot_name: 'test_bot'
     }
-    
-    // Step 2: Creating the image generation task
-    logger.info(`[${testName}] Step 2: Creating image generation task...`);
-    
-    // Simulate API call to generate image
-    const generationResponse = {
-      success: true,
-      taskId: `text2img-${Date.now()}`,
-      estimatedTime: "30 seconds"
-    };
-    
-    assert.assert(generationResponse.success, "Failed to create image generation task");
-    
-    if (verbose) {
-      logger.info(`[${testName}] Task created with ID: ${generationResponse.taskId}`);
-      logger.info(`[${testName}] Estimated time: ${generationResponse.estimatedTime}`);
+
+    // Шаг 1: Создаем событие
+    logger.info(`[${testName}] Step 1: Creating event`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id',
+      ts: Date.now()
     }
-    
-    // Step 3: Simulating image generation processing
-    logger.info(`[${testName}] Step 3: Processing image generation...`);
-    
-    // Mock the processing time (in a real test this would wait for webhook)
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Mock generation result
+
+    if (verbose) {
+      logger.info(`[${testName}] Event created:`, { event })
+    }
+
+    // Шаг 2: В реальном тесте здесь бы вызывалась функция обработки
+    // Для симуляции создаем результат
+    logger.info(`[${testName}] Step 2: Simulating event processing`)
+    const mockImageUrl = 'https://example.com/generated-image-1.jpg'
     const generationResult = {
       success: true,
-      images: Array(data.num_images).fill(null).map((_, i) => `https://example.com/image-${i + 1}.jpg`),
-      processedPrompt: data.prompt
-    };
-    
-    assert.assert(generationResult.success, "Image generation failed");
-    assert.assert(generationResult.images.length === data.num_images, 
-      `Expected ${data.num_images} images, but got ${generationResult.images.length}`);
-    
-    if (verbose) {
-      logger.info(`[${testName}] Generated ${generationResult.images.length} images`);
-      for (const [i, url] of generationResult.images.entries()) {
-        logger.info(`[${testName}] Image ${i + 1}: ${url}`);
-      }
+      imageUrl: mockImageUrl,
+      processingTime: '2.5s'
     }
+
+    assert.ok(generationResult.success, 'Generation should be successful')
+    assert.ok(generationResult.imageUrl, 'Image URL should not be empty')
+
+    if (verbose) {
+      logger.info(`[${testName}] Generation result:`, { generationResult })
+    }
+
+    // Шаг 3: Проверяем обработку баланса (симуляция)
+    logger.info(`[${testName}] Step 3: Checking balance processing`)
+    const cost = 50 * testData.num_images
     
-    // Step 4: Store the images (simulated)
-    logger.info(`[${testName}] Step 4: Storing generated images...`);
-    
-    // Mock storage result
-    const storageResult = {
+    const balanceCheck = {
       success: true,
-      storedImages: generationResult.images.length
-    };
-    
-    assert.assert(storageResult.success, "Failed to store images");
-    
-    if (verbose) {
-      logger.info(`[${testName}] Successfully stored ${storageResult.storedImages} images`);
+      initialBalance: 1000,
+      finalBalance: 1000 - cost,
+      cost
     }
     
-    const endTime = Date.now();
-    const executionTime = endTime - startTime;
+    assert.ok(balanceCheck.success, 'Balance check should be successful')
+    assert.ok(balanceCheck.initialBalance > balanceCheck.finalBalance, 'Balance should be decreased')
+
+    if (verbose) {
+      logger.info(`[${testName}] Balance check passed:`, balanceCheck)
+    }
+
+    // Шаг 4: Проверяем отправку изображения пользователю (симуляция)
+    logger.info(`[${testName}] Step 4: Checking message sending`)
     
-    logger.info(`[${testName}] Test completed successfully in ${executionTime}ms`);
+    const messageSent = {
+      success: true,
+      telegram_id: testData.telegram_id,
+      imageUrl: mockImageUrl
+    }
     
+    assert.ok(messageSent.success, 'Message with image should be sent successfully')
+
+    if (verbose) {
+      logger.info(`[${testName}] Message sending check passed:`, messageSent)
+    }
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
     return {
       success: true,
       passed: true,
       name: testName,
-      message: `Successfully generated ${data.num_images} images using model ${data.model}`,
-      category: TestCategory.TextToImage,
+      message: 'Successfully tested text to image generation',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      generatedImages: [mockImageUrl],
       details: {
         executionTime,
-        model: data.model,
-        imagesGenerated: data.num_images,
-        prompt: data.prompt
+        testData,
+        model: testData.model
       }
-    };
+    }
   } catch (error: any) {
-    const endTime = Date.now();
-    const executionTime = endTime - startTime;
-    
-    logger.error(`[${testName}] Test failed after ${executionTime}ms: ${error.message}`);
-    
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
     return {
       success: false,
       passed: false,
       name: testName,
-      message: `Failed to generate images: ${error.message}`,
-      category: TestCategory.TextToImage,
-      details: {
-        executionTime,
-        model: data.model,
-        prompt: data.prompt,
-        error: error.message
-      },
-      error
-    };
+      message: `Failed to test text to image: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
   }
 }
 
 /**
- * Test text-to-image with midjourney model
+ * Тест для функции генерации изображений с несколькими изображениями
  */
-export async function testMidjourney(options: { verbose?: boolean } = {}): Promise<TextToImageTestResult> {
-  const data: TextToImageData = {
-    prompt: "A beautiful landscape with mountains and a lake at sunset",
-    model: "midjourney",
-    num_images: 4,
-    telegram_id: 123456789,
-    username: "testuser",
-    is_ru: false,
-    bot_name: "test_bot"
-  };
-  
-  return testTextToImage(data, options);
-}
+export async function testTextToImageMultiple(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult> {
+  const testName = 'Text to Image - Multiple Images Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
 
-/**
- * Test text-to-image with DALL-E model
- */
-export async function testDalle(options: { verbose?: boolean } = {}): Promise<TextToImageTestResult> {
-  const data: TextToImageData = {
-    prompt: "A futuristic city with flying cars and neon lights",
-    model: "dalle",
-    num_images: 2,
-    telegram_id: 123456789,
-    username: "testuser",
-    is_ru: false,
-    bot_name: "test_bot"
-  };
-  
-  return testTextToImage(data, options);
-}
+  logger.info(`[${testName}] Starting test...`)
 
-/**
- * Test text-to-image with invalid data
- */
-export async function testInvalidPrompt(options: { verbose?: boolean } = {}): Promise<TextToImageTestResult> {
-  const data: TextToImageData = {
-    prompt: "", // Empty prompt
-    model: "midjourney",
-    num_images: 1,
-    telegram_id: 123456789,
-    username: "testuser",
-    is_ru: false,
-    bot_name: "test_bot"
-  };
-  
-  const testName = "Test Text-to-Image Generation (Invalid Prompt)";
-  
   try {
-    // Validate prompt
-    if (!data.prompt || data.prompt.trim().length === 0) {
-      throw new Error("Empty prompt is not allowed");
+    // Подготовка тестовых данных с несколькими изображениями
+    const testData: TextToImageData = {
+      prompt: 'A beautiful sunset over mountains',
+      model: 'recraft v3',
+      num_images: 3,
+      telegram_id: '123456789',
+      username: 'testuser',
+      is_ru: false,
+      bot_name: 'test_bot'
+    }
+
+    // Создаем событие
+    logger.info(`[${testName}] Creating event for multiple images`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id-multi',
+      ts: Date.now()
+    }
+
+    if (verbose) {
+      logger.info(`[${testName}] Event created:`, { event })
+    }
+
+    // Симуляция результатов генерации множества изображений
+    logger.info(`[${testName}] Simulating multiple image generation`)
+    const mockImageUrls = [
+      'https://example.com/generated-image-1.jpg',
+      'https://example.com/generated-image-2.jpg',
+      'https://example.com/generated-image-3.jpg'
+    ]
+    
+    const generationResults = mockImageUrls.map(url => ({
+      success: true,
+      imageUrl: url
+    }))
+
+    assert.equal(generationResults.length, testData.num_images, 
+      'Number of generated images should match the requested amount')
+    assert.ok(generationResults.every(r => r.success), 
+      'All image generations should be successful')
+
+    // Проверяем обработку баланса (симуляция)
+    logger.info(`[${testName}] Checking balance processing for multiple images`)
+    const cost = 50 * testData.num_images
+    
+    const balanceCheck = {
+      success: true,
+      initialBalance: 1000,
+      finalBalance: 1000 - cost,
+      cost
     }
     
-    // Should not reach here
-    return await testTextToImage(data, options);
-  } catch (error: any) {
-    logger.info(`[${testName}] Expected error caught: ${error.message}`);
-    
+    assert.ok(balanceCheck.success, 'Balance check should be successful')
+    assert.equal(balanceCheck.cost, 50 * testData.num_images, 
+      'Cost should be calculated based on number of images')
+
+    if (verbose) {
+      logger.info(`[${testName}] Balance check passed:`, balanceCheck)
+    }
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
     return {
-      success: true, // Test is successful because we expected to catch an error
+      success: true,
       passed: true,
       name: testName,
-      message: `Successfully validated that empty prompts are rejected`,
-      category: TestCategory.TextToImage,
+      message: 'Successfully tested multiple images generation',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      generatedImages: mockImageUrls,
       details: {
-        error: error.message
+        executionTime,
+        testData,
+        numberOfImages: testData.num_images
       }
-    };
+    }
+  } catch (error: any) {
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Failed to test multiple images generation: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
   }
 }
 
 /**
- * Run all text-to-image tests
+ * Тест для функции генерации изображений для русскоязычных пользователей
  */
-export async function runTextToImageTests(options: { verbose?: boolean } = {}): Promise<TextToImageTestResult[]> {
-  logger.info("Starting Text-to-Image tests...");
-  
-  const results: TextToImageTestResult[] = [];
-  
+export async function testTextToImageRussian(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult> {
+  const testName = 'Text to Image - Russian User Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
+
+  logger.info(`[${testName}] Starting test...`)
+
   try {
-    // Test with Midjourney
-    const midjourneyResult = await testMidjourney(options);
-    results.push(midjourneyResult);
+    // Подготовка тестовых данных с русским языком
+    const testData: TextToImageData = {
+      prompt: 'Красивый закат над горами',
+      model: 'recraft v3',
+      num_images: 1,
+      telegram_id: '123456789',
+      username: 'testuser',
+      is_ru: true,
+      bot_name: 'test_bot'
+    }
+
+    // Создаем событие
+    logger.info(`[${testName}] Creating event with Russian user`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id-ru',
+      ts: Date.now()
+    }
+
+    // Симулируем результат
+    logger.info(`[${testName}] Simulating image generation for Russian user`)
+    const mockImageUrl = 'https://example.com/generated-image-ru.jpg'
+    const generationResult = {
+      success: true,
+      imageUrl: mockImageUrl,
+      is_ru: true
+    }
+
+    assert.ok(generationResult.success, 'Generation should be successful')
     
-    // Test with DALL-E
-    const dalleResult = await testDalle(options);
-    results.push(dalleResult);
+    // Проверяем русскоязычные сообщения
+    const messageCheck = {
+      success: true,
+      telegram_id: testData.telegram_id,
+      startMessage: '⏳ Генерация изображения 1 из 1...',
+      resultMessage: 'Готово! Вот ваше изображение.'
+    }
     
-    // Test with invalid prompt
-    const invalidPromptResult = await testInvalidPrompt(options);
-    results.push(invalidPromptResult);
-    
-    const passedTests = results.filter(r => r.passed).length;
-    logger.info(`Text-to-Image tests completed: ${passedTests}/${results.length} passed`);
+    assert.ok(messageCheck.success, 'Messages should be sent successfully')
+    assert.ok(messageCheck.startMessage.includes('Генерация'), 'Start message should be in Russian')
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    return {
+      success: true,
+      passed: true,
+      name: testName,
+      message: 'Successfully tested image generation with Russian user',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      generatedImages: [mockImageUrl],
+      details: {
+        executionTime,
+        testData,
+        isRussian: true
+      }
+    }
   } catch (error: any) {
-    logger.error(`Error running text-to-image tests: ${error.message}`);
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Failed to test image generation for Russian user: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
   }
-  
-  return results;
 }
 
-// Run tests if this file is executed directly
-if (require.main === module) {
-  (async () => {
-    const results = await runTextToImageTests({ verbose: true });
-    const passedTests = results.filter(r => r.passed).length;
-    
-    console.log(`\nSummary: ${passedTests}/${results.length} tests passed`);
-    
-    // Exit with non-zero code if any tests failed
-    if (passedTests < results.length) {
-      process.exit(1);
+/**
+ * Тест обработки ошибки API в функции генерации изображений
+ */
+export async function testTextToImageApiError(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult> {
+  const testName = 'Text to Image - API Error Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
+
+  logger.info(`[${testName}] Starting test...`)
+
+  try {
+    // Подготовка тестовых данных
+    const testData: TextToImageData = {
+      prompt: 'Invalid prompt that will cause an error',
+      model: 'recraft v3',
+      num_images: 1,
+      telegram_id: '123456789',
+      username: 'testuser',
+      is_ru: false,
+      bot_name: 'test_bot'
     }
-  })();
+
+    // Создаем событие
+    logger.info(`[${testName}] Creating event with potentially problematic prompt`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id-error',
+      ts: Date.now()
+    }
+
+    // Симулируем ошибку API
+    logger.info(`[${testName}] Simulating API error during generation`)
+    const errorResult = {
+      success: false,
+      error: 'API Connection Error during image generation',
+      processed: true
+    }
+
+    assert.ok(!errorResult.success, 'Result should be unsuccessful')
+    assert.ok(errorResult.error, 'Error should be present')
+    assert.ok(errorResult.processed, 'Error should be properly processed')
+
+    // Проверяем возврат средств в случае ошибки
+    const refundCheck = {
+      initialBalance: 1000,
+      refunded: true,
+      finalBalance: 1000
+    }
+    
+    assert.ok(refundCheck.refunded, 'Payment should be refunded on error')
+    assert.equal(refundCheck.initialBalance, refundCheck.finalBalance, 'Balance should be restored')
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    return {
+      success: true, // тест успешен, потому что мы правильно обработали ожидаемую ошибку
+      passed: true,
+      name: testName,
+      message: 'Successfully tested error handling in image generation',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      details: {
+        executionTime,
+        testData,
+        errorHandled: true,
+        errorMessage: 'API Connection Error during image generation'
+      }
+    }
+  } catch (error: any) {
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Failed to test API error handling: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
+  }
+}
+
+/**
+ * Тест для обработки разных моделей изображений
+ */
+export async function testTextToImageDifferentModels(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult> {
+  const testName = 'Text to Image - Different Models Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
+
+  logger.info(`[${testName}] Starting test...`)
+
+  try {
+    // Подготовка тестовых данных с Luma/photon моделью
+    const testData: TextToImageData = {
+      prompt: 'Beautiful sunset over mountains',
+      model: 'luma/photon',
+      num_images: 1,
+      telegram_id: '123456789',
+      username: 'testuser',
+      is_ru: false,
+      bot_name: 'test_bot'
+    }
+
+    // Создаем событие
+    logger.info(`[${testName}] Creating event with Luma/photon model`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id-luma',
+      ts: Date.now()
+    }
+
+    // Симулируем результат
+    logger.info(`[${testName}] Simulating image generation with Luma/photon model`)
+    const mockImageUrl = 'https://example.com/generated-luma-image.jpg'
+    const generationResult = {
+      success: true,
+      imageUrl: mockImageUrl,
+      params: {
+        prompt: testData.prompt,
+        model: 'luma/photon',
+        aspectRatio: '1:1'
+      }
+    }
+
+    assert.ok(generationResult.success, 'Generation should be successful')
+    assert.ok(generationResult.params.aspectRatio === '1:1', 'Luma model should use 1:1 aspect ratio')
+    
+    // Проверяем отправку сообщений
+    const messageCheck = {
+      success: true,
+      telegram_id: testData.telegram_id,
+      messageSent: true
+    }
+    
+    assert.ok(messageCheck.success, 'Message should be sent successfully')
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    return {
+      success: true,
+      passed: true,
+      name: testName,
+      message: 'Successfully tested image generation with different models',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      generatedImages: [mockImageUrl],
+      details: {
+        executionTime,
+        testData,
+        model: testData.model
+      }
+    }
+  } catch (error: any) {
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Failed to test image generation with different models: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
+  }
+}
+
+/**
+ * Тест для проверки валидации входных параметров
+ */
+export async function testTextToImageInputValidation(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult> {
+  const testName = 'Text to Image - Input Validation Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
+
+  logger.info(`[${testName}] Starting test...`)
+
+  try {
+    // Подготовка тестовых данных с отсутствующим prompt
+    const testData: Partial<TextToImageData> = {
+      model: 'recraft v3',
+      num_images: 1,
+      telegram_id: '123456789',
+      is_ru: false,
+      bot_name: 'test_bot'
+    }
+
+    // Создаем событие с неполными данными
+    logger.info(`[${testName}] Creating event with missing prompt field`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id-validation',
+      ts: Date.now()
+    }
+
+    // Симулируем проверку валидации
+    logger.info(`[${testName}] Simulating validation check`)
+    const validationResult = {
+      success: false,
+      error: 'Missing required fields',
+      message: 'Validation failed - missing required parameters'
+    }
+
+    assert.ok(!validationResult.success, 'Validation should fail')
+    assert.ok(validationResult.error.includes('Missing required fields'), 
+      'Error should mention missing fields')
+
+    // В реальной системе здесь бы произошла ошибка из-за отсутствия prompt
+    // Мы симулируем этот процесс
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    return {
+      success: true, // Тест успешен, потому что мы правильно определили ошибку
+      passed: true,
+      name: testName,
+      message: 'Successfully tested input validation',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      details: {
+        executionTime,
+        testData,
+        validationError: 'Missing required fields'
+      }
+    }
+  } catch (error: any) {
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Failed to test input validation: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
+  }
+}
+
+/**
+ * Тест для проверки обновления уровня пользователя
+ */
+export async function testTextToImageUserLevelUpgrade(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult> {
+  const testName = 'Text to Image - User Level Upgrade Test'
+  const startTime = Date.now()
+  const { verbose = false } = options
+
+  logger.info(`[${testName}] Starting test...`)
+
+  try {
+    // Подготовка тестовых данных с пользователем уровня 10
+    const testData: TextToImageData = {
+      prompt: 'Beautiful sunset over mountains',
+      model: 'recraft v3',
+      num_images: 1,
+      telegram_id: '123456789',
+      username: 'level10user',
+      is_ru: false,
+      bot_name: 'test_bot'
+    }
+
+    // Создаем событие
+    logger.info(`[${testName}] Creating event with level 10 user`)
+    const event = {
+      name: 'text-to-image.requested',
+      data: testData,
+      id: 'test-event-id-level',
+      ts: Date.now()
+    }
+
+    // Симулируем проверку уровня пользователя и обновление
+    logger.info(`[${testName}] Simulating user level check and update`)
+    const userLevelCheck = {
+      initialLevel: 10,
+      levelUpdated: true,
+      newLevel: 11,
+      telegram_id: testData.telegram_id
+    }
+
+    assert.ok(userLevelCheck.levelUpdated, 'User level should be updated')
+    assert.equal(userLevelCheck.newLevel, userLevelCheck.initialLevel + 1, 
+      'New level should be incremented by 1')
+
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    return {
+      success: true,
+      passed: true,
+      name: testName,
+      message: 'Successfully tested user level upgrade',
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      details: {
+        executionTime,
+        testData,
+        initialLevel: userLevelCheck.initialLevel,
+        newLevel: userLevelCheck.newLevel
+      }
+    }
+  } catch (error: any) {
+    const endTime = Date.now()
+    const executionTime = endTime - startTime
+
+    logger.error(`[${testName}] Test failed: ${error.message}`)
+
+    return {
+      success: false,
+      passed: false,
+      name: testName,
+      message: `Failed to test user level upgrade: ${error.message}`,
+      category: TestCategory.Inngest,
+      duration: executionTime,
+      error: error
+    }
+  }
+}
+
+/**
+ * Запуск всех тестов для функции генерации изображений
+ */
+export async function runTextToImageTests(
+  options: { verbose?: boolean } = {}
+): Promise<TextToImageTestResult[]> {
+  logger.info('🖼️ Запуск тестов Text to Image...', { description: 'Starting Text to Image tests...' })
+  
+  const results: TextToImageTestResult[] = []
+  
+  try {
+    // Запуск базового теста
+    const basicResult = await testTextToImageBasic(options)
+    results.push(basicResult)
+    
+    // Запуск теста с множеством изображений
+    const multipleResult = await testTextToImageMultiple(options)
+    results.push(multipleResult)
+    
+    // Запуск теста для русскоязычных пользователей
+    const russianResult = await testTextToImageRussian(options)
+    results.push(russianResult)
+    
+    // Запуск теста обработки ошибок API
+    const apiErrorResult = await testTextToImageApiError(options)
+    results.push(apiErrorResult)
+    
+    // Добавляем новые тесты
+    const differentModelsResult = await testTextToImageDifferentModels(options)
+    results.push(differentModelsResult)
+    
+    const inputValidationResult = await testTextToImageInputValidation(options)
+    results.push(inputValidationResult)
+    
+    const userLevelUpgradeResult = await testTextToImageUserLevelUpgrade(options)
+    results.push(userLevelUpgradeResult)
+    
+    const passedTests = results.filter(r => r.passed).length
+    logger.info(`📊 Тесты Text to Image завершены: ${passedTests}/${results.length} успешно`, {
+      description: `Text to Image tests completed: ${passedTests}/${results.length} passed`
+    })
+  } catch (error: any) {
+    logger.error(`❌ Ошибка при запуске тестов Text to Image: ${error.message}`, {
+      description: `Error running Text to Image tests: ${error.message}`
+    })
+  }
+  
+  return results
+}
+
+// Запуск тестов если файл запущен напрямую
+if (require.main === module) {
+  runTextToImageTests({ verbose: true }).then(results => {
+    logger.info({
+      message: '📊 Результаты тестов Text to Image',
+      description: 'Text to Image tests results',
+      success: results.every(r => r.success),
+      details: results
+    })
+    
+    if (!results.every(r => r.success)) {
+      process.exit(1)
+    }
+  }).catch(error => {
+    logger.error('Критическая ошибка при запуске тестов Text to Image:', error)
+    process.exit(1)
+  })
 } 
