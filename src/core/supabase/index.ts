@@ -3,7 +3,6 @@ import {
   SUPABASE_URL,
   SUPABASE_SERVICE_KEY,
   SUPABASE_SERVICE_ROLE_KEY,
-  SUPABASE_SERVICE_KEY,
 } from '../../config'
 import { logger } from '@/utils/logger'
 
