@@ -15,7 +15,7 @@ import { logger } from '@/utils/logger'
 import { createBotByName } from '@/core/bot'
 import { LocalSubscription } from '@/types/subscription'
 import { SubscriptionButton } from '@/types/telegram-bot.interface'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 
 // Используйте SessionFlavor для добавления сессий
 interface SessionData {

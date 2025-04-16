@@ -2,21 +2,24 @@ import express, { Request, Response } from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
 import { serve } from 'inngest/express'
-import { inngest } from './inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/index'
 import {
-  neuroImageGeneration,
-  generateModelTraining,
-  modelTrainingV2,
+  ambassadorPaymentNotificationHandler,
   broadcastMessage,
-  paymentProcessor,
-  neuroPhotoV2Generation,
-  textToImageFunction,
   createVoiceAvatarFunction,
-  textToSpeechFunction,
-  ruPaymentProcessPayment,
+  generateModelTraining,
   imageToPromptFunction,
+  imageToVideoFunction,
+  modelTrainingV2,
+  neuroImageGeneration,
+  neuroPhotoV2Generation,
+  paymentProcessor,
+  ruPaymentProcessPayment,
+  textToImageFunction,
+  textToSpeechFunction,
+  textToVideoFunction,
   voiceToTextProcessor,
-} from './inngest-functions'
+} from '@/core/inngest/functions'
 import { uploadZipFile } from './controllers/uploadZipFile'
 import { handleReplicateWebhook } from './controllers/replicateWebhook'
 import { handleBFLWebhook } from './controllers/bflWebhook'
@@ -440,17 +443,20 @@ app.use(
   serve({
     client: inngest,
     functions: [
+      ambassadorPaymentNotificationHandler,
+      broadcastMessage,
+      createVoiceAvatarFunction,
+      generateModelTraining,
+      imageToPromptFunction,
+      imageToVideoFunction,
+      modelTrainingV2,
+      neuroImageGeneration,
+      neuroPhotoV2Generation,
+      paymentProcessor,
+      ruPaymentProcessPayment,
       textToImageFunction,
       textToSpeechFunction,
-      neuroImageGeneration,
-      generateModelTraining,
-      modelTrainingV2,
-      broadcastMessage,
-      paymentProcessor,
-      neuroPhotoV2Generation,
-      createVoiceAvatarFunction,
-      ruPaymentProcessPayment,
-      imageToPromptFunction,
+      textToVideoFunction,
       voiceToTextProcessor,
     ],
   })

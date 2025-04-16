@@ -9,7 +9,7 @@ import { updateUserLevelPlusOne } from '@/core/supabase'
 import { ModeEnum } from '@/interfaces/modes'
 import { logger } from '@/utils/logger'
 import { getUserBalance } from '@/core/supabase/getUserBalance'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { TransactionType } from '@/interfaces/payments.interface'
 import { v4 as uuidv4 } from 'uuid'
 

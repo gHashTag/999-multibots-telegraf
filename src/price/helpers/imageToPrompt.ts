@@ -1,1 +1,1 @@
-export { imageToPromptFunction } from '@/inngest-functions/imageToPrompt'
+export { imageToPromptFunction } from '@/core/inngest/functions/imageToPrompt'

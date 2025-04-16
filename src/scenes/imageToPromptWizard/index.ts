@@ -8,7 +8,7 @@ import { getBotToken } from '@/handlers'
 import { handleMenu } from '@/handlers/handleMenu'
 import { logger } from '@/utils/logger'
 import { ModeEnum } from '@/interfaces/modes'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { v4 as uuidv4 } from 'uuid'
 import { calculateModeCost } from '@/price/helpers/modelsCost'
 

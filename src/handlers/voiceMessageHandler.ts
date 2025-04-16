@@ -3,7 +3,7 @@ import { isRussian } from '@/helpers/language'
 import { logger } from '@/utils/logger'
 import { TransactionType } from '@/interfaces/payments.interface'
 import { v4 as uuidv4 } from 'uuid'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { ModeEnum } from '@/interfaces/modes'
 import { calculateModeCost } from '@/price/helpers/modelsCost'
 

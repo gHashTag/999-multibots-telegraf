@@ -9,6 +9,7 @@ import { TelegramId } from '@/interfaces/telegram.interface'
 import { Subscription } from '@/types/subscription'
 import { TranslationButton } from './supabase.interface'
 import { DigitalAvatarModel } from './digital-avatar.interface'
+import { Telegraf } from 'telegraf'
 
 export type BufferType = { buffer: Buffer; filename: string }[]
 export interface Level {
@@ -174,7 +175,7 @@ export interface MyContext extends Context<Update> {
   scene: Scenes.SceneContextScene<MyContext, MySessionData>
   wizard: Scenes.WizardContextWizard<MyContext>
   attempts: number
-
+  bot: Telegraf<MyContext>
   user: {
     id: number
     username: string

@@ -146,7 +146,7 @@ export const generateTextToImage = async (
           imageLocalPath
         )}`
 
-        const prompt_id = await savePrompt(
+        const promptId = await savePrompt(
           prompt,
           modelKey,
           ModeEnum.TextToImage,
@@ -156,6 +156,23 @@ export const generateTextToImage = async (
         )
 
         const image = await downloadFile(imageUrl)
+
+        if (!image) {
+          throw new Error('Failed to download image')
+        }
+
+        if (!promptId) {
+          throw new Error('promptId is required')
+        }
+
+        results.push({
+          url: imageUrl,
+          localPath: imageLocalPath,
+          image,
+          promptId: promptId.toString(),
+          output: [prompt],
+          status: 'success'
+        })
 
         await bot.telegram.sendPhoto(telegram_id, {
           source: fs.createReadStream(imageLocalPath),
@@ -198,11 +215,6 @@ export const generateTextToImage = async (
           username,
           is_ru
         )
-
-        if (prompt_id === null) {
-          throw new Error('prompt_id is null')
-        }
-        results.push({ image, prompt_id })
       } catch (error) {
         console.error(`Попытка не удалась для изображения ${i + 1}:`, error)
         let errorMessageToUser = '❌ Произошла ошибка.'

@@ -1,6 +1,6 @@
 import { supabase } from '@/core/supabase'
 import { logger } from '@/utils/logger'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 
 /**
  * Тип для представления платежа в системе

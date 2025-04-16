@@ -132,25 +132,27 @@ export const improvePromptWizard = new Scenes.WizardScene<MyContext>(
                     ? 'improvePromptWizard: Не удалось определить видео модель'
                     : 'improvePromptWizard: Could not identify video model'
                 )
-              await generateTextToVideo(
-                ctx.session.prompt,
-                ctx.session.videoModel,
-                ctx.from.id.toString(),
+              await generateTextToVideo({
+                prompt: ctx.session.prompt,
+                model_type: `${ctx.session.videoModel.split('/')[0]}/${ctx.session.videoModel.split('/')[1]}`,
+                telegram_id: ctx.from.id.toString(),
                 ctx,
-                ctx.botInfo?.username,
-                isRu
-              )
+                botName: ctx.botInfo?.username || '',
+                is_ru: isRu
+              })
               break
             case 'text_to_image':
-              await generateTextToImage(
-                ctx.session.prompt,
-                ctx.session.selectedModel,
-                1,
-                ctx.from.id.toString(),
-                ctx,
-                ctx.botInfo?.username,
-                isRu
-              )
+              await generateTextToImage({
+                prompt: ctx.session.prompt,
+                modelType: ctx.session.selectedModel,
+                numImages: 1,
+                telegramId: ctx.from.id.toString(),
+                username: ctx.from.username || '',
+                isRu,
+                botName: ctx.botInfo?.username || '',
+                bot: ctx.bot,
+                ctx
+              })
               break
             default:
               throw new Error(

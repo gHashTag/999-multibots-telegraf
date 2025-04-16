@@ -28,3 +28,19 @@ export * from './getAinews'
 export * from './getCaptionForNews'
 export * from './getMeditationSteps'
 export * from './getSlides'
+
+export const generateVoiceWithOpenAI = async (text: string): Promise<Buffer> => {
+  try {
+    const mp3Response = await openai.audio.speech.create({
+      model: "tts-1",
+      voice: "alloy",
+      input: text,
+    })
+
+    const buffer = Buffer.from(await mp3Response.arrayBuffer())
+    return buffer
+  } catch (error) {
+    console.error('Error generating voice with OpenAI:', error)
+    throw error
+  }
+}

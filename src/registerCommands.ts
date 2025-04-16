@@ -486,15 +486,17 @@ export function registerCommands({
           botName: ctx.botInfo?.username,
         })
 
-        await generateTextToImage(
+        await generateTextToImage({
           prompt,
-          ctx.session.selectedModel || '',
-          num,
-          userId.toString(),
+          modelType: ctx.session.selectedModel || '',
+          numImages: num,
+          telegramId: userId.toString(),
           ctx,
-          ctx.botInfo?.username,
-          isRu
-        )
+          botName: ctx.botInfo?.username || '',
+          isRu,
+          username: ctx.from?.username || '',
+          bot: ctx.bot
+        })
       }
     }
 
@@ -572,15 +574,17 @@ export function registerCommands({
           botName: ctx.botInfo?.username,
         })
 
-        await generateTextToImage(
+        await generateTextToImage({
           prompt,
-          ctx.session.selectedModel || '',
-          num,
-          userId.toString(),
+          modelType: ctx.session.selectedModel || '',
+          numImages: num,
+          telegramId: userId.toString(),
           ctx,
-          ctx.botInfo?.username,
-          isRu
-        )
+          botName: ctx.botInfo?.username || '',
+          isRu,
+          username: ctx.from?.username || '',
+          bot: ctx.bot
+        })
       }
     }
 

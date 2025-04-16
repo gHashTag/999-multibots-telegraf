@@ -1,5 +1,5 @@
-import { inngest } from '@/inngest-functions/clients'
-import { textToVideoFunction } from '@/inngest-functions/textToVideo.inngest'
+import { inngest } from '@/core/inngest/functions/clients'
+import { textToVideoFunction } from '@/core/inngest/functions/textToVideo.inngest'
 import { InngestTestEngine } from '@inngest/test'
 import { mockSupabase } from '../mocks/supabase'
 import { mockBotInstance } from '../mocks/botMock'

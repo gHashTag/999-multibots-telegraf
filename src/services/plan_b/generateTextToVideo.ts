@@ -1,182 +1,175 @@
-import { replicate } from '@/core/replicate'
-import { downloadFile } from '@/helpers/downloadFile'
-import { errorMessage, errorMessageAdmin, pulse } from '@/helpers'
-import { processBalanceVideoOperation } from '@/price/helpers'
-import { mkdir, writeFile } from 'fs/promises'
-import { InputFile } from 'telegraf/typings/core/types/typegram'
-import { saveVideoUrlToSupabase } from '@/core/supabase'
-import path from 'path'
+import Replicate from 'replicate'
+import { supabase } from '@/core/supabase'
+import { errorMessage, errorMessageAdmin } from '@/helpers'
 import { getBotByName } from '@/core/bot'
-import { getUserByTelegramId, updateUserLevelPlusOne } from '@/core/supabase'
-import { VIDEO_MODELS_CONFIG } from '@/menu/videoModelMenu'
+import { processBalanceOperation } from '@/price/helpers'
+import { createWriteStream } from 'fs'
+import { mkdir } from 'fs/promises'
+import { pipeline } from 'stream/promises'
+import fetch from 'node-fetch'
+import path from 'path'
+import { TransactionType } from '@/interfaces/payments.interface'
 
-export const processVideoGeneration = async (
-  videoModel: string,
-  aspect_ratio: string,
-  prompt: string
-) => {
-  const modelConfig = VIDEO_MODELS_CONFIG[videoModel]
-
-  if (!modelConfig) {
-    throw new Error('Invalid video model')
-  }
-
-  const output = await replicate.run(
-    modelConfig.api.model as `${string}/${string}`,
-    {
-      input: {
-        prompt,
-        ...modelConfig.api.input,
-        aspect_ratio,
-      },
-    }
-  )
-
-  return output
+interface VideoGenerationResult {
+  success: boolean
+  videoUrl?: string
+  error?: string
 }
 
-export const generateTextToVideo = async (
-  prompt: string,
-  videoModel: string,
-  telegram_id: string,
-  username: string,
-  is_ru: boolean,
-  bot_name: string
-): Promise<{ videoLocalPath: string }> => {
-  try {
-    console.log('videoModel', videoModel)
-    if (!prompt) throw new Error('Prompt is required')
-    if (!videoModel) throw new Error('Video model is required')
-    if (!telegram_id) throw new Error('Telegram ID is required')
-    if (!username) throw new Error('Username is required')
-    if (!bot_name) throw new Error('Bot name is required')
+interface ProcessVideoParams {
+  videoModel: `${string}/${string}` | `${string}/${string}:${string}`
+  aspect_ratio?: string
+  prompt: string
+}
 
-    const userExists = await getUserByTelegramId(telegram_id)
-    if (!userExists) {
-      throw new Error(`User with ID ${telegram_id} does not exist.`)
-    }
-    const level = userExists.level
-    if (level === 9) {
-      await updateUserLevelPlusOne(telegram_id, level)
-    }
-    const { bot } = getBotByName(bot_name)
-    if (!bot) {
-      throw new Error('Bot instance not found')
-    }
-    // Создаём временный ctx для processBalanceVideoOperation
-    const ctx = {
-      from: { id: telegram_id },
-      botInfo: { username: bot_name },
-      telegram: bot.telegram,
-    } as any // MyContext
-    // Проверка баланса для всех изображений
-    const { newBalance, paymentAmount } = await processBalanceVideoOperation({
-      videoModel,
-      telegram_id,
-      is_ru,
-      ctx,
+export const processVideoGeneration = async ({
+  videoModel,
+  aspect_ratio = '16:9',
+  prompt
+}: ProcessVideoParams): Promise<VideoGenerationResult> => {
+  try {
+    const replicate = new Replicate({
+      auth: process.env.REPLICATE_API_TOKEN as string
     })
 
-    bot.telegram.sendMessage(
-      telegram_id,
-      is_ru ? '⏳ Генерация видео...' : '⏳ Generating video...',
-      {
-        reply_markup: {
-          remove_keyboard: true,
-        },
+    const output = await replicate.run(videoModel, {
+      input: {
+        prompt,
+        aspect_ratio
       }
-    )
+    })
 
-    const output = await processVideoGeneration(
-      videoModel,
-      userExists.aspectRatio || '16:9',
-      prompt
-    )
-    //const videoUrl = 'https://yuukfqcsdhkyxegfwlcb.supabase.co/storage/v1/object/public/dev/2025-01-15T06%2011%2018.236Z.mp4';
-    let videoUrl: string
-    if (Array.isArray(output)) {
-      if (!output[0]) {
-        throw new Error('Empty array or first element is undefined')
-      }
-      videoUrl = output[0]
-    } else if (typeof output === 'string') {
-      videoUrl = output
-    } else {
-      console.error(
-        'Unexpected output format:',
-        JSON.stringify(output, null, 2)
-      )
-      throw new Error(`Unexpected output format from API: ${typeof output}`)
+    if (!output || typeof output !== 'string') {
+      throw new Error('Invalid output from Replicate API')
     }
-    const videoLocalPath = path.join(
-      __dirname,
-      '../uploads',
-      telegram_id.toString(),
-      'text-to-video',
-      `${new Date().toISOString()}.mp4`
-    )
-    console.log(videoLocalPath, 'videoLocalPath')
-    await mkdir(path.dirname(videoLocalPath), { recursive: true })
 
-    const videoBuffer = await downloadFile(videoUrl as string)
-    await writeFile(videoLocalPath, videoBuffer)
-    // Сохраняем в таблицу assets
-
-    await saveVideoUrlToSupabase(
-      telegram_id,
-      videoUrl as string,
-      videoLocalPath,
-      videoModel
-    )
-
-    const video = { source: videoLocalPath }
-    await bot.telegram.sendVideo(telegram_id.toString(), video as InputFile)
-
-    await bot.telegram.sendMessage(
-      telegram_id,
-      is_ru
-        ? `Ваше видео сгенерировано!\n\nСгенерировать еще?\n\nСтоимость: ${paymentAmount.toFixed(
-            2
-          )} ⭐️\nВаш новый баланс: ${newBalance.toFixed(2)} ⭐️`
-        : `Your video has been generated!\n\nGenerate more?\n\nCost: ${paymentAmount.toFixed(
-            2
-          )} ⭐️\nYour new balance: ${newBalance.toFixed(2)} ⭐️`,
-      {
-        reply_markup: {
-          keyboard: [
-            [
-              {
-                text: is_ru
-                  ? '🎥 Сгенерировать новое видео?'
-                  : '🎥 Generate new video?',
-              },
-            ],
-          ],
-          resize_keyboard: false,
-        },
-      }
-    )
-
-    await pulse(
-      videoLocalPath,
-      prompt,
-      'text-to-video',
-      telegram_id,
-      username,
-      is_ru,
-      bot_name
-    )
-
-    return { videoLocalPath }
+    return {
+      success: true,
+      videoUrl: output
+    }
   } catch (error) {
-    errorMessage(error as Error, telegram_id.toString(), is_ru)
-    errorMessageAdmin(error as Error)
-    console.error('Error generating video:', error)
-    if (error instanceof Error) {
-      console.error('Error name:', error.name)
-      console.error('Error message:', error.message)
-      console.error('Error stack:', error.stack)
+    console.error('Error in processVideoGeneration:', error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error in video generation'
     }
+  }
+}
+
+interface GenerateVideoParams {
+  prompt: string
+  videoModel: `${string}/${string}` | `${string}/${string}:${string}`
+  telegram_id: string
+  username: string
+  is_ru: boolean
+  bot_name: string
+}
+
+export const generateTextToVideo = async ({
+  prompt,
+  videoModel,
+  telegram_id,
+  username,
+  is_ru,
+  bot_name
+}: GenerateVideoParams): Promise<void> => {
+  const startTime = Date.now()
+  const cost = 15 // Стоимость генерации видео
+
+  try {
+    // Проверяем баланс пользователя
+    const { data: user } = await supabase
+      .from('users')
+      .select('*')
+      .eq('telegram_id', telegram_id)
+      .single()
+
+    if (!user) {
+      throw new Error('User not found')
+    }
+
+    if (user.balance < cost) {
+      throw new Error('Insufficient balance')
+    }
+
+    // Создаем временный контекст для обработки баланса
+    const tempCtx = {
+      from: {
+        id: parseInt(telegram_id),
+        username
+      }
+    }
+
+    // Генерируем видео
+    const { success, videoUrl, error } = await processVideoGeneration({
+      videoModel,
+      prompt
+    })
+
+    if (!success || !videoUrl) {
+      throw new Error(error || 'Failed to generate video')
+    }
+
+    // Создаем директорию для сохранения видео
+    const videoDir = path.join(process.cwd(), 'videos')
+    await mkdir(videoDir, { recursive: true })
+
+    // Скачиваем видео
+    const videoPath = path.join(videoDir, `${telegram_id}_${Date.now()}.mp4`)
+    const response = await fetch(videoUrl)
+    
+    if (!response.ok) {
+      throw new Error('Failed to download video')
+    }
+
+    await pipeline(
+      response.body!,
+      createWriteStream(videoPath)
+    )
+
+    // Сохраняем URL видео в базу данных
+    await supabase
+      .from('videos')
+      .insert({
+        telegram_id,
+        url: videoUrl,
+        prompt,
+        model: videoModel
+      })
+
+    // Обрабатываем баланс
+    const botInstance = getBotByName(bot_name).bot
+    if (!botInstance) {
+      throw new Error('Bot instance not found')
+    }
+
+    await processBalanceOperation({
+      telegram_id,
+      amount: cost,
+      is_ru,
+      bot: botInstance,
+      bot_name,
+      description: is_ru 
+        ? `Оплата за генерацию видео с промптом: ${prompt.substring(0, 30)}...`
+        : `Payment for video generation with prompt: ${prompt.substring(0, 30)}...`,
+      type: TransactionType.MONEY_EXPENSE
+    })
+
+    // Отправляем видео пользователю
+    await botInstance.telegram.sendVideo(
+      telegram_id,
+      { source: videoPath },
+      {
+        caption: is_ru
+          ? `✨ Видео сгенерировано за ${((Date.now() - startTime) / 1000).toFixed(1)} сек\n🎯 Промпт: ${prompt}\n💰 Стоимость: ${cost} токенов`
+          : `✨ Video generated in ${((Date.now() - startTime) / 1000).toFixed(1)} sec\n🎯 Prompt: ${prompt}\n💰 Cost: ${cost} tokens`
+      }
+    )
+
+  } catch (error) {
+    console.error('Error in generateTextToVideo:', error)
+    errorMessage(error as Error, telegram_id, is_ru)
+    errorMessageAdmin(error as Error)
     throw error
   }
 }

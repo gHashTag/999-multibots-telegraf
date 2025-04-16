@@ -1,6 +1,6 @@
 import { MyContext } from '@/interfaces/telegram-bot.interface'
 import { getUserBalance } from '@/core/supabase'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { logger } from '@/utils/logger'
 import { isRussian } from '@/helpers'
 import { TransactionType } from '@/interfaces/payments.interface'

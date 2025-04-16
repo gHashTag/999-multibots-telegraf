@@ -1,7 +1,7 @@
 import { errorMessageAdmin } from '@/helpers'
 
 import { logger } from '@/utils/logger'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 
 export class PaymentService {
   // Новый метод для обработки платежа через Inngest

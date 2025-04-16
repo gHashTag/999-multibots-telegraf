@@ -9,7 +9,7 @@ import { sendGenericErrorMessage, videoModelKeyboard } from '@/menu'
 import { getUserBalance } from '@/core/supabase'
 import { ModeEnum } from '@/interfaces/modes'
 import { handleHelpCancel } from '@/handlers'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { VIDEO_MODELS_CONFIG } from '@/menu/videoModelMenu'
 
 export const textToVideoWizard = new Scenes.WizardScene<MyContext>(

@@ -1,49 +1,108 @@
-import { TestEvent } from './types'
-import { TEST_CONFIG } from './test-config'
+import { logger } from '@/utils/logger';
 
-export class InngestTestEngine {
-  private events: TestEvent[] = []
+interface InngestEvent<T = any> {
+  name: string;
+  data: T;
+  ts?: number;
+}
 
-  async clearEvents(): Promise<void> {
-    this.events = []
+interface InngestTestEngineOptions {
+  timeout?: number;
+  debug?: boolean;
+}
+
+class InngestTestEngine {
+  private events: InngestEvent[] = [];
+  private timeout: number;
+  private debug: boolean;
+
+  constructor(options: InngestTestEngineOptions = {}) {
+    this.timeout = options.timeout || 5000;
+    this.debug = options.debug || false;
   }
 
-  async sendEvent(event: TestEvent): Promise<void> {
-    this.events.push({
-      ...event,
-      timestamp: Date.now(),
-    })
-  }
-
-  getEventsByName(name: string): TestEvent[] {
-    return this.events.filter(e => e.name === name)
-  }
-
-  async waitForEvent(
-    name: string,
-    timeout = TEST_CONFIG.TEST_TIMEOUT
-  ): Promise<TestEvent | null> {
-    const startTime = Date.now()
-    while (Date.now() - startTime < timeout) {
-      const events = this.getEventsByName(name)
-      if (events.length > 0) {
-        return events[0]
-      }
-      await new Promise(resolve =>
-        setTimeout(resolve, TEST_CONFIG.POLL_INTERVAL)
-      )
+  /**
+   * Очищает все события
+   */
+  clearEvents() {
+    this.events = [];
+    if (this.debug) {
+      logger.debug('🧹 События очищены');
     }
-    return null
   }
 
-  async executeQuery(query: string): Promise<unknown> {
-    console.log('Executing query:', query)
-    return Promise.resolve({ success: true })
+  /**
+   * Отправляет событие в тестовый движок
+   */
+  async sendEvent<T>(name: string, data: T): Promise<void> {
+    const event: InngestEvent<T> = {
+      name,
+      data,
+      ts: Date.now()
+    };
+
+    this.events.push(event);
+
+    if (this.debug) {
+      logger.debug(`📨 Отправлено событие ${name}:`, data);
+    }
   }
 
-  async cleanup(): Promise<void> {
-    await this.clearEvents()
+  /**
+   * Ожидает определенное событие
+   */
+  async waitForEvent<T>(eventName: string, timeout = this.timeout): Promise<T | null> {
+    const startTime = Date.now();
+
+    while (Date.now() - startTime < timeout) {
+      const event = this.events.find(e => e.name === eventName);
+      
+      if (event) {
+        if (this.debug) {
+          logger.debug(`✨ Получено событие ${eventName}:`, event.data);
+        }
+        return event.data as T;
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    if (this.debug) {
+      logger.debug(`⏰ Таймаут ожидания события ${eventName}`);
+    }
+    return null;
+  }
+
+  /**
+   * Получает все события определенного типа
+   */
+  getEvents<T>(eventName?: string): InngestEvent<T>[] {
+    if (eventName) {
+      return this.events.filter(e => e.name === eventName) as InngestEvent<T>[];
+    }
+    return this.events as InngestEvent<T>[];
+  }
+
+  /**
+   * Проверяет, было ли отправлено событие
+   */
+  wasEventSent(eventName: string): boolean {
+    return this.events.some(e => e.name === eventName);
+  }
+
+  /**
+   * Получает количество событий определенного типа
+   */
+  getEventCount(eventName?: string): number {
+    if (eventName) {
+      return this.events.filter(e => e.name === eventName).length;
+    }
+    return this.events.length;
   }
 }
 
-export const inngestTestEngine = new InngestTestEngine()
+// Создаем и экспортируем экземпляр движка для тестов
+export const inngestTestEngine = new InngestTestEngine({
+  timeout: 10000,
+  debug: true
+});

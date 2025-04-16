@@ -14,7 +14,7 @@ import { WizardScene } from 'telegraf/scenes'
 import { getBotNameByToken } from '@/core'
 import { TransactionType } from '@/interfaces/payments.interface'
 import { logger } from '@/utils/logger'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { ModeEnum } from '@/interfaces/modes'
 import { type Subscription } from '@/types/subscription'
 

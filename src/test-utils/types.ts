@@ -5,26 +5,13 @@ import { TransactionType } from '@/interfaces/payments.interface'
  * Интерфейс результата выполнения теста
  */
 export interface TestResult {
-  /** Успешность выполнения теста */
-  success: boolean
-
-  /** Название теста */
-  name: string
-
-  /** Сообщение о результате выполнения */
-  message: string
-
-  /** Категория теста */
-  category?: string
-
-  /** Сообщение об ошибке (если тест не пройден) */
-  error?: string
-
-  /** Дополнительные детали теста */
-  details?: Record<string, unknown>
-
-  /** Дополнительные данные (опционально) */
-  data?: any
+  eventId: string
+  eventName: string
+  status: TestStatus
+  startTime: Date
+  endTime: Date | null
+  error: string | null
+  output: any
 }
 
 /**
@@ -105,41 +92,20 @@ export interface PaymentProcessEvent extends TestEvent {
 }
 
 /**
+ * Статус выполнения теста
+ */
+export type TestStatus = 'pending' | 'completed' | 'failed' | 'skipped'
+
+/**
  * Тестовое событие
  */
 export interface TestEvent {
-  /** Название события */
+  id: string
   name: string
-
-  /** Данные события */
-  data: {
-    /** ID пользователя в Telegram */
-    telegram_id?: string
-
-    /** Сумма транзакции */
-    amount?: number
-
-    /** Количество звезд */
-    stars?: number
-
-    /** Тип транзакции */
-    type?: TransactionType
-
-    /** Описание */
-    description?: string
-
-    /** Название бота */
-    bot_name?: string
-
-    /** Тип сервиса */
-    service_type?: ModeEnum
-
-    /** Дополнительные данные */
-    [key: string]: any
-  }
-
-  /** Временная метка */
-  timestamp?: number
+  data: any
+  status?: TestStatus
+  error?: string | null
+  timestamp?: Date
 }
 
 /**
@@ -200,9 +166,62 @@ export interface TestState {
 
 export interface InngestTestEngine {
   clearEvents(): Promise<void>
-  sendEvent(event: TestEvent): Promise<void>
+  registerHandler(eventName: string, handler: Function): void
+  sendEvent(event: TestEvent): Promise<TestResult>
+  getEvents(): TestEvent[]
+  getResults(): TestResult[]
+  getResultById(eventId: string): TestResult | undefined
+  getResultsByEventName(eventName: string): TestResult[]
+  getEventById(id: string): TestEvent | undefined
   getEventsByName(name: string): TestEvent[]
-  waitForEvent(name: string, timeout: number): Promise<TestEvent | null>
-  executeQuery(query: string): Promise<unknown>
-  cleanup(): Promise<void>
+  waitForEvent(eventName: string, options?: WaitOptions): Promise<TestEvent | null>
+  waitForCompletion(eventId: string, options?: WaitOptions): Promise<TestResult | null>
+}
+
+export interface TestOptions {
+  timeout?: number
+  retries?: number
+  parallel?: boolean
+}
+
+/**
+ * Опции для тестового движка
+ */
+export interface TestEngineOptions {
+  maxWaitTime?: number
+  eventBufferSize?: number
+  debug?: boolean
+}
+
+/**
+ * Контекст выполнения теста
+ */
+export interface TestContext {
+  step: {
+    run: <T>(name: string, fn: () => Promise<T>) => Promise<T>
+    sleep: (name: string, duration: string) => Promise<null>
+    sendEvent: (eventName: string, data: any) => Promise<{ id: string }>
+  }
+  event: TestEvent
+}
+
+/**
+ * Результат выполнения шага
+ */
+export interface StepResult<T = any> {
+  name: string
+  status: TestStatus
+  startTime: Date
+  endTime: Date | null
+  error?: string | null
+  output?: T
+}
+
+/**
+ * Опции для ожидания событий
+ */
+export interface WaitOptions {
+  timeout?: number
+  interval?: number
+  condition?: (event: TestEvent) => boolean
 }

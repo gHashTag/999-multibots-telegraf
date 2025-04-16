@@ -12,7 +12,7 @@ export interface User {
   bot_name?: string
   created_at?: string
   updated_at?: string
-  level?: number
+  level: number | undefined
   voiceId?: string
   finetuneId?: string
   aspectRatio?: string

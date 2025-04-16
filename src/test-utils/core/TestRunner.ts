@@ -518,4 +518,24 @@ export class TestRunner {
   getOptions(): TestOptions {
     return { ...this.options }
   }
+
+  /**
+   * Runs an Inngest function with test event data
+   */
+  async runFunction<T = any>(
+    fn: any,
+    params: {
+      event: {
+        data: Record<string, any>
+      }
+    }
+  ): Promise<T> {
+    try {
+      const result = await fn.test(params.event)
+      return result
+    } catch (error) {
+      logger.error('Error running function:', error)
+      throw error
+    }
+  }
 }

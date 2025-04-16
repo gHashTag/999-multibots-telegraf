@@ -1,4 +1,4 @@
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { logger } from '@/utils/logger'
 import { supabase } from '@/core/supabase'
 import path from 'path'

@@ -4,7 +4,7 @@ import { logger } from '@/utils/logger'
 import { supabase } from '@/core/supabase'
 import { InngestTestEngine } from '../inngest/inngest-test-engine'
 import { voiceToTextFunction } from '@/inngest-functions/voiceToText'
-import { paymentProcessor } from '@/inngest-functions/paymentProcessor'
+import { paymentProcessor } from '@/core/inngest/functions/paymentProcessor'
 
 import { handleTextMessage } from '@/handlers/handleTextMessage'
 import { MyContext } from '@/types'

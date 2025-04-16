@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
 import { logger } from '@/utils/logger'
-import { inngest } from '@/inngest-functions/clients'
+import { inngest } from '@/core/inngest/functions/clients'
 import { updateLatestModelTraining, getTrainingWithUser } from '@/core/supabase'
 import { NotificationService } from '@/services'
 
