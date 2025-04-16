@@ -8,7 +8,7 @@ import { modeCosts } from '@/price/helpers/modelsCost'
 import { levels } from '@/menu'
 import { ModeEnum } from '@/interfaces/modes'
 import { TransactionType } from '@/interfaces/payments.interface'
-
+import { mainMenuButton } from '@/menu/mainMenu'
 export async function generateImageToPrompt(
   imageUrl: string,
   telegram_id: string,
@@ -126,8 +126,8 @@ export async function generateImageToPrompt(
                     [
                       {
                         text: is_ru
-                          ? levels[104].title_ru
-                          : levels[104].title_en,
+                          ? mainMenuButton.title_ru
+                          : mainMenuButton.title_en,
                       },
                     ],
                   ],

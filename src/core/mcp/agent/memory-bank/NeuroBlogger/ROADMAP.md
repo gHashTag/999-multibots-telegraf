@@ -60,5 +60,30 @@
 - ✅ Реализована поддержка асинхронных операций
 - ✅ Обновлены настройки тестового окружения
 
+## 📘 Типы и интерфейсы
+
+### Replicate API
+
+```typescript
+interface Prediction {
+  id: string;                    // Уникальный идентификатор предсказания
+  version: string;               // Версия модели
+  status: "starting" | "processing" | "canceled" | "succeeded" | "failed"; // Статус выполнения
+  input: any;                    // Входные данные для модели
+  output: unknown;               // Результат работы модели
+  error: string | null;          // Сообщение об ошибке (если есть)
+  logs: string | null;           // Логи выполнения
+  metrics: Record<string, any>;  // Метрики выполнения (например, время предсказания)
+  created_at: string;            // Время создания
+  started_at: string | null;     // Время начала выполнения
+  completed_at: string | null;   // Время завершения
+  urls: {
+    get: string;                 // URL для получения статуса
+    cancel: string;              // URL для отмены
+    stream?: string;             // URL для стриминга результатов (опционально)
+  };
+}
+```
+
 Последнее обновление: 15.04.2025
 Версия: 1.0.0
