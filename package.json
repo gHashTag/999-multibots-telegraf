@@ -118,7 +118,8 @@
     "test:inngest-prod": "ts-node scripts/test-inngest-production.ts",
     "test:payment:integration": "cross-env NODE_ENV=test ts-node -r tsconfig-paths/register src/test-utils/tests/payment/integrations/index.ts",
     "test:payment:core": "cross-env NODE_ENV=test ts-node -r tsconfig-paths/register src/test-utils/tests/payment/core/index.ts",
-    "test:payment:features": "cross-env NODE_ENV=test ts-node -r tsconfig-paths/register src/test-utils/tests/payment/features/index.ts"
+    "test:payment:features": "cross-env NODE_ENV=test ts-node -r tsconfig-paths/register src/test-utils/tests/payment/features/index.ts",
+    "test:image-to-prompt": "ts-node scripts/test-image-to-prompt.ts"
   },
   "dependencies": {
     "@inngest/test": "^0.1.6",
@@ -147,9 +148,8 @@
     "node-fetch": "^2.7.0",
     "openai": "^4.77.0",
     "pinata-web3": "^0.5.4",
-    "replicate": "^0.32.0",
+    "replicate": "^0.32.1",
     "telegraf": "^4.16.3",
-    "tsconfig-paths": "^4.2.0",
     "tslib": "^2.8.1",
     "undici": "^7.7.0",
     "uuid": "^11.1.0",
@@ -169,6 +169,7 @@
     "@types/exceljs": "^0.5.3",
     "@types/express": "^4.17.13",
     "@types/hpp": "^0.2.2",
+    "@types/jest": "^29.5.14",
     "@types/jsonwebtoken": "^8.5.8",
     "@types/md5": "^2.3.5",
     "@types/morgan": "^1.9.3",
@@ -185,6 +186,7 @@
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
     "husky": "^8.0.0",
+    "jest-mock-extended": "4.0.0-beta1",
     "lint-staged": "^13.0.3",
     "node-config": "^0.0.2",
     "node-gyp": "^9.1.0",
@@ -195,6 +197,7 @@
     "swc-plugin-pre-paths": "^3.0.1",
     "ts-node": "^10.9.2",
     "tsc-alias": "^1.7.0",
+    "tsconfig-paths": "^4.2.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.3",
     "zod": "^3.24.2"
