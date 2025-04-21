@@ -14,7 +14,7 @@ describe('registerPaymentActions', () => {
       paymentHandlers.handlePaymentPolicyInfo
     )
   })
-  it('registers top_up_\d+ action regex', () => {
+  it('registers top_up_d+ action regex', () => {
     expect(bot.action).toHaveBeenCalledWith(
       expect.any(RegExp),
       paymentHandlers.handleTopUp

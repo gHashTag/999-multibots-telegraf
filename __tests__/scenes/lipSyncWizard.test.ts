@@ -40,17 +40,19 @@ interface LipSyncWizardState {
 // Define the type for the __scenes property within MySession
 // This represents the structure Telegraf uses internally
 type WizardSessionScenes = Scenes.WizardSessionData & {
-  state: LipSyncWizardState;
+  state: LipSyncWizardState
 }
 
 // Revised Helper to create mock context
 const createMockContextWithScene = (
   update: Partial<Update>,
-  sessionData: Partial<MySession> & { __scenes?: Partial<WizardSessionScenes> } = {}
+  sessionData: Partial<MySession> & {
+    __scenes?: Partial<WizardSessionScenes>
+  } = {}
 ): MyWizardContext => {
   const stateWithStep: LipSyncWizardState = {
-      step: sessionData.__scenes?.state?.step ?? 0,
-      ...(sessionData.__scenes?.state ?? {}),
+    step: sessionData.__scenes?.state?.step ?? 0,
+    ...(sessionData.__scenes?.state ?? {}),
   }
 
   const fullSession: MySession = {
@@ -80,9 +82,16 @@ const createBaseMessage = (fromUser: User, chat: Chat.PrivateChat) => ({
 describe('lipSyncWizard', () => {
   let ctx: MyWizardContext
   const mockFromUser: User = { id: 777, is_bot: false, first_name: 'User' }
-  const mockChat: Chat.PrivateChat = { id: 1, type: 'private', first_name: 'User' }
+  const mockChat: Chat.PrivateChat = {
+    id: 1,
+    type: 'private',
+    first_name: 'User',
+  }
   const mockBotInfo: UserFromGetMe = {
-    id: 1, is_bot: true, first_name: 'Bot', username: 'TestBot',
+    id: 1,
+    is_bot: true,
+    first_name: 'Bot',
+    username: 'TestBot',
     can_join_groups: true,
     can_read_all_group_messages: false,
     supports_inline_queries: false,
@@ -100,12 +109,21 @@ describe('lipSyncWizard', () => {
   })
 
   it('should ask for audio file on entry', async () => {
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: '/lipsync' } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        text: '/lipsync',
+      },
+    }
     ctx = createMockContextWithScene(update)
     await step0(ctx, mockNext)
-    expect(ctx.reply).toHaveBeenCalledWith('Пожалуйста, пришлите аудиофайл (MP3, WAV).', {
-      reply_markup: { remove_keyboard: true }
-    })
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Пожалуйста, пришлите аудиофайл (MP3, WAV).',
+      {
+        reply_markup: { remove_keyboard: true },
+      }
+    )
     expect(ctx.wizard.next).toHaveBeenCalled()
   })
 
@@ -113,40 +131,88 @@ describe('lipSyncWizard', () => {
     const mockSession: Partial<MySession> = {
       __scenes: { state: { step: 0 }, cursor: 0 },
     }
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), audio: { file_id: 'audio_file_id', duration: 5, file_unique_id: 'audio_u_id' } } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        audio: {
+          file_id: 'audio_file_id',
+          duration: 5,
+          file_unique_id: 'audio_u_id',
+        },
+      },
+    }
     ctx = createMockContextWithScene(update, mockSession)
     await step1(ctx, mockNext)
-    expect((ctx.session.__scenes.state as LipSyncWizardState).audioUrl).toBe('audio_file_id')
-    expect(ctx.reply).toHaveBeenCalledWith('Отлично! Теперь пришлите видеофайл (MP4).')
+    expect((ctx.session.__scenes.state as LipSyncWizardState).audioUrl).toBe(
+      'audio_file_id'
+    )
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Отлично! Теперь пришлите видеофайл (MP4).'
+    )
     expect(ctx.wizard.next).toHaveBeenCalled()
   })
 
   it('should handle missing audio file gracefully', async () => {
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: 'some text' } }
-    ctx = createMockContextWithScene(update, { __scenes: { state: { step: 1 }, cursor: 1 } })
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        text: 'some text',
+      },
+    }
+    ctx = createMockContextWithScene(update, {
+      __scenes: { state: { step: 1 }, cursor: 1 },
+    })
     await step1(ctx, mockNext)
     expect(ctx.reply).toHaveBeenCalledWith('Пожалуйста, пришлите аудиофайл.')
     expect(ctx.wizard.next).not.toHaveBeenCalled()
   })
 
   it('should process audio and video and leave scene', async () => {
-    const mockSession: Partial<MySession> & { __scenes?: { state?: Partial<LipSyncWizardState>, cursor?: number } } = {
+    const mockSession: Partial<MySession> & {
+      __scenes?: { state?: Partial<LipSyncWizardState>; cursor?: number }
+    } = {
       __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
     }
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), video: { file_id: 'video_file_id', duration: 10, width: 100, height: 100, file_unique_id: 'vid_u_id' } } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        video: {
+          file_id: 'video_file_id',
+          duration: 10,
+          width: 100,
+          height: 100,
+          file_unique_id: 'vid_u_id',
+        },
+      },
+    }
     ctx = createMockContextWithScene(update, mockSession)
     mockedGenerateLipSync.mockResolvedValueOnce(undefined)
     await step2(ctx, mockNext)
-    expect((ctx.session.__scenes.state as LipSyncWizardState).videoUrl).toBe('video_file_id')
-    expect(ctx.reply).toHaveBeenCalledWith('Начинаю обработку... Это может занять некоторое время.')
+    expect((ctx.session.__scenes.state as LipSyncWizardState).videoUrl).toBe(
+      'video_file_id'
+    )
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Начинаю обработку... Это может занять некоторое время.'
+    )
     expect(ctx.scene.leave).toHaveBeenCalled()
   })
 
   it('should handle missing video file gracefully', async () => {
-     const mockSession: Partial<MySession> & { __scenes?: { state?: Partial<LipSyncWizardState>, cursor?: number } } = {
-       __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
-     }
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: 'some text' } }
+    const mockSession: Partial<MySession> & {
+      __scenes?: { state?: Partial<LipSyncWizardState>; cursor?: number }
+    } = {
+      __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
+    }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        text: 'some text',
+      },
+    }
     ctx = createMockContextWithScene(update, mockSession)
     await step2(ctx, mockNext)
     expect(ctx.reply).toHaveBeenCalledWith('Пожалуйста, пришлите видеофайл.')
@@ -154,7 +220,13 @@ describe('lipSyncWizard', () => {
   })
 
   it('should handle /cancel command in step 0', async () => {
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: '/cancel' } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        text: '/cancel',
+      },
+    }
     ctx = createMockContextWithScene(update)
     await step0(ctx, mockNext)
     expect(ctx.reply).toHaveBeenCalledWith('Действие отменено.')
@@ -162,10 +234,18 @@ describe('lipSyncWizard', () => {
   })
 
   it('should handle /cancel command in step 1', async () => {
-    const mockSession: Partial<MySession> & { __scenes?: { state?: Partial<LipSyncWizardState>, cursor?: number } } = {
-      __scenes: { state: { step: 1, audioUrl: 'audio_id'}, cursor: 1 },
+    const mockSession: Partial<MySession> & {
+      __scenes?: { state?: Partial<LipSyncWizardState>; cursor?: number }
+    } = {
+      __scenes: { state: { step: 1, audioUrl: 'audio_id' }, cursor: 1 },
     }
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: '/cancel' } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        text: '/cancel',
+      },
+    }
     ctx = createMockContextWithScene(update, mockSession)
     await step1(ctx, mockNext)
     expect(ctx.reply).toHaveBeenCalledWith('Действие отменено.')
@@ -173,61 +253,126 @@ describe('lipSyncWizard', () => {
   })
 
   it('should handle /help command in step 0', async () => {
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: '/help' } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: { ...createBaseMessage(mockFromUser, mockChat), text: '/help' },
+    }
     ctx = createMockContextWithScene(update)
-    ;(createHelpCancelKeyboard as jest.Mock).mockReturnValue({ reply_markup: { inline_keyboard: [[{ text: 'Help', callback_data: 'help' }]] } });
+    ;(createHelpCancelKeyboard as jest.Mock).mockReturnValue({
+      reply_markup: {
+        inline_keyboard: [[{ text: 'Help', callback_data: 'help' }]],
+      },
+    })
     await step0(ctx, mockNext)
-    expect(ctx.reply).toHaveBeenCalledWith('Пришлите аудио, затем видео для синхронизации губ.', expect.any(Object))
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Пришлите аудио, затем видео для синхронизации губ.',
+      expect.any(Object)
+    )
     expect(ctx.scene.leave).not.toHaveBeenCalled()
   })
 
   it('should handle /help command in step 1', async () => {
-    const mockSession: Partial<MySession> & { __scenes?: { state?: Partial<LipSyncWizardState>, cursor?: number } } = {
-      __scenes: { state: { step: 1, audioUrl: 'audio_id'}, cursor: 1 },
+    const mockSession: Partial<MySession> & {
+      __scenes?: { state?: Partial<LipSyncWizardState>; cursor?: number }
+    } = {
+      __scenes: { state: { step: 1, audioUrl: 'audio_id' }, cursor: 1 },
     }
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), text: '/help' } }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: { ...createBaseMessage(mockFromUser, mockChat), text: '/help' },
+    }
     ctx = createMockContextWithScene(update, mockSession)
-    ;(createHelpCancelKeyboard as jest.Mock).mockReturnValue({ reply_markup: { inline_keyboard: [[{ text: 'Help', callback_data: 'help' }]] } });
+    ;(createHelpCancelKeyboard as jest.Mock).mockReturnValue({
+      reply_markup: {
+        inline_keyboard: [[{ text: 'Help', callback_data: 'help' }]],
+      },
+    })
     await step1(ctx, mockNext)
-    expect(ctx.reply).toHaveBeenCalledWith('Пришлите аудио, затем видео для синхронизации губ.', expect.any(Object))
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Пришлите аудио, затем видео для синхронизации губ.',
+      expect.any(Object)
+    )
     expect(ctx.scene.leave).not.toHaveBeenCalled()
   })
 
   it('should handle unsupported audio format (document)', async () => {
-    const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), document: { file_id: 'doc_id', file_unique_id: 'doc_u_id', mime_type: 'application/pdf' } } }
-    ctx = createMockContextWithScene(update, { __scenes: { state: { step: 1 }, cursor: 1 } })
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        document: {
+          file_id: 'doc_id',
+          file_unique_id: 'doc_u_id',
+          mime_type: 'application/pdf',
+        },
+      },
+    }
+    ctx = createMockContextWithScene(update, {
+      __scenes: { state: { step: 1 }, cursor: 1 },
+    })
     await step1(ctx, mockNext)
-    expect(ctx.reply).toHaveBeenCalledWith('Пожалуйста, пришлите аудиофайл (MP3, WAV).')
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Пожалуйста, пришлите аудиофайл (MP3, WAV).'
+    )
     expect(ctx.wizard.next).not.toHaveBeenCalled()
   })
 
-   it('should handle unsupported video format (document)', async () => {
-     const mockSession: Partial<MySession> & { __scenes?: { state?: Partial<LipSyncWizardState>, cursor?: number } } = {
-       __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
-     }
-     const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), document: { file_id: 'doc_id', file_unique_id: 'doc_u_id', mime_type: 'image/jpeg' } } }
-     ctx = createMockContextWithScene(update, mockSession)
-     await step2(ctx, mockNext)
-     expect(ctx.reply).toHaveBeenCalledWith('Пожалуйста, пришлите видеофайл (MP4).')
-     expect(ctx.scene.leave).not.toHaveBeenCalled()
-   })
+  it('should handle unsupported video format (document)', async () => {
+    const mockSession: Partial<MySession> & {
+      __scenes?: { state?: Partial<LipSyncWizardState>; cursor?: number }
+    } = {
+      __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
+    }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        document: {
+          file_id: 'doc_id',
+          file_unique_id: 'doc_u_id',
+          mime_type: 'image/jpeg',
+        },
+      },
+    }
+    ctx = createMockContextWithScene(update, mockSession)
+    await step2(ctx, mockNext)
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'Пожалуйста, пришлите видеофайл (MP4).'
+    )
+    expect(ctx.scene.leave).not.toHaveBeenCalled()
+  })
 
-    it('should handle error during processing step (step 2)', async () => {
-        const mockSession: Partial<MySession> & { __scenes?: { state?: Partial<LipSyncWizardState>, cursor?: number } } = {
-          __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
-        }
-        const update: Partial<Update> = { update_id: 1, message: { ...createBaseMessage(mockFromUser, mockChat), video: { file_id: 'video_file_id', duration: 10, width: 100, height: 100, file_unique_id: 'vid_u_id' } } }
-        ctx = createMockContextWithScene(update, mockSession)
-        const testError = new Error('Processing failed');
+  it('should handle error during processing step (step 2)', async () => {
+    const mockSession: Partial<MySession> & {
+      __scenes?: { state?: Partial<LipSyncWizardState>; cursor?: number }
+    } = {
+      __scenes: { state: { step: 1, audioUrl: 'audio_file_id' }, cursor: 1 },
+    }
+    const update: Partial<Update> = {
+      update_id: 1,
+      message: {
+        ...createBaseMessage(mockFromUser, mockChat),
+        video: {
+          file_id: 'video_file_id',
+          duration: 10,
+          width: 100,
+          height: 100,
+          file_unique_id: 'vid_u_id',
+        },
+      },
+    }
+    ctx = createMockContextWithScene(update, mockSession)
+    const testError = new Error('Processing failed')
 
-        mockedGenerateLipSync.mockRejectedValue(testError);
+    mockedGenerateLipSync.mockRejectedValue(testError)
 
-        await step2(ctx, mockNext);
+    await step2(ctx, mockNext)
 
-        expect(mockedGenerateLipSync).toHaveBeenCalled();
+    expect(mockedGenerateLipSync).toHaveBeenCalled()
 
-        expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Ошибка обработки'));
-        expect(ctx.scene.leave).toHaveBeenCalled();
-    });
-
+    expect(ctx.reply).toHaveBeenCalledWith(
+      expect.stringContaining('Ошибка обработки')
+    )
+    expect(ctx.scene.leave).toHaveBeenCalled()
+  })
 })

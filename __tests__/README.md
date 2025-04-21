@@ -2,7 +2,7 @@
 
 ## ⚠️ ВАЖНО: Использование путей в тестах ⚠️
 
-**Обновление от 20.04.2025:** Изначально рекомендовалось использовать относительные пути, чтобы избежать проблем с Jest. Однако, в процессе отладки выяснилось, что относительные пути (`../../src/...`) вызывают ошибки TypeScript `TS2307: Cannot find module ...`. 
+**Обновление от 20.04.2025:** Изначально рекомендовалось использовать относительные пути, чтобы избежать проблем с Jest. Однако, в процессе отладки выяснилось, что относительные пути (`../../src/...`) вызывают ошибки TypeScript `TS2307: Cannot find module ...`.
 
 **Текущая рекомендация:** Использовать **алиасы путей** (`@/core/...`, `@/utils/...`), настроенные в `tsconfig.json`. Это решает проблемы с TS2307 и, похоже, работает корректно с текущей конфигурацией Jest/ts-jest.
 
@@ -18,31 +18,29 @@
 
 3.  **Проблема:** (2024-07-21) Устойчивые ошибки `TS2307: Cannot find module '@/...'` и `TS2307: Cannot find module '@/__tests__/...'` в тестах (`*.test.ts`), несмотря на использование алиасов и корректную конфигурацию.
     **Детали:** Проблема сохраняется даже после:
-        *   Проверки `tsconfig.json` (`baseUrl`, `paths`).
-        *   Проверки `jest.config.js` (`preset: 'ts-jest'`, `moduleNameMapper` для `@/` и `@/__tests__/`).
-        *   Многократной очистки кеша Jest (`--clearCache`, `--no-cache`).
-        *   Упрощения конфигурации `ts-jest` (удаление `require: ['tsconfig-paths/register']`).
-        *   Использования утилиты `pathsToModuleNameMapper` в `jest.config.js`.
+    _ Проверки `tsconfig.json` (`baseUrl`, `paths`).
+    _ Проверки `jest.config.js` (`preset: 'ts-jest'`, `moduleNameMapper` для `@/` и `@/__tests__/`).
+    _ Многократной очистки кеша Jest (`--clearCache`, `--no-cache`).
+    _ Упрощения конфигурации `ts-jest` (удаление `require: ['tsconfig-paths/register']`). \* Использования утилиты `pathsToModuleNameMapper` в `jest.config.js`.
     **Статус:** ⏳ Не решено. `ts-jest` не может корректно разрешить алиасы путей.
     **Следующие шаги:** Исследовать версии зависимостей (`jest`, `ts-jest`, `typescript`), рассмотреть временный откат к относительным путям как крайнюю меру.
 
 4.  **Проблема:** (2024-07-21 -> 2024-07-22) Прогресс и новые проблемы:
-    *   ✅ `TS2307`, `TS2741`, `TS2322` (типы `telegram_id`/`type`) в `supabaseMocks.ts` исправлены.
-    *   ✅ `TS2304: Cannot find name 'PaymentStatus'` в `starPaymentScene.test.ts` исправлен (добавлен импорт).
-    *   ✅ `TS2353` (`provider`), `TS2322` (`id`), `TS2353` (`payment_uuid` vs `payment_id`) в `robokassaWebhook.test.ts` исправлены.
-    *   ✅ Исправлены пути импортов (`handleRobokassaWebhook`, `supabaseClient`, `calculateRobokassaSignature`, `sendPaymentSuccessMessage`) в `robokassaWebhook.test.ts`.
-    *   ✅ Исправлен импорт `ModeEnum` в `robokassaWebhook.test.ts`.
-    *   ✅ Исправлен вызов `handleRobokassaWebhook` (ошибка `TS2554`) в `robokassaWebhook.test.ts`.
-    *   ✅ Восстановлена полнота мока `validPayment` в `robokassaWebhook.test.ts`.
-    *   ⚠️ `next(ctx) called with invalid context` в `paymentScene.test.ts` и `rublePaymentScene.test.ts` **остаются**.
-    *   ⚠️ `TypeError: Cannot read properties of undefined (reading 'get')` на `rublePaymentScene.actions.get` **остается**.
-    *   ⚠️ Тесты в `starPaymentScene.test.ts` **падают**: `handleSelectStars`/`handleBuySubscription` не вызываются, `Action handler not registered`.
-    **Статус:** ⏳ `robokassaWebhook.test.ts` почти готов. Фокус на ошибках в сценах.
-    **Следующие шаги:**
-        1.  Запустить `pnpm test:payment` и проверить результат для `robokassaWebhook.test.ts`.
-        2.  Начать разбираться с `next(ctx) called with invalid context` в `paymentScene.test.ts`.
+    - ✅ `TS2307`, `TS2741`, `TS2322` (типы `telegram_id`/`type`) в `supabaseMocks.ts` исправлены.
+    - ✅ `TS2304: Cannot find name 'PaymentStatus'` в `starPaymentScene.test.ts` исправлен (добавлен импорт).
+    - ✅ `TS2353` (`provider`), `TS2322` (`id`), `TS2353` (`payment_uuid` vs `payment_id`) в `robokassaWebhook.test.ts` исправлены.
+    - ✅ Исправлены пути импортов (`handleRobokassaWebhook`, `supabaseClient`, `calculateRobokassaSignature`, `sendPaymentSuccessMessage`) в `robokassaWebhook.test.ts`.
+    - ✅ Исправлен импорт `ModeEnum` в `robokassaWebhook.test.ts`.
+    - ✅ Исправлен вызов `handleRobokassaWebhook` (ошибка `TS2554`) в `robokassaWebhook.test.ts`.
+    - ✅ Восстановлена полнота мока `validPayment` в `robokassaWebhook.test.ts`.
+    - ⚠️ `next(ctx) called with invalid context` в `paymentScene.test.ts` и `rublePaymentScene.test.ts` **остаются**.
+    - ⚠️ `TypeError: Cannot read properties of undefined (reading 'get')` на `rublePaymentScene.actions.get` **остается**.
+    - ⚠️ Тесты в `starPaymentScene.test.ts` **падают**: `handleSelectStars`/`handleBuySubscription` не вызываются, `Action handler not registered`.
+      **Статус:** ⏳ `robokassaWebhook.test.ts` почти готов. Фокус на ошибках в сценах.
+      **Следующие шаги:** 1. Запустить `pnpm test:payment` и проверить результат для `robokassaWebhook.test.ts`. 2. Начать разбираться с `next(ctx) called with invalid context` в `paymentScene.test.ts`.
 
 ## 🔧 Общие паттерны и шаблоны
+
 - Документация: `docs/PATTERNS.md`
 - Генерация шаблонов тестов (Plop):
   ```bash
@@ -59,9 +57,9 @@
 **Общее покрытие кода тестами (Iteration 1):**
 
 - Statements: 63.70% (2671/4193)
-- Branches:   45.85% (1212/2643)
+- Branches: 45.85% (1212/2643)
 - Functions: 55.80% (226/405)
-- Lines:      63.33% (2593/4094)
+- Lines: 63.33% (2593/4094)
 
 **План дальнейших шагов (Итерация 1):**
 
@@ -76,10 +74,10 @@
 
 **Покрытие тестами добавленных модулей Handlers:**
 
- - src/handlers/getBotToken.ts: 100% Statements/Branches/Functions/Lines
- - src/handlers/getSubScribeChannel.ts: 100%
- - src/handlers/getUserInfo.ts: 100% Statements/Branches/Functions/Lines
- - src/handlers/handleModelCallback.ts: 100% Statements/Functions/Lines (~78% Branches)
+- src/handlers/getBotToken.ts: 100% Statements/Branches/Functions/Lines
+- src/handlers/getSubScribeChannel.ts: 100%
+- src/handlers/getUserInfo.ts: 100% Statements/Branches/Functions/Lines
+- src/handlers/handleModelCallback.ts: 100% Statements/Functions/Lines (~78% Branches)
 
 **Следующие шаги (Итерация 2):**
 
@@ -88,11 +86,12 @@
 3. Обновить и зафиксировать метрики покрытия по итогам итерации.
 
 ## 🔢 Итерация 3 - 2025-04-19: Погружение в Handlers
+
 **Покрыты тестами следующие handlers:**
 
- - src/handlers/handleBuy.ts: 100% Statements/Functions/Lines, ~100% Branches
- - src/handlers/handleBuySubscription.ts: 100% Statements/Functions/Lines, ~100% Branches
- - src/handlers/handleSelectStars.ts: 100% Statements/Lines/Functions, ~78% Branches
+- src/handlers/handleBuy.ts: 100% Statements/Functions/Lines, ~100% Branches
+- src/handlers/handleBuySubscription.ts: 100% Statements/Functions/Lines, ~100% Branches
+- src/handlers/handleSelectStars.ts: 100% Statements/Lines/Functions, ~78% Branches
 
 **Следующие шаги (Итерация 3):**
 
@@ -104,53 +103,63 @@
 2. Начать тестирование core/supabase обёрток (getUserBalance, setPayments и т.п.)
 3. Перейти к полноценному покрытию модулей в `src/services` (голос, изображения)
 4. Обновить метрики покрытия после Итерации 3.
-  
+
 ## 🔢 Итерация 4 - 2025-04-19: Тестирование Service-модулей
+
 **Добавлены тесты для service-модулей (Iteration 4/5):**
- - src/services/uploadVideoToServer.ts: 100% Statements/Functions/Lines, 50% Branches
- - src/services/createModelTraining.ts: ~70% Statements/71% Branches, 100% Functions/Lines
- - src/services/generateImageFromPrompt.ts: 100% Statements/Branches/Functions/Lines
- - src/services/generateImageToPrompt.ts: ~79% Statements/57% Branches, 100% Functions/Lines
- - src/services/generateImageToVideo.ts: ~92% Statements/82% Branches, 100% Functions/89% Lines
- - src/services/generateLipSync.ts: ~54% Statements/0% Branches, 60% Functions/54% Lines
- - src/services/generateNeuroImage.ts: 100% Statements/100% Functions/100% Lines, 69% Branches
- - src/services/generateNeuroImageV2.ts: ~91% Statements/69% Branches, 100% Functions/Lines
- - src/services/generateTextToImage.ts: 100% Statements/Branches/Functions/Lines
- - src/services/generateTextToSpeech.ts: ~83% Statements/56% Branches, 100% Functions/Lines
- - src/services/generateTextToVideo.ts: 100% Statements/Branches/Functions/Lines
- - src/services/generateVoiceAvatar.ts: ~71% Statements/58% Branches, 100% Functions/Lines
+
+- src/services/uploadVideoToServer.ts: 100% Statements/Functions/Lines, 50% Branches
+- src/services/createModelTraining.ts: ~70% Statements/71% Branches, 100% Functions/Lines
+- src/services/generateImageFromPrompt.ts: 100% Statements/Branches/Functions/Lines
+- src/services/generateImageToPrompt.ts: ~79% Statements/57% Branches, 100% Functions/Lines
+- src/services/generateImageToVideo.ts: ~92% Statements/82% Branches, 100% Functions/89% Lines
+- src/services/generateLipSync.ts: ~54% Statements/0% Branches, 60% Functions/54% Lines
+- src/services/generateNeuroImage.ts: 100% Statements/100% Functions/100% Lines, 69% Branches
+- src/services/generateNeuroImageV2.ts: ~91% Statements/69% Branches, 100% Functions/Lines
+- src/services/generateTextToImage.ts: 100% Statements/Branches/Functions/Lines
+- src/services/generateTextToSpeech.ts: ~83% Statements/56% Branches, 100% Functions/Lines
+- src/services/generateTextToVideo.ts: 100% Statements/Branches/Functions/Lines
+- src/services/generateVoiceAvatar.ts: ~71% Statements/58% Branches, 100% Functions/Lines
 
 **Остались к покрытию service-модули:**
- - src/services/generateLipSync.ts (скрипты скачивания и загрузки файлов)
- - Остальные функции с внешними API и файловыми операциями
+
+- src/services/generateLipSync.ts (скрипты скачивания и загрузки файлов)
+- Остальные функции с внешними API и файловыми операциями
 
 **Планы на Итерацию 4:**
+
 1. Покрыть тестами `generateNeuroImageV2.ts`.
 2. Покрыть тестами обёртки core/supabase (getUserBalance, updateUserBalance).
 3. Расширить coverage Wizard-сцен (generateImageWizard, chatWithAvatarWizard, digitalAvatarBodyWizard и др.).
 4. Обновить и зафиксировать метрики покрытия.
 
 ## 🔢 Итерация 5 - 2025-04-19: Core/Supabase и Сценические тесты
+
 **Добавлены тесты core/supabase:**
- - getUserBalance: 100% Statements/Branches/Functions/Lines
- - updateUserBalance: 100% Functions, ~57% Statements, 0% Branches
+
+- getUserBalance: 100% Statements/Branches/Functions/Lines
+- updateUserBalance: 100% Functions, ~57% Statements, 0% Branches
 
 **Добавлены тесты Wizard-сцен:**
- - cancelPredictionsWizard: ~70% coverage
- - digitalAvatarBodyWizard: ~80% coverage
- - chatWithAvatarWizard: ~85% coverage
- - generateImageWizard: ~90% coverage
- - balanceScene: 100% coverage
- - checkBalanceScene: ~70% coverage
- - avatarBrainWizard: 100% coverage
+
+- cancelPredictionsWizard: ~70% coverage
+- digitalAvatarBodyWizard: ~80% coverage
+- chatWithAvatarWizard: ~85% coverage
+- generateImageWizard: ~90% coverage
+- balanceScene: 100% coverage
+- checkBalanceScene: ~70% coverage
+- avatarBrainWizard: 100% coverage
 
 **Планы на Итерацию 5:**
+
 1. Закрыть покрытие остальных сцен и обработчиков.
 2. Тестировать остальные core/supabase функции (createUser, setPayments и др.).
 3. Довести общие метрики покрытия до 80%.
 
 ## 🔢 Итерация 6 - 2025-04-19: Полное покрытие
+
 **Общее покрытие кода тестами (Итерация 6):**
+
 - Statements: 100%
 - Branches: 100%
 - Functions: 100%
@@ -178,13 +187,13 @@ npm run test:cov
 
 Тесты организованы по функциональным областям, повторяя структуру `src`:
 
-*   `__tests__/core/`: Тесты для основной логики (Supabase, общие хелперы).
-*   `__tests__/handlers/`: Тесты для обработчиков команд и сообщений Telegraf.
-*   `__tests__/helpers/`: Тесты для вспомогательных функций.
-*   `__tests__/middlewares/`: Тесты для промежуточного ПО.
-*   `__tests__/scenes/`: Тесты для сцен Telegraf (мастера), **не связанных** с платежами.
-*   `__tests__/utils/`: Вспомогательные утилиты для тестов (например, `makeMockContext`).
-*   `__tests__/integration/`: Интеграционные тесты (например, для вебхуков).
+- `__tests__/core/`: Тесты для основной логики (Supabase, общие хелперы).
+- `__tests__/handlers/`: Тесты для обработчиков команд и сообщений Telegraf.
+- `__tests__/helpers/`: Тесты для вспомогательных функций.
+- `__tests__/middlewares/`: Тесты для промежуточного ПО.
+- `__tests__/scenes/`: Тесты для сцен Telegraf (мастера), **не связанных** с платежами.
+- `__tests__/utils/`: Вспомогательные утилиты для тестов (например, `makeMockContext`).
+- `__tests__/integration/`: Интеграционные тесты (например, для вебхуков).
 
 ## 💳 Тестирование платежной подсистемы
 
@@ -201,55 +210,93 @@ npm run test:cov
 **Пример мокирования модуля:**
 
 ```typescript
-jest.mock('@/core/supabase'); // Мокирует весь модуль supabase
+jest.mock('@/core/supabase') // Мокирует весь модуль supabase
 ```
 
 **Пример мокирования конкретной функции из модуля:**
 
 ```typescript
-import * as helpers from '@/helpers';
+import * as helpers from '@/helpers'
 
 jest.mock('@/helpers', () => ({
   ...jest.requireActual('@/helpers'), // Сохраняем остальные реальные функции
   isRussian: jest.fn(), // Мокируем только isRussian
-}));
+}))
 
-const mockedIsRussian = jest.mocked(helpers.isRussian);
+const mockedIsRussian = jest.mocked(helpers.isRussian)
 
 beforeEach(() => {
-  mockedIsRussian.mockReturnValue(true); // Устанавливаем возвращаемое значение для теста
-});
+  mockedIsRussian.mockReturnValue(true) // Устанавливаем возвращаемое значение для теста
+})
 ```
 
 ## 🔧 Утилиты для тестов
 
-*   `__tests__/utils/makeMockContext.ts`: Хелпер для создания мок-объекта контекста `MyContext` Telegraf.
+- `__tests__/utils/makeMockContext.ts`: Хелпер для создания мок-объекта контекста `MyContext` Telegraf.
 
 ## ⚠️ Частые причины поломки тестов и как их избежать
 
 В ходе разработки мы столкнулись с тем, что тесты часто ломаются после внесения изменений в основной код. Анализ показал несколько основных причин:
 
 1.  **Рассинхронизация тестов и кода:**
-    *   **Проблема:** Изменения в интерфейсах (`MyContext`, `MySession`), типах (`SubscriptionType`, `ModeEnum`), сигнатурах функций, структуре данных или логике работы модуля **не отражаются немедленно** в соответствующих тестах.
-    *   **Последствия:** Ошибки типизации (TS2322, TS2820, TS2739), использование устаревших данных или проверок в тестах.
-    *   **Решение:** При любом изменении в файле `.ts` **сразу же** находить и обновлять связанные с ним файлы `.test.ts`. Не откладывать обновление тестов. Использовать Enum-типы (`SubscriptionType.NEUROBASE`) вместо строк (`'neurobase'`) в тестах.
+
+    - **Проблема:** Изменения в интерфейсах (`MyContext`, `MySession`), типах (`SubscriptionType`, `ModeEnum`), сигнатурах функций, структуре данных или логике работы модуля **не отражаются немедленно** в соответствующих тестах.
+    - **Последствия:** Ошибки типизации (TS2322, TS2820, TS2739), использование устаревших данных или проверок в тестах.
+    - **Решение:** При любом изменении в файле `.ts` **сразу же** находить и обновлять связанные с ним файлы `.test.ts`. Не откладывать обновление тестов. Использовать Enum-типы (`SubscriptionType.NEUROBASE`) вместо строк (`'neurobase'`) в тестах.
 
 2.  **Хрупкость и неполнота моков (`jest.mock`)**:
-    *   **Проблема:** Фабрики моков (второй аргумент `jest.mock`) не всегда возвращают объект, полностью соответствующий сигнатуре реального модуля, особенно если в модуле много экспортов. При добавлении новой функции в модуль, мок не обновляется автоматически.
-    *   **Последствия:** Ошибки `TS2339: Property ... does not exist on type ...`, когда тест пытается использовать не замоканную часть модуля.
-    *   **Решение:** Стараться мокать как можно точнее. Если мокается весь модуль, убедиться, что фабрика возвращает все необходимые тестам функции/свойства. Использовать `jest.requireActual` для сохранения части реальных функций при необходимости. Регулярно проверять соответствие моков реальным модулям.
+
+    - **Проблема:** Фабрики моков (второй аргумент `jest.mock`) не всегда возвращают объект, полностью соответствующий сигнатуре реального модуля, особенно если в модуле много экспортов. При добавлении новой функции в модуль, мок не обновляется автоматически.
+    - **Последствия:** Ошибки `TS2339: Property ... does not exist on type ...`, когда тест пытается использовать не замоканную часть модуля.
+    - **Решение:** Стараться мокать как можно точнее. Если мокается весь модуль, убедиться, что фабрика возвращает все необходимые тестам функции/свойства. Использовать `jest.requireActual` для сохранения части реальных функций при необходимости. Регулярно проверять соответствие моков реальным модулям.
 
 3.  **Неполная настройка тестового контекста (`ctx`)**:
-    *   **Проблема:** Утилита `makeMockContext` или настройка в `beforeEach` создают объект `ctx`, которому не хватает свойств, ожидаемых кодом сцены или хендлера (например, `ctx.match` для action-обработчиков, `ctx.message` для `hears` и т.д.).
-    *   **Последствия:** Ошибки `TS2339: Property ... does not exist on type ...` при обращении к `ctx`, или некорректная работа тестируемого кода.
-    *   **Решение:** Адаптировать создание `ctx` в `beforeEach` для конкретного сценария теста, добавляя необходимые поля (`message`, `callback_query`, `match` и т.д.) в зависимости от того, какой обработчик (enter, hears, action) тестируется.
+
+    - **Проблема:** Утилита `makeMockContext` или настройка в `beforeEach` создают объект `ctx`, которому не хватает свойств, ожидаемых кодом сцены или хендлера (например, `ctx.match` для action-обработчиков, `ctx.message` для `hears` и т.д.).
+    - **Последствия:** Ошибки `TS2339: Property ... does not exist on type ...` при обращении к `ctx`, или некорректная работа тестируемого кода.
+    - **Решение:** Адаптировать создание `ctx` в `beforeEach` для конкретного сценария теста, добавляя необходимые поля (`message`, `callback_query`, `match` и т.д.) в зависимости от того, какой обработчик (enter, hears, action) тестируется.
 
 4.  **Проблемы с разрешением путей (`@/`, `@/__tests__/`)**:
-    *   **Проблема:** Несмотря на конфигурацию `moduleNameMapper`, Jest или TS иногда не могут найти модули по алиасам, особенно вложенные (`@/__tests__/core/...`).
-    *   **Последствия:** Ошибки `TS2307: Cannot find module ...`.
-    *   **Решение:** Регулярно проверять пути импорта моков. При возникновении ошибки `TS2307` перепроверять путь и конфигурацию `jest.config.js`. Иногда может помочь перезапуск Jest или очистка кэша (`--clearCache`).
+    - **Проблема:** Несмотря на конфигурацию `moduleNameMapper`, Jest или TS иногда не могут найти модули по алиасам, особенно вложенные (`@/__tests__/core/...`).
+    - **Последствия:** Ошибки `TS2307: Cannot find module ...`.
+    - **Решение:** Регулярно проверять пути импорта моков. При возникновении ошибки `TS2307` перепроверять путь и конфигурацию `jest.config.js`. Иногда может помочь перезапуск Jest или очистка кэша (`--clearCache`).
 
 **Ключевой принцип:** Тесты должны развиваться **вместе** с кодом. Обновление тестов — это не отдельная задача "на потом", а неотъемлемая часть внесения изменений в код.
+
+## 🪲 Заметки по отладке тестов (Дополнение 2025-04-21)
+
+После исправления базовых синтаксических ошибок (`missing }`, некорректные импорты) при проверке `pnpm tsc --noEmit` выявились **сотни** новых ошибок TypeScript в тестах и даже в коде `src`. Основные категории:
+
+5.  **Массовые ошибки типизации моков Jest (TS2352, TS2345, TS2743):**
+
+    - **Проблема:** Несоответствие типов между реальными функциями/модулями и их моками (`jest.Mock`, `mockReturnValue`, `mockResolvedValue`). TypeScript не может безопасно преобразовать тип мока к ожидаемому типу. Передача некорректных аргументов в `mockReturnValueOnce`/`mockResolvedValueOnce` (например, `boolean` вместо функции `() => boolean`). Неправильное использование generic-типов в `jest.fn`.
+    - **Решение:** Тщательно проверять и исправлять типы моков, используя `jest.MockedFunction` или явное приведение типов (`as jest.Mock`), проверять типы возвращаемых значений моков. Использовать правильное количество generic-аргументов для `jest.fn`.
+
+6.  **Ошибки вызова Middleware/Handler (TS2554):**
+
+    - **Проблема:** Многие обработчики сцен Telegraf (middleware) вызываются в тестах только с аргументом `ctx`, без необходимого второго аргумента `next` (`() => Promise<void>`).
+    - **Решение:** Передавать мок-функцию `jest.fn()` в качестве второго аргумента при вызове middleware в тестах: `await handler(ctx, jest.fn())`.
+
+7.  **Несуществующие свойства в моках/объектах (TS2339):**
+
+    - **Проблема:** Обращение к свойствам, которых нет в объекте `ctx`, сессии `ctx.session`, моках сцен или других объектах (например, `mainMenu.ru`).
+    - **Решение:** Проверять структуру моков и тестовых данных, убедиться, что все необходимые свойства присутствуют и соответствуют актуальным интерфейсам.
+
+8.  **Проблемы с присваиванием read-only свойств `ctx` (TS2540):**
+
+    - **Проблема:** Тесты пытаются напрямую изменять read-only свойства `ctx`, такие как `from`, `chat`, `message`, `botInfo`.
+    - **Решение:** Использовать утилиту `makeMockContext` для _создания_ `ctx` с нужными свойствами, а не изменять существующий `ctx` после создания.
+
+9.  **Ошибки разрешения модулей (TS2307):**
+
+    - **Проблема:** Сохраняются проблемы с разрешением как относительных путей (`../utils/mockContext`), так и алиасов (`@/__tests__/utils/mockTelegrafContext`). Также не находятся некоторые специфичные типы (`telegraf/typings/manage`).
+    - **Решение:** Перепроверить `tsconfig.json` (`paths`) и `jest.config.js` (`moduleNameMapper`). Убедиться, что все алиасы настроены корректно и покрывают все случаи. Для типов из библиотек - проверить правильность установки `@types`. Возможно, потребуется очистка кеша (`pnpm test --clearCache`).
+
+10. **Ошибки в основном коде `src` (TS2304):**
+    - **Проблема:** В файле `src/scenes/checkBalanceScene.ts` используются необъявленные переменные (`targetScene`, `result`).
+    - **Решение:** Исправить код в `src`, объявив переменные перед использованием.
+
+**Вывод:** Требуется масштабная работа по исправлению типизации тестов и, возможно, ревизия конфигурации Jest/TS.
 
 ## 🎯 Этапы стабилизации и покрытия
 
@@ -262,4 +309,3 @@ beforeEach(() => {
 ## 💡 Подходы и Соглашения
 
 // ... (описание подходов, как и было) ...
- 

@@ -250,7 +250,7 @@ async function initializeBots() {
           console.log(
             `🚀 Бот ${botInfo.username} запущен в продакшен режиме на порту ${currentPort}`
           )
-          await new Promise(resolve => setTimeout(resolve, 2000)); // Добавляем задержку в 2 секунды
+          await new Promise(resolve => setTimeout(resolve, 2000)) // Добавляем задержку в 2 секунды
         } catch (error) {
           console.error(`❌ Ошибка запуска бота ${botInfo.username}:`, error)
         }
