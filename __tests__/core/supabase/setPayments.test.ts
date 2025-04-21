@@ -1,4 +1,3 @@
-
 describe('setPayments', () => {
   let setPayments: typeof import('@/core/supabase/setPayments').setPayments
   const paymentArgs = {

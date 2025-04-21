@@ -38,6 +38,8 @@ if (process.env.NODE_ENV !== 'test') {
       console.log(`[Robokassa] Webhook server running on port ${robokassaPort}`)
     })
     .on('error', err => {
-      console.error(`[Robokassa] Failed to start webhook server: ${err.message}`)
+      console.error(
+        `[Robokassa] Failed to start webhook server: ${err.message}`
+      )
     })
 }

@@ -1,12 +1,5 @@
-import {
-  describe,
-  it,
-  expect,
-  jest,
-  beforeEach,
-  afterEach,
-import axios from 'axios'
-import makeMockContext from '../../../__tests__/utils/mockTelegrafContext'
+// import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals'
+import makeMockContext from '@/__tests__/utils/mockTelegrafContext'
 import { MyContext } from '@/interfaces'
 
 // Mock config and dependencies
@@ -16,7 +9,10 @@ jest.mock('@/config', () => ({
 jest.mock('@/price/helpers', () => ({
   // Типизируем мок processBalanceOperation здесь
   processBalanceOperation: jest.fn<
-    () => Promise<{
+    (
+      // Указываем тип аргументов, если они есть, иначе пустой массив
+      args: any // Или более конкретный тип, если известен
+    ) => Promise<{
       success: boolean
       newBalance: number
       error?: string
@@ -112,8 +108,9 @@ describe('generateTextToSpeech', () => {
       expect.objectContaining({ append: expect.any(Function) }), // Проверяем наличие append
       expect.any(Object) // Проверяем заголовки и тип ответа
     )
-    const formDataInstance = (global.FormData as jest.Mock).mock.results[0]
-      .value
+    // Указываем тип для formDataInstance
+    const formDataInstance: FormData = (global.FormData as jest.Mock).mock
+      .results[0].value
     expect(formDataInstance.append).toHaveBeenCalledWith('text', text)
     expect(formDataInstance.append).toHaveBeenCalledWith('language', language)
     expect(formDataInstance.append).toHaveBeenCalledWith('audio_id', 'audio123')

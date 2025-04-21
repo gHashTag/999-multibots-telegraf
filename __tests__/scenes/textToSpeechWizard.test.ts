@@ -26,7 +26,9 @@ describe('textToSpeechWizard', () => {
   it('step 0: prompts and calls next()', async () => {
     const ctx = makeMockContext({ message: { text: 'initial' } })
     // Use spyOn instead of module mock
-    const isRussianSpy = jest.spyOn(languageHelper, 'isRussian').mockReturnValueOnce(true)
+    const isRussianSpy = jest
+      .spyOn(languageHelper, 'isRussian')
+      .mockReturnValueOnce(true)
     const step0 = Composer.unwrap(textToSpeechWizard.steps[0])
     await step0(ctx, async () => {})
     expect(isRussianSpy).toHaveBeenCalledWith(ctx)
@@ -36,9 +38,16 @@ describe('textToSpeechWizard', () => {
   })
 
   it('step 1: no text message prompts ask', async () => {
-    const ctx = makeMockContext({ message: { text: 'initial', from: { id: 1, is_bot: false, first_name: 'Test', language_code: 'en' } } })
+    const ctx = makeMockContext({
+      message: {
+        text: 'initial',
+        from: { id: 1, is_bot: false, first_name: 'Test', language_code: 'en' },
+      },
+    })
     // Use spyOn
-    const isRussianSpy = jest.spyOn(languageHelper, 'isRussian').mockReturnValueOnce(false)
+    const isRussianSpy = jest
+      .spyOn(languageHelper, 'isRussian')
+      .mockReturnValueOnce(false)
     const step1 = Composer.unwrap(textToSpeechWizard.steps[1])
     await step1(ctx, async () => {})
     expect(isRussianSpy).toHaveBeenCalledWith(ctx)
@@ -46,10 +55,19 @@ describe('textToSpeechWizard', () => {
   })
 
   it('step 1: cancel leaves scene', async () => {
-    const ctx = makeMockContext({ message: { text: 'Cancel', from: { id: 2, is_bot: false, first_name: 'Test', language_code: 'en' } } })
+    const ctx = makeMockContext({
+      message: {
+        text: 'Cancel',
+        from: { id: 2, is_bot: false, first_name: 'Test', language_code: 'en' },
+      },
+    })
     // Use spyOn
-    const isRussianSpy = jest.spyOn(languageHelper, 'isRussian').mockReturnValueOnce(false)
-    const handleHelpCancelSpy = jest.spyOn(helpCancelHandler, 'handleHelpCancel').mockResolvedValueOnce(true)
+    const isRussianSpy = jest
+      .spyOn(languageHelper, 'isRussian')
+      .mockReturnValueOnce(false)
+    const handleHelpCancelSpy = jest
+      .spyOn(helpCancelHandler, 'handleHelpCancel')
+      .mockResolvedValueOnce(true)
     const step1 = Composer.unwrap(textToSpeechWizard.steps[1])
     await step1(ctx, async () => {})
     expect(isRussianSpy).toHaveBeenCalledWith(ctx)
@@ -58,11 +76,22 @@ describe('textToSpeechWizard', () => {
   })
 
   it('step 1: no voice_id prompts training message and leaves', async () => {
-    const ctx = makeMockContext({ message: { text: 'Hello', from: { id: 3, language_code: 'ru', is_bot: false, first_name: 'Test' } } })
+    const ctx = makeMockContext({
+      message: {
+        text: 'Hello',
+        from: { id: 3, language_code: 'ru', is_bot: false, first_name: 'Test' },
+      },
+    })
     // Use spyOn
-    const isRussianSpy = jest.spyOn(languageHelper, 'isRussian').mockReturnValueOnce(true)
-    const handleHelpCancelSpy = jest.spyOn(helpCancelHandler, 'handleHelpCancel').mockResolvedValueOnce(false)
-    const getVoiceIdSpy = jest.spyOn(supabaseCore, 'getVoiceId').mockResolvedValueOnce(undefined) // Use undefined as per function signature
+    const isRussianSpy = jest
+      .spyOn(languageHelper, 'isRussian')
+      .mockReturnValueOnce(true)
+    const handleHelpCancelSpy = jest
+      .spyOn(helpCancelHandler, 'handleHelpCancel')
+      .mockResolvedValueOnce(false)
+    const getVoiceIdSpy = jest
+      .spyOn(supabaseCore, 'getVoiceId')
+      .mockResolvedValueOnce(undefined) // Use undefined as per function signature
 
     const step1 = Composer.unwrap(textToSpeechWizard.steps[1])
     await step1(ctx, async () => {})
@@ -77,12 +106,31 @@ describe('textToSpeechWizard', () => {
   })
 
   it('step 1: generates text to speech and leaves', async () => {
-    const ctx = makeMockContext({ message: { text: 'Hello', from: { id: 4, username: 'u', language_code: 'en', is_bot: false, first_name: 'Test' } } })
+    const ctx = makeMockContext({
+      message: {
+        text: 'Hello',
+        from: {
+          id: 4,
+          username: 'u',
+          language_code: 'en',
+          is_bot: false,
+          first_name: 'Test',
+        },
+      },
+    })
     // Use spyOn
-    const isRussianSpy = jest.spyOn(languageHelper, 'isRussian').mockReturnValueOnce(false)
-    const handleHelpCancelSpy = jest.spyOn(helpCancelHandler, 'handleHelpCancel').mockResolvedValueOnce(false)
-    const getVoiceIdSpy = jest.spyOn(supabaseCore, 'getVoiceId').mockResolvedValueOnce('voice123')
-    const generateTextToSpeechSpy = jest.spyOn(ttsService, 'generateTextToSpeech').mockResolvedValueOnce(undefined) // Assuming it returns Promise<void> or similar
+    const isRussianSpy = jest
+      .spyOn(languageHelper, 'isRussian')
+      .mockReturnValueOnce(false)
+    const handleHelpCancelSpy = jest
+      .spyOn(helpCancelHandler, 'handleHelpCancel')
+      .mockResolvedValueOnce(false)
+    const getVoiceIdSpy = jest
+      .spyOn(supabaseCore, 'getVoiceId')
+      .mockResolvedValueOnce('voice123')
+    const generateTextToSpeechSpy = jest
+      .spyOn(ttsService, 'generateTextToSpeech')
+      .mockResolvedValueOnce(undefined) // Assuming it returns Promise<void> or similar
 
     const step1 = Composer.unwrap(textToSpeechWizard.steps[1])
     await step1(ctx, async () => {})

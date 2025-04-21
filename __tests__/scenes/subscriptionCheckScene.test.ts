@@ -16,7 +16,9 @@ jest.mock('../../src/core/supabase/checkSubscriptionByTelegramId')
 jest.mock('@/config') // Мокаем конфиг, чтобы переопределить ADMIN_IDS_ARRAY
 
 // Типизируем мок
-const mockedCheckSubscription = checkSubscriptionByTelegramId as jest.Mock< (id: string) => Promise<SubscriptionType | 'unsubscribed' | 'error' | null> >
+const mockedCheckSubscription = checkSubscriptionByTelegramId as jest.Mock<
+  (id: string) => Promise<SubscriptionType | 'unsubscribed' | 'error' | null>
+>
 
 describe('subscriptionCheckScene', () => {
   let ctx: MyContext
@@ -30,7 +32,9 @@ describe('subscriptionCheckScene', () => {
   const mockNext = (): Promise<void> => Promise.resolve()
 
   // Копируем полное определение createMockSession
-  const createMockSession = (overrides: Partial<MySession> = {}): MySession => ({
+  const createMockSession = (
+    overrides: Partial<MySession> = {}
+  ): MySession => ({
     // activeWizard: false, // Убираем
     // wizards: {}, // Убираем
     // scene: { current: '', state: {} }, // Убираем
@@ -83,7 +87,12 @@ describe('subscriptionCheckScene', () => {
     ;(ADMIN_IDS_ARRAY as number[]).push(adminId) // Устанавливаем ID админа
     const sessionData = createMockSession()
     // Передаем from через message
-    ctx = makeMockContext({ message: { from: { id: adminId, is_bot: false, first_name: 'Admin' } } }, sessionData)
+    ctx = makeMockContext(
+      {
+        message: { from: { id: adminId, is_bot: false, first_name: 'Admin' } },
+      },
+      sessionData
+    )
     await step(ctx, mockNext)
     expect(ctx.scene.enter).toHaveBeenCalledWith(ModeEnum.MainMenu)
     expect(mockedCheckSubscription).not.toHaveBeenCalled()
@@ -92,7 +101,10 @@ describe('subscriptionCheckScene', () => {
 
   it('should call checkSubscription for non-admin user', async () => {
     const sessionData = createMockSession()
-    ctx = makeMockContext({ message: { from: { id: userId, is_bot: false, first_name: 'User' } } }, sessionData)
+    ctx = makeMockContext(
+      { message: { from: { id: userId, is_bot: false, first_name: 'User' } } },
+      sessionData
+    )
     mockedCheckSubscription.mockResolvedValue(SubscriptionType.NEUROBASE) // Пример уровня
     await step(ctx, mockNext)
     expect(mockedCheckSubscription).toHaveBeenCalledWith(userId.toString())
@@ -104,18 +116,27 @@ describe('subscriptionCheckScene', () => {
 
   it('should enter subscription scene if check returns unsubscribed', async () => {
     const sessionData = createMockSession()
-    ctx = makeMockContext({ message: { from: { id: userId, is_bot: false, first_name: 'User' } } }, sessionData)
+    ctx = makeMockContext(
+      { message: { from: { id: userId, is_bot: false, first_name: 'User' } } },
+      sessionData
+    )
     mockedCheckSubscription.mockResolvedValue('unsubscribed')
     await step(ctx, mockNext)
     expect(ctx.scene.enter).toHaveBeenCalledWith(ModeEnum.SubscriptionScene)
     expect(mockedCheckSubscription).toHaveBeenCalledWith(userId.toString())
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('необходимо продлить подписку'), expect.anything())
+    expect(ctx.reply).toHaveBeenCalledWith(
+      expect.stringContaining('необходимо продлить подписку'),
+      expect.anything()
+    )
   })
 
   it('should enter main menu if check returns a valid level', async () => {
     const level = SubscriptionType.NEUROBLOGGER
     const sessionData = createMockSession()
-    ctx = makeMockContext({ message: { from: { id: userId, is_bot: false, first_name: 'User' } } }, sessionData)
+    ctx = makeMockContext(
+      { message: { from: { id: userId, is_bot: false, first_name: 'User' } } },
+      sessionData
+    )
     mockedCheckSubscription.mockResolvedValue(level)
     await step(ctx, mockNext)
     expect(ctx.scene.enter).toHaveBeenCalledWith(ModeEnum.MainMenu)
@@ -126,13 +147,19 @@ describe('subscriptionCheckScene', () => {
 
   it('should enter subscription scene on checkSubscription error', async () => {
     const sessionData = createMockSession()
-    ctx = makeMockContext({ message: { from: { id: userId, is_bot: false, first_name: 'User' } } }, sessionData)
+    ctx = makeMockContext(
+      { message: { from: { id: userId, is_bot: false, first_name: 'User' } } },
+      sessionData
+    )
     const error = new Error('DB failed')
     mockedCheckSubscription.mockRejectedValue(error)
     await step(ctx, mockNext)
     expect(ctx.scene.enter).toHaveBeenCalledWith(ModeEnum.SubscriptionScene)
     expect(mockedCheckSubscription).toHaveBeenCalledWith(userId.toString())
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Ошибка проверки статуса'), expect.anything())
+    expect(ctx.reply).toHaveBeenCalledWith(
+      expect.stringContaining('Ошибка проверки статуса'),
+      expect.anything()
+    )
   })
 
   it('should enter subscription scene if user ID is missing', async () => {
@@ -142,7 +169,10 @@ describe('subscriptionCheckScene', () => {
     await step(ctx, mockNext)
     expect(ctx.scene.enter).toHaveBeenCalledWith(ModeEnum.SubscriptionScene)
     expect(mockedCheckSubscription).not.toHaveBeenCalled()
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Не удалось определить пользователя'), expect.anything())
+    expect(ctx.reply).toHaveBeenCalledWith(
+      expect.stringContaining('Не удалось определить пользователя'),
+      expect.anything()
+    )
   })
 
   // Удаляем тесты, которые использовали другой подход к мокам supabase (spMock)
