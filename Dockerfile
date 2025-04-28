@@ -32,8 +32,8 @@ RUN ls -la dist/ || echo "Директория dist не существует и
 # Финальный этап
 FROM node:20-alpine
 
-# Устанавливаем curl и bash (нужны для установки bun и других зависимостей)
-RUN apk add --no-cache curl bash openssh-client sshpass
+# Устанавливаем curl, bash и wget (нужны для установки bun, healthcheck и других зависимостей)
+RUN apk add --no-cache curl bash openssh-client sshpass wget
 
 # Устанавливаем bun в финальном образе
 RUN curl -fsSL https://bun.sh/install | bash
@@ -56,13 +56,11 @@ COPY --from=builder /app/dist ./dist/
 # Проверяем, что файлы сборки скопированы
 RUN ls -la dist/ || echo "Директория dist не существует или пуста"
 
-# # НЕ Копируем .env файл, т.к. используем environment в docker-compose.yml
-# COPY .env ./
 # Копируем остальные .env.* файлы, если они есть
 COPY .env.* ./
 
 # Создаем пустой .env файл
-RUN touch .env
+# RUN touch .env
 
 # Экспортируем порт для API и боты
 EXPOSE 3000 3001 3002 3003 3004 3005 3006 3007 2999

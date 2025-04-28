@@ -81,6 +81,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 5s
+    command: sh -c "pm2-runtime ecosystem.config.cjs --env production"
     restart: unless-stopped
 
   nginx:
