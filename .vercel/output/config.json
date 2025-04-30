@@ -1,0 +1,13 @@
+{
+  "version": 3,
+  "routes": [
+    {
+      "src": "^/api/(.*)$",
+      "dest": "dist/bot.js"
+    }
+  ],
+  "framework": {
+    "version": "6.2.2"
+  },
+  "crons": []
+}

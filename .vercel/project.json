@@ -1,0 +1,15 @@
+{
+  "projectId": "prj_BFhOA1tj0s72YP0VDtpztVvSjHAq",
+  "orgId": "team_jIw4AOO9xChy3TQn37T4pX9x",
+  "settings": {
+    "createdAt": 1745775186143,
+    "framework": null,
+    "devCommand": null,
+    "installCommand": null,
+    "buildCommand": null,
+    "outputDirectory": null,
+    "rootDirectory": null,
+    "directoryListing": false,
+    "nodeVersion": "22.x"
+  }
+}
