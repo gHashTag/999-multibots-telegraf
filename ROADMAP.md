@@ -206,6 +206,13 @@
   - ✅ {current_date}: Добавлены глобальные `hears` обработчики для кнопок "Главное меню" и "Справка".
   - ✅ {current_date}: Добавлен `ctx.scene.leave()` в глобальные навигационные команды/hears.
 
+### Интеграция и Стабилизация 🌊 (НОВЫЙ РАЗДЕЛ)
+- **Статус:** ✅ Завершено {current_date}
+- ✅ Успешно интегрированы ветки `feature/improve-prompt-display` и `feature/service-tests` в `main`.
+- ✅ Разрешены конфликты слияния в `.gitignore` и `src/scenes/checkBalanceScene.ts`.
+- ✅ Установлены недостающие типы `@types/bun`.
+- ✅ Проверка типов (`pnpm typecheck`) в `main` проходит успешно.
+
 ## 📋 Следующие шаги (По приоритету)
 1. ❗ **(РЕШЕНИЕ)** Решить, добавлять ли `REFUND` в DB enum `operation_type` или обрабатывать возвраты через `MONEY_INCOME` + метаданные.
 2.  ⚠️ **(DB)** Проверить/Исправить SQL функции (`get_user_balance`, `get_user_balance_stats`, `create_system_payment`) согласно рефакторингу подписок.
