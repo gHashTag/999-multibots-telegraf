@@ -39,8 +39,10 @@ import type { AgentTool, ToolContext } from './tools'
  *
  * A second source of ownership would drift from the first, and the drift would
  * show up as "I cannot see my own bot" or, worse, "I can see somebody else's".
+ * Exported for the club (club-membership.ts): a bot owner enters the digital
+ * twin without paying, and "owner" must mean the same thing there as here.
  */
-async function botsOwnedBy(telegramId: string): Promise<string[]> {
+export async function botsOwnedBy(telegramId: string): Promise<string[]> {
   const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '')
   const key = process.env.SUPABASE_SERVICE_KEY || ''
   if (!url || !key) return []
@@ -53,6 +55,28 @@ async function botsOwnedBy(telegramId: string): Promise<string[]> {
   if (!res.ok) throw new Error(`avatars replied ${res.status}`)
   const rows = (await res.json()) as Array<{ bot_name: string | null }>
   return rows.map(r => (r.bot_name || '').trim()).filter(Boolean)
+}
+
+/**
+ * Every bot owner on the platform: the distinct `telegram_id` of `avatars`.
+ * For the club's monthly grant sweep (club-membership.ts) only; nothing that
+ * answers a person may use this list, it names other people's owners.
+ */
+export async function allBotOwners(): Promise<string[]> {
+  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '')
+  const key = process.env.SUPABASE_SERVICE_KEY || ''
+  if (!url || !key) return []
+  const res = await fetch(`${url}/rest/v1/avatars?select=telegram_id`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  })
+  if (!res.ok) throw new Error(`avatars replied ${res.status}`)
+  const rows = (await res.json()) as Array<{ telegram_id: string | number | null }>
+  const out = new Set<string>()
+  for (const r of rows) {
+    const id = String(r.telegram_id ?? '').trim()
+    if (/^\d{5,15}$/.test(id)) out.add(id)
+  }
+  return [...out]
 }
 
 async function visibilityFor(ctx?: ToolContext) {
@@ -220,12 +244,19 @@ HIVE_TOOLS.push({
       last_tick_at: status.lastTickAt,
       skipped_last_tick: status.skipped,
       board: board.columns,
+      pulse: board.pulse,
       awaiting_judgement: board.waiting,
       latest: activity.events,
       how_to_read:
         'Это второй улей, не наш: она судит код в trios. «review» — работы, ' +
         'которые держат свою границу, пока их не рассудят; их скопление ' +
-        'означает, что решения ждут человека, а не машину.',
+        'означает, что решения ждут человека, а не машину. ' +
+        'Пустая колонка со счётом 0 — это факт «там никого», а не отсутствие ' +
+        'колонки. «pulse» — её собственные счётчики под её же именами: ' +
+        'замерено 07.09.2026, что они не сдвинулись за два круга, пока она ' +
+        'стояла в ожидании разбора, поэтому это НЕ темп работы сейчас. ' +
+        '«bees» внутри pulse — не четыре рабочих места выше: что именно она ' +
+        'там считает, по её ответам установить не удалось.',
     }
   },
 })

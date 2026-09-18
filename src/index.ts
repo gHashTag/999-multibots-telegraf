@@ -1,4 +1,11 @@
 import { isDev } from './config'
+import { ADMIN_IDS_ARRAY } from './config'
+import { scrubbedLog } from '@/utils/scrubCallbackSecrets'
+import {
+  discoverBotTokenEntries,
+  nextFreeBotSlot,
+} from '@/utils/discoverBotTokens'
+import { stopBotsQuietly } from '@/utils/stopBotsQuietly'
 import { setupSafeConsoleLogging } from './utils/logger'
 
 // Активируем безопасное логирование для предотвращения вывода Buffer данных
@@ -16,7 +23,7 @@ import { Composer, Telegraf, Scenes, Context } from 'telegraf'
 import { Update, BotCommand } from 'telegraf/types'
 import { registerCommands, createStage } from './navigation'
 import { MyContext } from './interfaces'
-import { session } from 'telegraf'
+import { sessionMiddleware } from './core/session/sessionStore'
 import {
   handleSuccessfulPayment,
   handlePreCheckoutQuery,
@@ -51,6 +58,11 @@ import { setBotInstance } from './api_server/routes/kie-ai-webhook.routes'
 
 // ✅ Импортируем supabase для диагностики
 import { supabase } from './core/supabase'
+
+// Log-safe fingerprint of a secret: 8 hex chars of SHA-256, never the value
+// itself. PR #2363 decided this here; the helper now lives in one place so the
+// other six sites that printed prefixes could be moved onto the same rule.
+import { secretFingerprint } from '@/utils/secretFingerprint'
 
 // Инициализация ботов
 const botInstances: Telegraf<MyContext>[] = []
@@ -131,22 +143,61 @@ export async function isPortInUse(port: number): Promise<boolean> {
 
 // 🚀 АВТОМАТИЧЕСКОЕ ОБНАРУЖЕНИЕ BOT ТОКЕНОВ
 // Масштабируемая архитектура: просто добавьте BOT_TOKEN_N в Infisical
-function discoverBotTokens(): string[] {
-  const tokens: string[] = []
+//
+// The scan, names included, lives in utils/discoverBotTokens: a copy of this
+// loop also stood in src/bot.ts, and two copies drift apart silently. It returns
+// the NAME beside the token -- see that file for why the name must not be
+// computed from an array position.
 
-  // Ищем все переменные BOT_TOKEN_* (с 1 до 100)
-  for (let i = 1; i <= 100; i++) {
-    const tokenKey = `BOT_TOKEN_${i}`
-    const token = process.env[tokenKey]
-
-    if (token) {
-      tokens.push(token)
+/**
+ * Launch a bot, retrying on Telegram 409 Conflict.
+ *
+ * On Railway a redeploy overlaps the old and the new instance for a short
+ * while; both poll getUpdates for the same token and Telegram answers the
+ * newcomer with 409 "terminated by other getUpdates request". Until now that
+ * rejection was logged once and the bot stayed DEAD until the next deploy
+ * (2026-09-07: neuro_blogger_bot and MetaMuse_Manifest_bot, two deployments
+ * in a row, during a night of seven deploys). The old instance is gone within
+ * a minute, so a bounded retry turns a dead bot into a late one. Anything
+ * other than 409 is not retried -- it is a real error, and it is logged as
+ * before.
+ */
+async function launchWithConflictRetry(
+  bot: {
+    launch: (o: any) => Promise<unknown>
+    stop: (reason?: string) => void
+  },
+  username: string,
+  allowedUpdates: string[],
+  attempts = 8
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await bot.launch({ allowedUpdates: allowedUpdates as any })
+      const suffix = attempt > 1 ? ' (attempt ' + attempt + ')' : ''
+      console.log(`🚀 Бот ${username} запущен в polling режиме${suffix}`)
+      return
+    } catch (error: any) {
+      const conflict =
+        error?.response?.error_code === 409 ||
+        error?.error_code === 409 ||
+        /terminated by other getUpdates/.test(String(error?.message ?? error))
+      if (!conflict || attempt >= attempts) {
+        console.error(`❌ Ошибка запуска бота ${username}:`, error)
+        return
+      }
+      const waitMs = Math.min(15_000 * attempt, 60_000)
+      console.warn(
+        `⏳ 409 Conflict для ${username}: другой инстанс ещё поллит, повтор через ${waitMs / 1000}s (попытка ${attempt}/${attempts})`
+      )
+      try {
+        bot.stop('409-retry')
+      } catch {
+        // not running -- nothing to stop
+      }
+      await new Promise(resolve => setTimeout(resolve, waitMs))
     }
-    // ✅ ИСПРАВЛЕНИЕ: Убираем gap detection - сканируем все 100 токенов
-    // Это позволяет BOT_TOKEN_11 загрузиться даже если между ним есть пропуски
   }
-
-  return tokens
 }
 
 async function initializeBots() {
@@ -156,7 +207,8 @@ async function initializeBots() {
 
   // 🚀 МАСШТАБИРУЕМАЯ АРХИТЕКТУРА: автоматически находим все BOT_TOKEN_*
   const infisicalEnv = process.env.INFISICAL_ENVIRONMENT || 'dev'
-  const botTokens = discoverBotTokens()
+  const botTokenEntries = discoverBotTokenEntries() // secret-guard-ok: reads env at runtime, no literal
+  const botTokens = botTokenEntries.map(e => e.token)
 
   if (botTokens.length === 0) {
     throw new Error(
@@ -176,9 +228,19 @@ async function initializeBots() {
   console.log(
     `${envIcon} ${envName}: обнаружено ${botTokens.length} бот${botTokens.length === 1 ? '' : botTokens.length < 5 ? 'а' : 'ов'}`
   )
-  console.log(`   📝 Используются: BOT_TOKEN_1 - BOT_TOKEN_${botTokens.length}`)
+  // List the names actually FOUND, not a range off the counter: with the hole
+  // at eleven, "BOT_TOKEN_1 - BOT_TOKEN_11" names a variable that is absent and
+  // says nothing about the twelfth, which is running.
+  //
+  // The names are assembled BEFORE the log call on purpose. The guard in
+  // src/__tests__/security/no-secret-in-logs.test.ts reads the expression inside
+  // console.log, not the intent: `botTokenEntries.map(e => e.key)` carries the
+  // word Token and is indistinguishable to it from printing the token itself.
+  // This variable holds environment variable NAMES, and is named accordingly.
+  const loadedSlots = botTokenEntries.map(e => e.key).join(', ')
+  console.log(`   📝 Используются: ${loadedSlots}`)
   console.log(
-    `   💡 Чтобы добавить ещё ботов, добавьте BOT_TOKEN_${botTokens.length + 1} в Infisical\n`
+    `   💡 Чтобы добавить ещё ботов, добавьте BOT_TOKEN_${nextFreeBotSlot()} в Infisical\n`
   )
 
   // 🔧 Запускаем ВСЕХ ботов параллельно (НЕ блокируя цикл!)
@@ -186,12 +248,19 @@ async function initializeBots() {
 
   // Определяем имена токенов для информативных логов
   const getTokenName = (index: number): string => {
+    // No `BOT_TOKEN_<position>` fallback: the loop below walks this very array,
+    // so the index cannot miss -- and the fallback would return exactly the
+    // wrong name this change exists to remove.
+    const key = botTokenEntries[index].key
     if (infisicalEnv === 'dev') {
       return index === 0
-        ? 'BOT_TOKEN_1 (основной dev бот)'
-        : 'BOT_TOKEN_2 (дополнительный dev бот)'
+        ? `${key} (основной dev бот)`
+        : `${key} (дополнительный dev бот)`
     }
-    return `BOT_TOKEN_${index + 1}`
+    // The name comes from the key the token was TAKEN from. This used to read
+    // `BOT_TOKEN_${index + 1}` -- a position -- so over the hole at eleven an
+    // invalid t27ai_bot would have blamed BOT_TOKEN_11, which does not exist.
+    return key
   }
 
   for (let i = 0; i < botTokens.length; i++) {
@@ -202,10 +271,10 @@ async function initializeBots() {
       const bot = new Telegraf<MyContext>(token, {
         handlerTimeout: Infinity,
       })
-      bot.use(Telegraf.log(console.log)) // Log all Telegraf updates and middleware flow
+      bot.use(Telegraf.log(scrubbedLog)) // Log all Telegraf updates and middleware flow
 
       // <<<--- ВОЗВРАЩАЕМ ПОРЯДОК: stage ПЕРЕД paymentHandlers --->>>
-      bot.use(session()) // 1. Сессия (из bot.ts)
+      bot.use(sessionMiddleware()) // 1. Session: Redis-backed when REDIS_URL is set (survives redeploys)
       bot.use(languageMiddleware) // 2. ✅ LANGUAGE MIDDLEWARE - получает язык из БД ОДИН РАЗ!
 
       // ✅ ДОБАВЛЯЕМ ОБРАБОТЧИК ОШИБОК
@@ -491,25 +560,18 @@ async function initializeBots() {
         console.log(`✅ [MULTI-BOT] Зарегистрирован бот: ${botInfo.username}`)
       }
 
-      // 🔧 ЗАПУСКАЕМ БОТ БЕЗ await, чтобы не блокировать цикл!
-      const botPromise = bot
-        .launch({
-          allowedUpdates: [
-            'message',
-            'callback_query',
-            'pre_checkout_query' as any,
-            'successful_payment' as any,
-            'chat_member' as any,
-            'business_connection' as any,
-            'business_message' as any,
-          ],
-        })
-        .then(() => {
-          console.log(`🚀 Бот ${botInfo.username} запущен в polling режиме`)
-        })
-        .catch(error => {
-          console.error(`❌ Ошибка запуска бота ${botInfo.username}:`, error)
-        })
+      // Launch without await so the loop is not blocked; 409 Conflict is retried
+      // (see launchWithConflictRetry), anything else is logged once.
+      const botPromise = launchWithConflictRetry(bot, botInfo.username, [
+        'message',
+        'callback_query',
+        'pre_checkout_query',
+        'successful_payment',
+        'chat_member',
+        'business_connection',
+        'business_message',
+        'inline_query',
+      ])
 
       botPromises.push(botPromise)
     }
@@ -528,10 +590,18 @@ async function initializeBots() {
 // Асинхронная функция для остановки
 async function gracefulShutdown(signal: string) {
   console.log(`🚨 Получен сигнал ${signal}. Завершение работы...`)
-  for (const bot of botInstances) {
-    const botUsername = bot.botInfo?.username || 'neuro_blogger_bot'
-    console.log(`🚫 Остановка бота ${botUsername}...`)
-    await bot.stop()
+  // Each bot is stopped independently: one that never came up throws
+  // synchronously and used to end the shutdown. See utils/stopBotsQuietly.
+  const outcomes = await stopBotsQuietly(botInstances)
+  for (const o of outcomes) {
+    if (o.result === 'stopped') {
+      console.log(`🚫 Бот ${o.name} остановлен`)
+    } else if (o.result === 'not-running') {
+      // A normal state at shutdown, not a fault: no push to the owner.
+      console.log(`➖ Бот ${o.name} не был запущен — останавливать нечего`)
+    } else {
+      console.error(`⚠️ Бот ${o.name}: остановка не удалась`, o.error)
+    }
   }
   process.exit(0)
 }
@@ -734,9 +804,8 @@ async function startApplication() {
             if (key.startsWith('RENDER_INNGEST')) {
               console.log(`  ✅ ${key} загружен из Infisical`)
               console.log(`     📊 Длина ключа: ${value.length} символов`)
-              console.log(
-                `     🔑 Первые 20 символов: ${value.substring(0, 20)}...`
-              )
+              // Never print key material: only a short digest and the length.
+              console.log(`     🔑 SHA-256 prefix: ${secretFingerprint(value)}`)
 
               // Дополнительная проверка для EVENT_KEY
               if (key === 'RENDER_INNGEST_EVENT_KEY') {
@@ -783,10 +852,10 @@ async function startApplication() {
       const renderSigningKey = process.env.RENDER_INNGEST_SIGNING_KEY
 
       console.log(
-        `  📊 RENDER_INNGEST_EVENT_KEY: ${renderEventKey ? `${renderEventKey.substring(0, 30)}... (${renderEventKey.length} символов)` : '❌ НЕ УСТАНОВЛЕН'}`
+        `  📊 RENDER_INNGEST_EVENT_KEY: ${renderEventKey ? `${secretFingerprint(renderEventKey)} (${renderEventKey.length} символов)` : '❌ НЕ УСТАНОВЛЕН'}`
       )
       console.log(
-        `  📊 RENDER_INNGEST_SIGNING_KEY: ${renderSigningKey ? `${renderSigningKey.substring(0, 30)}... (${renderSigningKey.length} символов)` : '❌ НЕ УСТАНОВЛЕН'}`
+        `  📊 RENDER_INNGEST_SIGNING_KEY: ${renderSigningKey ? `${secretFingerprint(renderSigningKey)} (${renderSigningKey.length} символов)` : '❌ НЕ УСТАНОВЛЕН'}`
       )
 
       if (!renderEventKey || !renderSigningKey) {
@@ -957,6 +1026,63 @@ async function startApplication() {
     // Теперь запускаем боты - секреты уже в памяти
     await initializeBots()
     console.log('✅ Все боты успешно инициализированы')
+    /*
+     * The seller that works without being asked -- wired HERE, in the entry
+     * that runs in production. src/bot.ts carries its own initializer and
+     * its own copy of this block; that file is not what Railway starts, and
+     * the first version of the sweep sat there for an hour doing nothing.
+     */
+    const proactiveMinutes = Number(process.env.CRM_PROACTIVE_MINUTES ?? '30')
+    if (proactiveMinutes > 0 && botInstances.length > 0) {
+      const wanted = (process.env.CRM_PROACTIVE_BOT || '').replace(/^@/, '')
+      const carrier =
+        botInstances.find(b => b.botInfo?.username === wanted) ??
+        botInstances[0]
+      const ownerId =
+        process.env.CRM_PROACTIVE_OWNER ||
+        String(ADMIN_IDS_ARRAY[0] || '144022504')
+      const { startCrmProactive, setCrmCarrier, sweepDriver, parseOwnerIds } =
+        await import('@/services/crmProactive')
+      // Every seller, not one: CRM_PROACTIVE_OWNERS pins the list; unset, the
+      // tick asks the render's crm_sellers (everyone with a connected account).
+      const ownerIds = parseOwnerIds(process.env.CRM_PROACTIVE_OWNERS)
+      // The daily plan: CRM_PLAN=0 turns it off; CRM_PLAN_HOUR and CRM_PLAN_TZ
+      // say when, in the owner's zone (default 9, Europe/Moscow).
+      const planOn = (process.env.CRM_PLAN ?? '1') !== '0'
+      const planHour = Math.min(
+        23,
+        Math.max(0, Number(process.env.CRM_PLAN_HOUR ?? '9') || 9)
+      )
+      const planTz = process.env.CRM_PLAN_TZ || 'Europe/Moscow'
+      const tick = {
+        ownerId,
+        ...(ownerIds.length ? { ownerIds } : {}),
+        ...(planOn ? { plan: { hour: planHour, tz: planTz } } : {}),
+      }
+      /*
+       * Two clocks, one tick. Default: the Inngest cron `crm-proactive-sweep`
+       * (every 30 min, one run per sweep, visible in the dashboard and via the
+       * Inngest MCP). CRM_SWEEP_DRIVER=timer: the old in-process setInterval,
+       * for a host where the Inngest app is not synced.
+       */
+      const driver = sweepDriver()
+      setCrmCarrier(carrier, tick)
+      if (driver === 'timer') {
+        startCrmProactive(carrier, {
+          ...tick,
+          everyMs: proactiveMinutes * 60_000,
+        })
+      }
+      if (planOn)
+        console.log(
+          `🗓 [crm-plan] daily at ${planHour}:00 ${planTz}, owner ${ownerId}`
+        )
+      console.log(
+        driver === 'timer'
+          ? `🕵️ [crm-proactive] timer: every ${proactiveMinutes} min, owner ${ownerId}, bot @${carrier.botInfo?.username ?? '?'}`
+          : `🕵️ [crm-proactive] inngest cron crm-proactive-sweep (*/30), owner ${ownerId}, bot @${carrier.botInfo?.username ?? '?'}`
+      )
+    }
   } catch (error) {
     console.error('❌ Критическая ошибка при запуске приложения:', error)
     process.exit(1)

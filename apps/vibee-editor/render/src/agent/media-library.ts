@@ -1,0 +1,1034 @@
+/**
+ * THE PER-USER MEDIA LIBRARY: what a person sent, kept, seen and heard.
+ *
+ * Measured 2026-09-13 (code read), three holes with one shape:
+ *
+ *   - the business DM re-sent a client's photo / voice / file to the owner,
+ *     answered with a canned sentence, and dropped the bytes (`stats.
+ *     nonTextDropped++`); the agent saw "[the client sent a photo]" -- a
+ *     description of a file, never the file;
+ *   - the CRM ingest `.filter(m => m.message)`-ed every media message without
+ *     a caption out of `crm_messages`, so the memory had holes exactly where
+ *     screenshots, voice notes and briefs were sent;
+ *   - the bot's agent chat DID upload files to the shelf and append marker
+ *     lines, but nothing indexed them per person -- the URL lived inside one
+ *     message text and "what has this person sent me" had no answer.
+ *
+ * This module is the single source of truth for all three surfaces: one
+ * table in the same Postgres the correspondence lives in, keyed by the OWNER
+ * (whose CRM / bot), the LEAD (who sent it) and OUR shelf URL.
+ *
+ * THE URL IS ALWAYS OURS. A Telegram file link carries the bot token in its
+ * path (`api.telegram.org/file/bot<TOKEN>/...`). It must never be stored, so
+ * every write refuses one outright -- the route answers 400 and this module
+ * throws before the INSERT. The bot fetches the bytes and re-uploads them to
+ * the shelf (`agentAttachments.ts`); the ingest downloads over MTProto and
+ * puts them there itself (`s3-put.ts`).
+ *
+ * THE TRANSCRIPT IS WHAT MAKES IT MEMORY. A row with a URL is a fact; a row
+ * with "the client said: ..." is something the seller can read tomorrow. The
+ * description goes through the same provider path `chat.ts` uses for a live
+ * turn -- only a provider `provider.ts` marks as seeing / hearing, only for a
+ * URL on our own shelf (`media-parts.ts` rules). Video and binary documents
+ * are stored but NOT read: no configured provider takes them (measured
+ * 2026-09-07 in media-parts.ts), and pretending otherwise would produce a
+ * confident description of nothing. Text-like documents are read as text.
+ *
+ * Every transcript ALSO lands in `crm_messages` under the message's own id,
+ * so `crm_lead_context` and Zep see it with no new code. Nothing in this
+ * module interprets third-party text; the tools frame it before the model
+ * sees it.
+ */
+
+import { mirrorNow } from './crm-mirror'
+import { allProviders, type Provider } from './provider'
+import { usableMediaUrl, shelfObject } from './media-parts'
+import { s3GetBytes } from '../lib/s3-put'
+import {
+  describeImageWithVision,
+  describeVideoWithVision,
+  visionConfig,
+} from './media-vision'
+
+export interface Pool {
+  query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>
+}
+
+/** The same four buckets as `agentAttachments.AttachmentKind` in the bot. */
+export type MediaKind = 'image' | 'video' | 'audio' | 'file'
+export const MEDIA_KINDS: readonly MediaKind[] = [
+  'image',
+  'video',
+  'audio',
+  'file',
+]
+
+export type MediaSurface = 'bot' | 'business' | 'ingest'
+export const MEDIA_SURFACES: readonly MediaSurface[] = [
+  'bot',
+  'business',
+  'ingest',
+]
+
+export interface MediaRow {
+  /** Who sent it (telegram_id). For the bot surface the owner themselves. */
+  lead: string
+  surface: MediaSurface
+  /** Telegram's message id in that chat; null when unknown. */
+  msgId: number | null
+  at: Date
+  /** true = the owner sent it. */
+  out: boolean
+  kind: MediaKind
+  name: string
+  mime: string | null
+  bytes: number | null
+  /** OUR shelf URL. Never api.telegram.org. */
+  url: string
+  tgFileUniqueId: string | null
+  caption: string | null
+}
+
+export interface StoredMedia extends MediaRow {
+  id: number
+  owner: string
+  transcript: string | null
+  transcribedAt: Date | null
+}
+
+/** Exported so the test can pin the shape without a database. */
+export const USER_MEDIA_TABLE_SQL = `CREATE TABLE IF NOT EXISTS user_media (
+  id bigserial PRIMARY KEY,
+  owner_id text NOT NULL,
+  lead_id  text NOT NULL,
+  surface  text NOT NULL,
+  msg_id   bigint,
+  at       timestamptz NOT NULL,
+  "out"    boolean NOT NULL DEFAULT false,
+  kind     text NOT NULL,
+  name     text NOT NULL,
+  mime     text,
+  bytes    bigint,
+  url      text NOT NULL,
+  tg_file_unique_id text,
+  caption  text,
+  transcript text,
+  transcribed_at timestamptz,
+  UNIQUE (owner_id, lead_id, url)
+)`
+export const USER_MEDIA_INDEX_SQL = `CREATE INDEX IF NOT EXISTS user_media_lead_at
+  ON user_media (owner_id, lead_id, at DESC)`
+
+/** Caption and name caps: third-party text, kept to a sentence. */
+const NAME_CAP = 160
+const CAPTION_CAP = 1000
+const TRANSCRIPT_CAP = 4000
+/** Text-like documents are read up to this size; bigger ones are not fetched. */
+const TEXT_DOC_MAX_BYTES = 200 * 1024
+/** Hard ceiling on one describe call, provider or fetch. */
+/*
+ * Vision on the NVIDIA gateway measured 2026-09-13: 15-40 s per photo, and a
+ * burst of 33 files answered 503 "ResourceExhausted" on every second call.
+ * So: a longer deadline, a short pause between files, a retry with backoff
+ * on the throttle answers, and ONE queue per process however many callers.
+ */
+const DESCRIBE_TIMEOUT_MS = 45_000
+const RETRY_STATUS = new Set([429, 502, 503, 504])
+const RETRY_ATTEMPTS = 3
+const retryBaseMs = () => Number(process.env.MEDIA_RETRY_BASE_MS ?? 5_000)
+const pauseMs = () => Number(process.env.MEDIA_DESCRIBE_PAUSE_MS ?? 2_000)
+const sleep = (ms: number) =>
+  ms > 0 ? new Promise<void>(r => setTimeout(r, ms)) : Promise.resolve()
+let queueTail: Promise<unknown> = Promise.resolve()
+
+let tableReady = false
+/** For tests: the next call creates the table again. */
+export function forgetMediaTableForTests(): void {
+  tableReady = false
+}
+
+async function ensureTable(pool: Pool): Promise<void> {
+  if (tableReady) return
+  await pool.query(USER_MEDIA_TABLE_SQL)
+  await pool.query(USER_MEDIA_INDEX_SQL)
+  tableReady = true
+}
+
+/**
+ * The token guard. A Telegram file link has the bot token in its path, and
+ * it is the ONE URL this table must never hold. Matched on the host, not on
+ * a prefix: a link with a different scheme or a trailing path is the same
+ * leak.
+ */
+export function isTelegramFileUrl(url: string): boolean {
+  return /api\.telegram\.org/i.test(String(url ?? ''))
+}
+
+const cut = (v: unknown, max: number): string | null => {
+  const s = String(v ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+  return s || null
+}
+
+/**
+ * Upsert one row. Idempotent by (owner, lead, url): the bot path and the
+ * ingest may both meet the same file, and a second write keeps the first
+ * row while filling a caption the first writer did not have. `fresh` is
+ * true only for an INSERT -- that is what decides who gets described.
+ */
+export async function rememberMedia(
+  pool: Pool,
+  owner: string,
+  row: MediaRow
+): Promise<{ id: number; fresh: boolean }> {
+  if (isTelegramFileUrl(row.url)) {
+    throw new Error(
+      'user_media: a Telegram file link carries the bot token and is never stored'
+    )
+  }
+  if (!/^https?:\/\//i.test(row.url)) {
+    throw new Error('user_media: url must be an absolute shelf URL')
+  }
+  if (!MEDIA_KINDS.includes(row.kind)) {
+    throw new Error(`user_media: kind must be one of ${MEDIA_KINDS.join(', ')}`)
+  }
+  await ensureTable(pool)
+  const r = await pool.query(
+    `INSERT INTO user_media
+       (owner_id, lead_id, surface, msg_id, at, "out", kind, name, mime, bytes, url, tg_file_unique_id, caption)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+     ON CONFLICT (owner_id, lead_id, url) DO UPDATE
+       SET caption = COALESCE(EXCLUDED.caption, user_media.caption),
+           msg_id  = COALESCE(user_media.msg_id, EXCLUDED.msg_id)
+     RETURNING id, (xmax = 0) AS fresh`,
+    [
+      owner,
+      row.lead,
+      row.surface,
+      Number.isFinite(row.msgId as number) ? row.msgId : null,
+      row.at,
+      Boolean(row.out),
+      row.kind,
+      cut(row.name, NAME_CAP) ?? 'file',
+      cut(row.mime, 100),
+      Number.isFinite(row.bytes as number) ? row.bytes : null,
+      row.url,
+      cut(row.tgFileUniqueId, 100),
+      cut(row.caption, CAPTION_CAP),
+    ]
+  )
+  const x = r.rows[0] ?? {}
+  return { id: Number(x.id), fresh: x.fresh === true || x.fresh === 't' }
+}
+
+function rowOf(x: any): StoredMedia {
+  return {
+    id: Number(x.id),
+    owner: String(x.owner_id),
+    lead: String(x.lead_id),
+    surface: x.surface as MediaSurface,
+    msgId:
+      x.msg_id === null || x.msg_id === undefined ? null : Number(x.msg_id),
+    at: new Date(x.at),
+    out: Boolean(x.out),
+    kind: x.kind as MediaKind,
+    name: String(x.name ?? ''),
+    mime: x.mime ?? null,
+    bytes: x.bytes === null || x.bytes === undefined ? null : Number(x.bytes),
+    url: String(x.url),
+    tgFileUniqueId: x.tg_file_unique_id ?? null,
+    caption: x.caption ?? null,
+    transcript: x.transcript ?? null,
+    transcribedAt: x.transcribed_at ? new Date(x.transcribed_at) : null,
+  }
+}
+
+const SELECT_COLUMNS =
+  'id, owner_id, lead_id, surface, msg_id, at, "out", kind, name, mime, bytes, url, tg_file_unique_id, caption, transcript, transcribed_at'
+
+/** What this person sent, newest first. */
+export async function listMedia(
+  pool: Pool,
+  owner: string,
+  lead: string,
+  opts: { limit?: number; kind?: MediaKind } = {}
+): Promise<StoredMedia[]> {
+  await ensureTable(pool)
+  const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 20)), 100)
+  const params: unknown[] = [owner, lead, limit]
+  let where = 'owner_id = $1 AND lead_id = $2'
+  if (opts.kind) {
+    params.push(opts.kind)
+    where += ` AND kind = $${params.length}`
+  }
+  const r = await pool.query(
+    `SELECT ${SELECT_COLUMNS} FROM user_media
+      WHERE ${where}
+      ORDER BY at DESC, id DESC
+      LIMIT $3`,
+    params
+  )
+  return (r.rows as any[]).map(rowOf)
+}
+
+/** Rows nobody has tried to read yet, oldest first. */
+export async function pendingTranscripts(
+  pool: Pool,
+  owner: string,
+  lead: string,
+  limit = 12
+): Promise<StoredMedia[]> {
+  await ensureTable(pool)
+  const r = await pool.query(
+    `SELECT ${SELECT_COLUMNS} FROM user_media
+      WHERE owner_id = $1 AND lead_id = $2 AND transcribed_at IS NULL
+      ORDER BY at ASC, id ASC
+      LIMIT $3`,
+    [owner, lead, Math.min(Math.max(1, Math.floor(limit)), 100)]
+  )
+  return (r.rows as any[]).map(rowOf)
+}
+
+/**
+ * Write what was heard or seen. `null` marks the row as ATTEMPTED with
+ * nothing readable (a video, a binary document, a provider that failed), so
+ * `pendingTranscripts` stops offering it and a failure is not retried on
+ * every send.
+ */
+export async function saveTranscript(
+  pool: Pool,
+  id: number,
+  text: string | null
+): Promise<void> {
+  await ensureTable(pool)
+  await pool.query(
+    `UPDATE user_media SET transcript = $2, transcribed_at = now() WHERE id = $1`,
+    [id, text ? text.slice(0, TRANSCRIPT_CAP) : null]
+  )
+}
+
+/* ── describing ───────────────────────────────────────────────────────── */
+
+const TEXT_LIKE_MIME = /^(text\/|application\/json$|application\/xml$)/i
+/*
+ * Widened 18.09.2026 with formats a person actually attaches in Telegram and
+ * that are plain text on disk. Deliberately still a LIST and not "anything not
+ * obviously binary": a format that is not really text reads as mojibake, and
+ * mojibake handed to a model is worse than a clean "I cannot read this" -- the
+ * model will find meaning in it, exactly the failure this whole change is
+ * about. `.pdf`, `.docx`, `.xlsx` are NOT here and are not readable by this
+ * repository at all: no extractor is installed (see media-inline.ts).
+ */
+const TEXT_LIKE_EXT =
+  /\.(txt|md|markdown|csv|tsv|json|xml|log|yaml|yml|ini|conf|toml|sql|srt|vtt|html?)$/i
+
+/** A document a model can read as plain text. */
+export function isTextLikeDocument(
+  mime: string | null | undefined,
+  name: string | null | undefined
+): boolean {
+  return (
+    TEXT_LIKE_MIME.test(String(mime ?? '')) ||
+    TEXT_LIKE_EXT.test(String(name ?? ''))
+  )
+}
+
+const PROMPTS: Record<'image' | 'audio', string> = {
+  audio:
+    'Transcribe this recording verbatim. Keep the original language. Output only the words spoken, nothing else.',
+  image:
+    'Describe in 2-3 sentences what is on the image and quote any visible text verbatim in its original language. Write the description itself in Russian.',
+}
+
+/*
+ * Speech to text through a dedicated Whisper endpoint (OpenAI-compatible
+ * `/audio/transcriptions`). Measured 2026-09-13: the chat gateway reads a
+ * 47 KB voice note but never finishes a 5-7 MB track within 45 s x 3, so
+ * long recordings need a transcriber, not a chat model. Configured by
+ * `WHISPER_API_KEY` (falls back to `OPENAI_API_KEY`), `WHISPER_BASE_URL`
+ * (falls back to `OPENAI_BASE_URL`, then api.openai.com/v1) and
+ * `WHISPER_MODEL` (default whisper-1). Without a key the chat provider
+ * keeps hearing audio as before.
+ */
+/*
+ * A hosted transcriber answers a 7 MB track in seconds; a self-hosted
+ * CPU one (speaches / faster-whisper on Railway) needs minutes. The
+ * deadline therefore comes from `MEDIA_WHISPER_TIMEOUT_MS` (default 180 s).
+ */
+const WHISPER_TIMEOUT_MS = Math.max(
+  10_000,
+  Number(process.env.MEDIA_WHISPER_TIMEOUT_MS) || 180_000
+)
+const WHISPER_MAX_BYTES = 25 * 1024 * 1024
+let whisperKeyRefused = false
+
+interface WhisperConfig {
+  base: string
+  key: string
+  model: string
+}
+
+/*
+ * Groq serves Whisper on the same wire shape with a free plan (25 MB per
+ * file, whisper-large-v3-turbo) -- the owner asked for a free replacement
+ * on 2026-09-13. Its keys start with `gsk_`, so one variable is enough:
+ * WHISPER_API_KEY=gsk_... lands on Groq with its turbo model unless a base
+ * or model is named explicitly.
+ */
+const GROQ_BASE = 'https://api.groq.com/openai/v1'
+const GROQ_MODEL = 'whisper-large-v3-turbo'
+
+export function whisperConfig(): WhisperConfig | null {
+  const key = process.env.WHISPER_API_KEY || process.env.OPENAI_API_KEY
+  if (!key || whisperKeyRefused) return null
+  const groqKey = /^gsk_/.test(key)
+  const base = (
+    process.env.WHISPER_BASE_URL ||
+    (groqKey ? GROQ_BASE : process.env.OPENAI_BASE_URL) ||
+    'https://api.openai.com/v1'
+  ).replace(/\/+$/, '')
+  const model =
+    process.env.WHISPER_MODEL ||
+    (/groq\.com/.test(base) ? GROQ_MODEL : 'whisper-1')
+  return { base, key, model }
+}
+
+/** Test seam: forget a refused key between cases. */
+export function resetWhisperForTests(): void {
+  whisperKeyRefused = false
+}
+
+async function transcribeWithWhisper(
+  w: WhisperConfig,
+  url: string,
+  name: string | null,
+  /*
+   * The sweep keeps the generous default, because nothing is waiting on it.
+   * A live turn passes its own, much shorter deadline: a person watching a
+   * "печатает…" indicator for three minutes has been failed either way, and a
+   * short honest "не расслышал" beats a long silence.
+   */
+  timeoutMs: number = WHISPER_TIMEOUT_MS
+): Promise<string | null> {
+  const got = await fetchWithDeadline(url)
+  if (!got.ok) throw new Error(`shelf answered ${got.status}`)
+  const bytes = Buffer.from(await got.arrayBuffer())
+  if (!bytes.length || bytes.length > WHISPER_MAX_BYTES)
+    throw new Error(`audio of ${bytes.length} bytes is outside Whisper's range`)
+  const form = new FormData()
+  form.append('model', w.model)
+  form.append('response_format', 'text')
+  form.append(
+    'file',
+    new Blob([bytes], { type: got.headers.get('content-type') || 'audio/ogg' }),
+    name || 'audio.ogg'
+  )
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), timeoutMs)
+  let r: Response
+  try {
+    r = await fetch(`${w.base}/audio/transcriptions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${w.key}` },
+      body: form,
+      signal: ac.signal,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!r.ok) {
+    const body = await r.text().catch(() => '')
+    // A refused key will not start working mid-process: stop asking.
+    if (r.status === 401 || r.status === 403) whisperKeyRefused = true
+    throw new Error(`whisper answered ${r.status}: ${body.slice(0, 160)}`)
+  }
+  const text = (await r.text()).trim()
+  return text ? text.slice(0, TRANSCRIPT_CAP) : null
+}
+
+/** The one provider that perceives this kind, in the configured order. */
+function perceivingProvider(kind: 'image' | 'audio'): Provider | null {
+  return (
+    allProviders().find(p => (kind === 'image' ? p.vision : p.audio)) ?? null
+  )
+}
+
+async function fetchWithDeadline(
+  url: string,
+  init: RequestInit = {}
+): Promise<Response> {
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), DESCRIBE_TIMEOUT_MS)
+  try {
+    return await fetch(url, { ...init, signal: ac.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Bytes to readable words, or null when there were no words. */
+function decodeTextDocument(buf: Buffer): string | null {
+  const text = buf
+    .toString('utf8')
+    .replace(/\u0000/g, '')
+    .trim()
+  return text ? text.slice(0, TRANSCRIPT_CAP) : null
+}
+
+/**
+ * Read a text document from OUR OWN SHELF, straight out of the bucket.
+ *
+ * This replaces an HTTP fetch of the same URL, for two independent reasons --
+ * either would be enough on its own.
+ *
+ * It never worked. `/s3/` streams images, audio and `.json` back and sends
+ * every other extension into its ffmpeg transcode branch, so fetching a `.txt`
+ * through the proxy returned an ffmpeg failure, never the file. The document
+ * branch of `describeMedia` has been dead in production for as long as it has
+ * existed.
+ *
+ * It took any URL. Its argument is a marker line inside a message a PERSON
+ * wrote, and the old code fetched whatever that line named -- so a pasted
+ * `[attached file: x; mime=text/plain; url=http://169.254.169.254/…]` made
+ * this server fetch it and hand the body to the model. Reading through the
+ * bucket leaves no URL to aim anywhere: only a key on our own shelf.
+ */
+export async function readShelfDocument(url: string): Promise<string | null> {
+  const found = shelfObject(url)
+  if (!found) return null
+  const bytes = await s3GetBytes(found.key, TEXT_DOC_MAX_BYTES)
+  if (!bytes.length) return null
+  return decodeTextDocument(bytes)
+}
+
+/**
+ * Transcribe a shelf recording NOW, on the turn's own clock, and never throw.
+ *
+ * Separate from `describeMedia` on purpose. That one is for the background
+ * sweep: it retries, it may take six minutes, and it reports failure by
+ * throwing `DescribeFailed` so the row can be queued again. A person is
+ * waiting on this one, so the deadline is short, there is one attempt, and a
+ * failure is simply "no transcript" -- which the caller turns into an honest
+ * line saying the recording was not heard. Never `saveTranscript(null)`: a
+ * failed listen is not a finished one.
+ */
+export async function transcribeShelfAudioNow(
+  url: string,
+  name: string | null,
+  timeoutMs: number
+): Promise<string | null> {
+  const safe = usableMediaUrl(url, 'audio')
+  if (!safe) return null
+  const w = whisperConfig()
+  if (!w) return null
+  try {
+    return await transcribeWithWhisper(w, safe, name, timeoutMs)
+  } catch (e) {
+    console.warn('[media] live transcription failed', String(e))
+    return null
+  }
+}
+
+/**
+ * Descriptions already on record for these exact URLs, keyed by URL.
+ *
+ * Scoped to ONE owner, like every other read here: the table is keyed by
+ * `(owner_id, lead_id, url)`, and a URL alone is guessable, so answering by
+ * URL without the owner would hand one person's transcripts to another. Lead
+ * is deliberately NOT in the filter -- the same file described in a seller's
+ * thread is the same file, and the owner is the boundary that matters.
+ */
+export async function mediaByUrls(
+  pool: Pool,
+  ownerId: string,
+  urls: string[]
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  const wanted = [...new Set(urls.filter(Boolean))]
+  if (!wanted.length) return out
+  await ensureTable(pool)
+  const { rows } = await pool.query(
+    `SELECT url, description FROM user_media
+      WHERE owner_id = $1 AND url = ANY($2) AND description IS NOT NULL`,
+    [String(ownerId), wanted]
+  )
+  for (const row of rows as Array<{ url: string; description: string }>) {
+    const text = String(row.description ?? '').trim()
+    if (text) out.set(row.url, text)
+  }
+  return out
+}
+
+/**
+ * Ask a perceiving provider ONE non-streaming question about the file. The
+ * same wire shape `media-parts.ts` builds for a live turn: the marker text
+ * as a text part, the media as `image_url` / `audio_url`. The `audio_url`
+ * field name is deliberate -- see the header of media-parts.ts for the two
+ * probes that found `input_audio` is accepted and ignored.
+ */
+async function askProvider(
+  p: Provider,
+  kind: 'image' | 'audio',
+  url: string
+): Promise<string | null> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await askProviderOnce(p, kind, url)
+    } catch (e) {
+      const throttled =
+        (e as { retryable?: boolean })?.retryable === true ||
+        (e as { name?: string })?.name === 'AbortError'
+      if (!throttled || attempt >= RETRY_ATTEMPTS) throw e
+      await sleep(retryBaseMs() * attempt)
+    }
+  }
+}
+
+async function askProviderOnce(
+  p: Provider,
+  kind: 'image' | 'audio',
+  url: string
+): Promise<string | null> {
+  const part =
+    kind === 'image'
+      ? { type: 'image_url', image_url: { url } }
+      : { type: 'audio_url', audio_url: { url } }
+  const r = await fetchWithDeadline(`${p.base}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${p.key}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: p.model,
+      messages: [
+        {
+          role: 'user',
+          content: [{ type: 'text', text: PROMPTS[kind] }, part],
+        },
+      ],
+      temperature: 0.1,
+      max_tokens: 1200,
+      stream: false,
+    }),
+  })
+  if (!r.ok) {
+    const body = await r.text().catch(() => '')
+    const err = new Error(
+      `${p.id} answered ${r.status}: ${body.slice(0, 160)}`
+    ) as Error & { retryable?: boolean }
+    err.retryable = RETRY_STATUS.has(r.status)
+    throw err
+  }
+  const j: any = await r.json()
+  const content = j?.choices?.[0]?.message?.content
+  const text =
+    typeof content === 'string'
+      ? content
+      : Array.isArray(content)
+        ? content
+            .map((c: any) => (typeof c?.text === 'string' ? c.text : ''))
+            .join('')
+        : ''
+  const clean = text.trim()
+  return clean ? clean.slice(0, TRANSCRIPT_CAP) : null
+}
+
+/**
+ * Words for audio, a description for an image, the text of a text-like
+ * document -- or null. Null is an honest answer, never an error: a missing
+ * transcript must not break a send, so every failure is logged and
+ * swallowed here.
+ *
+ * BINARY DOCUMENTS RETURN NULL WITHOUT CALLING ANYONE, and so does VIDEO
+ * unless a vision endpoint is configured (media-vision.ts). No chat
+ * provider takes video or arbitrary files (media-parts.ts, measured
+ * 2026-09-07: nemotron sees images and hears audio; z.ai takes text only).
+ * The row is still kept -- the owner can open the URL -- and the tool says
+ * so instead of inventing a summary.
+ *
+ * With VISION_API_KEY set, photos go to the open-weights vision endpoint
+ * first and fall back to the chat provider when it fails; videos go there
+ * as sampled frames and stay pending (DescribeFailed) when it fails, since
+ * nobody else can read them.
+ */
+export async function describeMedia(
+  url: string,
+  kind: MediaKind,
+  mime: string | null,
+  name: string | null = null
+): Promise<string | null> {
+  try {
+    if (kind === 'video') {
+      const v = visionConfig()
+      if (!v) return null
+      const safe = usableMediaUrl(url, kind)
+      if (!safe) return null
+      return await describeVideoWithVision(v, safe, name)
+    }
+    if (kind === 'file') {
+      if (!isTextLikeDocument(mime, name)) return null
+      if (isTelegramFileUrl(url)) return null
+      return await readShelfDocument(url)
+    }
+    // Only our own shelf, only an extension the provider was shown to take.
+    const safe = usableMediaUrl(url, kind)
+    if (!safe) return null
+    if (kind === 'audio') {
+      const w = whisperConfig()
+      if (w) {
+        try {
+          return await transcribeWithWhisper(w, safe, name)
+        } catch (e) {
+          console.warn(
+            `[media-library] whisper did not take ${name ?? ''}: ${String(
+              e instanceof Error ? e.message : e
+            ).slice(0, 160)}; asking the chat provider`
+          )
+        }
+      }
+    }
+    if (kind === 'image') {
+      const v = visionConfig()
+      if (v) {
+        try {
+          return await describeImageWithVision(v, safe)
+        } catch (e) {
+          console.warn(
+            `[media-library] vision did not take ${name ?? ''}: ${String(
+              e instanceof Error ? e.message : e
+            ).slice(0, 160)}; asking the chat provider`
+          )
+        }
+      }
+    }
+    const p = perceivingProvider(kind)
+    if (!p) return null
+    return await askProvider(p, kind, safe)
+  } catch (e) {
+    console.warn(
+      `[media-library] could not describe ${kind} ${name ?? ''}: ${String(
+        e instanceof Error ? e.message : e
+      ).slice(0, 160)}`
+    )
+    /*
+     * A provider that fails is NOT "nothing readable": the row must stay
+     * pending so the next pass tries again (measured 2026-09-13: 28 files
+     * of one lead were marked read with no words because the provider
+     * answered 404 for an hour). Only the honest nulls above are final.
+     */
+    throw new DescribeFailed(kind, name)
+  }
+}
+
+/** A provider failure while describing: retryable, never "attempted". */
+export class DescribeFailed extends Error {
+  constructor(kind: MediaKind, name: string | null) {
+    super(`describe failed: ${kind} ${name ?? ''}`)
+  }
+}
+
+/** Message ids of this lead's files the ingest already holds. */
+export async function storedIngestMsgIds(
+  pool: Pool,
+  owner: string,
+  lead: string
+): Promise<Set<number>> {
+  await ensureTable(pool)
+  const r = await pool.query(
+    `SELECT msg_id FROM user_media
+      WHERE owner_id = $1 AND lead_id = $2 AND surface = 'ingest' AND msg_id IS NOT NULL`,
+    [owner, lead]
+  )
+  return new Set(
+    (r.rows as Array<{ msg_id: number }>).map(x => Number(x.msg_id))
+  )
+}
+
+/**
+ * One row per (message, file) for the ingest surface: keep the earliest,
+ * drop the copies an earlier pass downloaded again under a new shelf URL.
+ */
+export async function dropDuplicateIngestRows(
+  pool: Pool,
+  owner: string,
+  lead: string
+): Promise<number> {
+  await ensureTable(pool)
+  const r = await pool.query(
+    `DELETE FROM user_media d USING user_media k
+      WHERE d.owner_id = $1 AND d.lead_id = $2 AND d.surface = 'ingest'
+        AND k.owner_id = d.owner_id AND k.lead_id = d.lead_id AND k.surface = d.surface
+        AND k.msg_id = d.msg_id AND k.id < d.id`,
+    [owner, lead]
+  )
+  return Number((r as { rowCount?: number }).rowCount ?? 0)
+}
+
+/**
+ * Drop the transcripts of one kind for one lead so they are read again
+ * (the owner asked: descriptions made before the Russian-only prompt).
+ * Returns how many rows were cleared.
+ */
+export async function forgetTranscripts(
+  pool: Pool,
+  owner: string,
+  lead: string,
+  kind: 'image' | 'audio' | 'video'
+): Promise<number> {
+  await ensureTable(pool)
+  const r = await pool.query(
+    `UPDATE user_media SET transcript = NULL, transcribed_at = NULL
+      WHERE owner_id = $1 AND lead_id = $2 AND kind = $3 AND transcript IS NOT NULL`,
+    [owner, lead, kind]
+  )
+  return Number((r as { rowCount?: number }).rowCount ?? 0)
+}
+
+/**
+ * Forget failed attempts for one lead so `pendingTranscripts` offers the
+ * rows again. Image and audio always; video only once a vision endpoint is
+ * configured (before that a video null was final and stays so); binary
+ * files are final nulls.
+ */
+export async function reopenUnread(
+  pool: Pool,
+  owner: string,
+  lead: string
+): Promise<number> {
+  await ensureTable(pool)
+  const kinds = visionConfig()
+    ? ['image', 'audio', 'video']
+    : ['image', 'audio']
+  const r = await pool.query(
+    `UPDATE user_media SET transcribed_at = NULL
+      WHERE owner_id = $1 AND lead_id = $2 AND transcript IS NULL
+        AND transcribed_at IS NOT NULL AND kind = ANY($3::text[])`,
+    [owner, lead, kinds]
+  )
+  return Number((r as { rowCount?: number }).rowCount ?? 0)
+}
+
+/* ── the memory text ──────────────────────────────────────────────────── */
+
+/**
+ * The line a media message becomes in `crm_messages`. Russian inside the
+ * literal because the correspondence is read in Russian by the owner; the
+ * same shape on all three surfaces so a reader learns it once.
+ */
+export function mediaLabel(
+  kind: MediaKind,
+  name: string | null,
+  mime: string | null
+): string {
+  const n = cut(name, 80)
+  if (kind === 'image') return n ? `[фото: ${n}]` : '[фото]'
+  if (kind === 'video') return n ? `[видео: ${n}]` : '[видео]'
+  if (kind === 'audio') {
+    const voice = /^audio\/ogg/i.test(String(mime ?? ''))
+    return voice ? '[голосовое]' : n ? `[аудио: ${n}]` : '[аудио]'
+  }
+  return n ? `[файл: ${n}]` : '[файл]'
+}
+
+/** `[фото: name] caption` -- the row the ingest writes instead of dropping. */
+export function mediaMessageText(
+  kind: MediaKind,
+  name: string | null,
+  mime: string | null,
+  caption: string | null
+): string {
+  const c = cut(caption, CAPTION_CAP)
+  return c
+    ? `${mediaLabel(kind, name, mime)} ${c}`
+    : mediaLabel(kind, name, mime)
+}
+
+/**
+ * The transcript joins the correspondence under the message's own id.
+ *
+ * `mirrorNow` inserts when the id is new (the caption-less voice note the
+ * business path never recorded). When the row already exists -- the ingest
+ * or the DM mirror wrote `[голосовое]` a moment ago -- ON CONFLICT DO
+ * NOTHING would silently drop the words, so the transcript is APPENDED to
+ * that row, once (guarded by `position`). The brief considered a second row
+ * keyed `msg_id * 1000 + 1` and rejected it: one Telegram message, one row.
+ */
+export async function mirrorTranscript(
+  pool: Pool,
+  owner: string,
+  row: Pick<
+    MediaRow,
+    'lead' | 'msgId' | 'at' | 'out' | 'kind' | 'name' | 'mime' | 'caption'
+  >,
+  transcript: string
+): Promise<'inserted' | 'appended' | 'skipped'> {
+  const words = transcript.trim()
+  if (!words || row.msgId === null || !Number.isFinite(row.msgId))
+    return 'skipped'
+  const text = `${mediaMessageText(row.kind, row.name, row.mime, row.caption)}\n${words}`
+  const r = await mirrorNow(pool, owner, row.lead, [
+    { msgId: row.msgId, at: row.at, out: row.out, text },
+  ])
+  if (r.fresh > 0) return 'inserted'
+  await pool.query(
+    `UPDATE crm_messages
+        SET text = left(text || E'\\n' || $4, 4000)
+      WHERE owner_id = $1 AND lead_id = $2 AND msg_id = $3
+        AND position($4 in text) = 0`,
+    [owner, row.lead, row.msgId, words.slice(0, TRANSCRIPT_CAP)]
+  )
+  return 'appended'
+}
+
+/**
+ * Describe the fresh rows one after another and mirror every transcript.
+ * Sequential on purpose: a provider call per file, each with its own 20 s
+ * ceiling, and a burst of twelve at once would be a burst against the same
+ * key the live chat uses. Runs in the background; callers `void` it.
+ */
+export function transcribeAndMirror(
+  pool: Pool,
+  owner: string,
+  rows: Array<MediaRow & { id: number }>
+): Promise<{ described: number; mirrored: number }> {
+  // One queue per process: a sweep and a reread must not race the gateway.
+  const run = queueTail.then(() => transcribeQueue(pool, owner, rows))
+  queueTail = run.catch(() => undefined)
+  return run
+}
+
+async function transcribeQueue(
+  pool: Pool,
+  owner: string,
+  rows: Array<MediaRow & { id: number }>
+): Promise<{ described: number; mirrored: number }> {
+  let described = 0
+  let mirrored = 0
+  let first = true
+  for (const row of rows) {
+    if (!first) await sleep(pauseMs())
+    first = false
+    try {
+      const words = await describeMedia(row.url, row.kind, row.mime, row.name)
+      await saveTranscript(pool, row.id, words)
+      if (!words) continue
+      described += 1
+      const how = await mirrorTranscript(pool, owner, row, words)
+      if (how !== 'skipped') mirrored += 1
+    } catch (e) {
+      // A DescribeFailed row is left pending on purpose; see describeMedia.
+      if (!(e instanceof DescribeFailed)) {
+        console.warn(
+          `[media-library] transcript for #${row.id} did not land: ${String(e).slice(0, 160)}`
+        )
+      }
+    }
+  }
+  return { described, mirrored }
+}
+
+/* ── MTProto media, for the ingest ────────────────────────────────────── */
+
+/** Enough of gramjs' `Api.MessageMedia*` to name the file. Duck-typed on
+ *  `className` so a test can hand a plain object. */
+export interface MtprotoMediaLike {
+  className?: string
+  photo?: { sizes?: Array<{ size?: number; sizes?: number[] }> }
+  document?: {
+    mimeType?: string
+    size?: number | bigint | { toJSNumber?: () => number }
+    attributes?: Array<{
+      className?: string
+      voice?: boolean
+      fileName?: string
+      roundMessage?: boolean
+    }>
+  }
+}
+
+export interface MtprotoMediaInfo {
+  kind: MediaKind
+  name: string
+  mime: string
+  bytes: number | null
+}
+
+const toNumber = (v: unknown): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  if (typeof v === 'bigint') return Number(v)
+  const f = (v as { toJSNumber?: () => number } | null)?.toJSNumber
+  if (typeof f === 'function') return f.call(v)
+  return null
+}
+
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'video/mp4': 'mp4',
+  'audio/ogg': 'ogg',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'application/pdf': 'pdf',
+}
+
+/**
+ * What an MTProto message carries: a photo is JPEG; a document tells its
+ * mime and, through its attributes, whether it is a voice note (`voice:
+ * true`) or a named file. Anything else (a poll, a contact, a web page)
+ * is null -- not this table's business.
+ */
+export function mtprotoMediaInfo(
+  media: MtprotoMediaLike | null | undefined,
+  msgId: number | null = null
+): MtprotoMediaInfo | null {
+  if (!media || typeof media !== 'object') return null
+  const tag = msgId ?? Date.now()
+  if (media.className === 'MessageMediaPhoto' || media.photo) {
+    const sizes = media.photo?.sizes ?? []
+    let largest: number | null = null
+    for (const s of sizes) {
+      const n =
+        toNumber(s?.size) ??
+        (Array.isArray(s?.sizes) ? Math.max(...s.sizes) : null)
+      if (n !== null && (largest === null || n > largest)) largest = n
+    }
+    return {
+      kind: 'image',
+      name: `photo-${tag}.jpg`,
+      mime: 'image/jpeg',
+      bytes: largest,
+    }
+  }
+  if (media.className === 'MessageMediaDocument' || media.document) {
+    const d = media.document
+    if (!d) return null
+    const mime = String(d.mimeType || 'application/octet-stream')
+    const attrs = d.attributes ?? []
+    const audio = attrs.find(a => a?.className === 'DocumentAttributeAudio')
+    const named = attrs.find(a => a?.className === 'DocumentAttributeFilename')
+    const video = attrs.find(a => a?.className === 'DocumentAttributeVideo')
+    const ext = EXT_BY_MIME[mime] || 'bin'
+    let kind: MediaKind
+    if (audio || mime.startsWith('audio/')) kind = 'audio'
+    else if (video || mime.startsWith('video/')) kind = 'video'
+    else if (mime.startsWith('image/')) kind = 'image'
+    else kind = 'file'
+    const prefix =
+      audio?.voice === true
+        ? 'voice'
+        : video?.roundMessage === true
+          ? 'video-note'
+          : kind
+    return {
+      kind,
+      name: cut(named?.fileName, NAME_CAP) ?? `${prefix}-${tag}.${ext}`,
+      mime,
+      bytes: toNumber(d.size),
+    }
+  }
+  return null
+}

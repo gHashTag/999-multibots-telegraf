@@ -15,6 +15,7 @@ import { notifyBotOwners } from '@/core/supabase/notifyBotOwners'
 import { paymentOptionsPlans } from '@/price/priceCalculator'
 import { ModeEnum } from '@/interfaces'
 import { telegramLogService } from '@/services/telegram-log.service'
+import { resolveAdminChatId } from '@/helpers/adminChatId'
 
 /**
  * Валидация URL для серверных запросов бота: только http/https, хост не
@@ -111,6 +112,34 @@ export async function postStarsCredit(payment: {
   }
 }
 
+/**
+ * WHAT THE BUYER MAY BE TOLD, given the ledger's answer.
+ *
+ * `ok` and `credited` are different facts and the caller used to read only
+ * the first: a `{ ok: true, credited: false }` answer -- the render's own
+ * "[STARS] not credited" case -- reached the buyer as "Зачислено N токенов",
+ * with no throw and no owner alert.
+ *
+ * A REDELIVERY IS NOT A FAILURE. Telegram redelivers successful payments,
+ * and the ledger's idempotency lock answers `credited: false` with the
+ * redelivery reason; the tokens are there from the first delivery. Treating
+ * that as an error would fire a scary message on an ordinary event.
+ *
+ * Everything else -- including `credited` missing -- is `failed`. Fail
+ * closed: better to alarm the owner over an oddity than to tell somebody
+ * their money bought something it did not.
+ */
+export function starsCreditVerdict(outcome: {
+  ok: boolean
+  credited?: boolean
+  reason?: string
+}): 'credited' | 'already' | 'failed' {
+  if (!outcome.ok) return 'failed'
+  if (outcome.credited === true) return 'credited'
+  if (/redeliver/i.test(outcome.reason ?? '')) return 'already'
+  return 'failed'
+}
+
 /** Разобрать payload покупки токенов мини-приложения: `tokens:<сумма>:<id>`. */
 export function parseTokensPayload(
   payload: string
@@ -123,19 +152,25 @@ export function parseTokensPayload(
 }
 
 async function sendNotification(ctx: MyContext, message: string) {
-  const adminChatId = process.env.ADMIN_CHAT_ID
-  if (adminChatId) {
-    try {
-      await ctx.telegram.sendMessage(adminChatId, message)
-    } catch (error) {
-      logger.error('❌ Error sending notification to admin', {
-        error: error instanceof Error ? error.message : String(error),
-        adminChatId,
-      })
-    }
-    console.log('🔔 Notification sent to admin')
-  } else {
+  // Through the resolver: production's ADMIN_CHAT_ID is a bare username, which
+  // Telegram refuses with "chat not found", so every payment notice raised an
+  // alert instead of reaching the owner.
+  const adminChatId = resolveAdminChatId()
+  if (!adminChatId) {
     logger.warn('⚠️ ADMIN_CHAT_ID not set. Notification not sent.')
+    return
+  }
+  try {
+    await ctx.telegram.sendMessage(adminChatId, message)
+    // Moved inside the try. It used to sit after the catch and printed
+    // "Notification sent to admin" on the failure path too -- a line that says
+    // the thing was delivered whether or not it was is worse than no line.
+    console.log('🔔 Notification sent to admin')
+  } catch (error) {
+    logger.error('❌ Error sending notification to admin', {
+      error: error instanceof Error ? error.message : String(error),
+      adminChatId,
+    })
   }
 }
 
@@ -207,8 +242,12 @@ export async function handleSuccessfulPayment(ctx: MyContext) {
         telegramId: токены.telegramId,
         amount: токены.amount,
       })
-      if (!outcome.ok) {
-        throw new Error(`рендер отказал: ${outcome.reason ?? 'без причины'}`)
+      // The rule lives in starsCreditVerdict, beside the call that asks the
+      // ledger; `ok` alone used to decide, and `ok` is not `credited`.
+      if (starsCreditVerdict(outcome) === 'failed') {
+        throw new Error(
+          `рендер не зачислил: ${outcome.reason ?? 'поле credited не пришло'}`
+        )
       }
       logger.info('[handleSuccessfulPayment] mini-app tokens credited', {
         telegram_id: токены.telegramId,

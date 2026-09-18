@@ -1,28 +1,77 @@
-import { inngest } from '@/inngest_app/client'
+import { inngest, createInngestFailureHandler } from '@/inngest_app/client'
 import { logger } from '@/utils/logger'
 import { OpenAI } from 'openai'
 import { getMonitoringBot } from './monitoringBot'
+import { isSafeMode, skippedInSafeMode } from '@/inngest_app/safeMode'
+import { resolveMonitorProvider, type MonitorProvider } from './logMonitor'
+import { resolveAlertDestination } from '@/services/telegram-log.service'
 
-// Константы
-const ADMIN_TELEGRAM_ID = process.env.ADMIN_TELEGRAM_ID || '144022504'
-const GROUP_CHAT_ID = ADMIN_TELEGRAM_ID // Временно используем ID админа
-
-// Ленивая инициализация OpenAI (загружается при первом использовании)
-let openai: OpenAI | null = null
-function getOpenAI(): OpenAI {
-  if (!openai) {
-    const apiKey = process.env.OPENAI_API_KEY || process.env.DEEPSEEK_API_KEY
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY or DEEPSEEK_API_KEY is required')
+/**
+ * Render whatever the sender put in `event.data.error` as readable text.
+ * Accepts `string | Error | { message } | unknown` and never yields
+ * "[object Object]". Exported for tests.
+ */
+export function renderErrorText(raw: unknown): string {
+  if (raw === undefined || raw === null || raw === '') return 'Unknown error'
+  if (typeof raw === 'string') return raw
+  if (raw instanceof Error) return raw.message || raw.name || 'Error'
+  if (typeof raw === 'object') {
+    const o = raw as Record<string, unknown>
+    if (typeof o.message === 'string' && o.message.trim() !== '') {
+      const name = typeof o.name === 'string' ? `${o.name}: ` : ''
+      return `${name}${o.message}`
     }
-    openai = new OpenAI({
-      apiKey,
-      baseURL: process.env.DEEPSEEK_API_KEY
-        ? 'https://api.deepseek.com'
-        : undefined,
-    })
+    if (typeof o.error === 'string' && o.error.trim() !== '') return o.error
+    try {
+      const json = JSON.stringify(raw)
+      return json && json !== '{}' ? json.slice(0, 1000) : 'Unknown error'
+    } catch {
+      return 'Unknown error (unserialisable payload)'
+    }
   }
-  return openai
+  return String(raw)
+}
+
+/** Stack may arrive as a string or nested inside an Error-like object. */
+export function renderErrorStack(
+  raw: unknown,
+  errorField: unknown
+): string | undefined {
+  if (typeof raw === 'string' && raw.trim() !== '') return raw
+  if (errorField && typeof errorField === 'object') {
+    const st = (errorField as Record<string, unknown>).stack
+    if (typeof st === 'string' && st.trim() !== '') return st
+  }
+  return undefined
+}
+
+// Константы.
+// ADMIN_TELEGRAM_ID is a comma-separated LIST on the production service, and
+// Telegram's chat_id is one id. Passing it raw returned 400 "chat not found",
+// so every alert this monitor ever raised failed to arrive. Same defect, same
+// remedy as logMonitor.ts: resolveAlertDestination() takes the first id.
+const { chatId: GROUP_CHAT_ID } = resolveAlertDestination()
+const ADMIN_DIRECT_CHAT_ID = GROUP_CHAT_ID
+
+/**
+ * The same key-to-the-wrong-door wiring that made logMonitor fail its 401 every
+ * day at 13:00 lived here byte for byte. One resolver now serves both.
+ */
+let openai: OpenAI | null = null
+let openaiKeyedOn = ''
+function getOpenAI(): { client: OpenAI; provider: MonitorProvider } {
+  const provider = resolveMonitorProvider()
+  if (!provider) {
+    throw new Error(
+      'GLM_API_KEY, OPENAI_API_KEY or DEEPSEEK_API_KEY is required'
+    )
+  }
+  const cacheKey = `${provider.name}|${provider.baseURL ?? ''}|${provider.apiKey.slice(-6)}`
+  if (!openai || openaiKeyedOn !== cacheKey) {
+    openai = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
+    openaiKeyedOn = cacheKey
+  }
+  return { client: openai, provider }
 }
 
 interface ErrorContext {
@@ -65,11 +114,9 @@ async function analyzeError(errorContext: ErrorContext): Promise<{
 }`
 
   try {
-    const client = getOpenAI()
+    const { client, provider } = getOpenAI()
     const response = await client.chat.completions.create({
-      model: process.env.DEEPSEEK_API_KEY
-        ? 'deepseek-chat'
-        : 'gpt-4-turbo-preview',
+      model: provider.model,
       messages: [
         {
           role: 'system',
@@ -81,6 +128,10 @@ async function analyzeError(errorContext: ErrorContext): Promise<{
       response_format: { type: 'json_object' },
       temperature: 0.3,
       max_tokens: 800,
+      // GLM charges reasoning against max_tokens: at 16 it spent all of them
+      // thinking and returned empty content with finish_reason "stop". See the
+      // measurement in logMonitor.ts.
+      ...provider.extraBody,
     })
 
     return JSON.parse(response.choices[0].message.content || '{}')
@@ -155,10 +206,13 @@ async function sendErrorNotification(
       link_preview_options: { is_disabled: true },
     })
 
-    // Для критических ошибок дублируем админу
-    if (urgency === 'immediate') {
+    // A critical error is copied to the admin -- but only if that really is a
+    // different address. GROUP_CHAT_ID *was* ADMIN_TELEGRAM_ID, so the
+    // "duplicate" landed in the very same chat and the owner read every
+    // immediate alert twice.
+    if (urgency === 'immediate' && ADMIN_DIRECT_CHAT_ID !== GROUP_CHAT_ID) {
       await bot.telegram.sendMessage(
-        ADMIN_TELEGRAM_ID,
+        ADMIN_DIRECT_CHAT_ID,
         `🚨 <b>КРИТИЧЕСКАЯ ОШИБКА!</b>\n\n${message}`,
         { parse_mode: 'HTML' }
       )
@@ -174,15 +228,21 @@ async function sendErrorNotification(
 // Функция мониторинга критических ошибок
 export const criticalErrorMonitor = inngest.createFunction(
   {
-    id: 'critical-error-monitor',
+    // Canonical id (spec-first manifest). Legacy id was 'critical-error-monitor'.
+    id: 'monitoring-error-report',
     name: '🚨 Critical Error Monitor',
     retries: 1,
+    // Paid OpenAI analysis → admin visibility if the monitor itself fails.
+    onFailure: createInngestFailureHandler('monitoring-error-report'),
   },
-  { event: 'app/error.critical' },
+  // Canonical event first, legacy event kept for existing senders.
+  [{ event: 'monitoring/error.report' }, { event: 'app/error.critical' }],
   async ({ event, step }) => {
     const errorContext: ErrorContext = {
-      error: event.data.error || 'Unknown error',
-      stack: event.data.stack,
+      // Senders pass string | Error | {message} — render safely, never
+      // "[object Object]" (see renderErrorText).
+      error: renderErrorText(event.data.error),
+      stack: renderErrorStack(event.data.stack, event.data.error),
       endpoint: event.data.endpoint,
       userId: event.data.userId,
       timestamp: event.data.timestamp || new Date().toISOString(),
@@ -190,10 +250,33 @@ export const criticalErrorMonitor = inngest.createFunction(
       context: event.data.context,
     }
 
-    logger.error('Critical error detected:', errorContext)
+    // logger.error itself posts to the admin chat; a probe (safe mode) is not
+    // an incident, so it is logged at warn and the notification is not sent.
+    const safeMode = isSafeMode(event)
+    if (safeMode) {
+      logger.warn(
+        '🛡️ [ERROR MONITOR] safe mode — probe error context',
+        errorContext
+      )
+    } else {
+      logger.error('Critical error detected:', errorContext)
+    }
 
-    // Шаг 1: Анализ ошибки
+    // Шаг 1: Анализ ошибки (paid LLM call → skipped in safe mode)
     const analysis = await step.run('analyze-error', async () => {
+      if (safeMode) {
+        const skipped = skippedInSafeMode('openai analyzeError')
+        logger.warn(
+          '🛡️ [ERROR MONITOR] safe mode — LLM analysis skipped',
+          skipped
+        )
+        return {
+          analysis: 'safe mode: analysis skipped',
+          solution: 'n/a',
+          urgency: 'normal' as const,
+          tags: ['safe-mode'],
+        }
+      }
       return await analyzeError(errorContext)
     })
 
@@ -209,6 +292,7 @@ export const criticalErrorMonitor = inngest.createFunction(
 
     // Шаг 3: Отправка уведомления
     await step.run('send-notification', async () => {
+      if (safeMode) return skippedInSafeMode('send-notification')
       await sendErrorNotification(message, analysis.urgency)
     })
 
@@ -234,7 +318,8 @@ export const criticalErrorMonitor = inngest.createFunction(
 // Функция для проверки состояния сервисов
 export const healthCheck = inngest.createFunction(
   {
-    id: 'health-check',
+    // Canonical id (spec-first manifest). Legacy id was 'health-check'.
+    id: 'monitoring-health-check',
     name: '💚 Health Check Monitor',
     retries: 2,
   },

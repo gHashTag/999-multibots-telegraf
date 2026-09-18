@@ -38,6 +38,13 @@
  */
 
 import { узнатьНомер, забытьНомер } from './known-phone'
+import { hangUp } from './hang-up'
+import { ingestAfterConnect } from './crm-ingest-on-connect'
+import {
+  requestCode,
+  requestResend,
+  type CodeDelivery,
+} from './tg-code-delivery'
 
 /** Сколько живёт незаконченный вход. Дольше и не нужно: код Telegram тоже. */
 const ЖИЗНЬ_ПОПЫТКИ_МС = 10 * 60 * 1000
@@ -64,7 +71,7 @@ function убратьПротухшие(): void {
   for (const [ключ, п] of попытки) {
     if (сейчас - п.создана > ЖИЗНЬ_ПОПЫТКИ_МС) {
       попытки.delete(ключ)
-      void п.client?.disconnect?.().catch?.(() => {})
+      void hangUp(п.client)
     }
   }
 }
@@ -171,7 +178,9 @@ export function нормализоватьТелефон(сырой: string): st
   const т = String(сырой ?? '').replace(/[^\d+]/g, '')
   const без = т.startsWith('+') ? т.slice(1) : т
   if (!/^\d{7,15}$/.test(без)) {
-    throw new Error('телефон должен быть в международном виде, например +79991234567')
+    throw new Error(
+      'телефон должен быть в международном виде, например +79991234567'
+    )
   }
   return `+${без}`
 }
@@ -194,17 +203,34 @@ export async function начатьВход(
   сыройТелефон: string,
   создатьКлиент: () => Promise<any>,
   случайныйКлюч: () => string
-): Promise<{ handle: string; phone: string }> {
+): Promise<{ handle: string; phone: string; viaApp: boolean } & CodeDelivery> {
   убратьПротухшие()
   if (попытки.size >= МАКС_ПОПЫТОК) {
-    throw new Error('слишком много незаконченных входов — попробуйте через минуту')
+    throw new Error(
+      'слишком много незаконченных входов — попробуйте через минуту'
+    )
   }
   const phone = нормализоватьТелефон(сыройТелефон)
   const client = await создатьКлиент()
-  const { phoneCodeHash } = await client.sendCode(
-    { apiId: client.apiId, apiHash: client.apiHash },
-    phone
-  )
+  /*
+   * `isCodeViaApp` DECIDES WHERE THE PERSON WILL LOOK FOR THE CODE.
+   *
+   * Telegram sends the code either as a message inside Telegram itself (the
+   * "Telegram" service chat) or as an SMS -- the platform chooses, not us. The
+   * screen has been ASSERTING "the code was sent to Telegram". When an SMS
+   * arrives instead, the person spends ten minutes scrolling chats and decides
+   * the login is broken.
+   *
+   * GramJS hands the value back; nothing here needed inventing, only asking.
+   *
+   * 2026-09-17: "app or SMS" turned out to be a guess as well. The helper
+   * `client.sendCode()` keeps two fields of `auth.sentCode` and drops the
+   * rest, so a login email and a voice call were both reported as "SMS", and
+   * the screen had no `next_type` or `timeout` to be honest about resending.
+   * The raw call in tg-code-delivery.ts keeps the whole answer. `viaApp` stays
+   * in the response because the iOS app and older bundles still read it.
+   */
+  const { phoneCodeHash, ...sent } = await requestCode(client, phone)
   const handle = случайныйКлюч()
   попытки.set(handle, {
     telegramId: String(telegramId),
@@ -213,7 +239,49 @@ export async function начатьВход(
     client,
     создана: Date.now(),
   })
-  return { handle, phone }
+  return { handle, phone, viaApp: sent.delivery === 'app', ...sent }
+}
+
+/**
+ * Step 1b: ask for the code again -- through Telegram's NEXT channel.
+ *
+ * "Request a new code" used to call `/start` again, which is `auth.sendCode`
+ * a second time: the same code, the same channel, and a second half-open
+ * MTProto client left behind for ten minutes. A person who never received the
+ * first message could press it for an hour and nothing would change.
+ *
+ * `auth.resendCode` continues the SAME attempt and moves to `next_type`. The
+ * hash is taken from the new answer, the way official clients do: signing in
+ * against a stale hash fails with PHONE_CODE_EXPIRED on a code that is right.
+ *
+ * The attempt belongs to a person, exactly as in the code step: a handle alone
+ * must not let somebody else make Telegram call or text a stranger's phone.
+ */
+export async function resendCode(
+  telegramId: string,
+  handle: string
+): Promise<{ handle: string; phone: string; viaApp: boolean } & CodeDelivery> {
+  убратьПротухшие() // cyrillic-ok: pre-existing local name
+  const attempt = попытки.get(handle) // cyrillic-ok: pre-existing local name
+  if (!attempt) throw new Error('вход не начат или истёк — начните заново')
+  if (attempt.telegramId !== String(telegramId)) {
+    throw new Error('этот вход начат другим человеком')
+  }
+  const { phoneCodeHash, ...sent } = await requestResend(
+    attempt.client,
+    attempt.phone,
+    attempt.phoneCodeHash
+  )
+  attempt.phoneCodeHash = phoneCodeHash
+  // A fresh code deserves a fresh ten minutes: without this a resend late in
+  // the window hands over a code whose attempt is swept before it is typed.
+  attempt.создана = Date.now() // cyrillic-ok: pre-existing field name
+  return {
+    handle,
+    phone: attempt.phone,
+    viaApp: sent.delivery === 'app',
+    ...sent,
+  }
 }
 
 /**
@@ -235,7 +303,30 @@ export async function подтвердитьКод(
   }
   const код = нормализоватьКод(сыройКод)
   try {
-    await п.client.invoke({ _: 'auth.signIn', phone: п.phone, phoneCodeHash: п.phoneCodeHash, phoneCode: код })
+    /*
+     * A REAL `Api.auth.SignIn`, NOT A PLAIN OBJECT.
+     *
+     * This line used to pass `{ _: 'auth.signIn', ... }`. GramJS checks
+     * `classType === 'request'` before serialising and refuses anything else
+     * with "You can only invoke MTProtoRequests" -- exactly what the owner saw
+     * on screen after typing a correct code. Every sign-in was impossible;
+     * nothing about the code or the phone was ever wrong.
+     *
+     * The field name was wrong too: Telegram wants `phoneNumber`, so even a
+     * lenient client would have signed in nobody.
+     *
+     * Imported here rather than at the top so the module stays loadable
+     * without `telegram` present -- the same reason the client is injected.
+     */
+    const { Api } = await import('telegram')
+    await п.client.invoke(
+      // cyrillic-ok: pre-existing local name
+      new Api.auth.SignIn({
+        phoneNumber: п.phone, // cyrillic-ok: pre-existing local name
+        phoneCodeHash: п.phoneCodeHash, // cyrillic-ok: pre-existing local name
+        phoneCode: код, // cyrillic-ok: pre-existing local name
+      })
+    )
   } catch (e) {
     const текст = String(e)
     if (/SESSION_PASSWORD_NEEDED/i.test(текст)) {
@@ -263,7 +354,12 @@ export async function подтвердитьПароль(
   if (!пароль) throw new Error('пароль пустой')
   await п.client.signInWithPassword(
     { apiId: п.client.apiId, apiHash: п.client.apiHash },
-    { password: async () => пароль, onError: (e: unknown) => { throw e } }
+    {
+      password: async () => пароль,
+      onError: (e: unknown) => {
+        throw e
+      },
+    }
   )
   const сессия = String(п.client.session.save())
   попытки.delete(handle)
@@ -294,6 +390,7 @@ export interface ЗависимостиМаршрута {
 /** Пути, которые обслуживает этот модуль. */
 export const ПУТИ_ПОДКЛЮЧЕНИЯ = [
   '/api/tg/connect/start',
+  '/api/tg/connect/resend',
   '/api/tg/connect/code',
   '/api/tg/connect/password',
   '/api/tg/connect/status',
@@ -382,7 +479,10 @@ export async function обработатьПодключение(
   try {
     тело = JSON.parse((await зав.readBody(req)) || '{}')
   } catch {
-    return { код: 400, тело: { ok: false, error: 'тело не разобрано как JSON' } }
+    return {
+      код: 400,
+      тело: { ok: false, error: 'тело не разобрано как JSON' },
+    }
   }
 
   try {
@@ -395,7 +495,20 @@ export async function обработатьПодключение(
       )
       // Телефон возвращаем ЧЕЛОВЕКУ, чтобы он видел, куда ушёл код, и заметил
       // опечатку до того, как начнёт ждать сообщение впустую.
-      return { код: 200, тело: { ok: true, handle: r.handle, phone: r.phone } }
+      return {
+        код: 200, // cyrillic-ok: pre-existing response shape
+        тело: { ok: true, ...r }, // cyrillic-ok: pre-existing response shape
+      }
+    }
+
+    // cyrillic-ok-next-line: pre-existing local name
+    if (путь === '/api/tg/connect/resend') {
+      // cyrillic-ok-next-line: pre-existing local names
+      const r = await resendCode(кто, String(тело.handle ?? ''))
+      return {
+        код: 200, // cyrillic-ok: pre-existing response shape
+        тело: { ok: true, ...r }, // cyrillic-ok: pre-existing response shape
+      }
     }
 
     if (путь === '/api/tg/connect/code') {
@@ -408,6 +521,9 @@ export async function обработатьПодключение(
         return { код: 200, тело: { ok: true, нужен_пароль: true } }
       }
       await сохранитьСессию(pool, кто, r.сессия as string, r.phone)
+      // The memory starts now: every dialog into Postgres and Zep, in the
+      // background. The route does not wait for a walk over dozens of chats.
+      void ingestAfterConnect(pool, кто) // cyrillic-ok: pre-existing local name
       // Сама строка сессии НЕ возвращается: она сильнее пароля, и клиенту
       // она не нужна ни для чего.
       return { код: 200, тело: { ok: true, подключено: true } }
@@ -420,6 +536,7 @@ export async function обработатьПодключение(
         String(тело.password ?? '')
       )
       await сохранитьСессию(pool, кто, r.сессия, r.phone)
+      void ingestAfterConnect(pool, кто) // cyrillic-ok: pre-existing local name
       return { код: 200, тело: { ok: true, подключено: true } }
     }
   } catch (e) {

@@ -293,11 +293,36 @@ describe('aiReelsWizard (AI Reels Creation)', () => {
       )
       const step0 = (aiReelsWizard as any).steps[0]
 
+      /*
+       * THIS TEST PINNED THE BUG.
+       *
+       * It asserted `wizard.next()` was called, and that call was the defect:
+       * next() is selectStep(cursor + 1), so selectStep(2) followed by next()
+       * landed on Step 3 and the first video render -- the step that CHARGES --
+       * never ran. The comment in the wizard named Step 2 the whole time.
+       *
+       * Fixed on the owner's decision (adding a charge is theirs to make), so
+       * this now pins the opposite, and pins it harder: not merely that next()
+       * is absent, but that Step 2 was actually INVOKED. Absence of the bug is
+       * not presence of the fix.
+       */
+      const step2 = vi.fn()
+      mockContext.wizard.steps = [vi.fn(), vi.fn(), step2, vi.fn()]
+      mockContext.wizard.selectStep = vi.fn((n: number) => {
+        mockContext.wizard.cursor = n
+      }) as any
+
       await step0(mockContext)
 
       expect(mockContext.session.aiReels.needsVoiceCreation).toBe(false)
       expect(mockContext.wizard.selectStep).toHaveBeenCalledWith(2)
-      expect(mockContext.wizard.next).toHaveBeenCalled()
+      expect(step2, 'Step 2 was selected but never run').toHaveBeenCalledWith(
+        mockContext
+      )
+      expect(
+        mockContext.wizard.next,
+        'next() would overshoot to Step 3 again'
+      ).not.toHaveBeenCalled()
     })
 
     it('should handle missing telegram ID', async () => {
@@ -596,8 +621,19 @@ describe('aiReelsWizard (AI Reels Creation)', () => {
 
       await step2(mockContext)
 
+      /*
+       * The refusal now carries a keyboard, so the call has a SECOND argument.
+       * Asserting the text alone would have to be loosened to pass -- instead
+       * it is tightened: a person told they are short of stars must be handed
+       * the way to add some. The old single-argument form pinned the defect.
+       */
       expect(mockContext.reply).toHaveBeenCalledWith(
-        expect.stringContaining('Недостаточно средств')
+        expect.stringContaining('Недостаточно средств'),
+        expect.objectContaining({
+          reply_markup: expect.objectContaining({
+            inline_keyboard: expect.any(Array),
+          }),
+        })
       )
       expect(mockContext.scene.leave).toHaveBeenCalled()
     })
@@ -869,11 +905,14 @@ describe('aiReelsWizard (AI Reels Creation)', () => {
 
       await step2(mockContext)
 
+      // Second argument: the top-up keyboard that now travels with the price.
       expect(mockContext.reply).toHaveBeenCalledWith(
-        expect.stringContaining('240⭐')
+        expect.stringContaining('240⭐'),
+        expect.objectContaining({ reply_markup: expect.anything() })
       )
       expect(mockContext.reply).toHaveBeenCalledWith(
-        expect.stringContaining('$2.40')
+        expect.stringContaining('$2.40'),
+        expect.objectContaining({ reply_markup: expect.anything() })
       )
     })
   })

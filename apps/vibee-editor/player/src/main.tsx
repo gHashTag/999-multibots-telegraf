@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { installGlobalClientErrorReporting } from '@/lib/clientErrorBeacon'
 import './index.css'
 import './styles/design-system.css'
 // Declares the open-web defaults for every --app-* property, so the Telegram
@@ -7,6 +8,10 @@ import './styles/design-system.css'
 import './styles/telegram.css'
 import App from './App.tsx'
 import { initSentry } from './lib/sentry'
+import { captureReturnTarget } from './lib/returnTarget'
+import { sessionStore } from './lib/framedSession'
+import { IS_EMBED, announceStorageBlocked } from './lib/embed'
+import { isTelegram } from './lib/telegram'
 
 // Initialize Sentry error tracking
 initSentry()
@@ -35,10 +40,26 @@ if (import.meta.env.DEV) {
 // Storage Version — force reset when defaults change
 // Bump this value whenever production defaults are updated
 // ===============================
-const STORAGE_VERSION = '4';
-const VERSION_KEY = 'vibee-storage-version';
+const STORAGE_VERSION = '4'
+const VERSION_KEY = 'vibee-storage-version'
 
-const storedVersion = localStorage.getItem(VERSION_KEY);
+/**
+ * A third-party frame (the game's TRI tab on t27.ai) may have no storage at
+ * all: a browser that blocks third-party storage throws SecurityError from the
+ * `localStorage` getter itself. That throw here would kill the bundle before
+ * anything mounts. Storage that is not there has nothing to reset.
+ */
+function localStorageOrNull(): Storage | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+const storedVersion = localStorageOrNull()
+  ? localStorage.getItem(VERSION_KEY)
+  : STORAGE_VERSION
 if (storedVersion !== STORAGE_VERSION) {
   // Clear all VIBEE storage keys so new defaults take effect
   /**
@@ -59,22 +80,26 @@ if (storedVersion !== STORAGE_VERSION) {
     'vibee-agent-chat-draft',
     'vibee-last-route',
     'vibee-soul',
-  ]);
-  const keysToRemove: string[] = [];
+  ])
+  const keysToRemove: string[] = []
   for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
+    const key = localStorage.key(i)
     if (
       key &&
       !KEEP.has(key) &&
-      (key.startsWith('vibee-') || key.startsWith('@vibee/') || key.startsWith('editor:'))
+      (key.startsWith('vibee-') ||
+        key.startsWith('@vibee/') ||
+        key.startsWith('editor:'))
     ) {
-      keysToRemove.push(key);
+      keysToRemove.push(key)
     }
   }
-  keysToRemove.forEach((key) => localStorage.removeItem(key));
-  localStorage.setItem(VERSION_KEY, STORAGE_VERSION);
+  keysToRemove.forEach(key => localStorage.removeItem(key))
+  localStorage.setItem(VERSION_KEY, STORAGE_VERSION)
   if (keysToRemove.length > 0) {
-    console.log(`[VIBEE] Storage reset (v${storedVersion} → v${STORAGE_VERSION}), cleared ${keysToRemove.length} keys`);
+    console.log(
+      `[VIBEE] Storage reset (v${storedVersion} → v${STORAGE_VERSION}), cleared ${keysToRemove.length} keys`
+    )
   }
 }
 
@@ -83,14 +108,28 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     // Video Cache Service Worker (Phase 12 optimization)
     // Provides persistent video caching across sessions
-    navigator.serviceWorker.register('/sw-video-cache.js').catch((error) => {
-      console.log('Video Cache SW registration failed:', error);
-    });
-  });
+    navigator.serviceWorker.register('/sw-video-cache.js').catch(error => {
+      console.log('Video Cache SW registration failed:', error)
+    })
+  })
 }
+
+installGlobalClientErrorReporting()
+
+// `?return=` from the game's sign-in chip, read before LaunchRedirect drops the
+// query. Top level on the open web only (lib/returnTarget.ts).
+captureReturnTarget(
+  window,
+  sessionStore(),
+  window.self === window.top && !IS_EMBED && !isTelegram()
+)
+
+// Inside the game's TRI frame, a browser that refuses this frame its storage
+// is reported to the game once (lib/embed.ts). The screen still renders.
+announceStorageBlocked()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 )

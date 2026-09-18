@@ -9,7 +9,11 @@ import {
 } from '@/core/supabase'
 import { logger } from '@/utils/logger'
 import { ModeEnum } from '@/interfaces/modes'
-import { processBalanceOperation } from '@/price/helpers'
+import {
+  BalanceRefusedError,
+  processBalanceOperation,
+  refuseUnpaidGeneration,
+} from '@/price/helpers'
 import { refundUser } from '@/price/helpers/refundUser'
 import { calculateFinalPriceInStars } from '@/interfaces/paidServices'
 import { MyContext } from '@/interfaces'
@@ -18,6 +22,12 @@ import path from 'path'
 import fs from 'fs'
 import { Markup } from 'telegraf'
 import { getMainMenuText } from '@/navigation'
+import {
+  ACTION_PREFIX,
+  standardButtons,
+  topupButtonLabel,
+} from '@/navigation/helpers/actionButtons'
+import { remainingBalanceLine } from '@/price/helpers/remainingBalanceLine'
 
 // Простая клавиатура только для upscaler'а
 const createUpscalerResultKeyboard = (is_ru: boolean) => {
@@ -28,7 +38,15 @@ const createUpscalerResultKeyboard = (is_ru: boolean) => {
         'upscale_another_photo'
       ),
     ],
-    [Markup.button.callback(getMainMenuText(is_ru), 'go_main_menu')],
+    [
+      // The one place a person has just seen what this is worth. Measured
+      // 2026-09-08: of everyone who ever generates, about one in five ever
+      // reaches a price. act:topup is caught at bot level, and inside
+      // neuroPhotoWizard -- the only scene that swallows unknown presses -- by
+      // an explicit branch.
+      Markup.button.callback(topupButtonLabel(is_ru), `${ACTION_PREFIX}topup`),
+      Markup.button.callback(getMainMenuText(is_ru), 'go_main_menu'),
+    ],
   ])
 }
 
@@ -80,9 +98,16 @@ export const upscaleImage = async (
       is_ru,
     })
 
-    if (!balanceCheck.success) {
-      throw new Error('Not enough stars')
-    }
+    // Was `throw new Error('Not enough stars')` for ANY failed charge. Five
+    // catch sites downstream turn that exact string into a top-up prompt, so
+    // a customer WITH stars whose balance WRITE failed -- or whose price
+    // computed to zero -- was told they were broke, and the operator incident
+    // was filed as poverty. refuseUnpaidGeneration keeps the sentinel for the
+    // one case it describes and carries the real reason for the rest.
+    refuseUnpaidGeneration(balanceCheck, {
+      service: 'ImageUpscaler',
+      telegram_id: String(telegram_id),
+    })
 
     // Отправка сообщения о начале upscaling
     logger.info('📨 Sending initial upscaling message', { telegram_id })
@@ -218,13 +243,17 @@ export const upscaleImage = async (
       willSendAsDocument: fileSize > MAX_PHOTO_SIZE,
     })
 
+    // Read once, before the caption is built: returns '' on any failure, so a
+    // balance read can never cost somebody the result they already paid for.
+    const leftLine = await remainingBalanceLine(telegram_id, is_ru)
+
     const caption = is_ru
       ? `⬆️ Качество фото увеличено в 2 раза!\n\n🔧 Модель: Clarity Upscaler\n✨ Качество: Высокое разрешение\n💎 Стоимость: ${upscaleCost} ⭐${
           originalPrompt ? `\n📝 Исходное изображение: ${originalPrompt}` : ''
-        }${fileSize > MAX_PHOTO_SIZE ? '\n\n📦 Файл отправлен как документ из-за большого размера' : ''}`
+        }${fileSize > MAX_PHOTO_SIZE ? '\n\n📦 Файл отправлен как документ из-за большого размера' : ''}${leftLine}`
       : `⬆️ Photo quality enhanced 2x!\n\n🔧 Model: Clarity Upscaler\n✨ Quality: High resolution\n💎 Cost: ${upscaleCost} ⭐${
           originalPrompt ? `\n📝 Original image: ${originalPrompt}` : ''
-        }${fileSize > MAX_PHOTO_SIZE ? '\n\n📦 Sent as document due to large file size' : ''}`
+        }${fileSize > MAX_PHOTO_SIZE ? '\n\n📦 Sent as document due to large file size' : ''}${leftLine}`
 
     try {
       // If file is too large for photo (>10 MB), send as document
@@ -324,11 +353,24 @@ export const upscaleImage = async (
 
     return { image: Buffer.alloc(0), prompt_id }
   } catch (error) {
-    logger.error('Image upscaling failed', {
+    // An empty wallet is not an incident. refuseUnpaidGeneration has already
+    // written this refusal at info, and every logger.error in this process is
+    // a push notification to the owner's group -- so the same broke customer
+    // arriving here used to wake someone who has nothing to do about it.
+    // The cause is read off the typed error rather than off its prose: the
+    // sentinel text is a protocol between two files, and re-deriving a cause
+    // from a message is exactly what refuseUnpaidGeneration exists to stop.
+    // A charge that failed for an operator reason carries insufficientFunds
+    // false and still pages, as it must.
+    const refusedForMoney =
+      error instanceof BalanceRefusedError && error.insufficientFunds
+
+    logger[refusedForMoney ? 'warn' : 'error']('Image upscaling failed', {
       error: error instanceof Error ? error.message : 'Unknown error',
       telegram_id: params.telegram_id,
       originalPrompt: params.originalPrompt,
       service: 'standalone_upscaler',
+      context: 'imageUpscaler',
     })
 
     // Возврат средств при ошибке
@@ -354,7 +396,7 @@ export const upscaleImage = async (
 
     let errorMessageToUser = '❌ Произошла ошибка при увеличении качества.'
     if (error instanceof Error) {
-      if (error.message && error.message.includes('Not enough stars')) {
+      if (refusedForMoney) {
         errorMessageToUser = params.is_ru
           ? '❌ Недостаточно звёзд для увеличения качества изображения.'
           : '❌ Not enough stars for image upscaling.'
@@ -370,11 +412,18 @@ export const upscaleImage = async (
       }
     }
 
+    // The last thing this service said to a customer who ran out of stars was
+    // "not enough stars" with the keyboard torn off -- the one moment they are
+    // most willing to pay and the only screen with no way to do it. A refusal
+    // for money leaves the top-up button; any other failure leaves the retry
+    // keyboard. Neither removes what the person already has.
     await params.ctx.telegram.sendMessage(
       params.telegram_id,
       errorMessageToUser,
       {
-        reply_markup: { remove_keyboard: true },
+        reply_markup: refusedForMoney
+          ? standardButtons(params.is_ru).reply_markup
+          : createUpscalerResultKeyboard(params.is_ru).reply_markup,
       }
     )
 

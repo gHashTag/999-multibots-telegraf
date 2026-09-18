@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { isPublic, authenticate } from './auth'
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const {
+  sliceFrom,
+  sliceBetween,
+} = require('../../../scripts/lib/anchored-slice.cjs')
 
 /**
  * ОДИН ПРИЁМНИК АПДЕЙТОВ НА БОТА — И ЭТО ОПРОС.
@@ -175,8 +180,47 @@ describe('два пути зачисления — один замок', () => {
      * Дефект был спящим, пока приём апдейтов не работал. Починка приёма его
      * разбудила бы — поэтому оба пути сведены к одной функции с одним замком.
      */
-    const хвост = СЕРВЕР.slice(СЕРВЕР.indexOf('UPDATE token_invoices SET redeemed'))
-    const доКонцаВетки = хвост.slice(0, 2500)
+    /*
+     * THE ANCHOR STOPPED EXISTING AND THE TEST DID NOT SAY SO.
+     *
+     * This was `slice(indexOf('UPDATE token_invoices SET redeemed'))`. #2226
+     * reformatted that SQL so `UPDATE token_invoices` and `SET redeemed` landed
+     * on separate lines; indexOf returned -1 and slice(-1) returned THE LAST
+     * CHARACTER of the file. Production is fine -- only the anchor was gone,
+     * and the gate went red on a clean tree.
+     *
+     * The other direction would have been worse: a NEGATIVE assertion over that
+     * same '\n' passes vacuously and for ever. So a missing anchor is now a
+     * loud error naming the anchor, not an empty string.
+     */
+    /*
+     * AND THEN THE WINDOW SHRANK INSTEAD OF THE ANCHOR MOVING.
+     *
+     * This read `sliceFrom(..., 2500)`. On 2026-09-09 a comment was added
+     * inside the branch and pushed the call past 2500 characters: the
+     * assertion went red while the property it guards was untouched. A byte
+     * count is a promise about formatting, not about code.
+     *
+     * `sliceBetween` ends the region at the branch's own next landmark and
+     * THROWS when that landmark is missing -- so the region can neither
+     * shrink silently nor run to end of file.
+     */
+    /*
+     * AND THEN THE ANCHOR ITSELF MOVED, FOR A REASON.
+     *
+     * The region used to start at `SET redeemed = TRUE`, because the invoice
+     * was settled first and credited second. That order lost money -- a
+     * credit that throws left the row closed for ever -- so the credit now
+     * comes FIRST and the settle second, and an anchor on the settle no
+     * longer has the call after it. The region is the whole handler now,
+     * which is what this test was always about: this branch credits through
+     * the one door and keeps no INSERT of its own.
+     */
+    const доКонцаВетки = sliceBetween(
+      СЕРВЕР,
+      "'/api/tokens/verify'",
+      'оплаты пока не видно'
+    )
     expect(доКонцаВетки).toContain('await creditStarsPayment(pool, {')
     expect(доКонцаВетки).toContain('chargeId: String(match.id)')
     // Свой INSERT в user_tokens в этой ветке остаться не должен.

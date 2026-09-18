@@ -42,14 +42,44 @@ export interface Action {
  */
 export const ACTIONS: Action[] = [
   { id: 'topup', ru: '⭐ Пополнить баланс', en: '⭐ Top up' },
+  /*
+   * The other two doors to the same balance. Owner, 2026-09-09: "add payment
+   * in rubles, by choice, or in crypto -- find every payment type and wire
+   * it". Stars, rubles (Robokassa) and crypto (TON USDT, TON, USDC on Base
+   * when settlement can be credited) all existed as scenes; only Stars was
+   * reachable from a button. `topup` now opens the chooser with all of them,
+   * and these two jump straight to one method for the person who already knows.
+   */
+  { id: 'pay_rub', ru: '💳 Рублями', en: '💳 In rubles' },
+  { id: 'pay_crypto', ru: '💎 Криптой', en: '💎 In crypto' },
   { id: 'balance', ru: '💰 Мой баланс', en: '💰 My balance' },
   { id: 'can', ru: '✨ Что ты умеешь', en: '✨ What can you do' },
+  // A person, always reachable: the one button that matters when the model
+  // is wrong, down, or simply not what somebody needs.
+  { id: 'human', ru: '🙋 Позвать человека', en: '🙋 Talk to a person' },
 ]
+
+/**
+ * The top-up label, so a keyboard built elsewhere cannot drift from the one the
+ * menu shows. Callers pair it with `${ACTION_PREFIX}topup`.
+ */
+export const topupButtonLabel = (isRu: boolean): string => {
+  const a = ACTIONS.find(x => x.id === 'topup')
+  if (!a) throw new Error('the topup action is missing from ACTIONS')
+  return isRu ? a.ru : a.en
+}
 
 export const isKnownAction = (id: string): boolean =>
   ACTIONS.some(a => a.id === id)
 
 const label = (a: Action, isRu: boolean) => (isRu ? a.ru : a.en)
+
+/** One registered action as an inline button; throws on an id nobody handles. */
+export function actionButton(id: string, isRu: boolean): InlineKeyboardButton {
+  const a = ACTIONS.find(x => x.id === id)
+  if (!a) throw new Error(`unknown action button: ${id}`)
+  return Markup.button.callback(label(a, isRu), `${ACTION_PREFIX}${id}`)
+}
 
 /** The app button: inline web_app, which is the launch that carries a signature. */
 function appButton(isRu: boolean): InlineKeyboardButton {
@@ -79,6 +109,12 @@ export function standardButtons(isRu: boolean, opts?: { app?: boolean }) {
         `${ACTION_PREFIX}balance`
       ),
       Markup.button.callback(label(byId('can'), isRu), `${ACTION_PREFIX}can`),
+    ],
+    [
+      Markup.button.callback(
+        label(byId('human'), isRu),
+        `${ACTION_PREFIX}human`
+      ),
     ],
   ]
   // The app button only in private chats, and only when asked for: Telegram
@@ -113,8 +149,16 @@ export function parseAgentButtons(
       Markup.button.callback(proposed.trim(), `${ACTION_PREFIX}${id}`),
     ])
   }
+  /*
+   * A SECOND PASS FOR THE MARKERS THE MODEL GOT WRONG (CRM audit 2026-09-12,
+   * P2 #14). `[[Оплатить|act:Topup]]`, `[[Пополнить|act:topup2]]` and
+   * `[[Подпись|tg_send]]` did not match the strict shape above and reached
+   * the person as bracket soup, although the prompt promises they are
+   * dropped in silence. Anything that still looks like a marker goes.
+   */
   const cleaned = text
     .replace(marker, '')
+    .replace(/\[\[[^\]\n]{1,60}\]\]/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
   void isRu
@@ -125,11 +169,47 @@ export function parseAgentButtons(
  * What to attach to an agent answer: what it proposed, and the standard set
  * underneath, so there is always something to press.
  */
-export function buttonsForAnswer(text: string, isRu: boolean) {
+export function buttonsForAnswer(
+  text: string,
+  isRu: boolean,
+  opts: { tail?: InlineKeyboardButton[][]; app?: boolean } = {}
+) {
   const { text: cleaned, buttons } = parseAgentButtons(text, isRu)
-  const standard = standardButtons(isRu).reply_markup.inline_keyboard
+  const standard = standardButtons(isRu, { app: opts.app }).reply_markup
+    .inline_keyboard
+  const pay = payRow(cleaned)
   return {
     text: cleaned,
-    markup: Markup.inlineKeyboard([...buttons, ...standard]),
+    // A pay row first when the answer carries an invoice link; then what the
+    // agent proposed; the standard set; the owner's hub row last, so the
+    // seller is one tap away from any answer.
+    markup: Markup.inlineKeyboard([
+      ...(pay ? [pay] : []),
+      ...buttons,
+      ...standard,
+      ...(opts.tail ?? []),
+    ]),
   }
+}
+
+/**
+ * A Stars invoice link in an answer becomes the first row: one tap to pay.
+ * Only when the answer already carries the link -- the agent writes one only
+ * after the person asked to pay, so the button never offers payment first.
+ */
+export function payRow(text: string): InlineKeyboardButton[] | null {
+  const m = /https:\/\/t\.me\/\$[A-Za-z0-9_-]+/.exec(text)
+  if (!m) return null
+  const stars = /(\d+)\s*⭐/.exec(text)
+  return [
+    Markup.button.url(stars ? `Оплатить ${stars[1]} ⭐` : 'Оплатить ⭐', m[0]),
+  ]
+}
+
+/** The visible text without any button markers, wherever the answer goes. */
+export function stripAgentMarkers(text: string): string {
+  return text
+    .replace(/\[\[([^\]|]{1,40})\|act:([a-z_]{1,24})\]\]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }

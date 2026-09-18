@@ -117,6 +117,19 @@ export const CAPABILITIES: Capability[] = [
     needs: ['RAPIDAPI_INSTAGRAM_KEY'],
     paid: true,
   },
+  {
+    name: 'Видео из текста (Kie.ai)',
+    file: 'src/scenes/textToVideoWizard/index.ts',
+    keysIn: 'src/services/video-providers/KieAiProvider.ts',
+    needs: ['KIE_AI_API_KEY'],
+    paid: true,
+  },
+  {
+    name: 'Липсинк Veed Fabric (Kie.ai)',
+    file: 'src/core/lipsync/providers/kie-veed-fabric-provider.ts',
+    needs: ['KIE_AI_API_KEY'],
+    paid: true,
+  },
 ]
 
 export interface Verdict {
@@ -126,6 +139,18 @@ export interface Verdict {
   missing: string[]
 }
 
+/*
+ * WHAT THIS CANNOT KNOW, said here so the next reader does not trust it too far.
+ *
+ * A variable being set is not a key that works, and the difference has been the
+ * live one every time: fal was set with an exhausted balance, ELEVENLABS holds
+ * an API key ID rather than a key, and OPENAI answers 401 Incorrect API key.
+ * All three pass this check and refuse at the moment somebody asks.
+ *
+ * Asking the providers on every boot would put three network calls in front of
+ * every restart, so it stays out of here and lives in a command instead:
+ * `tri ключи --gate` (scripts/provider-liveness.cjs).
+ */
 const isSet = (name: string): boolean => Boolean(process.env[name]?.trim())
 
 /** Check one service. Calls nothing outside the process. */

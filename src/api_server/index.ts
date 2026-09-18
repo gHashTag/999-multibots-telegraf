@@ -13,6 +13,11 @@ import competitorRouter from './routes/competitor.routes'
 import diagnosticRouter from './routes/diagnostic.routes'
 import billingRouter from './routes/billing.routes'
 import x402Router, { setX402BotInstance } from './routes/x402.routes'
+import inngestStatusRouter from './routes/inngest-status.routes'
+import {
+  syncInngestAppOnBoot,
+  resolveInngestServeHost,
+} from '../inngest_app/status/syncOnBoot'
 import { Telegraf } from 'telegraf'
 // ✅ Inngest включен для мониторинга webhook'ов
 import { serve } from 'inngest/express'
@@ -27,6 +32,7 @@ import {
   redactSensitiveHeaders,
   redactSensitiveUrl,
 } from '@/utils/redactHeaders'
+import { SUPPORT_HANDLE, supportMention } from '@/config/support'
 
 // Определяем порт. Railway/Fly/Docker предоставляют PORT; мы используем API_PORT как override.
 // LAST FIX: 2025-11-25 - изменен с 2999 на 3000 согласно WEBHOOK_502_BAD_GATEWAY_FIX
@@ -133,7 +139,7 @@ h1{font-size:1.8rem}ul{list-style:none;padding:0}li{padding:6px 0}li::before{con
 <li>Your branding, your pricing, your bot</li>
 <li>White-label dashboard and analytics</li>
 <li>Setup: $50-200/hour</li></ul>
-<a class="cta" href="https://t.me/neuro_sage">Contact @neuro_sage</a></body></html>`)
+<a class="cta" href="https://t.me/${SUPPORT_HANDLE}">Contact ${supportMention()}</a></body></html>`)
   })
 
   app.get('/api/whitelabel/:botName', async (req: any, res: any) => {
@@ -168,9 +174,19 @@ h1{font-size:1.8rem}ul{list-style:none;padding:0}li{padding:6px 0}li::before{con
   // ✅ Интеграция Inngest с API (актуальная сигнатура serve)
   // The serve handler carries its OWN auth (Inngest request signatures) —
   // unsigned calls get its 401. It must be mounted BEFORE requireInternalKey.
+  // Public READ-ONLY status of Inngest functions (manifest × GraphQL runs).
+  // Mounted BEFORE the serve handler so `/api/inngest/functions/status` is
+  // not swallowed by the SDK's signature check, and before any keyed mount.
+  app.use(inngestStatusRouter)
+
+  // The SDK reads INNGEST_SERVE_HOST, not this repo's historical
+  // INNGEST_SERVE_ORIGIN. Without an explicit serveHost the SDK registers the
+  // Host header of whoever sent the PUT — a loopback sync registered
+  // `http://localhost:3000/api/inngest` (observed live 2026-09-09).
   const inngestHandler = serve({
     client: inngest,
     functions: allInngestFunctions,
+    serveHost: resolveInngestServeHost(),
   })
   app.use('/api/inngest', inngestHandler)
 
@@ -225,6 +241,20 @@ h1{font-size:1.8rem}ul{list-style:none;padding:0}li{padding:6px 0}li::before{con
     console.log(`📍 Local: http://localhost:${PORT}/api/payment-success`)
     console.log(`📍 Direct: http://0.0.0.0:${PORT}/api/payment-success`)
     console.log('═══════════════════════════════════════════════════════')
+
+    // 🔁 Re-register the Inngest app after every deploy. The self-hosted
+    // Inngest server does not re-sync on its own (verified live 2026-09-09):
+    // without this PUT new/renamed functions stay invisible until someone
+    // runs `curl -X PUT .../api/inngest` by hand. Fire-and-forget; failures
+    // are logged and never block startup. Disable with INNGEST_SYNC_ON_BOOT=0.
+    void syncInngestAppOnBoot({
+      port: PORT,
+      log: (msg, meta) => logger.info(msg, meta),
+    }).catch(error => {
+      logger.warn('[INNGEST SYNC] unexpected error', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    })
 
     // 🚀 Verify webhook health on startup
     try {

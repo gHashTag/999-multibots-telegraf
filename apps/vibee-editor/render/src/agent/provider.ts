@@ -17,7 +17,9 @@
  * переменной и командой, которой её взять.
  */
 
-export type ProviderId = 'zai' | 'zai-lite' | 'nemotron'
+import { chosenProvider } from './provider-choice'
+
+export type ProviderId = 'zai' | 'zai-lite' | 'nemotron' | 'reserve' | 'ollama'
 
 export interface Provider {
   id: ProviderId
@@ -26,11 +28,129 @@ export interface Provider {
   key: string
   /** Умеет ли отдавать поток размышления отдельным полем. */
   thinking: boolean
+  /**
+   * Can this model be TRUSTED to call a tool when the brief says so?
+   *
+   * Production 2026-09-08..10, the seller's proactive sweep: the answer came
+   * back as `[[Подпись|crm_leads]]`, `[[Подпись|no_one_available]]`,
+   * `[[Подпись|tg_send]]` -- fifteen characters, the name of the tool inside
+   * the button-marker template, zero tool calls. That is the signature of a
+   * small model handed a tool schema: it writes the tool's name where it
+   * learnt to write a marker. Nothing in the log said which model answered,
+   * so three prompt repairs went in blind.
+   *
+   * `false` here does not disable the provider for chat -- a small model that
+   * talks is better than silence for a person at the keyboard. It excludes
+   * the provider from turns that ask for `toolsOnly`, where a turn without a
+   * tool call is by definition a failure and a chatty fallback only hides it.
+   */
+  tools: boolean
+  /**
+   * Can this model actually LOOK at an image?
+   *
+   * Measured against the live endpoints on 2026-09-07, not read off the model
+   * name. Both z.ai models refuse the shape outright:
+   *
+   *   HTTP 400 {"code":"1210","message":"messages.content.type is invalid,
+   *             allowed values: ['text']"}
+   *
+   * and the coding endpoint's catalogue has no vision model to switch to --
+   * ten ids, glm-4.5 through glm-5.3-flash, all text. Nemotron answered 200
+   * and named the colour of a solid-red and a solid-blue PNG differently, so
+   * it is reading pixels rather than guessing.
+   */
+  vision: boolean
+  /**
+   * Can this model HEAR an attached recording?
+   *
+   * Kept apart from `vision` on purpose. Today one provider happens to do both,
+   * so a single flag would work and would be a coincidence -- the next provider
+   * with sight and no hearing would silently send voice to a model that cannot
+   * listen, and the person would get a confident answer about nothing.
+   *
+   * Measured the same way: nemotron transcribed a generated sentence word for
+   * word from ogg, mp3, wav and m4a. The z.ai models refuse any non-text part.
+   */
+  audio: boolean
+  /** Tokens the model can hold at once; decides how many tools it is shown. */
+  context: number
+  /** A small context: the seller's tools only, not all sixty-odd. */
+  compact: boolean
+  /**
+   * Ceiling on the answer, sent as `max_tokens`. Set for the reserve route
+   * only (spec: agent-provider-chain.t27 RESERVE_SENDS_MAX_TOKENS).
+   *
+   * Measured 2026-09-15 against OpenRouter: with no max_tokens the vendor
+   * priced the model ceiling (16000) against the prepaid balance (2506
+   * affordable) and answered 402 before reading the prompt. The other
+   * providers keep their own defaults -- their keys are not prepaid per call.
+   */
+  maxTokens?: number
+}
+
+/**
+ * Below this window the full tool catalogue is shown to nobody. Measured on
+ * the live service, 2026-09-08: prompt ~4.8k tokens + all 63 tool schemas
+ * ~8.8k + the owner's conversation = past 16k, and a 16k qwen3 answered a
+ * one-line question in 68 seconds, most of it reading the catalogue. The
+ * seller's kit (~3k) beside the prompt leaves room for the conversation.
+ */
+export const COMPACT_BELOW = 24_000
+
+/**
+ * OUR OWN MODEL. queen-ollama on the project's private network, spoken to
+ * over Ollama's OpenAI-compatible /v1 -- no key, no bill. It is always in
+ * the chain (last, the safety net when every paid provider is down) and
+ * first when AGENT_PROVIDER=ollama. Present only where it is reachable:
+ * OLLAMA_BASE_URL says so explicitly, and inside the Railway project the
+ * reference variable to the service says so implicitly.
+ */
+const OLLAMA_PRIVATE = 'http://queen-ollama.railway.internal:11434/v1'
+function ollamaEnabled(): boolean {
+  return Boolean(
+    process.env.OLLAMA_BASE_URL ||
+      process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
+      process.env.OLLAMA_ENABLED
+  )
+}
+function ollamaContext(): number {
+  const n = Number(
+    process.env.OLLAMA_CONTEXT_LENGTH || process.env.OLLAMA_NUM_CTX
+  )
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 4096
+}
+
+/**
+ * The endpoint base as the loop will use it: `${base}/chat/completions`.
+ *
+ * A trailing slash on the variable is not harmless. NVIDIA's gateway answers
+ * `/v1//chat/completions` -- and `/v1/chat/completions/chat/completions`,
+ * when the whole path was pasted into the variable -- with a bare Go
+ * `404 page not found`, while the same key on the clean path works.
+ * Measured 2026-09-10 after the CRM sweep reported exactly that text from
+ * nemotron. A slash added in a dashboard must not remove a provider from
+ * the chain, so the base is trimmed here, once, for every provider.
+ */
+export function endpointBase(
+  raw: string | undefined,
+  fallback: string
+): string {
+  const v = (raw || '').trim() || fallback
+  return v.replace(/\/+$/, '').replace(/\/chat\/completions$/, '')
 }
 
 const CATALOG: Record<
   ProviderId,
-  { base: string; env: string; model: string; thinking: boolean }
+  {
+    base: string
+    env: string
+    model: string
+    thinking: boolean
+    tools: boolean
+    vision: boolean
+    audio: boolean
+    context: number
+  }
 > = {
   // z.ai — КОДЕРСКИЙ эндпоинт, а не обычный pay-as-you-go.
   //
@@ -41,10 +161,18 @@ const CATALOG: Record<
   // ключах: на обычном эндпоинте 0 из 5, на кодерском 4 из 5.
   // Адрес всё равно вынесен в переменную ZAI_BASE_URL на случай смены.
   zai: {
-    base: process.env.ZAI_BASE_URL || 'https://api.z.ai/api/coding/paas/v4',
+    base: endpointBase(
+      process.env.ZAI_BASE_URL,
+      'https://api.z.ai/api/coding/paas/v4'
+    ),
     env: 'GLM_API_KEY',
     model: 'glm-5.3',
     thinking: true,
+    tools: true,
+    // 400 code 1210: allowed values: [text]. Measured 2026-09-07.
+    vision: false,
+    audio: false,
+    context: 128_000,
   },
   /**
    * Запасной — ТОЖЕ z.ai, только более лёгкой моделью.
@@ -59,10 +187,18 @@ const CATALOG: Record<
    * отвечает, когда glm-5.3 занята или недоступна.
    */
   'zai-lite': {
-    base: process.env.ZAI_BASE_URL || 'https://api.z.ai/api/coding/paas/v4',
+    base: endpointBase(
+      process.env.ZAI_BASE_URL,
+      'https://api.z.ai/api/coding/paas/v4'
+    ),
     env: 'GLM_API_KEY',
     model: 'glm-4.5',
     thinking: false,
+    tools: true,
+    // Same endpoint, same refusal.
+    vision: false,
+    audio: false,
+    context: 128_000,
   },
   /**
    * NVIDIA NIM — запасной, когда z.ai упирается в лимит.
@@ -79,10 +215,62 @@ const CATALOG: Record<
    * превращается в собеседника, который ничего не может сделать.
    */
   nemotron: {
-    base: process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1',
+    base: endpointBase(
+      process.env.NVIDIA_BASE_URL,
+      'https://integrate.api.nvidia.com/v1'
+    ),
     env: 'NVIDIA_API_KEY',
     model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
     thinking: false,
+    // Checked at NVIDIA when it was added: it calls tools (see above).
+    tools: true,
+    // Answers 200 with an image part, and streaming plus tool schemas work
+    // alongside it. The only sighted provider configured here.
+    vision: true,
+    // Transcribes ogg, mp3, wav and m4a -- but ONLY via `audio_url`.
+    // `input_audio` returns 200 and silently ignores the sound.
+    audio: true,
+    context: 128_000,
+  },
+  /**
+   * RESERVE -- a fourth, independent route the owner points at any
+   * OpenAI-compatible vendor with three variables (agent-provider-chain.t27).
+   *
+   * Why it exists: 2026-09-13, three duet runs and the business bot before
+   * them died with EVERY paid provider at a limit -- z.ai twice (glm-5.3 and
+   * glm-4.5 share one subscription and one limit) and NVIDIA "Worker local
+   * total request limit reached (16/16)". Two of three routes lead to the
+   * same wall; the third has its own. A route to a different vendor is the
+   * only thing that helps, and which vendor is the owner's call, not this
+   * file's.
+   *
+   * DECLARED, NOT MEASURED. `tools` and `vision` below are what the owner
+   * says about the model in RESERVE_TOOLS / RESERVE_VISION, not something
+   * this repository checked against the endpoint. Base, model and key are
+   * read when the chain is built, so a variable added on Railway is seen on
+   * the next process, no code change. All three or the route is absent.
+   */
+  reserve: {
+    base: '',
+    env: 'RESERVE_API_KEY',
+    model: '',
+    thinking: false,
+    tools: true,
+    vision: false,
+    audio: false,
+    context: 128_000,
+  },
+  ollama: {
+    base: endpointBase(process.env.OLLAMA_BASE_URL, OLLAMA_PRIVATE),
+    env: '',
+    model: process.env.OLLAMA_MODEL || 'qwen3:1.7b',
+    thinking: false,
+    // A 1.7B model writes tool names into markers instead of calling them.
+    // Fine as the last voice for a person; not for an unattended sweep.
+    tools: false,
+    vision: false,
+    audio: false,
+    context: ollamaContext(),
   },
 }
 
@@ -98,57 +286,155 @@ const CATALOG: Record<
  * а человек увидел бы «агент не отвечает» без единой подсказки почему.
  * Поэтому петля перебирает их и собирает причины отказа по каждому.
  */
-export function allProviders(): Provider[] {
-  const wanted = (process.env.AGENT_PROVIDER || '').toLowerCase() as ProviderId
-  /**
-   * Порядок: z.ai, затем его же лёгкая модель, и только потом OpenAI.
-   *
-   * OpenAI остался последним НАМЕРЕННО, а не удалён: если однажды туда
-   * положат рабочий ключ, путь сработает. Но полагаться на него нельзя —
-   * сейчас он отвечает 401, а раньше был единственным запасным вариантом.
-   */
-  // Nemotron ПЕРЕД openai: у openai ключ недействителен (замер 06.09.2026),
-  // и держать его выше живого провайдера значит тратить виток на отказ.
-  /*
-   * OPENAI УБРАН ПО РЕШЕНИЮ ВЛАДЕЛЬЦА.
-   *
-   * Его ключ недействителен — замерено дважды (2026-08-26 и 06.09.2026,
-   * ответ 401 «Incorrect API key provided»). Провайдер, который заведомо
-   * откажет, стоит витка на каждом обращении и засоряет диагностику строкой
-   * «ключ недействителен», рядом с настоящими причинами отказа.
-   *
-   * Мёртвый запасной путь хуже отсутствующего: он создаёт впечатление, что
-   * запас есть.
-   */
-  const DEFAULT_ORDER: ProviderId[] = ['zai', 'zai-lite', 'nemotron']
-  const order: ProviderId[] = DEFAULT_ORDER.includes(wanted)
+/** Where a provider is available at all, key or not. */
+function available(id: ProviderId): { key: string } | null {
+  const c = CATALOG[id]
+  if (id === 'ollama') return ollamaEnabled() ? { key: 'ollama' } : null
+  if (id === 'reserve') {
+    const r = reserveEnv()
+    return r ? { key: r.key } : null
+  }
+  const key = c.env ? process.env[c.env] : undefined
+  return key ? { key } : null
+}
+
+/**
+ * The order providers are tried in: the paid ones first by default, our
+ * own model last as the safety net. AGENT_PROVIDER moves any of them to
+ * the front; the rest keep their order behind it.
+ */
+export function providerOrder(): ProviderId[] {
+  // The owner's choice from the bot, then the deploy-time variable.
+  const wanted = (
+    chosenProvider() ||
+    process.env.AGENT_PROVIDER ||
+    ''
+  ).toLowerCase() as ProviderId
+  const DEFAULT_ORDER: ProviderId[] = [
+    'zai',
+    'zai-lite',
+    'nemotron',
+    'reserve',
+    'ollama',
+  ]
+  return DEFAULT_ORDER.includes(wanted)
     ? [wanted, ...DEFAULT_ORDER.filter(id => id !== wanted)]
     : DEFAULT_ORDER
+}
+
+/**
+ * The provider AGENT_MODEL was written for: the deploy-time AGENT_PROVIDER,
+ * or the default head of the chain when none is set. A choice the owner
+ * makes later from the bot must NOT inherit that name -- measured
+ * 2026-09-13: owner picked nemotron, AGENT_MODEL=glm-5.3 went to NVIDIA,
+ * whose gateway answers an unknown model with a bare `404 page not found`;
+ * every nemotron turn and every image/audio description died on it.
+ */
+function envModelOwner(): ProviderId {
+  const env = (process.env.AGENT_PROVIDER || '').toLowerCase() as ProviderId
+  return env in CATALOG ? env : 'zai'
+}
+
+/**
+ * The reserve route, or null unless RESERVE_BASE_URL, RESERVE_API_KEY and
+ * RESERVE_MODEL are ALL set. Read per call: the owner adds the variables on
+ * Railway, the next process has the route.
+ */
+export function reserveEnv(): {
+  base: string
+  key: string
+  model: string
+  tools: boolean
+  vision: boolean
+  maxTokens: number
+} | null {
+  const base = (process.env.RESERVE_BASE_URL || '').trim()
+  const key = (process.env.RESERVE_API_KEY || '').trim()
+  const model = (process.env.RESERVE_MODEL || '').trim()
+  if (!base || !key || !model) return null
+  return {
+    base: endpointBase(base, base),
+    key,
+    model,
+    tools: process.env.RESERVE_TOOLS !== '0',
+    vision: process.env.RESERVE_VISION === '1',
+    maxTokens: reserveMaxTokens(process.env.RESERVE_MAX_TOKENS),
+  }
+}
+
+/** Spec: agent-provider-chain.t27 RESERVE_MAX_TOKENS_DEFAULT. */
+export const RESERVE_MAX_TOKENS_DEFAULT = 1024
+
+/**
+ * RESERVE_MAX_TOKENS as a positive integer, else the default. "0", "-5",
+ * "abc" and "" all mean "the owner did not say" -- a zero ceiling would make
+ * every answer empty, which is worse than the default.
+ */
+export function reserveMaxTokens(raw: string | undefined): number {
+  const n = Number.parseInt((raw || '').trim(), 10)
+  return Number.isFinite(n) && n > 0 ? n : RESERVE_MAX_TOKENS_DEFAULT
+}
+
+function build(id: ProviderId, key: string): Provider {
+  const c = CATALOG[id]
+  if (id === 'reserve') {
+    const r = reserveEnv()!
+    return {
+      id,
+      base: r.base,
+      model: r.model,
+      key: r.key,
+      thinking: c.thinking,
+      tools: r.tools,
+      vision: r.vision,
+      audio: c.audio,
+      context: c.context,
+      compact: c.context < COMPACT_BELOW,
+      maxTokens: r.maxTokens,
+    }
+  }
+  // Our model's name comes from OLLAMA_MODEL; AGENT_MODEL is the paid
+  // providers' override and must not rename an Ollama tag by accident.
+  const model =
+    id === 'ollama'
+      ? c.model
+      : (id === envModelOwner() && process.env.AGENT_MODEL) || c.model
+  return {
+    id,
+    base: c.base,
+    model,
+    key,
+    thinking: c.thinking,
+    tools: c.tools,
+    vision: c.vision,
+    audio: c.audio,
+    context: c.context,
+    compact: c.context < COMPACT_BELOW,
+  }
+}
+
+export function allProviders(): Provider[] {
+  const order = providerOrder()
   const out: Provider[] = []
   for (const id of order) {
-    const c = CATALOG[id]
-    const key = process.env[c.env]
-    if (!key) continue
-    out.push({
-      id,
-      base: c.base,
-      model: (id === order[0] && process.env.AGENT_MODEL) || c.model,
-      key,
-      thinking: c.thinking,
-    })
+    const have = available(id)
+    if (!have) continue
+    out.push(build(id, have.key))
   }
   return out
 }
 
-/**
- * Человеческий диагноз по ответу провайдера.
- *
- * «429» и «401» сами по себе ничего не говорят владельцу. Нулевой баланс и
- * протухший ключ чинятся совершенно по-разному, и путать их дорого.
- */
 export function diagnose(id: ProviderId, status: number, body: string): string {
   const b = body.toLowerCase()
-  if (b.includes('insufficient balance') || b.includes('1113')) {
+  // 402 is the vendor's own word for it; OpenRouter says "requires more
+  // credits" (measured 2026-09-15), z.ai says code 1113. Spec:
+  // agent-provider-chain.t27 PAYMENT_REQUIRED_IS_DIAGNOSED.
+  if (
+    status === 402 ||
+    b.includes('insufficient balance') ||
+    b.includes('requires more credits') ||
+    b.includes('1113')
+  ) {
     return `${id}: на ключе нет средств — пополните баланс в кабинете провайдера`
   }
   if (
@@ -159,42 +445,42 @@ export function diagnose(id: ProviderId, status: number, body: string): string {
     return `${id}: ключ недействителен — перевыпустите и обновите переменную`
   }
   if (status === 404 && b.includes('model')) {
-    return `${id}: такой модели нет — проверьте AGENT_MODEL`
+    return id === 'ollama'
+      ? `${id}: такой модели нет на queen-ollama — ollama pull ${process.env.OLLAMA_MODEL || 'qwen3:1.7b'} или поправьте OLLAMA_MODEL`
+      : `${id}: такой модели нет — проверьте AGENT_MODEL`
   }
   if (status === 429) return `${id}: превышен лимит запросов`
+  if (status === 404 && b.trim() === '404 page not found') {
+    // Measured 2026-09-13 against integrate.api.nvidia.com with NO base URL
+    // override: GET /v1/models answers 200 with the catalogue, a POST with a
+    // Bearer key to /v1/chat/completions answers per model (410 for a retired
+    // one), yet the project's key gets a bare "404 page not found". Same
+    // shape as the NVIDIA forum threads about a personal org missing the
+    // "Public API Endpoints" permission -- an account-side fault, not a
+    // path. A misbuilt base is still possible, so both are named.
+    return (
+      `${id}: ответил 404 «page not found» на POST /chat/completions — ` +
+      (id === 'nemotron'
+        ? 'у организации ключа NVIDIA обычно нет разрешения Public API Endpoints (build.nvidia.com → организация/ключ); ' // cyrillic-ok
+        : '') +
+      'также проверьте базовый адрес провайдера (без завершающего слэша и без самого пути)' // cyrillic-ok
+    )
+  }
   return `${id}: ответил ${status} — ${body.slice(0, 200)}`
 }
 
 export function resolveProvider(): Provider {
-  const wanted = (process.env.AGENT_PROVIDER || '').toLowerCase() as ProviderId
-  /*
-   * Явно названный провайдер идёт первым, остальные — за ним по порядку
-   * предпочтения. Прежняя версия перечисляла пару вручную и после удаления
-   * openai назвала бы несуществующего.
-   */
-  const известные: ProviderId[] = ['zai', 'zai-lite', 'nemotron']
-  const order: ProviderId[] = известные.includes(wanted)
-    ? [wanted, ...известные.filter(id => id !== wanted)]
-    : известные
-
-  for (const id of order) {
-    const c = CATALOG[id]
-    const key = process.env[c.env]
-    if (key) {
-      return {
-        id,
-        base: c.base,
-        // AGENT_MODEL перекрывает умолчание, но только если провайдер тот,
-        // для которого имя модели имеет смысл: glm-4.6 у OpenAI не существует,
-        // и подставить его туда — верный способ получить 404 вместо ответа.
-        model: (id === order[0] && process.env.AGENT_MODEL) || c.model,
-        key,
-        thinking: c.thinking,
-      }
-    }
-  }
-
-  const names = order.map(id => CATALOG[id].env).join(' или ')
+  const first = allProviders()[0]
+  if (first) return first
+  const names = providerOrder()
+    .map(id =>
+      id === 'ollama'
+        ? 'OLLAMA_BASE_URL'
+        : id === 'reserve'
+          ? 'RESERVE_BASE_URL+RESERVE_API_KEY+RESERVE_MODEL'
+          : CATALOG[id].env
+    )
+    .join(' или ')
   throw new Error(
     `Ключ модели не задан. Нужен ${names}. ` +
       'Взять: railway variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'

@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { useAtom, useAtomValue } from 'jotai'
-import { agentMessagesAtom, agentDraftAtom } from '@/atoms/agentChat'
+import { agentMessagesAtomFor, agentDraftAtom } from '@/atoms/agentChat'
 import { sendToAgent, agentBusyAtom, isAgentBusy } from '@/lib/agentStream'
 import {
   shouldAdoptHistory,
@@ -14,12 +15,14 @@ import type {
   Message,
 } from '@/atoms/agentChat'
 import { useLanguage } from '@/hooks/useLanguage'
+import { useTokenTopUp } from '@/hooks/useTokenTopUp'
 import { Header } from '@/components/Header'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
 import { uploadToS3 } from '@/lib/s3Upload'
 import { toAbsoluteUrl } from '@/lib/mediaUrl'
+import { reportPayOutcome } from '@/lib/payOutcome'
 import './Chat.css'
 
 /**
@@ -51,8 +54,16 @@ const WELCOME: Message = {
   text:
     'Привет! Я агент Trinity S³AI. Я не просто отвечаю — я смотрю в приложение ' +
     'своими инструментами: читаю ленту, твои файлы и шаблоны, публикую рилсы.\n\n' +
-    '💰 Цены: картинка — 1 токен, рилс — 1, озвучка — 6, видео — 20. ' +
-    'Баланс виден вверху. Бесплатно: лента, файлы, SOUL, аналитика, публикация.\n\n' +
+    // THE SAME LESSON AS THE PROMISE BELOW, AND IT COST MORE. This line
+    // spelled out four prices by hand -- 1 / 1 / 6 / 20 -- and every one was
+    // half of what the server charges: the owner's markup reached the charge
+    // and never reached this greeting. A static string cannot know a price,
+    // so it no longer names one -- the balance in the header and the price on
+    // each button come from the server, and the agent quotes my_balance.
+    '💰 Платные — генерации: картинка, рилс, озвучка, видео. Цена каждой ' +
+    'стоит на её кнопке, баланс виден вверху, а точный прайс я назову ' +
+    'по первому вопросу. Бесплатно: лента, файлы, SOUL, аналитика, ' +
+    'публикация.\n\n' +
     // ЗДЕСЬ БЫЛО ОБЕЩАНИЕ: «Могу сразу сделать картинку за 1 токен — только
     // скажи тему». Замер 2026-08-26: у FAL кончился баланс, картинки не
     // выходят вовсе. То есть первый же текст, который человек читает, врал —
@@ -88,160 +99,73 @@ const SUGGESTIONS = [
   'Что ты знаешь обо мне?',
 ]
 
+/**
+ * WHICH THREAD THIS SCREEN SHOWS.
+ *
+ * `/chat` is the person's own thread and behaves exactly as before. On
+ * `/crm/:clientId/chat` the same screen shows the thread ABOUT one client:
+ * its own storage key, `?client=` on history reads and clears, `client` in
+ * the chat request. The owner asked for this in one sentence -- every client
+ * was landing in one place -- and the split is the whole feature.
+ *
+ * The thread is a `key` on the inner component, so moving from one client to
+ * another remounts it: the mount-once effects below (history fetch, greeting)
+ * then run for the new thread instead of keeping the old one on screen.
+ */
+/**
+ * First questions ABOUT a client. They point at the client's data -- profile,
+ * plan, last DMs -- not at the agent's general abilities.
+ */
+const CLIENT_SUGGESTIONS = [
+  'Что мы знаем об этом клиенте?',
+  'Где он в контент-плане и что снять дальше?',
+  'Что ответить ему следующим сообщением?',
+]
+
 function ChatPage() {
+  const { clientId } = useParams<{ clientId?: string }>()
+  const client = clientId && /^\d{5,15}$/.test(clientId) ? clientId : null
+  return <ChatThread key={client ?? 'self'} client={client} />
+}
+
+/** The query-string suffix that names the thread, or nothing for self. */
+const clientQuery = (client: string | null, first: boolean) =>
+  client ? `${first ? '?' : '&'}client=${encodeURIComponent(client)}` : ''
+
+function ChatThread({ client }: { client: string | null }) {
   const { t } = useLanguage()
   // Переписка и черновик — в атомах с хранилищем, а не в useState: страница
   // размонтируется при переключении вкладки, и разговор пропадал вместе с ней.
-  const [messages, setMessages] = useAtom(agentMessagesAtom)
+  const messagesAtom = useMemo(() => agentMessagesAtomFor(client), [client])
+  const [messages, setMessages] = useAtom(messagesAtom)
   const [input, setInput] = useAtom(agentDraftAtom)
+  // The greeting of a client thread is short and names the client: the long
+  // self greeting sells the agent, which the owner has already bought.
+  const welcome: Message = useMemo(
+    () =>
+      client
+        ? {
+            id: 'welcome',
+            role: 'assistant',
+            text: t('crm.client.chat.welcome', { id: client }),
+          }
+        : WELCOME,
+    [client, t]
+  )
   // Занятость — в атоме: она принадлежит разговору, а не странице.
   const busy = useAtomValue(agentBusyAtom)
   const [openThinking, setOpenThinking] = useState<Record<string, boolean>>({})
-  const [tokens, setTokens] = useState<number | null>(null)
   const [topUp, setTopUp] = useState(false)
-  const [topUpNote, setTopUpNote] = useState<string | null>(null)
+  /*
+   * The balance and the buy flow moved to useTokenTopUp so the PROFILE can use
+   * the same one. A second copy is how one of the two quietly stops verifying.
+   */
+  const { tokens, note: topUpNote, buy } = useTokenTopUp()
   const [attachments, setAttachments] = useState<AgentAttachment[]>([])
   const [uploading, setUploading] = useState(false)
   const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  // Пополнение: инвойс создаёт сервер (XTR), открывает Telegram.WebApp.
-  // Серверной верификацией занимается вебхук кассира — клиенту не верим.
-  const buy = async (pack: string) => {
-    setTopUpNote(null)
-    try {
-      const headers = authHeaders()
-      const devKey = import.meta.env.DEV
-        ? (import.meta.env.VITE_AGENT_KEY as string | undefined)
-        : undefined
-      if (devKey && !headers.has('X-Telegram-Init-Data')) {
-        headers.set('X-Agent-Key', devKey)
-      }
-      const res = await fetch(`${API_BASE}/api/tokens/invoice`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ pack }),
-      })
-      const d = await res.json()
-      if (!d.ok) {
-        setTopUpNote(String(d.error ?? 'не получилось'))
-        return
-      }
-      const wa = (window as any).Telegram?.WebApp
-      if (wa?.openInvoice) {
-        wa.openInvoice(d.link, async (status: string) => {
-          if (status === 'paid') {
-            setTopUpNote('Оплачено! Проверяю зачисление…')
-            // Верификация по первоисточнику (getStarTransactions):
-            // вебхук может спать, звёзды — не спят.
-            try {
-              const vres = await fetch(`${API_BASE}/api/tokens/verify`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({ pack }),
-              })
-              const vd = await vres.json()
-              if (vd.ok) {
-                setTokens(vd['баланс'])
-                setTopUpNote(
-                  `Зачислено ${vd['зачислено_токенов']} токенов! Баланс: ${vd['баланс']}`
-                )
-              } else {
-                setTopUpNote(
-                  'Оплата прошла — проверяю зачисление ещё пару раз…'
-                )
-                // Транзакция звёзд появляется в Bot API с задержкой:
-                // держим обещание реальными повторами, а не пустым таймером.
-                for (let attempt = 0; attempt < 3; attempt++) {
-                  await new Promise(r => setTimeout(r, 25_000))
-                  try {
-                    const r2 = await fetch(`${API_BASE}/api/tokens/verify`, {
-                      method: 'POST',
-                      headers,
-                    })
-                    const vd2 = await r2.json()
-                    if (vd2?.ok) {
-                      setTokens(vd2['баланс'])
-                      setTopUpNote(
-                        `Зачислено ${vd2['зачислено_токенов']} токенов! Баланс: ${vd2['баланс']}`
-                      )
-                      return
-                    }
-                  } catch {
-                    /* сеть шалит — следующая попытка через 25с */
-                  }
-                }
-                setTopUpNote(
-                  'Оплата видна Telegram — зачисление догонит при следующем входе в чат'
-                )
-              }
-            } catch {
-              setTopUpNote('Оплата прошла — зачисление подтвердится чуть позже')
-            }
-          } else if (status === 'failed') {
-            setTopUpNote('Оплата не прошла')
-          }
-        })
-      } else {
-        setTopUpNote('Покупка доступна внутри Telegram')
-      }
-    } catch {
-      setTopUpNote('сеть подвела — попробуй ещё')
-    }
-  }
-
-  // Баланс токенов — в шапке чата: человек видит цену генераций всегда,
-  // а не после первой списанной. Бесплатный инструмент, те же заголовки,
-  // что и чат.
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const headers = authHeaders()
-        const devKey = import.meta.env.DEV
-          ? (import.meta.env.VITE_AGENT_KEY as string | undefined)
-          : undefined
-        if (devKey && !headers.has('X-Telegram-Init-Data')) {
-          headers.set('X-Agent-Key', devKey)
-        }
-        const res = await fetch(`${API_BASE}/mcp`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 1,
-            method: 'tools/call',
-            params: { name: 'my_balance', arguments: {} },
-          }),
-        })
-        const d = await res.json()
-        const bal = d?.result?.structuredContent?.['баланс_токенов']
-        if (typeof bal === 'number') setTokens(bal)
-
-        // Вебхук кассира периодически спит (бот живёт в polling у бэкенда),
-        // и оплата, совершённая «мимо» verify, повисала бы незачисленной.
-        // Тихий фоновый verify при входе: гасит забытые инвойсы прошлого
-        // визита по первоисточнику getStarTransactions.
-        try {
-          const vres = await fetch(`${API_BASE}/api/tokens/verify`, {
-            method: 'POST',
-            headers,
-          })
-          const vd = await vres.json()
-          if (vd?.ok) {
-            setTokens(vd['баланс'])
-            setTopUpNote(
-              `Зачислено ${vd['зачислено_токенов']} токенов — оплата прошлого визита дошла`
-            )
-          }
-        } catch {
-          /* авто-verify — фоновый, тишина нормальна */
-        }
-      } catch {
-        /* баланс — украшение, а не блокировщик чата */
-      }
-    })()
-  }, [])
 
   /**
    * ОБЩИЙ РАЗГОВОР: история подтягивается С СЕРВЕРА, а не только из браузера.
@@ -283,9 +207,12 @@ function ChatPage() {
       ) {
         return
       }
-      fetch(`${API_BASE}/api/agent/history?limit=100`, {
-        headers: authHeaders(),
-      })
+      fetch(
+        `${API_BASE}/api/agent/history?limit=100${clientQuery(client, false)}`,
+        {
+          headers: authHeaders(),
+        }
+      )
         .then(response => (response.ok ? response.json() : null))
         .then(body => {
           if (!alive) return
@@ -319,7 +246,7 @@ function ChatPage() {
   // это стирало бы разговор при каждом возврате.
   useEffect(() => {
     if (messages.length > 0) return
-    setMessages([WELCOME])
+    setMessages([welcome])
     // Один раз на монтировании: messages читается ради проверки «пусто ли»,
     // в зависимостях ему делать нечего — иначе эффект пересчитается на каждое
     // новое сообщение.
@@ -355,12 +282,12 @@ function ChatPage() {
   const send = useCallback(
     (text: string) => {
       if ((!text.trim() && attachments.length === 0) || uploading) return
-      void sendToAgent(text, attachments)
+      void sendToAgent(text, attachments, { client })
       setInput('')
       setAttachments([])
       setAttachmentError(null)
     },
-    [attachments, setInput, uploading]
+    [attachments, client, setInput, uploading]
   )
 
   const uploadAttachments = useCallback(
@@ -423,73 +350,87 @@ function ChatPage() {
       <Header />
       {/* Бренд (знак + Trinity S³AI) уже стоит в Header выше — здесь его
           не повторяем, иначе название дублируется на экране дважды. */}
-      <div className="chat-title">
-        <div className="chat-title__text">
-          <h1>Агент</h1>
-          <p>
-            Смотрит в приложение своими инструментами и делает, а не советует
-          </p>
-          {/* Переписка теперь переживает уход со страницы — значит нужен и
-              способ её закончить. Без этой кнопки старый разговор оставался
-              бы на экране навсегда. */}
-          {messages.length > 1 && (
-            <button
-              className="chat-reset"
-              onClick={() => {
-                /*
-                 * «Начать заново» ТЕПЕРЬ ЧИСТИТ И СЕРВЕР.
-                 *
-                 * Раньше кнопка стирала только память браузера, а общий
-                 * разговор оставался на сервере — человек нажимал «новый», а
-                 * агент продолжал помнить всё прошлое. Обещание, которого
-                 * интерфейс не выполнял; с появлением общей памяти оно стало
-                 * ещё заметнее: разговор возвращался при следующем открытии.
-                 *
-                 * Экран очищаем СРАЗУ, не дожидаясь сети: нажатие должно
-                 * ощущаться мгновенно. Отказ сервера при этом не молчаливый —
-                 * он виден в консоли, а следующий заход покажет, что история
-                 * вернулась, и это честнее, чем ложное «очищено».
-                 */
-                setMessages([WELCOME])
-                setInput('')
-                setAttachments([])
-                fetch(`${API_BASE}/api/agent/history`, {
+      {/* The greeting lives in the list as the agent's first message and
+          scrolls away with it; the toolbar keeps only the two controls. */}
+      {client ? (
+        <nav
+          className="chat-client"
+          aria-label={t('crm.client.chat.title', { id: client })}
+        >
+          <Link to={`/crm/${client}`} className="chat-client__back">
+            ← {t('crm.client.chat.back')}
+          </Link>
+          <span className="chat-client__title">
+            {t('crm.client.chat.title', { id: client })}
+          </span>
+        </nav>
+      ) : null}
+      <div className="chat-toolbar">
+        {/* Переписка теперь переживает уход со страницы — значит нужен и
+          способ её закончить. Без этой кнопки старый разговор оставался
+          бы на экране навсегда. */}
+        {messages.length > 1 && (
+          <button
+            className="chat-reset"
+            onClick={() => {
+              /*
+               * «Начать заново» ТЕПЕРЬ ЧИСТИТ И СЕРВЕР.
+               *
+               * Раньше кнопка стирала только память браузера, а общий
+               * разговор оставался на сервере — человек нажимал «новый», а
+               * агент продолжал помнить всё прошлое. Обещание, которого
+               * интерфейс не выполнял; с появлением общей памяти оно стало
+               * ещё заметнее: разговор возвращался при следующем открытии.
+               *
+               * Экран очищаем СРАЗУ, не дожидаясь сети: нажатие должно
+               * ощущаться мгновенно. Отказ сервера при этом не молчаливый —
+               * он виден в консоли, а следующий заход покажет, что история
+               * вернулась, и это честнее, чем ложное «очищено».
+               */
+              // In a client thread this clears THAT thread only: the
+              // `?client=` names it, and the server never touches the self
+              // thread on a scoped delete.
+              setMessages([welcome])
+              setInput('')
+              setAttachments([])
+              fetch(
+                `${API_BASE}/api/agent/history${clientQuery(client, true)}`,
+                {
                   method: 'DELETE',
                   headers: authHeaders(),
-                }).catch(e => console.error('[chat] очистка на сервере:', e))
-              }}
-            >
-              Новый разговор
-            </button>
-          )}
-          {tokens !== null && (
-            <button className="chat-tokens" onClick={() => setTopUp(v => !v)}>
-              💰 {tokens} токенов · пополнить
-            </button>
-          )}
-          {topUp && (
-            <div className="chat-topup">
-              {/* Якорная психология (2026): большой пакет первым — средний
-                  на его фоне выглядит выгодным. 150: 1.17⭐/ток против 1.5
-                  у десятки — честный «выгоднее всех», не маркетинговый. */}
-              {[150, 50, 10].map(p => (
-                <button
-                  key={p}
-                  className="chat-topup__pack"
-                  onClick={() => buy(String(p))}
-                >
-                  {p} токенов{p === 150 ? ' · выгоднее всех' : ''}
-                  <span>
-                    {p === 10 ? '15 ⭐' : p === 50 ? '65 ⭐' : '175 ⭐'}
-                  </span>
-                </button>
-              ))}
-              {topUpNote && <p className="chat-topup__note">{topUpNote}</p>}
-            </div>
-          )}
-        </div>
+                }
+              ).catch(e => console.error('[chat] очистка на сервере:', e))
+            }}
+          >
+            Новый разговор
+          </button>
+        )}
+        {tokens !== null && (
+          <button className="chat-tokens" onClick={() => setTopUp(v => !v)}>
+            💰 {tokens} токенов · пополнить
+          </button>
+        )}
+        {topUp && (
+          <div className="chat-topup">
+            {/* Якорная психология (2026): большой пакет первым — средний
+              на его фоне выглядит выгодным. 150: 1.17⭐/ток против 1.5
+              у десятки — честный «выгоднее всех», не маркетинговый. */}
+            {[150, 50, 10].map(p => (
+              <button
+                key={p}
+                className="chat-topup__pack"
+                onClick={() => buy(String(p))}
+              >
+                {p} токенов{p === 150 ? ' · выгоднее всех' : ''}
+                <span>
+                  {p === 10 ? '15 ⭐' : p === 50 ? '65 ⭐' : '175 ⭐'}
+                </span>
+              </button>
+            ))}
+            {topUpNote && <p className="chat-topup__note">{topUpNote}</p>}
+          </div>
+        )}
       </div>
-
       <div className="chat-container" ref={scrollRef}>
         <div className="chat-messages">
           {messages.map(m => (
@@ -566,7 +507,7 @@ function ChatPage() {
 
           {messages.length <= 1 ? (
             <div className="suggestions">
-              {SUGGESTIONS.map((s, i) => (
+              {(client ? CLIENT_SUGGESTIONS : SUGGESTIONS).map((s, i) => (
                 <button
                   key={i}
                   className="suggestion-btn"
@@ -640,6 +581,13 @@ function ChatPage() {
             disabled={busy}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && send(input)}
+            onFocus={() => {
+              // The keyboard shrinks the list; keep the latest message in view.
+              window.setTimeout(() => {
+                if (scrollRef.current)
+                  scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+              }, 350)
+            }}
           />
           <button
             className="send-btn"

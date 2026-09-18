@@ -1,8 +1,43 @@
 import { supabase } from '../core/supabase'
 import { exclusiveTick } from '@/utils/exclusiveTick'
+import { isUserCausedTelegramError } from '@/helpers/telegramErrors'
 import { logger } from '../utils/logger'
 import { Telegraf } from 'telegraf'
 import { MyContext } from '../interfaces'
+
+/**
+ * THE VERDICT USED TO BE COMPUTED AFTER THE PAGE HAD ALREADY BEEN SENT.
+ *
+ * `utils/logger.ts` binds the Telegram transport at level 'error', so the level
+ * picked at each site below is a ROUTING decision, not a severity adjective:
+ * `logger.error` is a push notification to the owner's phone, `logger.warn` and
+ * `logger.info` are not.
+ *
+ * Every update site in this file called `logger.error` unconditionally and only
+ * then asked whether the cause was a transient fetch failure, adding a quieter
+ * `logger.warn` underneath. The branch written to keep a 60-second sweep's
+ * network blip off the owner's phone therefore ran one line too late and could
+ * never prevent anything -- it could only add a second line to the log. The
+ * verdict is now computed first and the level comes from it.
+ *
+ * The non-transient arm stays at error on purpose: an update that fails for a
+ * schema, permission or constraint reason is a real write failure and the
+ * pending_messages queue stalls behind it. A genuine Supabase outage also still
+ * pages from the connection probe and the select in processNotificationQueue,
+ * which are deliberately left alone.
+ *
+ * The pattern list is kept at least as wide as the `message.includes('fetch')`
+ * test it replaces, so nothing that was quiet yesterday starts paging today.
+ */
+const TRANSIENT_NETWORK = /fetch|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN/i
+
+function isTransientSupabaseError(error: unknown): boolean {
+  if (!error) return false
+  const { code, message } = error as { code?: string; message?: unknown }
+  // PostgREST's "JWT expired / connection lost" answer: the next sweep retries.
+  if (code === 'PGRST301') return true
+  return TRANSIENT_NETWORK.test(String(message ?? ''))
+}
 
 interface PendingMessage {
   id: string
@@ -18,11 +53,52 @@ interface PendingMessage {
 }
 
 /**
+ * AN IDLE POLLER NARRATED ITSELF FIVE TIMES A MINUTE.
+ *
+ * Measured on the live deploy 2026-09-16: a 500-line window held 313 INFO lines
+ * and almost all of them were this one timer. `setupNotificationProcessor`
+ * below runs `processNotificationQueue` every 60 seconds, and an IDLE tick --
+ * the normal state -- used to emit five info lines before returning:
+ *
+ *   09:53:32 [INFO]: 🚀 Начинаем обработку очереди уведомлений...
+ *   09:53:32 [INFO]: ✅ Подключение к Supabase успешно
+ *   09:53:32 [INFO]: 🔍 Выполняем запрос к Supabase pending_messages...
+ *   09:53:32 [INFO]: 🔍 Запрос к Supabase завершен: {"hasData":true,"dataLength":0,…}
+ *   09:53:32 [INFO]: ✅ Нет уведомлений для отправки
+ *
+ * Five a minute is 7200 a day: a real incident does not get lost in that log,
+ * it gets BURIED in it, which is the only reason any of this matters.
+ *
+ * SILENCE IS NOT ZERO, so the cut cannot simply delete those lines. The one
+ * thing they bought was liveness -- they were the only way to tell "the poller
+ * is alive and idle" from "the poller is dead". Nothing else in the process
+ * carried that signal: there is no heartbeat anywhere else in src, the startup
+ * lines fire once, the hourly cleanup is a DIFFERENT timer that keeps logging
+ * while this one is wedged, and exclusiveTick only speaks when a tick overlaps
+ * or throws -- never while the poller is healthy.
+ *
+ * So the narration moves to debug (dropped in production, where LOG_LEVEL is
+ * unset and utils/logger.ts defaults to 'info') and the signal is made explicit
+ * instead: one info line every fifteenth completed poll, carrying a count that
+ * RISES. A rising count is what distinguishes alive from dead; a heartbeat that
+ * never incremented would be as useless as silence. ~7200 idle lines a day
+ * become ~96.
+ *
+ * The first completed poll also beats, so a fresh deploy proves it reached
+ * Supabase without a fifteen-minute wait.
+ */
+export const HEARTBEAT_EVERY_POLLS = 15
+
+/**
  * Обработчик уведомлений для отправки сообщений из таблицы pending_messages
  */
 export class NotificationHandler {
   private bot: Telegraf<MyContext>
   private isProcessing = false
+  /** Polls that reached Supabase and got an answer. Only ever goes up. */
+  private polls = 0
+  /** Messages picked up since the last heartbeat, so an idle beat reads as 0. */
+  private pickedUpSinceHeartbeat = 0
 
   constructor(bot: Telegraf<MyContext>) {
     this.bot = bot
@@ -38,7 +114,8 @@ export class NotificationHandler {
     }
 
     this.isProcessing = true
-    logger.info('🚀 Начинаем обработку очереди уведомлений...')
+    // Narration, not signal: see the heartbeat note above the class.
+    logger.debug('🚀 Начинаем обработку очереди уведомлений...')
 
     try {
       // Проверяем подключение к Supabase
@@ -56,9 +133,9 @@ export class NotificationHandler {
         return
       }
 
-      logger.info('✅ Подключение к Supabase успешно')
+      logger.debug('✅ Подключение к Supabase успешно')
       // Получаем неотправленные сообщения из очереди
-      logger.info('🔍 Выполняем запрос к Supabase pending_messages...')
+      logger.debug('🔍 Выполняем запрос к Supabase pending_messages...')
       const { data: messages, error } = await supabase
         .from('pending_messages')
         .select('*')
@@ -68,7 +145,9 @@ export class NotificationHandler {
         .order('created_at', { ascending: true })
         .limit(50) // Обрабатываем максимум 50 сообщений за раз
 
-      logger.info('🔍 Запрос к Supabase завершен:', {
+      // The line from the report: once a minute, a query that returned nothing
+      // announcing that it returned nothing. The facts survive at debug.
+      logger.debug('🔍 Запрос к Supabase завершен:', {
         hasData: !!messages,
         dataLength: messages?.length || 0,
         hasError: !!error,
@@ -84,8 +163,28 @@ export class NotificationHandler {
         return
       }
 
+      /*
+       * THE LIVENESS SIGNAL, COUNTED HERE BECAUSE SUPABASE HAS NOW ANSWERED.
+       *
+       * Incrementing earlier would let a heartbeat beat while the database was
+       * unreachable, which is precisely the state an operator is trying to tell
+       * apart. A beat therefore means: the timer fired, the connection probe
+       * passed, and the select returned.
+       */
+      this.polls += 1
+      this.pickedUpSinceHeartbeat += messages?.length || 0
+      if (this.polls === 1 || this.polls % HEARTBEAT_EVERY_POLLS === 0) {
+        logger.info('💓 [notifications] poller alive', {
+          polls: this.polls,
+          queued: messages?.length || 0,
+          pickedUpSinceHeartbeat: this.pickedUpSinceHeartbeat,
+          everyPolls: HEARTBEAT_EVERY_POLLS,
+        })
+        this.pickedUpSinceHeartbeat = 0
+      }
+
       if (!messages || messages.length === 0) {
-        logger.info('✅ Нет уведомлений для отправки')
+        logger.debug('✅ Нет уведомлений для отправки')
         return
       }
 
@@ -139,10 +238,23 @@ export class NotificationHandler {
         `✅ Уведомление для пользователя ${message.telegram_id} отправлено успешно`
       )
     } catch (error) {
-      logger.error(
-        `❌ Ошибка при отправке уведомления пользователю ${message.telegram_id}:`,
-        error
-      )
+      /*
+       * A person who blocked the bot is not an incident.
+       *
+       * This fires once per tick per undeliverable message, and the commonest
+       * cause by far is the customer's own doing -- a blocked bot, a deleted
+       * account, a chat that no longer exists. There is nothing an operator can
+       * do about any of them at 3am, and the retry cap below already stops the
+       * message after three attempts. Anything NOT on the closed list in
+       * helpers/telegramErrors.ts -- a 401 with the wrong token, a 500 from
+       * Telegram, broken markup we built -- is ours and keeps paging.
+       */
+      const level = isUserCausedTelegramError(error) ? 'warn' : 'error'
+      logger[level]('❌ Ошибка при отправке уведомления пользователю', {
+        telegram_id: message.telegram_id,
+        messageId: message.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
       await this.markMessageAsFailed(message, error)
     }
   }
@@ -161,37 +273,29 @@ export class NotificationHandler {
         .eq('id', messageId)
 
       if (error) {
-        logger.error(
-          `❌ Ошибка при обновлении статуса сообщения ${messageId}:`,
-          {
-            error: error.message,
-            code: error.code,
-            details: error.details,
-            hint: error.hint,
-          }
-        )
-
-        // Для сетевых ошибок просто логируем, но не выбрасываем исключение
-        if (error.message?.includes('fetch') || error.code === 'PGRST301') {
-          logger.warn(
-            `⚠️ Сетевая ошибка при обновлении статуса сообщения ${messageId}, продолжаем`
-          )
-          return
-        }
+        // The id travels in meta, not in the headline: the throttle fingerprints
+        // on the message text, so a per-row id in the title makes every repeat a
+        // fresh incident. detailsForAlert renders meta into the alert body, so
+        // the operator still gets the id on a failure that does page.
+        const level = isTransientSupabaseError(error) ? 'warn' : 'error'
+        logger[level]('❌ Ошибка при обновлении статуса сообщения', {
+          messageId,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        })
       }
     } catch (error) {
-      logger.error(
-        `❌ Ошибка при пометке сообщения ${messageId} как отправленного:`,
-        error
-      )
-
-      // Для сетевых ошибок просто логируем
-      if (error instanceof Error && error.message?.includes('fetch')) {
-        logger.warn(
-          `⚠️ Сетевая ошибка при пометке сообщения ${messageId} как отправленного`
-        )
-        return
-      }
+      // A thrown Error's own fields are non-enumerable, so handing the raw error
+      // to the logger as meta leaves detailsForAlert with nothing to render.
+      // Name the fields explicitly or the alert arrives as a bare headline.
+      const level = isTransientSupabaseError(error) ? 'warn' : 'error'
+      logger[level]('❌ Ошибка при пометке сообщения как отправленного', {
+        messageId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      })
     }
   }
 
@@ -221,41 +325,25 @@ export class NotificationHandler {
         .eq('id', messageId)
 
       if (updateError) {
-        logger.error(
-          `❌ Ошибка при обновлении статуса неудачного сообщения ${messageId}:`,
-          {
-            error: updateError.message,
-            code: updateError.code,
-            details: updateError.details,
-            hint: updateError.hint,
-          }
-        )
-
-        // Для сетевых ошибок просто логируем
-        if (
-          updateError.message?.includes('fetch') ||
-          updateError.code === 'PGRST301'
-        ) {
-          logger.warn(
-            `⚠️ Сетевая ошибка при обновлении статуса неудачного сообщения ${messageId}`
-          )
-        }
+        const level = isTransientSupabaseError(updateError) ? 'warn' : 'error'
+        logger[level]('❌ Ошибка при обновлении статуса неудачного сообщения', {
+          messageId,
+          error: updateError.message,
+          code: updateError.code,
+          details: updateError.details,
+          hint: updateError.hint,
+        })
       }
     } catch (updateError) {
-      logger.error(
-        `❌ Ошибка при пометке сообщения ${messageId} как неудачного:`,
-        updateError
-      )
-
-      // Для сетевых ошибок просто логируем
-      if (
-        updateError instanceof Error &&
-        updateError.message?.includes('fetch')
-      ) {
-        logger.warn(
-          `⚠️ Сетевая ошибка при пометке сообщения ${messageId} как неудачного`
-        )
-      }
+      const level = isTransientSupabaseError(updateError) ? 'warn' : 'error'
+      logger[level]('❌ Ошибка при пометке сообщения как неудачного', {
+        messageId,
+        error:
+          updateError instanceof Error
+            ? updateError.message
+            : String(updateError),
+        stack: updateError instanceof Error ? updateError.stack : undefined,
+      })
     }
   }
 
@@ -277,12 +365,25 @@ export class NotificationHandler {
         )
 
       if (error) {
-        logger.error('❌ Ошибка при очистке старых сообщений:', error)
+        // Hourly, so the ten-minute throttle never collapses a repeat: a single
+        // persistent network fault here is 24 pages a day. Same rule as above --
+        // transient is a warn, anything else is a real delete failure.
+        const level = isTransientSupabaseError(error) ? 'warn' : 'error'
+        logger[level]('❌ Ошибка при очистке старых сообщений', {
+          error: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        })
       } else {
         logger.info('✅ Старые сообщения очищены')
       }
     } catch (error) {
-      logger.error('❌ Ошибка при очистке старых сообщений:', error)
+      const level = isTransientSupabaseError(error) ? 'warn' : 'error'
+      logger[level]('❌ Ошибка при очистке старых сообщений', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      })
     }
   }
 }

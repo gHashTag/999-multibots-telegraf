@@ -14,14 +14,22 @@ import { FLUX_KONTEXT_MODELS } from '@/price/models'
 import { calculateFinalImageCostInStars } from '@/price/models/IMAGES_MODELS'
 import { logger, logSessionSafely } from '@/utils/logger'
 import { ModeEnum } from '@/interfaces/modes'
-import { processBalanceOperation } from '@/price/helpers'
+import {
+  processBalanceOperation,
+  refuseUnpaidGeneration,
+  BalanceRefusedError,
+  INSUFFICIENT_FUNDS_SENTINEL,
+} from '@/price/helpers'
 import { refundUser } from '@/price/helpers/refundUser'
+import { isBalanceRefusal } from '@/price/helpers/isBalanceRefusal'
+import { isContentRefusal } from '@/helpers/isContentRefusal'
 import { calculateFinalPriceInStars } from '@/interfaces/paidServices'
 import { MyContext } from '@/interfaces'
 import { saveFileLocally } from '@/helpers/saveFileLocally'
 import path from 'path'
 import fs from 'fs'
 import { Markup } from 'telegraf'
+import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 // Больше не нужна функция createEditResultKeyboard для лид-магнета
 // Убрана чтобы упростить интерфейс
@@ -131,13 +139,16 @@ export const generateFluxKontext = async (
       telegram_id,
     })
 
-    if (!balanceCheck.success) {
-      console.error('🚨 [CRITICAL] Balance check failed:', {
-        telegram_id,
-        balanceCheck,
-      })
-      throw new Error('Not enough stars')
-    }
+    // Was `throw new Error('Not enough stars')` for ANY failed charge. Five
+    // catch sites downstream turn that exact string into a top-up prompt, so
+    // a customer WITH stars whose balance WRITE failed -- or whose price
+    // computed to zero -- was told they were broke, and the operator incident
+    // was filed as poverty. refuseUnpaidGeneration keeps the sentinel for the
+    // one case it describes and carries the real reason for the rest.
+    refuseUnpaidGeneration(balanceCheck, {
+      service: 'FluxKontext',
+      telegram_id: String(telegram_id),
+    })
 
     logger.info(
       '[generateFluxKontext] Balance check passed, sending status message',
@@ -533,13 +544,25 @@ export const generateFluxKontext = async (
 
     return { image, prompt_id }
   } catch (error) {
-    logger.error('FLUX Kontext editing failed', {
+    /*
+     * This was alert #4 of the four the owner received at 08:56 on 2026-09-15,
+     * and it carried the customer's entire creative brief into a Telegram
+     * GROUP -- the alert channel is a group chat, see telegram-log.service.ts.
+     * Two separate repairs: the prompt itself is now redacted at the choke
+     * point in detailsForAlert (so the other ~250 logger.error sites are
+     * covered too), and an empty wallet no longer pages anybody from here.
+     */
+    const isCustomerWallet = isBalanceRefusal(error)
+    logger[isCustomerWallet ? 'warn' : 'error']('FLUX Kontext editing failed', {
       error: error instanceof Error ? error.message : 'Unknown error',
       telegram_id: params.telegram_id,
       prompt: params.prompt,
     })
 
     let errorMessageToUser = '❌ Произошла ошибка при редактировании.'
+    // Set only on the money branch below, so the button is offered where it
+    // helps and not on every failure.
+    let refusedForMoney = false
     if (error instanceof Error) {
       if (error.message && error.message.includes('NSFW content detected')) {
         errorMessageToUser = params.is_ru
@@ -549,6 +572,7 @@ export const generateFluxKontext = async (
         errorMessageToUser = params.is_ru
           ? '❌ Недостаточно звёзд для редактирования изображения.'
           : '❌ Not enough stars for image editing.'
+        refusedForMoney = true
       } else if (error.message) {
         const match = error.message.match(/{"detail":"(.*?)"/)
         if (match) {
@@ -586,9 +610,13 @@ export const generateFluxKontext = async (
     if (!params.suppressUserErrors) {
       // Проверяем наличие контекста перед отправкой сообщения об ошибке
       if (params.ctx && params.ctx.telegram) {
+        // A money refusal is the moment of highest intent in the product, and
+        // this one went out with NO keyboard at all -- the opposite of a next
+        // step. standardButtons puts top-up first.
         await params.ctx.telegram.sendMessage(
           params.telegram_id,
-          errorMessageToUser
+          errorMessageToUser,
+          refusedForMoney ? standardButtons(params.is_ru) : undefined
         )
       } else {
         console.error(
@@ -696,14 +724,32 @@ export const generateAdvancedFluxKontext = async (
 
     if (currentBalance < cost) {
       const message = is_ru
-        ? `❌ Недостаточно звёзд.\n\n💰 Ваш баланс: ${currentBalance.toFixed(1)} ⭐\n💎 Требуется: ${cost} ⭐\n\n🔋 Пополните баланс в главном меню.`
-        : `❌ Insufficient stars.\n\n💰 Your balance: ${currentBalance.toFixed(1)} ⭐\n💎 Required: ${cost} ⭐\n\n🔋 Top up in the main menu.`
+        ? `❌ Недостаточно звёзд.\n\n💰 Ваш баланс: ${currentBalance.toFixed(1)} ⭐\n💎 Требуется: ${cost} ⭐\n\n🔋 Пополните — и продолжим.`
+        : `❌ Insufficient stars.\n\n💰 Your balance: ${currentBalance.toFixed(1)} ⭐\n💎 Required: ${cost} ⭐\n\n🔋 Top up and we continue.`
 
       if (ctx && ctx.telegram) {
-        await ctx.telegram.sendMessage(telegram_id, message)
+        // The refusal carries the way to pay: standardButtons puts top-up first.
+        // Rationale in price/helpers/sendInsufficientStarsMessage.ts.
+        await ctx.telegram.sendMessage(
+          telegram_id,
+          message,
+          standardButtons(is_ru)
+        )
       }
 
-      throw new Error('Not enough stars')
+      // The ONE place in this repository where the no-stars sentinel is the
+      // literal truth: the balance was read and compared against the price
+      // right here, so there is no other reason it could be. Thrown as the
+      // typed error anyway, so the census over `new Error('Not enough stars')`
+      // can be absolute -- a bare throw of that string is always someone
+      // guessing why a charge failed, and this is the only counter-example
+      // that would have forced the ratchet to carry an exception list.
+      throw new BalanceRefusedError({
+        message: INSUFFICIENT_FUNDS_SENTINEL,
+        insufficientFunds: true,
+        reason: `balance ${currentBalance} below price ${cost} (pre-check, nothing charged)`,
+        userAlreadyNotified: Boolean(ctx && ctx.telegram),
+      })
     }
 
     console.log('✅ [BALANCE CHECK] Sufficient balance:', {
@@ -1050,11 +1096,36 @@ export const generateAdvancedFluxKontext = async (
     }
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Unknown error'
-    const isContentModeration =
-      errorMsg.toLowerCase().includes('e005') ||
-      errorMsg.toLowerCase().includes('flagged as sensitive') ||
-      errorMsg.toLowerCase().includes('nsfw') ||
-      errorMsg.toLowerCase().includes('safety')
+    /*
+     * THIS TEST RUNS FIRST, SO IT HAD TO STOP GUESSING.
+     *
+     * The branch below is consulted before the wallet branch, and it chooses
+     * warn over error -- and utils/logger.ts binds TelegramLogTransport at
+     * level 'error', so whatever answers here decides whether the owner's phone
+     * rings. It used to be four substrings, two of them bare: 'nsfw' and
+     * 'safety'. "safety checker service unavailable" and "NSFW classifier
+     * unavailable" are our own machinery dying and both carry the word that
+     * bought silence, so a dead moderation hop could take every FLUX Kontext
+     * edit down without one notification -- and, running first, it could also
+     * swallow a refusal that the typed wallet test below was about to classify
+     * correctly.
+     *
+     * isContentRefusal is the single vocabulary for the question (see its
+     * docblock for why a bare 'safety' is deliberately absent): the content
+     * word must stand next to a word of verdict, and anything it cannot
+     * recognise stays an alert. It reads the error itself, not the flattened
+     * message, so a ContentRefusalError thrown further up is recognised by its
+     * type rather than by its wording.
+     */
+    const isContentModeration = isContentRefusal(error)
+
+    // An empty wallet is the customer's own business, not an incident: this
+    // function refused the charge itself a few hundred lines up, told the
+    // person what it cost and gave them the top-up button. Paging the owner
+    // about it as well wakes someone who has nothing to do at 3am. The cause
+    // is taken from the typed error, not from its wording.
+    const isCustomerWallet =
+      error instanceof BalanceRefusedError && error.insufficientFunds
 
     // ✅ Content moderation = WARN (expected behavior), not ERROR
     if (isContentModeration) {
@@ -1064,15 +1135,19 @@ export const generateAdvancedFluxKontext = async (
         reason: 'CONTENT_MODERATION',
       })
     } else {
-      logger.error('Advanced FLUX Kontext editing failed', {
-        error: errorMsg,
-        telegram_id: params.telegram_id,
-        prompt: params.prompt,
-        mode: params.mode,
-      })
+      logger[isCustomerWallet ? 'warn' : 'error'](
+        'Advanced FLUX Kontext editing failed',
+        {
+          error: errorMsg,
+          telegram_id: params.telegram_id,
+          prompt: params.prompt,
+          mode: params.mode,
+        }
+      )
     }
 
     let errorMessageToUser = '❌ Произошла ошибка при обработке изображения.'
+    let refusedForMoney = false
     if (error instanceof Error) {
       if (error.message && error.message.includes('NSFW content detected')) {
         errorMessageToUser = params.is_ru
@@ -1082,6 +1157,7 @@ export const generateAdvancedFluxKontext = async (
         errorMessageToUser = params.is_ru
           ? '❌ Недостаточно звёзд для обработки изображения.'
           : '❌ Not enough stars for image processing.'
+        refusedForMoney = true
       } else if (
         error.message &&
         error.message.includes('flagged as sensitive')
@@ -1127,11 +1203,16 @@ export const generateAdvancedFluxKontext = async (
     }
 
     if (params.ctx && params.ctx.telegram) {
+      // replyMarkup defaults to remove_keyboard and only becomes a retry
+      // keyboard for NSFW/interrupted. On a money refusal that left the person
+      // with the keyboard REMOVED and nowhere to go.
       await params.ctx.telegram.sendMessage(
         params.telegram_id,
         errorMessageToUser,
         {
-          reply_markup: replyMarkup,
+          reply_markup: refusedForMoney
+            ? standardButtons(params.is_ru).reply_markup
+            : replyMarkup,
         }
       )
     } else {
@@ -1204,13 +1285,16 @@ export const upscaleFluxKontextImage = async (params: {
       telegram_id,
     })
 
-    if (!balanceCheck.success) {
-      console.error('🚨 [CRITICAL] Balance check failed:', {
-        telegram_id,
-        balanceCheck,
-      })
-      throw new Error('Not enough stars')
-    }
+    // Was `throw new Error('Not enough stars')` for ANY failed charge. Five
+    // catch sites downstream turn that exact string into a top-up prompt, so
+    // a customer WITH stars whose balance WRITE failed -- or whose price
+    // computed to zero -- was told they were broke, and the operator incident
+    // was filed as poverty. refuseUnpaidGeneration keeps the sentinel for the
+    // one case it describes and carries the real reason for the rest.
+    refuseUnpaidGeneration(balanceCheck, {
+      service: 'FluxKontext',
+      telegram_id: String(telegram_id),
+    })
 
     // Отправка сообщения о начале upscaling
     if (ctx && ctx.telegram) {
@@ -1347,10 +1431,22 @@ export const upscaleFluxKontextImage = async (params: {
 
     return { image: Buffer.alloc(0), prompt_id } // Возвращаем пустой буфер, т.к. файл уже отправлен
   } catch (error) {
-    logger.error('Image upscaling failed', {
+    // Same rule as every other refusal in this file: the customer's empty
+    // wallet was already written at info by refuseUnpaidGeneration, and a
+    // second line at error would push it to the owner's phone. Only our own
+    // machinery pages from here.
+    // `context` is not decoration: the transport fingerprints the throttle on
+    // message plus context (utils/logger.ts:229), and imageUpscaler.ts logs
+    // the very same sentence -- without it, a real outage in one upscaler
+    // silences the other for ten minutes.
+    const isCustomerWallet =
+      error instanceof BalanceRefusedError && error.insufficientFunds
+
+    logger[isCustomerWallet ? 'warn' : 'error']('Image upscaling failed', {
       error: error instanceof Error ? error.message : 'Unknown error',
       telegram_id: params.telegram_id,
       originalPrompt: params.originalPrompt,
+      context: 'upscaleFluxKontextImage',
     })
 
     // Возврат средств при ошибке (если деньги уже списались)
@@ -1375,11 +1471,13 @@ export const upscaleFluxKontextImage = async (params: {
     }
 
     let errorMessageToUser = '❌ Произошла ошибка при увеличении качества.'
+    let refusedForMoney = false
     if (error instanceof Error) {
       if (error.message && error.message.includes('Not enough stars')) {
         errorMessageToUser = params.is_ru
           ? '❌ Недостаточно звёзд для увеличения качества изображения.'
           : '❌ Not enough stars for image upscaling.'
+        refusedForMoney = true
       } else if (error.message) {
         const match = error.message.match(/{"detail":"(.*?)"/)
         if (match) {
@@ -1394,11 +1492,15 @@ export const upscaleFluxKontextImage = async (params: {
     }
 
     if (params.ctx && params.ctx.telegram) {
+      // Same as above: removing the keyboard is right for a generic failure
+      // and wrong for "you have not got enough stars".
       await params.ctx.telegram.sendMessage(
         params.telegram_id,
         errorMessageToUser,
         {
-          reply_markup: { remove_keyboard: true },
+          reply_markup: refusedForMoney
+            ? standardButtons(params.is_ru).reply_markup
+            : { remove_keyboard: true },
         }
       )
     } else {

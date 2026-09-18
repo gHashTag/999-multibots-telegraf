@@ -21,7 +21,12 @@
  * знаешь. Сначала сутки в warn и смотрим лог, потом enforce.
  */
 import crypto from 'node:crypto'
-import { verifyAppSession, SessionError } from './session'
+import {
+  verifyAppSession,
+  SessionError,
+  initDataCutoffRefusal,
+} from './session'
+import { countInitDataBot } from './src/auth/initdata-bot-counts'
 import type { IncomingMessage } from 'node:http'
 
 // Env читается ЛЕНИВО, а не на импорте. На импорте это делало модуль
@@ -230,6 +235,7 @@ const PUBLIC_EXACT = new Set([
    * постороннего: Telegram прислал бы код ничего не подозревающему человеку.
    */
   '/api/tg/connect/start',
+  '/api/tg/connect/resend',
   '/api/tg/connect/code',
   '/api/tg/connect/password',
   '/api/tg/connect/status',
@@ -257,6 +263,14 @@ const PUBLIC_EXACT = new Set([
    */
   '/api/auth/pair/start',
   '/api/auth/pair/claim',
+  /*
+   * The game token route checks identity itself, as the sign-in routes do: an
+   * exact Origin, then a live Bearer or initData from a bot in LAUNCH_BOT_IDS.
+   * Behind the guard nothing would change for a real caller, agent keys and the
+   * service key would still reach the handler, and callers would meet two
+   * different 401 bodies for one route. Pinned in auth-public.test.ts.
+   */
+  '/api/auth/game-token',
   /**
    * THE AGENT CARD MUST BE READABLE BY A STRANGER, or A2A does not exist.
    *
@@ -281,6 +295,22 @@ const PUBLIC_EXACT = new Set([
   // The legacy path, kept because a platform that cached the old name would
   // otherwise silently lose us.
   '/.well-known/agent.json',
+  /*
+   * THE Z.AI RELAY IS GATED BY ITS OWN BEARER, NOT BY THE GUARD.
+   *
+   * Its only caller is zep's LLM client: a 2023 snapshot of langchaingo that
+   * can send exactly one credential -- the Authorization bearer (the Z.AI key
+   * zep holds as ZEP_OPENAI_API_KEY) -- and no X-Api-Key, no initData, ever.
+   * Measured in production 2026-09-13: the guard answered 401 before the
+   * relay's own check ran, so the freshly deployed route was unreachable.
+   *
+   * Not a relaxation: the relay (src/zai-relay.ts) refuses every caller whose
+   * bearer does not timing-safe-match GLM_API_KEY, fails closed without that
+   * key, and rebuilds the upstream Authorization from OUR env so it can never
+   * proxy a caller-chosen key. The guard would only add a credential the one
+   * legitimate caller is technically unable to send.
+   */
+  '/api/zai/relay/chat/completions',
   // POST /api/users/sync-from-telegram пропускается гвардом НАМЕРЕННО:
   // хендлер сам достаёт личность из подписи initData (или сверяет
   // dev-ключ с телом). Синк МОЖЕТ писать только своего владельца.
@@ -293,6 +323,16 @@ const PUBLIC_EXACT = new Set([
   // verify — тот же принцип: личность проверяет сам хендлер (chatIdentity),
   // а звёзды сверяются с Bot API — первоисточником.
   '/api/tokens/verify',
+  // The club subscription (club-membership.ts) checks identity in its own
+  // handler, like the two token routes above.
+  '/api/club/invoice',
+  '/api/club/status',
+  '/api/club/verify',
+  // Which pieces of a person's digital clone exist (clone-readiness.ts). Same
+  // principle: the handler refuses without an identity rather than answering a
+  // default, because "no voice" read as a fact would ask somebody to redo work
+  // they have already done.
+  '/api/clone/status',
   // POST /api/assets (сохранить фото в профиль аватара) — тот же принцип:
   // обработчик сам проверяет личность (подпись или ключ агента) и пишет
   // файл строго от проверенного владельца. Гвард здесь мешал бы dev-ключу.
@@ -447,6 +487,23 @@ export function verifyTelegramInitData(initData: string): {
   const ageHours = (Date.now() / 1000 - authDate) / 3600
   if (!authDate || ageHours > 24)
     return { ok: false, reason: `initData is ${ageHours.toFixed(1)}h old` }
+
+  /*
+   * Sign out everywhere: a launch string issued before the person's cutoff is
+   * refused here, so every initData door refuses it -- the guard, the identity
+   * helpers, /api/auth/telegram and pair/start. It stops a CAPTURED launch
+   * string, not a forged one: initData signed with a bot token this server
+   * accepts carries a fresh auth_date of the forger's choosing.
+   */
+  let userId: string | null = null
+  try {
+    const id = JSON.parse(params.get('user') || 'null')?.id
+    userId = id != null ? String(id) : null
+  } catch {
+    userId = null
+  }
+  const cutoff = initDataCutoffRefusal(userId, authDate)
+  if (cutoff) return { ok: false, reason: cutoff }
 
   return { ok: true, botId: matchedBotId }
 }
@@ -616,7 +673,10 @@ export function authenticate(req: IncomingMessage): AuthResult {
     ''
   if (initData) {
     const v = verifyTelegramInitData(initData)
-    if (v.ok) return { allowed: true, wouldReject: false, via: 'telegram' }
+    if (v.ok) {
+      countInitDataBot(v.botId)
+      return { allowed: true, wouldReject: false, via: 'telegram' }
+    }
     return {
       allowed: mode() !== 'enforce',
       wouldReject: true,
@@ -652,12 +712,74 @@ export function verifiedTelegramId(req: IncomingMessage): string | null {
     (req.headers['x-telegram-initdata'] as string | undefined) ||
     ''
   if (!initData) return null
-  if (!verifyTelegramInitData(initData).ok) return null
+  const v = verifyTelegramInitData(initData)
+  if (!v.ok) return null
+  countInitDataBot(v.botId)
   try {
     const raw = new URLSearchParams(initData).get('user')
     if (!raw) return null
     const id = JSON.parse(raw)?.id
     return id != null ? String(id) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The bot whose token verified this request's initData, when that initData is
+ * what proved `telegramId` (its signed user.id is that person), as digits or
+ * 'unknown'. Null for every other credential.
+ *
+ * For the per-bot path counters (src/auth/initdata-bot-counts.ts) only, so it
+ * counts nothing itself: the identity helpers already counted the request.
+ * Digits only for the reason given there: for a token stored without its colon
+ * the "id" is the whole secret, and this value travels in a ToolContext.
+ */
+export function initDataBotOf(
+  req: IncomingMessage,
+  telegramId: string | null
+): string | null {
+  const initData =
+    (req.headers['x-telegram-init-data'] as string | undefined) ||
+    (req.headers['x-telegram-initdata'] as string | undefined) ||
+    ''
+  if (!initData || !telegramId) return null
+  const v = verifyTelegramInitData(initData)
+  if (!v.ok) return null
+  try {
+    const id = JSON.parse(
+      new URLSearchParams(initData).get('user') || 'null'
+    )?.id
+    if (id == null || String(id) !== String(telegramId)) return null
+  } catch {
+    return null
+  }
+  return /^\d{1,20}$/.test(v.botId ?? '') ? String(v.botId) : 'unknown'
+}
+
+/**
+ * The @username from the SAME verified signature, lower-cased, without the
+ * "@". Null when the signature is missing, wrong, or carries no username
+ * (Telegram lets a person have none). Used by the club's guest pass: the
+ * owner names people by @username, and only a verified `user` object may
+ * say who is who.
+ */
+export function verifiedTelegramUsername(req: IncomingMessage): string | null {
+  const initData =
+    (req.headers['x-telegram-init-data'] as string | undefined) ||
+    (req.headers['x-telegram-initdata'] as string | undefined) ||
+    ''
+  if (!initData) return null
+  if (!verifyTelegramInitData(initData).ok) return null
+  try {
+    const raw = new URLSearchParams(initData).get('user')
+    if (!raw) return null
+    const u = JSON.parse(raw)?.username
+    const name = String(u ?? '')
+      .trim()
+      .replace(/^@/, '')
+      .toLowerCase()
+    return name || null
   } catch {
     return null
   }

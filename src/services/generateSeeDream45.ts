@@ -15,6 +15,12 @@ import { calculateFinalImageCostInStars } from '@/price/models/IMAGES_MODELS'
 import { logger, logSessionSafely } from '@/utils/logger'
 import { processBalanceOperation } from '@/price/helpers'
 import { refundUser } from '@/price/helpers/refundUser'
+import {
+  BalanceRefusedError,
+  INSUFFICIENT_FUNDS_SENTINEL,
+} from '@/price/helpers/refuseUnpaidGeneration'
+import { isContentRefusal } from '@/helpers/isContentRefusal'
+import { classifyGenerationFailure } from '@/helpers/classifyGenerationFailure'
 import { MyContext } from '@/interfaces'
 import { saveFileLocally } from '@/helpers/saveFileLocally'
 import path from 'path'
@@ -30,6 +36,7 @@ import {
   SeeDream45Size,
   SequentialImageGeneration,
 } from '@/schemas/seedream45.schema'
+import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 // Service parameters interface
 export interface SeeDream45ServiceParams {
@@ -219,19 +226,54 @@ export const generateSeeDream45 = async (
     if (!params.is_welcome_gift && currentBalance < totalCost) {
       if (!params.suppressUserErrors) {
         const message = is_ru
-          ? `❌ Недостаточно звезд на балансе.\n\n💰 Требуется: ${totalCost}⭐\n💎 У вас: ${currentBalance}⭐\n\n📱 Пополните баланс в главном меню.`
-          : `❌ Insufficient stars balance.\n\n💰 Required: ${totalCost}⭐\n💎 You have: ${currentBalance}⭐\n\n📱 Top up your balance in the main menu.`
+          ? `❌ Недостаточно звезд на балансе.\n\n💰 Требуется: ${totalCost}⭐\n💎 У вас: ${currentBalance}⭐\n\n📱 Пополните — и продолжим.`
+          : `❌ Insufficient stars balance.\n\n💰 Required: ${totalCost}⭐\n💎 You have: ${currentBalance}⭐\n\n📱 Top up and we continue.`
 
-        await ctx.reply(message)
+        // The refusal carries the way to pay: standardButtons puts top-up first.
+        // Rationale in price/helpers/sendInsufficientStarsMessage.ts.
+        await ctx.reply(message, standardButtons(is_ru))
       }
 
-      logger.error('SeeDream4.5 insufficient balance', {
+      /*
+       * `warn`, not `error`: the winston transport forwards every logger.error
+       * to the owner's alert group, and this line is not an incident -- the
+       * customer was already told, with the way to pay under the message.
+       * Seven sibling generators (NanoBanana, GptImage25, Gemini,
+       * Seedream45Replicate, NanoBananaPro, NanoBananaKie) already use warn
+       * here; these two were the odd ones out, and they were alerts 1 and 2 of
+       * the four the owner got at 08:56 on 2026-09-15 for one empty wallet.
+       * The numbers stay in the log file, where they are still readable.
+       */
+      logger.warn('SeeDream4.5 insufficient balance', {
         telegram_id,
         currentBalance,
         requiredCost: totalCost,
       })
 
-      throw new Error('Insufficient balance')
+      /*
+       * Typed, because the phrase is not evidence. Five sibling catch sites now
+       * ask `error instanceof BalanceRefusedError && error.insufficientFunds`
+       * (registerCommands.ts:1897, imageUpscalerWizard:111, aiPhotoshopScene
+       * :2352 and :5581, generateFluxKontext.ts:1110 and :1424), and a bare
+       * `new Error('Insufficient balance')` answers none of them: every one of
+       * those scenes fell through to its own logger.error -- a page -- and told
+       * the customer to try again later instead of offering the top-up. The
+       * string was ambiguous besides: kie-ai-webhook.routes.ts:71 uses the same
+       * words for the OPPOSITE fact, OUR provider account running out of credit,
+       * which must page.
+       *
+       * The balance was read and compared against the price right here, so
+       * `insufficientFunds: true` is the literal truth and not a guess -- the
+       * same argument generateFluxKontext.ts:746 makes for its pre-check.
+       */
+      throw new BalanceRefusedError({
+        message: INSUFFICIENT_FUNDS_SENTINEL,
+        insufficientFunds: true,
+        reason: `balance ${currentBalance} below price ${totalCost} (pre-check, nothing charged)`,
+        // The message above went out only when errors are not suppressed; in
+        // fallback mode nobody has been told yet and the caller must do it.
+        userAlreadyNotified: !params.suppressUserErrors,
+      })
     }
 
     // Send status message
@@ -484,83 +526,16 @@ export const generateSeeDream45 = async (
 
     const errorMessage =
       error instanceof Error ? error.message : 'Unknown error'
-    const errorMsgLower = errorMessage.toLowerCase()
 
-    // Classify error for better logging
-    let errorType = 'UNKNOWN'
-    let isRetriable = false
-
-    if (
-      errorMsgLower.includes('e005') ||
-      errorMsgLower.includes('flagged as sensitive') ||
-      errorMsgLower.includes('nsfw') ||
-      errorMsgLower.includes('safety')
-    ) {
-      errorType = 'NSFW_DETECTED'
-      isRetriable = true
-    } else if (
-      errorMsgLower.includes('rate') ||
-      errorMsgLower.includes('limit') ||
-      errorMsgLower.includes('429') ||
-      errorMsgLower.includes('too many')
-    ) {
-      errorType = 'RATE_LIMIT'
-      isRetriable = true
-    } else if (
-      errorMsgLower.includes('timeout') ||
-      errorMsgLower.includes('etimedout') ||
-      errorMsgLower.includes('econnreset') ||
-      errorMsgLower.includes('socket')
-    ) {
-      errorType = 'TIMEOUT'
-      isRetriable = true
-    } else if (
-      errorMsgLower.includes('balance') ||
-      errorMsgLower.includes('insufficient') ||
-      errorMsgLower.includes('funds') ||
-      errorMsgLower.includes('not enough')
-    ) {
-      errorType = 'INSUFFICIENT_BALANCE'
-      isRetriable = false
-    } else if (
-      errorMsgLower.includes('user') &&
-      errorMsgLower.includes('not') &&
-      errorMsgLower.includes('exist')
-    ) {
-      errorType = 'USER_NOT_FOUND'
-      isRetriable = false
-    } else if (
-      errorMsgLower.includes('invalid') ||
-      errorMsgLower.includes('validation') ||
-      errorMsgLower.includes('parse')
-    ) {
-      errorType = 'VALIDATION_ERROR'
-      isRetriable = false
-    } else if (
-      errorMsgLower.includes('download') ||
-      errorMsgLower.includes('fetch') ||
-      errorMsgLower.includes('enotfound')
-    ) {
-      errorType = 'DOWNLOAD_ERROR'
-      isRetriable = true
-    } else if (
-      errorMsgLower.includes('api') ||
-      errorMsgLower.includes('500') ||
-      errorMsgLower.includes('502') ||
-      errorMsgLower.includes('503')
-    ) {
-      errorType = 'API_ERROR'
-      isRetriable = true
-    } else if (errorMsgLower.includes('cancel')) {
-      errorType = 'CANCELLED'
-      isRetriable = false
-    } else if (
-      errorMsgLower.includes('1k') ||
-      errorMsgLower.includes('resolution not supported')
-    ) {
-      errorType = 'UNSUPPORTED_RESOLUTION'
-      isRetriable = false
-    }
+    /*
+     * The label the alert is built from. It used to be sorted here by a chain
+     * of substring tests, one of which was the bare word 'rate' -- and 'rate'
+     * is inside 'generated', so the wrapper thrown at the download/save site
+     * above ("Failed to process generated image: ...") was reported to the
+     * owner as a provider rate limit that would retry itself. The chain now
+     * lives in one tested place; see helpers/classifyGenerationFailure.ts.
+     */
+    const { errorType, isRetriable } = classifyGenerationFailure(errorMessage)
 
     console.error('🚨 [SeeDream4.5] Generation failed:', {
       telegram_id: params.telegram_id,
@@ -577,7 +552,38 @@ export const generateSeeDream45 = async (
       ? `[SeeDream4.5] ${errorType} - автоматический retry через fallback`
       : `[SeeDream4.5] ${errorType} - требует внимания`
 
-    logger.error(`${logMessage}${errorDetail}`, {
+    /*
+     * WHO IS THIS FAILURE ABOUT?
+     *
+     * Every logger.error reaches the owner's alert group. A customer with no
+     * stars is not something the owner can act on, and the guard above has
+     * already told the customer. The wallet answer is taken from the TYPE the
+     * guard threw, not from its wording: this file is the only place that knows
+     * the balance was read and compared against the price, and re-deriving that
+     * from prose is how "insufficient balance" came to mean both an empty
+     * customer wallet and an empty provider account (kie-ai-webhook.routes.ts
+     * :71) in one repository.
+     *
+     * The second customer cause is the same shape. This service classified a
+     * refused photo as NSFW_DETECTED, set isRetriable, told the owner
+     * "automatic retry via fallback" -- and paged him anyway, once per model in
+     * the chain, each with a different fingerprint so the throttle could not
+     * collapse them. A safety filter refusing a stranger's selfie is not an
+     * incident: there is nothing to restart and the fallback has already fired.
+     * `isContentRefusal` is narrow for the same reason `isBalanceRefusal` is --
+     * it will not accept the bare word 'safety', so "safety checker service
+     * unavailable" is still an alert. Everything else here -- API_ERROR,
+     * TIMEOUT, DOWNLOAD_ERROR, UNSUPPORTED_RESOLUTION, UNKNOWN -- keeps paging.
+     *
+     * `errorType` is now sorted by these same two predicates
+     * (helpers/classifyGenerationFailure.ts), so the headline the owner reads
+     * can no longer contradict the level it arrived at.
+     */
+    const isCustomerWallet =
+      error instanceof BalanceRefusedError && error.insufficientFunds
+    const isCustomerContent = isContentRefusal(error)
+    const customerCaused = isCustomerWallet || isCustomerContent
+    logger[customerCaused ? 'warn' : 'error'](`${logMessage}${errorDetail}`, {
       telegram_id: params.telegram_id,
       errorType,
       isRetriable,

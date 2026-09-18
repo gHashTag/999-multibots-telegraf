@@ -13,6 +13,20 @@ import { Header } from '@/components/Header'
 import { ProfileHeader, ProfileTabs, ProfileEdit } from '@/components/Profile'
 import { SoulCard } from '@/components/Profile/SoulCard'
 import { useIsOwnProfile } from '@/components/Profile/useIsOwnProfile'
+import { WelcomeOnboarding } from '@/components/Profile/WelcomeOnboarding'
+import {
+  profileScreen,
+  shouldAskClubPrice,
+} from '@/components/Profile/profileGate'
+import {
+  agentTelegramConnectedAtom,
+  loadAgentTelegramStatusAtom,
+} from '@/atoms/agentTelegram'
+import { clubErrorAtom, clubStatusAtom, loadClubStatusAtom } from '@/atoms/club'
+import { cloneReadyAtom, loadCloneStatusAtom } from '@/atoms/clone'
+import { useTokenTopUp } from '@/hooks/useTokenTopUp'
+import { TokenTopUpCard } from '@/components/Profile/TokenTopUpCard'
+import { loadSoulAtom, soulAtom, soulLoadedAtom } from '@/atoms/soul'
 import '@/components/Profile/Profile.css'
 
 export function ProfilePage() {
@@ -21,10 +35,32 @@ export function ProfilePage() {
 
   const profile = useAtomValue(viewedProfileAtom)
   const своя = useIsOwnProfile()
+  const isOwn = своя // cyrillic-ok: the existing identifier of this file
   const loading = useAtomValue(profileLoadingAtom)
   const error = useAtomValue(profileErrorAtom)
   const loadProfile = useSetAtom(loadProfileAtom)
   const [showEdit, setShowEdit] = useState(false)
+  const connected = useAtomValue(agentTelegramConnectedAtom)
+  const loadConnected = useSetAtom(loadAgentTelegramStatusAtom)
+  const club = useAtomValue(clubStatusAtom)
+  const clubError = useAtomValue(clubErrorAtom)
+  const loadClub = useSetAtom(loadClubStatusAtom)
+  const soul = useAtomValue(soulAtom)
+  const soulLoaded = useAtomValue(soulLoadedAtom)
+  const loadSoul = useSetAtom(loadSoulAtom)
+  const cloneReady = useAtomValue(cloneReadyAtom)
+  /*
+   * THE SAME TOP-UP THE CHAT USES, not a second one. The profile is where a
+   * person looks at their balance, and until now it was the one screen that
+   * showed the number and offered no way to change it.
+   */
+  const topUp = useTokenTopUp()
+  const loadClone = useSetAtom(loadCloneStatusAtom)
+  // The welcome road has no "later" (owner, 2026-09-09, evening): the
+  // profile opens only when club, Telegram and SOUL are all in place and the
+  // person pressed the last button. Until then every visit lands on the road.
+  const [onRoad, setOnRoad] = useState(false)
+  const finishWelcome = () => setOnRoad(false)
 
   useEffect(() => {
     if (username) {
@@ -32,7 +68,76 @@ export function ProfilePage() {
     }
   }, [username, loadProfile])
 
-  if (loading) {
+  /*
+   * CONNECT FIRST, THEN THE PROFILE.
+   *
+   * Owner, 2026-09-09: "the profile must not show until the person signed in
+   * by phone — a mandatory step, otherwise the agent does not work". The status
+   * is asked once per session, only for your own profile; ConnectTelegram
+   * flips the same atom when the person finishes or disconnects. Which screen
+   * that yields is decided in profileGate.ts, with its reasons.
+   */
+  useEffect(() => {
+    if (isOwn && connected === null) void loadConnected()
+  }, [isOwn, connected, loadConnected])
+
+  /*
+   * THE WELCOME ROAD NEEDS TWO MORE FACTS (owner, 2026-09-09: value -> club ->
+   * Telegram -> SOUL). Club status is asked once per session for the own
+   * profile; the SOUL only once the club and the phone are in place, because
+   * soul_get is an agent tool call and the road does not need it earlier.
+   * A failed club request counts as "no club" so a network error shows the
+   * paywall (which can retry) instead of a skeleton forever.
+   */
+  // The price is asked BEFORE the phone step: the club step comes two steps
+  // earlier on the road than connect (see shouldAskClubPrice for the 12:31
+  // screenshot this gate used to produce).
+  useEffect(() => {
+    if (shouldAskClubPrice({ own: isOwn, club, clubError })) void loadClub()
+  }, [isOwn, club, clubError, loadClub])
+  useEffect(() => {
+    if (isOwn && connected === true && club?.active && !soulLoaded)
+      void loadSoul()
+  }, [isOwn, connected, club, soulLoaded, loadSoul])
+  /*
+   * AND ONE MORE: DOES THIS PERSON ALREADY HAVE A VOICE.
+   *
+   * Asked last and only once, on the same terms as the SOUL: the voice step is
+   * the final one on the road, and a person who never got past the paywall does
+   * not need the question answered. Unanswered stays `undefined`, which the
+   * road reads as "do not ask" -- never as "no voice".
+   */
+  useEffect(() => {
+    if (
+      isOwn &&
+      connected === true &&
+      club?.active &&
+      cloneReady.voice === undefined
+    )
+      void loadClone()
+  }, [isOwn, connected, club, cloneReady.voice, loadClone])
+
+  const clubActive: boolean | null =
+    club !== null ? club.active : clubError ? false : null
+  const soulExists: boolean | null = soulLoaded ? !!soul?.trim() : null
+
+  const screen = profileScreen({
+    loading,
+    own: isOwn,
+    connected,
+    club: clubActive,
+    soul: soulExists,
+    onRoad,
+    devBypass:
+      import.meta.env.DEV &&
+      new URLSearchParams(window.location.search).has('свой'),
+  })
+
+  // Derived state set during render (the React-sanctioned shape): once the
+  // road is on screen it stays there until finishWelcome, whatever the facts do.
+  if (screen === 'welcome' && !onRoad) setOnRoad(true)
+
+  if (screen === 'skeleton') {
     return (
       <>
         <Header />
@@ -114,6 +219,27 @@ export function ProfilePage() {
     )
   }
 
+  if (screen === 'welcome') {
+    return (
+      <>
+        <Header />
+        <div className="profile-page">
+          <div className="profile-page__container">
+            <WelcomeOnboarding
+              facts={{
+                club: clubActive === true,
+                connected: connected === true,
+                soul: soulExists === true,
+                voice: cloneReady.voice,
+              }}
+              onDone={finishWelcome}
+            />
+          </div>
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <Header />
@@ -152,6 +278,19 @@ export function ProfilePage() {
               username={profile.username}
               isOwn={своя}
               onEdit={() => setShowEdit(true)}
+            />
+          )}
+          {/*
+            A WAY TO PAY ON THE SCREEN THAT SHOWS THE BALANCE.
+
+            Own profile only: somebody else's balance is not ours to top up,
+            and the buttons would mint an invoice against the viewer anyway.
+          */}
+          {isOwn && (
+            <TokenTopUpCard
+              tokens={topUp.tokens}
+              note={topUp.note}
+              buy={p => void topUp.buy(p)}
             />
           )}
           <ProfileTabs />

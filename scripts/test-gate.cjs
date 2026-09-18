@@ -130,17 +130,42 @@ function classifySuspects(suspects, ranFirst, recheckPassing) {
  * instead of an answer. null here means "could not ask" and an empty set means
  * "the file does not collect"; those are different news and are kept apart.
  */
+/**
+ * The module a loader failure names, if it names one.
+ *
+ * "Could not enumerate this file" and "this file cannot be LOADED on this
+ * machine" are different facts, and the gate printed the first for both. It
+ * spent a day reporting provider-registry.test.ts as an unexplained loss of 18
+ * test names, when the whole reason is that io-ts cannot resolve fp-ts here --
+ * an install, not a deleted test. Somebody reading that line looks for a
+ * commit that removed tests, and there is none.
+ */
+function missingModuleFrom(stderr) {
+  const m = /Cannot find (?:module|package) '([^']+)'/.exec(
+    String(stderr || '')
+  )
+  return m ? m[1] : null
+}
+
 function collectedNames(file) {
   let out
   try {
     out = execFileSync('npx', ['vitest', 'list', file], {
       cwd: REPO,
       encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       maxBuffer: 32 * 1024 * 1024,
     })
-  } catch {
-    return null
+  } catch (e) {
+    // Keep the reason instead of discarding it: stderr was piped to nowhere
+    // and the answer was in it the whole time.
+    const missing = missingModuleFrom(`${e.stderr || ''}${e.stdout || ''}`)
+    return {
+      names: null,
+      why: missing
+        ? `file cannot be LOADED here — '${missing}' is not installed; an install, not a lost test`
+        : 'could not enumerate the tests of this file',
+    }
   }
   const base = path.basename(file)
   const marker = `${base} > `
@@ -156,7 +181,7 @@ function collectedNames(file) {
         .trim()
     )
   }
-  return names
+  return { names, why: null }
 }
 
 /**
@@ -189,9 +214,9 @@ function explainConfirmed(confirmed) {
   const vanished = []
   const unknown = []
   for (const [file, ids] of byFile) {
-    const now = collectedNames(file)
+    const { names: now, why } = collectedNames(file)
     if (now === null) {
-      unknown.push([file, ids, 'не смог перечислить тесты файла'])
+      unknown.push([file, ids, why])
       continue
     }
     if (now.size === 0) {
@@ -231,6 +256,86 @@ function filesWithoutAssertions(report) {
     }))
 }
 
+/**
+ * Files this run could not LOAD, mapped to the package each one blames.
+ *
+ * A file that throws on import contributes neither a pass nor a failure, so
+ * every name it used to produce goes missing from the passing set -- which is
+ * indistinguishable, from the set alone, from a test somebody deleted. The
+ * distinction cannot be recovered later, so it is drawn here, while the run's
+ * own message is still at hand.
+ *
+ * THE EXEMPTION IS DELIBERATELY NARROW, because it is an exemption: it excuses
+ * a missing name, and an excuse that is too wide is how a detector stops
+ * detecting.
+ *
+ *   - zero assertions from the file, never a file that merely failed some;
+ *   - the loader must NAME a module it could not find, so a SyntaxError still
+ *     reads as a real loss of tests;
+ *   - the name must be a BARE specifier. `Cannot find module './helpers'` is
+ *     this repository's own code, and a change that deletes a local module
+ *     must stay red. Only a package nobody installed here is the environment's
+ *     fault rather than the change's.
+ */
+function unloadableFiles(report) {
+  const out = new Map()
+  for (const { file, reason } of filesWithoutAssertions(report)) {
+    const pkg = missingModuleFrom(reason)
+    if (!pkg || pkg.startsWith('.') || pkg.startsWith('/')) continue
+    out.set(file, pkg)
+  }
+  return out
+}
+
+/**
+ * Suspects split by whether this run could measure them at all.
+ *
+ * `unmeasured` is not a regression and not a rename: it is a question the run
+ * did not get to ask. Merging it into either answer states as a fact something
+ * nobody observed.
+ */
+function splitUnmeasured(suspects, unloadable) {
+  return {
+    unmeasured: suspects.filter(id => unloadable.has(fileOf(id))),
+    measured: suspects.filter(id => !unloadable.has(fileOf(id))),
+  }
+}
+
+/**
+ * THE SNAPSHOT MUST NOT FORGET WHAT THE RUN COULD NOT MEASURE.
+ *
+ * `--save` wrote the passing set and nothing else, so saving on a machine
+ * missing one package DELETED that file's names from the repository's memory
+ * -- and the deletion looks, in review, exactly like eighteen tests somebody
+ * legitimately removed. It was one command away today: the snapshot holds 18
+ * names for provider-registry.test.ts, which cannot be loaded here at all.
+ *
+ * Prior art agrees in both directions. Codecov's carryforward flags exist so
+ * that a job which did not run is carried forward from the last commit that
+ * did, rather than recorded as zero coverage. ESLint's bulk suppressions never
+ * drop an entry as a side effect of a normal run: removing stale ones needs an
+ * explicit --prune-suppressions. This gate did the opposite of both.
+ *
+ * A name is carried forward ONLY when its file could not be loaded. A name
+ * whose file loaded fine and stopped passing is still dropped -- that is the
+ * honest prune, and freezing it would turn the snapshot into a ratchet nobody
+ * can lower.
+ */
+function nextBaseline(previous, now, unloadable) {
+  const carried = previous.filter(
+    id => !now.has(id) && unloadable.has(fileOf(id))
+  )
+  return { lines: [...new Set([...now, ...carried])].sort(), carried }
+}
+
+function readBaseline() {
+  if (!fs.existsSync(BASELINE)) return null
+  return fs
+    .readFileSync(BASELINE, 'utf8')
+    .split('\n')
+    .filter(line => line && !line.startsWith('#'))
+}
+
 function main() {
   console.log('Прогон…')
   const report = runVitest()
@@ -246,14 +351,35 @@ function main() {
     console.log('')
   }
 
+  const unloadable = unloadableFiles(report)
+
   if (SAVE) {
     const header =
       '# Зелёные тесты на момент снимка. Обновлять: npm run test:gate:save\n' +
       '# Проверять: npm run test:gate — покажет тесты, которые проходили и перестали.\n'
-    fs.writeFileSync(BASELINE, header + [...now].sort().join('\n') + '\n')
+    const { lines, carried } = nextBaseline(
+      readBaseline() || [],
+      now,
+      unloadable
+    )
+    fs.writeFileSync(BASELINE, header + lines.join('\n') + '\n')
     console.log(
       `Запомнено в ${path.relative(REPO, BASELINE)}: ${now.size} зелёных.`
     )
+    if (carried.length) {
+      const byFile = [...new Set(carried.map(fileOf))]
+      console.log(
+        `\n📌 сохранено, хотя этот прогон их НЕ ИЗМЕРЯЛ: ${carried.length} имён в ${byFile.length} файл(ах)`
+      )
+      console.log(
+        '   Файл не загружается здесь, значит его тесты не зелёные и не красные.'
+      )
+      console.log(
+        '   Забыть их — то же самое, что списать покрытие, которого никто не удалял.'
+      )
+      for (const f of byFile)
+        console.log(`   ${f} — нет пакета ${unloadable.get(f)}`)
+    }
     return
   }
 
@@ -262,18 +388,33 @@ function main() {
     process.exit(2)
   }
 
-  const before = new Set(
-    fs
-      .readFileSync(BASELINE, 'utf8')
-      .split('\n')
-      .filter(line => line && !line.startsWith('#'))
-  )
+  const before = new Set(readBaseline())
 
-  const suspects = [...before].filter(id => !now.has(id))
+  const allSuspects = [...before].filter(id => !now.has(id))
   const ranFirst = ranSet(report)
   const gained = [...now].filter(id => !before.has(id))
 
   console.log(`стало зелёных больше на: ${gained.length}`)
+
+  // Said BEFORE the verdict, and kept out of it: a name whose file cannot be
+  // loaded here was not measured, and re-running it would only fail to load a
+  // second time. Calling it a regression would blame the change for the
+  // machine; calling it nothing would hide that the coverage is not running.
+  const { unmeasured, measured } = splitUnmeasured(allSuspects, unloadable)
+  if (unmeasured.length) {
+    const byFile = [...new Set(unmeasured.map(fileOf))]
+    console.log(
+      `\n📌 НЕ ИЗМЕРЕНО: ${unmeasured.length} имён в ${byFile.length} файл(ах) — не регрессия и не потеря`
+    )
+    for (const f of byFile) {
+      console.log(`   ${f}: нет пакета ${unloadable.get(f)} — это установка`)
+    }
+    console.log(
+      '   Эти тесты здесь не выполняются вовсе. Вердикт их не считает.'
+    )
+  }
+
+  const suspects = measured
   if (!suspects.length) {
     console.log('\n✅ Ни один проходивший тест не перестал проходить.')
     return
@@ -424,6 +565,10 @@ module.exports = {
   fileOf,
   classifySuspects,
   filesWithoutAssertions,
+  missingModuleFrom,
+  unloadableFiles,
+  splitUnmeasured,
+  nextBaseline,
 }
 
 if (require.main === module) main()

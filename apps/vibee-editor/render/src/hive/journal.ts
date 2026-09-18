@@ -78,7 +78,43 @@ export type EventKind =
   | 'telegram-disconnected'
   // money
   | 'payment'
+  /** An invoice left the cashier; nothing has followed yet. */
+  | 'invoice'
+  /** Telegram or the cashier refused; the person did not pay. */
+  | 'payment-failed'
+  /** The person closed the cashier without paying. */
+  | 'payment-cancelled'
   | 'payment-lost'
+  /**
+   * THE MONEY ARRIVED AND NOBODY EVER CREDITED IT.
+   *
+   * Written by the bot's hourly TON watch. That channel credits when the PAYER
+   * presses "check payment": the coins carry the invoice id in their comment,
+   * the scene looks at the chain, finds them and completes the row. Nothing
+   * else ever looks -- so a person who pays and closes the app leaves coins on
+   * a public chain against a row that says PENDING, with no watcher at all.
+   *
+   * Measured on the other channel first: five people, 822 stars, found only
+   * because somebody ran a reconcile by hand (docs/audit/paid-and-never-
+   * credited.md). This kind is the standing version of that question.
+   *
+   * It is never written by whatever credits: crediting is the owner's
+   * decision, and a watcher that also acted would be deciding it.
+   */
+  | 'payment-unclaimed'
+  /**
+   * A MONEY WATCH SAYING IT LOOKED AND FOUND NOTHING.
+   *
+   * The two unclaimed-money watches (TON hourly, Robokassa daily) write only
+   * when they find something, which makes a working watch and a dead one
+   * exactly the same silence -- the mistake this journal already learned once
+   * with `sweep-held`, and which I repeated the day after writing it down.
+   *
+   * Rate-limited by the bot to one per channel per twenty hours: frequent
+   * enough that a gap is evidence, rare enough not to bury the days when money
+   * was actually owed.
+   */
+  | 'watch-quiet'
   | 'payment-forged'
   | 'tokens-spent'
   | 'tokens-refunded'
@@ -87,6 +123,62 @@ export type EventKind =
   | 'published'
   | 'unpublished'
   | 'approved'
+  // the seller's proactive sweep (bot service, via /api/hive/note)
+  | 'sweep-idle'
+  | 'sweep-card'
+  | 'sweep-failed'
+  /**
+   * THE SELLER SAYING IT IS ALIVE WHILE IT DELIBERATELY DOES NOTHING.
+   *
+   * A sweep that holds -- a card is still pressable, so drawing another would
+   * evict it -- writes nothing, on purpose: a line every half hour would bury
+   * the days when something happened. The cost of that silence is that a hold
+   * and a dead cron look identical, and for fifteen cycles the only way to
+   * tell them apart was to reason about backoff arithmetic.
+   *
+   * So: at most one of these per HEARTBEAT, and only while holding. Rare
+   * enough not to be noise, frequent enough that silence becomes evidence.
+   */
+  | 'sweep-held'
+  /**
+   * NOBODY HAS SWEPT FOR HALF A DAY, AND THAT IS NOT A PAUSE ANY MORE.
+   *
+   * Written by the render, not by the sweep -- a seller that has stopped
+   * cannot report that it stopped. The render is a different service on a
+   * different process, so it survives exactly the failure this is for.
+   *
+   * Depends on `sweep-held` existing: without a heartbeat a legitimate hold
+   * is silent for twelve hours and this would cry wolf every night. The two
+   * ship together or not at all.
+   */
+  | 'seller-silent'
+  /*
+   * THE PRESS ITSELF. The central act of this product left no trace anywhere.
+   *
+   * A confirmed card wrote a `written` touch only when the draft carried a
+   * lead, the log line for a successful press does not exist, and the journal
+   * had nothing for it. So "how often does the owner press" -- the number the
+   * whole design's throughput IS -- could not be answered from production at
+   * all. An investigation on 2026-09-16 named it as the one thing it could
+   * not establish, and it was right: there was nothing to read.
+   */
+  | 'card-pressed'
+  /*
+   * A DRAWING NOBODY SENT IS A COST, NOT A FAILURE.
+   *
+   * One draft per owner, so a later proposal -- including the owner's own
+   * next question -- replaces a waiting card, and a picture that was already
+   * paid for at the provider goes unseen. That is expected behaviour with a
+   * price, and it was being written as `failure`.
+   *
+   * Measured 2026-09-16: FORTY-ONE of the forty-one failures in the journal's
+   * window were this one line. A channel where every entry is the same entry
+   * is not a channel -- and the thing it was burying is the one that matters,
+   * `tokens-refunded` turning into `failure` when a refund does NOT go
+   * through. Somebody's money not coming back must not sit in a list of
+   * eight-a-day expected events.
+   */
+  | 'draft-unsent'
   // other
   | 'failure'
 

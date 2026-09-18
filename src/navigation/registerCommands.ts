@@ -5,22 +5,64 @@
  * Создаёт полную архитектуру: middleware → navigation → commands → actions.
  */
 
-import { Telegraf } from 'telegraf'
+import { Telegraf, Markup } from 'telegraf'
+import { scrubCallbackSecrets } from '@/utils/scrubCallbackSecrets'
 import { MyContext } from '@/interfaces/telegram-bot.interface'
 import { ModeEnum } from '@/interfaces/modes'
 import { isRussianFromState } from '@/helpers/centralizedLanguage'
+import { isUserCausedTelegramError } from '@/helpers/telegramErrors'
+import { BalanceRefusedError } from '@/price/helpers/refuseUnpaidGeneration'
+import {
+  replyWitness,
+  silenceNet,
+  deadPressNet,
+} from '@/navigation/middleware/noSilence'
+import { track } from '@/services/trackEvent'
 import { checkFeatureAccess } from '@/helpers/featureGuard'
 import { ADMIN_IDS_ARRAY } from '@/config'
 import { logger } from '@/utils/logger'
+import { payMethodOf } from '@/helpers/railsForThisPerson'
 import {
   attachmentFromMessage,
-  buildAgentMessage,
+  buildAgentTurn,
 } from '@/services/agentAttachments'
+import { createAlbumBuffer, albumCaption } from '@/services/albumBuffer'
+import {
+  mediaItemsFrom,
+  rememberClientMediaQuietly,
+} from '@/services/mediaLibrary'
 import {
   ACTION_PREFIX,
   standardButtons,
   buttonsForAnswer,
 } from '@/navigation/helpers/actionButtons'
+import {
+  CRM_ROOT_RE,
+  CRM_LEAD_RE,
+  CRM_SCOPE_RE,
+  LEAD_ID_RE,
+  crmCallback,
+  hubRows,
+  rootMenu,
+  leadsKeyboard,
+  emptyLeadsKeyboard,
+  leadMenu,
+  cardMenuRows,
+  afterSentKeyboard,
+  afterCancelKeyboard,
+  afterTurnKeyboard,
+  failKeyboard,
+  summaryKeyboard,
+  nextOf,
+} from '@/navigation/helpers/crmMenu'
+import {
+  REWRITE_OPEN_RE,
+  REWRITE_BACK_RE,
+  REWRITE_STYLE_RE,
+  rewriteNote,
+  rewriteStyleById,
+} from '@/navigation/helpers/rewriteMenu'
+import { scopedPrompt } from '@/services/crmSweepScope'
 import { getBotNameByToken } from '@/core/bot'
 import { getReferalsCountAndUserData } from '@/core/supabase'
 import { SubscriptionType } from '@/interfaces/subscription.interface'
@@ -30,6 +72,9 @@ import { handleClubCommand, registerClubActions } from '@/handlers/foundryClub'
 import { handleFactoryCommand } from '@/handlers/factoryCommand'
 import { Scenes } from 'telegraf'
 import { message } from 'telegraf/filters'
+import { SUPPORT_HANDLE } from '@/config/support'
+import { shouldShowRubles } from '@/core/bot/shouldShowRubles'
+import { showStartGreeting } from '@/navigation/helpers/startGreeting'
 
 // Импорт всех сцен
 import {
@@ -121,11 +166,18 @@ import { setupAutoFixerCommands } from '@/commands/autofixer/autofixer.command'
 import { autoFixerConfigScene } from '@/commands/autofixer/autofixer-config.scene'
 import { requireAdmin } from '@/middleware/adminOnly'
 import { setupAutonomousMonitor } from '@/commands/autonomousMonitor'
+import { setupInngestProbeCommand } from '@/commands/inngestProbeCommand'
 import {
   createBusinessMiddleware,
   getBusinessStats,
 } from '@/services/businessBotService'
 import { registerMultiPhotoActions } from '@/handlers/multiPhotoActions'
+import {
+  registerInlineQuery,
+  serviceFromStartParam,
+  START_PARAM_PREFIX,
+} from '@/handlers/inlineQuery'
+import type { ServiceCard } from '@/handlers/inlineQuery'
 import { handleHelpCommand } from '@/commands/helpCommand'
 import { get100Command } from '@/commands/get100Command'
 import { handleTechSupport } from '@/commands/handleTechSupport'
@@ -148,6 +200,7 @@ import {
 
 // Импорт глобального middleware навигации
 import { registerGlobalNavigationMiddleware } from './middleware/registerGlobalNavigationMiddleware'
+import { checkAll, unavailableWarning } from '@/services/capabilityPreflight'
 
 /**
  * ✅ ЕДИНАЯ ФУНКЦИЯ РЕГИСТРАЦИИ ВСЕХ КОМАНД И ОБРАБОТЧИКОВ
@@ -165,6 +218,35 @@ export function registerCommands({ bot }: { bot: Telegraf<MyContext> }) {
     // 🎯 ЦЕНТРАЛИЗОВАННАЯ ОБРАБОТКА ВСЕХ СООБЩЕНИЙ
     // ═══════════════════════════════════════════════════════════════════════
 
+    /*
+     * NO MESSAGE MAY BE MET WITH SILENCE. Two middlewares, and the pair only
+     * works if they stay at the two ends of the chain: the witness must wrap
+     * the reply methods before any handler can call them, and the net must be
+     * the last thing registered, because reaching it is half of the evidence
+     * that nobody answered. Why this hole exists at all is written down in
+     * `middleware/noSilence.ts`.
+     */
+    bot.use(replyWitness)
+    /*
+     * THE NETS ARE REGISTERED EARLY AND DECIDE LATE.
+     *
+     * They await the whole rest of the chain and only then ask whether anybody
+     * answered, so position and timing point in opposite directions: FIRST in
+     * registration order, LAST in decision order.
+     *
+     * The previous version put them at the END of this function and got the
+     * cheaper half of the property. Two cases were lost there. A handler that
+     * answers and does not call next() terminates the chain, so a net standing
+     * behind it never runs -- and that is exactly the case where a press was
+     * handled but never ANSWERED, leaving the clock spinning under a perfectly
+     * good reply. And `setupStatsCommand` is registered after registerCommands
+     * in both bootstraps, so `/admin_sub` met the message net before its own
+     * handler: an admin got the puzzled sentence first and the real answer
+     * second.
+     */
+    bot.use(silenceNet)
+    bot.use(deadPressNet)
+
     // 1. Логгер для ВСЕХ входящих обновлений (самый первый middleware)
     bot.use((ctx, next) => {
       const messageText =
@@ -180,7 +262,9 @@ export function registerCommands({ bot }: { bot: Telegraf<MyContext> }) {
         updateId: ctx.update.update_id,
         type: ctx.updateType,
         text: messageText || 'N/A',
-        callback: callbackData || 'N/A',
+        // Scrubbed: a confirmation secret rides in this field, and printing
+        // it would let anybody who can read the logs authorise a send.
+        callback: callbackData ? scrubCallbackSecrets(callbackData) : 'N/A',
         from: ctx.from?.id,
         scene: ctx.scene?.current?.id || 'none',
       })
@@ -192,6 +276,27 @@ export function registerCommands({ bot }: { bot: Telegraf<MyContext> }) {
     // 2. Создаём Stage со всеми сценами ПЕРВЫМ - нужен для ctx.scene
     console.log('🟡 Creating stage with all scenes...')
     const stage = createStage()
+
+    /*
+     * CONFIRMING A PREPARED MESSAGE RUNS BEFORE THE SCENES.
+     *
+     * Scene middleware is greedy. Verified against this repo's own telegraf,
+     * in this exact registration order: a wizard step that handles
+     * `callback_query` and does not call next() -- neuroPhotoWizard does
+     * exactly that -- swallows the press, and the confirm handler below never
+     * runs. The person taps "Отправить", nothing happens, and the draft
+     * expires ten minutes later without a word.
+     *
+     * It is reachable: the agent's answer carries a "Пополнить баланс" button
+     * that enters a scene, so a person can be inside one between seeing the
+     * card and pressing it.
+     *
+     * These two handlers are registered BEFORE the stage for that reason.
+     * They are safe there: they match one exact prefix, they touch no scene
+     * state, and a press that is not theirs falls through untouched.
+     */
+    registerProposalButtons(bot)
+    registerCrmCommands(bot)
 
     // 3. Добавляем Stage middleware - теперь ctx.scene доступен!
     bot.use(stage.middleware())
@@ -533,11 +638,18 @@ If not, continue on your own and click the "I myself" button`
     logger.info('🔧 [MULTI-PHOTO] Registering multi-photo action handlers')
     registerMultiPhotoActions(bot)
 
+    // 7b. INLINE MODE: @bot <query> in any chat -> service cards with deep links
+    registerInlineQuery(bot)
+
     // 8. ✅ РЕГИСТРИРУЕМ AUTONOMOUS MONITOR КОМАНДЫ
     logger.info(
       '🤖 [AUTONOMOUS MONITOR] Registering autonomous monitor commands'
     )
     setupAutonomousMonitor(bot)
+
+    // 8b. /inngest_probe — admin-only safe probe of every served Inngest
+    // function (spec: t27 specs/automation/inngest-probe-suite.t27)
+    setupInngestProbeCommand(bot)
 
     // 9. TELEGRAM BUSINESS INTEGRATION (raw middleware — Telegraf 4.16 lacks native support)
     createBusinessMiddleware(bot as any)
@@ -558,7 +670,11 @@ If not, continue on your own and click the "I myself" button`
         `📊 Telegram Business Stats\n\n` +
           `Active connections: ${s.activeConnections}\n` +
           `Messages today: ${s.todayMessages}\n` +
-          `Unique users today: ${s.todayUniqueUsers}\n\n` +
+          `Unique users today: ${s.todayUniqueUsers}\n` +
+          `Leads sent to owner today: ${s.todayLeads}\n` +
+          `Non-text messages today: ${s.todayNonText}\n` +
+          `Media relayed to owner today: ${s.todayMediaRelayed}\n` +
+          `Skipped (owner replied): ${s.todayTakeoverSkipped}\n\n` +
           `Connections:\n${connList}`
       )
     })
@@ -879,6 +995,86 @@ If not, continue on your own and click the "I myself" button`
       }, 'go_to_balance_topup')
     )
 
+    /*
+     * THE OTHER HALF OF THE SAME KEYBOARD.
+     *
+     * featureGuard's "not enough balance" refusal draws two buttons side by
+     * side (helpers/featureGuard.ts:132-145): the top-up button ->
+     * go_to_balance_topup, handled just above, and the main-menu button ->
+     * go_to_main_menu, handled NOWHERE. The live spelling everywhere else is
+     * `go_main_menu` (registerCommands.ts:2220), so this one was a typo that
+     * killed half a money screen's keyboard and nothing noticed.
+     *
+     * Registered as its own trigger rather than fixed at the render site: the
+     * refusal keyboards already sent are still live in people's chats.
+     */
+    bot.action(
+      'go_to_main_menu',
+      withErrorHandling(async ctx => {
+        await ctx.answerCbQuery()
+        await ctx.scene.leave().catch(() => {
+          // Not in a scene is not an error here.
+        })
+        await navShowMainMenu(ctx)
+      }, 'go_to_main_menu')
+    )
+
+    /*
+     * A BUTTON OFFERED AFTER THE SCENE HAS ALREADY LEFT.
+     *
+     * ai-reels-wizard draws its create-a-voice button -> create_voice_avatar at
+     * :589 and :832 and then calls `ctx.scene.leave()` on the very next
+     * statement, so a scene-level handler could never fire even if one existed
+     * -- and none does. This has to be bot-level for that reason.
+     *
+     * The message next to it also tells the person to use "/voice", a command
+     * that does not exist in this bot. The button is the repair; the sentence
+     * is left for whoever owns that copy.
+     */
+    bot.action(
+      'create_voice_avatar',
+      withErrorHandling(async ctx => {
+        await ctx.answerCbQuery()
+        await ctx.scene.leave().catch(() => {
+          // Already outside a scene, which is the normal case here.
+        })
+        // 'voice' is the scene id of voiceAvatarWizard (scenes/voiceAvatarWizard/index.ts:18),
+        // registered in the Stage at registerCommands.ts:1490.
+        await ctx.scene.enter('voice')
+      }, 'create_voice_avatar')
+    )
+
+    /*
+     * A RETRY BUTTON DRAWN BY A SHARED SERVICE.
+     *
+     * generateAdvancedFluxKontext (services/generateFluxKontext.ts:608) sends
+     * an error keyboard with "🔄 Try Again" -> flux_kontext_retry at :1116,
+     * through ctx.telegram.sendMessage, so it arrives whatever the scene state
+     * is. Its only handler is fluxKontextScene.action(...) -- and that scene is
+     * not in the Stage at all: `fluxKontextScene` appears nowhere in
+     * scenesToRegister, and checkBalanceScene reroutes the FluxKontext mode to
+     * ai_photoshop_scene as legacy.
+     *
+     * So the button never retried on ANY of the four call paths. Three of them
+     * are inside aiPhotoshopScene, where the person then receives a SECOND
+     * error bubble carrying a visually identical retry that does work -- two
+     * identical buttons, one live, no way to tell them apart.
+     *
+     * Bot level is the only place a service-sent message's press always lands.
+     * ai_photoshop_scene is the live successor named by checkBalanceScene and
+     * the scene three of the four callers are already in.
+     */
+    bot.action(
+      'flux_kontext_retry',
+      withErrorHandling(async ctx => {
+        await ctx.answerCbQuery()
+        await ctx.scene.leave().catch(() => {
+          // Outside a scene is the normal case for a service-sent message.
+        })
+        await ctx.scene.enter('ai_photoshop_scene')
+      }, 'flux_kontext_retry')
+    )
+
     bot.action(
       /^lip_sync_model_(.+)$/,
       withErrorHandling(async ctx => {
@@ -1019,6 +1215,15 @@ If not, continue on your own and click the "I myself" button`
       return next()
     })
 
+    /*
+     * Album parts gather here, in memory, for a second at a time.
+     *
+     * One buffer for the whole bot rather than one per chat: the key already
+     * carries the chat id, and a per-chat map would be a second thing to clean
+     * up after somebody leaves.
+     */
+    const albums = createAlbumBuffer()
+
     // 10. AI FALLBACK — последний handler, ловит необработанный текст
     bot.use(async (ctx: any, next: any) => {
       if (!ctx.message) return next()
@@ -1079,7 +1284,36 @@ If not, continue on your own and click the "I myself" button`
        */
       let questionRecorded = false
 
-      const plan = await buildAgentMessage(ctx.telegram, ctx.message)
+      /*
+       * SEVERAL PHOTOS SENT TOGETHER ARE ONE MESSAGE, NOT FIVE.
+       *
+       * Telegram delivers an album as separate updates sharing a
+       * `media_group_id`, and only one of them carries the caption. Handled
+       * one by one, five photos became five turns: five trips to the model and
+       * five answers, four of them about a picture with no question attached.
+       *
+       * The FIRST part waits for its group and continues with all of them;
+       * every later part gets `null` and stops here. A message that is not
+       * part of an album passes straight through with itself as the only part.
+       */
+      const albumParts = await albums.collect(
+        String(ctx.chat?.id ?? ctx.from?.id ?? ''),
+        ctx.message
+      )
+      if (!albumParts) return
+
+      const plan = await buildAgentTurn(ctx.telegram, albumParts)
+      // The person's own files, indexed per person: in the bot the owner and
+      // the sender are the same account. Fire and forget, shelf URLs only.
+      if (plan.stored.length && ctx.from?.id) {
+        const me = String(ctx.from.id)
+        rememberClientMediaQuietly(
+          me,
+          me,
+          'bot',
+          mediaItemsFrom(plan, albumCaption(albumParts) || null)
+        )
+      }
       if (plan.refusal) await ctx.reply(plan.refusal)
       const text = plan.text
       if (!text.trim()) return next()
@@ -1129,6 +1363,91 @@ If not, continue on your own and click the "I myself" button`
         } finally {
           стоп()
         }
+        const isRuOtvet = isRussianFromState(ctx)
+        /*
+         * THE CARD IS SHOWN WHETHER OR NOT THE ANSWER CARRIED WORDS.
+         *
+         * It used to live inside `if (ответ.текст)`. A turn that called
+         * tg_send and said nothing -- which the model does -- fell straight
+         * through to the fallback path: the secret had already been issued and
+         * burned, no card was ever drawn, and the prepared message sat in the
+         * queue until it expired. The person was told nothing at all.
+         *
+         * Drawn BEFORE the answer text is handled, so the two orderings below
+         * (reply-then-return, or fall through to the fallback model) both keep
+         * it.
+         */
+        /*
+         * A DRAFT WAITING FOR CONFIRMATION IS SHOWN, NOT LEFT IN A QUEUE.
+         *
+         * `tg_send` and its siblings never send -- they file a proposal. Up
+         * to 2026-09-07 nothing anywhere read that queue, so the agent could
+         * answer "I have prepared the message" and the message existed
+         * nowhere a person could reach. The card below is what makes the
+         * whole tool real: recipient, full text, and two buttons.
+         *
+         * Only after an ACTING tool. Asking for approval of something that
+         * already happened teaches people to press the green button without
+         * reading, which is the habit this card exists to prevent.
+         */
+        try {
+          const { proposalCard, rememberCard, cardLeadOf } = await import(
+            '@/services/telegramProposals'
+          )
+          /*
+           * PRIVATE CHATS ONLY.
+           *
+           * The card carries the recipient and the full text of a message
+           * from somebody's PERSONAL Telegram. The AI fallback that produced
+           * this answer has no chat-type gate of its own, so in a group the
+           * bot would print that draft -- and a "Send" button anybody
+           * present could press -- in front of everyone.
+           *
+           * The draft is not lost: it waits in the queue and expires unsent.
+           */
+          const draft = ответ.proposal // cyrillic-ok: pre-existing local name
+          if (ctx.chat?.type === 'private' && draft) {
+            /*
+             * THE DRAFT COMES FROM THE ANSWER, NOT FROM A SECOND REQUEST.
+             *
+             * It used to be fetched from GET /api/tg/proposal after the
+             * reply. That route hands out no secret -- deliberately, since
+             * anything holding the shared server key can call it -- so a
+             * card built from it would carry a button that cannot confirm.
+             * Taking it from this turn's own answer also removes the window
+             * between "a draft exists" and "the client that caused it holds
+             * the secret".
+             */
+            // The whole draft (a field list once dropped the name); a photo
+            // card shows the service under the same two buttons.
+            const isAdminHere = ADMIN_IDS_ARRAY.includes(Number(ctx.from?.id))
+            const card = proposalCard(draft, isRuOtvet, {
+              // The owner reads the person's history before approving, and
+              // can send the words back to be written differently.
+              extraRows: isAdminHere ? cardMenuRows(cardLeadOf(draft)) : [],
+              rewrite: isAdminHere,
+            })
+            rememberCard(draft)
+            if (!card.photo) {
+              await ctx.reply(card.text, card.markup)
+            } else {
+              const { sendPhotoWithFallback } = await import(
+                '@/helpers/sendPhotoWithFallback'
+              )
+              const shown = await sendPhotoWithFallback(ctx, card.photo, {
+                caption: card.text,
+                reply_markup: card.markup.reply_markup,
+              })
+              if (!shown)
+                await ctx.reply(`${card.text}\n\n${card.photo}`, card.markup)
+            }
+          }
+        } catch (e: any) {
+          // The answer is already delivered. A failure here costs an unsent
+          // draft, which expires by itself; it must not cost the reply.
+          logger.warn('proposal card failed', { error: e?.message })
+        }
+
         if (ответ.текст) {
           /*
            * Telegram ОТКАЗЫВАЕТ в отправке текста длиннее 4096 символов —
@@ -1150,10 +1469,17 @@ If not, continue on your own and click the "I myself" button`
            * keyboard per message, and repeating it under every part of a long
            * answer would give the person the same three buttons four times.
            */
-          const isRuOtvet = isRussianFromState(ctx)
           const { text: ochishcheno, markup } = buttonsForAnswer(
             ответ.текст, // cyrillic-ok: field of ОтветАгента, defined in trinityAgent.ts
-            isRuOtvet
+            isRuOtvet,
+            // The seller's hub under every owner answer, one tap away.
+            {
+              app: ctx.chat?.type === 'private',
+              ...(ADMIN_IDS_ARRAY.includes(Number(ctx.from?.id)) &&
+              ctx.chat?.type === 'private'
+                ? { tail: hubRows() }
+                : {}),
+            }
           )
           const chasti = разбитьДлинное(ochishcheno) // cyrillic-ok: helper from telegramLongAnswer.ts
           for (let i = 0; i < chasti.length; i++) {
@@ -1187,10 +1513,6 @@ If not, continue on your own and click the "I myself" button`
        */
       const cannotDoNow = (): string => {
         try {
-          // eslint-disable-next-line @typescript-eslint/no-var-requires
-          const {
-            unavailableWarning,
-          } = require('@/services/capabilityPreflight')
           return unavailableWarning()
         } catch {
           // The check must never stop the reply: an empty string is the plain prompt.
@@ -1233,7 +1555,7 @@ If not, continue on your own and click the "I myself" button`
                 'скажи, что покажешь их перед запуском, и предложи /start. ' +
                 'Мы зарабатываем на создании рилсов и контент-плана. ' +
                 'Если уместно, предложи кнопку в конце ответа маркером ' +
-                '[[Подпись|act:id]], где id — одно из: topup, balance, can. ' +
+                '[[Подпись|act:id]], где id — одно из: topup, balance, can, human. ' +
                 'Другие id не работают, не выдумывай их.',
             },
             { role: 'user', content: text },
@@ -1252,9 +1574,27 @@ If not, continue on your own and click the "I myself" button`
         const isRuFb = isRussianFromState(ctx)
         const { text: replyClean, markup: replyMarkup } = buttonsForAnswer(
           reply,
-          isRuFb
+          isRuFb,
+          {
+            app: ctx.chat?.type === 'private',
+            ...(ADMIN_IDS_ARRAY.includes(Number(ctx.from?.id)) &&
+            ctx.chat?.type === 'private'
+              ? { tail: hubRows() }
+              : {}),
+          }
         )
-        await ctx.reply(replyClean, replyMarkup)
+        // Telegram refuses a text over 4096 characters outright; the fallback
+        // answer is split like the agent's, keyboard on the last chunk.
+        const { splitLongAnswer: splitLong } = await import(
+          '@/helpers/telegramLongAnswer'
+        )
+        const fbParts = splitLong(replyClean)
+        for (let i = 0; i < fbParts.length; i++) {
+          await ctx.reply(
+            fbParts[i],
+            i === fbParts.length - 1 ? replyMarkup : undefined
+          )
+        }
 
         /*
          * THE FALLBACK ANSWER GOES INTO THE SHARED CONVERSATION TOO.
@@ -1318,7 +1658,9 @@ If not, continue on your own and click the "I myself" button`
           .reply(
             `${причина}\n\nПопробуйте через пару минут или откройте приложение — ` +
               'лента, файлы и профиль работают без модели.',
-            standardButtons(isRussianFromState(ctx))
+            standardButtons(isRussianFromState(ctx), {
+              app: ctx.chat?.type === 'private',
+            })
           )
           .catch(() => {
             // Если не отправляется даже это — писать больше некуда.
@@ -1527,11 +1869,63 @@ function withErrorHandling<T extends MyContext>(
     try {
       await handler(ctx)
     } catch (error) {
-      logger.error(`Error in ${actionName} action:`, {
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        telegramId: ctx.from?.id,
-      })
+      /*
+       * WHAT WOULD THE OWNER DO WITH THIS AT 3AM?
+       *
+       * This wrapper is the last catch for two dozen registered actions, and
+       * it sent every throw to logger.error -- which is the level the Telegram
+       * transport is bound at, so every throw was a push notification. Two
+       * whole classes of throw arriving here are the customer's own situation
+       * and carry nothing to do:
+       *
+       *   1. An empty wallet. `refuseUnpaidGeneration` logs that at info on
+       *      purpose and throws BalanceRefusedError{insufficientFunds:true};
+       *      the customer has ALREADY been told, with top-up buttons attached.
+       *      It reached here through upscaleImage, was logged as an incident
+       *      and answered with a second, contradicting message.
+       *   2. A Telegram rejection the customer caused -- an expired callback
+       *      query, a button on a message they deleted, a bot they blocked.
+       *
+       * A charge that failed for an operator reason is the OPPOSITE case:
+       * BalanceRefusedError{insufficientFunds:false} carries no sentinel, and
+       * it falls through to logger.error below with everything else -- a
+       * throwing beforeEnter, a scene that was never registered, a failed
+       * write, a TypeError in a handler. Those still page, unchanged.
+       */
+      if (error instanceof BalanceRefusedError && error.insufficientFunds) {
+        // warn, not info. This catch is an ECHO: the refusal was decided and
+        // the customer told one frame below, and what this line records is
+        // that a registered action was abandoned for want of stars. That is
+        // the operator's copy, and the house level for it is warn -- the same
+        // sentence is written at warn by the five scene catches
+        // (imageUpscalerWizard, aiPhotoshopScene's two upscale entry points,
+        // avatarTransformScene's chain guard and outer catch). At info, this
+        // one line sat below every warn-level read of the class, so a count of
+        // today's refusals skipped everything that came through the last catch
+        // behind two dozen buttons -- and a miss like that looks like a zero.
+        // The source-vs-echo convention is written down in one place:
+        // core/supabase/updateUserBalance.ts, above the pre-write guard.
+        logger.warn(`${actionName}: refused, the balance is short`, {
+          telegramId: ctx.from?.id,
+          reason: error.reason,
+        })
+        // No reply: `userAlreadyNotified` is exactly what it says, and the
+        // top-up prompt the customer is looking at must not be followed by
+        // '❌ An error occurred. Please try again later.'
+        return
+      }
+      if (isUserCausedTelegramError(error)) {
+        logger.warn(`Telegram refused ${actionName} for the customer:`, {
+          error: error instanceof Error ? error.message : String(error),
+          telegramId: ctx.from?.id,
+        })
+      } else {
+        logger.error(`Error in ${actionName} action:`, {
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+          telegramId: ctx.from?.id,
+        })
+      }
       const isRu = isRussianFromState(ctx)
       try {
         await ctx.reply(
@@ -1563,7 +1957,10 @@ function createSceneActionHandler(
       telegramId: ctx.from?.id,
     })
 
-    await ctx.answerCbQuery()
+    // The acknowledgement is not the work: an expired query id ('query is too
+    // old') must not abort the scene the customer asked for, and must not page
+    // anybody. Eleven registered actions come through this factory.
+    await ctx.answerCbQuery().catch(() => undefined)
 
     // Проверка доступа к функции (справка + баланс)
     if (options?.requireFeatureAccess && sceneId in ModeEnum) {
@@ -1604,7 +2001,9 @@ function createMessageActionHandler(
       telegramId: ctx.from?.id,
     })
 
-    await ctx.answerCbQuery()
+    // Same as the scene factory above: a press that cannot be acknowledged
+    // still deserves its message.
+    await ctx.answerCbQuery().catch(() => undefined)
 
     if (options?.beforeReply) {
       await options.beforeReply(ctx)
@@ -1631,39 +2030,264 @@ function getUserInfoFromContext(ctx: MyContext) {
 }
 
 /**
- * Проверить, что пользователь в приватном чате
+ * The two buttons under a prepared Telegram message.
+ *
+ * Registered BEFORE the scene middleware, because scene middleware is greedy:
+ * a wizard step that handles `callback_query` without calling next() swallows
+ * the press, and the person taps "Отправить" and watches nothing happen.
  */
+export function registerProposalButtons(bot: Telegraf<MyContext>): void {
+  /*
+   * A card whose buttons survive their own press invites a second tap, and on
+   * a phone the second tap is the normal case, not the rare one.
+   */
+  const stripButtons = async (ctx: any) =>
+    ctx.editMessageReplyMarkup(undefined).catch(() => undefined)
+
+  /*
+   * The press carries the id AND the one-time secret.
+   *
+   * Telegram keeps callback data and returns it on the tap, so the bot holds
+   * nothing between showing the card and the press -- a restart in between
+   * strands nothing. The secret is what makes the press an authorisation: the
+   * id alone is readable by anything holding the shared server key.
+   */
+  bot.action(/^tgp:ok:([^:]+):(.+)$/, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    await stripButtons(ctx)
+    const isRu = isRussianFromState(ctx)
+    const [, id, secret] = ctx.match as RegExpMatchArray
+    const { confirmProposal, takeCardLead } = await import(
+      '@/services/telegramProposals'
+    )
+    const lead = takeCardLead(id)
+    const r = await confirmProposal(String(ctx.from?.id ?? ''), id, secret)
+    // Either press frees the proactive sweep to prepare the next card, and
+    // moves a scoped sweep on to the next person.
+    void import('@/services/crmProactive').then(m =>
+      m.noteResolved(String(ctx.from?.id ?? ''), id)
+    )
+    // THE PRESS ITSELF, WRITTEN DOWN. Nothing recorded it before: the touch
+    // needs a lead, the log has no line for a success, and the journal had no
+    // kind. Fire-and-forget on purpose -- a journal that is down must never
+    // eat a press.
+    void import('@/services/hiveNote').then(m =>
+      m.notePressToHive(String(ctx.from?.id ?? ''), 'sent')
+    )
+    /*
+     * THREE ANSWERS, BECAUSE THERE ARE THREE STATES.
+     *
+     * "Sent" and "not sent" are the easy two. The third is a request that left
+     * and never came back: the route deletes the draft and only then sends, so
+     * the message may already be sitting in somebody's chat. Reproduced --
+     * against a server that sends and then drops the socket, the recipient got
+     * the message and the owner read "not sent".
+     *
+     * Told "not sent", a person writes it again and it arrives twice. Told the
+     * truth, they look at the chat. The truth is cheaper.
+     */
+    await ctx.reply(
+      r.ok
+        ? isRu
+          ? '✅ Отправлено'
+          : '✅ Sent'
+        : r.unknown
+          ? isRu
+            ? '⚠️ Связь прервалась — не знаю, ушло сообщение или нет. ' +
+              'Посмотрите чат, прежде чем отправлять снова.'
+            : '⚠️ The connection dropped — I cannot tell whether it went. ' +
+              'Check the chat before sending again.'
+          : // A server ANSWER: this one really did not send. The reason is
+            // shown as it came, because "something went wrong" would hide the
+            // only thing that says whether to retry or to rewrite.
+            (isRu ? '❌ Не отправлено: ' : '❌ Not sent: ') + (r.error ?? ''),
+      afterSentKeyboard(lead)
+    )
+  })
+
+  bot.action(/^tgp:no:([^:]+):(.+)$/, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    await stripButtons(ctx)
+    const isRu = isRussianFromState(ctx)
+    const [, id, secret] = ctx.match as RegExpMatchArray
+    const { cancelProposal, takeCardLead } = await import(
+      '@/services/telegramProposals'
+    )
+    const lead = takeCardLead(id)
+    await cancelProposal(String(ctx.from?.id ?? ''), id, secret)
+    // Either press frees the proactive sweep to prepare the next card, and
+    // moves a scoped sweep on to the next person.
+    void import('@/services/crmProactive').then(m =>
+      m.noteResolved(String(ctx.from?.id ?? ''), id)
+    )
+    // Both buttons: "he refused it" is as much an answer as "he sent it", and
+    // counting only sends would make a careful owner look like an idle one.
+    void import('@/services/hiveNote').then(m =>
+      m.notePressToHive(String(ctx.from?.id ?? ''), 'cancelled')
+    )
+    /*
+     * Said plainly, and said even when the cancel call failed. The draft is
+     * consumed by the same claim either way, and a proposal that expires
+     * unsent is the same outcome as one cancelled -- telling somebody their
+     * cancel "did not work" would invite them to hunt for a way to cancel it
+     * harder.
+     */
+    await ctx.reply(
+      isRu ? '✖️ Отменено, ничего не ушло' : '✖️ Cancelled, nothing was sent',
+      afterCancelKeyboard(lead)
+    )
+  })
+
+  /*
+   * ── "NOT LIKE THAT" ────────────────────────────────────────────────────
+   *
+   * Three presses, and only the third one does anything: open the styles,
+   * close them again, or rewrite. The first two edit the card's own markup
+   * and decide nothing, which is why they neither consume the remembered
+   * draft nor touch the sweep.
+   *
+   * Owner-only and private-chat-only: the rewrite runs a CRM turn over the
+   * owner's correspondence. The card carries these buttons only for an
+   * admin, but a callback is a string anybody can send back, so the gate is
+   * here as well as on the keyboard.
+   */
+  const rewriteAllowed = (ctx: MyContext): boolean =>
+    ADMIN_IDS_ARRAY.includes(Number(ctx.from?.id)) &&
+    ctx.chat?.type === 'private'
+
+  const redrawCard = async (ctx: any, expanded: boolean) => {
+    const [, id, secret] = ctx.match as RegExpMatchArray
+    const { cardKeyboard, peekCardLead } = await import(
+      '@/services/telegramProposals'
+    )
+    const lead = peekCardLead(id)
+    await ctx
+      .editMessageReplyMarkup(
+        cardKeyboard({ id, secret }, isRussianFromState(ctx), {
+          rewrite: true,
+          expanded,
+          extraRows: cardMenuRows(lead),
+        }).reply_markup
+      )
+      .catch(() => undefined)
+  }
+
+  bot.action(REWRITE_OPEN_RE, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!rewriteAllowed(ctx)) return
+    await redrawCard(ctx, true)
+  })
+
+  bot.action(REWRITE_BACK_RE, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!rewriteAllowed(ctx)) return
+    await redrawCard(ctx, false)
+  })
+
+  bot.action(REWRITE_STYLE_RE, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!rewriteAllowed(ctx)) return
+    const [, styleId, id, secret] = ctx.match as RegExpMatchArray
+    const style = rewriteStyleById(styleId)
+    if (!style) return
+    /*
+     * Ahead of the work, not after it. The remembered draft is handed out
+     * once: a second tap that got as far as `takeCardDraft` would find it
+     * gone and tell the person the card had gone cold -- a minute after they
+     * pressed it, about a rewrite that is running.
+     */
+    if (!pressOnceGlobal(`re:${id}`)) return
+    await stripButtons(ctx)
+    const owner = String(ctx.from?.id ?? '')
+
+    /*
+     * THE OLD DRAFT DIES FIRST.
+     *
+     * A rewrite that left the previous words in the queue would mean two
+     * sendable drafts for one person, and the card for the first one is
+     * still scrolled up in this chat with a live secret in its buttons.
+     * Cancel it before writing anything new -- and the cancel needs the
+     * secret, which is why the styles carry it.
+     */
+    const { cancelProposal, takeCardDraft } = await import(
+      '@/services/telegramProposals'
+    )
+    const card = takeCardDraft(id)
+    await cancelProposal(owner, id, secret).catch(() => undefined)
+
+    /*
+     * A SCOPED SWEEP IS STOPPED, NOT ADVANCED.
+     *
+     * `noteResolved` is what the send and cancel buttons call, and for a
+     * scoped sweep it moves the cursor to the NEXT person -- which here
+     * would start a turn for somebody else while this rewrite is still
+     * being written for this one. Stop the round trip instead and say so;
+     * with the scope gone, `noteResolved` only frees the card hold, which
+     * the new turn needs or it would answer "held".
+     */
+    const proactive = await import('@/services/crmProactive')
+    const stopped = proactive.activeScope(owner)
+      ? proactive.stopScope(owner)
+      : ''
+    proactive.noteResolved(owner, id)
+
+    if (!card?.lead) {
+      /*
+       * Fifteen minutes passed, or the bot restarted between the card and
+       * the press. The draft is cancelled either way; what is missing is
+       * the person it was for, and guessing one would prepare a message
+       * for the wrong human being.
+       */
+      await ctx.reply(
+        'Старый вариант отменён — ничего не ушло. Но карточка уже остыла: не помню, для кого она была. Открой человека и нажми «Подготовить».',
+        Markup.inlineKeyboard(hubRows())
+      )
+      return
+    }
+    if (!preparedForOwner) {
+      await ctx.reply(
+        'Старый вариант отменён, но переписать некому: раздел «Продавец» не подключён к этому боту.',
+        Markup.inlineKeyboard(hubRows())
+      )
+      return
+    }
+    await preparedForOwner(ctx, card.lead, {
+      note: rewriteNote(style, card.what),
+      headline: [
+        `✍️ Переписываю для ${card.lead}: ${style.label}.`,
+        'Старый вариант отменён, ничего не ушло.',
+        stopped,
+        'Читаю переписку, спрашиваю агента (до 3 минут). Ничего не уйдёт без твоей кнопки.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    })
+  })
+}
+
+/**
+ * A costly button pressed twice within a breath acts once.
+ *
+ * The CRM menu has its own copy of this, closed over its own map; this one
+ * serves the proposal buttons, which are registered in a different place and
+ * earlier. Same rule, same five seconds.
+ */
+const pressedGlobally = new Map<string, number>()
+function pressOnceGlobal(key: string): boolean {
+  const now = Date.now()
+  for (const [k, at] of pressedGlobally)
+    if (now - at > 5_000) pressedGlobally.delete(k)
+  if (pressedGlobally.has(key)) return false
+  pressedGlobally.set(key, now)
+  return true
+}
+
+/** Is this a one-to-one chat rather than a group? */
 function requirePrivateChat(ctx: MyContext): boolean {
   return ctx.chat.type === 'private'
 }
 
-/**
- * Регистрация команд бота (/start, /help)
- */
-/**
- * THE FIRST SCREEN SAYS WHAT TO DO NEXT, AND OFFERS TO PAY.
- *
- * Owner: "the bot must proactively offer to pay, right after /start, so it is
- * clear what to do". The main menu now removes the keyboard entirely -- two
- * doors, the app or the conversation -- which is honest about the product and
- * leaves a new person facing an empty chat with no visible next step.
- *
- * So /start ends with something to press. Top-up is first because it is the
- * step a paying person is looking for, and because a balance is what every
- * paid flow needs before it can start.
- */
-async function offerToStart(ctx: MyContext): Promise<void> {
-  const isRu = isRussianFromState(ctx)
-  const text = isRu
-    ? 'Что дальше? Для генераций нужен баланс в звёздах — пополнить можно прямо здесь. ' +
-      'Или просто напишите, что нужно сделать, и я подскажу.'
-    : 'What next? Generations run on a star balance -- you can top it up right here. ' +
-      'Or just tell me what you need and I will help.'
-  await ctx.reply(text, standardButtons(isRu)).catch(() => {
-    // A failed follow-up must not undo a successful /start.
-  })
-}
-
+/** Registers the bot's own commands: /start, /help. */
 function registerNavigationCommands(bot: Telegraf<MyContext>): void {
   /*
    * BUTTONS UNDER EVERY ANSWER, AND A PRESS THAT ACTUALLY LANDS SOMEWHERE.
@@ -1681,10 +2305,42 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
    * promise as a service with no provider key, one interaction later.
    */
   bot.action(`${ACTION_PREFIX}topup`, async ctx => {
+    // Fire-and-forget: the funnel step is recorded, the person is not made to
+    // wait for it, and a failed write cannot cost them the screen.
+    void track(ctx as any, 'topup_opened')
     // answerCbQuery first: Telegram shows a spinner on the button until it is
     // answered, and a scene transition can take a moment.
     await ctx.answerCbQuery().catch(() => undefined)
-    await ctx.scene.enter(ModeEnum.StarPaymentScene)
+    // "Top up" means the balance, never the plan somebody selected earlier and
+    // abandoned: a stale selectedPayment would hijack this press.
+    ctx.session.selectedPayment = undefined
+    // The chooser, not Stars alone. Owner, 2026-09-09: "add payment in rubles,
+    // by choice, or in crypto". PaymentScene offers every method that exists:
+    // Stars, crypto (TON USDT / TON / USDC on Base when it can be credited),
+    // and rubles where the bot allows them (shouldShowRubles).
+    await ctx.scene.enter(ModeEnum.PaymentScene, {})
+  })
+
+  bot.action(`${ACTION_PREFIX}pay_rub`, async ctx => {
+    void track(ctx as any, 'topup_opened')
+    await ctx.answerCbQuery().catch(() => undefined)
+    ctx.session.selectedPayment = undefined
+    // A bot that hides rubles gets the chooser instead of a door it does not
+    // have: the same press must never dead-end.
+    if (!shouldShowRubles(ctx)) {
+      await ctx.scene.enter(ModeEnum.PaymentScene, {})
+      return
+    }
+    await ctx.scene.enter(ModeEnum.RublePaymentScene)
+  })
+
+  bot.action(`${ACTION_PREFIX}pay_crypto`, async ctx => {
+    void track(ctx as any, 'topup_opened')
+    await ctx.answerCbQuery().catch(() => undefined)
+    ctx.session.selectedPayment = undefined
+    // Into the payment scene, straight onto its crypto menu: the
+    // crypto_select_* presses are handled inside that scene only.
+    await ctx.scene.enter(ModeEnum.PaymentScene, { crypto: true })
   })
 
   bot.action(`${ACTION_PREFIX}balance`, async ctx => {
@@ -1692,6 +2348,18 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
     await ctx.scene.enter(ModeEnum.BalanceScene)
   })
 
+  /*
+   * CONFIRMING OR CANCELLING A PREPARED TELEGRAM MESSAGE.
+   *
+   * The press IS the decision -- nothing before it sends anything. The id
+   * travels in the callback data, so it is a claim and not a credential: the
+   * server checks that the draft belongs to whoever pressed, and consumes it
+   * in the same step, because on a phone a slow reply and a missed press look
+   * identical and the second tap is the normal case, not the rare one.
+   *
+   * The buttons are removed either way. A card whose buttons survive their own
+   * press invites exactly that second tap.
+   */
   bot.action(`${ACTION_PREFIX}can`, async ctx => {
     await ctx.answerCbQuery().catch(() => undefined)
     const isRu = isRussianFromState(ctx)
@@ -1700,8 +2368,6 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
      * typed by hand drifts, and this one would drift towards promising more
      * than the keys allow -- the failure the preflight exists to stop.
      */
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { checkAll } = require('@/services/capabilityPreflight')
     const all = checkAll()
     const ready = all.filter((v: any) => v.available && v.capability.paid)
     const head = isRu
@@ -1714,12 +2380,46 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
     const body = ready.map((v: any) => `• ${v.capability.name}`).join('\n')
     await ctx.reply(
       [head, body].filter(Boolean).join('\n'),
-      standardButtons(isRu)
+      standardButtons(isRu, { app: ctx.chat?.type === 'private' })
+    )
+  })
+
+  bot.action(`${ACTION_PREFIX}human`, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    const isRu = isRussianFromState(ctx)
+    // The support handle: the bot's avatar names one, else the house default.
+    let support: string = SUPPORT_HANDLE
+    try {
+      const { avatarService } = await import('@/services/plan_b/avatar.service')
+      const avatar = await avatarService.getAvatarByTelegramId(
+        String(ctx.from?.id ?? '')
+      )
+      if (avatar?.support) support = String(avatar.support)
+    } catch {
+      // The default handle answers when the avatar cannot be read.
+    }
+    const handle = support.replace(/^@/, '')
+    const rows = [
+      [
+        Markup.button.url(
+          isRu ? `✉️ Написать @${handle}` : `✉️ Message @${handle}`,
+          `https://t.me/${handle}`
+        ),
+      ],
+      ...standardButtons(isRu, { app: ctx.chat?.type === 'private' })
+        .reply_markup.inline_keyboard,
+    ]
+    await ctx.reply(
+      isRu
+        ? `🙋 Живой человек — @${handle}. Напишите, что случилось, и вам ответят.`
+        : `🙋 A person: @${handle}. Write what happened and you will get an answer.`,
+      Markup.inlineKeyboard(rows)
     )
   })
 
   // Команда /start - полная логика авторизации и показа главного меню
   bot.command('start', async ctx => {
+    void track(ctx as any, 'start')
     console.log('🔴 [DEBUG /start] ========== /start COMMAND FIRED ==========')
     console.log('🔴 [DEBUG /start] chatType:', ctx.chat.type)
     console.log('🔴 [DEBUG /start] telegramId:', ctx.from?.id)
@@ -1756,10 +2456,38 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
 
       // Handle start parameters (invite code / клуб)
       let wantsFoundryClub = false
+      let wantsSubscription: { plan: string; method: string | null } | null =
+        null
+      let wantsTopUp: { method: 'rub' | 'crypto' | null } | null = null
+      let inlineService: ServiceCard | undefined
       if (ctx.message && 'text' in ctx.message) {
         const parts = ctx.message.text.split(' ')
         if (parts.length > 1) {
           const startParam = parts[1]
+
+          /*
+           * The CRM deep link is read FIRST and consumed whole.
+           *
+           * It has to run before the referral branch: that one accepts any bare
+           * number, and a payload it does not recognise falls through to it
+           * silently. It also has to be admin-only -- `prepare` reads the
+           * owner's correspondence -- and private-chat-only, which the guard
+           * above has already established by this point.
+           */
+          const prepLead = crmPrepLead(startParam)
+          if (prepLead) {
+            if (
+              ADMIN_IDS_ARRAY.includes(Number(ctx.from?.id)) &&
+              preparedForOwner
+            ) {
+              logger.info('CRM prepare deep-link', { telegramId, prepLead })
+              await preparedForOwner(ctx, prepLead)
+              return
+            }
+            // Not the owner: say nothing about what the payload meant and let
+            // /start behave exactly as it does for everybody else.
+            logger.info('CRM prepare deep-link refused', { telegramId })
+          }
 
           const { extractPromoFromContext } = await import(
             '@/helpers/contextUtils'
@@ -1776,6 +2504,38 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
             wantsFoundryClub = true
             ctx.session.foundryDeepLink = true
             logger.info('Foundry deep-link', { telegramId, startParam })
+          } else if (topupIntent(startParam)) {
+            // The mini app's rouble and crypto buttons: the cashier is here.
+            wantsTopUp = topupIntent(startParam)
+            logger.info('Top-up deep-link', {
+              telegramId,
+              startParam,
+              method: wantsTopUp?.method,
+            })
+          } else if (subscribeIntent(startParam)) {
+            // The mini app's paywall sends the person here with the plan and
+            // the payment method they chose. Land them in front of a cashier.
+            wantsSubscription = subscribeIntent(startParam)
+            // Carried into the session because the scene is entered after a
+            // possible trip through CreateUserScene, and a local variable does
+            // not survive that.
+            const chosen = payMethodOf(wantsSubscription?.method)
+            if (chosen) ctx.session.payMethod = chosen
+            logger.info('Paywall deep-link', {
+              telegramId,
+              startParam,
+              plan: wantsSubscription?.plan,
+              method: wantsSubscription?.method,
+            })
+          } else if (startParam.startsWith(START_PARAM_PREFIX)) {
+            // Inline card "open in the bot" (src/handlers/inlineQuery.ts):
+            // an existing user lands straight in that service's scene.
+            inlineService = serviceFromStartParam(startParam)
+            logger.info('Inline deep-link', {
+              telegramId,
+              startParam,
+              found: !!inlineService,
+            })
           }
         }
       }
@@ -1794,14 +2554,44 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
         console.log('🔴 [DEBUG /start] Entering CreateUserScene...')
         await ctx.scene.enter(ModeEnum.CreateUserScene)
         console.log('🔴 [DEBUG /start] CreateUserScene entered')
+      } else if (inlineService?.mode) {
+        ctx.session.mode = inlineService.mode
+        await ctx.scene.enter(inlineService.mode)
       } else if (wantsFoundryClub) {
         console.log('🔴 [DEBUG /start] Foundry deep-link, showing club...')
         await handleClubCommand(ctx)
+      } else if (wantsTopUp) {
+        /*
+         * Straight to the cashier the person chose. A bot that hides roubles
+         * gets the chooser instead of a door it does not have -- the same rule
+         * the in-bot button follows, because a press must never dead-end.
+         */
+        const rublesHere = wantsTopUp.method === 'rub' && shouldShowRubles(ctx)
+        ctx.session.selectedPayment = undefined
+        if (rublesHere) {
+          await ctx.scene.enter(ModeEnum.RublePaymentScene)
+        } else {
+          await ctx.scene.enter(ModeEnum.PaymentScene, {
+            ...(wantsTopUp.method === 'crypto' ? { crypto: true } : {}),
+          })
+        }
+      } else if (wantsSubscription) {
+        /*
+         * A person who pressed "pay" in the mini app is not browsing. The
+         * greeting, however friendly, is the wrong screen: they already chose
+         * a plan and a way to pay, and every extra step is somewhere to drop
+         * out. Straight to the cashier the bot actually has.
+         */
+        ctx.session.mode = ModeEnum.SubscriptionScene
+        await ctx.scene.enter(ModeEnum.SubscriptionScene)
       } else {
-        console.log('🔴 [DEBUG /start] User exists, showing main menu...')
-        await navShowMainMenu(ctx)
-        console.log('🔴 [DEBUG /start] Main menu shown OK')
-        await offerToStart(ctx)
+        console.log('🔴 [DEBUG /start] User exists, showing start greeting...')
+        // The project greeting with a door for every thing and every one,
+        // instead of the bare main menu. Every other path still ends at
+        // navShowMainMenu(ctx); /start is the one place a person arrives
+        // knowing nothing, so it is the one place that explains.
+        await showStartGreeting(ctx)
+        console.log('🔴 [DEBUG /start] Start greeting shown OK')
       }
     } catch (error) {
       console.log(
@@ -2229,4 +3019,539 @@ function registerSpecialHandlers(bot: Telegraf<MyContext>): void {
   })
 
   logger.info('✅ [Navigation] Registered special handlers')
+}
+
+/**
+ * THE MODEL AND THE SELLER, FROM THE BOT. Owner only.
+ *
+ * /model  -- which provider answers now, and buttons to put another first
+ * /leads  -- who to write to next, from the correspondence memory
+ * /lead   -- one person in depth: name, waiting, signals, touches, dialog
+ * /sweep  -- one proactive sweep right now; a card follows if there is one
+ */
+/**
+ * THE ONE WAY IN FROM OUTSIDE: a deep link that PREPARES, and never sends.
+ *
+ * The owner's console on the website can show who is waiting, but it must not
+ * be able to write to anybody: the browser holds no secret, and every outward
+ * action in this farm is confirmed by a press on a card inside Telegram. So the
+ * console's only action is a link -- t.me/<bot>?start=crm-prep-<id> -- and this
+ * is what it lands on: the same `prepare` the CRM menu's own button runs.
+ *
+ * A module-level slot rather than an exported function, because `prepare`
+ * closes over the bot, the sweep and the keyboards it answers with. Lifting it
+ * out would mean threading four collaborators through a new module for no gain;
+ * assigning it here keeps ONE implementation, which is the property that
+ * matters -- a second "prepare" would eventually stop matching the first.
+ */
+export interface PrepareOpts {
+  /** One extra line of brief: what to change about the last attempt. */
+  note?: string
+  /** What the owner is told while it runs; the default names the person. */
+  headline?: string
+}
+
+let preparedForOwner:
+  | ((ctx: MyContext, lead: string, opts?: PrepareOpts) => Promise<void>)
+  | null = null
+
+/** `crm-prep-<numeric id>` and nothing else; a malformed payload never matches. */
+export const CRM_PREP_PAYLOAD = /^crm-prep-(\d{5,15})$/
+
+/**
+ * The lead a /start payload names, when it names one for an admin in a private
+ * chat. Exported for the test: the guard is the interesting part, not the reply.
+ */
+/**
+ * THE PAYWALL'S BUTTONS HAD NOWHERE TO LAND.
+ *
+ * The mini app's paywall offers three ways to pay -- card, Stars, TON -- and
+ * every one of them does the same thing: opens
+ * `t.me/<bot>?start=subscribe_<plan>_<method>`. The component says so itself,
+ * `// TODO: Integrate with payment API`.
+ *
+ * That payload arrived as an ordinary `/start` and was dropped. The only
+ * handler matching `subscribe_` in this file is `bot.action`, which fires on a
+ * BUTTON CALLBACK, never on a start payload -- so a client who chose a plan and
+ * a payment method got the ordinary greeting, and the intent was gone. Nobody
+ * saw an error, which is why it survived: from the outside it looks like the
+ * person changed their mind.
+ *
+ * Returns the plan when the payload is one of these links, so `/start` can put
+ * the person in front of a cashier instead of a menu.
+ */
+/**
+ * THE MINI APP CAN ONLY PAY IN STARS, AND THE OTHER TWO LIVE HERE.
+ *
+ * Owner, 2026-09-17: "add all three payment types to the mini app". The mini
+ * app talks to the render; the Robokassa and CryptoBot keys are on the BOT.
+ * That is not a missing key, it is a missing route -- and duplicating payment
+ * secrets into a second service to close it is a bigger decision than a button.
+ *
+ * So the button is real and the cashier is here: the mini app opens
+ * `t.me/<bot>?start=topup_rub`, and this lands the person in front of the
+ * rouble cashier the bot already has, rather than on a greeting they have to
+ * navigate out of. The same trap as the paywall's three buttons, which for a
+ * year opened the bot with a payload nothing read.
+ *
+ * Returns the method when the payload is one of these links.
+ */
+const TOPUP_PAYLOAD = /^topup(?:_([a-z]+))?$/i
+
+export function topupIntent(
+  payload: string | undefined
+): { method: 'rub' | 'crypto' | null } | null {
+  if (!payload) return null
+  const m = TOPUP_PAYLOAD.exec(payload)
+  if (!m) return null
+  const raw = m[1]?.toLowerCase()
+  if (!raw) return { method: null }
+  if (raw === 'rub' || raw === 'crypto') return { method: raw }
+  // An unknown method is still a top-up: the chooser offers everything, and
+  // sending somebody to the greeting because of a typo helps nobody.
+  return { method: null }
+}
+
+const SUBSCRIBE_PAYLOAD = /^subscribe_([a-z0-9-]+)(?:_([a-z]+))?$/i
+
+export function subscribeIntent(
+  payload: string | undefined
+): { plan: string; method: string | null } | null {
+  if (!payload) return null
+  const m = SUBSCRIBE_PAYLOAD.exec(payload)
+  if (!m) return null
+  return { plan: m[1].toLowerCase(), method: m[2]?.toLowerCase() ?? null }
+}
+
+export function crmPrepLead(payload: string | undefined): string | null {
+  if (!payload) return null
+  const m = CRM_PREP_PAYLOAD.exec(payload)
+  return m ? m[1] : null
+}
+
+export function registerCrmCommands(bot: Telegraf<MyContext>): void {
+  const ownerOnly = (ctx: MyContext) =>
+    Boolean(ctx.from?.id && ADMIN_IDS_ARRAY.includes(ctx.from.id))
+  const ownerId = (ctx: MyContext) => String(ctx.from?.id ?? '')
+  const isPrivate = (ctx: MyContext) => ctx.chat?.type === 'private'
+  const hub = () => Markup.inlineKeyboard(hubRows())
+  const modelKeyboard = (current: string | null) =>
+    Markup.inlineKeyboard([
+      [
+        Markup.button.callback(
+          (current === 'ollama' ? '✅ ' : '') + 'Наша',
+          'mdl:ollama'
+        ),
+        Markup.button.callback(
+          (current === 'zai' ? '✅ ' : '') + 'Платная',
+          'mdl:zai'
+        ),
+      ],
+      [
+        Markup.button.callback(
+          (current === 'nemotron' ? '✅ ' : '') + 'Nemotron',
+          'mdl:nemotron'
+        ),
+        Markup.button.callback(
+          (current === 'zai-lite' ? '✅ ' : '') + 'GLM lite',
+          'mdl:zai-lite'
+        ),
+      ],
+      ...hubRows(),
+    ])
+
+  /*
+   * EVERY OWNER MESSAGE CARRIES A MENU.
+   *
+   * Owner: send a menu with every message, so something can be done with
+   * the information right there. So nothing below is a bare reply: a
+   * list has a button per person, a brief has its actions, an outcome has a
+   * way forward, a failure has a retry. Long texts are split and the
+   * keyboard rides on the LAST chunk -- Telegram attaches one per message.
+   */
+  const sendLong = async (
+    ctx: MyContext,
+    text: string,
+    keyboard?: ReturnType<typeof Markup.inlineKeyboard>
+  ) => {
+    const { разбитьДлинное } = await import('@/helpers/telegramLongAnswer') // cyrillic-ok: pre-existing helper name
+    const parts = разбитьДлинное(text) // cyrillic-ok: pre-existing helper name
+    for (let i = 0; i < parts.length; i++) {
+      const last = i === parts.length - 1
+      await ctx.reply(parts[i], last && keyboard ? keyboard : undefined)
+    }
+  }
+  const NO_TOOLS_SIGN = 'не вызвав ни одного инструмента'
+  const noTools = { test: (m: string) => m.includes(NO_TOOLS_SIGN) }
+  const crmFail = (
+    ctx: MyContext,
+    prefix: string,
+    err: unknown,
+    retry?: string | null
+  ) => {
+    const msg = err instanceof Error ? err.message : String(err)
+    return sendLong(
+      ctx,
+      `${prefix}: ${msg}`,
+      failKeyboard(retry, noTools.test(msg))
+    )
+  }
+  /** A costly button pressed twice within a breath acts once. */
+  const pressed = new Map<string, number>()
+  const pressOnce = (key: string): boolean => {
+    const now = Date.now()
+    for (const [k, at] of pressed) if (now - at > 5_000) pressed.delete(k)
+    if (pressed.has(key)) return false
+    pressed.set(key, now)
+    return true
+  }
+
+  const showHome = async (ctx: MyContext) => {
+    const { scopeLine } = await import('@/services/crmProactive')
+    const line = scopeLine(ownerId(ctx))
+    await sendLong(
+      ctx,
+      'Продавец. Что делать?' + (line ? `\n\n${line}` : ''),
+      rootMenu()
+    )
+  }
+  const showLeads = async (ctx: MyContext) => {
+    try {
+      const { fetchLeads } = await import('@/services/modelSwitch')
+      const r = await fetchLeads(ownerId(ctx))
+      await sendLong(
+        ctx,
+        r.text,
+        r.rows.length ? leadsKeyboard(r.rows) : emptyLeadsKeyboard()
+      )
+    } catch (e) {
+      await crmFail(ctx, 'Не получилось', e, crmCallback('leads'))
+    }
+  }
+  const showLead = async (ctx: MyContext, who: string) => {
+    try {
+      const { fetchLead } = await import('@/services/modelSwitch')
+      const r = await fetchLead(ownerId(ctx), who)
+      const kb = r.lead
+        ? leadMenu(r.lead, {
+            next: nextOf({ waiting: r.waiting, signals: r.signals }),
+          })
+        : hub()
+      await sendLong(ctx, r.text, kb)
+    } catch (e) {
+      await crmFail(
+        ctx,
+        'Не получилось',
+        e,
+        LEAD_ID_RE.test(who) ? crmCallback('lead', who) : null
+      )
+    }
+  }
+  const showSummary = async (ctx: MyContext, days?: number) => {
+    try {
+      const { fetchSummary, formatSummary, fetchCardFlow } = await import(
+        '@/services/crmSummary'
+      )
+      const { scopeLine, activeScope } = await import('@/services/crmProactive')
+      const s = await fetchSummary(ownerId(ctx), days)
+      /*
+       * The card flow is a SECOND call, and a failing one must not take the
+       * summary with it: the screen worked without these three numbers for
+       * months, and half a screen beats an error.
+       */
+      const cards = await fetchCardFlow(ownerId(ctx)).catch(() => null)
+      const line = scopeLine(ownerId(ctx))
+      await sendLong(
+        ctx,
+        formatSummary(s, line, cards),
+        summaryKeyboard(s, Boolean(activeScope(ownerId(ctx))))
+      )
+    } catch (e) {
+      await crmFail(ctx, 'Не получилось', e, crmCallback('summary'))
+    }
+  }
+  const showModel = async (ctx: MyContext) => {
+    try {
+      const { getProviderStatus, describeProvider } = await import(
+        '@/services/modelSwitch'
+      )
+      const s = await getProviderStatus(ownerId(ctx))
+      await ctx.reply(describeProvider(s), modelKeyboard(s.current?.id ?? null))
+    } catch (e) {
+      await crmFail(ctx, 'Не получилось узнать модель', e, crmCallback('model'))
+    }
+  }
+
+  /*
+   * A TURN FROM A BUTTON. The agent prepares; the card, if any, arrives by
+   * itself through the sweep's own push, so here only the outcome is said,
+   * with the buttons that fit it. Nothing sends without the card's button.
+   */
+  const runTurn = async (
+    ctx: MyContext,
+    opts: import('@/services/crmProactive').SweepOpts,
+    lead: string | null,
+    retry: string
+  ) => {
+    const { runSweepNow, MENU_HOLD_MS } = await import(
+      '@/services/crmProactive'
+    )
+    const r = await runSweepNow(bot, ownerId(ctx), {
+      holdMs: MENU_HOLD_MS,
+      ...opts,
+    })
+    if (r.did === 'card')
+      await sendLong(
+        ctx,
+        'Готово — карточка выше, кнопки твои.',
+        afterTurnKeyboard(lead)
+      )
+    else if (r.did === 'idle')
+      await sendLong(ctx, `Тихо: ${r.why}`, afterTurnKeyboard(lead))
+    else if (r.did === 'held')
+      await sendLong(
+        ctx,
+        'Карточка ещё ждёт нажатия — нажми на ней «Отправить» или «Отмена».',
+        hub()
+      )
+    else if (r.did === 'busy')
+      await sendLong(
+        ctx,
+        'Уже готовлю, подожди минуту.',
+        failKeyboard(retry, false)
+      )
+    else
+      await sendLong(
+        ctx,
+        `Не вышло: ${r.why}`,
+        failKeyboard(retry, noTools.test(r.why))
+      )
+  }
+  const menuOnly = () =>
+    Markup.inlineKeyboard([
+      [Markup.button.callback('🏠 Меню', crmCallback('menu'))],
+    ])
+  const prepare = async (
+    ctx: MyContext,
+    lead: string,
+    opts: PrepareOpts = {}
+  ) => {
+    await sendLong(
+      ctx,
+      opts.headline ??
+        `⏳ Готовлю для ${lead}: читаю переписку, спрашиваю агента (до 3 минут). Ничего не уйдёт без твоей кнопки.`,
+      menuOnly()
+    )
+    await runTurn(
+      ctx,
+      {
+        // `note` is the rewrite: the brief the agent gets carries the line the
+        // owner pressed, and the words it is meant to replace.
+        prompt: scopedPrompt({
+          chat: lead,
+          display: null,
+          next: null,
+          note: opts.note,
+        }),
+        ingest: false,
+        label: `[кнопка: подготовить для ${lead}]`,
+      },
+      lead,
+      crmCallback('prep', lead)
+    )
+  }
+  preparedForOwner = prepare
+  const sweep = async (ctx: MyContext) => {
+    await sendLong(
+      ctx,
+      'Обход пошёл: загружаю переписку, спрашиваю агента. Если есть что предложить — карточка придёт сюда.',
+      menuOnly()
+    )
+    await runTurn(ctx, { label: '[кнопка: обход]' }, null, crmCallback('sweep'))
+  }
+  const ingest = async (ctx: MyContext) => {
+    await sendLong(ctx, '📥 Загружаю переписку (до 3 минут)…', menuOnly())
+    try {
+      const { ingestChats } = await import('@/services/modelSwitch')
+      const r = await ingestChats(ownerId(ctx), { limit: 30, depth: 50 })
+      await sendLong(
+        ctx,
+        `📥 Готово: ${Number(r.people ?? 0)} людей, ${Number(r.messages_new ?? 0)} новых сообщений` +
+          (r.stopped ? `, остановился: ${String(r.stopped)}` : ''),
+        hub()
+      )
+    } catch (e) {
+      await crmFail(ctx, 'Не вышло', e, crmCallback('ingest'))
+    }
+  }
+  const scoped = async (ctx: MyContext, args: string[]) => {
+    try {
+      const { startScopedSweep } = await import('@/services/crmProactive')
+      await sendLong(
+        ctx,
+        await startScopedSweep(bot, ownerId(ctx), args),
+        hub()
+      )
+    } catch (e) {
+      await crmFail(ctx, 'Не вышло', e, null)
+    }
+  }
+  const textOf = (ctx: MyContext) =>
+    (ctx.message as { text?: string } | undefined)?.text ?? ''
+
+  const showPlan = async (ctx: MyContext) => {
+    try {
+      const { buildPlan } = await import('@/services/crmProactive')
+      const plan = await buildPlan(ownerId(ctx))
+      await sendLong(ctx, plan.text, plan.keyboard)
+    } catch (e) {
+      await crmFail(ctx, 'Не получилось собрать план', e, crmCallback('plan'))
+    }
+  }
+
+  bot.command('plan', requireAdmin(), async ctx => {
+    await showPlan(ctx)
+  })
+
+  bot.command('crm', requireAdmin(), async ctx => {
+    const arg = textOf(ctx).split(/\s+/)[1] ?? ''
+    await showSummary(ctx, /^\d{1,3}$/.test(arg) ? Number(arg) : undefined)
+  })
+
+  bot.command('model', requireAdmin(), async ctx => {
+    await showModel(ctx)
+  })
+
+  bot.action(/^mdl:(zai|zai-lite|nemotron|ollama)$/, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!ownerOnly(ctx)) return
+    const id = ctx.match[1] as 'zai' | 'zai-lite' | 'nemotron' | 'ollama'
+    try {
+      const { chooseProvider, describeProvider } = await import(
+        '@/services/modelSwitch'
+      )
+      const s = await chooseProvider(ownerId(ctx), id)
+      await ctx
+        .editMessageText(
+          describeProvider(s),
+          modelKeyboard(s.current?.id ?? null)
+        )
+        .catch(() =>
+          ctx.reply(describeProvider(s), modelKeyboard(s.current?.id ?? null))
+        )
+    } catch (e) {
+      await crmFail(ctx, 'Не переключилось', e, crmCallback('model'))
+    }
+  })
+
+  bot.command('leads', requireAdmin(), async ctx => {
+    await showLeads(ctx)
+  })
+
+  bot.command('lead', requireAdmin(), async ctx => {
+    const who = textOf(ctx).split(/\s+/).slice(1)[0] ?? ''
+    if (!who) {
+      await sendLong(
+        ctx,
+        'Кого показать? /lead 900000001 или /lead @username',
+        hub()
+      )
+      return
+    }
+    await showLead(ctx, who)
+  })
+
+  bot.command('sweep', requireAdmin(), async ctx => {
+    const args = textOf(ctx).split(/\s+/).slice(1).filter(Boolean)
+    if (!args.length) await sweep(ctx)
+    else await scoped(ctx, args)
+  })
+
+  /*
+   * THE DISPATCHERS. answerCbQuery first, the owner and a private chat
+   * second, then the verb. The id in a lead callback is numeric by the
+   * regex; nothing else is ever read from callback data.
+   */
+  bot.action(CRM_ROOT_RE, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!ownerOnly(ctx) || !isPrivate(ctx)) return
+    const verb = (ctx.match as RegExpMatchArray)[1]
+    if (verb === 'menu') await showHome(ctx)
+    else if (verb === 'leads') await showLeads(ctx)
+    else if (verb === 'summary') await showSummary(ctx)
+    else if (verb === 'sweep') await sweep(ctx)
+    else if (verb === 'model') await showModel(ctx)
+    else if (verb === 'ingest') await ingest(ctx)
+    else if (verb === 'plan') await showPlan(ctx)
+  })
+
+  bot.action(CRM_SCOPE_RE, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!ownerOnly(ctx) || !isPrivate(ctx)) return
+    await scoped(ctx, [(ctx.match as RegExpMatchArray)[1]])
+  })
+
+  bot.action(CRM_LEAD_RE, async ctx => {
+    await ctx.answerCbQuery().catch(() => undefined)
+    if (!ownerOnly(ctx) || !isPrivate(ctx)) return
+    const [, verb, id] = ctx.match as RegExpMatchArray
+    if (verb === 'lead') return showLead(ctx, id)
+    if (verb === 'prep') {
+      if (!pressOnce(`prep:${id}`)) return
+      return prepare(ctx, id)
+    }
+    if (verb === 'refuse') {
+      // The second press is the deliberate one.
+      await ctx
+        .editMessageReplyMarkup(
+          leadMenu(id, { confirmRefuse: true }).reply_markup
+        )
+        .catch(() => undefined)
+      return
+    }
+    if (verb === 'back') {
+      await ctx
+        .editMessageReplyMarkup(leadMenu(id).reply_markup)
+        .catch(() => undefined)
+      return
+    }
+    if (verb === 'mute') {
+      const { pauseAiFor } = await import('@/services/businessBotService')
+      const n = pauseAiFor(id, undefined, Number(ctx.from?.id))
+      await sendLong(
+        ctx,
+        n
+          ? `🤫 Молчу в этом чате 30 минут — отвечаешь ты.`
+          : '🤫 Бизнес-подключения нет — в этом чате бот и так не отвечает.',
+        afterTurnKeyboard(id)
+      )
+      return
+    }
+    if (verb === 'later' || verb === 'refuse!') {
+      if (!pressOnce(`${verb}:${id}`)) return
+      const kind = verb === 'later' ? 'later' : 'refused'
+      try {
+        const { touchLead } = await import('@/services/modelSwitch')
+        const r = await touchLead(ownerId(ctx), id, kind)
+        if (!r.saved) {
+          await crmFail(
+            ctx,
+            'Не записал',
+            r.why ?? 'без причины',
+            crmCallback(verb, id)
+          )
+          return
+        }
+        await sendLong(
+          ctx,
+          kind === 'later'
+            ? `⏰ Записал: ${id} — позже. Вернётся в список через две недели.`
+            : `🚫 Записал отказ: ${id}. 30 дней не трогаем.`,
+          kind === 'later' ? leadMenu(id) : hub()
+        )
+      } catch (e) {
+        await crmFail(ctx, 'Не записал', e, crmCallback(verb, id))
+      }
+    }
+  })
 }

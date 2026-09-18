@@ -4,7 +4,9 @@
  */
 
 import { Inngest } from 'inngest'
+import { isProbeFailureEvent } from './safeMode'
 import { logger } from '@/utils/logger'
+import { resolveAdminChatId } from '@/helpers/adminChatId'
 
 // Кэшированный экземпляр клиента
 let _inngestClient: Inngest | null = null
@@ -80,6 +82,9 @@ export const isInngestConfigured = (): boolean => {
 }
 
 // Export event names for type safety
+// Canonical event names (spec-first manifest, 2026-09). Every served function
+// also listens to its legacy name — see src/inngest_app/functions.manifest.json
+// (`legacy_events`) — so old senders keep working; new code sends canonical.
 export const INNGEST_EVENTS = {
   // Content events
   ANALYZE_COMPETITOR_REELS: 'instagram/analyze-reels',
@@ -94,34 +99,34 @@ export const INNGEST_EVENTS = {
   INSTAGRAM_SCRAPER_V2_SIMPLE: 'instagram/test-reels',
 
   // Monitoring events
-  CRITICAL_ERROR_MONITOR: 'app/error.critical',
-  LOG_MONITOR: 'logs/monitor.trigger',
+  CRITICAL_ERROR_MONITOR: 'monitoring/error.report',
+  LOG_MONITOR: 'monitoring/logs.trigger',
 
   // Training events
-  MODEL_TRAINING_V2: 'model/training.v2.requested',
-  MORPH_IMAGES: 'morph/images.requested',
+  MODEL_TRAINING_V2: 'training/model-v2.start',
+  MORPH_IMAGES: 'morph/images.generate',
 
   // Generation events
-  NEURO_IMAGE_GENERATION: 'neuro/photo.generate',
+  NEURO_IMAGE_GENERATION: 'neuro/image.generate',
 
   // Payment events
-  PAYMENT_PROCESSING: 'payment/process-ai-server',
+  PAYMENT_PROCESSING: 'payment/ai-server.process',
 
   // Broadcast events
-  BROADCAST_MESSAGE: 'broadcast/send-message',
+  BROADCAST_MESSAGE: 'broadcast/message.send',
 
   // Render events
-  RENDER: 'render',
-  RENDER_AVATAR_VIDEO: 'render/avatar-video',
-  RENDER_RIDDLE: 'render-riddle',
+  RENDER: 'render/job.run',
+  RENDER_AVATAR_VIDEO: 'render/avatar-video.run',
+  RENDER_RIDDLE: 'render/riddle.run',
 
   // Existing events
-  GENERATE_AI_REELS: 'ai-reels/generate',
-  GENERATE_ADVANCED_LOOPING: 'reels/generate-advanced-loop',
-  GENERATE_MODEL_TRAINING: 'model/training.start',
+  GENERATE_AI_REELS: 'reels/ai.generate',
+  GENERATE_ADVANCED_LOOPING: 'reels/loop.generate',
+  GENERATE_MODEL_TRAINING: 'training/model.start',
 
   // Welcome events
-  WELCOME_AVATAR_GENERATE: 'user/welcome.avatar.generate',
+  WELCOME_AVATAR_GENERATE: 'welcome/avatar.generate',
 
   // Voice Training events
   VOICE_TRAINING_START: 'voice/training.start',
@@ -155,6 +160,18 @@ export interface InngestFailureContext {
 
 export const createInngestFailureHandler = (functionName: string) => {
   return async ({ error, event, runId }: InngestFailureContext) => {
+    // A safe-mode probe (/inngest_probe, e2e_test=true) that stopped at its
+    // guard failed as designed: one info line, no admin alert. The verdict
+    // is reported by the probe suite itself.
+    if (isProbeFailureEvent(event)) {
+      logger.info(`[INNGEST PROBE] ${functionName} failed at its guard`, {
+        functionName,
+        runId,
+        error: error?.message || String(error),
+      })
+      return
+    }
+
     // 🔥 CRITICAL: Log to application logs (visible in docker logs)
     logger.error(`❌ [INNGEST FAILURE] ${functionName}`, {
       functionName,
@@ -175,8 +192,14 @@ export const createInngestFailureHandler = (functionName: string) => {
       eventName: event?.name,
     })
 
-    // Send Telegram notification to admin
-    const adminChatId = process.env.ADMIN_CHAT_ID
+    // Send Telegram notification to admin.
+    //
+    // Addressed through the resolver, not the raw variable: production sets
+    // ADMIN_CHAT_ID to a bare username, which Telegram answers with 400 "chat
+    // not found". And `fetch` does not throw on a 400, so the catch below was
+    // never the thing that noticed -- `resp.ok` has to be read for a refused
+    // send to be distinguishable from a delivered one.
+    const adminChatId = resolveAdminChatId()
     const botToken = process.env.BOT_TOKEN_1
     if (adminChatId && botToken) {
       try {
@@ -187,7 +210,7 @@ export const createInngestFailureHandler = (functionName: string) => {
           `*Run:* \`${runId}\`\n` +
           `*Event:* ${event?.name || 'unknown'}`
         const url = `https://api.telegram.org/bot${botToken}/sendMessage`
-        await fetch(url, {
+        const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -196,6 +219,17 @@ export const createInngestFailureHandler = (functionName: string) => {
             parse_mode: 'Markdown',
           }),
         })
+        if (!resp.ok) {
+          // warn, not error: the failure itself was already logged above at
+          // error and reached the owner. This line says the SECOND channel is
+          // broken, and doubling every Inngest failure into two alerts to say
+          // so would be its own storm.
+          logger.warn('Inngest failure notice was refused by Telegram', {
+            chatId: adminChatId,
+            status: resp.status,
+            description: await resp.text().catch(() => ''),
+          })
+        }
       } catch (notifyErr) {
         logger.warn('Failed to send Inngest failure notification to admin', {
           error:

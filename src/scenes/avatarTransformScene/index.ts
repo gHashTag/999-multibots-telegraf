@@ -7,6 +7,14 @@ import { logger } from '@/utils/logger'
 import { redactBotToken } from '@/utils/redactBotToken'
 import { ModeEnum } from '@/interfaces/modes'
 import { sendPhotoWithFallback } from '@/helpers/sendPhotoWithFallback'
+import { avatarActionCaption, avatarActionKeyboard } from './actionPrompt'
+import {
+  avatarModelCard,
+  avatarModelDisplayName,
+  avatarModelFromButton,
+  avatarModelKeyboard,
+  avatarModelPriority,
+} from './models'
 import { checkAvatarTransformUsage } from '@/core/supabase/checkAvatarTransformUsage'
 import { markAvatarTransformUsed } from '@/core/supabase/markAvatarTransformUsed'
 // 🚨 HERO VALIDATION SYSTEM
@@ -24,8 +32,16 @@ import { getBotNameByToken } from '@/core/bot'
 import { generateFluxKontextMax } from '@/services/generateFluxKontextMax'
 import { generateSeeDream45 } from '@/services/generateSeeDream45'
 import { generateNanoBanana } from '@/services/generateNanoBanana'
+import { generateGptImage25 } from '@/services/generateGptImage25'
 // Legacy fallback
 import { generateFluxKontext } from '@/services/generateFluxKontext'
+import { isBalanceRefusal } from '@/price/helpers/isBalanceRefusal'
+import { isContentRefusal } from '@/helpers/isContentRefusal'
+// The typed refusal, asked alongside the wording predicate: the generators are
+// mid-migration from `new Error('Insufficient balance')` to this class, and a
+// guard that knows only one of the two is wrong on one side of that change.
+import { BalanceRefusedError } from '@/price/helpers/refuseUnpaidGeneration'
+import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 // 🔴 DEBUG: Log when this scene loads (import time)
 console.log('🔴 [DEBUG avatarTransform] Module loaded')
@@ -1021,7 +1037,53 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
       step: 'checking_generation_limits',
     })
 
-    const generationCheck = await checkSuperheroGenerationUsage(telegramId)
+    /*
+     * THE FIRST SCREEN A NEW PERSON SEES MUST SURVIVE A DATABASE HICCUP.
+     *
+     * Both checks below were awaited unprotected, in the opening step of the
+     * only path every new arrival takes: /start -> CreateUserScene -> here.
+     * A timeout, a slow pool, a transient error, and the step threw -- so the
+     * free demo never appeared and the person's first impression of the product
+     * was nothing at all.
+     *
+     * THE TRADE, said out loud because it is a real one. Both failures now fall
+     * OPEN: the quota check that limits free generations to three a month, and
+     * the legacy check that decides whether to create the user row. Falling
+     * closed would deny the demo to everyone during any outage; falling open
+     * costs, at worst, a few extra free images while the database is unwell.
+     * 271 people have taken this demo and 44 arrived in August alone -- the
+     * asymmetry is not close.
+     *
+     * The failure is loud in the log precisely because it is silent to the
+     * person: a fail-open that nobody can see becomes a quota that quietly
+     * stopped existing.
+     */
+    let generationCheck
+    try {
+      generationCheck = await checkSuperheroGenerationUsage(telegramId)
+    } catch (error) {
+      logger.error(
+        '[AvatarTransformScene] generation-limit check failed; allowing the free demo anyway',
+        {
+          telegramId,
+          error: error instanceof Error ? error.message : String(error),
+          consequence:
+            'the monthly free quota is not enforced for this request',
+        }
+      )
+      generationCheck = {
+        canGenerate: true,
+        currentUsage: 0,
+        maxUsage: 0,
+        isAdmin: false,
+        hasUnlimitedAccess: false,
+        resetDate: null,
+        reason: 'quota check unavailable',
+        // Nothing was counted, so nothing is known. Access stays open (above);
+        // the free generation does not.
+        quotaKnown: false,
+      } as Awaited<ReturnType<typeof checkSuperheroGenerationUsage>>
+    }
 
     logger.info('[AvatarTransformScene] Generation limit check result', {
       telegramId,
@@ -1037,11 +1099,29 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
 
     // 🔄 BACKWARD COMPATIBILITY: Также проверяем старую систему для создания пользователя
     const botName = ctx.botInfo?.username || 'AI_STARS_bot'
-    const legacyUsageCheck = await checkAvatarTransformUsage(
-      telegramId,
-      inviteCode || undefined,
-      botName
-    )
+    let legacyUsageCheck
+    try {
+      legacyUsageCheck = await checkAvatarTransformUsage(
+        telegramId,
+        inviteCode || undefined,
+        botName
+      )
+    } catch (error) {
+      logger.error(
+        '[AvatarTransformScene] legacy usage check failed; continuing to the demo',
+        {
+          telegramId,
+          error: error instanceof Error ? error.message : String(error),
+          consequence:
+            'the user row may not have been created here; createUser runs elsewhere too',
+        }
+      )
+      legacyUsageCheck = {
+        canUse: true,
+        isAdmin: false,
+        hasUsedBefore: false,
+      } as Awaited<ReturnType<typeof checkAvatarTransformUsage>>
+    }
 
     logger.info(
       '[AvatarTransformScene] Legacy usage check (for user creation)',
@@ -1147,10 +1227,32 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
 
       await ctx.reply(limitMessage, {
         parse_mode: 'HTML',
-        reply_markup: Markup.keyboard([
-          [isRu ? '💫 Оформить подписку' : '💫 Subscribe'],
-          [getMainMenuText(isRu)],
-        ]).resize().reply_markup,
+        /*
+         * THE OFFER HAS TO BE INLINE, AND THIS IS THE ONE PLACE IT MATTERS MOST.
+         *
+         * This is the end of the free demo -- the single moment in the funnel
+         * where a person has just been told what they get and what it costs.
+         * The offer used to be a reply keyboard, and showMainMenu() four lines
+         * below sends a greeting carrying remove_keyboard (deliberately: it is
+         * what clears a stale wizard keyboard). So "Оформить подписку" was
+         * wiped within a second of appearing, and what replaced it was the
+         * generic "top up" follow-up two messages later, detached from the
+         * reason for asking.
+         *
+         * An inline keyboard belongs to its own message and survives that
+         * removal. go_to_subscription_scene is handled at BOT level in
+         * registerCommands, not only inside menuScene, so the press still works
+         * after the two scene.leave() calls below -- a scene-scoped handler
+         * would have been swallowed here.
+         */
+        reply_markup: Markup.inlineKeyboard([
+          [
+            Markup.button.callback(
+              isRu ? '💫 Оформить подписку' : '💫 Subscribe',
+              'go_to_subscription_scene'
+            ),
+          ],
+        ]).reply_markup,
       })
 
       // Возвращаемся в главное меню
@@ -1181,13 +1283,34 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
     }
 
     // 🎯 ЛИДMАГНЕТ: Делаем первое использование БЕСПЛАТНЫМ
-    ctx.session.bypass_payment_check = true
+    //
+    // processBalanceOperation honours bypass_payment_check ONLY when
+    // session.mode is ModeEnum.AvatarTransform. This scene never set
+    // session.mode at all, so the flag always landed in the "bypass in a
+    // non-AvatarTransform mode" branch: a SECURITY warning about the customer,
+    // the flag deleted, and the full price charged. Every person the scene has
+    // ever greeted with the free-demonstration promise below (line 1315) paid
+    // for it. Setting the mode is what makes that sentence true.
+    ctx.session.mode = ModeEnum.AvatarTransform
+
+    // Only give the free one away against a quota we actually read. When the
+    // count is unknown the person still generates (canGenerate stayed true
+    // above) -- they just pay, instead of a database hiccup turning into
+    // unlimited free paid generations.
+    if (generationCheck.quotaKnown) {
+      ctx.session.bypass_payment_check = true
+    }
 
     logger.info(
-      '[AvatarTransformScene] Lead magnet enabled - FREE transformation',
+      generationCheck.quotaKnown
+        ? '[AvatarTransformScene] Lead magnet enabled - FREE transformation'
+        : '[AvatarTransformScene] Lead magnet withheld - the quota could not be read; charging normally',
       {
         telegramId,
         step: 'lead_magnet_enabled',
+        quotaKnown: generationCheck.quotaKnown,
+        currentUsage: generationCheck.currentUsage,
+        maxUsage: generationCheck.maxUsage,
       }
     )
 
@@ -1304,23 +1427,19 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
 
     // Показываем выбор AI модели
     await ctx.reply(
-      isRu
-        ? `🤖 <b>Выбор AI модели для трансформации</b>\n\n👤 <b>Выбранный стиль:</b> ${gender === 'male' ? 'Мужской образ' : 'Женский образ'}\n\n🎯 <b>Выберите технологию генерации:</b>\n\n🤖 <b>FLUX Kontext Max (Google)</b>\n• Проверенная технология\n• Стабильные результаты\n• Классические стили\n\n🎭 <b>SeeDream-4.5 (ByteDance)</b>\n• Новейшая модель 2025\n• Креативные возможности\n• Экспериментальные стили\n\n💡 <b>Обе модели бесплатны в демо-режиме!</b>`
-        : `🤖 <b>Choose AI model for transformation</b>\n\n👤 <b>Selected style:</b> ${gender === 'male' ? 'Male style' : 'Female style'}\n\n🎯 <b>Select generation technology:</b>\n\n🤖 <b>FLUX Kontext Max (Google)</b>\n• Proven technology\n• Stable results\n• Classic styles\n\n🎭 <b>SeeDream-4.5 (ByteDance)</b>\n• Latest 2025 model\n• Creative capabilities\n• Experimental styles\n\n💡 <b>Both models are free in demo mode!</b>`,
+      avatarModelCard(
+        isRu,
+        gender === 'male'
+          ? isRu
+            ? 'Мужской образ'
+            : 'Male style'
+          : isRu
+            ? 'Женский образ'
+            : 'Female style'
+      ),
       {
         parse_mode: 'HTML',
-        reply_markup: Markup.keyboard([
-          [
-            isRu
-              ? '🤖 FLUX Kontext Max (Google)'
-              : '🤖 FLUX Kontext Max (Google)',
-            isRu
-              ? '🎭 SeeDream-4.5 (ByteDance)'
-              : '🎭 SeeDream-4.5 (ByteDance)',
-            isRu ? '🍌 Nano Banana (Google)' : '🍌 Nano Banana (Google)',
-          ],
-          [isRu ? 'Отмена' : 'Cancel', isRu ? '🔙 Назад' : '🔙 Back'],
-        ]).resize().reply_markup,
+        reply_markup: avatarModelKeyboard(isRu, true),
       }
     )
 
@@ -1408,30 +1527,13 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
     }
 
     // Обработка выбора модели
-    let selectedModel: 'flux-kontext' | 'seedream45' | 'nano-banana' | null =
-      null
+    const selectedModel = avatarModelFromButton(text)
 
-    if (
-      text ===
-      (isRu ? '🤖 FLUX Kontext Max (Google)' : '🤖 FLUX Kontext Max (Google)')
-    ) {
-      selectedModel = 'flux-kontext'
-      logger.info('[AvatarTransformScene] FLUX Kontext Max selected', {
+    if (selectedModel) {
+      logger.info('[AvatarTransformScene] Model selected from keyboard', {
         telegramId,
+        selectedModel,
       })
-    } else if (
-      text ===
-      (isRu ? '🎭 SeeDream-4.5 (ByteDance)' : '🎭 SeeDream-4.5 (ByteDance)')
-    ) {
-      selectedModel = 'seedream45'
-      logger.info('[AvatarTransformScene] SeeDream-4.5 selected', {
-        telegramId,
-      })
-    } else if (
-      text === (isRu ? '🍌 Nano Banana (Google)' : '🍌 Nano Banana (Google)')
-    ) {
-      selectedModel = 'nano-banana'
-      logger.info('[AvatarTransformScene] Nano Banana selected', { telegramId })
     }
 
     if (!selectedModel) {
@@ -1462,10 +1564,7 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
         step: 'photo_obtained',
       })
 
-      const modelDisplayName =
-        selectedModel === 'flux-kontext'
-          ? 'FLUX Kontext Max (Google)'
-          : 'SeeDream-4.5 (ByteDance)'
+      const modelDisplayName = avatarModelDisplayName(selectedModel)
 
       const gender = ctx.session.selectedGender
       const genderDisplay =
@@ -1477,47 +1576,43 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
             ? 'Женский образ'
             : 'Female style'
 
+      // One card instead of three copies, and it knows whether a photo exists.
+      // The "use my avatar" button is drawn only when the avatar was really
+      // fetched: offering an action that cannot be carried out IS the
+      // 🚨 INVALID_URL that kept reaching the owner. The text explains why the
+      // button is missing.
+      const hasPhoto = !!userPhotoUrl
+      const actionCaption = avatarActionCaption({
+        isRu,
+        genderDisplay,
+        modelDisplayName,
+        hasPhoto,
+      })
+      const actionKeyboard = avatarActionKeyboard(isRu, hasPhoto)
+
       try {
-        // 🎨 ПОКАЗЫВАЕМ ПРЕВЬЮ АВАТАРКИ ПОЛЬЗОВАТЕЛЯ
-        const photoSent = await sendPhotoWithFallback(ctx, userPhotoUrl, {
-          caption: isRu
-            ? `🤖 <b>AI-трансформация готова к запуску!</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n🎯 <b>Выбранная модель:</b> ${modelDisplayName}\n\n📸 <b>Ваше фото для трансформации</b>\n🎨 Я беру ваше фото и трансформирую его в любой стиль!\n\n🌟 <b>Демо возможностей бота:</b>\n• Трансформация в стиле популярных персонажей\n• Кинематографическое качество обработки\n• Любые образы на ваш выбор (в полной версии)\n\n🎁 <b>Это БЕСПЛАТНАЯ демонстрация возможностей!</b>\n💰 <b>Полный доступ ко всем функциям бота - после покупки</b>\n\n🎯 Выберите действие:`
-            : `🤖 <b>AI transformation ready to start!</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n🎯 <b>Selected model:</b> ${modelDisplayName}\n\n📸 <b>Your photo for transformation</b>\n🎨 I take your photo and transform it into any style!\n\n🌟 <b>Bot capabilities demo:</b>\n• Transformation in popular character styles\n• Cinematic quality processing\n• Any styles of your choice (in full version)\n\n🎁 <b>This is a FREE demonstration of capabilities!</b>\n💰 <b>Full access to all bot functions - after purchase</b>\n\n🎯 Choose action:`,
-          parse_mode: 'HTML',
-          reply_markup: Markup.keyboard([
-            [
-              isRu ? '🎨 Использовать мой аватар' : '🎨 Use my avatar',
-              isRu ? '📸 Загрузить своё фото' : '📸 Upload my photo',
-            ],
-            [isRu ? '🔙 Назад к выбору модели' : '🔙 Back to model selection'],
-          ]).resize().reply_markup,
-        })
+        const photoSent =
+          hasPhoto &&
+          (await sendPhotoWithFallback(ctx, userPhotoUrl, {
+            caption: actionCaption,
+            parse_mode: 'HTML',
+            reply_markup: actionKeyboard,
+          }))
 
         // Если фото не удалось отправить, отправляем текстовое сообщение
         if (!photoSent) {
-          logger.warn(
-            '[AvatarTransformScene] Photo fallback failed, sending text message'
-          )
+          // Only a real send failure is a fault. Having no avatar is not one,
+          // and it does not belong in the log.
+          if (hasPhoto) {
+            logger.warn(
+              '[AvatarTransformScene] Photo fallback failed, sending text message'
+            )
+          }
 
-          await ctx.reply(
-            isRu
-              ? `🤖 <b>AI-трансформация готова к запуску!</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n🎯 <b>Выбранная модель:</b> ${modelDisplayName}\n\n📸 <b>Ваше фото для трансформации</b>\n🎨 Я беру ваше фото и трансформирую его в любой стиль!\n\n🌟 <b>Демо возможностей бота:</b>\n• Трансформация в стиле популярных персонажей\n• Кинематографическое качество обработки\n• Любые образы на ваш выбор (в полной версии)\n\n🎁 <b>Это БЕСПЛАТНАЯ демонстрация возможностей!</b>\n💰 <b>Полный доступ ко всем функциям бота - после покупки</b>\n\n🎯 Выберите действие:`
-              : `🤖 <b>AI transformation ready to start!</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n🎯 <b>Selected model:</b> ${modelDisplayName}\n\n📸 <b>Your photo for transformation</b>\n🎨 I take your photo and transform it into any style!\n\n🌟 <b>Bot capabilities demo:</b>\n• Transformation in popular character styles\n• Cinematic quality processing\n• Any styles of your choice (in full version)\n\n🎁 <b>This is a FREE demonstration of capabilities!</b>\n💰 <b>Full access to all bot functions - after purchase</b>\n\n🎯 Choose action:`,
-            {
-              parse_mode: 'HTML',
-              reply_markup: Markup.keyboard([
-                [
-                  isRu ? '🎨 Использовать мой аватар' : '🎨 Use my avatar',
-                  isRu ? '📸 Загрузить своё фото' : '📸 Upload my photo',
-                ],
-                [
-                  isRu
-                    ? '🔙 Назад к выбору модели'
-                    : '🔙 Back to model selection',
-                ],
-              ]).resize().reply_markup,
-            }
-          )
+          await ctx.reply(actionCaption, {
+            parse_mode: 'HTML',
+            reply_markup: actionKeyboard,
+          })
         }
       } catch (photoError) {
         logger.warn(
@@ -1529,29 +1624,17 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
         )
 
         // Fallback: если не удалось отправить фото, показываем текстовое сообщение
-        await ctx.reply(
-          isRu
-            ? `🤖 <b>AI-трансформация готова к запуску!</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n🎯 <b>Выбранная модель:</b> ${modelDisplayName}\n\n📸 <b>Ваше фото для трансформации</b>\n🎨 Я беру ваше фото и трансформирую его в любой стиль!\n\n🌟 <b>Демо возможностей бота:</b>\n• Трансформация в стиле популярных персонажей\n• Кинематографическое качество обработки\n• Любые образы на ваш выбор (в полной версии)\n\n🎁 <b>Это БЕСПЛАТНАЯ демонстрация возможностей!</b>\n💰 <b>Полный доступ ко всем функциям бота - после покупки</b>\n\n🎯 Выберите действие:`
-            : `🤖 <b>AI transformation ready to start!</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n🎯 <b>Selected model:</b> ${modelDisplayName}\n\n📸 <b>Your photo for transformation</b>\n🎨 I take your photo and transform it into any style!\n\n🌟 <b>Bot capabilities demo:</b>\n• Transformation in popular character styles\n• Cinematic quality processing\n• Any styles of your choice (in full version)\n\n🎁 <b>This is a FREE demonstration of capabilities!</b>\n💰 <b>Full access to all bot functions - after purchase</b>\n\n🎯 Choose action:`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: Markup.keyboard([
-              [
-                isRu ? '🎨 Использовать мой аватар' : '🎨 Use my avatar',
-                isRu ? '📸 Загрузить своё фото' : '📸 Upload my photo',
-              ],
-              [
-                isRu
-                  ? '🔙 Назад к выбору модели'
-                  : '🔙 Back to model selection',
-              ],
-            ]).resize().reply_markup,
-          }
-        )
+        await ctx.reply(actionCaption, {
+          parse_mode: 'HTML',
+          reply_markup: actionKeyboard,
+        })
       }
 
-      // Сохраняем URL в сессии
-      ctx.session.kontextImageUrl = userPhotoUrl
+      // Сохраняем URL в сессии.
+      // kontextImageUrl is typed `string | undefined`; writing the null here
+      // stored it for step 3, which handed the same null back to the sender at
+      // the second call site. Clear the field instead of poisoning it.
+      ctx.session.kontextImageUrl = userPhotoUrl ?? undefined
       return ctx.wizard.next()
     } catch (error) {
       logger.error('[AvatarTransformScene] Error in photo step:', error)
@@ -1622,26 +1705,10 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
             : 'Female style'
 
       // Показываем выбор AI модели заново
-      await ctx.reply(
-        isRu
-          ? `🤖 <b>Выбор AI модели для трансформации</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n\n🎯 <b>Выберите технологию генерации:</b>\n\n🤖 <b>FLUX Kontext Max (Google)</b>\n• Проверенная технология\n• Стабильные результаты\n• Классические стили\n\n🎭 <b>SeeDream-4.5 (ByteDance)</b>\n• Новейшая модель 2025\n• Креативные возможности\n• Экспериментальные стили\n\n💡 <b>Обе модели бесплатны в демо-режиме!</b>`
-          : `🤖 <b>Choose AI model for transformation</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n\n🎯 <b>Select generation technology:</b>\n\n🤖 <b>FLUX Kontext Max (Google)</b>\n• Proven technology\n• Stable results\n• Classic styles\n\n🎭 <b>SeeDream-4.5 (ByteDance)</b>\n• Latest 2025 model\n• Creative capabilities\n• Experimental styles\n\n💡 <b>Both models are free in demo mode!</b>`,
-        {
-          parse_mode: 'HTML',
-          reply_markup: Markup.keyboard([
-            [
-              isRu
-                ? '🤖 FLUX Kontext Max (Google)'
-                : '🤖 FLUX Kontext Max (Google)',
-              isRu
-                ? '🎭 SeeDream-4.5 (ByteDance)'
-                : '🎭 SeeDream-4.5 (ByteDance)',
-              isRu ? '🍌 Nano Banana (Google)' : '🍌 Nano Banana (Google)',
-            ],
-            [isRu ? '🔙 Назад' : '🔙 Back'],
-          ]).resize().reply_markup,
-        }
-      )
+      await ctx.reply(avatarModelCard(isRu, genderDisplay), {
+        parse_mode: 'HTML',
+        reply_markup: avatarModelKeyboard(isRu, false),
+      })
 
       // Возвращаемся к шагу выбора модели (шаг 1, индекс 1)
       ctx.wizard.selectStep(1)
@@ -1843,10 +1910,7 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
 
       const gender = ctx.session.selectedGender
       const selectedModel = ctx.session.selectedModel
-      const modelDisplayName =
-        selectedModel === 'flux-kontext'
-          ? 'FLUX Kontext Max (Google)'
-          : 'SeeDream-4.5 (ByteDance)'
+      const modelDisplayName = avatarModelDisplayName(selectedModel)
       const genderDisplay =
         gender === 'male'
           ? isRu
@@ -1859,64 +1923,37 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
       // Показываем сообщение выбора действия заново
       const userPhotoUrl = ctx.session.kontextImageUrl
 
+      // The same card as in the photo step: one definition for both places.
+      const hasPhoto = !!userPhotoUrl
+      const actionCaption = avatarActionCaption({
+        isRu,
+        genderDisplay,
+        modelDisplayName,
+        hasPhoto,
+      })
+      const actionKeyboard = avatarActionKeyboard(isRu, hasPhoto)
+
       try {
-        // 🎨 ПОКАЗЫВАЕМ ПРЕВЬЮ АВАТАРКИ ПОЛЬЗОВАТЕЛЯ
-        const photoSent = await sendPhotoWithFallback(ctx, userPhotoUrl, {
-          caption: isRu
-            ? `🤖 <b>AI-трансформация готова к запуску!</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n🎯 <b>Выбранная модель:</b> ${modelDisplayName}\n\n📸 <b>Ваше фото для трансформации</b>\n🎨 Я беру ваше фото и трансформирую его в любой стиль!\n\n🌟 <b>Демо возможностей бота:</b>\n• Трансформация в стиле популярных персонажей\n• Кинематографическое качество обработки\n• Любые образы на ваш выбор (в полной версии)\n\n🎁 <b>Это БЕСПЛАТНАЯ демонстрация возможностей!</b>\n💰 <b>Полный доступ ко всем функциям бота - после покупки</b>\n\n🎯 Выберите действие:`
-            : `🤖 <b>AI transformation ready to start!</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n🎯 <b>Selected model:</b> ${modelDisplayName}\n\n📸 <b>Your photo for transformation</b>\n🎨 I take your photo and transform it into any style!\n\n🌟 <b>Bot capabilities demo:</b>\n• Transformation in popular character styles\n• Cinematic quality processing\n• Any styles of your choice (in full version)\n\n🎁 <b>This is a FREE demonstration of capabilities!</b>\n💰 <b>Full access to all bot functions - after purchase</b>\n\n🎯 Choose action:`,
-          parse_mode: 'HTML',
-          reply_markup: Markup.keyboard([
-            [
-              isRu ? '🎨 Использовать мой аватар' : '🎨 Use my avatar',
-              isRu ? '📸 Загрузить своё фото' : '📸 Upload my photo',
-            ],
-            [isRu ? '🔙 Назад к выбору модели' : '🔙 Back to model selection'],
-          ]).resize().reply_markup,
-        })
+        const photoSent =
+          hasPhoto &&
+          (await sendPhotoWithFallback(ctx, userPhotoUrl, {
+            caption: actionCaption,
+            parse_mode: 'HTML',
+            reply_markup: actionKeyboard,
+          }))
 
         // Если фото не удалось отправить, отправляем текстовое сообщение
         if (!photoSent) {
-          await ctx.reply(
-            isRu
-              ? `🤖 <b>AI-трансформация готова к запуску!</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n🎯 <b>Выбранная модель:</b> ${modelDisplayName}\n\n📸 <b>Ваше фото для трансформации</b>\n🎨 Я беру ваше фото и трансформирую его в любой стиль!\n\n🌟 <b>Демо возможностей бота:</b>\n• Трансформация в стиле популярных персонажей\n• Кинематографическое качество обработки\n• Любые образы на ваш выбор (в полной версии)\n\n🎁 <b>Это БЕСПЛАТНАЯ демонстрация возможностей!</b>\n💰 <b>Полный доступ ко всем функциям бота - после покупки</b>\n\n🎯 Выберите действие:`
-              : `🤖 <b>AI transformation ready to start!</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n🎯 <b>Selected model:</b> ${modelDisplayName}\n\n📸 <b>Your photo for transformation</b>\n🎨 I take your photo and transform it into any style!\n\n🌟 <b>Bot capabilities demo:</b>\n• Transformation in popular character styles\n• Cinematic quality processing\n• Any styles of your choice (in full version)\n\n🎁 <b>This is a FREE demonstration of capabilities!</b>\n💰 <b>Full access to all bot functions - after purchase</b>\n\n🎯 Choose action:`,
-            {
-              parse_mode: 'HTML',
-              reply_markup: Markup.keyboard([
-                [
-                  isRu ? '🎨 Использовать мой аватар' : '🎨 Use my avatar',
-                  isRu ? '📸 Загрузить своё фото' : '📸 Upload my photo',
-                ],
-                [
-                  isRu
-                    ? '🔙 Назад к выбору модели'
-                    : '🔙 Back to model selection',
-                ],
-              ]).resize().reply_markup,
-            }
-          )
+          await ctx.reply(actionCaption, {
+            parse_mode: 'HTML',
+            reply_markup: actionKeyboard,
+          })
         }
       } catch (photoError) {
-        await ctx.reply(
-          isRu
-            ? `🤖 <b>AI-трансформация готова к запуску!</b>\n\n👤 <b>Выбранный стиль:</b> ${genderDisplay}\n🎯 <b>Выбранная модель:</b> ${modelDisplayName}\n\n📸 <b>Ваше фото для трансформации</b>\n🎨 Я беру ваше фото и трансформирую его в любой стиль!\n\n🌟 <b>Демо возможностей бота:</b>\n• Трансформация в стиле популярных персонажей\n• Кинематографическое качество обработки\n• Любые образы на ваш выбор (в полной версии)\n\n🎁 <b>Это БЕСПЛАТНАЯ демонстрация возможностей!</b>\n💰 <b>Полный доступ ко всем функциям бота - после покупки</b>\n\n🎯 Выберите действие:`
-            : `🤖 <b>AI transformation ready to start!</b>\n\n👤 <b>Selected style:</b> ${genderDisplay}\n🎯 <b>Selected model:</b> ${modelDisplayName}\n\n📸 <b>Your photo for transformation</b>\n🎨 I take your photo and transform it into any style!\n\n🌟 <b>Bot capabilities demo:</b>\n• Transformation in popular character styles\n• Cinematic quality processing\n• Any styles of your choice (in full version)\n\n🎁 <b>This is a FREE demonstration of capabilities!</b>\n💰 <b>Full access to all bot functions - after purchase</b>\n\n🎯 Choose action:`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: Markup.keyboard([
-              [
-                isRu ? '🎨 Использовать мой аватар' : '🎨 Use my avatar',
-                isRu ? '📸 Загрузить своё фото' : '📸 Upload my photo',
-              ],
-              [
-                isRu
-                  ? '🔙 Назад к выбору модели'
-                  : '🔙 Back to model selection',
-              ],
-            ]).resize().reply_markup,
-          }
-        )
+        await ctx.reply(actionCaption, {
+          parse_mode: 'HTML',
+          reply_markup: actionKeyboard,
+        })
       }
 
       // Возвращаемся к выбору действия (шаг 2, индекс 2)
@@ -2477,14 +2514,35 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
       // 🚀 COMPREHENSIVE AI GENERATION WITH FALLBACK LOGIC
       let result: string | null = null
       const attemptedModels: string[] = []
+      /*
+       * A FALLBACK CHAIN IS FOR BROKEN PROVIDERS, NOT FOR AN EMPTY WALLET.
+       *
+       * On 2026-09-15 at 08:56 one person with a balance of 0 tapped one
+       * transform. Every model in the chain checks the same balance against the
+       * same price, so the first refusal already decided the outcome -- and the
+       * three retries after it produced four alerts in the owner's channel, one
+       * of which carried the customer's whole prompt.
+       *
+       * This flag ends the chain at the first "no money" and makes the ending
+       * honest. It is set only by `isBalanceRefusal`, which reads the wording
+       * narrowly on purpose: a database that cannot ANSWER the balance question
+       * is an outage, must not stop the chain, and must still page the owner.
+       */
+      let refusedForMoney = false
+
+      /*
+       * The models that refused this particular photograph on a content rule.
+       * Unlike the money flag this one does NOT stop the chain: the next
+       * provider runs a different classifier and often says yes, which is the
+       * entire reason the chain has four of them. It is counted instead, so
+       * the ending can tell "your photo was refused by all of them" apart from
+       * "we are broken" -- two facts that used to arrive as the same alert and
+       * the same apology.
+       */
+      const contentRefusals: string[] = []
 
       // Define the priority order for models with fallback
-      const modelPriority =
-        selectedModel === 'seedream45'
-          ? ['seedream45', 'flux-kontext', 'nano-banana']
-          : (selectedModel as string) === 'nano-banana'
-            ? ['nano-banana', 'flux-kontext', 'seedream45']
-            : ['flux-kontext', 'seedream45', 'nano-banana']
+      const modelPriority = avatarModelPriority(selectedModel)
 
       console.log('🎯 Starting AI generation with fallback logic:', {
         telegramId,
@@ -2501,7 +2559,28 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
             telegramId,
           })
 
-          if (modelToTry === 'seedream45') {
+          if (modelToTry === 'gpt-image-25') {
+            console.log('🎨 Using GPT-Image-2.5...', { telegramId })
+            const gptImageResult = await generateGptImage25({
+              telegram_id: telegramId,
+              promptText: prompt,
+              inputImageUrl: userPhotoUrl,
+              username: ctx.from?.username || 'unknown',
+              is_ru: isRu,
+              ctx,
+              // Portrait, like every other model in this chain.
+              aspect_ratio: '9:16',
+              suppressUserErrors: true, // Don't show errors in fallback chain
+            })
+
+            if (gptImageResult) {
+              result = 'success'
+              console.log('✅ GPT-Image-2.5 generation successful!', {
+                telegramId,
+              })
+              break
+            }
+          } else if (modelToTry === 'seedream45') {
             console.log('🎭 Using SeeDream-4.5...', { telegramId })
             const seedreamResult = await generateSeeDream45({
               telegram_id: telegramId,
@@ -2554,7 +2633,13 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
                 username: ctx.from?.username || 'unknown',
                 is_ru: isRu,
                 ctx,
-                aspect_ratio: 'match_input_image',
+                // Portrait, like the other two models in this same chain
+                // (seedream45 above asks for '9:16'). 'match_input_image'
+                // meant the shape of the INPUT picture, and the input here is
+                // a square Telegram avatar: one and the same transformation
+                // returned a square or a vertical frame depending on which
+                // model answered first.
+                aspect_ratio: '9:16',
                 suppressUserErrors: true, // ✅ Don't show errors in fallback chain
               })
 
@@ -2566,6 +2651,12 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
                 break
               }
             } catch (fluxMaxError) {
+              // The legacy service checks the same balance against the same
+              // price, so retrying it after a money refusal cannot succeed --
+              // it only produces the fourth alert, the one that shipped the
+              // customer's prompt to the owner's channel. Hand it upward.
+              if (isBalanceRefusal(fluxMaxError)) throw fluxMaxError
+
               console.log('⚠️ FLUX Kontext Max failed, trying legacy FLUX...', {
                 telegramId,
               })
@@ -2599,6 +2690,29 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
             stack: modelError instanceof Error ? modelError.stack : undefined,
           })
 
+          // Nothing further down the chain is cheaper or free: every model
+          // reads the same balance. Stop, and say so honestly below.
+          if (isBalanceRefusal(modelError)) {
+            refusedForMoney = true
+            logger.warn(
+              '[AvatarTransformScene] stopped the fallback chain: the balance is short',
+              {
+                telegramId,
+                model: modelToTry,
+                skippedModels: modelPriority.slice(
+                  modelPriority.indexOf(modelToTry) + 1
+                ),
+              }
+            )
+            break
+          }
+
+          // A refusal of the PHOTO, not of the machinery. Recorded and then
+          // ignored: the next provider has its own classifier.
+          if (isContentRefusal(modelError)) {
+            contentRefusals.push(modelToTry)
+          }
+
           // Continue to next model in fallback chain
           logger.warn(
             `[AvatarTransformScene] ${modelToTry} failed, trying next model`,
@@ -2617,23 +2731,84 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
 
       // If all models failed
       if (!result) {
+        /*
+         * TWO ENDINGS, BECAUSE THERE ARE TWO REASONS.
+         *
+         * There used to be one: "all AI models are temporarily unavailable",
+         * sent with `remove_keyboard`. For the person whose balance was short
+         * that sentence was false in both halves -- the models were up, and the
+         * only thing standing between them and the picture was a top-up they
+         * were now given no way to make. It also paged the owner about a
+         * working system.
+         */
+        if (refusedForMoney) {
+          logger.warn('[AvatarTransformScene] refused: the balance is short', {
+            telegramId,
+            attemptedModels,
+            selectedModel,
+          })
+
+          await ctx.reply(
+            isRu
+              ? '⭐ Недостаточно звезд на балансе для этой генерации. Пополните баланс — и я сразу сделаю картинку.'
+              : '⭐ Not enough stars on your balance for this generation. Top up and I will make the image right away.',
+            standardButtons(isRu)
+          )
+
+          await ctx.scene.leave()
+          return
+        }
+
         console.error('🚨 ALL AI MODELS FAILED!', {
           telegramId,
           attemptedModels,
+          contentRefusals,
           selectedModel,
         })
 
-        logger.error('[AvatarTransformScene] All AI models failed', {
-          telegramId,
-          attemptedModels,
-          selectedModel,
-        })
+        /*
+         * A THIRD ENDING, ON THE SAME PRINCIPLE AS THE MONEY ONE.
+         *
+         * "All AI models failed" is true of a dead provider and of a selfie
+         * every safety classifier declined, and only one of those is an
+         * incident. The test is deliberately the strict one: EVERY model that
+         * was tried threw, and every throw was a recognised content refusal.
+         * One unexplained failure anywhere in the chain and this pages as
+         * before -- an outage hiding behind one refused photo is exactly the
+         * trade this must not make.
+         *
+         * It is conservative in the safe direction by construction:
+         * generateGptImage25 and generateNanoBanana swallow their errors and
+         * return null (generateGptImage25.ts:340, generateNanoBanana.ts:532),
+         * so a refusal from either never reaches this counter and the chain
+         * keeps paging. Making those two speak is a separate job; until then
+         * this quietens only the cases it can actually prove.
+         */
+        const allRefusedForContent =
+          contentRefusals.length > 0 &&
+          contentRefusals.length === attemptedModels.length
+
+        logger[allRefusedForContent ? 'warn' : 'error'](
+          allRefusedForContent
+            ? '[AvatarTransformScene] every model refused the photo on content'
+            : '[AvatarTransformScene] All AI models failed',
+          {
+            telegramId,
+            attemptedModels,
+            contentRefusals,
+            selectedModel,
+          }
+        )
 
         await ctx.reply(
-          isRu
-            ? '❌ Извините, все AI модели временно недоступны. Попробуйте позже или обратитесь в поддержку.'
-            : '❌ Sorry, all AI models are temporarily unavailable. Please try later or contact support.',
-          { reply_markup: { remove_keyboard: true } }
+          allRefusedForContent
+            ? isRu
+              ? '🛡️ AI не смог обработать это фото: сработали фильтры безопасности. Попробуйте другое фото — например, где лицо видно целиком и кадр без лишних деталей.'
+              : '🛡️ The AI could not process this photo: its safety filters rejected it. Try another one -- a clear, straightforward shot of the face works best.'
+            : isRu
+              ? '❌ Извините, все AI модели временно недоступны. Попробуйте позже или обратитесь в поддержку.'
+              : '❌ Sorry, all AI models are temporarily unavailable. Please try later or contact support.',
+          standardButtons(isRu)
         )
 
         await ctx.scene.leave()
@@ -2996,7 +3171,12 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
           username: ctx.from?.username || 'unknown',
           is_ru: isRu,
           ctx: ctx,
-          aspect_ratio: '16:9',
+          // The prompt above (baseSettings) demands "Aspect ratio 9:16" while
+          // the parameter asked for 16:9 -- two instructions arguing over one
+          // picture, and the parameter won. The seedream45 branch next to it
+          // always asked for '9:16': the frame depended on which model was
+          // picked, not on the intent.
+          aspect_ratio: '9:16',
         })
         generatedImageUrl =
           typeof result.image === 'string'
@@ -3029,11 +3209,77 @@ export const avatarTransformScene = new Scenes.WizardScene<MyContext>(
         throw new Error('Generation failed - no image URL returned')
       }
     } catch (error) {
-      logger.error('[AvatarTransformScene] Custom prompt generation failed', {
-        telegramId,
-        error: error.message,
-        customPrompt,
-      })
+      /*
+       * THE SECOND DOOR INTO THE SAME GENERATORS.
+       *
+       * This scene calls generateSeeDream45 and generateFluxKontextMax from
+       * two places. The model ladder above learned to ask WHY a generation
+       * failed before choosing a level; this step, which calls the very same
+       * two services a hundred lines below it, kept a flat logger.error -- and
+       * `utils/logger.ts` binds TelegramLogTransport at level 'error', so the
+       * level is a routing decision: this line rang the owner's phone for a
+       * customer with an empty wallet and for a selfie a safety filter
+       * declined. Neither is an incident. There is no key to rotate, no
+       * service to restart, and the generator has already spoken to the
+       * person.
+       *
+       * THE MONEY CASE ALSO SENT A SECOND, CONTRADICTING MESSAGE.
+       * generateSeeDream45 replies "Insufficient stars balance... Top up and
+       * we continue" with the top-up keyboard under it (generateSeeDream45.ts
+       * :226-231) and then throws. The reply below -- "Generation Error ...
+       * Simplify description / Use different words / Try again later" -- then
+       * told somebody who only had to pay that the machine was broken, and
+       * pointed them away from the one action that would have worked. That is
+       * the same defect that was removed at imageUpscalerWizard:112,
+       * aiPhotoshopScene:2353 and :5582, and registerCommands:1898; this door
+       * was missed. So on the money path there is no second message at all.
+       *
+       * WRITTEN TO SURVIVE THE TYPING OF THAT THROW. Today the generator
+       * throws `new Error('Insufficient balance')` and only the wording test
+       * recognises it; when it throws `BalanceRefusedError` instead, the flag
+       * is the authority and the wording no longer matters. Both are asked,
+       * so the guard is correct before and after that change.
+       *
+       * `insufficientFunds: false` is deliberately NOT caught: that is a
+       * charge that failed for an operator reason -- a bad price, a failed
+       * balance write -- where money may not have moved as recorded. It falls
+       * through to logger.error with every unrecognised failure, which is the
+       * direction this must fail in.
+       */
+      const refusedForMoney =
+        (error instanceof BalanceRefusedError && error.insufficientFunds) ||
+        isBalanceRefusal(error)
+      const refusedForContent = !refusedForMoney && isContentRefusal(error)
+      const customerCaused = refusedForMoney || refusedForContent
+
+      logger[customerCaused ? 'warn' : 'error'](
+        refusedForMoney
+          ? '[AvatarTransformScene] custom prompt refused: the balance is short'
+          : refusedForContent
+            ? '[AvatarTransformScene] custom prompt refused on content'
+            : '[AvatarTransformScene] Custom prompt generation failed',
+        {
+          telegramId,
+          error: error instanceof Error ? error.message : String(error),
+          // Named for the operator, so the surviving page still says which
+          // service was asked -- the ladder's alert names its models for the
+          // same reason. `selectedModel` itself is scoped to the try block.
+          model: ctx.session?.selectedModel,
+          // `promptText`, not `customPrompt`: utils/logger.ts reports the keys
+          // it recognises by SIZE and prints the rest, and `customPrompt` is
+          // not one of the names it knows. What a customer wrote is not a
+          // diagnostic; its length is.
+          promptText: customPrompt,
+        }
+      )
+
+      if (refusedForMoney) {
+        // No reply. The top-up message with its keyboard is the last thing
+        // this person saw, and it is the correct one; a second message here is
+        // exactly what contradicted it.
+        await ctx.scene.leave()
+        return
+      }
 
       await ctx.reply(
         isRu

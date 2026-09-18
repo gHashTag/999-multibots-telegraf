@@ -13,7 +13,16 @@
  */
 
 import crypto from 'node:crypto'
-import { digest, revokeNow, setRevokedSessions } from './session'
+import {
+  digest,
+  revokeNow,
+  revocationMark,
+  setRevokedSessions,
+} from './session'
+import {
+  takeInitDataBotCounts,
+  returnInitDataBotCounts,
+} from './src/auth/initdata-bot-counts'
 
 type Pool = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>
@@ -64,6 +73,11 @@ export async function ensureAuthTables(pool: Pool): Promise<void> {
       last_seen_at timestamptz,
       revoked_at timestamptz
     )`)
+  // How the person proved who they are (session-routes.ts SessionKind). Rows
+  // minted before the column existed read 'legacy': that is not known for them.
+  await pool.query(
+    `ALTER TABLE app_sessions ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'legacy'`
+  )
   await pool.query(
     `CREATE INDEX IF NOT EXISTS app_sessions_owner
        ON app_sessions (telegram_id, created_at DESC)`
@@ -181,6 +195,44 @@ export async function ensureAuthTables(pool: Pool): Promise<void> {
       expires_at timestamptz NOT NULL,
       consumed_at timestamptz,
       attempts int NOT NULL DEFAULT 0
+    )`)
+
+  /**
+   * Sign out everywhere: one cutoff per person (see `notBefore` in session.ts).
+   * A credential issued before `not_before` is refused. One row per person who
+   * ever pressed the button; the poll reads only recent rows.
+   */
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_user_not_before (
+      telegram_id text PRIMARY KEY,
+      not_before timestamptz NOT NULL
+    )`)
+
+  /**
+   * A plain sign-out's cutoff for GAME tokens only (see `gameNotBefore` in
+   * session.ts). One row per person who ever signed out; the poll reads only
+   * the last hour, since a game token lives five minutes.
+   */
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_user_game_not_before (
+      telegram_id text PRIMARY KEY,
+      not_before timestamptz NOT NULL
+    )`)
+
+  /**
+   * Per-day initData counts by bot id and path class
+   * (src/auth/initdata-bot-counts.ts), written from the revocation poll so a
+   * week of evidence survives deploys. Counts only: no person, no token. Small
+   * by construction (days x bots x seven paths), so nothing deletes rows. No
+   * route reads it; the owner queries it.
+   */
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_initdata_bot_daily (
+      day date NOT NULL,
+      bot_id text NOT NULL,
+      path text NOT NULL,
+      n bigint NOT NULL,
+      PRIMARY KEY (day, bot_id, path)
     )`)
 
   готово = true
@@ -348,9 +400,18 @@ export async function claimPairingCode(
 export function refreshStore(pool: Pool) {
   return {
     async find(hash: string) {
+      /*
+       * The family's age comes from its session row: rotation keeps the
+       * session_id, and app_sessions.created_at is written once, at sign-in
+       * (session.ts FAMILY_MAX_AGE_SECONDS). An inner join, so a token whose
+       * session row is gone is unknown and is refused before it is spent.
+       */
       const r = await pool.query(
-        `SELECT family_id, used_at, revoked_at, expires_at
-           FROM app_refresh_tokens WHERE token_hash = $1`,
+        `SELECT t.family_id, t.used_at, t.revoked_at, t.expires_at,
+                s.created_at AS family_created_at
+           FROM app_refresh_tokens t
+           JOIN app_sessions s ON s.id = t.session_id
+          WHERE t.token_hash = $1`,
         [hash]
       )
       if (!r.rows.length) return null
@@ -360,6 +421,7 @@ export function refreshStore(pool: Pool) {
         usedAt: row.used_at ? new Date(row.used_at) : null,
         revokedAt: row.revoked_at ? new Date(row.revoked_at) : null,
         expiresAt: new Date(row.expires_at),
+        familyCreatedAt: new Date(row.family_created_at),
       }
     },
 
@@ -412,6 +474,143 @@ export function refreshStore(pool: Pool) {
 }
 
 /**
+ * Revoke EVERY live session family of one person: "sign out everywhere".
+ *
+ * Logout revokes the family that presented the token. Every other family the
+ * same person holds stays alive: another browser, the iOS app, a session minted
+ * from a Mini App launch, a pairing claim, a widget sign-in. After a token
+ * theft those are exactly the ones that matter, and nothing could reach them
+ * short of waiting out the sixty days.
+ *
+ * Keyed by `telegram_id`, not by how a family was minted: every way in writes
+ * these two tables through `mintSession`, so one condition covers them all,
+ * and a new way in is covered without a change here.
+ *
+ * Refresh tokens are revoked for every family of the person, including one
+ * whose session row was already revoked, so none of their refresh rows stays
+ * usable. Returns the ids of the sessions this call revoked, so the caller can
+ * `revokeNow` them in this process; other replicas pick them up from the poll.
+ *
+ * Outstanding pairing codes are spent first. A code is an unused credential:
+ * claiming it mints a new family, and the claim checks only that the code is
+ * live. A code seen over the person's shoulder and claimed after this call
+ * would otherwise start a family the person believes they just killed. Spending
+ * codes before revoking sessions means a claim cannot land between the two.
+ */
+export async function revokeAllFamiliesOf(
+  pool: Pool,
+  telegramId: string
+): Promise<string[]> {
+  // Same statement as issuePairingCode's "one live code per person".
+  await pool.query(
+    `UPDATE app_pairing_codes SET consumed_at = now()
+      WHERE telegram_id = $1 AND consumed_at IS NULL`,
+    [telegramId]
+  )
+  const sessions = await pool.query(
+    `UPDATE app_sessions SET revoked_at = now()
+      WHERE telegram_id = $1 AND revoked_at IS NULL
+      RETURNING id`,
+    [telegramId]
+  )
+  await pool.query(
+    `UPDATE app_refresh_tokens SET revoked_at = now()
+      WHERE revoked_at IS NULL
+        AND family_id IN (SELECT family_id FROM app_sessions WHERE telegram_id = $1)`,
+    [telegramId]
+  )
+  return sessions.rows.map((x: any) => String(x.id))
+}
+
+/**
+ * Write a person's sign-out-everywhere cutoff, in epoch seconds.
+ *
+ * The caller passes the same number it marks in its own memory
+ * (`markNotBefore`), so this replica and the ones that learn it from the poll
+ * compare against exactly one value.
+ */
+export async function setNotBefore(
+  pool: Pool,
+  telegramId: string,
+  seconds: number
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO app_user_not_before (telegram_id, not_before)
+     VALUES ($1, to_timestamp($2))
+     ON CONFLICT (telegram_id) DO UPDATE SET not_before = EXCLUDED.not_before`,
+    [telegramId, seconds]
+  )
+}
+
+/**
+ * Write a person's game-token cutoff (a plain sign-out), in epoch seconds: the
+ * same number the caller marks in memory (`markGameNotBefore`). It only moves
+ * forward, so a replica with a slower clock cannot pull it back.
+ */
+export async function setGameNotBefore(
+  pool: Pool,
+  telegramId: string,
+  seconds: number
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO app_user_game_not_before (telegram_id, not_before)
+     VALUES ($1, to_timestamp($2))
+     ON CONFLICT (telegram_id) DO UPDATE
+       SET not_before = GREATEST(app_user_game_not_before.not_before, EXCLUDED.not_before)`,
+    [telegramId, seconds]
+  )
+}
+
+/**
+ * Whether the person pressed "sign out everywhere" after `issuedAtSeconds`,
+ * the moment the credential a sign-in rests on was issued (initData or Login
+ * Widget auth_date). Read from the database, not from this process's memory,
+ * which another replica fills only on its next poll.
+ *
+ * Callers that mint ask AFTER their session or code row is committed, and
+ * revoke what they minted when this is true. logout-all commits the cutoff
+ * before its revocation UPDATE, so a check that starts after the insert either
+ * sees the cutoff, or started before the cutoff was committed -- and then the
+ * revocation UPDATE, which starts later still, sees the inserted row and
+ * revokes it. A check made before the insert would leave a window: an insert
+ * that lands after the revocation. Assumes Postgres READ COMMITTED (the
+ * default) and single-statement writes.
+ */
+export async function signedOutSince(
+  pool: Pool,
+  telegramId: string,
+  issuedAtSeconds: number
+): Promise<boolean> {
+  const r = await pool.query(
+    `SELECT 1 FROM app_user_not_before
+      WHERE telegram_id = $1 AND not_before > to_timestamp($2)
+      LIMIT 1`,
+    [telegramId, issuedAtSeconds]
+  )
+  return r.rows.length > 0
+}
+
+/**
+ * The same question for a pairing code: was it created before its owner's
+ * cutoff? A code is issued only after pair/start's own check, so its creation
+ * time stands in for the launch that issued it. Asked by pair/claim after the
+ * session row is committed, for the reason given above.
+ */
+export async function pairingCodeSignedOut(
+  pool: Pool,
+  code: string
+): Promise<boolean> {
+  const r = await pool.query(
+    `SELECT 1 FROM app_pairing_codes c
+       JOIN app_user_not_before n ON n.telegram_id = c.telegram_id
+      WHERE c.code_hash = $1 AND n.not_before > c.created_at
+      LIMIT 1`,
+    [digest(code)]
+  )
+  return r.rows.length > 0
+}
+
+/**
  * Refresh the in-memory revoked set from the database.
  *
  * Deliberately does NOT clear rows: a session revoked long ago has an expired
@@ -420,12 +619,49 @@ export function refreshStore(pool: Pool) {
  * that nothing slips through, short enough that the set stays small.
  */
 export async function pollRevocations(pool: Pool): Promise<number> {
+  // Before the first query: marks made after this are re-applied on top of
+  // what the queries read (see setRevokedSessions).
+  const readAfterMark = revocationMark()
   const r = await pool.query(
     `SELECT id FROM app_sessions
       WHERE revoked_at IS NOT NULL AND revoked_at > now() - interval '90 minutes'`
   )
   const ids = r.rows.map((x: any) => String(x.id))
-  setRevokedSessions(ids)
+  /*
+   * Cutoffs from the last two days. Older ones refuse nothing any more: the
+   * longest-lived credential they apply to, initData, is itself refused after
+   * 24 hours; access and game tokens live minutes. Read in the same poll so one
+   * timestamp says how fresh both are, and a failed read fails the whole poll.
+   */
+  const cut = await pool.query(
+    `SELECT telegram_id, EXTRACT(EPOCH FROM not_before) AS not_before
+       FROM app_user_not_before
+      WHERE not_before > now() - interval '2 days'`
+  )
+  /*
+   * Game-token cutoffs left by plain sign-outs (session.ts gameNotBefore). An
+   * hour is twelve game-token lifetimes; older rows refuse nothing. Read in the
+   * same poll, so a failed read fails it and game tokens are refused as stale.
+   */
+  const gameCut = await pool.query(
+    `SELECT telegram_id, EXTRACT(EPOCH FROM not_before) AS not_before
+       FROM app_user_game_not_before
+      WHERE not_before > now() - interval '1 hour'`
+  )
+  const cutoffsOf = (rows: any[]) =>
+    rows.map(
+      (x: any) =>
+        [String(x.telegram_id), Math.floor(Number(x.not_before))] as [
+          string,
+          number,
+        ]
+    )
+  setRevokedSessions(
+    ids,
+    cutoffsOf(cut.rows),
+    readAfterMark,
+    cutoffsOf(gameCut.rows)
+  )
 
   /*
    * Заодно убираем отработавшие записи о запусках.
@@ -442,7 +678,46 @@ export async function pollRevocations(pool: Pool): Promise<number> {
   await pool.query(
     `DELETE FROM app_launch_families WHERE created_at < now() - interval '2 days'`
   )
+  await persistInitDataBotCounts(pool)
   return ids.length
+}
+
+/** At most one write of the per-bot counts a minute; the poll runs every 5 s. */
+const BOT_COUNTS_WRITE_MS = 60_000
+let botCountsTriedAt = 0
+
+/**
+ * Add the per-bot initData aggregates (src/auth/initdata-bot-counts.ts) to
+ * app_initdata_bot_daily. It rides the revocation poll for the reason the
+ * cleanup above does: a second timer is a second moving part.
+ *
+ * NEVER THROWS. It runs inside the poll, and a failed poll lets the revocation
+ * state go stale, which refuses every access and game token: a counter must not
+ * be able to do that. A failed write puts the counts back for the next attempt
+ * a minute later; a process that dies in between loses that minute.
+ */
+export async function persistInitDataBotCounts(pool: Pool): Promise<void> {
+  const now = Date.now()
+  if (now - botCountsTriedAt < BOT_COUNTS_WRITE_MS) return
+  const rows = takeInitDataBotCounts()
+  if (!rows.length) return
+  botCountsTriedAt = now
+  try {
+    await pool.query(
+      `INSERT INTO app_initdata_bot_daily (day, bot_id, path, n)
+       SELECT * FROM unnest($1::date[], $2::text[], $3::text[], $4::bigint[])
+       ON CONFLICT (day, bot_id, path) DO UPDATE
+         SET n = app_initdata_bot_daily.n + EXCLUDED.n`,
+      [
+        rows.map(r => r.day),
+        rows.map(r => r.bot),
+        rows.map(r => r.path),
+        rows.map(r => r.n),
+      ]
+    )
+  } catch {
+    returnInitDataBotCounts(rows)
+  }
 }
 
 /** A ticket for one stream connection. Returns the raw value once. */

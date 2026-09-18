@@ -1,4 +1,6 @@
 import { inngest } from '../../inngestClient'
+import { createInngestFailureHandler } from '@/inngest_app/client'
+import { safeRecipient, skippedInSafeMode } from '@/inngest_app/safeMode'
 import { supabaseAdmin } from '@/core/supabase'
 import { logger } from '@/utils/logger'
 
@@ -45,6 +47,15 @@ async function getRecentPayments(daysBack: number) {
   return all
 }
 
+/** True when the payment row belongs to the day before the 1-day window. */
+export function isBeforeYesterdayCutoff(
+  row: { created_at?: string | null },
+  cutoffMs: number
+): boolean {
+  const t = row.created_at ? Date.parse(row.created_at) : NaN
+  return Number.isFinite(t) && t < cutoffMs
+}
+
 function toRub(r: any): number {
   const cur = r.currency || 'XTR'
   if (cur === 'RUB') return Number(r.amount) || 0
@@ -52,9 +63,15 @@ function toRub(r: any): number {
 }
 
 export const dailySalesAdvisor = inngest.createFunction(
-  { id: 'daily-sales-advisor', retries: 1 },
+  {
+    // Canonical id (spec-first manifest). Legacy id was 'daily-sales-advisor'.
+    id: 'analytics-sales-advise',
+    retries: 1,
+    // Messages every bot owner → admin visibility on failure.
+    onFailure: createInngestFailureHandler('analytics-sales-advise'),
+  },
   { cron: '0 9 * * *' },
-  async ({ step }) => {
+  async ({ event, step }) => {
     const avatars = await step.run('load-owners', async () => {
       const { data } = await supabaseAdmin
         .from('avatars')
@@ -79,6 +96,12 @@ export const dailySalesAdvisor = inngest.createFunction(
       getRecentPayments(2)
     )
 
+    // Rows come back from separate steps, so `payments1d.includes(p)` compared
+    // object identity across JSON round-trips and was always false: the
+    // "yesterday" figure silently equalled the whole 2-day window (audit
+    // 2026-09-13). Split the windows by created_at instead.
+    const yesterdayCutoff = Date.now() - 86400000
+
     for (const [ownerId, bots] of ownerBots) {
       await step.run(`report-${ownerId}`, async () => {
         let report = `📈 <b>Ежедневный отчёт</b>\n${new Date().toLocaleDateString('ru-RU')}\n\n`
@@ -102,7 +125,7 @@ export const dailySalesAdvisor = inngest.createFunction(
               p.bot_name === bn &&
               p.type === 'MONEY_INCOME' &&
               REAL_METHODS.includes(p.payment_method || '') &&
-              !payments1d.includes(p)
+              isBeforeYesterdayCutoff(p, yesterdayCutoff)
           )
           const out7d = payments7d.filter(
             (p: any) => p.bot_name === bn && p.type === 'MONEY_OUTCOME'
@@ -234,9 +257,23 @@ export const dailySalesAdvisor = inngest.createFunction(
 
         report += `\n💡 <i>Для рассылки клиентам используйте Inngest broadcast</i>`
 
-        await sendTelegram(ownerId, report)
+        // Safe mode (manual invoke with {e2e_test:true} or INNGEST_SAFE_MODE=1):
+        // never message real owners — redirect to ADMIN_CHAT_ID or skip.
+        // Probe evidence: a manual invoke of this cron messaged 13 owners.
+        const recipient = safeRecipient(event, ownerId)
+        if (!recipient) {
+          const skipped = skippedInSafeMode(`report-${ownerId}`)
+          logger.warn('[DailySalesAdvisor] 🛡️ safe mode — send skipped', {
+            ownerId,
+            ...skipped,
+          })
+          return skipped
+        }
+        await sendTelegram(recipient, report)
         logger.info('[DailySalesAdvisor] Report sent', {
           ownerId,
+          recipient,
+          redirected: recipient !== ownerId,
           bots: bots.length,
         })
       })

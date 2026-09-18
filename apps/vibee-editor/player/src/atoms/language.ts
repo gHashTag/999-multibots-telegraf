@@ -5,6 +5,7 @@
 import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { STORAGE_KEYS } from '@vibee/atoms'
+import { IS_EMBED, embedLang } from '@/lib/embed'
 
 export type Language = 'ru' | 'en'
 
@@ -17,6 +18,171 @@ interface Translations {
 // ===============================
 
 const en: Translations = {
+  // ── CRM ───────────────────────────────────────────────────────────────────
+  'crm.title': 'CRM',
+  'crm.refresh': 'Refresh',
+  'crm.refreshing': 'Refreshing…',
+  'crm.unreachable': 'Could not load',
+  'crm.waiting.title': 'Waiting for an answer',
+  'crm.waiting.none':
+    'Nobody is waiting for an answer. That is good news, not an empty screen.',
+  'crm.waiting.counts':
+    'waiting on us: {ours} · time to return: {due} · awaiting reply: {theirs}',
+  'crm.leads.title': 'Hot leads',
+  'crm.leads.counts': 'found {found}',
+  'crm.leads.setAside': 'set aside, touched recently: {n}',
+  'crm.leads.quiet': 'quiet for {days} d',
+  'crm.audience.title': 'Audience',
+  'crm.audience.total': 'total',
+  'crm.audience.paying': 'paying',
+  'crm.audience.came7': 'last 7 days',
+  'crm.audience.came30': 'last 30 days',
+  'crm.act.written': 'Wrote',
+  'crm.act.replied': 'Replied',
+  'crm.act.refused': 'Refused',
+  'crm.act.later': 'Asked for later',
+  'crm.act.bought': 'Bought',
+  'crm.act.note': 'Note',
+  'crm.note':
+    'These buttons record what already happened — they send nothing to anybody. Sending is confirmed one message at a time in the bot chat.',
+  'crm.stage.client': 'client',
+  'crm.stage.refused': 'refused',
+  'crm.stage.later': 'asked for later',
+  'crm.stage.talking': 'talking',
+  'crm.stage.written': 'written to',
+  'crm.stage.winback': 'win back',
+  'crm.stage.new': 'new',
+  'crm.wait.ours': 'waiting on US',
+  'crm.wait.theirs': 'awaiting reply',
+  'crm.wait.due': 'time to return',
+  // ── CRM: client list and per-client workspace ────────────────────────────
+  'crm.clients.title': 'Clients',
+  'crm.clients.none': 'No clients with a profile or a conversation yet.',
+  'crm.clients.profile': 'profile',
+  'crm.clients.soul': 'SOUL',
+  'crm.clients.duets': 'duets: {n}',
+  'crm.clients.paid': 'paid',
+  'crm.clients.paidUnknown': 'payments unavailable — stage from touches only',
+  'crm.clients.filter.all': 'all',
+  'crm.clients.filter.clients': 'clients',
+  'crm.clients.filter.leads': 'leads',
+  'crm.client.title': 'Client {id}',
+  'crm.client.back': 'CRM',
+  'crm.client.chatButton': 'Chat about this client',
+  'crm.client.unreachable': 'unavailable',
+  'crm.client.empty': 'nothing yet',
+  'crm.client.profile.title': 'Profile / SOUL / skills',
+  'crm.client.profile.profile': 'profile',
+  'crm.client.profile.soul': 'SOUL',
+  'crm.client.profile.skills': 'skills',
+  'crm.client.profile.updated': 'updated',
+  'crm.client.plan.title': 'Content plan',
+  'crm.client.plan.progress': '{done} of {total} done',
+  'crm.client.plan.goal': 'goal',
+  'crm.client.duets.title': 'Duets',
+  'crm.client.duets.none': 'no runs yet',
+  'crm.client.duets.paid': 'paid calls',
+  'crm.client.duets.media': 'media sent',
+  'crm.client.duets.turns': 'turns',
+  'crm.client.duets.violations': 'violations',
+  'crm.client.duets.voice': 'voice flags',
+  'crm.client.duets.coverage': 'coverage',
+  'crm.client.duets.dry': 'dry run',
+  'crm.client.duets.start': 'Start duet',
+  'crm.client.duets.starting': 'Starting…',
+  'crm.client.duets.confirm':
+    'Dry run is off: the agent will send REAL Telegram messages to this client. Start anyway?',
+  'crm.client.duets.confirmYes': 'Yes, send for real',
+  'crm.client.duets.confirmNo': 'Cancel',
+  'crm.client.duets.started': 'duet {id} started · {state}',
+  'crm.client.duets.notStarted': 'not started',
+  'crm.client.duets.error': 'could not start',
+  'crm.client.duets.lines': 'lines',
+  'crm.client.duets.state.done': 'done',
+  'crm.client.duets.state.running': 'running',
+  'crm.client.duets.state.failed': 'failed',
+  'crm.client.duets.state.lost': 'lost',
+  'crm.client.touches.title': 'Touches and stage',
+  'crm.client.touches.stage': 'stage',
+  'crm.client.touches.none': 'no touches recorded',
+  'crm.client.media.title': 'Media',
+  'crm.client.media.none': 'no files exchanged',
+  'crm.client.media.ours': 'ours',
+  'crm.client.media.theirs': 'theirs',
+  'crm.client.messages.title': 'Last messages',
+  'crm.client.messages.none': 'no messages yet',
+  'crm.client.messages.waitingOnUs': 'waiting on us',
+  'crm.client.messages.us': 'we',
+  'crm.client.messages.them': 'client',
+  'crm.client.chat.title': 'Conversation about client {id}',
+  'crm.client.chat.back': 'To the client',
+  'crm.client.chat.welcome':
+    'This is the conversation about client {id}. I already hold their profile, plan and last messages — ask what to do next.',
+
+  // ── Connecting a personal Telegram account ────────────────────────────────
+  // The login is the front door of the product: a personal assistant and a CRM
+  // that can do nothing at all until this screen succeeds. It is written to be
+  // short and unfrightening -- one decision per screen -- while still saying
+  // out loud what access is being handed over.
+  'connect.title': 'Connect Telegram',
+  'connect.lead':
+    'The assistant works with your correspondence: it reads it, drafts replies, and sends only what you have confirmed.',
+  'connect.can.read': 'Reads your dialogs, contacts and message history.',
+  'connect.can.write': 'Writes to anybody only after you confirm the text.',
+  'connect.can.secret':
+    'The code and the two-factor password are not stored — they go straight to Telegram.',
+  'connect.can.phone':
+    'Your number is kept so you need not type it again; disconnecting deletes it.',
+  'connect.can.off': 'You can disconnect here, in one tap.',
+  'connect.step': 'Step {n} of {total}',
+  'connect.back': 'Back',
+  'connect.phone.title': 'Your phone number',
+  'connect.phone.hint':
+    'The same number your Telegram account is registered to.',
+  'connect.phone.fromTelegram': 'Taken from Telegram — you can correct it',
+  'connect.phone.go': 'Get the code',
+  'connect.phone.going': 'Sending the code…',
+  'connect.code.title': 'Enter the code',
+  'connect.code.viaApp':
+    'Telegram sent the code as a message — look for the "Telegram" chat',
+  'connect.code.appHint':
+    'It comes only to devices where this number is already signed in to Telegram. Another account on this phone will not receive it.',
+  'connect.code.openChat': 'Open the “Telegram” chat',
+  'connect.code.openChatHint':
+    'This screen will wait for you: read the code there, come back and type it.',
+  'connect.code.viaSms': 'The code was sent to you by SMS',
+  'connect.code.viaCall':
+    'Telegram is calling you — a voice will read the code',
+  'connect.code.viaMissedCall':
+    'Telegram will call and hang up — the code is the last digits of the number that called',
+  'connect.code.viaEmail': 'Telegram sent the code to your login email {email}',
+  'connect.code.viaEmailSetup':
+    'Telegram sent no code: it asks this account to set a login email first. In Telegram open Settings → Privacy and Security → Login Email, then come back.',
+  'connect.code.viaFragment':
+    'The code is on fragment.com — sign in there with the wallet that owns this number',
+  'connect.code.viaUnknown':
+    'Telegram sent the code but did not say how — check the Telegram app and your SMS',
+  'connect.code.to': 'to {phone}',
+  'connect.code.change': 'Change the number',
+  'connect.code.label': 'Code from Telegram',
+  'connect.code.warn': 'Do not forward this code to anybody, us included.',
+  'connect.code.go': 'Confirm',
+  'connect.code.going': 'Checking…',
+  'connect.code.resend': 'Request a new code',
+  'connect.code.resendIn': 'A new code can be requested in {sec} s',
+  'connect.code.noOtherWay':
+    'Telegram offers no other way to deliver a code to this number. Open Telegram on a device where this number is signed in, or go back and check the number.',
+  'connect.pass.title': 'Two-factor password',
+  'connect.pass.hint':
+    'Your account has two-factor protection switched on. The password is not stored.',
+  'connect.pass.label': 'Password',
+  'connect.pass.go': 'Sign in',
+  'connect.pass.going': 'Checking…',
+  'connect.done.title': 'Telegram connected',
+  'connect.done.body':
+    'The assistant sees your dialogs and contacts and can search your correspondence. It sends nothing in your name without your confirmation.',
+  'connect.done.off': 'Disconnect',
+
   // Header
   'nav.features': 'Features',
   'nav.pricing': 'Pricing',
@@ -114,35 +280,20 @@ const en: Translations = {
 
   // Pricing
   'pricing.badge': 'Pricing',
-  'pricing.title': 'Start for free',
-  'pricing.subtitle': 'Create your first reels without a credit card',
-  'pricing.free.name': 'Free',
-  'pricing.free.price': '$0',
-  'pricing.free.period': '/month',
-  'pricing.free.feature1': '3 reels per month',
-  'pricing.free.feature2': 'All AI models',
-  'pricing.free.feature3': 'With watermark',
-  'pricing.free.feature4': 'Community support',
-  'pricing.free.cta': 'Start Free',
-  'pricing.pro.name': 'Pro',
-  'pricing.pro.price': '$19',
-  'pricing.pro.period': '/month',
-  'pricing.pro.feature1': 'Unlimited reels',
-  'pricing.pro.feature2': 'All AI models',
-  'pricing.pro.feature3': 'No watermark',
-  'pricing.pro.feature4': 'Priority support',
-  'pricing.pro.feature5': '4K export',
-  'pricing.pro.cta': 'Go Pro',
+  'pricing.title': 'Pay for what you make',
+  'pricing.subtitle':
+    'No plans and no subscription: you top up a balance in tokens and spend it',
   'pricing.pro.popular': 'Popular',
-  'pricing.business.name': 'Team',
-  'pricing.business.price': '$49',
-  'pricing.business.period': '/month',
-  'pricing.business.feature1': 'Everything in Pro',
-  'pricing.business.feature2': '5 team members',
-  'pricing.business.feature3': 'Shared assets',
-  'pricing.business.feature4': 'Team analytics',
-  'pricing.business.feature5': 'Dedicated manager',
-  'pricing.business.cta': 'For Teams',
+  'pricing.pack.name': '{n} tokens',
+  'pricing.pack.period': 'Telegram Stars',
+  'pricing.pack.cta': 'Top up',
+  'pricing.tokens.feature1': 'Pictures, voice-over, video, reel assembly',
+  'pricing.tokens.feature2': 'One balance for everything, no seats',
+  'pricing.tokens.feature3':
+    'The price of each action is shown before you press',
+  'pricing.tokens.feature4': 'Tokens do not expire and are not billed monthly',
+  'pricing.tokens.note':
+    'First tokens on sign-up, no card. An invoice for any amount is written by the agent in the bot.',
 
   // Errors
   'errors.title': 'Something went wrong',
@@ -253,6 +404,12 @@ const en: Translations = {
   'login.tgUnsignedBody':
     "This launch carries no signed data, so the server cannot verify who you are. Open the app from the bot's menu button or an inline button, and everything will work.",
   'login.subtitle': 'Sign in with Telegram to get 3 free video renders!',
+  'login.returnToGame': 'Sign in with Telegram to return to the game.',
+  // The game's TRI frame, a screen that needs a person (EmbedGuestGate.tsx).
+  'embed.guest.title': 'This screen works in the app',
+  'embed.guest.body':
+    'Here in the game you are a guest, and this screen needs your account. Open it on app.t27.ai and sign in with Telegram there.',
+  'embed.guest.open': 'Open in the app',
   'login.button': 'Login',
   'login.buttonFull': 'Sign in with Telegram',
 
@@ -335,6 +492,8 @@ const en: Translations = {
 
   // Auth
   'auth.logout': 'Logout',
+  'auth.logoutAll': 'Sign out on all devices, including this one',
+  'auth.logoutAllShort': 'Sign out everywhere',
 
   // Captions preview
   'captions.previewText': 'Hello',
@@ -917,6 +1076,116 @@ const en: Translations = {
   'soul.skill.soul_get': 'read your SOUL',
   'soul.skill.soul_edit': 'edit your SOUL on request — like a skill',
   'profile.not_found_desc': "This profile doesn't exist or has been deleted",
+  'profile.gate.title': 'Connect your Telegram to open the profile',
+  'profile.gate.body':
+    'The agent writes and reads on your behalf, so it needs your own Telegram signed in by phone. One time; you can disconnect from the Agent tab later.',
+  // ── Welcome road on the profile (value -> club -> Telegram -> SOUL) ──────
+  'welcome.step': 'Step {n} of {total}',
+  'welcome.next': 'Next',
+  'welcome.value.title': 'A digital twin that works your Telegram for you',
+  'welcome.value.lead':
+    'Not a chatbot in one window. An agent that speaks in your voice, keeps your feed alive and knows what you sell.',
+  'welcome.value.dm':
+    'Answers in DMs and groups on your behalf, remembers the thread, never forgets a client',
+  'welcome.value.reels':
+    'Makes reels, images and voice-overs in your style — not stock, yours',
+  'welcome.value.plan':
+    'Keeps a content plan and publishes on schedule while you work',
+  'welcome.value.blog':
+    'Writes your blog and reads the analytics so the next post is better than the last',
+  'welcome.value.note':
+    'We do not promise reach or income figures: the numbers come from your content and your audience. What we promise is the time you get back.',
+  'welcome.how.title': 'How it is built',
+  'welcome.how.lead':
+    'Three parts. Each one is yours and each one can be switched off.',
+  'welcome.how.soul':
+    'SOUL.md — who you are, what you sell, how you sound, what is forbidden. The twin is built on it.',
+  'welcome.how.telegram':
+    'Your Telegram, signed in by phone — so the twin writes as you, not as a bot.',
+  'welcome.how.tokens':
+    'Tokens on a balance — every answer, image, voice-over and reel is paid from it; a text answer costs the least, a video the most.',
+  'welcome.how.note':
+    'You see every charge in the chat. There are no hidden fees and no tariffs besides the club and token packs.',
+  'welcome.club.title': 'Entering the club',
+  'welcome.club.lead':
+    'One payment in Telegram Stars opens the twin. Part of it comes straight back to you as tokens.',
+  'welcome.club.per': 'per {days} days',
+  'welcome.club.tokens':
+    '{tokens} tokens land on your balance with every charge',
+  'welcome.club.share': '(30% of the payment)',
+  'welcome.club.badge': 'Club',
+  'welcome.club.renew':
+    'Renews inside Telegram every 30 days — no cards, no forms',
+  'welcome.club.topup':
+    'Tokens ran out early? Top up with an ordinary pack in the chat',
+  'welcome.club.cancel':
+    'Cancel any time: Telegram → Settings → My Stars → subscriptions',
+  'welcome.club.loading': 'Asking the server for the price…',
+  'welcome.club.retry': 'Ask the price again',
+  'welcome.club.join': 'Join for {stars} Stars',
+  'welcome.club.going': 'Opening the invoice…',
+  'welcome.club.pending':
+    'Telegram says paid, but the ledger has not shown the charge yet. It is booked automatically within the hour — come back and the road continues.',
+  'welcome.club.unsupported':
+    'Stars invoices open only inside Telegram. Open this page from the Mini App.',
+  'welcome.club.cancelled':
+    'The invoice was closed without paying. Nothing was charged.',
+  'welcome.club.failed':
+    'Telegram could not complete the payment. Nothing was charged; try again.',
+  'welcome.connect.title': 'Now sign in with your phone',
+  'welcome.connect.body':
+    'The twin needs your own Telegram to write as you. One time; you can disconnect later.',
+  'welcome.connect.who':
+    'Who: only you, the owner of this profile, on this device.',
+  'welcome.connect.what':
+    'What: a Telegram session in your name — phone, code from Telegram, your cloud password if set.',
+  'welcome.connect.why':
+    'Why: so the twin can answer your DMs and groups and publish to your channels.',
+  'welcome.connect.howlong':
+    'How long: until you disconnect. The session is stored encrypted; the code and password are typed only by you and are not kept.',
+  'welcome.connect.off':
+    'How to switch off: the Agent tab → Disconnect, or Telegram → Devices → end the session.',
+  'welcome.connect.warn':
+    'Telegram will send you a "new login" notice. That is this connection — not a stranger.',
+  'welcome.soul.title': 'Write your SOUL.md',
+  'welcome.soul.lead':
+    'Four short answers. The twin is built on them — you can edit the full file later in the SOUL tab.',
+  'welcome.soul.who': 'Who you are',
+  'welcome.soul.who.hint': 'One line: what you do and what people know you for',
+  'welcome.soul.sell': 'What you sell',
+  'welcome.soul.sell.hint':
+    'Service, product, partnerships — what your content is for',
+  'welcome.soul.voice': 'Your voice',
+  'welcome.soul.voice.hint': 'How to sound: "plain, friendly, no jargon"',
+  'welcome.soul.forbidden': 'What is forbidden',
+  'welcome.soul.forbidden.hint':
+    'What the twin must never write: topics, words, promises',
+  'welcome.soul.save': 'Save and continue',
+  'welcome.soul.saving': 'Saving…',
+  'welcome.done.title': 'The twin is ready',
+  'welcome.done.body':
+    'Club, Telegram and SOUL are in place. From here the agent works; you steer.',
+  'welcome.done.first':
+    'Write to the agent in the chat — ask for a first reel, a plan for the week or a reply to a client.',
+  'topup.balance': 'Balance',
+  'topup.tokens': 'tokens',
+  'topup.loading': 'Loading prices…',
+  'topup.unavailable': 'The cashier is unavailable right now',
+  'topup.best': 'best value',
+  'topup.rubles': 'Rubles',
+  'topup.crypto': 'Crypto',
+  'topup.inTheBot':
+    'Rubles and crypto are paid in the bot — the button opens it.',
+  'welcome.voice.title': 'Now give it your voice',
+  'welcome.voice.lead':
+    'Your clone speaks in your own voice. Record one voice message in the bot and it is done -- everything made afterwards can use it.',
+  'welcome.voice.how': 'One voice message in the bot, about fifteen seconds',
+  'welcome.voice.open': 'Record in the bot',
+  'welcome.voice.check': 'I recorded it',
+  'welcome.done.soul':
+    'The SOUL tab holds the full file; the twin re-reads it on every change.',
+  'welcome.done.go': 'Open my profile',
+  'welcome.done.play': 'Into the hive',
   'profile.edit_profile': 'Edit Profile',
   'profile.display_name': 'Display Name',
   'profile.display_name_placeholder': 'Your name',
@@ -959,60 +1228,16 @@ const en: Translations = {
   'nav.learn': 'Learn',
   'nav.agent': 'Agent',
   'nav.hive': 'Hive',
-  'hive.tab.comb': 'Comb',
-  'hive.tab.specs': 'Specs',
-  'hive.tab.kanban': 'Kanban',
-  'hive.tab.mission': 'Mission',
-  'hive.tab.factory': 'Factory',
-  'hive.tab.tree': 'Tree',
-  'hive.blurb.comb': 'the board as a field of marks',
-  'hive.blurb.specs': 'the corpus she is generated from',
-  'hive.blurb.kanban': 'operational columns',
-  'hive.blurb.mission': 'strategic lifecycle sectors',
-  'hive.blurb.factory': 'live engineering production',
-  'hive.blurb.tree': 'canonical evidence graph',
-  'hive.asking': 'Asking the Queen…',
-  'hive.building': 'Building the comb…',
-  'hive.legend.busy': 'the Queen is working',
-  'hive.legend.quiet': 'quiet',
-  'hive.moduleStats': '{lang} · {lines} lines · {files} files · {fn} functions',
-  'hive.moduleIssues': 'open issues: {list}',
-  'hive.combCounts':
-    '{total} modules · {busy} with issues · {quiet} quiet · tap a cell',
-  'hive.noWebgl': ' · the 3-D scene is unavailable on this device',
-  'hive.down': 'The Queen did not answer',
-  'hive.down.note':
-    'This does not mean the hive is quiet — it means we cannot see it right now.',
-  'hive.noMarks': 'No marks — the board is quiet.',
-  'hive.andMore': 'and {n} more',
-  'hive.bees': 'bees busy',
-  'hive.swarm': 'swarm state',
-  'hive.tick': 'round step',
-  'hive.skipped': 'skipped this round',
-  'hive.foundrySigned': 'Foundry signed: {alg}, key {key}',
-  'hive.foundrySilent': 'The foundry did not report a signature.',
-  'hive.lastRound': 'Last round: {at}',
-  'hive.studied': 'studied',
-  'hive.done': 'done',
-  'hive.inWork': 'in progress',
-  'hive.locked': 'locked',
-  'hive.closedIssues': '{repo} · closed issues: {n}',
-  'hive.releases': 'Releases',
-  'hive.epics': 'Epics',
-  'hive.firstN': 'Showing the first {n}.',
-  'hive.mission':
-    'The goal of the game is that files are generated from t27 specs rather than written by hand. Below: how many exist and what state they are in.',
-  'hive.specCount': 'specs',
-  'hive.lines': 'lines',
-  'hive.healthOk': 'healthy',
-  'hive.healthWarn': 'with warnings',
-  'hive.healthFail': 'need a person',
-  'hive.engines': 'Engines',
-  'hive.coverageNote':
-    'The "covered by t27 / hand-written" split lives on the 3-D board: it cannot honestly be derived from these files, because spec names and repository paths do not match.',
-  'hive.sections': 'Sections',
-  'hive.featured': 'Featured',
-  'hive.open3d': 'Open the 3-D board on t27.ai →',
+  'hive.loading': 'Opening the hive on t27.ai…',
+  'hive.frameTitle': 'The hive — t27.ai/#/queen',
+  'hive.openOutside': 'Open in the browser: t27.ai/#/queen ↗',
+  'hive.insideGame':
+    'You are already inside the game: the hive is the page around this frame.',
+  // Sign-in inside the game's TRI frame on t27.ai (LoginModal).
+  'embed.signInTitle': 'Sign in inside the app',
+  'embed.signInBody':
+    'Telegram does not let its sign-in load inside another site, and a sign-in made in the app does not carry over into this frame. Open this screen in the app to use it under your name.',
+  'embed.openApp': 'Open this screen in the app ↗',
   'nav.editor': 'Editor',
   'nav.generate': 'Generate',
   'nav.templates': 'Templates',
@@ -1730,6 +1955,166 @@ types:
 }
 
 const ru: Translations = {
+  // cyrillic-ok: UI dictionary, Russian half
+  'crm.title': 'CRM',
+  'crm.refresh': 'Обновить',
+  'crm.refreshing': 'Обновляю…',
+  'crm.unreachable': 'Не удалось загрузить',
+  'crm.waiting.title': 'Ждут ответа',
+  'crm.waiting.none':
+    'Никто не ждёт ответа. Это хорошая новость, а не пустой экран.',
+  'crm.waiting.counts':
+    'ждут нас: {ours} · пора вернуться: {due} · ждём ответа: {theirs}',
+  'crm.leads.title': 'Горячие лиды',
+  'crm.leads.counts': 'найдено {found}',
+  'crm.leads.setAside': 'отложено недавно тронутых: {n}',
+  'crm.leads.quiet': 'молчит {days} дн',
+  'crm.audience.title': 'Аудитория',
+  'crm.audience.total': 'всего',
+  'crm.audience.paying': 'платят',
+  'crm.audience.came7': 'за 7 дней',
+  'crm.audience.came30': 'за 30 дней',
+  'crm.act.written': 'Написал',
+  'crm.act.replied': 'Ответил',
+  'crm.act.refused': 'Отказался',
+  'crm.act.later': 'Просил позже',
+  'crm.act.bought': 'Купил',
+  'crm.act.note': 'Заметка',
+  'crm.note':
+    'Кнопки записывают, что уже произошло, — они ничего никому не отправляют. Отправка подтверждается по одному сообщению в чате бота.',
+  'crm.stage.client': 'клиент',
+  'crm.stage.refused': 'отказался',
+  'crm.stage.later': 'просил позже',
+  'crm.stage.talking': 'разговариваем',
+  'crm.stage.written': 'написали',
+  'crm.stage.winback': 'вернуть',
+  'crm.stage.new': 'новый',
+  'crm.wait.ours': 'ждёт НАС',
+  'crm.wait.theirs': 'ждём ответа',
+  'crm.wait.due': 'пора вернуться',
+  // ── CRM: client list and per-client workspace ────────────────────────────
+  'crm.clients.title': 'Клиенты',
+  'crm.clients.none': 'Пока нет клиентов с профилем или перепиской.',
+  'crm.clients.profile': 'профиль',
+  'crm.clients.soul': 'SOUL',
+  'crm.clients.duets': 'дуэтов: {n}',
+  'crm.clients.paid': 'оплатил',
+  'crm.clients.paidUnknown': 'платежи недоступны — стадия только по касаниям',
+  'crm.clients.filter.all': 'все',
+  'crm.clients.filter.clients': 'клиенты',
+  'crm.clients.filter.leads': 'лиды',
+  'crm.client.title': 'Клиент {id}',
+  'crm.client.back': 'CRM',
+  'crm.client.chatButton': 'Чат по клиенту',
+  'crm.client.unreachable': 'недоступно',
+  'crm.client.empty': 'пока пусто',
+  'crm.client.profile.title': 'Профиль / SOUL / скилы',
+  'crm.client.profile.profile': 'профиль',
+  'crm.client.profile.soul': 'SOUL',
+  'crm.client.profile.skills': 'скилы',
+  'crm.client.profile.updated': 'обновлён',
+  'crm.client.plan.title': 'Контент-план',
+  'crm.client.plan.progress': 'готово {done} из {total}',
+  'crm.client.plan.goal': 'цель',
+  'crm.client.duets.title': 'Дуэты',
+  'crm.client.duets.none': 'прогонов ещё нет',
+  'crm.client.duets.paid': 'платных вызовов',
+  'crm.client.duets.media': 'медиа отправлено',
+  'crm.client.duets.turns': 'ходов',
+  'crm.client.duets.violations': 'нарушений',
+  'crm.client.duets.voice': 'голосовых флагов',
+  'crm.client.duets.coverage': 'покрытие',
+  'crm.client.duets.dry': 'сухой прогон',
+  'crm.client.duets.start': 'Запустить дуэт',
+  'crm.client.duets.starting': 'Запускаю…',
+  'crm.client.duets.confirm':
+    'Сухой прогон выключен: агент отправит НАСТОЯЩИЕ сообщения этому клиенту в Telegram. Всё равно запустить?',
+  'crm.client.duets.confirmYes': 'Да, отправлять по-настоящему',
+  'crm.client.duets.confirmNo': 'Отмена',
+  'crm.client.duets.started': 'дуэт {id} запущен · {state}',
+  'crm.client.duets.notStarted': 'не запущен',
+  'crm.client.duets.error': 'не удалось запустить',
+  'crm.client.duets.lines': 'реплик',
+  'crm.client.duets.state.done': 'завершён',
+  'crm.client.duets.state.running': 'идёт',
+  'crm.client.duets.state.failed': 'упал',
+  'crm.client.duets.state.lost': 'потерян',
+  'crm.client.touches.title': 'Касания и стадия',
+  'crm.client.touches.stage': 'стадия',
+  'crm.client.touches.none': 'касаний не записано',
+  'crm.client.media.title': 'Медиа',
+  'crm.client.media.none': 'файлами не обменивались',
+  'crm.client.media.ours': 'наше',
+  'crm.client.media.theirs': 'его',
+  'crm.client.messages.title': 'Последние сообщения',
+  'crm.client.messages.none': 'сообщений пока нет',
+  'crm.client.messages.waitingOnUs': 'ждёт нас',
+  'crm.client.messages.us': 'мы',
+  'crm.client.messages.them': 'клиент',
+  'crm.client.chat.title': 'Разговор о клиенте {id}',
+  'crm.client.chat.back': 'К клиенту',
+  'crm.client.chat.welcome':
+    'Это разговор о клиенте {id}. Я уже держу его профиль, план и последние сообщения — спроси, что делать дальше.',
+
+  // cyrillic-ok: UI dictionary, Russian half
+  'connect.title': 'Подключить Telegram',
+  'connect.lead':
+    'Ассистент работает с вашей перепиской: читает её, готовит ответы и отправляет только то, что вы подтвердили.',
+  'connect.can.read': 'Читает ваши диалоги, контакты и историю сообщений.',
+  'connect.can.write': 'Пишет кому-либо только после вашего подтверждения.',
+  'connect.can.secret':
+    'Код и пароль двухфакторной защиты не сохраняются — они уходят в Telegram.',
+  'connect.can.phone':
+    'Номер сохраняется, чтобы не вводить его снова; при отключении удаляется.',
+  'connect.can.off': 'Отключить можно здесь же, в одно нажатие.',
+  'connect.step': 'Шаг {n} из {total}',
+  'connect.back': 'Назад',
+  'connect.phone.title': 'Ваш номер телефона',
+  'connect.phone.hint': 'Тот, на который зарегистрирован ваш Telegram.',
+  'connect.phone.fromTelegram': 'Номер из Telegram — можно исправить',
+  'connect.phone.go': 'Получить код',
+  'connect.phone.going': 'Отправляю код…',
+  'connect.code.title': 'Введите код',
+  'connect.code.viaApp':
+    'Telegram прислал код сообщением — ищите чат «Telegram»',
+  'connect.code.appHint':
+    'Он приходит только на устройства, где этот номер уже вошёл в Telegram. Другой аккаунт на этом телефоне его не получит.',
+  'connect.code.openChat': 'Открыть чат «Telegram»',
+  'connect.code.openChatHint':
+    'Этот экран вас подождёт: прочитайте код там, вернитесь и введите его.',
+  'connect.code.viaSms': 'Код отправлен вам по SMS',
+  'connect.code.viaCall': 'Telegram звонит вам — голос продиктует код',
+  'connect.code.viaMissedCall':
+    'Telegram позвонит и сбросит — код в последних цифрах номера, с которого звонили',
+  'connect.code.viaEmail':
+    'Telegram отправил код на вашу почту для входа {email}',
+  'connect.code.viaEmailSetup':
+    'Telegram не отправил код: он просит сначала задать почту для входа. В Telegram откройте Настройки → Конфиденциальность → Почта для входа, затем вернитесь сюда.',
+  'connect.code.viaFragment':
+    'Код лежит на fragment.com — войдите там кошельком, которому принадлежит этот номер',
+  'connect.code.viaUnknown':
+    'Telegram отправил код, но не сказал как — проверьте приложение Telegram и SMS',
+  'connect.code.to': 'на {phone}',
+  'connect.code.change': 'Изменить номер',
+  'connect.code.label': 'Код из Telegram',
+  'connect.code.warn': 'Не пересылайте этот код никому, включая нас.',
+  'connect.code.go': 'Подтвердить',
+  'connect.code.going': 'Проверяю…',
+  'connect.code.resend': 'Запросить новый код',
+  'connect.code.resendIn': 'Новый код можно запросить через {sec} с',
+  'connect.code.noOtherWay':
+    'У Telegram нет другого способа доставить код на этот номер. Откройте Telegram на устройстве, где этот номер уже вошёл, или вернитесь и проверьте номер.',
+  'connect.pass.title': 'Пароль двухфакторной защиты',
+  'connect.pass.hint':
+    'У вас включена двухфакторная защита. Пароль не сохраняется.',
+  'connect.pass.label': 'Пароль',
+  'connect.pass.go': 'Войти',
+  'connect.pass.going': 'Проверяю…',
+  'connect.done.title': 'Telegram подключён',
+  'connect.done.body':
+    'Ассистент видит ваши диалоги и контакты и может искать по переписке. Он ничего не отправляет от вашего имени без вашего подтверждения.',
+  'connect.done.off': 'Отключить',
+
   // Header
   'nav.features': 'Возможности',
   'nav.pricing': 'Цены',
@@ -1826,35 +2211,19 @@ const ru: Translations = {
 
   // Pricing
   'pricing.badge': 'Цены',
-  'pricing.title': 'Начни бесплатно',
-  'pricing.subtitle': 'Создай первые рилсы без банковской карты',
-  'pricing.free.name': 'Бесплатно',
-  'pricing.free.price': '$0',
-  'pricing.free.period': '/месяц',
-  'pricing.free.feature1': '3 рилса в месяц',
-  'pricing.free.feature2': 'Все AI модели',
-  'pricing.free.feature3': 'С водяным знаком',
-  'pricing.free.feature4': 'Поддержка сообщества',
-  'pricing.free.cta': 'Начать бесплатно',
-  'pricing.pro.name': 'Pro',
-  'pricing.pro.price': '$19',
-  'pricing.pro.period': '/месяц',
-  'pricing.pro.feature1': 'Безлимитные рилсы',
-  'pricing.pro.feature2': 'Все AI модели',
-  'pricing.pro.feature3': 'Без водяного знака',
-  'pricing.pro.feature4': 'Приоритетная поддержка',
-  'pricing.pro.feature5': 'Экспорт 4K',
-  'pricing.pro.cta': 'Выбрать Pro',
+  'pricing.title': 'Плати за то, что сделал',
+  'pricing.subtitle':
+    'Никаких тарифов и подписок: пополняешь баланс токенами и тратишь его',
   'pricing.pro.popular': 'Популярный',
-  'pricing.business.name': 'Команда',
-  'pricing.business.price': '$49',
-  'pricing.business.period': '/месяц',
-  'pricing.business.feature1': 'Всё из Pro',
-  'pricing.business.feature2': '5 участников',
-  'pricing.business.feature3': 'Общие ассеты',
-  'pricing.business.feature4': 'Командная аналитика',
-  'pricing.business.feature5': 'Личный менеджер',
-  'pricing.business.cta': 'Для команд',
+  'pricing.pack.name': '{n} токенов',
+  'pricing.pack.period': 'звёздами Telegram',
+  'pricing.pack.cta': 'Пополнить',
+  'pricing.tokens.feature1': 'Картинки, озвучка, видео, сборка рилса',
+  'pricing.tokens.feature2': 'Один баланс на всё, без мест и участников',
+  'pricing.tokens.feature3': 'Цена каждого действия видна до нажатия',
+  'pricing.tokens.feature4': 'Токены не сгорают и не списываются ежемесячно',
+  'pricing.tokens.note':
+    'Первые токены — при входе, без карты. Счёт на любое количество выпишет агент в боте.',
 
   // Errors
   'errors.title': 'Что-то пошло не так',
@@ -1966,6 +2335,11 @@ const ru: Translations = {
   'login.tgUnsignedBody':
     'Этот запуск не несёт подписанных данных, и сервер не может подтвердить, кто вы. Откройте приложение через кнопку меню бота или инлайн-кнопку — и всё заработает.',
   'login.subtitle': 'Войдите через Telegram и получите 3 бесплатных рендера!',
+  'login.returnToGame': 'Войдите через Telegram, чтобы вернуться в игру.',
+  'embed.guest.title': 'Этот экран работает в приложении',
+  'embed.guest.body':
+    'Здесь, в игре, вы гость, а этому экрану нужен ваш аккаунт. Откройте его на app.t27.ai и войдите там через Telegram.',
+  'embed.guest.open': 'Открыть в приложении',
   'login.button': 'Войти',
   'login.buttonFull': 'Войти через Telegram',
 
@@ -2048,6 +2422,8 @@ const ru: Translations = {
 
   // Auth
   'auth.logout': 'Выйти',
+  'auth.logoutAll': 'Выйти на всех устройствах, включая это',
+  'auth.logoutAllShort': 'Выйти везде',
 
   // Captions preview
   'captions.previewText': 'Привет',
@@ -2635,6 +3011,114 @@ const ru: Translations = {
   'soul.skill.soul_get': 'прочитать твой SOUL',
   'soul.skill.soul_edit': 'править твой SOUL по просьбе — как скилл',
   'profile.not_found_desc': 'Этот профиль не существует или был удалён',
+  'profile.gate.title': 'Подключите Telegram, чтобы открыть профиль',
+  'profile.gate.body':
+    'Агент пишет и читает от вашего имени, поэтому ему нужен ваш Telegram, вход по номеру телефона. Один раз; отключить можно потом во вкладке «Агент».',
+  // ── Welcome road on the profile (value -> club -> Telegram -> SOUL) ──────
+  'welcome.step': 'Шаг {n} из {total}',
+  'welcome.next': 'Дальше',
+  'welcome.value.title':
+    'Цифровой двойник, который ведёт твой Telegram за тебя',
+  'welcome.value.lead':
+    'Не чат-бот в одном окне. Агент, который говорит твоим голосом, держит ленту живой и знает, что ты продаёшь.',
+  'welcome.value.dm':
+    'Отвечает в личке и группах от твоего имени, помнит разговор, не теряет клиента',
+  'welcome.value.reels':
+    'Делает рилсы, картинки и озвучку в твоём стиле — не стоковые, твои',
+  'welcome.value.plan':
+    'Ведёт контент-план и публикует по расписанию, пока ты работаешь',
+  'welcome.value.blog':
+    'Пишет блог и читает аналитику, чтобы следующий пост был лучше прошлого',
+  'welcome.value.note':
+    'Цифры охватов и дохода не обещаем: их даёт твой контент и твоя аудитория. Обещаем время, которое к тебе вернётся.',
+  'welcome.how.title': 'Как это устроено',
+  'welcome.how.lead': 'Три части. Каждая — твоя, каждую можно выключить.',
+  'welcome.how.soul':
+    'SOUL.md — кто ты, что продаёшь, как звучишь, что запрещено. На нём строится двойник.',
+  'welcome.how.telegram':
+    'Твой Telegram, вход по номеру — чтобы двойник писал как ты, а не как бот.',
+  'welcome.how.tokens':
+    'Токены на балансе — каждый ответ, картинка, озвучка и рилс списываются с него; текст дешевле всего, видео дороже всего.',
+  'welcome.how.note':
+    'Каждое списание видно в чате. Скрытых платежей нет, тарифов кроме клуба и пакетов токенов нет.',
+  'welcome.club.title': 'Вход в клуб',
+  'welcome.club.lead':
+    'Один платёж звёздами Telegram открывает двойника. Часть сразу возвращается тебе токенами.',
+  'welcome.club.per': 'за {days} дней',
+  'welcome.club.tokens':
+    '{tokens} токенов приходят на баланс с каждого платежа',
+  'welcome.club.share': '(30% от платежа)',
+  'welcome.club.badge': 'Клуб',
+  'welcome.club.renew':
+    'Продление внутри Telegram каждые 30 дней — без карт и форм',
+  'welcome.club.topup':
+    'Токены кончились раньше? Пополни обычным пакетом в чате',
+  'welcome.club.cancel':
+    'Отменить можно всегда: Telegram → Настройки → Мои звёзды → подписки',
+  'welcome.club.loading': 'Спрашиваю цену у сервера…',
+  'welcome.club.retry': 'Спросить цену ещё раз',
+  'welcome.club.join': 'Вступить за {stars} звёзд',
+  'welcome.club.going': 'Открываю счёт…',
+  'welcome.club.pending':
+    'Telegram сказал «оплачено», но в реестре платёж ещё не виден. Он зачислится сам в течение часа — вернись, и дорога продолжится.',
+  'welcome.club.unsupported':
+    'Счёт в звёздах открывается только внутри Telegram. Открой эту страницу из мини-аппа.',
+  'welcome.club.cancelled': 'Счёт закрыт без оплаты. Ничего не списано.',
+  'welcome.club.failed':
+    'Telegram не смог провести платёж. Ничего не списано; попробуй ещё раз.',
+  'welcome.connect.title': 'Теперь войди по номеру телефона',
+  'welcome.connect.body':
+    'Двойнику нужен твой собственный Telegram, чтобы писать как ты. Один раз; отключить можно потом.',
+  'welcome.connect.who':
+    'Кто: только ты, владелец этого профиля, на этом устройстве.',
+  'welcome.connect.what':
+    'Что: сессия Telegram от твоего имени — номер, код из Telegram, облачный пароль, если он есть.',
+  'welcome.connect.why':
+    'Зачем: чтобы двойник отвечал в твоей личке и группах и публиковал в твои каналы.',
+  'welcome.connect.howlong':
+    'Срок: пока не отключишь. Сессия хранится в зашифрованном виде; код и пароль вводишь только ты, мы их не сохраняем.',
+  'welcome.connect.off':
+    'Как отключить: вкладка «Агент» → Отключить, или Telegram → Устройства → завершить сеанс.',
+  'welcome.connect.warn':
+    'Telegram пришлёт уведомление о новом входе. Это и есть подключение — не чужой.',
+  'welcome.soul.title': 'Напиши свой SOUL.md',
+  'welcome.soul.lead':
+    'Четыре коротких ответа. На них строится двойник — полный файл можно править потом во вкладке SOUL.',
+  'welcome.soul.who': 'Кто ты',
+  'welcome.soul.who.hint': 'Одной строкой: чем занимаешься и за что тебя знают',
+  'welcome.soul.sell': 'Что продаёшь',
+  'welcome.soul.sell.hint':
+    'Услуга, продукт, партнёрки — ради чего твой контент',
+  'welcome.soul.voice': 'Твой голос',
+  'welcome.soul.voice.hint': 'Как звучать: «просто, по-дружески, без жаргона»',
+  'welcome.soul.forbidden': 'Что запрещено',
+  'welcome.soul.forbidden.hint':
+    'Чего двойник не должен писать никогда: темы, слова, обещания',
+  'welcome.soul.save': 'Сохранить и продолжить',
+  'welcome.soul.saving': 'Сохраняю…',
+  'welcome.done.title': 'Двойник готов',
+  'welcome.done.body':
+    'Клуб, Telegram и SOUL на месте. Дальше работает агент, а ты рулишь.',
+  'welcome.done.first':
+    'Напиши агенту в чате — попроси первый рилс, план на неделю или ответ клиенту.',
+  'topup.balance': 'Баланс',
+  'topup.tokens': 'токенов',
+  'topup.loading': 'Загружаю цены…',
+  'topup.unavailable': 'Касса сейчас недоступна',
+  'topup.best': 'выгоднее всех',
+  'topup.rubles': 'Рублями',
+  'topup.crypto': 'Криптой',
+  'topup.inTheBot': 'Рубли и крипта оплачиваются в боте — кнопка его откроет.',
+  'welcome.voice.title': 'Теперь голос',
+  'welcome.voice.lead':
+    'Клон говорит вашим голосом. Запишите одно голосовое в боте — этого достаточно, дальше он будет звучать как вы.',
+  'welcome.voice.how': 'Одно голосовое в боте, секунд пятнадцать',
+  'welcome.voice.open': 'Записать в боте',
+  'welcome.voice.check': 'Я записал',
+  'welcome.done.soul':
+    'Во вкладке SOUL лежит полный файл; двойник перечитывает его при каждом изменении.',
+  'welcome.done.go': 'Открыть мой профиль',
+  'welcome.done.play': 'В улей',
   'profile.edit_profile': 'Редактировать профиль',
   'profile.display_name': 'Отображаемое имя',
   'profile.display_name_placeholder': 'Ваше имя',
@@ -2678,60 +3162,16 @@ const ru: Translations = {
   'nav.learn': 'Обучение',
   'nav.agent': 'Агент',
   'nav.hive': 'Улей',
-  'hive.tab.comb': 'Соты',
-  'hive.tab.specs': 'Спеки',
-  'hive.tab.kanban': 'Канбан',
-  'hive.tab.mission': 'Карта',
-  'hive.tab.factory': 'Фабрика',
-  'hive.tab.tree': 'Дерево',
-  'hive.blurb.comb': 'доска как поле меток',
-  'hive.blurb.specs': 'корпус, из которого она собрана',
-  'hive.blurb.kanban': 'рабочие колонки',
-  'hive.blurb.mission': 'сектора жизненного цикла',
-  'hive.blurb.factory': 'живое производство',
-  'hive.blurb.tree': 'граф подтверждённых знаний',
-  'hive.asking': 'Спрашиваем королеву…',
-  'hive.building': 'Собираем соты…',
-  'hive.legend.busy': 'королева работает',
-  'hive.legend.quiet': 'тихо',
-  'hive.moduleStats': '{lang} · {lines} строк · {files} файлов · {fn} функций',
-  'hive.moduleIssues': 'открытые задачи: {list}',
-  'hive.combCounts':
-    '{total} модулей · {busy} с задачами · {quiet} тихих · нажмите клетку',
-  'hive.noWebgl': ' · объёмная сцена недоступна на этом устройстве',
-  'hive.down': 'Королева не ответила',
-  'hive.down.note':
-    'Это не значит, что в улье тихо — значит, что мы его сейчас не видим.',
-  'hive.noMarks': 'Отметок нет — сейчас на доске тихо.',
-  'hive.andMore': 'и ещё {n}',
-  'hive.bees': 'пчёл занято',
-  'hive.swarm': 'состояние роя',
-  'hive.tick': 'шаг круга',
-  'hive.skipped': 'пропущено в круге',
-  'hive.foundrySigned': 'Литейная подписана: {alg}, ключ {key}',
-  'hive.foundrySilent': 'Литейная не ответила о подписи.',
-  'hive.lastRound': 'Последний круг: {at}',
-  'hive.studied': 'изучено',
-  'hive.done': 'готово',
-  'hive.inWork': 'в работе',
-  'hive.locked': 'закрыто',
-  'hive.closedIssues': '{repo} · закрытых задач: {n}',
-  'hive.releases': 'Релизы',
-  'hive.epics': 'Эпики',
-  'hive.firstN': 'Показаны первые {n}.',
-  'hive.mission':
-    'Цель игры — чтобы файлы не писались руками, а порождались из спецификаций t27. Ниже — сколько их уже есть и в каком они состоянии.',
-  'hive.specCount': 'спецификаций',
-  'hive.lines': 'строк',
-  'hive.healthOk': 'здоровы',
-  'hive.healthWarn': 'с замечаниями',
-  'hive.healthFail': 'требуют человека',
-  'hive.engines': 'Движки',
-  'hive.coverageNote':
-    'Разметка «покрыто t27 / написано руками» живёт на объёмной доске: свести её из этих файлов честно нельзя — имена спецификаций и пути в репозитории не совпадают.',
-  'hive.sections': 'Разделы',
-  'hive.featured': 'Избранное',
-  'hive.open3d': 'Открыть объёмную доску на t27.ai →',
+  'hive.loading': 'Открываем улей на t27.ai…',
+  'hive.frameTitle': 'Улей — t27.ai/#/queen',
+  'hive.openOutside': 'Открыть в браузере: t27.ai/#/queen ↗',
+  'hive.insideGame':
+    'Вы уже внутри игры: улей — это страница вокруг этого фрейма.',
+  // Sign-in inside the game's TRI frame on t27.ai (LoginModal).
+  'embed.signInTitle': 'Вход — в самом приложении',
+  'embed.signInBody':
+    'Telegram не пускает свой вход внутрь чужого сайта, а вход, сделанный в приложении, сюда не переносится. Откройте этот экран в приложении, чтобы работать под своим именем.',
+  'embed.openApp': 'Открыть этот экран в приложении ↗',
   'nav.editor': 'Редактор',
   'nav.generate': 'Генерация',
   'nav.templates': 'Шаблоны',
@@ -3467,11 +3907,29 @@ function detectBrowserLanguage(): Language {
 // Atoms
 // ===============================
 
+/**
+ * Inside the game's TRI frame the language is the game's (?lang=), read on
+ * the first render and never written: the frame shares localStorage with the
+ * real app (on t27.ai too, because t27.ai and app.t27.ai are one site, and
+ * under https://app.t27.ai/game/), whose language a write would switch. A
+ * switch made inside the frame lives in memory only.
+ */
+const embedLanguageStorage = {
+  getItem: (_key: string, initialValue: Language): Language =>
+    embedLang() ?? initialValue,
+  setItem: () => {},
+  removeItem: () => {},
+}
+
 // Language atom with localStorage persistence
-export const languageAtom = atomWithStorage<Language>(
-  STORAGE_KEYS.language,
-  detectBrowserLanguage()
-)
+export const languageAtom = IS_EMBED
+  ? atomWithStorage<Language>(
+      STORAGE_KEYS.language,
+      detectBrowserLanguage(),
+      embedLanguageStorage,
+      { getOnInit: true }
+    )
+  : atomWithStorage<Language>(STORAGE_KEYS.language, detectBrowserLanguage())
 
 // Translation function atom (derived)
 /**

@@ -15,6 +15,7 @@ import {
 
 // ✅ ЦЕНТРАЛИЗОВАННАЯ СИСТЕМА ОТМЕНЫ
 import { createCancelOnlyKeyboard } from '@/utils/cancelKeyboard'
+import { reportDeadEnd } from '@/helpers/error/reportDeadEnd'
 
 console.log('🎬 [I2V WIZARD] Loading imageToVideoWizard...')
 
@@ -47,7 +48,18 @@ export const imageToVideoWizard = new Scenes.WizardScene<MyContext>(
       const keyboardRows = generateModelKeyboard('image', isRu)
 
       if (keyboardRows.length === 0) {
-        console.error('🎬 [I2V WIZARD] Step 0: NO IMAGE MODELS FOUND!')
+        /*
+         * AN EMPTY CATALOG IS AN OUTAGE, NOT ONE PERSON'S BAD LUCK.
+         *
+         * Nobody can start an image-to-video generation while this holds, and
+         * it was said only to console.error -- which bypasses winston, so it
+         * never reached the owner's channel at all. logger.error does, and the
+         * throttle keeps a persistent outage to one message per window.
+         */
+        logger.error(
+          '[I2V] model catalog is EMPTY — image-to-video is down for every user',
+          { scene: 'imageToVideoWizard', step: 0 }
+        )
         await ctx.reply('❌ Модели не найдены. Попробуйте позже.')
         return ctx.scene.leave()
       }
@@ -310,6 +322,9 @@ export const imageToVideoWizard = new Scenes.WizardScene<MyContext>(
         console.log(
           '🎬 [I2V WIZARD] Step 3: No model selected - returning to step 0'
         )
+        await reportDeadEnd(ctx, 'imageToVideoWizard step 3', [
+          'selectedVideoModel',
+        ])
         await ctx.reply(
           isRu
             ? 'Модель не выбрана. Начинаем заново.'
@@ -323,6 +338,7 @@ export const imageToVideoWizard = new Scenes.WizardScene<MyContext>(
         console.log(
           '🎬 [I2V WIZARD] Step 3: No image URL - returning to step 0'
         )
+        await reportDeadEnd(ctx, 'imageToVideoWizard step 3', ['imageUrl'])
         await ctx.reply(
           isRu
             ? 'Изображение не найдено. Начинаем заново.'

@@ -21,6 +21,10 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const {
+  enclosingStatements,
+} = require('../../../scripts/lib/enclosing-statement.cjs')
 import { ENV_NAMES } from './src/channel-delivery'
 import { PORTRAIT_ENV } from './src/talking-portrait'
 
@@ -231,16 +235,54 @@ describe('the deploy name is read FIRST, the legacy name only as a fallback', ()
   })
 })
 
+/**
+ * The env gate a declaration lives inside, or nothing.
+ *
+ * This was a private copy of the walk in scripts/lib/enclosing-statement.cjs,
+ * written here first because this is where the defect was found. A second copy
+ * of a rule drifts from the first, so it now asks the shared one.
+ */
+function enclosingEnvGate(src: string, needle: string): string | null {
+  const [line] = enclosingStatements(src, needle)
+  const m = line?.match(/^if \(process\.env\.([A-Z][A-Z0-9_]*) === '1'\) \{/)
+  return m ? m[1] : null
+}
+
 describe('the switch that starts the autopilot at all', () => {
   it('the supervisor gate is keyed on a name the deploy defines', () => {
     // The delivery runs on the autopilot tick, and the autopilot runs only if
     // this gate is on. A gate keyed on a name nobody sets is a feature that
     // never runs -- the same class of defect, one level up.
-    const src = read(SERVER)
-    const m = src.match(
-      /if\s*\(\s*process\.env\.([A-Z][A-Z0-9_]*)\s*===\s*'1'\s*\)\s*\{\s*const startAutopilot/
-    )
-    expect(m, 'the autopilot supervisor block was not found').toBeTruthy()
-    expect(manifest().has(String(m?.[1]))).toBe(true)
+    const name = enclosingEnvGate(read(SERVER), 'const startAutopilot')
+    expect(name, 'the autopilot supervisor block was not found').toBeTruthy()
+    expect(manifest().has(String(name))).toBe(true)
+  })
+
+  it('survives a statement inserted between the gate and the declaration', () => {
+    // The exact shape that broke it: a helper, with braces of its own, added
+    // inside the gate above the declaration.
+    const src = [
+      "  if (process.env.AUTOPILOT_LOOP === '1') {",
+      '    const note = (why: string) => {',
+      '      log(why)',
+      '    }',
+      '    const startAutopilot = () => {}',
+      '  }',
+    ].join('\n')
+    expect(enclosingEnvGate(src, 'const startAutopilot')).toBe('AUTOPILOT_LOOP')
+  })
+
+  it('finds nothing when the declaration is not inside an env gate', () => {
+    // The half that keeps it from grabbing an unrelated gate elsewhere in a
+    // ten-thousand-line file: removing the switch must fail, not pass.
+    const src = [
+      "  if (process.env.SOMETHING_ELSE === '1') {",
+      '    other()',
+      '  }',
+      '  function boot() {',
+      '    const startAutopilot = () => {}',
+      '  }',
+    ].join('\n')
+    expect(enclosingEnvGate(src, 'const startAutopilot')).toBeNull()
   })
 })

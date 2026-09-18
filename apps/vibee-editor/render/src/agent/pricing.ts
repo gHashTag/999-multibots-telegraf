@@ -1,7 +1,8 @@
+import { priceFor } from './billing-shared'
+
 /**
- * ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ: что бесплатно, что платно, как настроить провайдеров,
- * тарифы клуба. Отсюда берут и агент (инструменты pricing/provider_setup/club),
- * и мини-апп. Рукописный список в двух местах неизбежно разошёлся бы —
+ * ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ: что бесплатно, что платно, как настроить провайдеров.
+ * Отсюда берут и агент (инструменты pricing/provider_setup), и мини-апп. Рукописный список в двух местах неизбежно разошёлся бы —
  * поэтому один модуль.
  *
  * Проверено живыми вызовами 2026-08-28 (аудит готовности к оплате): каждая
@@ -9,7 +10,30 @@
  * оплата их оживит. Replicate уже оплачен и отдаёт реальный вывод.
  */
 
-/** Бесплатно — в производстве ничего не стоит. */
+/**
+ * Бесплатно — в производстве ничего не стоит.
+ *
+ * TWO ENTRIES HERE WERE CHARGED, AND ONE NAMED A PROVIDER THE CODE NEVER CALLS.
+ *
+ *  - "Сборка рилса" sat here while `reel_render` charges 2 tokens
+ *    (tools.ts, `spendTokens(ctx, 'reel_render')`) -- and while the very
+ *    same file listed reel_render under PAID. The list contradicted itself.
+ *  - "img2img-сцены из фото — Pollinations FLUX — keyless, $0" was false in
+ *    both halves. That provider's HOST appears in no runtime code at all --
+ *    only its name, in the provider_setup reference, and a name is not a
+ *    call. The img2img that does exist runs on Kie `google/nano-banana-edit`
+ *    and charges 2 tokens through `image_generate`. (The host is spelled out
+ *    nowhere in this file on purpose: the guard greps these sources for it,
+ *    and a comment quoting it reads exactly like a call.)
+ *
+ * Searched with a positive control before saying "nowhere": the same grep
+ * finds `replicate.com` in three runtime files, so it was not silently empty.
+ *
+ * A free list that names a charged feature is worse than no list: the person
+ * reads it, presses, and is billed. Nothing about what is CHARGED changed
+ * here -- only what is claimed. The guard is
+ * nothing-free-is-charged.test.ts.
+ */
 export const FREE = [
   {
     что: 'Лента: смотреть, лайкать, ремиксить из готовых файлов',
@@ -17,38 +41,76 @@ export const FREE = [
   },
   {
     что: 'Агент-чат, сценарии, тексты',
-    как: 'GLM флэт-рейт (кодерская подписка)',
+    // Not one flat-rate provider: DEFAULT_ORDER in provider.ts is a chain,
+    // and its fallbacks are not all flat-rate. Free to the person either
+    // way -- no charge sits on the chat path -- but the reason is a chain,
+    // not a subscription.
+    как: 'цепочка провайдеров, для человека — бесплатно', // cyrillic-ok: field name
   },
   { что: 'SOUL (голос владельца), скиллы, план', как: 'БД' },
   {
     что: 'Блог-рил: текст + барочная гравюра (TrinityBlogReel)',
     как: 'локальный Remotion, без платных генераций',
   },
-  { что: 'img2img-сцены из фото', как: 'Pollinations FLUX — keyless, $0' },
-  { что: 'Сборка рилса', как: 'локальный Remotion/ffmpeg' },
+  {
+    что: 'Лила: канон плана (leela_plan) и рил LeelaPlanReel', // cyrillic-ok: field name
+    // The canon lookup and the template are free; the mp4 itself still goes
+    // through reel_render and is quoted in PAID below like every other render.
+    как: 'локальный Remotion + данные канона; сам рендер — по цене reel_render', // cyrillic-ok: field name
+  },
 ]
 
-/** Платно — стоит токены (покупаются за Telegram Stars) и деньги провайдеру. */
+/**
+ * Paid work: costs the person tokens (bought with Telegram Stars) and costs
+ * us money at the provider.
+ *
+ * THE PRICE HERE IS NOT TYPED BY HAND, AND THAT IS NOT PEDANTRY. It used to
+ * read 1 / 6 / 20 / 1 -- EXACTLY HALF of what `spendTokens` takes. The
+ * owner's markup constant (x2, billing-shared) reached the charge and
+ * reached no shop window at all: the agent said "video 20" and the wallet
+ * paid 40. Measured by running the code on 2026-09-08: all FOUR rows
+ * disagreed, each by exactly the markup.
+ *
+ * So the number comes from the same `priceFor` the charge does. The next
+ * change of markup or cost travels into the conversation by itself -- there
+ * is no hand left to forget it.
+ */
 export const PAID = [
   {
     функция: 'image_generate',
-    токенов: 1,
+    токенов: priceFor('image_generate'),
     провайдер: 'Replicate flux-schnell (или FAL при оплате)',
   },
   {
+    функция: 'gpt_image_edit', // cyrillic-ok: existing field name
+    токенов: priceFor('gpt_image_edit'), // cyrillic-ok: existing field name
+    провайдер: 'Kie GPT Image 2.5 (img2img, 1K) — лид-магнит из фото клиента', // cyrillic-ok: existing field name
+  },
+  {
     функция: 'audio_generate',
-    токенов: 6,
+    токенов: priceFor('audio_generate'),
     провайдер: 'Replicate minimax / ElevenLabs',
   },
   {
     функция: 'video_generate',
-    токенов: 20,
+    токенов: priceFor('video_generate'),
     провайдер: 'Replicate seedance-1-lite',
   },
   {
     функция: 'reel_render',
-    токенов: 1,
+    токенов: priceFor('reel_render'),
     провайдер: 'локальный Remotion (в проде дом-аккаунту бесплатно)',
+  },
+  /**
+   * Lipsync is charged PER SECOND of audio, and it was missing from the
+   * price list entirely -- the one operation whose bill grows with the
+   * length of the input was the one nobody was quoted before pressing.
+   */
+  {
+    функция: 'lipsync_generate', // cyrillic-ok: existing field name
+    токенов: priceFor('lipsync_generate'),
+    единица: 'за секунду звука', // cyrillic-ok: existing field name
+    провайдер: 'Kie infinitalk (from-audio)',
   },
 ]
 
@@ -106,6 +168,34 @@ export const PROVIDERS: Record<
     как: 'platform.openai.com/api-keys',
     стоимость: 'pay-as-you-go',
   },
+  /*
+   * KIE WAS PINGED AND UNLISTED, WHICH IS THE WORST OF BOTH.
+   *
+   * `providers_status` has checked Kie for a while ("Kie.ai — media
+   * pipeline", credits endpoint) and counts it among the working ones. This
+   * reference -- the one that says what a provider GIVES and how to fix it --
+   * did not mention it at all. So the owner reading "which providers do I
+   * have" saw six, and not the one his first move to a new client runs on.
+   *
+   * Measured 2026-09-16: 4947 credits on the account, roughly 820 lead
+   * magnets at 6 credits per 1K image-to-image.
+   */
+  kie: {
+    // cyrillic-ok: this reference map has Russian field names throughout
+    даёт: 'подарок-портрет из аватарки (gpt-image-2-5-flare, img2img), липсинк infinitalk', // cyrillic-ok
+    статус: 'работает', // cyrillic-ok
+    env: 'KIE_AI_API_KEY',
+    как: 'Ключ и пополнение — kie.ai; баланс виден на GET api.kie.ai/api/v1/chat/credit', // cyrillic-ok
+    // cyrillic-ok
+    // cyrillic-ok
+    стоимость:
+      'кредиты: img2img 1K = 6 кредитов (~$0.03), 2K = $0.05, 4K = $0.08', // cyrillic-ok
+    // cyrillic-ok
+    // cyrillic-ok
+    заметка:
+      'НА НЁМ ЛИД-МАГНИТ ПРОДАВЦА. Замер 16.09.2026: 4947 кредитов (~820 подарков). ' + // cyrillic-ok
+      'При этом ни одного живого запуска этой модели из нашего кода ещё не было.', // cyrillic-ok
+  },
   pollinations: {
     даёт: 'бесплатный img2img (сцены из фото)',
     статус: 'работает',
@@ -116,43 +206,21 @@ export const PROVIDERS: Record<
   },
 }
 
-/** Тарифы клуба: вход даёт доступ к харнесу. */
-export const CLUB = [
-  {
-    id: 'basic',
-    название: 'Trinity Club — Basic',
-    цена: '$99/мес',
-    даёт: [
-      'Доступ к харнесу Trinity S³AI: агент + все функции производства',
-      'Генерация картинок/видео/озвучки, рендер рилсов, лента, скиллы, план',
-      'Подключение своих провайдеров (агент помогает настроить)',
-    ],
-  },
-  {
-    id: 'pro',
-    название: 'Trinity Club — Pro',
-    цена: '$999/мес',
-    даёт: [
-      'Всё из Basic',
-      'Групповые встречи раз в неделю',
-      'Приоритетная поддержка настройки провайдеров и пайплайна',
-    ],
-  },
-]
-
-/** Сводка бесплатное/платное + клуб — для инструмента pricing. */
+/** Сводка бесплатное/платное — для инструмента pricing. */
 export function pricingSummary() {
   return {
     бесплатно: FREE,
     платно: PAID,
     как_платить:
-      'Токены покупаются за Telegram Stars; провайдеры — прямой оплатой в их кабинете',
-    клуб: CLUB,
+      'Токены покупаются за Telegram Stars — это ЕДИНСТВЕННЫЙ способ платить. ' +
+      'Тарифов, подписок и клуба нет; провайдеров держим мы, человеку свои ключи ' +
+      'не нужны.',
     подсказка:
       'Ценность — в агенте-студии: рилсы в стиле и голосе человека, лента, охваты, ' +
       'производство на потоке. Бесплатная проба — витрина качества (сценарий, ' +
-      'разбор, черновик), полный харнес и встречи — в клубе. Токенами платят только ' +
-      'реальные генерации картинок/видео/озвучки. Не продавай «дёшево» — продавай результат.',
+      'разбор, черновик). Токенами платят реальные генерации картинок/видео/' +
+      'озвучки. Кончились — выпиши счёт (tokens_invoice), не отправляй «оформлять ' +
+      'подписку». Не продавай «дёшево» — продавай результат.',
   }
 }
 

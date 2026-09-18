@@ -16,11 +16,13 @@ import {
   NanoBananaInputSchema,
   NanoBananaResponseSchema,
   NanoBananaInput,
+  NanoBananaAspectRatio,
   NanoBananaResponse,
   NANO_BANANA_AVATAR_CONFIG,
   NANO_BANANA_PROMPT_TEMPLATES,
   extractImageUrlFromReplicateResponse,
 } from '@/schemas/nanoBanana.schema'
+import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 // Service parameters interface
 export interface NanoBananaServiceParams {
@@ -31,6 +33,7 @@ export interface NanoBananaServiceParams {
   username?: string
   is_ru?: boolean
   output_format?: 'jpg' | 'png'
+  aspect_ratio?: NanoBananaAspectRatio
   promptStyle?: 'headshot' | 'fullBody' | 'artistic'
   silent?: boolean // If true, don't send photo to user (for ALL_MODELS mode)
   skipBalanceCheck?: boolean // If true, skip balance check (already checked before loop)
@@ -78,6 +81,10 @@ export async function generateNanoBanana(
       username,
       is_ru = true,
       output_format = 'png',
+      // Portrait by default. Without this field Replicate used its own
+      // default, `match_input_image` -- the shape of the input picture --
+      // and a Telegram avatar is square.
+      aspect_ratio = '9:16',
       promptStyle = 'headshot',
     } = params
 
@@ -102,6 +109,7 @@ export async function generateNanoBanana(
       prompt: truncatedPrompt,
       image_input: imageInputArray,
       output_format,
+      aspect_ratio,
     }
 
     // ✅ ENHANCED VALIDATION: Validate input with Zod schema and detailed error handling
@@ -203,7 +211,11 @@ export async function generateNanoBanana(
         await ctx.reply(
           is_ru
             ? `❌ Недостаточно звезд для генерации\n\nТребуется: ${totalCost}⭐ (за ${imageCount} фото)\nВаш баланс: ${balanceCheck.currentBalance || 0}⭐\n\nПополните баланс через /start → 💎 Пополнить баланс`
-            : `❌ Insufficient stars for generation\n\nRequired: ${totalCost}⭐ (for ${imageCount} photos)\nYour balance: ${balanceCheck.currentBalance || 0}⭐\n\nTop up via /start → 💎 Top up balance`
+            : `❌ Insufficient stars for generation\n\nRequired: ${totalCost}⭐ (for ${imageCount} photos)\nYour balance: ${balanceCheck.currentBalance || 0}⭐\n\nTop up via /start → 💎 Top up balance`,
+          // The refusal hands over the way to pay; standardButtons puts top-up first.
+          // Reached the moment the balance runs out, which is the only moment a
+          // price is worth showing at all.
+          standardButtons(is_ru)
         )
         return null
       }

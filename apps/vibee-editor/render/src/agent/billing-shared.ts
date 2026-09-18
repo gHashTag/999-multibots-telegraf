@@ -1,10 +1,8 @@
-import {
-  СЕБЕСТОИМОСТЬ_USD,
-  ЕДИНИЦА_ЦЕНЫ,
-} from './kie-prices.generated'
+import { СЕБЕСТОИМОСТЬ_USD, ЕДИНИЦА_ЦЕНЫ } from './kie-prices.generated'
 // Контракты моделей: `needs` решает, задаём ли длину МЫ. Модуль без импортов,
 // цикла не создаёт.
 import { KIE_MODELS } from './kie-models'
+import { moveTokens, grantWelcomeIfNew } from '../token-ledger'
 /**
  * Тарификация — ЕДИНЫЙ источник для двух путей генерации.
  *
@@ -29,6 +27,15 @@ export const COST_PER_TOKEN_USD = 0.005
 /** Себестоимость операций, $ (оценки Replicate/рынка — см. PRICING.md). */
 export const OPERATION_COST_USD: Record<string, number> = {
   image_generate: 0.003,
+  /**
+   * GPT Image 2.5 image-to-image at 1K on Kie: 6 credits = $0.03 per image.
+   * Read 2026-09-13 from the Kie price list (POST
+   * api.kie.ai/client/v1/model-pricing/page, rows "gpt-image-2-5-flare,
+   * image-to-image, 1K" and the sunburst twin -- same price). This is the
+   * model the CRM lead magnet is drawn with (kie-image.ts LEAD_MAGNET_MODEL);
+   * the flat `image_generate` rate would sell it below cost.
+   */
+  gpt_image_edit: 0.03,
   video_generate: 0.1,
   audio_generate: 0.03,
   /**
@@ -41,7 +48,10 @@ export const OPERATION_COST_USD: Record<string, number> = {
    * себестоимости, а не назначается, — значит источник обязан быть тем же
    * провайдером, что стоит в KIE_WEB_MODEL.lipsync.
    *
-   * 0.015 / 0.005 = 3 токена вместо 18.
+   * Price = ceil(cost x markup / base) = 6 tokens instead of 36. This line
+   * said "3 instead of 18" -- the same arithmetic WITHOUT the markup that the
+   * skill page carried. The comment outlived the constant's arrival while
+   * standing two lines away from it.
    */
   lipsync_generate: 0.015,
   reel_render: 0.005,
@@ -262,7 +272,9 @@ export function длинуЗадаётЧеловек(needs: string[] | undefined
  * его модель с таким контрактом продаётся посекундно.
  */
 export function длинуЗадаётФайл(needs: string[] | undefined): boolean {
-  return (needs ?? []).some(поле => поле === 'audio_url' || поле === 'video_url')
+  return (needs ?? []).some(
+    поле => поле === 'audio_url' || поле === 'video_url'
+  )
 }
 
 /**
@@ -336,6 +348,7 @@ export function секундыКОплате(duration: unknown): number {
 
 export const TOKEN_PRICES: Record<string, number> = {
   image_generate: priceFor('image_generate'), // 2
+  gpt_image_edit: priceFor('gpt_image_edit'), // 12
   audio_generate: priceFor('audio_generate'), // 12
   lipsync_generate: priceFor('lipsync_generate'), // 6 per audio second
   reel_render: priceFor('reel_render'), // 2
@@ -348,11 +361,8 @@ type Pool = {
 }
 
 async function ensureRow(pool: Pool, tid: string): Promise<void> {
-  await pool.query(
-    `INSERT INTO user_tokens (telegram_id, balance)
-     VALUES ($1, 20) ON CONFLICT (telegram_id) DO NOTHING`,
-    [tid]
-  )
+  // The welcome grant is a movement too: recorded once, as 'grant'.
+  await grantWelcomeIfNew(pool, tid, 20)
 }
 
 /**
@@ -389,6 +399,27 @@ export function владелец(tid: string): boolean {
   return ВЛАДЕЛЬЦЫ.has(String(tid))
 }
 
+/**
+ * Read-only: what a person has, or null when they have no row yet. A null
+ * is not zero -- the first charge creates the row with the free grant
+ * (`ensureRow`), so a caller deciding "can they afford it" must know the
+ * difference.
+ */
+export async function balanceOf(
+  pool: Pool,
+  tid: string
+): Promise<number | null> {
+  const r = await pool.query(
+    `SELECT balance FROM user_tokens WHERE telegram_id = $1`,
+    [tid]
+  )
+  const b = r.rows[0]?.balance
+  return b === undefined || b === null ? null : Number(b)
+}
+
+/** The free grant a first charge creates the row with. See `ensureRow`. */
+export const FIRST_ROW_GRANT = 20
+
 export async function spendByTid(
   pool: Pool,
   tid: string,
@@ -421,29 +452,45 @@ export async function spendByTid(
     typeof modelId === 'string' && modelId.startsWith('kie/')
       ? priceForKieModel(modelId.slice(4))
       : null
-  const unitPrice = кие ?? TOKEN_PRICES[op]
-  if (!unitPrice) return { ok: true }
+  const unitPrice = кие ?? TOKEN_PRICES[op] // cyrillic-ok: existing local name
+  /*
+   * AN OPERATION WITHOUT A PRICE IS REFUSED, NOT GIVEN AWAY.
+   *
+   * This used to return { ok: true } with no amount: the generation ran, the
+   * receipt was empty, and nothing anywhere said it had been free. Today every
+   * op that reaches a charge is priced, so the branch is unreachable -- which
+   * is exactly when it is worth closing, because the way it becomes reachable
+   * is somebody adding a fifth operation and forgetting the table. That is not
+   * hypothetical: the bot half of this repository lost months to two of these
+   * (a settlement route that credited without a receiver, and a payment kind
+   * that failed validation and charged nothing), and both looked like success
+   * from the caller.
+   *
+   * Refusing is the safe direction. It can never take more money than the
+   * price says, and the reason names the op so the fix is obvious.
+   */
+  if (!unitPrice) return { ok: false, причина: `no price for op=${op}` } // cyrillic-ok: public API field
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 3600) {
     return { ok: false, причина: 'invalid billing quantity' } // cyrillic-ok: public API field
   }
   const price = unitPrice * quantity
   await ensureRow(pool, tid)
-  const r = await pool.query(
-    `UPDATE user_tokens SET balance = balance - $2, updated_at = now()
-     WHERE telegram_id = $1 AND balance >= $2 RETURNING balance`,
-    [tid, price]
-  )
-  if (r.rows.length === 0) {
-    const b = await pool.query(
-      `SELECT balance FROM user_tokens WHERE telegram_id = $1`,
-      [tid]
-    )
+  // Check-and-debit in one statement, plus the ledger row that says what the
+  // tokens bought (src/token-ledger.ts). The reason is what a person reads.
+  const r = await moveTokens(pool, {
+    telegramId: tid,
+    delta: -price,
+    kind: 'spend',
+    reason: `${op}${modelId ? ` ${modelId}` : ''}${quantity > 1 ? ` x${quantity}` : ''}`,
+    meta: { op, modelId: modelId ?? null, quantity, unitPrice },
+  })
+  if (!r.ok) {
     return {
       ok: false,
-      причина: `не хватает токенов: нужно ${price}, есть ${b.rows[0]?.balance ?? 0}`,
+      причина: `не хватает токенов: нужно ${price}, есть ${r.balance}`,
     }
   }
-  return { ok: true, списано: price, осталось: r.rows[0].balance }
+  return { ok: true, списано: price, осталось: r.balance }
 }
 
 /**
@@ -465,13 +512,40 @@ export async function spendByTid(
  * формулы, а ЧИСЛА»). Между клиентом и сервером её починили; между списанием
  * и возвратом — нет, потому что обе функции по отдельности «считают верно».
  */
+/**
+ * The outcome of a refund, because void could not tell three cases apart.
+ *
+ * refundByTid used to return void on all three: it gave the money back, it
+ * silently gave nothing back (no price for the op/model -- `if (!price)
+ * return`), or it threw and swallowed. The caller awaited it and learned
+ * nothing, so a refund that never happened looked exactly like one that did.
+ */
+export type RefundOutcome =
+  | { ok: true; refunded: number }
+  | { ok: false; why: string; wanted?: number }
+
 export async function refundByTid(
   pool: Pool,
   tid: string,
   op: string,
   quantity = 1,
-  modelId?: string
-): Promise<void> {
+  modelId?: string,
+  /**
+   * WHAT THE CHARGE ACTUALLY TOOK, WHEN THE CALLER KEPT IT.
+   *
+   * Everything below this line re-derives the amount from the price table,
+   * which is the mechanism that already went wrong once: the note above this
+   * function records omnihuman-1-5 at 10 seconds, charged 540 and refunded 60,
+   * because the refund priced by kind while the charge priced by model. Adding
+   * modelId and quantity closed that instance and left the class open -- the
+   * two numbers are still computed twice, from a table that moves, at two
+   * different moments.
+   *
+   * spendByTid MEASURES what it took and returns it. Handing that number back
+   * is the only version that cannot drift: there is one number, not two.
+   */
+  exact?: number
+): Promise<RefundOutcome> {
   /*
    * ОСВОБОЖДЕНИЕ ВЛАДЕЛЬЦА ДЕЙСТВУЕТ И ЗДЕСЬ. С него не списывают (см.
    * `chargeMiniAppUser`), а возвращали полную цену — то есть каждый сбой
@@ -479,23 +553,38 @@ export async function refundByTid(
    * agent/tools.ts: «освобождение обязано держаться с ОБЕИХ сторон, иначе это
    * не освобождение, а кран».
    */
-  if (владелец(tid)) return
+  if (владелец(tid)) return { ok: true, refunded: 0 } // cyrillic-ok: existing helper name
 
-  const кие =
-    typeof modelId === 'string' && modelId.startsWith('kie/')
-      ? priceForKieModel(modelId.slice(4))
-      : null
-  const unitPrice = кие ?? TOKEN_PRICES[op]
-  const price = (unitPrice ?? 0) * quantity
-  if (!price) return
+  let price = typeof exact === 'number' && exact > 0 ? exact : 0
+  if (!price) {
+    const кие = // cyrillic-ok: existing local name
+      typeof modelId === 'string' && modelId.startsWith('kie/')
+        ? priceForKieModel(modelId.slice(4))
+        : null
+    const unitPrice = кие ?? TOKEN_PRICES[op] // cyrillic-ok: existing local name
+    price = (unitPrice ?? 0) * quantity
+  }
+  // No price and no receipt is not "nothing to do": somebody was charged and
+  // this is the path that was meant to give it back. Say so instead of
+  // returning as though the work were done.
+  if (!price)
+    return { ok: false, why: `no price for op=${op} model=${modelId ?? '-'}` }
   try {
-    await pool.query(
-      `UPDATE user_tokens SET balance = balance + $2, updated_at = now()
-       WHERE telegram_id = $1`,
-      [tid, price]
-    )
-    console.log(`[токены] возврат ${price} за «${op}»`)
+    await moveTokens(pool, {
+      telegramId: tid,
+      delta: price,
+      kind: 'refund',
+      reason: `refund: ${op}${modelId ? ` ${modelId}` : ''}`,
+      meta: { op, modelId: modelId ?? null, quantity, exact: exact ?? null },
+    })
+    console.log(`[токены] возврат ${price} за «${op}»`) // cyrillic-ok: existing log line
+    return { ok: true, refunded: price }
   } catch (e) {
-    console.error('[токены] возврат не прошёл:', e)
+    console.error('[токены] возврат не прошёл:', e) // cyrillic-ok: existing log line
+    return {
+      ok: false,
+      why: e instanceof Error ? e.message : String(e),
+      wanted: price,
+    }
   }
 }

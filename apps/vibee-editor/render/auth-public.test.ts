@@ -20,6 +20,53 @@ const читать = (имя: string) =>
 // diff the guard judges. Same function, one name.
 const readFile = читать // cyrillic-ok: alias for new code
 
+/**
+ * AUTH ROUTES THAT MUST NOT BE PUBLIC -- NAMED, SO IT IS A CHOICE, NOT A MISS.
+ *
+ * /api/auth/logout-all revokes every session a person holds. It must not pass
+ * the guard with no credential at all: the guard admits only callers that
+ * already hold one, and the handler narrows that to a live Bearer. The check
+ * below still fails for any other handled route missing from PUBLIC_EXACT, and
+ * a separate test fails if a guarded route turns public or stops being handled.
+ */
+const GUARDED_AUTH_ROUTES = new Set(['/api/auth/logout-all'])
+
+describe('guarded auth routes', () => {
+  it('are handled by session-routes.ts and absent from the public list', async () => {
+    const routes = readFile('session-routes.ts')
+    const auth = readFile('auth.ts')
+    const { isPublic } = await import('./auth')
+    for (const p of GUARDED_AUTH_ROUTES) {
+      expect(routes, `${p} is not handled`).toContain(`path === '${p}'`)
+      expect(auth, `${p} is named in auth.ts`).not.toContain(`'${p}'`)
+      expect(isPublic({ url: p, method: 'POST' } as any), p).toBe(false)
+    }
+  })
+})
+
+/**
+ * /api/auth/game-token IS PUBLIC, AND THAT IS A DECISION, NOT A MISS.
+ *
+ * Like /mcp and the sign-in routes, its handler does the whole identity check
+ * itself: an exact Origin, then a live Bearer or initData from a bot in
+ * LAUNCH_BOT_IDS, never an agent key or the service key -- both of which the
+ * guard would admit. Behind the guard, callers would also get two different 401
+ * bodies for one route. game-token.test.ts proves a request with no credential
+ * is refused by the handler.
+ */
+describe('the game token route', () => {
+  it('is public and handled, so its own check is the one that answers', async () => {
+    const { isPublic } = await import('./auth')
+    expect(readFile('session-routes.ts')).toContain(
+      "path === '/api/auth/game-token'"
+    )
+    expect(
+      isPublic({ url: '/api/auth/game-token', method: 'POST' } as any)
+    ).toBe(true)
+    expect(GUARDED_AUTH_ROUTES.has('/api/auth/game-token')).toBe(false)
+  })
+})
+
 describe('достижимость маршрутов аутентификации', () => {
   it('каждый обрабатываемый /api/auth/* путь публичен', () => {
     const routes = читать('session-routes.ts')
@@ -38,7 +85,7 @@ describe('достижимость маршрутов аутентификаци
     )
 
     const недостижимые = [...new Set(обрабатываемые)].filter(
-      p => !публичные.has(p)
+      p => !публичные.has(p) && !GUARDED_AUTH_ROUTES.has(p) // cyrillic-ok
     )
     expect(недостижимые).toEqual([])
   })
@@ -84,5 +131,34 @@ describe('достижимость маршрутов аутентификаци
       'в PUBLIC_EXACT нет ни одного /.well-known/'
     ).toBeGreaterThan(0)
     expect([...publicPaths]).toContain('/.well-known/agent-card.json')
+  })
+
+  /**
+   * THE Z.AI RELAY MUST BE REACHABLE BY ZEP, NOT BY THE GUARD'S CLIENTS.
+   *
+   * Measured in production 2026-09-13, minutes after the route shipped: the
+   * guard answered 401 "no X-Api-Key and no Telegram initData" before the
+   * relay's own bearer check ever ran. Zep's LLM client is a 2023 snapshot
+   * of langchaingo -- it can send exactly one credential, the Authorization
+   * bearer, and nothing else. The guard does not read that header, so a
+   * relay behind the guard is a relay nobody can call: the fourth route in
+   * this file's history to be written, typed, deployed and unreachable.
+   *
+   * The relay authenticates harder than the guard would: a timing-safe
+   * digest match against GLM_API_KEY (zai-relay.ts), fail-closed 503 when
+   * that key is unset. The guard has nothing to add.
+   */
+  it('Z.AI relay: mounted, and public so its own bearer is the gate', () => {
+    const server = readFile('render-server.ts')
+    const auth = readFile('auth.ts')
+
+    // Mounted where routes live.
+    expect(
+      server,
+      'handleZaiRelay is not called in render-server.ts'
+    ).toContain('handleZaiRelay(')
+
+    // Public: the guard must let it through to its own bearer check.
+    expect(auth).toContain("'/api/zai/relay/chat/completions'")
   })
 })

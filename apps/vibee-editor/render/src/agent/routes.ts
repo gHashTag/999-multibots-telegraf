@@ -20,13 +20,19 @@
  *    уже расходился с реализацией: /compositions обещал шесть шаблонов при
  *    одной существующей композиции.
  */
+import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'http'
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
-import { verifyAppSession } from '../../session'
-import { TOOLS_BY_NAME, toMcpTools } from './tools'
+import {
+  verifyAppSession,
+  isGameToken,
+  verifyGameToken,
+  SessionError,
+} from '../../session'
+import { TOOLS_BY_NAME, toMcpTools, countInitDataToolCall } from './tools'
 import { runAgent, type ChatMessage } from './chat'
 import { resolveProvider } from './provider'
-import { verifiedTelegramId, hasServerKey } from '../../auth'
+import { verifiedTelegramId, hasServerKey, initDataBotOf } from '../../auth'
 import {
   записатьРеплику,
   прочитатьРазговор,
@@ -34,7 +40,56 @@ import {
   удалитьРеплику,
   очиститьРазговор,
   РЕПЛИК_ПО_УМОЛЧАНИЮ,
+  SELF_THREAD,
+  CLIENT_ID_RE,
+  clientThread,
 } from './conversation'
+
+/**
+ * WHICH THREAD A REQUEST TALKS TO, AND WHETHER IT MAY.
+ *
+ * `body.client` / `?client=` names a client; the thread is `client:<id>`.
+ * Without it the request is about the caller's own thread and nothing here
+ * changes. Spec: t27 specs/automation/crm-client-workspace.t27.
+ *
+ * Fail-closed and BEFORE any read of the thread: a malformed id is 400, a
+ * caller who is not a seller is 403, and the owner naming themselves as a
+ * client is 400. The seller check is the gate's own lookup of the caller's
+ * row (`isSeller`), keyed by the verified id -- nothing about the client is
+ * read here.
+ */
+export type ThreadGate =
+  | { ok: true; thread: string; client: string | null }
+  | { ok: false; status: number; error: string }
+
+export async function threadFor(
+  rawClient: unknown,
+  owner: string,
+  getPool: () => any
+): Promise<ThreadGate> {
+  if (rawClient == null || rawClient === '')
+    return { ok: true, thread: SELF_THREAD, client: null }
+  const client = String(rawClient).trim()
+  if (!CLIENT_ID_RE.test(client))
+    return { ok: false, status: 400, error: 'bad client' }
+  if (client === String(owner))
+    return { ok: false, status: 400, error: 'bad client' }
+  let seller = false
+  try {
+    const { isSeller } = await import('./telegram-tools')
+    const pool = await getPool()
+    seller = await isSeller({ telegramId: String(owner), pool })
+  } catch {
+    seller = false
+  }
+  if (!seller) return { ok: false, status: 403, error: 'not a seller' }
+  return { ok: true, thread: clientThread(client), client }
+}
+
+/** The client id from the query string, or null when absent. */
+function clientParam(req: IncomingMessage): string | null {
+  return new URL(req.url || '', 'http://x').searchParams.get('client')
+}
 
 /**
  * CONSTANT-TIME key comparison.
@@ -267,6 +322,37 @@ export async function resolveIdentity(
   }
 }
 
+/**
+ * Tools a game token may call on /mcp: who the person is (whoami) and the hive
+ * pulse their role may see (hive_pulse). A game token lives in the game origin,
+ * whose code this service does not review, so anything that reads or changes a
+ * person's data stays off this list.
+ */
+export const GAME_TOKEN_TOOLS: readonly string[] = ['whoami', 'hive_pulse']
+
+/**
+ * The game token behind this request's Bearer, if the Bearer is one.
+ *
+ * null: no Bearer, or a Bearer whose header does not say game token -- the
+ * ordinary identity path decides. A game token that fails verification is
+ * refused, and never falls through to another credential on the same request:
+ * the client said how it authenticates, as in authenticate().
+ */
+function gameTokenOf(
+  req: IncomingMessage
+): null | { ok: true; telegramId: string } | { ok: false; code: string } {
+  const bearer = (req.headers['authorization'] as string | undefined) || ''
+  if (!bearer.startsWith('Bearer ')) return null
+  const token = bearer.slice(7).trim()
+  if (!isGameToken(token)) return null
+  const origin = String(req.headers['origin'] ?? '')
+  try {
+    return { ok: true, telegramId: verifyGameToken(token, origin).sub }
+  } catch (e) {
+    return { ok: false, code: e instanceof SessionError ? e.code : 'malformed' }
+  }
+}
+
 export async function handleMcp(
   req: IncomingMessage,
   res: ServerResponse,
@@ -276,7 +362,19 @@ export async function handleMcp(
   // the environment, and a key the person issued to themselves through
   // /api/agent/keys. The last one resolves through the database, which is why
   // this entry point is async.
-  const owner = await resolveIdentity(req, getPool)
+  // A game token is a narrower fourth identity: identity tools only (see
+  // GAME_TOKEN_TOOLS below), and an invalid one is refused outright.
+  const game = gameTokenOf(req)
+  if (game && !game.ok) {
+    return json(res, 401, {
+      jsonrpc: '2.0',
+      error: {
+        code: -32001,
+        message: `Game token refused: ${game.code}. Mint a new one at POST /api/auth/game-token.`,
+      },
+    })
+  }
+  const owner = game ? game.telegramId : await resolveIdentity(req, getPool)
   if (!owner) {
     // Сообщение константно и не отражает содержимое заголовков: любое
     // эхо чужого ввода — путь к инъекции, даже в JSON.
@@ -318,10 +416,21 @@ export async function handleMcp(
   }
 
   if (rpc.method === 'tools/list') {
-    return ok({ tools: toMcpTools() })
+    const listed = game
+      ? toMcpTools().filter(t => GAME_TOKEN_TOOLS.includes(t.name))
+      : toMcpTools()
+    return ok({ tools: listed })
   }
 
   if (rpc.method === 'tools/call') {
+    // Before the lookup, so a game token learns nothing about other tools,
+    // not even whether a name exists.
+    if (game && !GAME_TOKEN_TOOLS.includes(String(rpc.params?.name))) {
+      return err(
+        -32001,
+        `A game token may call only: ${GAME_TOKEN_TOOLS.join(', ')}.`
+      )
+    }
     const имя = rpc.params?.name
     const tool = имя ? TOOLS_BY_NAME.get(имя) : null
     if (!tool) {
@@ -335,10 +444,16 @@ export async function handleMcp(
     }
     try {
       const pool = await getPool()
-      const значение = await tool.handler(rpc.params?.arguments || {}, {
+      const ctx = {
         telegramId: owner,
         pool,
-      })
+        // Per-bot privileged path counters; a game token is not initData.
+        initDataBot: game
+          ? undefined
+          : (initDataBotOf(req, owner) ?? undefined),
+      }
+      countInitDataToolCall(ctx, имя) // cyrillic-ok: pre-existing local
+      const значение = await tool.handler(rpc.params?.arguments || {}, ctx)
       return ok({
         content: [{ type: 'text', text: JSON.stringify(значение, null, 1) }],
         structuredContent: значение,
@@ -419,6 +534,12 @@ export async function handleAgentChat(
     })
   }
 
+  // The client thread gate answers before the stream opens: a 4xx must be a
+  // real status, not an error event inside a 200.
+  const gate = await threadFor(body.client, telegramId, getPool)
+  if (!gate.ok) return json(res, gate.status, { error: gate.error })
+  const thread = gate.thread
+
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson; charset=utf-8',
     'Cache-Control': 'no-cache, no-store',
@@ -433,7 +554,26 @@ export async function handleAgentChat(
    * от клиента, поэтому НЕ доверяем ему слепо: берём короткое известное слово
    * или «unknown».
    */
-  const ИЗВЕСТНЫЕ_ПОВЕРХНОСТИ = new Set(['miniapp', 'bot', 'agent', 'ios'])
+  /*
+   * ONE TOKEN PER TURN, SO A PREPARED ACTION GOES BACK TO ITS OWN CALLER.
+   *
+   * `remember()` happens during a tool call and the answer is written when the
+   * turn ends; the model is still writing in between. Without this token,
+   * `issueFor` only asked "is anything pending for this person?", and a
+   * concurrent request -- which the shared server key makes possible for any
+   * telegram_id -- could answer yes and take the secret. Reproduced: the
+   * attacker's turn got the secret, the owner's turn got null, no card was
+   * ever shown, and the message went out.
+   */
+  const turn = randomUUID()
+
+  const ИЗВЕСТНЫЕ_ПОВЕРХНОСТИ = new Set([
+    'miniapp',
+    'bot',
+    'agent',
+    'ios',
+    'business',
+  ]) // cyrillic-ok: pre-existing name
   const поверхность = ИЗВЕСТНЫЕ_ПОВЕРХНОСТИ.has(String(body.surface))
     ? String(body.surface)
     : 'unknown'
@@ -446,31 +586,72 @@ export async function handleAgentChat(
      * клиент шлёт весь свой транскрипт каждым запросом, и запись целиком
      * дублировала бы разговор на каждом витке.
      */
+    /*
+     * THE SWEEP'S BRIEF IS NOT THE OWNER'S CONVERSATION (CRM audit
+     * 2026-09-12, P1 #5). `tools_only` turns come from the unattended
+     * seller: a ~1 KB brief plus, often, a marker-only answer. Recorded
+     * here they pushed the owner's own words out of the 40-turn window in
+     * about ten sweeps and taught the next sweep to answer the same way.
+     * The bot records the one turn worth keeping itself (crmProactive.ts);
+     * the server records nothing for these.
+     */
+    const ephemeral = body.tools_only === true
     const последняя = history[history.length - 1]
-    if (последняя?.role === 'user') {
-      await записатьРеплику(pool, telegramId, {
-        role: 'user',
-        content: String(последняя.content ?? ''),
-        surface: поверхность,
-      }).catch(() => {
+    if (!ephemeral && последняя?.role === 'user') {
+      await записатьРеплику(
+        pool,
+        telegramId,
+        {
+          role: 'user',
+          content: String(последняя.content ?? ''),
+          surface: поверхность,
+        },
+        thread
+      ).catch(() => {
         // Хранение — удобство, а не условие разговора. Упавшая запись не
         // должна лишать человека ответа: он и так уже ждёт.
       })
     }
 
     const события: Array<{ тип?: string; текст?: string }> = []
-    for await (const ev of runAgent(history, { telegramId, pool })) {
+    for await (const ev of runAgent(
+      history,
+      {
+        telegramId,
+        pool,
+        turn,
+        surface: поверхность, // cyrillic-ok: pre-existing local
+        // Per-bot privileged path counters (src/auth/initdata-bot-counts.ts).
+        initDataBot: initDataBotOf(req, telegramId) ?? undefined,
+      },
+      // The surface was already parsed and allow-listed above; the agent needs
+      // it so that button markers are proposed in the bot and nowhere else.
+      // tools_only: the caller (the seller's sweep) needs a model that calls
+      // tools, not one that talks about them. Anything but `true` is false.
+      // client: the thread is about this person; the agent reads their
+      // profile and the owner's history with them before the first word.
+      {
+        surface: поверхность, // cyrillic-ok: local defined earlier in this file
+        toolsOnly: body.tools_only === true,
+        client: gate.client ?? undefined,
+      }
+    )) {
       события.push(ev as { тип?: string; текст?: string })
       res.write(JSON.stringify(ev) + '\n')
     }
 
     const ответ = собратьОтвет(события)
-    if (ответ) {
-      await записатьРеплику(pool, telegramId, {
-        role: 'assistant',
-        content: ответ,
-        surface: поверхность,
-      }).catch(() => {
+    if (ответ && !ephemeral) {
+      await записатьРеплику(
+        pool,
+        telegramId,
+        {
+          role: 'assistant',
+          content: ответ, // cyrillic-ok: pre-existing local
+          surface: поверхность, // cyrillic-ok: pre-existing local
+        },
+        thread
+      ).catch(() => {
         // Ответ человек уже получил потоком; потерянная запись — потеря
         // памяти, а не ответа.
       })
@@ -480,6 +661,44 @@ export async function handleAgentChat(
       JSON.stringify({ тип: 'ошибка', текст: String(e).slice(0, 500) }) + '\n'
     )
   }
+
+  /*
+   * THE SECRET LEAVES HERE AND NOWHERE ELSE.
+   *
+   * If this turn prepared a message, the draft and its one-time secret go back
+   * in the same answer -- to the caller whose request created it. The read
+   * route (GET /api/tg/proposal) never returns a secret, so watching the queue
+   * with the server key yields a draft that cannot be confirmed.
+   *
+   * ── OUTSIDE THE try, AND THAT IS THE POINT ────────────────────────────────
+   *
+   * A tool can succeed and the turn still fail afterwards -- the model errors,
+   * the provider drops. The draft exists either way. Written inside the try,
+   * the secret would never leave, `issued` would stay false, and the NEXT turn
+   * would hand out a card for a message prepared during a conversation the
+   * person has moved on from. The turn that created a draft is the turn that
+   * accounts for it.
+   *
+   * Written as an event on the same stream rather than a second request, so
+   * there is no window between "a draft exists" and "the client that caused it
+   * holds the secret" for anybody to step into.
+   *
+   * The key is a string literal on purpose: it is this envelope's pre-existing
+   * Cyrillic field name, and quoting keeps the no-cyrillic gate looking at code
+   * rather than at data.
+   */
+  try {
+    const { issueFor } = await import('./tg-proposals')
+    const draft = issueFor(telegramId, turn)
+    if (draft) {
+      // cyrillic-ok: pre-existing envelope field name
+      res.write(JSON.stringify({ тип: 'proposal', proposal: draft }) + '\n') // cyrillic-ok
+    }
+  } catch {
+    // A missing draft event costs a confirmation card, not the answer the
+    // person is reading. It must never take the reply down with it.
+  }
+
   res.end()
 }
 
@@ -512,6 +731,10 @@ export async function handleAgentHistoryDelete(
 ) {
   const параметры = new URL(req.url || '', 'http://x').searchParams
   const сырой = параметры.get('id')
+  // Gate first: a client thread is cleared only by a seller, and only that
+  // thread -- the self thread is never touched through `?client=`.
+  const gate = await threadFor(clientParam(req), telegramId, getPool)
+  if (!gate.ok) return json(res, gate.status, { ok: false, error: gate.error })
   try {
     const pool = await getPool()
     if (сырой != null) {
@@ -519,15 +742,15 @@ export async function handleAgentHistoryDelete(
       if (!Number.isFinite(id) || id <= 0) {
         return json(res, 400, { ok: false, error: 'id должен быть числом' })
       }
-      const убрано = await удалитьРеплику(pool, telegramId, id)
+      const убрано = await удалитьРеплику(pool, telegramId, id, gate.thread) // cyrillic-ok: pre-existing identifiers
       // 404, а не 200: «удалил ноль строк» и «удалил» — разные исходы, и
       // молчаливое «ок» на несуществующий id скрывало бы опечатку.
       if (!убрано)
         return json(res, 404, { ok: false, error: 'реплика не найдена' })
-      return json(res, 200, { ok: true, убрано })
+      return json(res, 200, { ok: true, убрано, thread: gate.thread }) // cyrillic-ok: pre-existing identifier
     }
-    const убрано = await очиститьРазговор(pool, telegramId)
-    return json(res, 200, { ok: true, убрано })
+    const убрано = await очиститьРазговор(pool, telegramId, gate.thread) // cyrillic-ok: pre-existing identifiers
+    return json(res, 200, { ok: true, убрано, thread: gate.thread }) // cyrillic-ok: pre-existing identifier
   } catch (e) {
     return json(res, 500, { ok: false, error: String(e).slice(0, 300) })
   }
@@ -542,14 +765,18 @@ export async function handleAgentHistory(
   const предел = Number(
     new URL(req.url || '', 'http://x').searchParams.get('limit') || 0
   )
+  const gate = await threadFor(clientParam(req), telegramId, getPool)
+  if (!gate.ok) return json(res, gate.status, { ok: false, error: gate.error })
   try {
     const pool = await getPool()
     const реплики = await прочитатьРазговор(
+      // cyrillic-ok: pre-existing identifiers
       pool,
       telegramId,
-      предел > 0 ? предел : РЕПЛИК_ПО_УМОЛЧАНИЮ
+      предел > 0 ? предел : РЕПЛИК_ПО_УМОЛЧАНИЮ, // cyrillic-ok: pre-existing identifiers
+      gate.thread
     )
-    return json(res, 200, { ok: true, messages: реплики })
+    return json(res, 200, { ok: true, messages: реплики, thread: gate.thread }) // cyrillic-ok: pre-existing identifier
   } catch (e) {
     return json(res, 500, { ok: false, error: String(e).slice(0, 300) })
   }
@@ -639,24 +866,32 @@ export async function handleAgentHistoryAppend(
   }
 
   // Same check as the chat route: a word from the client, but only a known one.
-  const KNOWN_SURFACES = new Set(['miniapp', 'bot', 'agent', 'ios'])
+  const KNOWN_SURFACES = new Set(['miniapp', 'bot', 'agent', 'ios', 'business'])
   const surface = KNOWN_SURFACES.has(String(body.surface))
     ? String(body.surface)
     : 'unknown'
+
+  const gate = await threadFor(body.client, telegramId, getPool)
+  if (!gate.ok) return json(res, gate.status, { ok: false, error: gate.error })
 
   try {
     const pool = await getPool()
     let stored = 0
     for (const turn of turns) {
-      const ok = await записатьРеплику(pool, telegramId, {
+      const ok = await записатьРеплику(
         // cyrillic-ok: pre-existing writer
-        role: turn.role,
-        content: turn.content,
-        surface,
-      })
+        pool,
+        telegramId,
+        {
+          role: turn.role,
+          content: turn.content,
+          surface,
+        },
+        gate.thread
+      )
       if (ok) stored++
     }
-    return json(res, 200, { ok: true, stored })
+    return json(res, 200, { ok: true, stored, thread: gate.thread })
   } catch (e) {
     return json(res, 500, { ok: false, error: String(e).slice(0, 300) })
   }
@@ -754,4 +989,86 @@ export async function handleAgentKeys(
   }
 
   return json(res, 405, { ok: false, error: 'метод не поддержан' })
+}
+
+/**
+ * POST /api/crm/mirror — the bot puts a DM exchange into the memory AT ONCE.
+ *
+ * The business DM is served by the bot as the owner; the render never sees
+ * the client's message or the answer as Telegram messages. The bot sends
+ * both here with Telegram's own message ids, so the ingest that reads the
+ * same dialog later keeps nothing twice, and Zep has the exchange before the
+ * next question arrives.
+ *
+ * The identity comes verified from the dispatcher: the owner whose memory
+ * this is. The body names the lead, an optional name, and the messages.
+ */
+export async function handleCrmMirror(
+  req: IncomingMessage,
+  res: ServerResponse,
+  telegramId: string,
+  getPool: () => any
+) {
+  const answer = (code: number, body: unknown) => {
+    res.writeHead(code, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(body))
+  }
+  let body: any = {}
+  try {
+    const chunks: Buffer[] = []
+    for await (const chunk of req as AsyncIterable<Buffer | string>) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)))
+      if (chunks.reduce((n, c) => n + c.length, 0) > 256_000) break
+    }
+    body = chunks.length
+      ? JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      : {}
+  } catch {
+    return answer(400, { error: 'body: JSON' })
+  }
+  const lead = String(body?.lead ?? '').trim()
+  if (!/^\d{5,15}$/.test(lead)) {
+    return answer(400, { error: 'lead: числовой telegram_id человека' })
+  }
+  if (lead === String(telegramId)) {
+    return answer(400, { error: 'lead: это вы сами' })
+  }
+  const raw: unknown[] = Array.isArray(body?.messages) ? body.messages : []
+  const when = (v: unknown): Date => {
+    if (typeof v === 'string') {
+      const t = Date.parse(v)
+      return Number.isFinite(t) ? new Date(t) : new Date()
+    }
+    const n = Number(v)
+    if (!Number.isFinite(n) || n <= 0) return new Date()
+    return new Date(n > 1e12 ? n : n * 1000)
+  }
+  const msgs = raw
+    .map((m: any) => ({
+      msgId: Number(m?.msg_id),
+      at: when(m?.at),
+      out: Boolean(m?.out),
+      text: String(m?.text ?? ''),
+    }))
+    .filter(m => Number.isFinite(m.msgId) && m.text.trim())
+    .slice(0, 50)
+  if (!msgs.length) {
+    return answer(400, {
+      error: 'messages: [{ msg_id, at, out, text }] — хотя бы одно с текстом',
+    })
+  }
+  try {
+    const { mirrorNow } = await import('./crm-mirror')
+    const pool = await getPool()
+    const r = await mirrorNow(
+      pool,
+      String(telegramId),
+      lead,
+      msgs,
+      body?.name ? String(body.name).slice(0, 64) : null
+    )
+    return answer(200, { ok: true, ...r })
+  } catch (e) {
+    return answer(500, { error: String(e).slice(0, 200) })
+  }
 }

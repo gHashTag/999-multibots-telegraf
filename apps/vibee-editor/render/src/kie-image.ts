@@ -39,6 +39,79 @@ const BASE = 'https://api.kie.ai/api/v1'
 export const EDIT_MODEL = 'google/nano-banana-edit'
 
 /**
+ * GPT IMAGE 2.5 (OpenAI via Kie), the owner's choice for the CRM lead magnet.
+ *
+ * Two API variants, same contract. Documented 2026-09-13 at
+ * docs.kie.ai/market/gpt/gpt-image-2-5-{flare,sunburst}-image-to-image:
+ * `input.prompt` (<= 20 000 chars), `input.input_urls` (<= 16 URIs),
+ * `input.aspect_ratio` (enum incl. 9:16, default auto), `input.resolution`
+ * (1K | 2K | 4K). The source is named `input_urls` here and `image_urls` on
+ * nano-banana -- one form for both would be refused by one of them.
+ *
+ * Price, read from the Kie price list the same day (POST
+ * api.kie.ai/client/v1/model-pricing/page): image-to-image 1K = 6 credits =
+ * $0.03 per image, 2K = $0.05, 4K = $0.08. nano-banana-edit is $0.02.
+ *
+ * STATUS: RUN, 2026-09-16, at the owner's word ("запусти подарок за $0.03").
+ * The first live call to this model from this code base, on the owner's own
+ * avatar so that nothing reached a client: 75 seconds, a 941x1672 PNG (9:16
+ * to within a pixel), face preserved and framed in the central third the way
+ * the suffix asks. It cost SIX credits -- which is the price read from the
+ * price list above, confirmed to the unit rather than merely believed.
+ *
+ * Two things the run settled that reading could not. The contract holds: this
+ * model really does want `input_urls` where nano-banana wants `image_urls`,
+ * and editInputFor already sends the right one. And the 12 tokens the gift
+ * charges a recipient are not a guess -- the charge came back as 12.
+ *
+ * NOT probed by the free empty-input method the catalogue was built with.
+ * That method has a named hole three paragraphs into kie-models.ts:
+ * grok-imagine answered an empty input by CREATING a billable job. A model
+ * that draws for real on a full request is exactly the shape that might do
+ * the same on an empty one, and guessing costs the owner money. A paid run
+ * that succeeded is the stronger evidence anyway.
+ *
+ * `sunburst` remains unrun. It is the premium sibling, and nothing needs it
+ * yet.
+ */
+export const GPT_IMAGE_25_EDIT_MODELS = [
+  'gpt-image-2-5-flare-image-to-image',
+  'gpt-image-2-5-sunburst-image-to-image',
+] as const
+/** Flare is Kie's stated default for creator/social visuals; Sunburst is the premium one. */
+export const LEAD_MAGNET_MODEL: (typeof GPT_IMAGE_25_EDIT_MODELS)[number] =
+  'gpt-image-2-5-flare-image-to-image'
+/** 1K is the priced tier the lead magnet is budgeted at ($0.03). */
+export const LEAD_MAGNET_RESOLUTION = '1K'
+
+export function isGptImage25Edit(model: string): boolean {
+  return (GPT_IMAGE_25_EDIT_MODELS as readonly string[]).includes(model)
+}
+
+/**
+ * The `input` object for an edit, BY THE MODEL'S OWN CONTRACT.
+ *
+ * Exported so a test can check the shape without a network: sending
+ * `image_urls` to GPT Image 2.5 would be a refusal discovered only after a
+ * person pressed the button and waited.
+ */
+export function editInputFor(
+  model: string,
+  opts: { prompt: string; imageUrl: string; aspectRatio?: string }
+): Record<string, unknown> {
+  const aspect_ratio = opts.aspectRatio || '9:16'
+  if (isGptImage25Edit(model)) {
+    return {
+      prompt: opts.prompt,
+      input_urls: [opts.imageUrl],
+      aspect_ratio,
+      resolution: LEAD_MAGNET_RESOLUTION,
+    }
+  }
+  return { prompt: opts.prompt, image_urls: [opts.imageUrl], aspect_ratio }
+}
+
+/**
  * TEXT-TO-IMAGE, the leg that brings the factory's engraving back.
  *
  * WHICH MODEL, AND WHY NOT THE PRETTIER ONE. Measured 2026-08-31 by generating
@@ -204,13 +277,10 @@ export async function editImage(opts: {
   model?: string
   timeoutMs?: number
 }): Promise<KieResult> {
+  const model = opts.model || EDIT_MODEL
   return runKieJob({
-    model: opts.model || EDIT_MODEL,
-    input: {
-      prompt: opts.prompt,
-      image_urls: [opts.imageUrl],
-      aspect_ratio: opts.aspectRatio || '9:16',
-    },
+    model,
+    input: editInputFor(model, opts),
     timeoutMs: opts.timeoutMs,
   })
 }

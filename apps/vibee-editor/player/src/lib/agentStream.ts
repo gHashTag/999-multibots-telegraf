@@ -21,10 +21,12 @@
  */
 import { atom } from 'jotai'
 import { editorStore } from '@/atoms/Provider'
-import { agentMessagesAtom } from '@/atoms/agentChat'
-import type { AgentAttachment, Message } from '@/atoms/agentChat'
+import { agentMessagesAtomFor } from '@/atoms/agentChat'
+import type { AgentAttachment, Message, MessagesAtom } from '@/atoms/agentChat'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
+import { reportClientError } from '@/lib/clientErrorBeacon'
+import { markEmbedSignInNeeded } from '@/lib/embedGuest'
 
 /** Идёт ли ответ прямо сейчас. В атоме, а не в useState: переживает уход. */
 export const agentBusyAtom = atom(false)
@@ -32,10 +34,21 @@ export const agentBusyAtom = atom(false)
 /** Не даём запустить второй поток поверх первого. */
 let inFlight = false
 
-function patch(agentId: string, fn: (m: Message) => Message): void {
-  editorStore.set(agentMessagesAtom, prev =>
-    prev.map(m => (m.id === agentId ? fn(m) : m))
-  )
+function patchIn(
+  thread: MessagesAtom,
+  agentId: string,
+  fn: (m: Message) => Message
+): void {
+  editorStore.set(thread, prev => prev.map(m => (m.id === agentId ? fn(m) : m)))
+}
+
+/**
+ * WHICH THREAD. `client` is the lead's Telegram id when the person is talking
+ * ABOUT a client on `/crm/:clientId/chat`; absent, it is their own thread and
+ * the request looks exactly as it did before this option existed.
+ */
+export interface SendOptions {
+  client?: string | null
 }
 
 export function isAgentBusy(): boolean {
@@ -61,12 +74,17 @@ export function messageContentForAgent(message: Message): string {
  */
 export async function sendToAgent(
   text: string,
-  attachments: AgentAttachment[] = []
+  attachments: AgentAttachment[] = [],
+  options: SendOptions = {}
 ): Promise<void> {
   const trimmed = text.trim()
   if ((!trimmed && attachments.length === 0) || inFlight) return
   inFlight = true
   editorStore.set(agentBusyAtom, true)
+  const client = options.client || null
+  const thread = agentMessagesAtomFor(client)
+  const patch = (agentId: string, fn: (m: Message) => Message) =>
+    patchIn(thread, agentId, fn)
 
   const userMsg: Message = {
     id: `u${Date.now()}`,
@@ -84,13 +102,24 @@ export async function sendToAgent(
   }
 
   // История для сервера — из уже показанных сообщений плюс новое.
-  const history = [...editorStore.get(agentMessagesAtom), userMsg]
+  const history = [...editorStore.get(thread), userMsg]
     .filter(m => m.id !== 'welcome')
     .map(m => ({ role: m.role, content: messageContentForAgent(m) }))
 
-  editorStore.set(agentMessagesAtom, prev => [...prev, userMsg, agentMsg])
+  editorStore.set(thread, prev => [...prev, userMsg, agentMsg])
 
-  try {
+  /**
+   * A network drop before the first byte is retried once. 08.09.2026 the
+   * render container was replaced mid-conversation (SIGTERM, ~5 min until the
+   * next one answered) and the person saw "Network unavailable: TypeError:
+   * Load failed" twice with no explanation; a second attempt a few seconds
+   * later is what they would do by hand. Once text has arrived the stream is
+   * not retried: the answer would be sent twice.
+   */
+  const MAX_ATTEMPTS = 2
+  const startedAt = Date.now()
+  let receivedText = false
+  const attempt = async (): Promise<void> => {
     // Личность: обычно подпись Telegram (authHeaders ставит
     // X-Telegram-Init-Data). В DEV на localhost подписи нет — тогда, если
     // задан VITE_AGENT_KEY, идём ключом агента. Ветка ТОЛЬКО для
@@ -115,9 +144,15 @@ export async function sendToAgent(
          * не верим на слово.
          */
         surface: 'miniapp',
+        // Only when talking about a client: the key is absent otherwise, so
+        // the self thread's request body is byte-for-byte what it was.
+        ...(client ? { client } : {}),
       }),
     })
     if (!res.ok || !res.body) {
+      // In the game's TRI frame a refused credential means "sign in", and the
+      // route gate swaps the chat for the sign-in panel (lib/embedGuest.ts).
+      if (res.status === 401) markEmbedSignInNeeded()
       // Код И тело: тело — единственное место, где сервер объясняет причину.
       const body = await res.text().catch(() => '')
       patch(agentId, m => ({
@@ -173,7 +208,10 @@ export async function sendToAgent(
            * сходил и проверил. Разрыв ставим один раз на границе — не на
            * каждой дельте, иначе получим лесенку из пустых строк.
            */
-          if (chunk) былТекст = true
+          if (chunk) {
+            былТекст = true
+            receivedText = true
+          }
           const разрыв = послеИнструмента ? '\n\n' : ''
           послеИнструмента = false
           patch(agentId, m => ({
@@ -226,11 +264,38 @@ export async function sendToAgent(
       // человек понимал, почему мысль не закончена.
       patch(agentId, m => ({ ...m, text: `${m.text}\n\n⚠️ ${текстОбрыва}` }))
     }
+  }
+  try {
+    for (let n = 1; n <= MAX_ATTEMPTS; n++) {
+      try {
+        await attempt()
+        break
+      } catch (e) {
+        const networkDrop = e instanceof TypeError
+        if (networkDrop && !receivedText && n < MAX_ATTEMPTS) {
+          patch(agentId, m => ({
+            ...m,
+            text: 'Соединение прервалось (сеть или обновление сервера), повторяю…',
+          }))
+          await new Promise(r => setTimeout(r, 2500))
+          continue
+        }
+        throw e
+      }
+    }
   } catch (e) {
+    const detail = String(e).slice(0, 160)
     patch(agentId, m => ({
       ...m,
-      text: `Сеть недоступна: ${String(e).slice(0, 160)}`,
+      text:
+        (receivedText && m.text ? `${m.text}\n\n` : '') +
+        `Не удалось связаться с сервером: ${detail}. Нажмите «Повтори» через минуту.`,
     }))
+    reportClientError({
+      kind: 'agent_stream_failed',
+      message: detail,
+      context: `elapsedMs=${Date.now() - startedAt} receivedText=${receivedText}`,
+    })
   } finally {
     inFlight = false
     editorStore.set(agentBusyAtom, false)

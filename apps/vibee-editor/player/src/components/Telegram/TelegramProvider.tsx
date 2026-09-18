@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useSetAtom } from 'jotai'
 import { fetchMyProfileAtom } from '@/atoms'
 import { useTelegramWebApp } from '@/hooks/useTelegramWebApp'
-import { getWebApp, getInitData, isTelegram } from '@/lib/telegram'
+import { getInitData, isTelegram, launchStartParam } from '@/lib/telegram'
 import { telegramAutoLoginAtom } from '@/atoms/telegramAuth'
 import { exchangeTelegramLaunch } from '@/lib/appSession'
 
@@ -19,8 +19,10 @@ import { exchangeTelegramLaunch } from '@/lib/appSession'
  * marketing landing (HomePage), which is exactly the page the tab bar hides on,
  * so without this redirect a Mini App user sees a landing page and no tabs.
  *
- * start_param (?startapp=... / t.me/bot/app?startapp=feed) is honoured when it
- * names a known tab, so deep links keep working.
+ * The start parameter is honoured when it names a known screen, so deep links
+ * keep working. WHERE that parameter is read from is not obvious, and reading
+ * it from Telegram's field alone is why this whole table matched nothing for
+ * every button the bot shows -- see `launchStartParam` in lib/telegram.ts.
  */
 const START_PARAM_ROUTES: Record<string, string> = {
   feed: '/feed',
@@ -33,6 +35,15 @@ const START_PARAM_ROUTES: Record<string, string> = {
   image: '/generate/image',
   audio: '/generate/audio',
   profile: '/profile',
+  /*
+   * The /start greeting in the bot (src/navigation/helpers/startGreeting.ts)
+   * offers the hive, the agent and the club as web_app buttons. `club` lands
+   * on the profile because the welcome road and the club card live there;
+   * one screen, two addresses, same reasoning as `pair` below.
+   */
+  hive: '/hive',
+  chat: '/chat',
+  club: '/profile',
   /**
    * `pair` — SIGN-IN FOR THE NATIVE APP. It was missing, and that alone made
    * signing in impossible.
@@ -49,19 +60,30 @@ const START_PARAM_ROUTES: Record<string, string> = {
    * while `app_pairing_codes` gained no row in 24 hours. No code existed for
    * a single second; all three claims failed as `unknown`.
    *
-   * Points at `/profile` because the card that shows the code
-   * (`PairWithApp`) lives there. No separate route was added: one screen with
-   * two addresses is one more pair that will eventually drift apart.
-   */
-  /*
-   * НА ВКЛАДКУ, ГДЕ КОД, А НЕ «КУДА-НИБУДЬ В ПРОФИЛЬ».
+   * ── THE ADDRESS HAS NOW MOVED TWICE, FOR THE SAME REASON BOTH TIMES ──────
    *
-   * Бот пишет: «Нажмите кнопку — откроется окно с кодом». Кнопка вела на
-   * `/profile`, профиль открывался на «Шаблонах», а код живёт во вкладке
-   * «Агент» — о которой в сообщении ни слова. Человек, пришедший за кодом по
-   * единственному рекламируемому пути, кода не видел.
+   * It pointed at `/profile` first, because `PairWithApp` lives on that screen
+   * and one screen with two addresses is one more pair that can drift apart.
+   * That was too coarse: `/profile` opens on the "Templates" tab, and the code
+   * is on "Agent", which the bot's message never mentions. So it became
+   * `/profile?tab=agent` on 2026-09-07 (#2112).
+   *
+   * Then the profile itself stopped being reachable. The welcome road landed
+   * there on 2026-09-09 (#2304) and lost its "later" button on 09-10 (#2320);
+   * `pages/Profile.tsx` returns `<WelcomeOnboarding/>` ABOVE `<ProfileTabs/>`,
+   * so the tab holding the code is not mounted for anyone the road applies to
+   * -- and the road's third card is the 10 000-Star club price. Measured
+   * 2026-09-17: a person who had paid for a subscription pressed the sign-in
+   * button and was shown a bill.
+   *
+   * Hence `/pair` (pages/Pair.tsx): the same component, on an address the road
+   * does not guard. The drift this map used to fear is now cheaper than the
+   * coupling -- three times in two weeks this one value has been silently
+   * invalidated by a change to a screen it borrows. `startParamContract.test.ts`
+   * now checks that every value here names a route App.tsx actually declares,
+   * which is the check that would have caught all three.
    */
-  pair: '/profile?tab=agent',
+  pair: '/pair',
 }
 
 const TELEGRAM_HOME = '/feed'
@@ -130,7 +152,7 @@ export function TelegramProvider() {
     // Переписываем только маршрут запуска.
     if (LAUNCH_PATH !== '/') return
 
-    const startParam = getWebApp()?.initDataUnsafe?.start_param
+    const startParam = launchStartParam()
     const target = startParam && START_PARAM_ROUTES[startParam]
 
     redirected.current = true

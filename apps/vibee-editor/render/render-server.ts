@@ -2,7 +2,9 @@
 // undici первым пробует IPv6, в этой сети он чёрной дырой — таймаут.
 // IPv4-first лечит; curl работал, потому что резолвил иначе.
 import { запомнитьНомер } from './src/agent/known-phone'
+import { soul } from './src/agent/chat'
 import { удалитьСвоёФото } from './src/assets/delete-own-photo'
+import { serviceOwnerFromKey } from './src/auth/service-owner'
 import { KIE_MODELS } from './src/agent/kie-models'
 import { РАЗРЕШЕНИЕ_ЛИПСИНКА, поляМоделей } from './src/agent/kie-web-provider'
 // Голоса и вход того провайдера, который реально отдаёт mp3. См. модуль:
@@ -58,16 +60,32 @@ import {
   handleAgentHistory,
   handleAgentHistoryAppend,
   handleAgentHistoryDelete,
+  handleCrmMirror,
   handleAgentKeys,
   chatIdentity,
   resolveIdentity,
   readBody,
 } from './src/agent/routes'
-import { ценаТокенов, названиеСчёта } from './src/agent/token-packs'
 import {
   этоПутьПодключения,
   обработатьПодключение,
 } from './src/agent/tg-connect'
+import {
+  isClubPath,
+  handleClub,
+  sweepClubRenewals,
+  sweepClubGrants,
+} from './src/agent/club-membership'
+import { isClonePath, handleClone } from './src/agent/clone-readiness'
+import { isHiveNotePath, handleHiveNote } from './src/hive/note-route'
+import { isZaiRelayPath, handleZaiRelay } from './src/zai-relay'
+import {
+  isPayOutcomePath,
+  handlePayOutcome,
+  noteInvoiceMinted,
+  noteCashierFailure,
+  checkCashierPulse,
+} from './src/agent/payment-alarms'
 // A2A: the open protocol for external agents. Imported here because this file
 // is the only place that mounts routes, and until now nothing imported it at
 // all -- see the block comment at the mount site.
@@ -89,7 +107,10 @@ import {
   authMode,
   verifyTelegramInitData,
   verifiedTelegramId,
+  verifiedTelegramUsername,
+  initDataBotOf,
 } from './auth'
+import { countInitDataBot } from './src/auth/initdata-bot-counts'
 import { z } from 'zod'
 import { TEMPLATE_CARDS } from './src/templates/registry'
 import { SplitTalkingHeadSchema } from './src/compositions/SplitTalkingHead'
@@ -353,12 +374,10 @@ function verifiedViewerId(req: IncomingMessage): string | null {
 function generationOwnerId(req: IncomingMessage): string | null {
   const viewer = verifiedViewerId(req)
   if (viewer) return viewer
-  const rawInternalKey = req.headers['x-api-key']
-  const internalKey = Array.isArray(rawInternalKey)
-    ? rawInternalKey[0]
-    : rawInternalKey
-  if (!internalKey?.trim()) return null
-  return `service:${createHash('sha256').update(internalKey).digest('hex')}`
+  // The digest lives in src/auth/service-owner.ts, where a test can call it:
+  // importing THIS file starts the server, so the only guard possible here
+  // was a test reading the source for the words createHash('sha256').
+  return serviceOwnerFromKey(req.headers['x-api-key'])
 }
 
 /**
@@ -406,6 +425,8 @@ import {
   UploadConcurrencyGate,
   UploadTooLargeError,
 } from './src/lib/boundedUpload'
+import { s3PutObject } from './src/lib/s3-put'
+import { handleCrmMedia } from './src/agent/media-library-route'
 import {
   captionsFromCharacterAlignment,
   type CharacterAlignment,
@@ -509,6 +530,8 @@ const calculateCropSettings: FaceApi['calculateCropSettings'] = (...a) => {
 }
 import { Pool } from 'pg'
 import { creditStarsPayment } from './src/stars-credit'
+import { creditClubGrant } from './src/club-grant-credit'
+import { tokenHistory } from './src/token-ledger'
 import {
   ENV_NAMES,
   MARK_POSTED,
@@ -532,6 +555,12 @@ import {
   владелец,
 } from './src/agent/billing-shared'
 import { lipSyncVideoOf, templateDurationInFrames } from './src/render-duration'
+import { installGracefulShutdown } from './src/graceful-shutdown'
+import {
+  ClientErrorGate,
+  formatClientErrorAlert,
+  parseClientError,
+} from './src/client-errors'
 /**
  * Адреса сервисов. Inlined, чтобы не тянуть workspace-зависимость в Docker.
  *
@@ -920,6 +949,7 @@ async function startSessionRevocationSync(): Promise<void> {
 // Telegram Notification Configuration
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const TELEGRAM_OWNER_ID = '144022504'
+const clientErrorGate = new ClientErrorGate()
 const TELEGRAM_RENDERS_GROUP = '-1002737186844'
 
 // Send text message to Telegram
@@ -1663,14 +1693,9 @@ async function uploadToS3(
   const key = `assets/${Date.now()}-${filename}`
 
   try {
-    await s3Client.send(
-      new PutObjectCommand({
-        Bucket: S3_BUCKET,
-        Key: key,
-        Body: fileBuffer,
-        ContentType: contentType,
-      })
-    )
+    // The put itself lives in src/lib/s3-put.ts, shared with the CRM ingest
+    // (media-library): one PutObject, two callers. The signed URL stays here.
+    await s3PutObject(key, fileBuffer, contentType)
 
     return await uploadedAssetResult(key)
   } catch (error) {
@@ -2235,14 +2260,55 @@ async function refundMiniAppUser(
   tid: string | undefined,
   op: string,
   quantity = 1,
-  modelId?: string
-): Promise<void> {
-  if (!tid) return
+  modelId?: string,
+  /**
+   * The amount the charge reported taking, when the caller kept the receipt.
+   *
+   * Passing it makes the refund equal the charge by construction. Without it
+   * the amount is re-derived from the price table at a later moment, which is
+   * how a 540 charge once produced a 60 refund.
+   */
+  exact?: number
+): Promise<boolean> {
+  if (!tid) return false
   try {
-    await refundByTid(getPool() as never, tid, op, quantity, modelId)
+    const outcome = await refundByTid(
+      getPool() as never,
+      tid,
+      op,
+      quantity,
+      modelId,
+      exact
+    )
+    if (!outcome.ok) {
+      /*
+       * A refund that did not happen used to be indistinguishable from one
+       * that did: this helper returned void on success, on a silent no-price
+       * skip, and on a thrown error alike. Nobody claims to the person that
+       * the tokens came back, so the harm is not a false promise -- it is that
+       * somebody paid for nothing and no line anywhere says so. This line does,
+       * with the amount and the person, so it can be made good by hand.
+       */
+      console.error(
+        `[REFUND FAILED] tid=${tid} op=${op} qty=${quantity} model=${modelId ?? '-'} ` +
+          `wanted=${'wanted' in outcome ? outcome.wanted : (exact ?? '?')} why=${outcome.why}`
+      )
+      return false
+    }
+    return true
   } catch (e) {
-    console.error('[токены] возврат не прошёл:', e)
+    console.error('[токены] возврат не прошёл:', e) // cyrillic-ok: existing log line
+    return false
   }
+}
+
+/** Shape the execution result for the wire without losing the reason. */
+function outcomeToBody(
+  outcome: { done: true; action: string } | { done: false; why: string }
+): Record<string, unknown> {
+  return outcome.done
+    ? { ok: true, action: outcome.action }
+    : { ok: false, error: outcome.why }
 }
 
 /** Кэш RSS-блога t27.ai для GET /api/blog (см. обработчик ниже). */
@@ -2257,6 +2323,69 @@ setInterval(() => {
     }
   }
 }, 60 * 1000)
+
+/*
+ * CLUB RENEWALS ARRIVE WITHOUT ANYONE ASKING.
+ *
+ * Telegram charges a subscription every 30 days and issues no invoice of
+ * ours, so nobody calls verify for it. This sweep reads the cashier's recent
+ * Stars transactions once an hour and books every club charge that is not on
+ * file yet: tokens credited, membership extended. Idempotent on the
+ * transaction id, so the same charge can never be booked twice. See
+ * club-membership.ts. Without this timer a paid month could pass uncredited,
+ * which is the worst thing a subscription product can do.
+ */
+setInterval(
+  () => {
+    void (async () => {
+      const token = process.env.TOKENS_PAYMENT_BOT_TOKEN || ''
+      if (!token) return
+      try {
+        const pool = (await getPool()) as any
+        const booked = await sweepClubRenewals(pool, token, c =>
+          creditStarsPayment(pool, {
+            chargeId: c.chargeId,
+            telegramId: c.telegramId,
+            amount: c.tokens,
+          })
+        )
+        if (booked.length) {
+          console.log(
+            `[club] sweep booked ${booked.length} period(s): ` +
+              booked
+                .map(b => `${b.telegramId}→${b.until.slice(0, 10)}`)
+                .join(', ')
+          )
+        }
+        // Bot owners and keepers: the free month and its tokens, whether or
+        // not they opened the app this month (club-membership.ts).
+        const { botsOwnedBy, allBotOwners } = await import(
+          './src/agent/hive-tools'
+        )
+        const granted = await sweepClubGrants(
+          pool,
+          { botsOwnedBy, allOwners: allBotOwners },
+          g => creditClubGrant(pool, g)
+        )
+        // Is anybody polling the cashier? Two hourly readings with a backlog
+        // mean every pre_checkout_query dies unanswered (payment-alarms.ts).
+        const pulse = await checkCashierPulse(pool, token)
+        if (pulse !== 'quiet') console.warn(`[club] cashier pulse: ${pulse}`)
+        if (granted.length) {
+          console.log(
+            `[club] grant sweep booked ${granted.length} period(s): ` +
+              granted
+                .map(b => `${b.telegramId}(${b.grant})→${b.until.slice(0, 10)}`)
+                .join(', ')
+          )
+        }
+      } catch (e) {
+        console.warn('[club] sweep error:', String(e).slice(0, 160))
+      }
+    })()
+  },
+  60 * 60 * 1000
+)
 
 /*
  * THE QUEEN'S REPORT -- THE ONLY READER OF THE JOURNAL THAT ARRIVES BY ITSELF.
@@ -2658,12 +2787,69 @@ function startRenderAsync(
             ? `✅ <b>Рендер готов!</b>\n\n👤 ${userInfo.first_name || 'Unknown'} (@${userInfo.username || 'нет'})\n📹 ${userInfo.project_name || 'Untitled'}\n⏱ ${renderTimeSec}s${hlsInfo}`
             : `✅ <b>Рендер готов!</b>\n\n⏱ ${renderTimeSec}s${hlsInfo}`
 
-          await sendTelegramVideo(
+          /*
+           * THE FINISHED VIDEO GOES TO THE PERSON WHO ASKED FOR IT.
+           *
+           * It did not. Every completed render was sent to
+           * TELEGRAM_RENDERS_GROUP -- an internal group id hardcoded above --
+           * and the bot is not in that chat, so Telegram answered
+           * "Bad Request: chat not found", the fallback message failed the
+           * same way, and the video was dropped. Verified in production: two
+           * renders in one log window, each about two minutes of compute,
+           * uploaded to S3 and then thrown away. From the outside that is
+           * exactly "it does not make assets" -- they were made and never
+           * arrived.
+           *
+           * The job has always known the buyer: userInfo.telegram_id is set
+           * when the render is created and is used a few lines below to
+           * publish to the feed.
+           *
+           * Order matters. The buyer is served FIRST and their failure is
+           * reported as a failure; the internal group is a courtesy copy
+           * afterwards, and its own failure must not be able to hide a
+           * delivery that did work -- nor stop one that has not happened yet.
+           */
+          const buyerChatId = userInfo?.telegram_id
+            ? String(userInfo.telegram_id)
+            : ''
+          const projectLine = userInfo?.project_name
+            ? `\n\n📹 ${userInfo.project_name}`
+            : ''
+          const buyerHead = '✅ <b>Готово!</b>'
+          const buyerCaption = `${buyerHead}${projectLine}\n⏱ ${renderTimeSec}s${hlsInfo}`
+
+          let deliveredToBuyer = false
+          if (buyerChatId) {
+            deliveredToBuyer = await sendTelegramVideo(
+              buyerChatId,
+              uploadResult.signedUrl,
+              buyerCaption
+            )
+            if (!deliveredToBuyer) {
+              console.error(
+                `❌ [Render] ${renderId}: the buyer did NOT receive the video. ` +
+                  `A finished render that reaches nobody is a paid job with no ` +
+                  `result -- chat ${buyerChatId} could not be written to ` +
+                  `(most often: the person has never opened a chat with this bot).`
+              )
+            }
+          } else {
+            console.error(
+              `❌ [Render] ${renderId}: no telegram_id on the job, so the video ` +
+                `has no addressee at all.`
+            )
+          }
+
+          // Courtesy copy for the team. Never allowed to mask the line above.
+          const groupCopy = await sendTelegramVideo(
             TELEGRAM_RENDERS_GROUP,
             uploadResult.signedUrl,
             caption
           )
-          console.log(`📱 Telegram notification sent for render ${renderId}`)
+          console.log(
+            `📱 [Render] ${renderId}: buyer=${deliveredToBuyer ? 'ok' : 'FAILED'}, ` +
+              `group=${groupCopy ? 'ok' : 'failed'}`
+          )
 
           // Auto-publish to community feed
           if (userInfo && userInfo.telegram_id) {
@@ -2942,6 +3128,22 @@ const server = createServer(async (req, res) => {
         // — крутится не тот образ, сколько бы деплой ни рапортовал SUCCESS.
         compositions: compositionsFingerprint,
         /**
+         * IS THE OWNER'S VOICE LOADED?
+         *
+         * SOUL.md sets the agent's tone, and it is absent from this image:
+         * the build context is apps/vibee-editor and Docker cannot COPY above
+         * its own root, so the repository-root file never enters. The agent
+         * says so once, to console.warn, on the first turn after a restart --
+         * a line nobody reads, about a capability that is off for every answer
+         * the agent gives.
+         *
+         * Reported here because /health is the one place anything already
+         * looks. It is a fact, not an alarm: `false` means answers are being
+         * produced without the owner's voice, which is worth knowing when
+         * judging their quality.
+         */
+        ownerVoiceLoaded: Boolean(soul()),
+        /**
          * Коммит, из которого собран этот экземпляр.
          *
          * ЗАЧЕМ. Рендер-сервис не разворачивался семнадцать минут, и заметил
@@ -2973,6 +3175,53 @@ const server = createServer(async (req, res) => {
         startedAt: startedAtIso,
       })
     )
+    return
+  }
+
+  // The browser's failure reaches the owner. The mini app POSTs what the
+  // person saw (see player/src/lib/clientErrorBeacon.ts); the gate collapses
+  // a storm into one alert per error per ten minutes, twenty an hour at most;
+  // the line below is also the server-side trace of a failure the server
+  // never saw as a request (08.09.2026: "Load failed" during a redeploy).
+  if (req.url?.split('?')[0] === '/api/client-error' && req.method === 'POST') {
+    let body = ''
+    let size = 0
+    req.on('data', chunk => {
+      size += chunk.length
+      if (size <= 8192) body += chunk
+    })
+    req.on('end', async () => {
+      try {
+        const report = parseClientError(JSON.parse(body || '{}'))
+        const who = verifiedTelegramId(req)
+        const decision = clientErrorGate.decide(report, Date.now())
+        console.error(
+          '[client-error]',
+          JSON.stringify({ ...report, who, decision }).slice(0, 700)
+        )
+        if (decision === 'notify') {
+          await sendTelegramMessage(
+            TELEGRAM_OWNER_ID,
+            formatClientErrorAlert(report, who)
+          ).catch(e =>
+            console.error(
+              '[client-error] owner alert failed:',
+              String(e).slice(0, 160)
+            )
+          )
+        }
+        res.writeHead(202, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ ok: true, decision }))
+      } catch (error) {
+        res.writeHead(400, { 'Content-Type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            error: 'bad report',
+            detail: String(error).slice(0, 120),
+          })
+        )
+      }
+    })
     return
   }
 
@@ -3462,7 +3711,13 @@ const server = createServer(async (req, res) => {
       } catch (error) {
         console.error('❌ [Generate] Image error:', error)
         // Nothing was delivered, so the tokens go back.
-        await refundMiniAppUser(billedTid, 'image_generate', 1, requestedModel)
+        await refundMiniAppUser(
+          billedTid,
+          'image_generate',
+          1,
+          requestedModel,
+          receipt.charged
+        )
         res.writeHead(500, { 'Content-Type': 'application/json' })
         res.end(
           JSON.stringify({
@@ -3748,7 +4003,8 @@ const server = createServer(async (req, res) => {
               billedTid,
               'video_generate',
               секунды,
-              requestedModel
+              requestedModel,
+              receipt.charged
             )
             res.writeHead(400, { 'Content-Type': 'application/json' })
             res.end(
@@ -3876,7 +4132,8 @@ const server = createServer(async (req, res) => {
             billedTid,
             'video_generate',
             секунды,
-            requestedModel
+            requestedModel,
+            receipt.charged
           )
           res.writeHead(500, { 'Content-Type': 'application/json' })
           res.end(
@@ -3924,7 +4181,8 @@ const server = createServer(async (req, res) => {
             billedTid,
             'video_generate',
             секунды,
-            requestedModel
+            requestedModel,
+            receipt.charged
           )
           res.writeHead(500, { 'Content-Type': 'application/json' })
           res.end(
@@ -4453,7 +4711,8 @@ const server = createServer(async (req, res) => {
           billedTid,
           'audio_generate',
           оплаченныеТысячи,
-          requestedModel
+          requestedModel,
+          receipt.charged
         )
         res.writeHead(500, { 'Content-Type': 'application/json' })
         res.end(
@@ -4889,7 +5148,8 @@ const server = createServer(async (req, res) => {
           billedTid,
           'lipsync_generate',
           billedSeconds || 1,
-          requestedModel
+          requestedModel,
+          receipt.charged
         )
         res.writeHead(500, { 'Content-Type': 'application/json' })
         res.end(
@@ -5956,10 +6216,63 @@ const server = createServer(async (req, res) => {
               const caption = userInfo
                 ? `✅ <b>Рендер готов!</b>\n\n👤 ${userInfo.first_name || 'Unknown'} (@${userInfo.username || 'нет'})\n📹 ${userInfo.project_name || 'Untitled'}\n⏱ ${renderTimeSec}s`
                 : `✅ <b>Рендер готов!</b>\n\n⏱ ${renderTimeSec}s`
-              await sendTelegramVideo(
+
+              /**
+               * THE TEMPLATE ROUTE HAS A BUYER TOO.
+               *
+               * The delivery fix landed on the OTHER render route and stopped
+               * there. This one -- the route the agent's reel_render calls --
+               * kept sending the finished video only to TELEGRAM_RENDERS_GROUP,
+               * the internal chat the bot is not in ("chat not found"). So the
+               * video was built and thrown away, exactly as before.
+               *
+               * MEASURED. 2026-09-15, lead 1900592465: three paid renders, one
+               * failed, two completed with byte-identical output (sha256
+               * 79741cd2..., 1080x1920, 30.000s). Neither completed file ever
+               * reached him; the last message in that thread is the bot
+               * apologising for the tokens. One fix, two routes -- and only one
+               * of them had it.
+               *
+               * Buyer first, and their failure is reported as a failure. The
+               * group copy is a courtesy that must never mask a dropped
+               * delivery.
+               */
+              const buyerChatId = userInfo?.telegram_id
+                ? String(userInfo.telegram_id)
+                : ''
+              let deliveredToBuyer = false
+              if (buyerChatId) {
+                const projectLine = userInfo?.project_name
+                  ? `\n\n📹 ${userInfo.project_name}`
+                  : ''
+                deliveredToBuyer = await sendTelegramVideo(
+                  buyerChatId,
+                  publicUrl,
+                  `✅ <b>Готово!</b>${projectLine}\n⏱ ${renderTimeSec}s`
+                )
+                if (!deliveredToBuyer) {
+                  console.error(
+                    `❌ [Render] ${renderId}: the buyer did NOT receive the video. ` +
+                      `A finished render that reaches nobody is a paid job with no ` +
+                      `result -- chat ${buyerChatId} could not be written to ` +
+                      `(most often: the person has never opened a chat with this bot).`
+                  )
+                }
+              } else {
+                console.error(
+                  `❌ [Render] ${renderId}: no telegram_id on the job, so the video ` +
+                    `has no addressee at all.`
+                )
+              }
+
+              const groupCopy = await sendTelegramVideo(
                 TELEGRAM_RENDERS_GROUP,
                 publicUrl,
                 caption
+              )
+              console.log(
+                `📱 [Render] ${renderId}: buyer=${deliveredToBuyer ? 'ok' : 'FAILED'}, ` +
+                  `group=${groupCopy ? 'ok' : 'failed'}`
               )
 
               // Auto-publish to community feed
@@ -7437,6 +7750,274 @@ const server = createServer(async (req, res) => {
    * владелец ключа начал бы вход за постороннего, и Telegram прислал бы код
    * ничего не подозревающему человеку.
    */
+  /*
+   * CONFIRMING A PROPOSED TELEGRAM ACTION.
+   *
+   * `tg_send` and its siblings never act on a model's decision -- they return
+   * a proposal. Until now nothing could accept one: `grep -rn proposal` across
+   * the player and the bot found no reader at all, so those tools could not
+   * reach anybody, ever. This is the other half.
+   *
+   * ── THREE THINGS HAVE TO LINE UP, NOT ONE ─────────────────────────────────
+   *
+   * 1. Identity, from `resolveIdentity`, as on every route that acts for a
+   *    person.
+   * 2. Ownership: `claim` checks the draft belongs to that same person.
+   * 3. A ONE-TIME SECRET, which is the one that carries the weight.
+   *
+   * The first two are not independent, and it is worth saying why rather than
+   * letting somebody discover it. `resolveIdentity`'s server-key branch returns
+   * whatever `telegram_id` the caller typed, so checks 1 and 2 compare a
+   * caller-chosen string against itself. For a while that was the whole gate:
+   * anyone holding RENDER_API_KEY could read a waiting draft from a GET route
+   * and post it straight back here, and a prepared message left the owner's
+   * real account with nobody touching a button. Verified by execution, with a
+   * `getPool` that threw if touched -- no database, session or signature was
+   * consulted on that path.
+   *
+   * The secret is what closed it. It is minted when the draft is filed, never
+   * returned by any read route -- there is no read route any more -- and handed
+   * out exactly once, in the answer to the turn that created the draft, to that
+   * turn alone. A key holder watching the queue now sees nothing it can use.
+   *
+   * ── WHAT IS STILL TRUE, AND MUST STAY WRITTEN DOWN ────────────────────────
+   *
+   * The key HAS to be accepted here: the presser is a person in the bot chat,
+   * the bot carries the press, and the bot holds only this key. So a key holder
+   * can still drive a WHOLE agent turn as the owner and be handed a secret of
+   * their own. What is gone is the quiet path -- taking over a draft the owner
+   * was about to approve, leaving no trace anywhere. Driving a turn writes to
+   * the conversation the owner reads.
+   *
+   * Closing the rest needs a credential the key holder does not have: a confirm
+   * key issued only to the bot service. That is an ops decision, not a line of
+   * code, and it is not made here.
+   *
+   * The confirm is LOGGED either way, so a send nobody remembers pressing
+   * leaves a trace to find.
+   */
+  {
+    const route = req.url?.split('?')[0] || ''
+    const NO_IDENTITY = 'нужна проверенная личность'
+
+    /*
+     * THERE IS NO READ ROUTE, AND THAT IS THE POINT.
+     *
+     * GET /api/tg/proposal used to answer with the full text of a waiting
+     * draft for any telegram_id a caller named -- and the shared server key is
+     * enough to name any of them. So a private message somebody had not yet
+     * approved was readable by anything holding that key, and, before the
+     * one-time secret, postable straight back to /confirm.
+     *
+     * Nothing needs it any more: the draft reaches the bot on the answer to
+     * the turn that created it, together with its secret. A route that exists
+     * only to be polled is a route that will be.
+     */
+    /*
+     * The model, from the bot. GET says which provider answers now and what
+     * stands behind it; POST (owner only) puts one of them first. The choice
+     * survives a restart through agent_settings; AGENT_PROVIDER stays the
+     * deploy-time default underneath it.
+     */
+    if (
+      route === '/api/agent/provider' &&
+      (req.method === 'GET' || req.method === 'POST')
+    ) {
+      const who = await resolveIdentity(req, getPool)
+      if (!who) return sendJson(res, 401, { error: NO_IDENTITY })
+      if (who !== TELEGRAM_OWNER_ID)
+        return sendJson(res, 403, { error: 'только владелец' })
+      const { allProviders } = await import('./src/agent/provider')
+      const { chooseProvider, chosenProvider, isProviderId } = await import(
+        './src/agent/provider-choice'
+      )
+      if (req.method === 'POST') {
+        let asked: unknown = null
+        try {
+          asked = (JSON.parse(await readBody(req)) as { provider?: unknown })
+            .provider
+        } catch {
+          asked = null
+        }
+        if (!isProviderId(asked))
+          return sendJson(res, 400, {
+            error: 'provider: zai | zai-lite | nemotron | ollama',
+          })
+        if (!allProviders().some(p => p.id === asked)) {
+          return sendJson(res, 409, {
+            error: `${asked}: не настроен на этом сервисе (нет ключа или адреса)`,
+          })
+        }
+        let pool: unknown = null
+        try {
+          pool = getPool()
+        } catch {
+          pool = null
+        }
+        await chooseProvider(pool as never, asked)
+        console.log(`[agent] provider chosen from the bot by ${who}: ${asked}`)
+      }
+      const chain = allProviders()
+      const first = chain[0]
+      return sendJson(res, 200, {
+        current: first
+          ? {
+              id: first.id,
+              model: first.model,
+              context: first.context,
+              compact: first.compact,
+            }
+          : null,
+        chosen: chosenProvider(),
+        env: process.env.AGENT_PROVIDER || null,
+        chain: chain.map(p => ({
+          id: p.id,
+          model: p.model,
+          context: p.context,
+        })),
+      })
+    }
+
+    if (route === '/api/tg/proposal/confirm' && req.method === 'POST') {
+      const who = await resolveIdentity(req, getPool)
+      if (!who) return sendJson(res, 401, { error: NO_IDENTITY })
+      // Counts only: which bot's initData confirms (src/auth/initdata-bot-counts.ts).
+      const bot = initDataBotOf(req, who)
+      if (bot) countInitDataBot(bot, 'proposal_confirm')
+      const { claimAcrossDeploy, execute, idFromBody } = await import(
+        './src/agent/tg-proposals'
+      )
+      // idFromBody, not a cast: readBody hands back the raw string, and the
+      // cast that pretended otherwise made every confirm press fail silently.
+      const asked = idFromBody(await readBody(req))
+      // Across a deploy overlap the card may have been minted by the other
+      // container: on a miss the row is read back before refusing.
+      const taken = await claimAcrossDeploy(who, asked.id, asked.secret)
+      if (!taken.ok) return sendJson(res, 409, { ok: false, error: taken.why })
+      // The trace. Not the text -- that is somebody's private message and does
+      // not belong in a log -- but enough to answer "who sent what to whom".
+      console.log(
+        `[proposal] confirm who=${who} action=${taken.proposal.action} ` +
+          `to=${taken.proposal.target} chars=${taken.proposal.what?.length ?? 0}`
+      )
+      const outcome = await execute(taken.proposal, {
+        telegramId: who,
+        pool: await getPool(),
+      })
+      if (!outcome.done && taken.proposal.invoiceId !== undefined) {
+        // The draft is consumed either way. A send that failed after the
+        // press leaves its invoice as unasked-for as a cancel does.
+        const { reportOrphan } = await import('./src/agent/tg-proposals')
+        reportOrphan(taken.proposal, 'failed')
+      }
+      return sendJson(res, outcome.done ? 200 : 502, outcomeToBody(outcome))
+    }
+
+    if (route === '/api/tg/proposal/cancel' && req.method === 'POST') {
+      const who = await resolveIdentity(req, getPool)
+      if (!who) return sendJson(res, 401, { error: NO_IDENTITY })
+      const { claimAcrossDeploy, idFromBody } = await import(
+        './src/agent/tg-proposals'
+      )
+      // Cancelling uses the same claim, so a cancel cannot remove somebody
+      // else's draft either.
+      const asked = idFromBody(await readBody(req))
+      const taken = await claimAcrossDeploy(
+        who,
+        asked.id,
+        asked.secret,
+        'cancel'
+      )
+      return sendJson(res, taken.ok ? 200 : 409, {
+        ok: taken.ok,
+        error: taken.ok ? undefined : taken.why,
+      })
+    }
+  }
+
+  // Another service writing into the hive journal (the seller's sweep).
+  // Server key only -- see src/hive/note-route.ts.
+  if (isHiveNotePath(req.url?.split('?')[0] || '')) {
+    const out = await handleHiveNote(req, {
+      getPool: async () => (await getPool()) as any,
+      isServer: r => authenticate(r as any).via === 'api-key',
+      readBody: r => readBody(r as any),
+    })
+    res.writeHead(out.status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(out.body))
+    return
+  }
+
+  // Zep's LLM calls to Z.AI, with the wire shape zep v0.27.2 builds made
+  // legal (a lone system message is a 400 on Z.AI). Bearer-gated, key from
+  // our own env -- see src/zai-relay.ts.
+  if (isZaiRelayPath(req.url?.split('?')[0] || '')) {
+    const out = await handleZaiRelay(req, {
+      readBody: r => readBody(r as any),
+      bearerOf: r => (r as any).headers?.authorization,
+      apiKey: () => process.env.GLM_API_KEY,
+      fetchImpl: fetch,
+    })
+    res.writeHead(out.status, { 'Content-Type': 'application/json' })
+    res.end(out.body)
+    return
+  }
+
+  // What Telegram told the person after openInvoice -- so a failed payment
+  // reaches the owner (payment-alarms.ts).
+  if (isPayOutcomePath(req.url?.split('?')[0] || '')) {
+    const out = await handlePayOutcome(req, {
+      getPool: async () => (await getPool()) as any,
+      identity: r => chatIdentity(r as any, verifiedTelegramId(r as any)),
+      readBody: r => readBody(r as any),
+    })
+    res.writeHead(out.status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(out.body))
+    return
+  }
+
+  if (isClubPath(req.url?.split('?')[0] || '')) {
+    const out = await handleClub(req, {
+      getPool: async () => (await getPool()) as any,
+      identity: r => chatIdentity(r as any, verifiedTelegramId(r as any)),
+      botToken: process.env.TOKENS_PAYMENT_BOT_TOKEN || '',
+      credit: async c =>
+        creditStarsPayment((await getPool()) as any, {
+          chargeId: c.chargeId,
+          telegramId: c.telegramId,
+          amount: c.tokens,
+        }),
+      // Bot owners (avatars) and keepers enter the club without paying, and
+      // get the month's tokens through the ledger (kind 'grant').
+      grant: {
+        botsOwnedBy: async id =>
+          (await import('./src/agent/hive-tools')).botsOwnedBy(id),
+        // The guest pass (club-guests.ts): people the owner invited by
+        // @username. The name comes from the verified signature only.
+        usernameOf: r => verifiedTelegramUsername(r as any),
+      },
+      creditGrant: async g => creditClubGrant((await getPool()) as any, g),
+    })
+    res.writeHead(out.status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(out.body))
+    return
+  }
+
+  /*
+   * Which pieces of the person's digital clone are already in place. The
+   * welcome road needs this the way it needs club status: a step that cannot
+   * tell when it is done is a step that asks forever.
+   */
+  if (isClonePath(req.url?.split('?')[0] || '')) {
+    const out = await handleClone(req, {
+      getPool: async () => (await getPool()) as any,
+      identity: r => chatIdentity(r as any, verifiedTelegramId(r as any)),
+    })
+    res.writeHead(out.status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(out.body))
+    return
+  }
+
   if (этоПутьПодключения(req.url?.split('?')[0] || '')) {
     const { TelegramClient } = await import('telegram')
     const { StringSession } = await import('telegram/sessions')
@@ -7473,7 +8054,9 @@ const server = createServer(async (req, res) => {
         try {
           await c.invoke({ _: 'auth.logOut' })
         } finally {
-          await c.disconnect().catch(() => {})
+          // destroy(), not disconnect(): the latter leaves gramjs's ping
+          // loop alive (src/agent/hang-up.ts).
+          await (c.destroy?.() ?? c.disconnect()).catch(() => {})
         }
       },
     })
@@ -7567,6 +8150,49 @@ const server = createServer(async (req, res) => {
    * resolveIdentity, что у чтения и у чата: три маршрута об одном и том же
    * разговоре обязаны понимать личность одинаково.
    */
+  if (req.url?.split('?')[0] === '/api/crm/mirror' && req.method === 'POST') {
+    const who = await resolveIdentity(req, getPool)
+    if (!who) {
+      res.writeHead(401, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: 'не удалось определить пользователя',
+          detail:
+            'нужна подпись Telegram (X-Telegram-Init-Data) или ключ агента (X-Agent-Key)',
+        })
+      )
+      return
+    }
+    await handleCrmMirror(req, res, String(who), getPool)
+    return
+  }
+
+  /*
+   * POST/GET /api/crm/media -- the per-user media library: what a person
+   * sent (photo, voice, file) as OUR shelf URL plus a transcript or a
+   * description. Same identity as the mirror above: the verified owner is
+   * `who`; the bot names them via X-Api-Key + telegram_id.
+   */
+  if (
+    req.url?.split('?')[0] === '/api/crm/media' &&
+    (req.method === 'POST' || req.method === 'GET')
+  ) {
+    const who = await resolveIdentity(req, getPool)
+    if (!who) {
+      res.writeHead(401, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: 'не удалось определить пользователя',
+          detail:
+            'нужна подпись Telegram (X-Telegram-Init-Data) или ключ агента (X-Agent-Key)',
+        })
+      )
+      return
+    }
+    await handleCrmMedia(req, res, String(who), getPool)
+    return
+  }
+
   if (
     req.url?.split('?')[0] === '/api/agent/history' &&
     req.method === 'DELETE'
@@ -7679,6 +8305,34 @@ const server = createServer(async (req, res) => {
         return
       }
 
+      // GET /api/tokens/history — the person's own book: what every token
+      // bought, refunded or was granted for (src/token-ledger.ts). Owner,
+      // 2026-09-09: "we must know exactly what each expense was for".
+      if (feedPath === '/api/tokens/history' && req.method === 'GET') {
+        const who = chatIdentity(req, verifiedTelegramId(req))
+        if (!who) {
+          res.writeHead(401, { 'Content-Type': 'application/json' })
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: 'нужна подпись или ключ агента',
+            })
+          )
+          return
+        }
+        try {
+          const pool = await getPool()
+          const history = await tokenHistory(pool, who, 100)
+          res.writeHead(200, { 'Content-Type': 'application/json' })
+          res.end(JSON.stringify({ ok: true, history }))
+        } catch (e) {
+          console.error('[tokens/history] error:', e)
+          res.writeHead(500, { 'Content-Type': 'application/json' })
+          res.end(JSON.stringify({ ok: false, error: понятнаяПричина(e) })) // cyrillic-ok: existing helper name
+        }
+        return
+      }
+
       if (feedPath === '/api/tokens/invoice' && req.method === 'POST') {
         const who = chatIdentity(req, verifiedTelegramId(req))
         if (!who) {
@@ -7692,6 +8346,16 @@ const server = createServer(async (req, res) => {
           return
         }
         if (!PAY_BOT) {
+          try {
+            void noteCashierFailure(
+              getPool() as any,
+              null,
+              'tokens',
+              'TOKENS_PAYMENT_BOT_TOKEN not set'
+            )
+          } catch {
+            // No database either; the 503 below is all we can say.
+          }
           res.writeHead(503, { 'Content-Type': 'application/json' })
           res.end(
             JSON.stringify({
@@ -7723,56 +8387,59 @@ const server = createServer(async (req, res) => {
               : PACKS[String(body.pack)]?.tokens
           if (!запрошено)
             throw new Error('нужно поле tokens или известный pack')
-          const цена = ценаТокенов(запрошено)
-          const pack = {
-            tokens: цена.токенов,
-            stars: цена.звёзд,
-            title: названиеСчёта(цена.токенов),
-          }
-          const tg = await fetch(
-            `https://api.telegram.org/bot${PAY_BOT}/createInvoiceLink`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                title: pack.title,
-                description: 'Токены для генераций в Trinity S³AI',
-                payload: `tokens:${pack.tokens}:${who}`,
-                currency: 'XTR',
-                prices: [{ label: pack.title, amount: pack.stars }],
-              }),
-            }
-          )
-          const tgd = await tg.json()
-          if (!tgd.ok)
-            throw new Error('Bot API: ' + JSON.stringify(tgd).slice(0, 200))
-          // Pending-чек: verify потом ищет звёзд-транзакцию от этого
-          // человека на эту сумму после этого момента (вебхук-независимо).
+          /*
+           * ONE MINT FOR TWO CALLERS. The personal seller (`crm_offer`) issues
+           * the same link for a lead; the price, the payload and the pending
+           * row live in token-invoice.ts so that neither caller can drift
+           * from the other. This route keeps its request shape, its identity
+           * rule and its status codes; only the minting moved.
+           */
+          const { mintTokenInvoice } = await import('./src/agent/token-invoice')
+          /*
+           * THE POOL IS BEST-EFFORT, LIKE THE ROW IT WRITES.
+           *
+           * The first delegation did `pool: await getPool()` and a database
+           * outage became a 500 with no link: a cashier that stops selling
+           * because bookkeeping is down. The route it replaced minted first
+           * and wrote the row inside its own try. Reproduced by the pre-merge
+           * probe with DATABASE_URL unset.
+           */
+          // getPool() is synchronous and THROWS when DATABASE_URL is unset;
+          // a .catch on it neither compiles nor catches. Try, and sell anyway.
+          let pool: ReturnType<typeof getPool> | undefined
           try {
-            const pool = await getPool()
-            await pool.query(
-              `CREATE TABLE IF NOT EXISTS token_invoices (
-                 id serial PRIMARY KEY,
-                 telegram_id text NOT NULL,
-                 tokens int NOT NULL,
-                 stars int NOT NULL,
-                 created_at timestamptz NOT NULL DEFAULT now(),
-                 redeemed boolean NOT NULL DEFAULT false
-               )`
-            )
-            await pool.query(
-              `INSERT INTO token_invoices (telegram_id, tokens, stars)
-               VALUES ($1, $2, $3)`,
-              [who, pack.tokens, pack.stars]
-            )
-          } catch (e) {
-            console.warn(
-              '[STARS] pending-чек не записался:',
-              String(e).slice(0, 120)
-            )
+            pool = getPool()
+          } catch {
+            pool = undefined
           }
+          let minted: Awaited<ReturnType<typeof mintTokenInvoice>>
+          try {
+            minted = await mintTokenInvoice({
+              forTelegramId: String(who),
+              tokens: запрошено,
+              pool,
+              botToken: PAY_BOT,
+            })
+          } catch (e) {
+            // The cashier refused: the owner hears it now, not in a log.
+            if (pool)
+              void noteCashierFailure(
+                pool as any,
+                String(who),
+                'tokens',
+                e instanceof Error ? e.message : String(e)
+              )
+            throw e
+          }
+          if (pool)
+            void noteInvoiceMinted(
+              pool as any,
+              String(who),
+              'tokens',
+              Number((minted as any).stars ?? 0) || Number(запрошено)
+            )
           res.writeHead(200, { 'Content-Type': 'application/json' })
-          res.end(JSON.stringify({ ok: true, link: tgd.result }))
+          res.end(JSON.stringify({ ok: true, link: minted.url }))
         } catch (e) {
           res.writeHead(500, { 'Content-Type': 'application/json' })
           console.error('[render] ошибка обработчика:', e)
@@ -7814,6 +8481,20 @@ const server = createServer(async (req, res) => {
                redeemed boolean NOT NULL DEFAULT false
              )`
           )
+          // Once per process, not per open of the mini-app: the ALTER takes
+          // an exclusive lock even when it has nothing to add.
+          const { ensureInvoiceColumns } = await import(
+            './src/agent/token-invoice'
+          )
+          await ensureInvoiceColumns(pool)
+          /*
+           * EVERY unredeemed row, cancelled ones included. This is the only
+           * code that matches a Stars transaction to an invoice and credits
+           * the tokens; the bot's own path never touches token_invoices. A
+           * cancelled draft's link stays payable (Telegram cannot revoke it),
+           * so a person who pays it must still be credited here: redemption
+           * wins over cancellation. Reports, not this query, skip cancelled.
+           */
           const pend = await pool.query(
             `SELECT id, tokens, stars, created_at FROM token_invoices
              WHERE telegram_id = $1 AND redeemed = FALSE
@@ -7859,62 +8540,149 @@ const server = createServer(async (req, res) => {
               const txMs = Number(t.date) * 1000
               return (
                 !usedTxIds.has(String(t.id)) &&
+                // A subscription charge belongs to club-membership.ts.
+                !t.source?.subscription_period &&
                 Number(t.amount) === row.stars &&
                 t.source?.user?.id === Number(who) &&
                 txMs > invoiceMs - 60_000
               )
             })
             if (match) {
-              const upd = await pool.query(
-                `UPDATE token_invoices SET redeemed = TRUE, star_tx_id = $2
-                 WHERE id = $1 AND redeemed = FALSE RETURNING id`,
-                [row.id, match.id]
+              /*
+               * THE CREDIT COMES FIRST, THE INVOICE IS CLOSED SECOND.
+               *
+               * The order used to be the other way round, and it cost money.
+               * The row was stamped `redeemed = TRUE` BEFORE the credit, and
+               * a credit can throw -- a dropped connection, a failed query.
+               * Control then went to this handler's catch, the answer was a
+               * 500, and the invoice stayed closed for ever: every later
+               * verify looks for `redeemed = FALSE` and no longer finds it.
+               * The money was taken, the tokens were never issued, and no
+               * retry could reach it again -- not in this visit, not in any.
+               *
+               * Reversed now. This opens no double credit: the lock on
+               * crediting is the primary key of `star_payments` (the charge
+               * id), not this flag, and a second attempt on the same id gets
+               * a conflict and answers redelivery. `redeemed` only ever
+               * meant "this invoice is settled", and it is stamped exactly
+               * when the tokens behind it have really arrived.
+               */
+              /*
+               * ОДИН ЗАМОК НА ОБА ПУТИ ЗАЧИСЛЕНИЯ.
+               *
+               * Здесь стоял свой INSERT в user_tokens, а у пути бота —
+               * creditStarsPayment. Замки были РАЗНЫЕ: тут
+               * `token_invoices.redeemed`, там `star_payments.charge_id`.
+               * Общего ключа нет, значит первая же реальная продажа
+               * зачислилась бы ДВАЖДЫ: мини-апп зовёт verify сразу по
+               * `status === 'paid'` (Chat.tsx), а боту тот же платёж
+               * приезжает опросом. Не гонка — оба срабатывают наверняка.
+               *
+               * Дефект был спящим, пока вебхук кассира не работал и verify
+               * оставался единственным путём. Починка приёма апдейтов его
+               * РАЗБУДИЛА бы — поэтому чинится здесь же.
+               *
+               * Ключ общий и он не выдуман: Telegram документирует, что
+               * `StarTransaction.id` совпадает с
+               * `SuccessfulPayment.telegram_payment_charge_id` для входящих
+               * оплат. Значит обе стороны кладут в star_payments один и тот
+               * же идентификатор, и второй по счёту получает конфликт по
+               * первичному ключу и не начисляет.
+               *
+               * `token_invoices.redeemed` stays -- below, after the credit:
+               * it marks "this invoice is settled", which is a different
+               * fact from "the tokens were added".
+               */
+              /*
+               * THE VERDICT IS READ, NOT DISCARDED.
+               *
+               * `creditStarsPayment` returns `{ credited, reason }`, and
+               * this call threw the answer away and then reported the
+               * invoice's full token count to the browser regardless --
+               * the count is written in words here because the guard in
+               * creditedIsNotOk.test.ts greps this file for the literal,
+               * and a comment quoting it reads as the defect itself.
+               * The payload contradicted itself in that case: the balance
+               * below is read from the table and would show the
+               * UN-incremented number beside a claim that tokens had just
+               * been added. Chat.tsx shows that claim to the person.
+               *
+               * Three outcomes, three answers -- the same split the bot's
+               * handler uses, because it is the same ledger:
+               *   credited            -> tokens were added now
+               *   redelivery          -> they were added earlier, and are
+               *                          there; say so without claiming a
+               *                          second credit
+               *   anything else       -> the money arrived and the tokens
+               *                          did not. Say it, and shout.
+               */
+              const credit = await creditStarsPayment(pool, {
+                chargeId: String(match.id),
+                telegramId: String(who),
+                amount: row.tokens,
+              })
+              const bal = await pool.query(
+                `SELECT balance FROM user_tokens WHERE telegram_id = $1`,
+                [who]
               )
-              if (upd.rows.length) {
-                /*
-                 * ОДИН ЗАМОК НА ОБА ПУТИ ЗАЧИСЛЕНИЯ.
-                 *
-                 * Здесь стоял свой INSERT в user_tokens, а у пути бота —
-                 * creditStarsPayment. Замки были РАЗНЫЕ: тут
-                 * `token_invoices.redeemed`, там `star_payments.charge_id`.
-                 * Общего ключа нет, значит первая же реальная продажа
-                 * зачислилась бы ДВАЖДЫ: мини-апп зовёт verify сразу по
-                 * `status === 'paid'` (Chat.tsx), а боту тот же платёж
-                 * приезжает опросом. Не гонка — оба срабатывают наверняка.
-                 *
-                 * Дефект был спящим, пока вебхук кассира не работал и verify
-                 * оставался единственным путём. Починка приёма апдейтов его
-                 * РАЗБУДИЛА бы — поэтому чинится здесь же.
-                 *
-                 * Ключ общий и он не выдуман: Telegram документирует, что
-                 * `StarTransaction.id` совпадает с
-                 * `SuccessfulPayment.telegram_payment_charge_id` для входящих
-                 * оплат. Значит обе стороны кладут в star_payments один и тот
-                 * же идентификатор, и второй по счёту получает конфликт по
-                 * первичному ключу и не начисляет.
-                 *
-                 * `token_invoices.redeemed` выше остаётся: это отметка «счёт
-                 * погашен», отдельная от «деньги зачислены».
-                 */
-                await creditStarsPayment(pool, {
-                  chargeId: String(match.id),
-                  telegramId: String(who),
-                  amount: row.tokens,
-                })
-                const bal = await pool.query(
-                  `SELECT balance FROM user_tokens WHERE telegram_id = $1`,
-                  [who]
+              const баланс = bal.rows[0]?.balance ?? null
+              const redelivered = /redeliver/i.test(credit.reason || '')
+              if (!credit.credited && !redelivered) {
+                console.error(
+                  `[STARS] verify: оплата ${match.id} принята, токены НЕ зачислены для ${who}: ${credit.reason}. Счёт ${row.id} оставлен открытым для следующей попытки`
                 )
                 res.writeHead(200, { 'Content-Type': 'application/json' })
                 res.end(
                   JSON.stringify({
-                    ok: true,
-                    зачислено_токенов: row.tokens,
-                    баланс: bal.rows[0].balance,
+                    ok: false,
+                    /*
+                     * A FLAG, NOT PROSE. `ok:false` alone means "the
+                     * payment is not visible yet", and the client answers
+                     * it by retrying. This is the other case: the money
+                     * arrived and the credit did not. Retrying inside the
+                     * same minute cannot fix whatever just failed, so the
+                     * client must be able to tell the two apart without
+                     * reading Russian.
+                     *
+                     * The invoice is NOT marked redeemed on this path any
+                     * more -- it stays open, and the next visit's verify
+                     * finds it again. So the honest line for the person is
+                     * "we will try again", not "nothing more can happen".
+                     */
+                    зачисление_провалено: true, // cyrillic-ok: API field
+                    причина: `оплата принята, токены не зачислены: ${credit.reason}`, // cyrillic-ok: existing field name
+                    баланс,
                   })
                 )
                 return
               }
+              /*
+               * Settled AFTER the credit, and only for a credit that
+               * happened.
+               *
+               * `WHERE redeemed = FALSE` is kept: a concurrent verify may
+               * have settled the same invoice while this credit was running.
+               * Then this UPDATE touches nothing, and the answer below is
+               * still true -- the tokens are there, and nobody added them
+               * twice (the second call answers redelivery).
+               */
+              await pool.query(
+                `UPDATE token_invoices
+                    SET redeemed = TRUE, star_tx_id = $2,
+                        cancelled_at = NULL, cancel_reason = NULL
+                  WHERE id = $1 AND redeemed = FALSE`,
+                [row.id, match.id]
+              )
+              res.writeHead(200, { 'Content-Type': 'application/json' })
+              res.end(
+                JSON.stringify({
+                  ok: true,
+                  зачислено_токенов: credit.credited ? row.tokens : 0,
+                  уже_зачислено: !credit.credited, // cyrillic-ok: API field
+                  баланс,
+                })
+              )
+              return
             }
           }
           res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -10543,6 +11311,26 @@ async function main() {
    * booting a render service.
    */
   if (process.env.AUTOPILOT_LOOP === '1') {
+    /**
+     * Say it where somebody looks, and never let saying it be the thing that
+     * fails: the journal lives in the same database the autopilot needs, so a
+     * write that throws here would replace one silent failure with two.
+     */
+    const noteAutopilotStop = (why: string) => {
+      try {
+        void record(getPool(), {
+          // An existing kind rather than a new one: widening EventKind for a
+          // single caller would put a word in a shared vocabulary that only
+          // one place ever says.
+          kind: 'failure',
+          who: 'house',
+          what: `autopilot: ${why}`,
+          severity: 'attention',
+        })
+      } catch {
+        // Already logged to the console above; nothing further to try.
+      }
+    }
     const startAutopilot = () => {
       const child = spawn(
         path.join(__dirname, 'node_modules/.bin/tsx'),
@@ -10559,8 +11347,33 @@ async function main() {
           },
         }
       )
+      /*
+       * A SPAWN THAT FAILS MUST NOT TAKE THE WEB SERVER WITH IT.
+       *
+       * ChildProcess emits 'error' when the binary cannot be executed at all
+       * -- a missing tsx after a dependency change, EAGAIN, EMFILE. An 'error'
+       * event with no listener is thrown, and there was none: a failure to
+       * start the autopilot would have crashed the render service that hosts
+       * it. The supervisor existed for exactly the opposite reason.
+       */
+      child.on('error', err => {
+        console.error(
+          `[autopilot] child failed to start: ${err.message} — respawn in 60s`
+        )
+        noteAutopilotStop(`failed to start: ${err.message}`)
+        setTimeout(startAutopilot, 60_000)
+      })
       child.on('exit', code => {
         console.log(`[autopilot] child exited (${code}) — respawn in 60s`)
+        /*
+         * AND A STOPPED FACTORY LEAVES A TRACE SOMEWHERE A PERSON LOOKS.
+         *
+         * The feed has gone 382 hours without a post while this line was the
+         * only record of why -- in a container log nobody reads. The journal
+         * is where this service already files money events that need a human;
+         * a factory that has stopped producing is the same kind of fact.
+         */
+        noteAutopilotStop(`exited with code ${code}`)
         setTimeout(startAutopilot, 60_000)
       })
     }
@@ -10568,6 +11381,53 @@ async function main() {
     startAutopilot()
   }
 
+  // The owner's last model choice, before the first request can ask.
+  try {
+    const { loadProviderChoice } = await import('./src/agent/provider-choice')
+    const chosen = await loadProviderChoice(getPool())
+    if (chosen) console.log(`[agent] provider choice restored: ${chosen}`)
+  } catch (e) {
+    console.warn(
+      '[agent] provider choice not restored:',
+      String(e).slice(0, 120)
+    )
+  }
+
+  // A draft that leaves the proposal queue unsent marks its Stars invoice.
+  // The queue has no database; it is handed one here, once, BEFORE the
+  // first request can drop anything -- awaited, so the order is a fact.
+  try {
+    const orphans = await import('./src/agent/invoice-orphans')
+    orphans.wireInvoiceOrphans(() => getPool())
+  } catch (e) {
+    console.warn('[STARS] orphan wiring failed:', String(e).slice(0, 120))
+  }
+
+  /*
+   * And the queue itself is mirrored to a table, so a deploy stops eating the
+   * cards the owner has not pressed yet.
+   *
+   * AFTER the orphan wiring and awaited, both deliberately. The load reports
+   * drafts that expired while the process was down, and drafts that were
+   * never issued and therefore can never be confirmed -- those reports must
+   * reach the listener registered just above, or their Stars invoices stay
+   * pending for a card nobody can press.
+   */
+  try {
+    const store = await import('./src/agent/proposal-store')
+    await store.wireProposalStore(() => getPool())
+  } catch (e) {
+    console.error(
+      '[proposal-store] wiring failed — cards will not survive a restart:',
+      String(e).slice(0, 160)
+    )
+  }
+
+  // A deploy must not cut a stream in half: on SIGTERM stop accepting, let
+  // in-flight requests finish (bounded), then exit. See src/graceful-shutdown.ts.
+  installGracefulShutdown(server, {
+    drainMs: Number(process.env.SHUTDOWN_DRAIN_MS) || 25_000,
+  })
   server.listen(Number(PORT), '0.0.0.0', () => {
     console.log(`🚀 Remotion render server running on 0.0.0.0:${PORT}`)
     console.log(

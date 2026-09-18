@@ -15,6 +15,7 @@ import { calculateFinalImageCostInStars } from '@/price/models/IMAGES_MODELS'
 import { logger, logSessionSafely } from '@/utils/logger'
 import { processBalanceOperation } from '@/price/helpers'
 import { refundUser } from '@/price/helpers/refundUser'
+import { isBalanceRefusal } from '@/price/helpers/isBalanceRefusal'
 import { MyContext } from '@/interfaces'
 import { saveFileLocally } from '@/helpers/saveFileLocally'
 import path from 'path'
@@ -28,6 +29,7 @@ import {
   getSeeDream4Dimensions,
   validateSeeDream4Input,
 } from '@/schemas/seedream4.schema'
+import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 // Service parameters interface
 export interface SeeDream4ServiceParams {
@@ -205,13 +207,18 @@ export const generateSeeDream4 = async (
       // ✅ Only notify user if not in fallback mode
       if (!params.suppressUserErrors) {
         const message = is_ru
-          ? `❌ Недостаточно звезд на балансе.\n\n💰 Требуется: ${totalCost}⭐\n💎 У вас: ${currentBalance}⭐\n\n📱 Пополните баланс в главном меню.`
-          : `❌ Insufficient stars balance.\n\n💰 Required: ${totalCost}⭐\n💎 You have: ${currentBalance}⭐\n\n📱 Top up your balance in the main menu.`
+          ? `❌ Недостаточно звезд на балансе.\n\n💰 Требуется: ${totalCost}⭐\n💎 У вас: ${currentBalance}⭐\n\n📱 Пополните — и продолжим.`
+          : `❌ Insufficient stars balance.\n\n💰 Required: ${totalCost}⭐\n💎 You have: ${currentBalance}⭐\n\n📱 Top up and we continue.`
 
-        await ctx.reply(message)
+        // The refusal carries the way to pay: standardButtons puts top-up first.
+        // Rationale in price/helpers/sendInsufficientStarsMessage.ts.
+        await ctx.reply(message, standardButtons(is_ru))
       }
 
-      logger.error('SeeDream4 insufficient balance', {
+      // `warn`, not `error`: see the note on the identical line in
+      // generateSeeDream45.ts. The customer already has the message and the
+      // top-up button; the owner's alert group is for our failures.
+      logger.warn('SeeDream4 insufficient balance', {
         telegram_id,
         currentBalance,
         requiredCost: totalCost,
@@ -551,7 +558,11 @@ export const generateSeeDream4 = async (
       ? `[SeeDream4] ${errorType} - автоматический retry через fallback`
       : `[SeeDream4] ${errorType} - требует внимания`
 
-    logger.error(`${logMessage}${errorDetail}`, {
+    // See the note on the identical decision in generateSeeDream45.ts: the
+    // narrow predicate, not `errorType`, because that classifier matches the
+    // bare word 'balance' and would mute a database outage.
+    const isCustomerWallet = isBalanceRefusal(errorMessage)
+    logger[isCustomerWallet ? 'warn' : 'error'](`${logMessage}${errorDetail}`, {
       telegram_id: params.telegram_id,
       errorType,
       isRetriable,

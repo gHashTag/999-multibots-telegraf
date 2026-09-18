@@ -11,6 +11,7 @@
  * 5. Отправка на render-server через Inngest
  */
 
+import { resolveAvatarPhoto } from '@/helpers/resolveAvatarPhoto'
 import { Scenes, Markup } from 'telegraf'
 import { MyContext } from '@/interfaces'
 import { isRussianFromState } from '@/helpers/centralizedLanguage'
@@ -27,6 +28,7 @@ import {
   formatPriceMessage,
 } from '@/helpers/ai-reels-pricing'
 import { refundAndTell } from '@/price/helpers/refundAndTell'
+import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 logger.info('📦 [HEDRA RENDER WIZARD] Module loaded')
 
@@ -562,7 +564,8 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
           ? `💰 Недостаточно средств\n\n${formatPriceMessage(priceBreakdown, isRu)}\n\n❌ У вас: ${(currentBalance || 0).toFixed(0)}⭐\n💳 Необходимо пополнить: ${(estimatedCost - (currentBalance || 0)).toFixed(0)}⭐`
           : `💰 Insufficient funds\n\n${formatPriceMessage(priceBreakdown, false)}\n\n❌ You have: ${(currentBalance || 0).toFixed(0)}⭐\n💳 Need to top up: ${(estimatedCost - (currentBalance || 0)).toFixed(0)}⭐`
 
-        await ctx.reply(insufficientMessage)
+        // The refusal hands over the way to pay; standardButtons puts top-up first.
+        await ctx.reply(insufficientMessage, standardButtons(isRu))
         return ctx.scene.leave()
       }
 
@@ -643,10 +646,20 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
       }
 
       // Создаем payload
+      /*
+       * A person who never uploaded a picture still has one: the Telegram
+       * avatar stored on their user row at registration. Without this the
+       * Hedra branch of the event schema refuses the whole render, which reads
+       * as the feature being broken rather than a step being missing.
+       */
+      const avatarPhoto = await resolveAvatarPhoto(
+        ctx,
+        ctx.session.aiReelsRender.imageUrl
+      )
       const payload = createRenderAvatarPayload(
         telegramId,
         ctx.session.aiReelsRender.text || '',
-        ctx.session.aiReelsRender.imageUrl || '',
+        avatarPhoto,
         voiceIdToUse,
         {
           coverUrl:

@@ -71,6 +71,11 @@ import { renderFunction } from './functions/render/render'
 import { renderAvatarVideoFunction } from './functions/render/renderAvatarVideo'
 import { renderRiddleFunction } from './functions/render/renderRiddle'
 
+// CRM Functions
+import { crmProactiveSweep } from './functions/crm/crmProactiveSweep'
+import { tonPendingWatch } from './functions/money/tonPendingWatch'
+import { robokassaUnclaimedWatch } from './functions/money/robokassaUnclaimedWatch'
+
 // Analytics Functions
 import { dailySalesAdvisor } from './functions/analytics/dailySalesAdvisor'
 import { skillDetector } from './functions/analytics/skillDetector'
@@ -145,6 +150,16 @@ const allFunctionsRaw = [
   // Analytics (2)
   dailySalesAdvisor,
   skillDetector,
+
+  // CRM (1): the seller's 30-min tick, moved from setInterval to a cron run
+  // so every sweep has a trace (CRM_SWEEP_DRIVER=timer restores the interval).
+  crmProactiveSweep,
+  // Hourly: coins on the chain that nothing ever credited. Reads only; the
+  // TON channel completes on the payer's press, so without this nobody looks.
+  tonPendingWatch,
+  // Daily: roubles the provider says were paid while our row still says
+  // PENDING. Reads only; the same five-people loss, asked on a schedule.
+  robokassaUnclaimedWatch,
 
   // Existing (3)
   generateAIReelsFunction,

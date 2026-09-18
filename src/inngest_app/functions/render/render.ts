@@ -34,18 +34,28 @@ import {
 } from './helpers/renderSteps'
 import { validateRenderEventData } from './schemas'
 import { createInngestFailureHandler } from '@/inngest_app/client'
+import { isSafeMode, skippedInSafeMode } from '@/inngest_app/safeMode'
 
 export const renderFunction = inngest.createFunction(
   {
-    id: 'render', // Same as Python: fn_id="render"
+    // Canonical id (spec-first manifest). Legacy id was 'render' (Python fn_id).
+    id: 'render-job-run',
     name: '🎬 Render Workflow',
     retries: 3,
-    onFailure: createInngestFailureHandler('render'),
+    onFailure: createInngestFailureHandler('render-job-run'),
   },
-  { event: 'render' }, // Same as Python: event="render"
+  // Canonical event first, legacy event 'render' (Python) kept for senders.
+  [{ event: 'render/job.run' }, { event: 'render' }],
   async ({ event, step, logger }) => {
     // Validate event data before processing
     const eventData = validateRenderEventData(event.data)
+
+    // Safe mode: the pipeline below calls paid TTS/LLM/render providers.
+    if (isSafeMode(event)) {
+      const skipped = skippedInSafeMode('render pipeline')
+      logger.warn('🛡️ [RENDER] safe mode — render skipped', skipped)
+      return { success: false, ...skipped }
+    }
     const { job_id, callback_url } = eventData
 
     logger.info('Starting render workflow', {
@@ -78,17 +88,18 @@ export const renderFunction = inngest.createFunction(
       return uploadToS3(eventData as RenderEventData, logger)
     })
 
-    // Step 5: Send callback if provided (optional, don't fail workflow if it fails)
+    // Step 5: Send callback if provided. sendCallback throws on failure, so
+    // the step is retried by Inngest (retries: 3) and, once those are spent,
+    // the run FAILS and onFailure tells the admin chat: the file is in S3 but
+    // the client was never told. Until 2026-09-17 the error was swallowed
+    // inside sendCallback, the step COMPLETED on a dead callback URL and the
+    // try/catch that used to sit here never saw anything.
     if (callback_url) {
-      try {
-        await step.run('callback', async () => {
-          logger.info(`Sending callback for job ${job_id}`)
-          return sendCallback(callback_url, uploadResult.downloadUrl, logger)
-        })
-      } catch (callbackError) {
-        logger.error(`Callback failed for job ${job_id}:`, callbackError)
-        // Continue - callback failure should not fail the workflow
-      }
+      await step.run('callback', async () => {
+        logger.info(`Sending callback for job ${job_id}`)
+        await sendCallback(callback_url, uploadResult.downloadUrl, logger)
+        return { delivered: true }
+      })
     }
 
     logger.info(`✅ Render workflow completed successfully for job ${job_id}`)

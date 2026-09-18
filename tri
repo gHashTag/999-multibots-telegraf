@@ -111,8 +111,25 @@ print(f\"{age:.1f}|{str(t[0].get('name',''))[:44]}\")
     good "last post ${age}h ago — «${name}»"
     return 0
   fi
-  bad "FACTORY STALLED: ${age}h with no post — «${name}»"
-  paint '31' '       check: autopilot daemon (AUTOPILOT_LOOP), tokens, topic queue'
+  # THE ALARM WAS WRONG, NOT THE FACTORY.
+  #
+  # This printed FACTORY STALLED for sixteen days and named three suspects,
+  # none of which was the answer. The logs say it plainly: the daemon is alive,
+  # the queue refills, and delivery refuses because TG_POST_MAX_PER_DAY is
+  # unset -- a quota of zero. That zero is DELIBERATE and documented in
+  # channel-delivery.ts: the drain stays off until somebody raises it, because
+  # there is a backlog of unposted reels and about a dozen of them are already
+  # in the channel, so a flood would repost them.
+  #
+  # An alarm that calls a deliberate configuration a fault teaches people to
+  # ignore alarms. It still says something -- sixteen days of silence is worth
+  # seeing -- but it says the true thing, and it names the likeliest cause
+  # FIRST, because that cause is the default state of the system.
+  warn "no post for ${age}h — «${name}»"
+  paint '33' '       FIRST: TG_POST_MAX_PER_DAY. It defaults to 0 and delivery is OFF'
+  paint '33' '       until it is raised. If that is intended, this line is expected.'
+  paint '33' '       Only then: autopilot daemon (AUTOPILOT_LOOP), tokens, topic queue.'
+  paint '33' '       Raising it needs the ledger seeded first — see channel-delivery.ts.'
   return 1
 }
 
@@ -191,6 +208,29 @@ CHECKS THAT EACH COST A CYCLE
         and flag the ones that DISCARD the result. Use when a point-fix lands
         to find its siblings. A flagged site is a hypothesis -- read it.
 
+  tri reachable <url> [--size WxH ...] [--gate]
+        Which controls on a LIVE page can a finger actually reach. Hit-tests
+        every control's centre with elementFromPoint and names what is on top
+        when the answer is not the control itself. A scripted click proves the
+        handler, never the pixel: that mistake reported 11 of 11 TRI buttons
+        working while nobody could press one. Offscreen (scrolled past the
+        edge) and blocked (covered by something) are reported separately,
+        because only the second is a defect. Default sizes include 1087x430,
+        the short frame the game gives the embedded player.
+
+  tri reachable-check | tri достижимо-проверка
+        Renders one clear button and one deliberately covered button and
+        demands exactly one finding. A ruler that can only pass is not a ruler.
+
+  tri player-deploy [--check] | tri выкатка-плеера
+        Redeploy app.t27.ai and WAIT for the served bundle hash to change.
+        Merging the player deploys nothing on its own: the vibee-editor service
+        builds from the root railway.toml, which does not watch
+        apps/vibee-editor/**, and the dashboard keeps showing the previous
+        build's SUCCESS. The hash the site actually serves is the only honest
+        signal, so it is read before and polled after. --check only prints what
+        is live right now.
+
   tri ratchets | tri линейки
         Run every gated safety-class ratchet in one shot, by exit code
         (double-charge / scene-id / unbilled-paid / OOM / cross-bot). Names
@@ -211,6 +251,13 @@ CHECKS THAT EACH COST A CYCLE
         one imports+calls still LIVE (referenced by >=1 production file outside
         its def)? A 0 is a "ratchet on a dead twin" (the #1572 class) -- a
         vacuous green. Verify, then delete fn+ratchet or move the invariant.
+
+  tri ton-verify <jetton-wallet> | --owner <address> | (TON_WALLET_ADDRESS)
+        Prove the USDT jetton parser on REAL chain data: the real src parser on
+        v2 getTransactions of the jetton wallet vs TON Center v3 (independent
+        decoder) on amount, source wallet, memo, time. Exit 0 corroborated,
+        1 mismatch, 2 unavailable, 3 no transfers, 4 PARSER-BLIND (#2147 class).
+        --self-check runs offline. Non-zero is never a pass.
         --self-check proves the predicate against known truth first.
 
   tri timeouts | tri таймауты
@@ -287,6 +334,303 @@ CHECKS THAT EACH COST A CYCLE
         Section 3 needs xcodegen (brew install xcodegen). Without it the iOS
         build is reported as not measured, never as passing.
 
+  tri cyrillic [staged | --unused]
+        WHY the Cyrillic gate blocks a line, not just which line. Prints, per
+        refusal: which Cyrillic word this commit does not also remove (so the
+        reflow exemption cannot apply), and the way out for that SHAPE --
+        a call the formatter broke open, JSX, an object key, a regex literal.
+
+        The marker is not always the answer, and reaching for it blindly costs
+        a round trip through prettier each time: measured 2026-09-17, five
+        attempts on one file, each one recreating the same complaint.
+
+        Reads the same records the gate decides on, so the explanation cannot
+        drift from the verdict. Exit code matches the gate: 0 clean, 1 blocked,
+        2 the diff could not be read.
+
+        `--unused` is `eslint --report-unused-disable-directives` for this
+        marker: every  cyrillic-ok  that no longer guards anything. First run,
+        2026-09-17: 234 of them, most on lines whose Cyrillic sits inside a
+        string literal and was never blocked at all. A suppression nobody
+        removes becomes evidence that the line needs one.
+
+  tri truncates [--verify <script>]
+        Which scripts lose their own output when something READS them.
+        `process.exit` does not wait for writes already queued on a pipe --
+        Node's documentation calls the result "truncated and lost" -- and stderr
+        is a pipe under lefthook and under every tool that reads a gate.
+
+        Measured on the Cyrillic gate, 2026-09-17: three runs of one script on
+        one commit printed 966, 7706 and 8484 of the same 8484 complaints. The
+        verdict was right every time; the evidence was a lottery.
+
+        The plain list is a LIST OF SUSPECTS -- a script that prints two lines
+        loses nothing, whatever it calls. `--verify` decides: it runs the script
+        redirected to a file, then through a real pipe with a reader that sleeps
+        first, and compares. Ground truth it is pinned against: 3 lines survive
+        either way, 4000 lines come back as 1960.
+
+  tri failures | tri потери
+        What the seller is LOSING, counted from the hive journal in one read.
+
+        The journal has held this answer for weeks and nobody asked it this way:
+        the events scroll past one at a time, so a steady bleed reads as noise.
+        Two hundred of them at once show the shape.
+
+        First run, 2026-09-17, a 4.6-day window: 44 of 200 events were a picture
+        that was generated and never reached the person it was made for -- 22% of
+        everything recorded. 41 of the 44 say `replaced`: a newer draft evicted a
+        pending one. Per day: 5, 8, 6, 12, 13. It is getting worse, not better.
+
+        Read-only. The service key is read into a variable and never printed.
+        The server caps the window at 200 events, so the oldest day in the
+        output is partial and its count means nothing on its own.
+
+  tri pay [--invoice] | tri оплата
+        Can a client pay RIGHT NOW, rail by rail.
+
+        Answering this by hand cost an hour on 2026-09-17, and none of it was
+        written down: which routes exist, which keys sit on which service, what
+        the mini app's three pay buttons actually do.
+
+        What it found that day, and what it now re-checks in one command:
+          Stars     works end to end -- the cashier minted a real invoice
+          roubles   keys on the BOT service, no route on the render
+          crypto    same
+          profile   the mini app's profile page has NO way to pay; only chat
+          paywall   its buttons open ?start=subscribe_..., which the bot
+                    ignored until it was taught the word
+
+        Read-only by default; keys are read into variables and never printed.
+        `--invoice` also mints one real invoice, which writes a row, so it is
+        opt-in rather than part of the check.
+
+  tri clone [id] | tri клон
+        Which pieces of a person's digital clone exist: a voice of their own,
+        a face to render from.
+
+        Two of the three were BUILT and unreachable, which took an hour to
+        establish by hand: the voice wizard had no deep link and no status
+        route, and the Telegram avatar sat in `users.photo_url` since
+        registration with nothing reading it. A missing piece is what the
+        welcome road opens a step for -- and it could not, until the route
+        existed.
+
+        The SOUL is not in this output on purpose: it lives behind an agent
+        tool call rather than on the user row, and a line that says "not
+        asked" every time is furniture.
+
+  tri readers [--gate] | tri читатели
+        Tests that read source as TEXT, and the paths they still believe in.
+
+        `vitest related` follows the IMPORT graph, and reading a file with fs
+        is not importing it. So such a guard can be broken by MOVING code, and
+        the pre-push gate will not say a word.
+
+        Measured 2026-09-18: 180 test files read source this way. One of them
+        guards a money path -- "a failed credit stops the retries and says so"
+        -- and went red when the top-up flow moved into a shared hook. The
+        behaviour had not changed; only the file had. It surfaced two days
+        later, dragged into a run by an unrelated import.
+
+        `--gate` reds when a path no longer exists. A path that exists is not a
+        promise: only running the test says whether the string it looks for is
+        still in there.
+
+  tri flaky <test-file> [--times N] | tri шумит
+        Is this test broken, or does it just not make up its mind.
+
+        A push was refused on 2026-09-17, the same gate run twice more on the
+        same files reported nothing, and the push went through on the second
+        attempt. Nothing was broken. That is the worst state a gate can be in:
+        it teaches "just push again", and that habit passes real breakage too.
+
+        The gate now re-runs a fresh failure ALONE and blocks only on what
+        fails twice; a noisy one is named and let through. This is the tool for
+        going back to the named one.
+
+        Exit code: 0 stable, 1 flaky or broken, 2 the runner never started.
+        Passing four times in five is not passing -- it is a coin.
+
+  tri deploy-config [service ...] | tri конфиг-деплоя
+        Does each Railway service read ITS OWN railway.toml, and did a merge get
+        stuck because of it.
+
+        2026-09-17: the mini app (vibee-editor, Root Directory apps/vibee-editor)
+        had its config file set to /railway.toml. Railway resolves that path from
+        the REPOSITORY root, so the service read the bot's file, watched src/**,
+        and answered "No changes to watched files" to every merge that touched
+        only the player. Four merges sat undeployed while the right file,
+        apps/vibee-editor/railway.toml, was in the repository.
+
+        Railway does not expose the setting to the CLI, so this reads what each
+        deployment RECORDED -- config file, Root Directory, applied patterns --
+        and checks: the config is inside the Root Directory; its [service] name
+        is this service; the running build applied that file's watchPatterns; no
+        recent SKIPPED deploy changed files the service's own file watches; and
+        no commit since the running build is waiting on those files.
+
+        After fixing the setting in the UI, the first three clear on the next
+        deployment Railway evaluates (even a skipped one records its config).
+        Exit: 0 fine, 1 a problem, 2 Railway or git unreadable.
+
+  tri watches [--limit N] | tri сторожа
+        Are the money watches alive, and when did each last look.
+
+        Two watches ask whether somebody paid and was never credited: TON
+        hourly against the chain, Robokassa daily against the provider. Both
+        were built to speak ONLY when money is owed -- so a healthy channel and
+        a dead watch produced exactly the same silence. The journal had already
+        learned that with the seller's sweep, and the watches shipped with the
+        flaw one day after it was written down.
+
+        They now write a heartbeat: one line per channel per 20 hours, with how
+        many invoices were examined. Two missed beats is a stopped watch; ONE
+        is a deploy. "Never reported" is its own answer, not a failure -- a
+        watch an hour old has missed nothing.
+
+        Not asked of Inngest on purpose: the run history would answer it better
+        and needs a key only the owner holds. A tool that only somebody else
+        can run is a tool that does not run.
+
+  tri ton-pending | tri тон-зависшие
+        Did TON arrive that nobody ever credited.
+
+        The TON channel credits on a BUTTON: the person sends the coins with
+        the invoice id in the comment and presses "check payment", and only
+        then does anything look at the chain. Close the app or lose the
+        message and the coins sit there against a PENDING row for ever.
+
+        Same shape as `tri reconcile` for Robokassa: ask an INDEPENDENT source.
+        Our table is where the defect lives -- ask it about a stuck payment and
+        it says PENDING, which is what we already knew. The matching rule is
+        the scene's own: the comment must EQUAL the invoice id, the amount must
+        be within the 1% fee margin, and a transfer older than the invoice does
+        not count.
+
+        An invoice older than the chain window read is reported as "not an
+        answer", never as unpaid. Credits nobody: that is the owner's call.
+
+  tri replicas [service ...] | tri реплики
+        How many processes are actually running.
+
+        Every mechanism that stops a double charge is per-process: the scenes'
+        in-flight flags (18 places), Inngest step.run, and the consume-once
+        marks. They hold because the bot runs as ONE replica. Two processes
+        have two sets of module-level flags, and a double tap lands one in
+        each.
+
+        guardsAssumeOneProcess.test.ts checks what railway.toml DECLARES. This
+        reads what Railway ran: meta.serviceManifest.deploy. It adds
+        multiRegionConfig up, because one replica in each of two regions is two
+        processes and the top-level number still says 1.
+
+        Exit: 0 one process, 1 more than one, 2 Railway unreadable -- never a
+        green answer from no data.
+
+  tri map [--undocumented] [<substring>] | tri карта
+        Every command tri dispatches, read out of tri itself.
+
+        101 commands are dispatched; this help text describes 53. The other 48
+        exist and are invisible -- which is how `tri mutate` (break the code,
+        run the test, expect red, revert, expect green) got rebuilt by hand
+        over several cycles while it sat in the file.
+
+        The name comes from the dispatch table and the one-line summary from
+        each command's own leading comment, so the map cannot drift from the
+        code the way a hand-written list does. A command absent from this help
+        is marked with *; `--undocumented` shows only those, and a substring
+        searches names and summaries.
+
+  tri money [--all] | tri деньги
+
+        Which money calls throw their answer away.
+
+        updateUserBalance returns false WITHOUT throwing when the payer row is
+        missing or the insert is refused; directPaymentProcessor answers
+        {success:false}. A statement that starts with await and binds nothing
+        cannot tell a moved star from a lost one, and everything after it
+        proceeds as though the money arrived. Every money guard converted this
+        week found that same shape underneath.
+
+        Calls inside unreachable stubs are listed APART, not hidden: they move
+        nothing today, and they are exactly what a future edit revives.
+
+        refundUser is deliberately NOT counted -- it returns nothing, so there
+        is no answer to discard. The first version counted it and produced 27
+        invented defects in one run.
+
+        Exit: 0 nothing live discards its answer, 1 something does, 2 the
+        source tree could not be read.
+
+  tri clock [--hours N] [--limit N] | tri часы
+        Is the seller's clock beating, and what can this even tell us.
+
+        crm-proactive-sweep ticks every 30 minutes, but the journal records
+        what a tick DID, never that one happened: an idle tick writes a line,
+        a HOLDING seller writes one per six hours on purpose, and a tick that
+        finds no carrier writes nothing at all. On 2026-09-18 a 39-minute
+        silence read as a missed tick and cost a detour to disprove.
+
+        So the verdict is against what the system promises -- a heartbeat
+        every six hours, the render watchdog's alarm at twelve -- drawn as an
+        hourly strip, with the gap measured inside the window shown. An empty
+        window is "nothing to judge", never "fine".
+
+        It says every time what it cannot see: whether a tick ran and wrote
+        nothing. That is the Inngest run list, and its key is the owner's.
+        Exit: 0 beating, 1 silent past the alarm, 2 could not look.
+
+  tri ship -m "..." [--branch <name>] [--all] | tri отправить
+        Commit and push, and name the step that did NOT happen.
+
+        2026-09-18: a commit was refused by the no-cyrillic gate; the refusal
+        sat in a hundred lines of hook output filtered down to its passing
+        lines, so every gate looked green. The push that followed sent nothing
+        and said so quietly, and only `gh pr create` complained -- "No commits
+        between main and ...". Three commands, two no-ops, no error.
+
+        Each step has one fact that settles it: the commit moved HEAD, and the
+        push left origin/<branch> at that same commit. Both are checked, hook
+        output is shown in full rather than filtered, and a failure names the
+        step instead of the tool that noticed it four steps later.
+
+        It refuses to commit on main and never merges: landing is a separate
+        decision. Exit: 0 shipped, 1 a step did not happen, 2 nothing to ship.
+
+  tri upstream [--all] | tri откуда
+        Which remote branch does each local branch pull from, and does it still
+        exist.
+
+        2026-09-18: local `main` was configured to merge `refs/heads/docs/form-111`,
+        a branch deleted weeks earlier. `git pull` on main failed outright and
+        `git status` reported "ahead 47" against a ref nobody has -- neither of
+        which reads as "your main is misconfigured".
+
+        Two shapes are wrong. GONE: the upstream no longer exists, so a pull
+        fails and status lies. CROSSED: the upstream exists and is a DIFFERENT
+        branch, so the pull SUCCEEDS and merges somebody else's work -- silent,
+        and the reason this exists. A feature branch tracking origin/main is
+        neither: that is what `git checkout -b` sets up on purpose.
+
+        By default it judges the current branch and main, and merely counts the
+        leftovers; --all lists every one. Exit: 0 fine, 1 a branch that matters
+        is misconfigured, 2 not a repository.
+
+  tri signin [--limit N] | tri вход
+        Did the sign-in code reach anybody, and where did it stop.
+
+        Owner, 2026-09-17: "why does the code not reach the user?" The journal
+        held 23 sign-ins and not one `code-issued`, and an absence is invisible
+        until somebody thinks to look for a thing that is not there.
+
+        Four steps in the order a person walks them: signed in inside Telegram,
+        a code minted and SHOWN, that code typed and accepted, a request or a
+        claim refused with its reason. The code is never sent anywhere, so a
+        zero at step two and a zero at step three are different repairs.
+
+        Read-only; the key is read into a variable and never printed.
+
   tri ci
         Is CI running at all. A run that fails in seconds with zero steps is an
         infrastructure refusal, not a signal about the code: everything merged
@@ -354,6 +698,28 @@ LOOP TOOLING
 
 OTHER
   tri lesson <title>      append a lesson to the skill (body read from stdin)
+  tri кнопки [--json]     rendered callback ids against every catcher, both ways
+  tri адреса [--gate]     URLs we build on our own host against routes we serve
+  tri способы [--gate]    payment methods that take money against ones that can credit it
+  tri ушедшие [--detail]  people who once paid and stopped -- the only segment that
+                          has already answered the hard question (reads, sends nothing)
+  tri первый-визит        where a first visit ends: the two cohorts read APART,
+                          because the imported one continues BETTER and an average
+                          over both describes nobody
+  tri учёт [--gate]       invariants of the ledger itself: a credit recorded twice, a
+                          negative amount, a charge of zero, a credit nothing can
+                          deduplicate. Reads rows, not code; --gate fails only on a
+                          violation inside the window (LEDGER_SINCE, default this year)
+  tri витрина <f.html>    re-measure what the owner dashboard CLAIMS against the ledger;
+                          the claimed values are read from the artifact, never hardcoded
+  tri сверка              who actually paid, among the invoices we still call PENDING
+                          (independent channel: Robokassa OpStateExt, read-only,
+                          credits nobody -- needs ROBOKASSA_PASSWORD_2)
+  tri воронка             is anybody using this? generations and charges by month
+  tri платежи [--gate|--detail]    top-ups pressed and never credited; --gate reds on fresh ones
+  tri события             the dark segment: arrival to payment, step by step
+  tri ключи [--gate]      ask each provider whether the key still works, not whether it is set
+                          (needs a railway-linked checkout, not a worktree)
   tri help
 СПРАВКА
 }
@@ -545,6 +911,11 @@ restore_mutation() {
 }
 
 cmd_mutate() {
+  # Break the code, run the test, expect red, revert, expect green. A test that
+  # does not go red when you break the code checks nothing -- and this is the
+  # ritual I kept performing by hand (copy, patch, run, restore) for several
+  # cycles before `tri map` showed me the command was already here.
+  #   tri mutate <file> <from> <to> <test>
   local target="${1:?нужен файл}"
   local from="${2:?что заменить}"
   local to="${3:?на что}"
@@ -1425,6 +1796,159 @@ cmd_charge() {
   ( cd "$ROOT" && node "$TOOLS/charge-audit.mjs" )
 }
 
+cmd_watches() {
+  # Are the money watches alive, and when did each last look. Both watches were
+  # built to speak ONLY when money is owed, which made a healthy channel and a
+  # dead watch the same silence. They now write a heartbeat per channel per 20
+  # hours; this reads it. Two missed beats is a stopped watch.
+  #   tri watches [--limit N]
+  ( cd "$ROOT" && node "$ROOT/scripts/watches.cjs" "$@" )
+}
+
+cmd_replicas() {
+  # How many processes are actually running, which is what the money guards rest
+  # on. Three mechanisms stop a double charge -- in-flight flags, step.run,
+  # consume-once -- and all three are per-process. railway.toml declaring one
+  # replica is not the same as Railway running one; this reads the deployment
+  # manifest, and adds the regions up.
+  #   tri replicas [service ...]
+  ( cd "$ROOT" && node "$ROOT/scripts/replica-count.cjs" "$@" )
+}
+
+cmd_map() {
+  # Every command tri dispatches, read out of tri itself. Written because 101
+  # commands are dispatched and `tri help` describes 53: I rebuilt `tri mutate`
+  # by hand for several cycles while it sat in the file. The summary comes from
+  # each command's own leading comment, so the map cannot drift from the code.
+  #   tri map [--undocumented] [<substring>]
+  ( cd "$ROOT" && node "$ROOT/scripts/tri-map.cjs" "$@" )
+}
+
+cmd_money() {
+  # Which money calls throw their answer away. updateUserBalance returns false
+  # without throwing; a statement that binds nothing cannot tell a moved star
+  # from a lost one. Calls in unreachable stubs are listed apart -- they move
+  # nothing today and are what a future edit revives.
+  #   tri money [--all]
+  ( cd "$ROOT" && node "$ROOT/scripts/money-results.cjs" "$@" )
+}
+
+cmd_clock() {
+  # Is the seller's clock beating, and what can the journal even tell us.
+  # 2026-09-18: 39 minutes of silence looked like a missed tick and was not --
+  # a HOLDING seller writes one line per six hours by design, and a tick with
+  # no carrier writes nothing at all. So this judges what the system promises
+  # (heartbeat 6 h, alarm 12 h) and says plainly that the tick history itself
+  # lives in the Inngest run list, behind the owner's key.
+  #   tri clock [--hours N] [--limit N]
+  ( cd "$ROOT" && node "$ROOT/scripts/sweep-clock.cjs" "$@" )
+}
+
+cmd_ship() {
+  # Commit and push, and name the step that did NOT happen.
+  # 2026-09-18: a commit was refused by a gate, the refusal was buried in hook
+  # output filtered down to its passing lines, the push then quietly sent
+  # nothing, and only `gh pr create` complained. Each step has one fact that
+  # settles it -- HEAD moved; origin/<branch> is at that commit -- and this
+  # checks both. It never merges and refuses to commit on main.
+  #   tri ship -m "subject\n\nbody" [--branch <name>] [--all]
+  ( cd "$ROOT" && node "$ROOT/scripts/ship.cjs" "$@" )
+}
+
+cmd_upstream() {
+  # Which remote branch does this branch pull from, and does it still exist.
+  # Found 2026-09-18: local main was set to merge refs/heads/docs/form-111,
+  # deleted weeks earlier -- `git pull` refused and `git status` counted "ahead
+  # 47" against a ref nobody has. The quieter shape is worse: an upstream that
+  # RESOLVES and is a different branch, so the pull succeeds and merges
+  # somebody else's work. Read-only; prints the command that would fix it.
+  #   tri upstream [--all]
+  ( cd "$ROOT" && node "$ROOT/scripts/upstream-check.cjs" "$@" )
+}
+
+cmd_signin() {
+  # Did the code reach anybody, and where did it stop. The pairing code is never
+  # SENT -- it is drawn in the mini app window for two minutes -- so "the code
+  # did not arrive" is always one of two facts with different repairs: never
+  # minted, or minted and the claim failed.
+  #   tri signin [--limit N]
+  ( cd "$ROOT" && node "$ROOT/scripts/signin-funnel.cjs" "$@" )
+}
+
+cmd_failures() {
+  # What the seller is LOSING, counted from the hive journal in one read.
+  # The events scroll past one at a time, so a steady bleed reads as noise;
+  # 200 of them at once show the shape. Read-only, key never printed.
+  #   tri failures [--limit N]
+  ( cd "$ROOT" && node "$ROOT/scripts/hive-failures.cjs" "$@" )
+}
+
+cmd_truncates() {
+  # Which scripts lose their own output when something reads them.
+  # `process.exit` throws away writes still queued on a PIPE (Node's own docs:
+  # "truncated and lost"), and every gate's output goes through one.
+  #   tri truncates                     the suspect list, ranked
+  #   tri truncates --verify <script>   MEASURE one: file redirect vs slow pipe
+  # The list is a hypothesis. Only --verify turns one into a finding.
+  ( cd "$ROOT" && node "$ROOT/scripts/exit-truncates.cjs" "$@" )
+}
+
+cmd_cyrillic() {
+  # WHY a line is blocked, not just WHICH. The gate prints refused lines and
+  # nothing else; this prints which exemption nearly applied, which Cyrillic
+  # word is the new one, and the way out for that SHAPE -- a broken-open call,
+  # JSX, an object key, a regex literal. Five attempts on one file went into
+  # guessing that on 2026-09-17.
+  #   tri cyrillic          the branch range (same window the gate uses)
+  #   tri cyrillic staged   what is in the index right now, before committing
+  ( cd "$ROOT" && node "$ROOT/scripts/cyrillic-why.cjs" "$@" )
+}
+
+cmd_clone() {
+  # Which pieces of a person's digital clone exist: voice, photo.
+  # Two of the three were BUILT and unreachable -- the voice had no route, the
+  # avatar sat in a column nobody read. That took an hour to find by hand.
+  #   tri clone            the account behind the agent key
+  #   tri clone <id>       somebody else
+  ( cd "$ROOT" && node "$ROOT/scripts/clone-state.cjs" "$@" )
+}
+
+cmd_flaky() {
+  # Is this test broken, or does it just not make up its mind. The push gate
+  # now re-runs a fresh failure alone and only blocks on what fails twice; the
+  # noisy one it names and moves on. This is the coming back for it.
+  #   tri flaky <test-file> [--times N]
+  ( cd "$ROOT" && node "$ROOT/scripts/is-it-flaky.cjs" "$@" )
+}
+
+cmd_readers() {
+  # Tests that read source as TEXT -- invisible to `vitest related`, which
+  # follows the import graph. Moving code breaks them and the pre-push gate
+  # does not notice: a money guard sat broken for two days that way.
+  #   tri readers            the inventory, and any path that no longer exists
+  #   tri readers --gate     exit 1 when a target is missing
+  ( cd "$ROOT" && node "$ROOT/scripts/text-readers.cjs" "$@" )
+}
+
+cmd_pay() {
+  # Can a client pay RIGHT NOW. Answering this by hand cost an hour on
+  # 2026-09-17: which routes exist, which keys sit on which service, what the
+  # mini app's buttons really do. Read-only; keys never printed.
+  #   tri pay              the state of every rail
+  #   tri pay --invoice    ALSO mint one real invoice (writes a row)
+  ( cd "$ROOT" && node "$ROOT/scripts/can-a-client-pay.cjs" "$@" )
+}
+
+cmd_deploy_config() {
+  # Does each Railway service read ITS OWN railway.toml, and did anything get
+  # stuck. 2026-09-17: vibee-editor read the bot's /railway.toml (the path is
+  # resolved from the repo root, not the Root Directory), watched src/**, and
+  # every mini-app merge was SKIPPED. Read-only.
+  #   tri deploy-config              every service named in a repo railway.toml
+  #   tri deploy-config vibee-editor just one
+  ( cd "$ROOT" && node "$ROOT/scripts/railway-config-check.cjs" "$@" )
+}
+
 cmd_ratchets() {
   # One exit-code check across every gated safety-class ratchet (double-charge,
   # scene-id shadowing, unbilled-paid, OOM, cross-bot misdelivery). Names each
@@ -1458,6 +1982,15 @@ cmd_ratchet_audit() {
   # recurring bug (it.198/199/200/204). Behavioral tests (import + call the real
   # fn) are inherently self-validating and exempt. TRIAGE, not a gate.
   ( cd "$ROOT" && node "$TOOLS/ratchet-audit.mjs" "$@" )
+}
+
+cmd_ton_verify() {
+  # Prove the USDT jetton parser against REAL chain data with an INDEPENDENT
+  # oracle: v2 getTransactions on the jetton wallet (what production reads) run
+  # through the real src parser, corroborated by v3 jetton/transfers on amount,
+  # source wallet, memo and time. Exit 4 = PARSER-BLIND (the #2147 class: the
+  # oracle sees payments, the parser sees none). --self-check is offline.
+  ( cd "$ROOT" && node "$TOOLS/ton-verify.mjs" "$@" )
 }
 
 cmd_fn_liveness() {
@@ -3673,8 +4206,95 @@ cmd_disk() {
   done
 }
 
+# MERGING THE PLAYER IS NOT DEPLOYING IT, AND THE SERVICE WILL NOT TELL YOU.
+#
+# The vibee-editor service builds from the bot's root railway.toml, which does
+# not watch apps/vibee-editor/**: a merge that only touches the player deploys
+# NOTHING and the dashboard still says SUCCESS -- the previous build's success.
+# The only honest signal is the bundle hash the site actually serves, so this
+# reads it before, redeploys, and waits for it to CHANGE. Without that wait the
+# next probe measures the old bundle and reports the fix as not working.
+cmd_player_deploy () {
+  local origin="${PLAYER_ORIGIN:-https://app.t27.ai}"
+  local before after waited=0
+  before="$(curl -s -m 20 "$origin/" | grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' | head -1)"
+  [ -n "$before" ] || { bad "cannot read the live bundle from $origin"; return 1; }
+  printf '  live now: %s\n' "$before"
+  if [ "${1:-}" = "--check" ]; then return 0; fi
+  # DO NOT SWALLOW THE ERROR. The first version sent stderr to /dev/null and
+  # printed "railway redeploy failed", which is the same amount of information
+  # as silence: the real cause was that the Railway link lives in the main
+  # checkout, and this ran from a worktree. A command that hides its own
+  # diagnosis makes the next person re-discover it.
+  local out
+  if ! out="$(railway redeploy --service vibee-editor --from-source -y 2>&1)"; then
+    bad "railway redeploy failed:"
+    printf '%s\n' "$out" | tail -5
+    warn "the Railway link is per-directory; run this from the main checkout, not a worktree"
+    return 1
+  fi
+  printf '  redeploy requested, waiting for the served bundle to change\n'
+  while [ "$waited" -lt 900 ]; do
+    sleep 20; waited=$((waited + 20))
+    after="$(curl -s -m 20 "$origin/" | grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' | head -1)"
+    if [ -n "$after" ] && [ "$after" != "$before" ]; then
+      good "deployed: $before -> $after (${waited}s)"
+      return 0
+    fi
+  done
+  bad "the served bundle is still $before after ${waited}s -- the deploy did not land"
+  return 1
+}
+
 action="${1:-помощь}"
+# THE SHIFT IS WHY SUBCOMMANDS FORWARD "$@" AND NOT "${@:2}".
+#
+# After it, $1 is already the first argument AFTER the subcommand, so "${@:2}"
+# drops that argument. Twelve subcommands did exactly that, and it was invisible
+# because every one of them was TESTED BY CALLING ITS SCRIPT DIRECTLY: the flag
+# reached the script every time it was tried, and never when it was used.
+#
+# Measured cost: `tri ledger --gate` shipped as a gate and forwarded nothing,
+# so the flag whose red path was proven a day earlier never arrived.
 shift 2>/dev/null || true
+
+# --- tri secrets ---------------------------------------------------------
+#
+# SCAN THE PLACES NOTHING ELSE LOOKS.
+#
+# Two credential leaks landed on one machine on one day, and NEITHER was in the
+# repository: one was a session log, the other two `railway variables` dumps in
+# a scratchpad. Every guard we own reads the repo or the diff, so both were
+# invisible to all of them.
+#
+# Deliberately NOT a pre-push hook. Measured on this repository: 44 matches,
+# tightened to 16, and every one of the 16 is a placeholder in a doc, an
+# .example file or a deploy script -- zero real. A gate that stops a push
+# sixteen times for nothing gets removed in a day, and a scanner people have
+# removed catches nothing at all.
+#
+# NAMED secrets-on-disk, NOT secrets: the short Russian alias was already taken
+# by secrets-audit further down the same `case`, and an arm placed earlier steals
+# it silently -- the dispatcher takes the first match and says nothing.
+#
+#   tri secrets-on-disk            scans the temp roots where dumps land
+#   tri secrets-on-disk <dir>...   scans what you name
+cmd_secrets() {
+  local roots=("$@")
+  if [ ${#roots[@]} -eq 0 ]; then
+    # Where an agent's working files actually live on this machine.
+    roots=()
+    [ -n "${TMPDIR:-}" ] && roots+=("${TMPDIR%/}")
+    [ -d /tmp ] && roots+=(/tmp)
+    if [ ${#roots[@]} -eq 0 ]; then
+      bad "нечего сканировать: задайте каталог явно"
+      return 2
+    fi
+    say "каталоги по умолчанию: ${roots[*]}"
+    say "репозиторий сюда НЕ входит — там смотрят другие охраны"
+  fi
+  node "$ROOT/scripts/scan-secrets-on-disk.cjs" "${roots[@]}"
+}
 
 case "$action" in
   # English is the primary name; the Russian one stays as an alias because loop
@@ -3685,6 +4305,7 @@ case "$action" in
   in-tsc|в-tsc)        cmd_in_tsc "$@" ;;
   alive|жив)           cmd_alive "$@" ;;
   mutate|мутация)      cmd_mutate "$@" ;;
+  secrets-on-disk|на-диске) cmd_secrets "$@" ;;
   deployed|выложен)    cmd_deployed ;;
   diverged|разошлись)  cmd_diverged ;;
   worktree|дерево)    cmd_worktree "$@" ;;
@@ -3694,9 +4315,26 @@ case "$action" in
   idempotency-keys|ключи) cmd_idempotency_keys ;;
   wired|подключён)    cmd_wired "$@" ;;
   charge|заряд)       cmd_charge ;;
+  cyrillic|кириллица) cmd_cyrillic "$@" ;;
+  truncates|обрезка) cmd_truncates "$@" ;;
+  failures|потери)    cmd_failures "$@" ;;
+  signin|вход)       cmd_signin "$@" ;;
+  upstream|откуда)   cmd_upstream "$@" ;;
+  ship|отправить)    cmd_ship "$@" ;;
+  clock|часы)        cmd_clock "$@" ;;
+  money|деньги)      cmd_money "$@" ;;
+  map|карта)         cmd_map "$@" ;;
+  replicas|реплики)  cmd_replicas "$@" ;;
+  watches|сторожа)   cmd_watches "$@" ;;
+  pay|оплата)        cmd_pay "$@" ;;
+  readers|читатели)  cmd_readers "$@" ;;
+  flaky|шумит)       cmd_flaky "$@" ;;
+  clone|клон)        cmd_clone "$@" ;;
+  deploy-config|конфиг-деплоя) cmd_deploy_config "$@" ;;
   ratchets|линейки)   cmd_ratchets ;;
   guards|стражи)      cmd_guards "$@" ;;
   ratchet-audit|аудит-линеек) cmd_ratchet_audit "$@" ;;
+  ton-verify)         cmd_ton_verify "$@" ;;
   fn-liveness|живость-функций) cmd_fn_liveness "$@" ;;
   timeouts|таймауты)  cmd_timeouts "$@" ;;
   inflight|блокировка) cmd_inflight "@" ;;
@@ -3705,6 +4343,36 @@ case "$action" in
   mint|минт)           cmd_mint "$@" ;;
   stepjump|шаг)        cmd_stepjump "$@" ;;
   sweep|развёртка)  cmd_sweep "$@" ;;
+  buttons|кнопки)      node "$ROOT/scripts/button-census.cjs" "$@" ;;
+  urls|адреса)         node "$ROOT/scripts/url-reachability.cjs" "$@" ;;
+  # THE OTHER HALF OF `buttons`. That census asks whether a button has a
+  # handler; this one asks whether a finger can reach it. Both were needed:
+  # a probe once reported 11 of 11 TRI controls working while nobody could
+  # press one, because it called element.click() instead of hit-testing.
+  reachable|достижимо) node "$ROOT/scripts/reachability-live.mjs" "$@" ;;
+  reachable-check|достижимо-проверка) node "$ROOT/scripts/reachability-live.mjs" --self-check ;;
+  player-deploy|выкатка-плеера) cmd_player_deploy "$@" ;;
+  methods|способы)     node "$ROOT/scripts/payment-method-census.cjs" "$@" ;;
+  # Runs under the service environment, like its neighbours `stuck` and
+  # `funnel`: it needs MERCHANT_LOGIN, ROBOKASSA_PASSWORD_2 and the Supabase
+  # pair, all of which live on the service and none of which are on a laptop.
+  # Without the wrapper it printed "cannot reconcile without ..." and read as
+  # "this cannot be done here" -- it can, and on 2026-09-19 it found five
+  # people who paid and were never credited.
+  # The same question as `reconcile`, on the channel that credits by BUTTON:
+  # a person sends TON with the invoice id in the comment and presses "check
+  # payment". Nothing else ever looks, so coins can sit on the chain against a
+  # PENDING row for ever. Read-only; credits nobody.
+  ton-pending|тон-зависшие) railway run -s 999-multibots-telegraf node "$ROOT/scripts/ton-pending-reconcile.cjs" "$@" ;;
+  reconcile|сверка)   railway run -s 999-multibots-telegraf node "$ROOT/scripts/robokassa-reconcile.cjs" "$@" ;;
+  lapsed|ушедшие)      node "$ROOT/scripts/lapsed-payers.cjs" "$@" ;;
+  ledger|учёт)         node "$ROOT/scripts/ledger-integrity.cjs" "$@" ;;
+  first-visit|первый-визит) node "$ROOT/scripts/first-visit.cjs" "$@" ;;
+  dashboard|витрина)   node "$ROOT/scripts/dashboard-audit.cjs" "$@" ;;
+  funnel|воронка)     railway run -s 999-multibots-telegraf node "$ROOT/scripts/funnel.cjs" "$@" ;;
+  stuck|платежи)      railway run -s 999-multibots-telegraf node "$ROOT/scripts/stuck-payments.cjs" "$@" ;;
+  events|события)     railway run -s 999-multibots-telegraf node "$ROOT/scripts/events.cjs" "$@" ;;
+  keys|ключи-провайдеров) railway run -s 999-multibots-telegraf node "$ROOT/scripts/provider-liveness.cjs" "$@" ;;   # the short alias belongs to idempotency-keys above
   colors|цвета)        cmd_colors "$@" ;;
   ci)                  cmd_ci ;;
   gate|ворота)         cmd_gate ;;
@@ -3722,14 +4390,14 @@ case "$action" in
   trust-all|доверие-всем)  cmd_trust_all "$@" ;;
   timers|таймеры)      cmd_timers "$@" ;;
   optional|необязательные)      cmd_optional "$@" ;;
-  events|события)      cmd_events "$@" ;;
+  event-sinks|стоки)   cmd_events "$@" ;;   # both former aliases were taken 19 lines above: unreachable
   shell|оболочка)      cmd_shell "$@" ;;
   twins|двойники)      cmd_twins "$@" ;;
   splits|расхождения)  cmd_splits "$@" ;;
   fallbacks|запасные)  cmd_fallbacks "$@" ;;
-  refunds|возвраты)    cmd_refunds "$@" ;;
+  refunds|возвраты-список) cmd_refunds "$@" ;;   # the short alias belongs to batch-refunds above
   registries|реестры)  cmd_registries "$@" ;;
-  worktrees|деревья)  cmd_worktrees "$@" ;;
+  worktrees|деревья-список) cmd_worktrees "$@" ;;   # the short alias belongs to wt above
   cache|кэш)  cmd_cache "$@" ;;
   skips|пропуски)  cmd_skips "$@" ;;
   silent-reds|тихие-красные)  cmd_silent_reds "$@" ;;
@@ -3783,7 +4451,7 @@ case "$action" in
   # nothing, so deliberately invalid input separates "the model exists" from
   # "the id is wrong" for free. Two seconds, and the balance is read before and
   # after so "it cost nothing" is measured rather than claimed.
-  kie)                 node "$ROOT/scripts/kie-probe.mjs" "${@:2}" ;;
+  kie)                 node "$ROOT/scripts/kie-probe.mjs" "$@" ;;
   # MEASURE FIRST, THEN DRAW. Building the board without a fresh snapshot is
   # how it came to show only my end-of-cycle prose. --quick skips the merge gate
   # (a full tsc, vitest and an Xcode build); `tri status` runs the slow one.
@@ -3795,5 +4463,12 @@ case "$action" in
   health|здоровье)     curl -s -m 20 "$RENDER/health" | head -c 400; echo ;;
   factory|фабрика)     factory_fact ;;
   help|помощь|-h|--help) usage ;;
-  *)          bad "unknown command: $action"; echo; usage; exit 1 ;;
+  # THE OTHER tri. bin/tri is the loop tooling -- crm-source, hive, feed,
+  # crm-waiting, crm-pitch and thirty more -- and for four cycles it was
+  # reachable only by its full path: this file knew nothing of it, and every
+  # command added there was invisible to `tri`. Unknown here is tried there
+  # first; 64 is its "not mine", everything else is the command's own result.
+  *)          TRI_BRIDGE=1 "$ROOT/bin/tri" "$action" "$@"; rc=$?
+              if [ "$rc" -ne 64 ]; then exit "$rc"; fi
+              bad "unknown command: $action"; echo; usage; exit 1 ;;
 esac

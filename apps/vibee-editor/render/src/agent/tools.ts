@@ -25,14 +25,62 @@
  * границу пропуска нужно будет вернуть сюда же — одним местом.
  */
 
+import { createHash } from 'node:crypto'
 import { planTools } from './plan-tools'
-import { pricingSummary, providerSetup, CLUB } from './pricing'
-import { editImage, EDIT_MODEL } from '../kie-image'
+import { INNGEST_TOOLS } from './inngest-tools'
+import { WEB_TOOLS, webTaintRefusal } from './web-tools'
+import { moveTokens, grantWelcomeIfNew } from '../token-ledger'
+import { pricingSummary, providerSetup } from './pricing'
+import {
+  LEELA_CTA_EN,
+  LEELA_CTA_RU,
+  canonQuote,
+  planInfo,
+  violatesLeelaVoice,
+} from './leela-canon'
+import { mintTokenInvoice } from './token-invoice'
+import { tokenForBot, botNameOf } from './bot-farm'
+import {
+  editImage,
+  EDIT_MODEL,
+  GPT_IMAGE_25_EDIT_MODELS,
+  isGptImage25Edit,
+} from '../kie-image'
 
 export interface ToolContext {
   /** Подтверждён подписью или ключом. НЕ приходит из аргументов. */
   telegramId: string
   pool: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }
+  /**
+   * This request, so a prepared action can be handed back to the caller that
+   * caused it and to nobody else.
+   *
+   * Minted per chat turn. Without it, "is anything pending for this person?"
+   * was answerable by any concurrent request, and the one-time secret went to
+   * whoever asked at the right moment rather than to whoever caused the draft.
+   */
+  turn?: string
+  /**
+   * Where the person is: 'bot', 'miniapp', 'ios', 'agent', 'unknown'.
+   *
+   * Needed because only some surfaces can CONFIRM an action. Preparing a
+   * message on one that cannot is a promise nothing keeps.
+   */
+  surface?: string
+  /**
+   * The caller will charge somebody ELSE for this work at a later, confirmed
+   * moment (a service delivered in a DM: the recipient pays at the owner's
+   * press). spendTokens then leaves the caller's wallet alone. Set only by
+   * code, never from arguments.
+   */
+  chargeLater?: boolean
+  /**
+   * The bot whose initData proved `telegramId` on this request, as digits or
+   * 'unknown' (auth.ts initDataBotOf); absent for every other credential. Set
+   * only by code, for the per-bot privileged path counters
+   * (countInitDataToolCall). Counts only: no tool decides anything by it.
+   */
+  initDataBot?: string
 }
 
 export interface AgentTool {
@@ -77,7 +125,30 @@ const selfBase = () =>
  * out loud rather than generating something unrelated.
  */
 async function ownerAvatarUrl(ctx: any): Promise<string> {
-  const tid = String(ctx?.telegramId || '')
+  return avatarUrlViaBotApi(String(ctx?.telegramId || ''))
+}
+
+/** Re-publish image bytes on our own S3; '' when the upload is refused. */
+async function publishImageBytes(
+  bytes: Buffer,
+  contentType: string,
+  filename: string
+): Promise<string> {
+  const up = await selfFetch(`${selfBase()}/upload`, {
+    method: 'POST',
+    headers: { 'Content-Type': contentType, 'X-Filename': filename },
+    body: new Uint8Array(bytes),
+  })
+  const data: any = await up.json().catch(() => null)
+  return data?.directUrl || ''
+}
+
+/**
+ * A person's profile photo through the platform bot. Works only for people
+ * the bot has met (every row in `users` has), and only if their privacy
+ * settings show the photo to it.
+ */
+async function avatarUrlViaBotApi(tid: string): Promise<string> {
   const token =
     process.env.TELEGRAM_BOT_TOKEN ||
     process.env.BOT_TOKEN_1 ||
@@ -101,21 +172,57 @@ async function ownerAvatarUrl(ctx: any): Promise<string> {
     const bin = await fetch(`https://api.telegram.org/file/bot${token}/${path}`)
     if (!bin.ok) return ''
     const bytes = Buffer.from(await bin.arrayBuffer())
-    const up = await selfFetch(`${selfBase()}/upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': bin.headers.get('content-type') || 'image/jpeg',
-        'X-Filename': `avatar-${tid}-${Date.now()}.jpg`,
-      },
-      body: new Uint8Array(bytes),
-    })
-    const data: any = await up.json().catch(() => null)
-    return data?.directUrl || ''
+    return publishImageBytes(
+      bytes,
+      bin.headers.get('content-type') || 'image/jpeg',
+      `avatar-${tid}-${Date.now()}.jpg`
+    )
   } catch {
     // A missing avatar is not an error worth crashing a tool call over; the
     // caller turns '' into a stated refusal.
     return ''
   }
+}
+
+/**
+ * THE LEAD'S PROFILE PHOTO, for the CRM lead magnet (crm_deliver_photo).
+ *
+ * Two doors, in order:
+ *  1. the owner's own Telegram session (GramJS downloadProfilePhoto): the owner
+ *     already sees this person in a dialog, so the photo is readable exactly
+ *     as it is in the app, at full size;
+ *  2. the platform bot's API (above), which only knows people it has met.
+ *
+ * '' when neither door has a photo. The caller says so and falls back to a
+ * text-to-image picture instead of drawing a stranger and calling it them.
+ */
+export async function leadAvatarUrl(
+  ctx: any,
+  lead: { id: string; username?: string | null }
+): Promise<string> {
+  try {
+    const bytes = await withClient(ctx, c =>
+      c.downloadProfilePhoto
+        ? c.downloadProfilePhoto(
+            lead.username ? `@${lead.username.replace(/^@/, '')}` : lead.id,
+            { isBig: true }
+          )
+        : Promise.resolve(undefined)
+    )
+    if (Buffer.isBuffer(bytes) && bytes.length > 0) {
+      const url = await publishImageBytes(
+        bytes,
+        'image/jpeg',
+        `lead-avatar-${lead.id}-${Date.now()}.jpg`
+      )
+      if (url) return url
+    }
+  } catch (e) {
+    console.warn(
+      `[leadAvatarUrl] owner session gave no photo for ${lead.id}: ${String(e).slice(0, 120)}`
+    )
+  }
+  return avatarUrlViaBotApi(lead.id)
 }
 
 function selfFetch(url: string, init: RequestInit = {}): Promise<Response> {
@@ -226,21 +333,8 @@ if (!pricingCheck.ok) {
 }
 
 async function ensureTokenRow(ctx: ToolContext): Promise<number> {
-  await ctx.pool.query(
-    `CREATE TABLE IF NOT EXISTS user_tokens (
-       telegram_id text PRIMARY KEY,
-       balance     int NOT NULL,
-       updated_at  timestamptz NOT NULL DEFAULT now()
-     )`
-  )
-  const r = await ctx.pool.query(
-    `INSERT INTO user_tokens (telegram_id, balance)
-     VALUES ($1, $2)
-     ON CONFLICT (telegram_id) DO UPDATE SET telegram_id = EXCLUDED.telegram_id
-     RETURNING balance`,
-    [ctx.telegramId, TOKEN_START]
-  )
-  return r.rows[0].balance
+  // The start grant is a movement: recorded once as 'grant' (src/token-ledger.ts).
+  return grantWelcomeIfNew(ctx.pool, ctx.telegramId, TOKEN_START)
 }
 
 /** Запущенные рендеры: чат без состояния, иначе renderId теряется навсегда. */
@@ -258,6 +352,153 @@ async function ensureRendersTable(ctx: ToolContext): Promise<void> {
     `CREATE INDEX IF NOT EXISTS agent_renders_owner
        ON agent_renders (telegram_id, created_at DESC)`
   )
+  /*
+   * The table is already live, so new columns are added separately.
+   *
+   * fingerprint - the same composition with the same props (renderFingerprint).
+   * output_url  - what actually came out; empty while nothing has.
+   * owed_tokens - HOW MUCH THIS RENDER HAS NOT YET EARNED. The charge happens
+   *               before the start, and the outcome can arrive minutes later,
+   *               sometimes in a different turn of the conversation. Without
+   *               this number there is nobody left to compute a refund from:
+   *               the chat holds no state.
+   */
+  await ctx.pool.query(
+    `ALTER TABLE agent_renders ADD COLUMN IF NOT EXISTS fingerprint text`
+  )
+  await ctx.pool.query(
+    `ALTER TABLE agent_renders ADD COLUMN IF NOT EXISTS output_url text`
+  )
+  await ctx.pool.query(
+    `ALTER TABLE agent_renders ADD COLUMN IF NOT EXISTS owed_tokens integer NOT NULL DEFAULT 0`
+  )
+  await ctx.pool.query(
+    `CREATE INDEX IF NOT EXISTS agent_renders_fingerprint
+       ON agent_renders (telegram_id, fingerprint, created_at DESC)`
+  )
+}
+
+/** Keys sorted: {a,b} and {b,a} are one piece of work, not two. */
+function stableJson(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null'
+  if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']'
+  const o = v as Record<string, unknown>
+  return (
+    '{' +
+    Object.keys(o)
+      .sort()
+      .map(k => JSON.stringify(k) + ':' + stableJson(o[k]))
+      .join(',') +
+    '}'
+  )
+}
+
+/**
+ * The fingerprint of a job: the composition plus its inputs.
+ *
+ * MEASURED ON A REAL PERSON. On 2026-09-15 lead 1900592465 paid for three
+ * builds in a row. One failed; the other two returned EXACTLY ONE file:
+ * sha256 79741cd2..., 1 426 269 bytes, 1080x1920, 30.000 s - byte-identical
+ * mp4s under two different renderIds. Two charges for one result.
+ *
+ * Remotion is deterministic: frames are drawn from props. So a repeat with
+ * the same props is not "another attempt", it is a copy of a file already
+ * paid for, and there is nothing to charge for a second time.
+ */
+function renderFingerprint(compositionId: string, props: unknown): string {
+  return (
+    createHash('sha256')
+      .update(String(compositionId))
+      // A zero byte, written as the ESCAPE: the same byte reaches the hash,
+      // but the file stays text. As a raw byte it made grep call all 2888
+      // lines of this registry binary, and every shell-side check went
+      // blind to the file that decides which tools the model is offered.
+      .update('\0')
+      .update(stableJson(props ?? {}))
+      .digest('hex')
+  )
+}
+
+/** A finished file with the same fingerprint: if it exists, there is no work. */
+async function recentTwin(
+  ctx: ToolContext,
+  fingerprint: string
+): Promise<{ renderId: string; url: string } | null> {
+  try {
+    const r = await ctx.pool.query(
+      `SELECT render_id, output_url FROM agent_renders
+        WHERE telegram_id = $1 AND fingerprint = $2 AND output_url IS NOT NULL
+          AND created_at > now() - interval '24 hours'
+        ORDER BY created_at DESC LIMIT 1`,
+      [ctx.telegramId, fingerprint]
+    )
+    const row = r.rows[0]
+    if (!row?.output_url) return null
+    return { renderId: String(row.render_id), url: String(row.output_url) }
+  } catch (e) {
+    // No twin found means we simply render again. Throwing here is worse.
+    console.error('[рендеры] не смог поискать близнеца', e)
+    return null
+  }
+}
+
+/**
+ * The work is done: the file is recorded, the money is earned.
+ *
+ * Zeroing owed_tokens here does the same job as it does on a refund: once a
+ * render is settled there is nothing left to give back. One row cannot be
+ * settled twice.
+ */
+async function markRenderDelivered(
+  ctx: ToolContext,
+  renderId: string,
+  url: string
+): Promise<void> {
+  try {
+    await ctx.pool.query(
+      `UPDATE agent_renders SET output_url = $3, owed_tokens = 0
+        WHERE render_id = $1 AND telegram_id = $2`,
+      [renderId, ctx.telegramId, url]
+    )
+  } catch (e) {
+    console.error('[рендеры] не записал результат', renderId, e)
+  }
+}
+
+/**
+ * A RENDER IS REFUNDED EXACTLY ONCE.
+ *
+ * The decision to refund and the removal of the amount from the row are one
+ * UPDATE: `owed_tokens > 0` in the WHERE, the amount itself in the RETURNING.
+ * A second call (the agent polled status twice, the human pressed again)
+ * finds no row and mints no tokens out of thin air. The deduction in
+ * spendTokens is built the same way.
+ *
+ * The HOUSE never reaches this by accident: spendTokens charges the house
+ * zero, so owed_tokens is 0, so the WHERE does not match. House symmetry
+ * holds without a branch of its own.
+ */
+async function refundRenderOnce(
+  ctx: ToolContext,
+  renderId: string,
+  why: string
+): Promise<number> {
+  try {
+    const r = await ctx.pool.query(
+      `UPDATE agent_renders SET owed_tokens = 0
+        WHERE render_id = $1 AND telegram_id = $2 AND owed_tokens > 0
+        RETURNING owed_tokens AS owed`,
+      [renderId, ctx.telegramId]
+    )
+    // The amount was MEASURED by the deduction and written into the row:
+    // re-deriving it from the price table is wrong, the price may have moved.
+    const owed = Number(r.rows[0]?.owed ?? 0)
+    if (owed > 0) await refundTokens(ctx, 'reel_render', why, owed)
+    return owed
+  } catch (e) {
+    console.error('[рендеры] не смог рассчитаться по', renderId, e)
+    return 0
+  }
 }
 
 /** Таблица скиллов создаётся лениво при первом обращении — как user_soul. */
@@ -291,7 +532,18 @@ async function spendTokens(
   причина?: string
 }> {
   const price = TOKEN_PRICES[tool]
-  if (!price) return { ok: true }
+  /*
+   * A TOOL WITHOUT A PRICE IS REFUSED, NOT GIVEN AWAY.
+   *
+   * The same branch was closed in billing-shared's spendByTid (#2206) and did
+   * not travel here, which is the point: this file is the SECOND implementation
+   * of a charge, and it is the one with daily traffic. Two ways in, not one:
+   * a tool added without a price, and -- more likely -- a price that computes
+   * to zero, because TOKEN_PRICES entries are priceFor(op) and priceFor returns
+   * 0 when the cost table has no row. The key is present, the table looks
+   * complete, and the work is free.
+   */
+  if (!price) return { ok: false, причина: `нет цены для «${tool}»` } // cyrillic-ok: existing API field and log text
 
   // THE HOUSE DOES NOT BILL ITSELF.
   //
@@ -311,6 +563,15 @@ async function spendTokens(
     console.log(`[токены] дом не платит себе: «${tool}» для ${ctx.telegramId}`) // cyrillic-ok: log text
     return { ok: true, потрачено: 0 } // cyrillic-ok: existing return field
   }
+  // Somebody else pays later, once, at a confirmed moment (see ToolContext).
+  // Without this the picture for a DM was paid twice: here by the owner,
+  // then by the recipient at the press.
+  if (ctx.chargeLater) {
+    console.log(
+      `[токены] отложено на получателя: «${tool}» для ${ctx.telegramId}`
+    ) // cyrillic-ok: log text
+    return { ok: true, потрачено: 0 } // cyrillic-ok: existing return field
+  }
 
   // Проверка баланса и списание — ОДНИМ атомарным запросом.
   //
@@ -324,13 +585,17 @@ async function spendTokens(
   // READ COMMITTED второй UPDATE ждёт блокировку строки, перечитывает уже
   // списанный баланс и не проходит условие — 0 строк, честный отказ.
   await ensureTokenRow(ctx) // гарантируем, что строка есть
-  const r = await ctx.pool.query(
-    `UPDATE user_tokens SET balance = balance - $2, updated_at = now()
-     WHERE telegram_id = $1 AND balance >= $2 RETURNING balance`,
-    [ctx.telegramId, price]
-  )
-  if (r.rows.length === 0) {
-    const balance = await ensureTokenRow(ctx)
+  // One statement checks and debits; the ledger row names the tool. See
+  // src/token-ledger.ts — the only writer of user_tokens.
+  const r = await moveTokens(ctx.pool, {
+    telegramId: ctx.telegramId,
+    delta: -price,
+    kind: 'spend',
+    reason: tool,
+    meta: { tool },
+  })
+  if (!r.ok) {
+    const balance = r.balance
     return {
       ok: false,
       причина:
@@ -359,7 +624,7 @@ async function spendTokens(
     what: tool,
   })
 
-  return { ok: true, потрачено: price, осталось: r.rows[0].balance }
+  return { ok: true, потрачено: price, осталось: r.balance }
 }
 
 /**
@@ -379,10 +644,28 @@ async function spendTokens(
 async function refundTokens(
   ctx: ToolContext,
   tool: string,
-  why: string
+  why: string,
+  /**
+   * What the charge actually took, when the caller kept it.
+   *
+   * spendTokens MEASURES the deduction and returns it. Re-deriving the price
+   * here is a second computation from a table that moves, and the same shape
+   * already went wrong in the sibling implementation: 540 charged, 60 given
+   * back. One number cannot drift from itself.
+   */
+  exact?: number
 ): Promise<void> {
-  const price = TOKEN_PRICES[tool]
-  if (!price) return
+  const price =
+    typeof exact === 'number' && exact > 0 ? exact : TOKEN_PRICES[tool]
+  if (!price) {
+    // Not "nothing to do": somebody was charged and this is the path meant to
+    // give it back. Silence here is the difference between a refund that did
+    // not happen and one that never was attempted.
+    console.error(
+      `[токены] ВОЗВРАТ НЕВОЗМОЖЕН: нет суммы для «${tool}» (${why})` // cyrillic-ok: existing log text
+    )
+    return
+  }
 
   /**
    * THE HOUSE IS NOT PAID BY ITSELF EITHER -- the mirror of spendTokens.
@@ -405,11 +688,13 @@ async function refundTokens(
   }
 
   try {
-    await ctx.pool.query(
-      `UPDATE user_tokens SET balance = balance + $2, updated_at = now()
-       WHERE telegram_id = $1`,
-      [ctx.telegramId, price]
-    )
+    await moveTokens(ctx.pool, {
+      telegramId: ctx.telegramId,
+      delta: price,
+      kind: 'refund',
+      reason: `refund: ${tool} (${why})`,
+      meta: { tool, why },
+    })
     console.log(`[токены] возврат ${price} за «${tool}»: ${why}`)
     /*
      * A refund is ATTENTION, not an ordinary event.
@@ -458,11 +743,28 @@ async function withTokens<T extends object>(
   return { ...result, токены: { потрачено: price, осталось: balance } }
 }
 
-import { ценаТокенов, названиеСчёта } from './token-packs'
+import { ценаТокенов } from './token-packs'
 import { CRM_TOOLS } from './crm-tools'
-import { HIVE_TOOLS } from './hive-tools'
+import { CRM_AGENT_LINK_TOOLS } from './crm-agent-link-tool'
+import { CRM_DUET_TOOLS } from './crm-duet-tool'
+import { CRM_CLIENT_TOOLS } from './crm-client-setup-tool'
+import { CRM_CLIENT_WORKSPACE_TOOLS } from './crm-client-workspace-tools'
+import { CRM_TOUCH_TOOLS } from './crm-touch-tools'
+import { CRM_OFFER_TOOLS } from './crm-offer-tool'
+import { makeCrmDeliverTools } from './crm-deliver-tool'
+import { CRM_MEMORY_TOOLS } from './crm-memory-tools'
+import { CRM_SUMMARY_TOOLS } from './crm-summary-tool'
+import { CRM_SELLERS_TOOLS } from './crm-sellers-tool'
+import { HIVE_TOOLS, botsOwnedBy } from './hive-tools'
+import { visibilityOf, keepers } from '../hive/roles'
 import { record } from '../hive/journal'
-import { TELEGRAM_TOOLS } from './telegram-tools'
+import {
+  TELEGRAM_TOOLS,
+  withClient,
+  COMPACT_HIDDEN,
+  OWNER_TELEGRAM_ID,
+} from './telegram-tools'
+import { countInitDataBot } from '../auth/initdata-bot-counts'
 import { PROJECT_TOOLS } from './project-tools'
 
 export const TOOLS: AgentTool[] = [
@@ -502,8 +804,36 @@ export const TOOLS: AgentTool[] = [
       )
       const профиль = u.rows[0] ?? null
       const аватар = String(профиль?.avatar_url || '')
+      /*
+       * The caller's hive role (keeper, owner or bee) from the same
+       * visibilityOf that scopes the hive tools, so a signed-in surface can
+       * show it without guessing. Display only: permissions stay checked where
+       * they are enforced. visibilityOf fails closed -- an ownership lookup
+       * that throws or answers an error status leaves the caller a bee.
+       *
+       * The lookup is a Supabase fetch with no timeout, and nothing above this
+       * handler has one either. A Supabase that accepts the connection and
+       * never answers would hold whoami -- the tool agents are told to call
+       * first -- for minutes, for a display-only label. So a stall is turned
+       * into an error here, which visibilityOf already reads as bee. Only this
+       * call is bounded; the shared botsOwnedBy is unchanged.
+       */
+      let ownershipTimer: ReturnType<typeof setTimeout> | undefined
+      const { role } = await visibilityOf(ctx.telegramId, {
+        botsOwnedBy: id =>
+          Promise.race([
+            botsOwnedBy(id),
+            new Promise<string[]>((_, reject) => {
+              ownershipTimer = setTimeout(
+                () => reject(new Error('avatars lookup timed out')),
+                1500
+              )
+            }),
+          ]),
+      }).finally(() => clearTimeout(ownershipTimer))
       return {
         telegram_id: ctx.telegramId,
+        role,
         профиль,
         опубликовано: c.rows[0]?.n ?? 0,
         аватар: аватар || undefined,
@@ -616,6 +946,58 @@ export const TOOLS: AgentTool[] = [
         return { ошибка: `рендер не отдал список композиций: HTTP ${r.status}` }
       }
       return await r.json()
+    },
+  },
+
+  {
+    name: 'leela_plan',
+    description:
+      'Канонический текст плана Лилы по номеру (1..72): название, описание, ряд и чакра, змея или ' +
+      'стрела с клеткой назначения, готовый крючок и готовые props для шаблона LeelaPlanReel. ' +
+      'Бесплатно. Текст — из канона игры, не пересказ: в рил он идёт как есть.',
+    parameters: {
+      type: 'object',
+      properties: {
+        plan: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 72,
+          description: 'номер плана',
+        },
+        lang: {
+          type: 'string',
+          enum: ['ru', 'en'],
+          description: 'язык текста, по умолчанию ru',
+        },
+      },
+      required: ['plan'],
+      additionalProperties: false,
+    },
+    async handler(args) {
+      const plan = Number(args.plan)
+      if (!Number.isInteger(plan) || plan < 1 || plan > 72) {
+        return { ошибка: 'план — целое число от 1 до 72' } // cyrillic-ok: existing field name
+      }
+      const lang: 'ru' | 'en' = args.lang === 'en' ? 'en' : 'ru'
+      const info = planInfo(plan, lang)
+      const hook = info.hooks[0] ?? info.title
+      const quote = canonQuote(info.description, 220)
+      const cta = lang === 'ru' ? LEELA_CTA_RU : LEELA_CTA_EN
+      const hits = violatesLeelaVoice([hook, quote, cta].join(' '))
+      return {
+        ...info,
+        reel_props: {
+          compositionId: 'LeelaPlanReel',
+          props: { lang, plan, hook, quote, cta },
+        },
+        voice_check: hits.length
+          ? `стоп-лист задет: ${hits.join(', ')} — перед рендером перепроверь текст`
+          : 'чисто: без слов давления, цен и обещаний',
+        // cyrillic-ok: existing field name
+        подсказка:
+          'Рендер — reel_render с compositionId LeelaPlanReel и этими props. ' +
+          'Название клетки человеку не приписывать; змея — не наказание, стрела — не награда.',
+      }
     },
   },
 
@@ -889,11 +1271,29 @@ export const TOOLS: AgentTool[] = [
           type: 'string',
           description: '9:16 по умолчанию (вертикаль для рилса), 1:1, 16:9',
         },
+        model: {
+          type: 'string',
+          description:
+            `не задан — ${EDIT_MODEL} (сохраняет лицо, цена image_generate). ` +
+            `${GPT_IMAGE_25_EDIT_MODELS.join(' | ')} — GPT Image 2.5 через Kie, ` +
+            'цена gpt_image_edit; другие имена отклоняются до списания',
+        },
       },
       required: ['prompt'],
       additionalProperties: false,
     },
     async handler(args, ctx) {
+      // The model decides the tariff, so it is settled BEFORE any charge. An
+      // unknown name is refused here rather than paid for and refused by Kie.
+      const model = args.model ? String(args.model) : EDIT_MODEL
+      if (model !== EDIT_MODEL && !isGptImage25Edit(model))
+        return {
+          done: false,
+          reason:
+            `модель ${model} не допущена к img2img: ${EDIT_MODEL} или ` +
+            GPT_IMAGE_25_EDIT_MODELS.join(' | '),
+        }
+      const op = isGptImage25Edit(model) ? 'gpt_image_edit' : 'image_generate'
       if ((await generationsLeftToday(ctx)) <= 0) {
         return {
           done: false,
@@ -927,7 +1327,7 @@ export const TOOLS: AgentTool[] = [
             'нечего перерисовывать: аватарка не читается, а image_url не задан',
         }
 
-      const charge = await spendTokens(ctx, 'image_generate')
+      const charge = await spendTokens(ctx, op)
       if (!charge.ok)
         // The charge helper reports its refusal under a Russian key; this is
         // the file's long-standing convention and not worth churning here.
@@ -937,12 +1337,14 @@ export const TOOLS: AgentTool[] = [
         prompt: String(args.prompt),
         imageUrl: source,
         aspectRatio: args.aspect_ratio ? String(args.aspect_ratio) : '9:16',
+        model,
       })
       if (!edited.ok) {
         await refundTokens(
           ctx,
-          'image_generate',
-          'провайдер не выполнил работу'
+          op,
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return { done: false, reason: edited.reason }
       }
@@ -954,8 +1356,9 @@ export const TOOLS: AgentTool[] = [
       if (!got.ok) {
         await refundTokens(
           ctx,
-          'image_generate',
-          'провайдер не выполнил работу'
+          op,
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           done: false,
@@ -976,8 +1379,9 @@ export const TOOLS: AgentTool[] = [
       if (!up.ok || !upData?.directUrl) {
         await refundTokens(
           ctx,
-          'image_generate',
-          'провайдер не выполнил работу'
+          op,
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           done: false,
@@ -1019,9 +1423,9 @@ export const TOOLS: AgentTool[] = [
         inGallery: assetId != null,
         ...(assetError ? { galleryError: assetError } : {}),
         source: args.image_url ? 'указанный файл' : 'аватарка из Telegram',
-        model: EDIT_MODEL,
+        model,
         providerCredits: edited.credits,
-        charged: TOKEN_PRICES.image_generate,
+        charged: TOKEN_PRICES[op],
       }
     },
   },
@@ -1104,7 +1508,8 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'image_generate',
-          'провайдер не выполнил работу'
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           сделано: false,
@@ -1132,7 +1537,8 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'image_generate',
-          'провайдер не выполнил работу'
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           сделано: false,
@@ -1166,7 +1572,8 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'image_generate',
-          'провайдер не выполнил работу'
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           сделано: false,
@@ -1258,7 +1665,8 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'audio_generate',
-          'провайдер не выполнил работу'
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           сделано: false,
@@ -1282,7 +1690,8 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'audio_generate',
-          'провайдер не выполнил работу'
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           сделано: false,
@@ -1355,7 +1764,8 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'video_generate',
-          'провайдер не выполнил работу'
+          'провайдер не выполнил работу',
+          charge['потрачено']
         )
         return {
           сделано: false,
@@ -1402,6 +1812,35 @@ export const TOOLS: AgentTool[] = [
       additionalProperties: false,
     },
     async handler(args, ctx) {
+      /*
+       * FIRST LOOK WHETHER THIS WORK IS ALREADY DONE.
+       *
+       * The check sits BEFORE the charge: otherwise money goes out for a file
+       * the person already has. The table is created here too - the twin
+       * lookup reads the same columns the start below writes.
+       */
+      const fingerprint = renderFingerprint(
+        String(args.compositionId),
+        args.props || {}
+      )
+      try {
+        await ensureRendersTable(ctx)
+      } catch (e) {
+        console.error('[рендеры] таблица недоступна', e)
+      }
+      const twin = await recentTwin(ctx, fingerprint)
+      if (twin) {
+        const note =
+          'этот же шаблон с теми же данными уже собран — файл побайтово тот же, ' +
+          'второй раз не списываю. Нужен другой ролик — поменяй props (текст, картинки, звук).'
+        return {
+          готово: true, // cyrillic-ok: the tool's result fields are its API
+          renderId: twin.renderId,
+          url: twin.url,
+          повтор: true, // cyrillic-ok: the tool's result fields are its API
+          примечание: note, // cyrillic-ok: the tool's result fields are its API
+        }
+      }
       const charge = await spendTokens(ctx, 'reel_render')
       if (!charge.ok) return { началось: false, причина: charge.причина }
       const base = selfBase()
@@ -1411,11 +1850,23 @@ export const TOOLS: AgentTool[] = [
         body: JSON.stringify({
           compositionId: String(args.compositionId),
           props: args.props || {},
+          /*
+           * WHO ORDERED IT. Without this field the finished video goes only to
+           * the internal group and the buyer has no address - which is exactly
+           * how two reels built on 2026-09-15 never reached the person who paid
+           * for them. The server delivers by userInfo.telegram_id.
+           */
+          userInfo: { telegram_id: ctx.telegramId },
         }),
       })
       const startData: any = await start.json().catch(() => null)
       if (!start.ok || !startData?.renderId) {
-        await refundTokens(ctx, 'reel_render', 'провайдер не выполнил работу')
+        await refundTokens(
+          ctx,
+          'reel_render',
+          'провайдер не выполнил работу',
+          charge['потрачено']
+        )
         return {
           началось: false,
           причина: `рендер не стартовал: HTTP ${start.status} ${String(startData?.error || '')}`,
@@ -1435,13 +1886,22 @@ export const TOOLS: AgentTool[] = [
        * Ошибку записи глотаем: потерять ЛОГ хуже, чем потерять рендер, но
        * уронить из-за лога сам рендер — хуже всего.
        */
+      // Whether the render made it into the table: that decides who refunds -
+      // the atomic settle on the row, or this call directly.
+      let recorded = false
       try {
-        await ensureRendersTable(ctx)
         await ctx.pool.query(
-          `INSERT INTO agent_renders (telegram_id, render_id, title)
-           VALUES ($1, $2, $3) ON CONFLICT (render_id) DO NOTHING`,
-          [ctx.telegramId, renderId, String(args.name || '').slice(0, 200)]
+          `INSERT INTO agent_renders (telegram_id, render_id, title, fingerprint, owed_tokens)
+           VALUES ($1, $2, $3, $4, $5) ON CONFLICT (render_id) DO NOTHING`,
+          [
+            ctx.telegramId,
+            renderId,
+            String(args.name || '').slice(0, 200),
+            fingerprint,
+            Number(charge['потрачено'] ?? 0),
+          ]
         )
+        recorded = true
       } catch (e) {
         console.error('[рендеры] не записал запуск', renderId, e)
       }
@@ -1463,24 +1923,65 @@ export const TOOLS: AgentTool[] = [
         if (stData?.status === 'completed') {
           const url = stData.publicUrl || stData.outputUrl
           const full = url && !url.startsWith('http') ? `${base}${url}` : url
+          if (recorded && full) await markRenderDelivered(ctx, renderId, full)
           return withTokens(ctx, 'reel_render', {
-            готово: true,
+            готово: true, // cyrillic-ok: the tool's result fields are its API
             renderId,
             url: full,
+            // The file is invisible to the person by itself: the link has to
+            // reach them.
+            отдать_человеку: full, // cyrillic-ok: result field, the tool's API
           })
         }
+        /*
+         * IT FAILED, SO THE MONEY GOES BACK.
+         *
+         * There was no refund here. The charge stood before the start and came
+         * back only when the render never started at all, while the commonest
+         * breakage is: started and failed. On 2026-09-15 that was "No `src` was
+         * passed to <OffthreadVideo>." A person paid for a build that does not
+         * exist. This was the ONLY paid tool in the file with no refund on a
+         * provider failure - every neighbour of it refunds.
+         */
         if (stData?.status === 'failed') {
+          const why = `рендер упал: ${String(stData.error || 'без подробностей')}`
+          // There is a row: settle on it, exactly once. There is no row (the
+          // INSERT did not land): refund directly - there will be nothing to
+          // settle against later, and what was taken must still go back.
+          let back = 0
+          if (recorded) {
+            back = await refundRenderOnce(ctx, renderId, why)
+          } else if (Number(charge['потрачено'] ?? 0) > 0) {
+            await refundTokens(ctx, 'reel_render', why, charge['потрачено'])
+            back = Number(charge['потрачено'])
+          }
           return {
             готово: false,
             renderId,
-            причина: `рендер упал: ${String(stData.error || 'без подробностей')}`,
+            причина: why,
+            ...(back > 0 ? { возвращено: back } : {}), // cyrillic-ok: API field
           }
         }
       }
+      /*
+       * We stopped waiting, but the outcome is still coming. The money stays
+       * owed against this render (owed_tokens), and render_status settles it
+       * once the outcome is known: failed refunds, completed closes. Keeping
+       * it silently is not allowed here, and refunding here is not either -
+       * the work may still finish.
+       */
+      if (!recorded) {
+        console.error(
+          `[рендеры] ${renderId} не записан и не дождался: вернуть будет некому`
+        )
+      }
+      const hint =
+        'render_status по этому renderId и отдаст ссылку, и вернёт токены, если рендер упал'
       return {
         готово: false,
         renderId,
         причина: 'не уложился в 6 минут — проверь render_status',
+        подсказка: hint, // cyrillic-ok: result field, the tool's API
       }
     },
   },
@@ -1495,19 +1996,45 @@ export const TOOLS: AgentTool[] = [
       required: ['renderId'],
       additionalProperties: false,
     },
-    async handler(args) {
+    async handler(args, ctx) {
+      const renderId = String(args.renderId)
       const st = await selfFetch(
-        `${selfBase()}/render/${encodeURIComponent(String(args.renderId))}`
+        `${selfBase()}/render/${encodeURIComponent(renderId)}`
       )
       const stData: any = await st.json().catch(() => null)
       if (!st.ok) {
         return { ошибка: `рендер не найден: HTTP ${st.status}` }
       }
       const url = stData.publicUrl || stData.outputUrl
-      return {
-        ...stData,
-        url: url && !url.startsWith('http') ? `${selfBase()}${url}` : url,
+      const full = url && !url.startsWith('http') ? `${selfBase()}${url}` : url
+      /*
+       * THIS IS WHERE A RENDER'S ACCOUNT IS CLOSED.
+       *
+       * reel_render waits six minutes and leaves; the outcome often arrives
+       * later, and then the only witness to it is a status poll. Without
+       * settling here, "did not finish in 6 minutes" stays paid-for-nothing
+       * for ever. The settle runs off the row in agent_renders and exactly
+       * once, however many times the status is asked for.
+       */
+      if (ctx?.pool && ctx?.telegramId) {
+        if (stData?.status === 'failed') {
+          const back = await refundRenderOnce(
+            ctx,
+            renderId,
+            `рендер упал: ${String(stData.error || 'без подробностей')}`
+          )
+          if (back > 0) {
+            return {
+              ...stData,
+              url: full,
+              возвращено: back, // cyrillic-ok: result field, the tool's API
+            }
+          }
+        } else if (stData?.status === 'completed' && full) {
+          await markRenderDelivered(ctx, renderId, full)
+        }
       }
+      return { ...stData, url: full }
     },
   },
 
@@ -1532,45 +2059,33 @@ export const TOOLS: AgentTool[] = [
     },
     async handler(a: any, ctx) {
       /*
-       * Цена считается ЗДЕСЬ ЖЕ той же шкалой, что и в маршруте счёта, а не
-       * пересказывается моделью: пересказ разошёлся бы с кассой в тот день,
-       * когда шкалу поправят.
+       * One mint for the whole building: the price comes from the same scale
+       * and the payload has the same shape as the invoice route, so the bot
+       * that receives the payment recognises it. A second cashier with its
+       * own fetch here drifted from the route once already.
+       *
+       * The cashier is the person's OWN bot of the farm (users.bot_name):
+       * the Stars land in the bot they already talk to, and its owner books
+       * the sale. A person the farm cannot place gets the default cashier.
        */
-      const цена = ценаТокенов(Number(a?.tokens))
-      const PAY_BOT = process.env.TOKENS_PAYMENT_BOT_TOKEN || ''
-      if (!PAY_BOT) {
-        throw new Error(
-          'касса не настроена: TOKENS_PAYMENT_BOT_TOKEN не задан — счёт выставить нечем'
-        )
-      }
-      const о = await fetch(
-        `https://api.telegram.org/bot${PAY_BOT}/createInvoiceLink`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: названиеСчёта(цена.токенов),
-            description: 'Токены для генераций в Trinity S³AI',
-            // Тот же payload, что и у маршрута: его разбирает бот и
-            // переправляет зачисление сюда. Разойдись он — оплата не
-            // зачислилась бы, а деньги ушли бы.
-            payload: `tokens:${цена.токенов}:${ctx.telegramId}`,
-            currency: 'XTR',
-            prices: [
-              { label: названиеСчёта(цена.токенов), amount: цена.звёзд },
-            ],
-          }),
-        }
+      const forId = String(ctx.telegramId ?? '')
+      const cashier = await tokenForBot(await botNameOf(forId)).catch(
+        () => null
       )
-      const д: any = await о.json()
-      if (!д?.ok || !д?.result) {
-        throw new Error(`Telegram не выдал ссылку: ${String(д?.description).slice(0, 200)}`)
-      }
+      const minted = await mintTokenInvoice({
+        forTelegramId: forId,
+        tokens: Number(a?.tokens),
+        pool: ctx.pool as never,
+        ...(cashier ? { botToken: cashier.token } : {}),
+      })
+      const цена = ценаТокенов(minted.tokens) // cyrillic-ok: pre-existing scale name
       return {
-        ссылка: д.result,
-        токенов: цена.токенов,
-        звёзд: цена.звёзд,
-        звёзд_за_токен: Number(цена.звёздЗаТокен.toFixed(4)),
+        ссылка: minted.url, // cyrillic-ok: pre-existing result field names
+        токенов: minted.tokens, // cyrillic-ok: pre-existing result field names
+        звёзд: minted.stars, // cyrillic-ok: pre-existing result field names
+        звёзд_за_токен: Number(цена.звёздЗаТокен.toFixed(4)), // cyrillic-ok: pre-existing result field names
+        от_бота: cashier ? '@' + cashier.username : 'касса по умолчанию', // cyrillic-ok: pre-existing result field names
+        // cyrillic-ok: pre-existing result field names
         как_платить:
           'открой ссылку в Telegram и подтверди — токены зачислятся сразу после оплаты',
       }
@@ -1630,7 +2145,7 @@ export const TOOLS: AgentTool[] = [
       const result = {
         постов: rows.length,
         просмотров: sum('views_count'),
-        звёзд: sum('stars_count'),
+        звёзд: sum('stars_count'), // cyrillic-ok: pre-existing result field names
         ремиксов: sum('uses_count'),
         среднее_просмотров: rows.length
           ? Math.round((sum('views_count') / rows.length) * 10) / 10
@@ -1924,7 +2439,9 @@ export const TOOLS: AgentTool[] = [
       required: ['username'],
     },
     async handler(a: Record<string, unknown>, ctx) {
-      const name = String(a.username ?? '').replace(/^@/, '').trim()
+      const name = String(a.username ?? '')
+        .replace(/^@/, '')
+        .trim()
       if (!name) return { ok: false, error: 'нужно имя пользователя' }
       const r = await ctx.pool.query(
         `SELECT us.content, us.updated_at::text AS updated_at, p.username
@@ -2159,6 +2676,7 @@ export const TOOLS: AgentTool[] = [
               статус: st.ok
                 ? d?.status || 'неизвестно'
                 : `не найден (HTTP ${st.status})`,
+              // cyrillic-ok: pre-existing result field names
               ссылка:
                 url && !String(url).startsWith('http')
                   ? `${selfBase()}${url}`
@@ -2180,9 +2698,10 @@ export const TOOLS: AgentTool[] = [
   {
     name: 'pricing',
     description:
-      'Что БЕСПЛАТНО и что ПЛАТНО в Trinity S³AI, и тарифы клуба. Зови, когда ' +
-      'человек спрашивает про деньги, токены, стоимость, «сколько стоит», ' +
-      'подписку или клуб. Бесплатно.',
+      'Что БЕСПЛАТНО и что ПЛАТНО в Trinity S³AI, в токенах. Тарифов, подписок ' +
+      'и клуба НЕТ — есть баланс токенов. Зови, когда человек спрашивает про ' +
+      'деньги, токены, стоимость, «сколько стоит», подписку или тариф; счёт на ' +
+      'пополнение выписывает tokens_invoice. Бесплатно.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     async handler() {
       return pricingSummary()
@@ -2191,11 +2710,12 @@ export const TOOLS: AgentTool[] = [
   {
     name: 'provider_setup',
     description:
-      'Как настроить/оплатить провайдера (replicate/fal/elevenlabs/glm/openai/' +
+      'СПРАВОЧНИК ВЛАДЕЛЬЦА по провайдерам (replicate/fal/elevenlabs/glm/openai/' +
       'pollinations): что даёт, статус (работает/нужна оплата/нужен ключ), какая ' +
-      'переменная, где взять ключ, сколько стоит. Зови, когда человек хочет ' +
-      'подключить провайдера или спрашивает, почему что-то не работает и что ' +
-      'сделать. Без аргумента — все провайдеры. Бесплатно.',
+      'переменная, где взять ключ, сколько стоит. Ключи держим МЫ — гостю свой ' +
+      'провайдер не нужен и подключать его не предлагай: он платит токенами. ' +
+      'Зови, чтобы узнать, ЧТО именно сломано, и назвать рабочую замену. ' +
+      'Без аргумента — все провайдеры. Бесплатно.',
     parameters: {
       type: 'object',
       properties: {
@@ -2209,21 +2729,6 @@ export const TOOLS: AgentTool[] = [
     },
     async handler(args: Record<string, any>) {
       return providerSetup(args?.provider)
-    },
-  },
-  {
-    name: 'club',
-    description:
-      'Тарифы клуба Trinity S³AI: Basic $99/мес (доступ к харнесу — агент и все ' +
-      'функции производства) и Pro $999/мес (всё из Basic + групповые встречи раз ' +
-      'в неделю). Зови на вопросы про клуб, доступ, подписку, участие. Бесплатно.',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async handler() {
-      return {
-        тарифы: CLUB,
-        как_вступить:
-          'Оплата подписки — в мини-аппе или боте через Telegram Stars.',
-      }
     },
   },
 
@@ -2243,6 +2748,26 @@ TOOLS.push(...TELEGRAM_TOOLS)
  * рассылки среди них нет намеренно (см. crm-tools.ts).
  */
 TOOLS.push(...CRM_TOOLS)
+TOOLS.push(...CRM_TOUCH_TOOLS)
+TOOLS.push(...CRM_OFFER_TOOLS)
+// Delivery borrows image_generate through the registry, not an import: the
+// generator lives in this file, and a module cycle would be the alternative.
+TOOLS.push(
+  ...makeCrmDeliverTools(n => TOOLS.find(t => t.name === n), {
+    leadPhoto: leadAvatarUrl,
+  })
+)
+TOOLS.push(...CRM_MEMORY_TOOLS)
+TOOLS.push(...CRM_SUMMARY_TOOLS)
+TOOLS.push(...CRM_SELLERS_TOOLS)
+// The Leela handshake: owner-only, both accounts connected (crm-agent-link-tool.ts).
+TOOLS.push(...CRM_AGENT_LINK_TOOLS)
+// The seller<->buyer duet in real Telegram: owner-only, background run (crm-duet-tool.ts).
+TOOLS.push(...CRM_DUET_TOOLS)
+// The client package: owner installs SOUL draft / skills / profile / plan, the seller reads the profile (crm-client-setup-tool.ts).
+TOOLS.push(...CRM_CLIENT_TOOLS)
+// The per-client workspace reads: content plan and the client list (crm-client-workspace-tools.ts).
+TOOLS.push(...CRM_CLIENT_WORKSPACE_TOOLS)
 TOOLS.push(...PROJECT_TOOLS)
 /*
  * The hive pulse goes into the same registry. It answers "how is the project
@@ -2252,18 +2777,139 @@ TOOLS.push(...PROJECT_TOOLS)
  */
 TOOLS.push(...HIVE_TOOLS)
 /*
- * Пульс улья — сюда же. Это ответ на «как дела у проекта», и спрашивают его
- * в том же чате, где спрашивают про баланс и ленту. Область видимости у
- * инструмента своя (`hive/roles.ts`): смотритель видит ферму, владелец —
- * своих ботов, остальные — только себя.
+ * The Inngest function catalogue (both apps, read live), runs and invocation.
+ * Keeper-only, like hive_queen: function names carry paths and internal state.
+ * One catalogue tool instead of a hundred per-function tools (inngest-tools.ts).
  */
-TOOLS.push(...HIVE_TOOLS)
+TOOLS.push(...INNGEST_TOOLS)
+/*
+ * Search and one-page reading (web-tools.ts). The agent could describe the
+ * internet from memory and could not check anything in it -- so it answered
+ * about a 2025 world with today's confidence, which is the failure this closes.
+ *
+ * Registered here like any other family, and then gated below: these are the
+ * only tools whose RESULT is text a stranger wrote.
+ */
+TOOLS.push(...WEB_TOOLS)
+
+/*
+ * NO TOOL IS REGISTERED TWICE.
+ *
+ * This line exists because it already happened. Two branches each added
+ * `TOOLS.push(...HIVE_TOOLS)` with its own comment, the merge kept both
+ * because they were adjacent additions rather than a textual conflict, and
+ * production listed hive_pulse, hive_events and hive_queen twice each.
+ *
+ * `TOOLS_BY_NAME` below is a Map, so duplicates collapse there and every
+ * CALL kept working -- which is exactly why nothing caught it. The damage
+ * lands on `tools/list`: an MCP client is handed the same tool twice and has
+ * to guess whether they differ.
+ *
+ * Thrown at module load rather than logged: a registry that lies about what
+ * it offers should not start.
+ */
+const seen = new Set<string>()
+for (const t of TOOLS) {
+  if (seen.has(t.name)) {
+    throw new Error(
+      `tool registered twice: ${t.name} -- one of the TOOLS.push lines is a duplicate`
+    )
+  }
+  seen.add(t.name)
+}
+
+/*
+ * A TURN THAT READ THE INTERNET CANNOT ACT ON THE WORLD.
+ *
+ * Wrapped over the WHOLE registry, in one place, on purpose. There are three
+ * entrances to these handlers -- the mini-app chat (chat.ts), external MCP
+ * (`POST /mcp` in routes.ts) and /a2a -- and a check written at any one of
+ * them would silently not apply to the other two. The most dangerous tool in
+ * the registry, `feed_publish`, posts to a public Telegram channel with
+ * `post_to_telegram` defaulting to true and no human in the loop; a check that
+ * covers only the mini app is not a check.
+ *
+ * `webTaintRefusal` returns null for every tool that is not outward-facing and
+ * for every turn that never touched the web, so the ordinary path pays one Set
+ * lookup and nothing else. The rule and the list live in web-tools.ts.
+ */
+for (let i = 0; i < TOOLS.length; i += 1) {
+  const tool = TOOLS[i]
+  const inner = tool.handler
+  TOOLS[i] = {
+    ...tool,
+    handler: async (args, ctx) =>
+      webTaintRefusal(ctx, tool.name) ?? inner(args, ctx),
+  }
+}
 
 export const TOOLS_BY_NAME = new Map(TOOLS.map(t => [t.name, t]))
 
+/**
+ * Count a tool call whose identity came from initData (ctx.initDataBot), per
+ * bot and privileged class (src/auth/initdata-bot-counts.ts InitDataPath):
+ * tg_* tools, and any tool called by the platform owner or a hive keeper --
+ * the people a primary-bot-only rule would lock out if they launch another
+ * bot. Called by every dispatcher that can hold initData (routes.ts /mcp,
+ * chat.ts) before the handler runs, whatever it then decides. Counts only.
+ */
+export function countInitDataToolCall(ctx: ToolContext, name: string): void {
+  if (!ctx.initDataBot) return
+  const who = String(ctx.telegramId)
+  if (name.startsWith('tg_')) countInitDataBot(ctx.initDataBot, 'tg_tool')
+  if (who === OWNER_TELEGRAM_ID) countInitDataBot(ctx.initDataBot, 'owner_tool')
+  else if (keepers().includes(who))
+    countInitDataBot(ctx.initDataBot, 'keeper_tool')
+}
+
 /** Формат OpenAI tool-calling. Схема ОДНА и та же, что уходит наружу по MCP. */
-export function toOpenAITools() {
-  return TOOLS.map(t => ({
+/** The seller's kit for a model with a small context: CRM, Telegram, SOUL, one generator. */
+export const COMPACT_TOOLS = /^(crm_|tg_|soul_)/
+/** Owner-only diagnostics wear the crm_ prefix but are not a seller's tool; a 16k window does not pay for them. */
+export const COMPACT_TOOLS_EXCLUDED = /^crm_schema_check$/
+
+/**
+ * Which tools a provider is shown. The full catalogue is ~9k tokens of
+ * schemas; a model with a 4k-16k window cannot hold it beside the prompt
+ * and the conversation, so a compact provider gets the seller's kit only.
+ *
+ * COMPACT_HIDDEN (telegram-tools.ts) removes the deep Telegram reads from
+ * the kit: `^tg_` alone would let every new reader in, and the kit's token
+ * budget is pinned by a test in provider.test.ts.
+ */
+export function toolsForProvider<T extends { name: string }>(
+  p: { compact?: boolean } | undefined,
+  all: T[]
+): T[] {
+  if (!p?.compact) return all
+  return all.filter(
+    t =>
+      ((COMPACT_TOOLS.test(t.name) && !COMPACT_TOOLS_EXCLUDED.test(t.name)) ||
+        t.name === 'image_generate') &&
+      !COMPACT_HIDDEN.has(t.name)
+  )
+}
+
+let compactWarned = false
+
+export function toOpenAITools(
+  p?: {
+    id?: string
+    compact?: boolean
+    context?: number
+  },
+  /** Tools not offered on this turn (duet discovery gate). */
+  deny?: ReadonlySet<string>
+) {
+  const chosen = toolsForProvider(p, TOOLS).filter(t => !deny?.has(t.name))
+  if (p?.compact && !compactWarned) {
+    compactWarned = true
+    console.warn(
+      `[agent] small context on ${p.id ?? 'provider'} (${p.context ?? '?'} tokens): ` +
+        `${chosen.length} tools shown instead of ${TOOLS.length}`
+    )
+  }
+  return chosen.map(t => ({
     type: 'function' as const,
     function: {
       name: t.name,

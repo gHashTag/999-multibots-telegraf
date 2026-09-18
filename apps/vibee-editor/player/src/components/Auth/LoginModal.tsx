@@ -5,6 +5,8 @@ import { telegramAutoLoginAtom } from '@/atoms/telegramAuth'
 import { useLanguage } from '@/hooks/useLanguage'
 import { isTelegram, hasVerifiableInitData } from '@/lib/telegram'
 import { TelegramLoginButton } from './TelegramLoginButton'
+import { APP_ORIGIN, IS_EMBED, widgetFrameAllowed } from '@/lib/embed'
+import { hasReturnTarget } from '@/lib/returnTarget'
 
 /**
  * Одна модалка входа на всё приложение.
@@ -95,10 +97,35 @@ export function LoginModal() {
               </button>
             </div>
           </>
+        ) : IS_EMBED && !widgetFrameAllowed() ? (
+          // Inside the game's TRI frame on t27.ai. Telegram's widget frame
+          // accepts only https://app.t27.ai as an ancestor (measured
+          // 2026-09-14), so it would render as a blocked frame. A sign-in made
+          // in the app does not carry over either, not even from the same
+          // tab: the session is kept out of frames by other sites
+          // (lib/framedSession.ts). Say so, and link to this screen in the app.
+          <>
+            <h2>{t('embed.signInTitle')}</h2>
+            <p>{t('embed.signInBody')}</p>
+            <div className="login-modal-widget">
+              <a
+                className="telegram-login-btn embed-open-app"
+                href={APP_ORIGIN + window.location.pathname}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{t('embed.openApp')}</span>
+              </a>
+            </div>
+          </>
         ) : (
           <>
             <h2>{t('login.title')}</h2>
-            <p>{t('login.subtitle')}</p>
+            <p>
+              {hasReturnTarget()
+                ? t('login.returnToGame')
+                : t('login.subtitle')}
+            </p>
             <div className="login-modal-widget">
               <TelegramLoginButton onSuccess={close} size="large" />
             </div>

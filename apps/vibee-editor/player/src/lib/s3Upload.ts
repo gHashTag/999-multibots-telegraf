@@ -1,12 +1,17 @@
 // ===============================
 
 import { authHeaders } from './apiFetch'
+import { reportClientError } from './clientErrorBeacon'
+import { RENDER_SERVER_URL } from './mediaUrl'
 // S3 Upload Utility
 // ===============================
 
-// Render server URL
-const RENDER_SERVER_URL =
-  import.meta.env.VITE_RENDER_SERVER_URL || 'http://localhost:3333'
+// The render server address comes from the ONE shared source (config.ts:
+// VITE_RENDER_URL or the atoms default). This file used to read its own
+// VITE_RENDER_SERVER_URL, which the vibee-editor service never had, so every
+// production build compiled the localhost:3333 fallback into the upload path:
+// the request died in the Telegram WebView and never reached the server --
+// no server log, no alert, just "upload failed" for the person.
 
 /**
  * Upload a file or blob to S3 via the render server
@@ -75,6 +80,11 @@ export async function uploadToS3(
     )
   } catch (error) {
     console.error('[S3 Upload] Error:', error)
+    reportClientError({
+      kind: 'upload_failed',
+      message: error instanceof Error ? error.message : String(error),
+      context: `file=${filename.slice(0, 80)} size=${file.size}`,
+    })
     // Бросаем дальше, а не возвращаем null: все вызывающие уже стоят внутри
     // try, и им нужна причина, а не пустота.
     throw error instanceof Error ? error : new Error(String(error))
