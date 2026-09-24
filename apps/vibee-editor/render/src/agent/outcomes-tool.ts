@@ -36,6 +36,30 @@ export const OUTCOMES_SQL = `SELECT kind, what, count(*)::int AS n
     AND kind IN ('card-auto-sent', 'card-pressed', 'sweep-card', 'sweep-idle', 'sweep-failed')
   GROUP BY kind, what`
 
+/**
+ * WITH WHOM THE OWNER HAD TO STEP IN.
+ *
+ * "You stepped in thirteen times" is half a sentence. The half worth acting
+ * on is WHICH conversations needed him -- those are the ones where the
+ * assistant's words were not good enough, and they are the only place a
+ * next improvement can come from.
+ *
+ * Presses recorded before 2026-09-24 carry no client at all (the column did
+ * not exist), so rows without one are counted separately and SAID, never
+ * quietly dropped: a list that silently showed three of thirteen would read
+ * as "these are the three".
+ */
+export const STEPPED_IN_SQL = `SELECT lead_id, count(*)::int AS n
+   FROM hive_events
+  WHERE who = $1
+    AND at > now() - ($2 || ' days')::interval
+    AND kind = 'card-pressed'
+  GROUP BY lead_id
+  ORDER BY n DESC`
+
+/** How many conversations the answer names. The rest are counted, not named. */
+export const STEPPED_IN_SHOWN = 5
+
 export interface Outcomes {
   days: number
   /** Cards that left with nobody pressing anything. */
@@ -54,6 +78,10 @@ export interface Outcomes {
   without_you_percent: number | null
   /** Said out loud when the journal has nothing yet, so 0 is not read as "bad". */
   note?: string
+  /** Which clients needed his finger, most first. Ids, never names. */
+  stepped_in?: Array<{ lead: string; times: number }>
+  /** Presses whose client is unknown -- old rows. Said, never dropped. */
+  stepped_in_unknown?: number
 }
 
 export function outcomesFrom(
@@ -87,13 +115,43 @@ export function outcomesFrom(
   }
 }
 
+/** The named conversations and the count of the ones that cannot be named. */
+export function steppedInFrom(
+  rows: Array<{ lead_id: string | null; n: number }>
+): Pick<Outcomes, 'stepped_in' | 'stepped_in_unknown'> {
+  const named = rows
+    .filter(r => String(r.lead_id ?? '').trim())
+    .map(r => ({ lead: String(r.lead_id), times: Number(r.n || 0) }))
+    .sort((a, b) => b.times - a.times)
+  const unknown = rows
+    .filter(r => !String(r.lead_id ?? '').trim())
+    .reduce((a, r) => a + Number(r.n || 0), 0)
+  return {
+    ...(named.length ? { stepped_in: named.slice(0, STEPPED_IN_SHOWN) } : {}),
+    ...(unknown ? { stepped_in_unknown: unknown } : {}),
+  }
+}
+
 export async function outcomesFor(
   pool: Pool,
   owner: string,
   days: number
 ): Promise<Outcomes> {
   const r = await pool.query(OUTCOMES_SQL, [String(owner), String(days)])
-  return outcomesFrom((r.rows ?? []) as never, days)
+  const out = outcomesFrom((r.rows ?? []) as never, days)
+  /*
+   * A second query, not a join: the first one groups by kind and the second
+   * by client, and asking one statement for both would multiply the counts
+   * of every sweep row by the number of clients. Its failure must not take
+   * the number down -- the share is the answer, the names are the detail.
+   */
+  try {
+    const w = await pool.query(STEPPED_IN_SQL, [String(owner), String(days)])
+    Object.assign(out, steppedInFrom((w.rows ?? []) as never))
+  } catch {
+    // An older database without the column answers the first question fine.
+  }
+  return out
 }
 
 export const OUTCOMES_TOOLS: AgentTool[] = [
