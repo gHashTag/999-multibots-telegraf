@@ -8,6 +8,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { runCompiler } from '../../services/compilerService'
 import { mark } from '../../services/courseProgress'
 import { sendLessonCard, buildLessonCard } from '../../services/lessonCard'
@@ -22,6 +23,7 @@ export interface Lesson {
 export const LESSONS: Lesson[] = [
   { no: 1, specName: 'lesson_01_phi', cardPng: 'lesson01.png' },
   { no: 2, specName: 'lesson_02_seal', cardPng: 'lesson02.png' },
+  { no: 3, specName: 'lesson_03_display_list', cardPng: 'lesson03.png' },
 ]
 
 export function lessonByNo(no: number): Lesson | undefined {
@@ -41,11 +43,13 @@ export async function gradeAndRecord(
   const file = path.join(dir, 'answer.t27')
   await writeFile(file, source, 'utf8')
   const r = await runCompiler(file, { compiler: 't27b', args: ['test'] })
+  // The hash of exactly what was graded -- the analytics key for later study.
+  const solutionSha = createHash('sha256').update(source).digest('hex')
   if (r.ok) {
-    await mark(userId, lesson.no, 'passed', source)
+    await mark(userId, lesson.no, 'passed', source, solutionSha)
     return `Зачёт: урок ${lesson.no} пройден. Следующий урок откроется командой /course.`
   }
-  await mark(userId, lesson.no, 'failed', source)
+  await mark(userId, lesson.no, 'failed', source, solutionSha)
   return `Урок ${lesson.no}: пока нет. ${r.said}\n\nОтвет компилятора:\n\`\`\`\n${r.stderr || r.stdout}\n\`\`\``
 }
 

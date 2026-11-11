@@ -32,7 +32,7 @@ describe('lesson registry', () => {
   it('lesson 02 exists with its own spec and card', () => {
     expect(lessonByNo(2)?.specName).toBe('lesson_02_seal')
     expect(lessonByNo(2)?.cardPng).toBe('lesson02.png')
-    expect(LESSONS.map(l => l.no)).toEqual([1, 2])
+    expect(LESSONS.map(l => l.no)).toEqual([1, 2, 3])
   })
 })
 

@@ -46,16 +46,20 @@ export async function mark(
   userId: number,
   lessonNo: number,
   status: ProgressStatus,
-  source?: string
+  source?: string,
+  solutionSha?: string
 ): Promise<void> {
   await queryNeon(
-    `INSERT INTO user_course_progress (user_id, lesson_no, status, attempts, last_source)
-     VALUES ($1, $2, $3, 1, $4)
+    `INSERT INTO user_course_progress
+       (user_id, lesson_no, status, attempts, last_source, solution_sha, verdict_at)
+     VALUES ($1, $2, $3, 1, $4, $5, now())
      ON CONFLICT (user_id, lesson_no)
      DO UPDATE SET status = $3,
                    attempts = user_course_progress.attempts + 1,
                    last_source = COALESCE($4, user_course_progress.last_source),
+                   solution_sha = COALESCE($5, user_course_progress.solution_sha),
+                   verdict_at = now(),
                    updated_at = now()`,
-    [userId, lessonNo, status, source ?? null]
+    [userId, lessonNo, status, source ?? null, solutionSha ?? null]
   )
 }
