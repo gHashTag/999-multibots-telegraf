@@ -204,21 +204,37 @@ html.embed .t27-widget-main {
   font-weight: 700;
   text-decoration: underline;
 }
-/* tma.css -- the TRI CLAW TMA chrome block of the shared kit (one renderer,
-   words come from the spec via T27_WIDGET; this file lays out only). Palette
-   values arrive through T27_WIDGET's K_* words set as CSS custom properties
-   by the loader; these rules only consume the variables and the geometry law
-   (header 60, tabbar 68, touch >= 44). */
+/* tma.css -- the TMA chrome of the shared kit, ported from the reference
+   design system styles/variables.css + styles/main.css of tri-claw-concierge
+   (the file calls itself "ЕДИНЫЙ источник правды"): the pixel-premium look --
+   4px card borders, 4px 4px 0 pixel shadow, press = translate(2px,2px),
+   dark theme "полная инверсия ч/б" (bg #0a0a0f, border #222, text #fff,
+   text2 #888), spacing 4/8/12/16/20/24, radii 8/12/16/20, app column 480px.
+   Words come from the spec (T27_WIDGET); this file lays out only. */
 :root {
-  /* the brand book: specs/t27f/vf_theme.t27 TH_RGB_T27 (t27.ai black) */
-  --tma-bg: #000000;
-  --tma-surface: #121212;
-  --tma-accent: #00ff88;
-  --tma-accent2: #ffd700;
-  --tma-muted: #888888;
+  /* variables.css, dark theme */
+  --tma-bg: #0a0a0f;
+  --tma-bg2: #0a0a0f;
+  --tma-card: #0a0a0f;
+  --tma-border: #222222;
   --tma-text: #ffffff;
-  --tma-card-border: #333333;
-  --tma-radius: 12px;
+  --tma-text2: #888888;
+  --tma-green: #39ff14;
+  --tma-cyan: #00e5ff;
+  --tma-yellow: #ffe600;
+  --tma-red: #ff4757;
+  --tma-pixel-shadow: 4px 4px 0 #000;
+  --tma-radius-sm: 8px;
+  --tma-radius-md: 12px;
+  --tma-radius-lg: 16px;
+  --tma-radius-xl: 20px;
+  --tma-fs-sm: 13px;
+  --tma-fs-base: 15px;
+  --tma-fs-lg: 18px;
+  --tma-fs-xl: 24px;
+  --tma-fast: 0.15s;
+  --tma-normal: 0.3s;
+  --tma-max-w: 480px;
   --tma-header-h: 60px;
   --tma-tabbar-h: 68px;
 }
@@ -227,133 +243,216 @@ body {
   color: var(--tma-text);
 }
 .t27-widget-main {
-  padding-top: calc(var(--tma-header-h) + 8px);
+  max-width: var(--tma-max-w);
+  margin: 0 auto;
+  padding-top: 0;
   padding-bottom: calc(var(--tma-tabbar-h) + 12px);
+  min-height: 100vh;
 }
+
+/* brand-head / brand-bar: the reference header is IN FLOW (not fixed blur),
+   bg var(--card), thin bottom border. */
 .tma-head {
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: var(--tma-header-h);
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  padding-top: env(safe-area-inset-top, 0);
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--tma-card-border);
-  z-index: 10;
+  justify-content: space-between;
+  gap: 0;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--tma-border);
+  background: var(--tma-card);
+  padding-top: calc(6px + env(safe-area-inset-top, 0));
 }
 .tma-brand {
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tma-mark {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid var(--tma-border);
+  background: var(--tma-bg);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.03em;
+}
+.tma-words {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.tma-name {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tma-place {
+  margin-top: 3px;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tma-text2);
 }
 .tma-title {
-  color: var(--tma-muted);
-  flex: 1;
-  text-align: center;
-}
-.tma-body {
-  display: block;
-}
-.tma-view[hidden],
-.tma-view {
-  min-height: 40vh;
-}
-.tma-greeting {
-  font-size: 20px;
-  font-weight: 700;
-  margin: 8px 0 14px;
-}
-.tma-hero {
-  background: var(--tma-surface);
-  border-radius: var(--tma-radius);
-  padding: 20px 18px;
-  display: grid;
-  gap: 8px;
-
-  border: 1px solid var(--tma-card-border);
-}
-.tma-hero-title {
-  font-size: 20px;
-  font-weight: 700;
-}
-.tma-hero-sub {
-  color: var(--tma-muted);
+  color: var(--tma-text2);
   font-size: 13px;
 }
-.tma-cta,
-.tma-chip,
+
+.tma-body {
+  padding: 12px 8px 0;
+}
+
+/* bottom-nav: fixed, app column wide, bg2, top border, icon over label. */
+.tma-tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--tma-max-w);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 6px 2px calc(6px + env(safe-area-inset-bottom, 0));
+  background: var(--tma-bg2);
+  border-top: 1px solid var(--tma-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  z-index: 100;
+}
 .tma-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 0;
+  min-height: 44px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--tma-text2);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  transition: all var(--tma-fast);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tma-tab svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.tma-tab.tma-active {
+  color: var(--tma-text);
+}
+
+/* the pixel card: 4px border, pixel shadow, press moves into the shadow. */
+.tma-card {
+  background: var(--tma-card);
+  border: 4px solid var(--tma-border);
+  box-shadow: var(--tma-pixel-shadow);
+  border-radius: 0;
+  overflow: hidden;
+  padding: 12px;
+  min-height: 96px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--tma-text);
+  font-size: var(--tma-fs-sm);
+}
+.tma-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+/* the catalog grid: two columns, the reference's storefront composition. */
+.tma-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* buttons and chips: the reference button is flat with a 4px border too. */
+.tma-btn,
+.tma-chip {
   font: inherit;
   color: var(--tma-text);
-  background: transparent;
-  border: 1px solid var(--tma-card-border);
-  border-radius: var(--tma-radius);
+  background: var(--tma-card);
+  border: 4px solid var(--tma-border);
+  border-radius: 0;
   padding: 10px 16px;
   min-height: 44px;
   cursor: pointer;
+  transition: all var(--tma-fast);
+}
+.tma-btn:active,
+.tma-chip:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
 }
 .tma-cta {
-  background: var(--tma-accent);
-  border-color: var(--tma-accent);
-  color: #000000;
+  background: var(--tma-green);
+  color: #000;
   font-weight: 700;
+}
+
+.tma-greeting {
+  font-size: var(--tma-fs-xl);
+  font-weight: 700;
+  margin: 10px 0 14px;
+}
+.tma-hero-sub,
+.tma-empty {
+  color: var(--tma-text2);
+}
+.tma-hero {
+  border: 4px solid var(--tma-border);
+  background: var(--tma-card);
+  box-shadow: var(--tma-pixel-shadow);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tma-hero-title {
+  font-size: var(--tma-fs-lg);
+  font-weight: 700;
+}
+.tma-hero-sub {
+  font-size: var(--tma-fs-sm);
+}
+.tma-hero .tma-btn {
   justify-self: start;
 }
 .tma-qa {
   display: flex;
   gap: 8px;
-  margin: 14px 0;
   flex-wrap: wrap;
+  margin-bottom: 16px;
 }
 .tma-section {
   font-weight: 700;
-  margin: 6px 0 10px;
-}
-.tma-rail {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 46%;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-}
-.tma-card {
-  min-height: 96px;
-  border-radius: var(--tma-radius);
-  background: var(--tma-surface);
-  border: 1px solid var(--tma-card-border);
-  padding: 12px;
-  color: var(--tma-muted);
-  font-size: 12px;
+  font-size: var(--tma-fs-lg);
+  margin: 4px 0 12px;
 }
 .tma-empty {
-  color: var(--tma-muted);
   padding: 24px 4px;
 }
-.tma-tabbar {
-  position: fixed;
-  inset: auto 0 0 0;
-  height: var(--tma-tabbar-h);
-  display: flex;
-  align-items: stretch;
-  padding-bottom: env(safe-area-inset-bottom, 0);
-  background: rgba(0, 0, 0, 0.92);
-  backdrop-filter: blur(14px);
-  border-top: 1px solid var(--tma-card-border);
-  z-index: 10;
-}
-.tma-tab {
-  flex: 1;
-  border: none;
-  border-radius: 0;
-  min-height: 44px;
-  color: var(--tma-muted);
-  font-size: 12px;
-}
-.tma-tab.tma-active {
-  color: var(--tma-accent);
-  font-weight: 700;
-  box-shadow: inset 0 2px 0 var(--tma-accent);
+.tma-verdict {
+  white-space: pre-wrap;
 }

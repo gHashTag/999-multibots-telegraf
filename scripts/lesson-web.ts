@@ -64,19 +64,25 @@ createServer(async (req, res) => {
       res.writeHead(out.status, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(out.json))
     } catch (e) {
-      res
-        .writeHead(400)
-        .end(
-          JSON.stringify({
-            ok: false,
-            said: 'Плохой запрос.',
-            error: String(e),
-          })
-        )
+      res.writeHead(400).end(
+        JSON.stringify({
+          ok: false,
+          said: 'Плохой запрос.',
+          error: String(e),
+        })
+      )
     }
     return
   }
   const url = (req.url || '/').split('?')[0]
+  if (url === '/favicon.svg') {
+    const f = path.join(STATIC_ROOT, 'favicon.svg')
+    if (existsSync(f)) {
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml' })
+      res.end(readFileSync(f))
+      return
+    }
+  }
   const rel = url === '/' ? '/widgets/lesson-03/' : url
   if (!rel.startsWith('/widgets/')) {
     res.writeHead(404).end('not found')

@@ -27,6 +27,14 @@ pub const K_ACCENT : str = "#00ff88";
 pub const K_ACCENT_2 : str = "#ffd700";
 pub const K_CARD_BORDER : str = "#333333";
 pub const K_RADIUS : u32 = 12;
+pub const K_APP_MAX_WIDTH : u32 = 480;
+pub const K_PIXEL_SHADOW : str = "4px 4px 0 #000";
+pub const K_CARD_BORDER_PX : u32 = 4;
+pub const SAY_BRAND_PLACE : str = "concierge";
+pub const SAY_POPULAR : [4]str = ["Transfer", "Restaurant", "Events", "SPA"];
+pub const SAY_POPULAR_SUB : str = "from the concierge desk";
+pub const SAY_POPULAR_CTA : str = "Open";
+pub const SAY_CATALOG_EMPTY : str = "The catalog opens in the next slice";
 
 ; -- The chrome and the Home words.
 pub const SAY_BRAND : str = "TRI CLAW";
@@ -64,6 +72,13 @@ test the_theme_is_the_brand_book {
     assert K_ACCENT_2 == "#ffd700";
     assert K_CARD_BORDER == "#333333";
     assert K_TAB_COUNT == 4;
+}
+
+test the_layout_is_the_reference_system {
+    // variables.css: app column 480, pixel shadow, 4px card border
+    assert K_APP_MAX_WIDTH == 480;
+    assert K_CARD_BORDER_PX == 4;
+    assert K_PIXEL_SHADOW == "4px 4px 0 #000";
 }
 
 test the_home_blocks_are_all_present {
