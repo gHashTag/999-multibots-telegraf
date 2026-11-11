@@ -1,0 +1,74 @@
+; SPDX-License-Identifier: Apache-2.0
+// specs/t27ai/tma_home.t27 -- the TRI CLAW TMA Home page contract for the
+// factory (scripts/widget-pages-from-spec.mjs): the TOOL_* schema, the theme
+// and the tab words re-declared under the page contract's SAY_/K_ namespace
+// (one spec per page, factory law), and the home words. The palette is the
+// MEASURED reference (tma_theme.t27's seven hex words, unchanged values).
+// ASCII only (L3).
+
+module widget_tma_home;
+
+pub const KIND : str = "widget-tool";
+pub const ID : str = "tma-home";
+pub const TITLE : str = "TRI CLAW concierge";
+pub const DESCRIPTION : str = "The concierge mini app shell: header, four tabs, the Home screen. The words and the palette are the spec's.";
+pub const IMAGE_ALT : str = "A dark concierge app mock: brand header, four tabs, greeting, hero card, quick actions, popular services.";
+pub const HOOK : str = "Header and tabs from the spec; the renderer holds no words.";
+pub const CATEGORY : str = "game";
+pub const DATA_SOURCES : [1]str = ["none: the page reads nothing by itself; answers go only where a road is named"];
+pub const READS_LOCAL_FILES : bool = false;
+pub const SENDS_NOTHING : bool = true;
+
+; -- The measured theme (specs/t27ai/tma_theme.t27, same values).
+pub const K_BG : str = "#0f172a";
+pub const K_SURFACE : str = "#264653";
+pub const K_ACCENT : str = "#2a9d8f";
+pub const K_ACCENT_2 : str = "#e9c46a";
+pub const K_DANGER : str = "#d62828";
+pub const K_MUTED : str = "#8b8b9e";
+pub const K_TEXT : str = "#ffffff";
+pub const K_RADIUS : u32 = 12;
+
+; -- The chrome and the Home words.
+pub const SAY_BRAND : str = "TRI CLAW";
+pub const SAY_TAB_HOME : str = "Main";
+pub const SAY_TAB_CATALOG : str = "Catalog";
+pub const SAY_TAB_ORDERS : str = "Orders";
+pub const SAY_TAB_PROFILE : str = "Profile";
+pub const SAY_GREETING : str = "Good evening";
+pub const SAY_HERO_TITLE : str = "Your personal concierge";
+pub const SAY_HERO_SUB : str = "Pick a service, we arrange the rest";
+pub const SAY_HERO_CTA : str = "Start";
+pub const SAY_QA_BOOK : str = "Book";
+pub const SAY_QA_ORDERS : str = "My orders";
+pub const SAY_QA_SUPPORT : str = "Support";
+pub const SAY_SECTION_POPULAR : str = "Popular";
+pub const K_TAB_COUNT : u32 = 4;
+pub const K_HEADER_H : u32 = 60;
+pub const K_TABBAR_H : u32 = 68;
+
+pub const SAY_TABLE_CAPTION : str = "Home, one screen of the concierge";
+pub const SAY_TABLE_HEAD : [2]str = ["block", "content"];
+pub const SAY_TABLE_CELLS : [8]str = [
+    "greeting", "Good evening",
+    "hero", "Your personal concierge",
+    "actions", "Book, My orders, Support",
+    "popular", "the services rail",
+];
+pub const K_TABLE_COLS : u32 = 2;
+pub const SAY_EMPTY_ORDERS : str = "No orders yet";
+pub const SAY_NOTE : str = "The tabs switch; no fake orders and no fake payments in this slice.";
+
+test the_theme_is_the_measured_reference {
+    assert K_BG == "#0f172a";
+    assert K_ACCENT == "#2a9d8f";
+    assert K_ACCENT_2 == "#e9c46a";
+    assert K_TAB_COUNT == 4;
+}
+
+test the_home_blocks_are_all_present {
+    assert SAY_TABLE_CELLS[0] == "greeting";
+    assert SAY_TABLE_CELLS[6] == "popular";
+    assert SAY_HERO_CTA != "";
+    assert SAY_EMPTY_ORDERS != "";
+}

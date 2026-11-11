@@ -2,13 +2,13 @@
 import '../infographic.js'
 const W = window.T27_WIDGET || {}
 const root = document.getElementById('widget')
-const el = (tag, text) => {
+const el = (tag, text, cls) => {
   const n = document.createElement(tag)
+  if (cls) n.className = cls
   if (text != null) n.textContent = String(text)
   return n
 }
-const fig = el('figure')
-fig.className = 'ig-flow'
+const fig = el('figure', null, 'ig-answer')
 const lab = el('label', W.SAY_ANSWER_LABEL || '')
 lab.htmlFor = 'lw-in'
 const input = document.createElement('textarea')
@@ -16,10 +16,12 @@ input.id = 'lw-in'
 input.rows = 8
 input.placeholder = 'module answer; ... test law { ... }'
 const btn = el('button', W.SAY_CHECK || '')
-const out = el('p', '')
+btn.type = 'button'
+const out = el('p', '', 'ig-verdict')
 out.setAttribute('aria-live', 'polite')
 btn.addEventListener('click', async () => {
   btn.disabled = true
+  out.classList.remove('ig-pass')
   out.textContent = '...'
   try {
     const r = await fetch('/api/lesson/grade', {
@@ -31,11 +33,19 @@ btn.addEventListener('click', async () => {
       }),
     })
     const j = await r.json()
-    out.textContent = j.said || ''
+    out.textContent = j.said || (j.ok ? 'ok' : 'not yet')
+    if (j.ok) out.classList.add('ig-pass')
   } catch {
-    out.textContent = 'grade server unreachable'
+    out.textContent =
+      'the grade server is unreachable -- the answer is kept in the field'
   }
   btn.disabled = false
 })
 fig.append(lab, input, btn, out)
 root.append(fig)
+const q = new URLSearchParams(location.search)
+const e2e = q.get('e2e_source')
+if (e2e != null) {
+  input.value = e2e
+  btn.click()
+}

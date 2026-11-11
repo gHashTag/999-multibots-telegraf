@@ -38,19 +38,21 @@ pub fn grade(answer: u32) -> u32 {
 pub const KIND : str = "widget-tool";
 pub const ID : str = "lesson-03";
 pub const TITLE : str = "t27 basics: the frame, one display list";
-pub const DESCRIPTION : str = "One flat op-code list per frame, 128 ops, one trusted renderer. Lesson 3 of the t27ai course.";
-pub const IMAGE_ALT : str = "A black and white table: the display list law 128 ops per frame, the task and the hint of lesson 3.";
-pub const HOOK : str = "The screen is one list of at most 128 ops. That limit is the lesson.";
+pub const DESCRIPTION : str = "One flat op-code list per frame, one trusted renderer: the limit is the number the lesson asks for. Lesson 3 of the t27ai course.";
+pub const IMAGE_ALT : str = "A black and white table: the display list law, the task and the hint of lesson 3.";
+pub const HOOK : str = "The screen is one display list; its per-frame budget is the lesson word.";
 pub const CATEGORY : str = "compiler";
 pub const DATA_SOURCES : [1]str = ["none: the page reads nothing and sends nothing"];
 pub const READS_LOCAL_FILES : bool = false;
-pub const SENDS_NOTHING : bool = true;
+; the answer IS posted: to the grade road (native t27b), nowhere else.
+pub const K_GRADE_ROAD : str = "POST /api/lesson/grade -- the answer only, graded by native t27b on the server";
+pub const SENDS_NOTHING : bool = false;
 
 ; The page's rows: the law, the task, the hint -- the lesson's own words again.
 pub const SAY_TABLE_CAPTION : str = "Lesson 3: the frame is one display list";
 pub const SAY_TABLE_HEAD : [3]str = ["piece", "word", "what it does"];
 pub const SAY_TABLE_CELLS : [9]str = [
-    "law", "128 ops / frame", "the renderer draws at most this many",
+    "law", "one list one draw", "the op budget per frame is the lesson word",
     "task", "ops per frame?", "answer with the limit's number",
     "hint", "a flat stream", "not a scene tree: ops in draw order",
 ];
@@ -58,7 +60,7 @@ pub const K_TABLE_COLS : u32 = 3;
 pub const K_K_LESSON_NO : u32 = 3;
 pub const SAY_ANSWER_LABEL : str = "Your answer (.t27):";
 pub const SAY_CHECK : str = "Check";
-pub const SAY_NOTE : str = "Answer 128 and the compiler says zachet; the grade is the compiler's, never a stub's.";
+pub const SAY_NOTE : str = "Grade the answer with the real compiler: press Check, the verdict is t27b's, never a stub's.";
 
 test the_display_list_limit_is_the_lesson_word {
     assert K_OPS_PER_FRAME == 128;
