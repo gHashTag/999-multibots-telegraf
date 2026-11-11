@@ -210,12 +210,14 @@ html.embed .t27-widget-main {
    by the loader; these rules only consume the variables and the geometry law
    (header 60, tabbar 68, touch >= 44). */
 :root {
-  --tma-bg: #0f172a;
-  --tma-surface: #264653;
-  --tma-accent: #2a9d8f;
-  --tma-accent2: #e9c46a;
-  --tma-muted: #8b8b9e;
+  /* the brand book: specs/t27f/vf_theme.t27 TH_RGB_T27 (t27.ai black) */
+  --tma-bg: #000000;
+  --tma-surface: #121212;
+  --tma-accent: #00ff88;
+  --tma-accent2: #ffd700;
+  --tma-muted: #888888;
   --tma-text: #ffffff;
+  --tma-card-border: #333333;
   --tma-radius: 12px;
   --tma-header-h: 60px;
   --tma-tabbar-h: 68px;
@@ -237,9 +239,9 @@ body {
   gap: 12px;
   padding: 0 16px;
   padding-top: env(safe-area-inset-top, 0);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--tma-card-border);
   z-index: 10;
 }
 .tma-brand {
@@ -269,8 +271,8 @@ body {
   padding: 20px 18px;
   display: grid;
   gap: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+
+  border: 1px solid var(--tma-card-border);
 }
 .tma-hero-title {
   font-size: 20px;
@@ -286,7 +288,7 @@ body {
   font: inherit;
   color: var(--tma-text);
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--tma-card-border);
   border-radius: var(--tma-radius);
   padding: 10px 16px;
   min-height: 44px;
@@ -295,7 +297,7 @@ body {
 .tma-cta {
   background: var(--tma-accent);
   border-color: var(--tma-accent);
-  color: #04121f;
+  color: #000000;
   font-weight: 700;
   justify-self: start;
 }
@@ -321,7 +323,7 @@ body {
   min-height: 96px;
   border-radius: var(--tma-radius);
   background: var(--tma-surface);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--tma-card-border);
   padding: 12px;
   color: var(--tma-muted);
   font-size: 12px;
@@ -337,9 +339,9 @@ body {
   display: flex;
   align-items: stretch;
   padding-bottom: env(safe-area-inset-bottom, 0);
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(0, 0, 0, 0.92);
   backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--tma-card-border);
   z-index: 10;
 }
 .tma-tab {

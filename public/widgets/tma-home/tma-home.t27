@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: Apache-2.0
-// specs/t27ai/tma_home.t27 -- the TRI CLAW TMA Home page contract for the
+// specs/t27ai/tma_home.t27 -- the TMA Home page contract for the
 // factory (scripts/widget-pages-from-spec.mjs): the TOOL_* schema, the theme
 // and the tab words re-declared under the page contract's SAY_/K_ namespace
 // (one spec per page, factory law), and the home words. The palette is the
@@ -20,13 +20,12 @@ pub const READS_LOCAL_FILES : bool = false;
 pub const SENDS_NOTHING : bool = true;
 
 ; -- The measured theme (specs/t27ai/tma_theme.t27, same values).
-pub const K_BG : str = "#0f172a";
-pub const K_SURFACE : str = "#264653";
-pub const K_ACCENT : str = "#2a9d8f";
-pub const K_ACCENT_2 : str = "#e9c46a";
-pub const K_DANGER : str = "#d62828";
-pub const K_MUTED : str = "#8b8b9e";
+pub const K_BG : str = "#000000";
 pub const K_TEXT : str = "#ffffff";
+pub const K_MUTED : str = "#888888";
+pub const K_ACCENT : str = "#00ff88";
+pub const K_ACCENT_2 : str = "#ffd700";
+pub const K_CARD_BORDER : str = "#333333";
 pub const K_RADIUS : u32 = 12;
 
 ; -- The chrome and the Home words.
@@ -59,10 +58,11 @@ pub const K_TABLE_COLS : u32 = 2;
 pub const SAY_EMPTY_ORDERS : str = "No orders yet";
 pub const SAY_NOTE : str = "The tabs switch; no fake orders and no fake payments in this slice.";
 
-test the_theme_is_the_measured_reference {
-    assert K_BG == "#0f172a";
-    assert K_ACCENT == "#2a9d8f";
-    assert K_ACCENT_2 == "#e9c46a";
+test the_theme_is_the_brand_book {
+    assert K_BG == "#000000";
+    assert K_ACCENT == "#00ff88";
+    assert K_ACCENT_2 == "#ffd700";
+    assert K_CARD_BORDER == "#333333";
     assert K_TAB_COUNT == 4;
 }
 
