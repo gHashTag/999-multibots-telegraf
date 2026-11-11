@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Context, Telegraf } from 'telegraf'
 import { runCompiler, compilerAvailable } from '../../services/compilerService'
+import { Markup } from 'telegraf'
 import { currentLesson, getProgress } from '../../services/courseProgress'
 
 const OWNER_BOT = 't27ai_bot'
@@ -125,9 +126,24 @@ export async function handleCourseCommand(ctx: Context): Promise<void> {
   if (!userId) return
   const progress = await getProgress(userId).catch(() => [])
   const passed = progress.filter(p => p.status === 'passed').length
+  const next = progress.find(p => p.status !== 'passed')
+  const lessonNo = next ? next.lesson_no : 1
+  // The lesson's real UI is the generated browser page (the factory's page
+  // stage over the .t27 spec); the chat stays a status line, the deep link
+  // opens the page. The still PNG remains the preview/fallback only.
+  const base = process.env.LESSON_WEB_URL
+  const keyboard = base
+    ? Markup.inlineKeyboard([
+        Markup.button.url(
+          `Открыть урок ${lessonNo}`,
+          `${base.replace(/\/$/, '')}/widgets/lesson-0${Math.min(lessonNo, 9)}/`
+        ),
+      ])
+    : undefined
   await ctx.reply(
     `Курс «t27 basics»: пройдено ${passed} из 27.\n` +
-      `Пришли решение урока как \`\`\`-блок — прогоню через компилятор и разберу ошибки по-русски.`
+      `Пришли решение урока как \`\`\`-блок — прогоню через компилятор и разберу ошибки по-русски.`,
+    keyboard
   )
 }
 

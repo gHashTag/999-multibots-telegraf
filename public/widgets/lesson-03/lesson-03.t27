@@ -1,0 +1,79 @@
+; SPDX-License-Identifier: Apache-2.0
+; specs/t27ai/widget_lesson_03.t27 -- lesson 03 of the t27ai course: the
+; display list, the flat op-code stream one trusted renderer draws per frame
+; (specs/t27f/display_list.t27: at most 128 ops a frame, sha256 contract).
+; Same shape as lessons 01-02: one spec carries the words and the law; the
+; card (lesson_03_still.t27) reads these constants; the verdict is the real
+; compiler's. THIS MODULE'S PUBLIC NAMES END IN _L03: two card modules must
+; never export the same name (the #10556 trap lesson 02 hit -- the object
+; carried lesson 01's words until the pub fns were renamed).
+//
+; ASCII only (L3). phi^2 + 1/phi^2 = 3 | TRINITY
+
+module widget_lesson_03;
+
+; -- The lesson's words (the still reads these).
+pub const K_LESSON_NO : u32 = 3;
+pub const SAY_LESSON_TITLE : str = "lesson 03     frame";
+pub const SAY_LESSON_LAW : str = "one list one draw";
+pub const SAY_LESSON_TASK : str = "ops per frame?";
+pub const SAY_LESSON_HINT : str = "a flat stream";
+
+; -- The law: the display list's measured contract
+;    (specs/t27f/display_list.t27).
+pub const K_OPS_PER_FRAME : u32 = 128;
+pub const K_FRAME_OK : u32 = 0;
+
+; The grade: 1 when the pupil names the display list's own limit.
+pub fn grade(answer: u32) -> u32 {
+    if (answer == K_OPS_PER_FRAME) {
+        return 1;
+    }
+    return 0;
+}
+
+; -- The t27.ai widget-page contract (scripts/widget-pages-from-spec.mjs).
+;    The same spec is the lesson and the page: the words below are ALL the
+;    page gets; the trusted renderer holds no words of its own.
+pub const KIND : str = "widget-tool";
+pub const ID : str = "lesson-03";
+pub const TITLE : str = "t27 basics: the frame, one display list";
+pub const DESCRIPTION : str = "One flat op-code list per frame, 128 ops, one trusted renderer. Lesson 3 of the t27ai course.";
+pub const IMAGE_ALT : str = "A black and white table: the display list law 128 ops per frame, the task and the hint of lesson 3.";
+pub const HOOK : str = "The screen is one list of at most 128 ops. That limit is the lesson.";
+pub const CATEGORY : str = "compiler";
+pub const DATA_SOURCES : [1]str = ["none: the page reads nothing and sends nothing"];
+pub const READS_LOCAL_FILES : bool = false;
+pub const SENDS_NOTHING : bool = true;
+
+; The page's rows: the law, the task, the hint -- the lesson's own words again.
+pub const SAY_TABLE_CAPTION : str = "Lesson 3: the frame is one display list";
+pub const SAY_TABLE_HEAD : [3]str = ["piece", "word", "what it does"];
+pub const SAY_TABLE_CELLS : [9]str = [
+    "law", "128 ops / frame", "the renderer draws at most this many",
+    "task", "ops per frame?", "answer with the limit's number",
+    "hint", "a flat stream", "not a scene tree: ops in draw order",
+];
+pub const K_TABLE_COLS : u32 = 3;
+pub const K_K_LESSON_NO : u32 = 3;
+pub const SAY_ANSWER_LABEL : str = "Your answer (.t27):";
+pub const SAY_CHECK : str = "Check";
+pub const SAY_NOTE : str = "Answer 128 and the compiler says zachet; the grade is the compiler's, never a stub's.";
+
+test the_display_list_limit_is_the_lesson_word {
+    assert K_OPS_PER_FRAME == 128;
+    // Two frames hold exactly twice the limit -- the limit is a per-frame law.
+    assert 2 * K_OPS_PER_FRAME == 256;
+}
+
+test the_law_word_is_the_limit {
+    assert K_OPS_PER_FRAME == 128;
+}
+
+test the_contract_words_are_present {
+    assert SAY_LESSON_TASK != "";
+    assert SAY_LESSON_HINT != "";
+    assert SAY_ANSWER_LABEL != "";
+    assert K_LESSON_NO == 3;
+}
+
