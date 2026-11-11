@@ -4,14 +4,13 @@
  * loses a part. The compiler binary is a stub script -- this test measures
  * the wiring (spawn, timeout, parse), not t27c itself.
  */
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 process.env.T27C_BIN = path.join(tmpdir(), `t27c-stub-${process.pid}`)
 
-import { runCompiler, diagnoseRus } from '../../services/compilerService'
+import { runCompiler } from '../../services/compilerService'
 import { extractCode, critic, plan } from '../../handlers/agent'
 
 const STUB = `#!/bin/sh

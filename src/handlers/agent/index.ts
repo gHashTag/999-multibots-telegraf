@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Context, Telegraf } from 'telegraf'
 import { runCompiler, compilerAvailable } from '../../services/compilerService'
-import { currentLesson, mark, getProgress } from '../../services/courseProgress'
+import { currentLesson, getProgress } from '../../services/courseProgress'
 
 const OWNER_BOT = 't27ai_bot'
 
@@ -73,7 +73,7 @@ export function extractCode(text: string): string | null {
 /* ------------------------------------------------------------------ */
 /* EXECUTOR: run what the plan says.                                   */
 
-async function execute(step: Step, userId: number): Promise<string> {
+async function execute(step: Step, _userId: number): Promise<string> {
   switch (step.kind) {
     case 'compile': {
       if (!compilerAvailable('t27c')) {
