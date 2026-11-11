@@ -81,7 +81,9 @@
     "base/ops",
     "isa/registers",
     "numeric/formats",
-    "server/api"
+    "server/api",
+    "t27ai/lesson_01_still_main",
+    "t27ai/lesson_01_phi"
   ],
   "citedMissing": [
     "automation/agent-conversations",
