@@ -111,6 +111,8 @@ view(v => v.append(el('p', W.SAY_EMPTY_ORDERS || '', 'tma-empty')))
 view(v => v.append(el('p', W.SAY_EMPTY_ORDERS || '', 'tma-empty')))
 view(v => v.append(el('p', W.SAY_TAB_PROFILE || '', 'tma-empty')))
 show(0)
+const tabQ = new URLSearchParams(location.search).get('tab')
+if (tabQ != null && TABS[Number(tabQ)] != null) { bar.children[Number(tabQ)].click() }
 `
 
 const LOADER = `// generated alongside the page by build-lesson-page.mjs -- thin loader only.
@@ -188,7 +190,26 @@ if (out.problems.length) {
   for (const p of out.problems) console.error('  ' + p)
   process.exit(1)
 }
-writeFileSync(join(widgetDir, 'index.html'), out.page)
+// The RU bundle: same contract as the site's i18n (widget ID -> SAY_ words);
+// ?lang=ru swaps them in on the page. Missing keys are reported, not silent.
+let ru = null
+const ruPath = join(bot, 'public/widgets/i18n/ru.json')
+if (existsSync(ruPath)) {
+  const bundle = JSON.parse(readFileSync(ruPath, 'utf8'))
+  const words = bundle.widgets[id]
+  if (words) {
+    const missing = Object.keys(out.fields).filter(
+      k => k.startsWith('SAY_') && !(k in words)
+    )
+    if (missing.length)
+      console.error(`ru: ${id} missing keys: ${missing.join(', ')}`)
+    ru = words
+  }
+}
+const page = ru
+  ? gen.renderPage(out.fields, g, { ...out.stamps, ru })
+  : out.page
+writeFileSync(join(widgetDir, 'index.html'), page)
 writeFileSync(join(widgetDir, `${id}.t27`), out.publicSpec)
 console.log(
   `lesson page: ${widgetDir}/index.html (spec ${out.stamps.specSha.slice(0, 12)}, tests ${out.tests.tests}/${out.tests.asserts} asserts hold)`

@@ -73,3 +73,7 @@ view(v => v.append(el('p', W.SAY_EMPTY_ORDERS || '', 'tma-empty')))
 view(v => v.append(el('p', W.SAY_EMPTY_ORDERS || '', 'tma-empty')))
 view(v => v.append(el('p', W.SAY_TAB_PROFILE || '', 'tma-empty')))
 show(0)
+const tabQ = new URLSearchParams(location.search).get('tab')
+if (tabQ != null && TABS[Number(tabQ)] != null) {
+  bar.children[Number(tabQ)].click()
+}

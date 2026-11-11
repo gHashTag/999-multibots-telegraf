@@ -1,0 +1,57 @@
+{
+  "$spec": "t27ai TMA + lesson RU bundle (lane feat/t27ai-tma-concierge)",
+  "locale": "ru",
+  "widgets": {
+    "tma-home": {
+      "SAY_BRAND": "TRI CLAW",
+      "SAY_TAB_HOME": "Главная",
+      "SAY_TAB_CATALOG": "Каталог",
+      "SAY_TAB_ORDERS": "Заказы",
+      "SAY_TAB_PROFILE": "Профиль",
+      "SAY_GREETING": "Добрый вечер",
+      "SAY_HERO_TITLE": "Ваш персональный concierge",
+      "SAY_HERO_SUB": "Выберите услугу — мы организуем остальное",
+      "SAY_HERO_CTA": "Начать",
+      "SAY_QA_BOOK": "Забронировать",
+      "SAY_QA_ORDERS": "Мои заказы",
+      "SAY_QA_SUPPORT": "Поддержка",
+      "SAY_SECTION_POPULAR": "Популярное",
+      "SAY_EMPTY_ORDERS": "Пока нет заказов",
+      "SAY_TABLE_CAPTION": "Главная — один экран concierge",
+      "SAY_TABLE_HEAD": ["блок", "содержимое"],
+      "SAY_TABLE_CELLS": [
+        "приветствие",
+        "Добрый вечер",
+        "hero",
+        "Ваш персональный concierge",
+        "действия",
+        "Забронировать, Мои заказы, Поддержка",
+        "популярное",
+        "лента услуг"
+      ],
+      "SAY_NOTE": "Табы переключаются; фиктивных заказов и оплат в этом срезе нет."
+    },
+    "lesson-03": {
+      "SAY_LESSON_TITLE": "урок 03     frame",
+      "SAY_LESSON_LAW": "один список — один кадр",
+      "SAY_LESSON_TASK": "сколько ops в кадре?",
+      "SAY_LESSON_HINT": "плоский поток",
+      "SAY_TABLE_CAPTION": "Урок 3: кадр — это один display list",
+      "SAY_TABLE_HEAD": ["кусок", "слово", "что делает"],
+      "SAY_TABLE_CELLS": [
+        "закон",
+        "один список один кадр",
+        "лимит op-кодов на кадр — слово урока",
+        "задание",
+        "сколько ops в кадре?",
+        "ответьте числом лимита",
+        "подсказка",
+        "плоский поток",
+        "не дерево сцены: ops в порядке рисования"
+      ],
+      "SAY_NOTE": "Ответ проверяет настоящий компилятор: нажмите Check, вердикт — t27b, не стаб.",
+      "SAY_ANSWER_LABEL": "Ваш ответ (.t27):",
+      "SAY_CHECK": "Проверить"
+    }
+  }
+}
