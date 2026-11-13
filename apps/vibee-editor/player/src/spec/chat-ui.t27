@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: Apache-2.0
+; chat-ui.t27 — UI composition and state bindings for the agent chat page.
+; Numbers are read from the real code: Chat.tsx / Chat.css / AgentCards.css /
+; VoiceDock.tsx in apps/vibee-editor/player (measured 2026-11-13).
+; ts-emission uses integers and bools only; string constants are documentation
+; of the ru/en dictionary keys (values live in player/src/atoms/language.ts).
+module chat_ui;
+
+; ── SCREEN STRUCTURE ORDER (1..N) ─────────────────────────────────────────────
+; Exact order of top-level blocks in the DOM (Chat.tsx 686-1249).
+; 1: <Header />
+; 2: <ChatThreads /> + optional <ConversationRail />
+; 3: .chat-container with .chat-messages
+; 4: <VoiceDock /> inside .chat-input-area (Chat.tsx:1131-1137)
+; 5: .chat-input-container (attach + textarea + voice + send/stop, Chat.tsx:1138)
+; 6: .chat-composer-hint (Chat.tsx:1241)
+; 7: <VoiceOverlay /> full screen, only when voiceSeparate (Chat.tsx:1242-1248)
+pub const K_ORDER_HEADER : u8 = 1;
+pub const K_ORDER_THREAD_RAIL : u8 = 2;
+pub const K_ORDER_MESSAGES : u8 = 3;
+pub const K_ORDER_VOICE_DOCK : u8 = 4;
+pub const K_ORDER_INPUT_ROW : u8 = 5;
+pub const K_ORDER_COMPOSER_HINT : u8 = 6;
+pub const K_ORDER_VOICE_OVERLAY : u8 = 7;
+
+; ── BLOCKS INSIDE ONE MESSAGE (Chat.tsx 900-1016) ─────────────────────────────
+pub const K_MSG_SURFACE : u8 = 1;
+pub const K_MSG_THINK_TOGGLE : u8 = 2;
+pub const K_MSG_THINK_BODY : u8 = 3;
+pub const K_MSG_TOOLS : u8 = 4;
+pub const K_MSG_CONTENT_ATTACHMENTS : u8 = 5;
+pub const K_MSG_CARDS : u8 = 6;
+pub const K_MSG_SEND_CARD : u8 = 7;
+pub const K_MSG_TYPING : u8 = 8;
+pub const K_MSG_ACTIONS : u8 = 9;
+
+; ── COMPOSITION LAYOUT CONSTANTS (px, Chat.css) ────────────────────────────────
+pub const K_APP_TABBAR_HEIGHT : u8 = 56;
+pub const K_CHAT_CONTAINER_PAD : u8 = 18;
+pub const K_MESSAGES_GAP : u8 = 14;
+pub const K_MESSAGES_MAX_WIDTH : u16 = 760;
+pub const K_BUBBLE_MAX_WIDTH_PERCENT : u8 = 88;
+pub const K_BUBBLE_MAX_WIDTH_PERCENT_MOBILE : u8 = 96;
+pub const K_BUBBLE_PAD_V : u8 = 11;
+; 2 * K_BUBBLE_PAD_V: total vertical padding of a bubble, kept explicit for the
+; compiler, which does not fold arithmetic in test expressions.
+pub const K_BUBBLE_CHROME_V : u8 = 22;
+pub const K_BUBBLE_PAD_H : u8 = 14;
+pub const K_BUBBLE_RADIUS : u8 = 12;
+pub const K_CARD_RADIUS : u8 = 12;
+pub const K_CARD_BUTTON_RADIUS : u8 = 20;
+pub const K_INPUT_RADIUS : u8 = 10;
+pub const K_SHEET_RADIUS : u8 = 18;
+
+; ── TYPOGRAPHY (px, by role) ───────────────────────────────────────────────────
+; No separate name/time rows exist in the app; roles below are the real ones.
+pub const K_TEXT_SIZE : u8 = 14;
+pub const K_TEXT_LINE_HEIGHT_X100 : u16 = 155;
+pub const K_THINK_SIZE : u8 = 12;
+pub const K_TOOLCHIP_SIZE : u8 = 11;
+pub const K_SURFACE_SIZE : u8 = 11;
+pub const K_ACTION_SIZE : u8 = 12;
+pub const K_SPECIALIST_SIZE : u8 = 11;
+pub const K_CARD_TITLE_SIZE : u8 = 14;
+pub const K_CARD_DETAIL_SIZE : u8 = 13;
+pub const K_HINT_SIZE : u8 = 11;
+
+; ── STATES AND MOTION ────────────────────────���─────────────────────────────────
+; Loading is drawn as three typing dots, not skeletons (Chat.tsx:986-992).
+pub const K_TYPING_DOT_SIZE : u8 = 7;
+pub const K_TYPING_ANIM_MS : u16 = 1200;
+pub const K_TYPING_DELAY_STEP_MS : u8 = 200;
+pub const K_AUTO_SCROLL_DELAY_MS : u16 = 350;
+pub const K_COPIED_TIMEOUT_MS : u16 = 1500;
+pub const K_HISTORY_LIMIT : u16 = 100;
+
+; ── COMPOSER ────────────────────────────────────────────────────────────────────
+pub const K_ATTACH_BTN_SIZE : u8 = 44;
+pub const K_VOICE_BTN_SIZE : u8 = 44;
+pub const K_SEND_BTN_MIN_W : u8 = 90;
+pub const K_SEND_BTN_MIN_W_MOBILE : u8 = 68;
+pub const K_SEND_BTN_MIN_H : u8 = 44;
+pub const K_INPUT_MIN_H : u8 = 44;
+pub const K_INPUT_MAX_H : u8 = 160;
+pub const K_INPUT_AREA_MIN_H : u8 = 40;
+pub const K_COMPOSER_HINT_MARGIN_TOP : u8 = 4;
+pub const K_ATTACHMENTS_MAX : u8 = 4;
+pub const K_FILE_MAX_MB : u8 = 100;
+
+; ── CARDS (proposals, AgentCards.tsx / AgentCards.css) ────────────────────────
+; CONTRACT ONLY: Chat.tsx today renders every parsed card with no cap
+; (AgentCards.tsx:36). The cap of 6 is the contract the host must adopt.
+pub const K_CARDS_LIMIT : u8 = 6;
+; Approve-all appears only when more than one OPEN step exists (AgentCards.tsx:95).
+pub const K_CARDS_APPROVE_ALL_MIN : u8 = 2;
+pub const K_CARD_LIVE_HEIGHT : u8 = 60;
+pub const K_CARD_SETTLED_PAD_V : u8 = 8;
+
+; ── THEME TOKENS (names only; values live in Chat.css:9-17) ───────────────────
+pub const K_TOKEN_BG : str = "t27-bg";
+pub const K_TOKEN_SURFACE : str = "t27-surface";
+pub const K_TOKEN_BORDER : str = "t27-border";
+pub const K_TOKEN_TEXT : str = "t27-text";
+pub const K_TOKEN_MUTED : str = "t27-muted";
+pub const K_TOKEN_ACCENT : str = "t27-accent";
+pub const K_TOKEN_GOLDEN : str = "t27-golden";
+pub const K_TOKEN_ERROR : str = "chat-error-red";
+pub const K_THEME_COUNT : u8 = 2;
+
+; ── RU/EN DICTIONARY KEYS (values in language.ts; ru lines carry cyrillic-ok) ──
+; chat.cards.approveAll = "Одобрить все · {n}" / "Approve all · {n}"
+pub const K_STR_CARDS_APPROVE_ALL : str = "chat.cards.approveAll";
+; chat.cards.approve = "✓ Одобрить" / "✓ Approve"
+pub const K_STR_CARDS_APPROVE : str = "chat.cards.approve";
+; chat.cards.decline = "Не надо" / "Decline"
+pub const K_STR_CARDS_DECLINE : str = "chat.cards.decline";
+; chat.cards.approved = "✓ Одобрено" / "✓ Approved"
+pub const K_STR_CARDS_APPROVED : str = "chat.cards.approved";
+; chat.cards.declined = "✖ Отклонено" / "✖ Declined"
+pub const K_STR_CARDS_DECLINED : str = "chat.cards.declined";
+; chat.cards.label = "Что предлагает агент" / "What the agent proposes"
+pub const K_STR_CARDS_LABEL : str = "chat.cards.label";
+; chat.stop = "Стоп" / "Stop"
+pub const K_STR_STOP : str = "chat.stop";
+; chat.send = "Отправить" / "Send"
+pub const K_STR_SEND : str = "chat.send";
+; chat.copy / chat.copied = "Копировать"/"Скопировано" / "Copy"/"Copied"
+pub const K_STR_COPY : str = "chat.copy";
+pub const K_STR_COPIED : str = "chat.copied";
+; chat.retry = "Повторить" / "Retry"
+pub const K_STR_RETRY : str = "chat.retry";
+; chat.messagePlaceholder = "Сообщение агенту…" / "Message the agent…"
+pub const K_STR_MESSAGE_PLACEHOLDER : str = "chat.messagePlaceholder";
+; chat.composer.hint = "Enter — отправить · Shift+Enter — новая строка"
+pub const K_STR_COMPOSER_HINT : str = "chat.composer.hint";
+; chat.attachAny = "Прикрепить файл: фото, видео, голос, PDF, документ"
+pub const K_STR_ATTACH_ANY : str = "chat.attachAny";
+; chat.queue.title / remove / hint
+pub const K_STR_QUEUE_TITLE : str = "chat.queue.title";
+pub const K_STR_QUEUE_REMOVE : str = "chat.queue.remove";
+pub const K_STR_QUEUE_HINT : str = "chat.queue.hint";
+; chat.conv.open / chat.conv.new = "Чаты" / "Новый чат"
+pub const K_STR_CONVS_OPEN : str = "chat.conv.open";
+pub const K_STR_CONVS_NEW : str = "chat.conv.new";
+; voice.open / voice.stop / voice.end / voice.expand
+pub const K_STR_VOICE_OPEN : str = "voice.open";
+pub const K_STR_VOICE_STOP : str = "voice.stop";
+pub const K_STR_VOICE_END : str = "voice.end";
+pub const K_STR_VOICE_EXPAND : str = "voice.expand";
+
+; ── STATE BINDINGS: state → composition (Chat.tsx) ─────────────────────────────
+; busy (agent answering THIS thread): send button becomes Stop (1220-1228).
+pub const K_BIND_BUSY_STOP_BUTTON : bool = true;
+pub const K_BIND_BUSY_SEND_DISABLED : bool = false;
+; uploading: attach button disabled (1160).
+pub const K_BIND_UPLOADING_ATTACH_DISABLED : bool = true;
+; busy + assistant message with no text yet: typing dots (986-992).
+pub const K_BIND_TYPING_DOTS_WHEN_EMPTY_AND_BUSY : bool = true;
+; messages.length <= 1: suggestions block (1049-1066).
+pub const K_BIND_SUGGESTIONS_WHEN_LE1 : bool = true;
+; cards are pressable only on the LAST answer and only when not busy (624).
+pub const K_BIND_CARDS_ACTIONABLE_LAST_NOT_BUSY : bool = true;
+; approve-all only when >1 open step and actionable (AgentCards.tsx:95).
+pub const K_BIND_APPROVE_ALL_WHEN_MULTI_OPEN : bool = true;
+; attachment error line lives in the tray (1103-1107).
+pub const K_BIND_ERROR_LINE_IN_TRAY : bool = true;
+; copy/retry row under any message with text (996-1015).
+pub const K_BIND_ACTIONS_ON_TEXT : bool = true;
+; retry only on the last answer and not busy (1005).
+pub const K_BIND_RETRY_LAST_NOT_BUSY : bool = true;
+; thinking body renders only when toggled open (932).
+pub const K_BIND_THINKING_BODY_ON_TOGGLE : bool = true;
+; VoiceDock inside the composer while voice is on and not separate (1131).
+pub const K_BIND_VOICE_DOCK_WHEN_ACTIVE : bool = true;
+; VoiceOverlay replaces the dock when separated (1242).
+pub const K_BIND_VOICE_OVERLAY_WHEN_SEPARATE : bool = true;
+; Stop cuts only THIS stream (stopAgent(threadKey), 1225).
+pub const K_BIND_STOP_BY_THREAD_KEY : bool = true;
+
+; ── EXPORTS for future gen-ts (integers and bools only) ────────────────────────
+pub const K_EXPORT_MESSAGES_GAP : u8 = K_MESSAGES_GAP;
+pub const K_EXPORT_BUBBLE_MAX_W_PERCENT : u8 = K_BUBBLE_MAX_WIDTH_PERCENT;
+pub const K_EXPORT_TEXT_SIZE : u8 = K_TEXT_SIZE;
+pub const K_EXPORT_INPUT_MAX_H : u8 = K_INPUT_MAX_H;
+pub const K_EXPORT_ATTACH_MAX : u8 = K_ATTACHMENTS_MAX;
+pub const K_EXPORT_CARDS_LIMIT : u8 = K_CARDS_LIMIT;
+pub const K_EXPORT_BUSY_STOP_BTN : bool = K_BIND_BUSY_STOP_BUTTON;
+
+; ── TESTS ───────────────────────────────────────────────────────────────────────
+test screen_order_fixed {
+    assert K_ORDER_HEADER < K_ORDER_THREAD_RAIL;
+    assert K_ORDER_THREAD_RAIL < K_ORDER_MESSAGES;
+    assert K_ORDER_MESSAGES < K_ORDER_VOICE_DOCK;
+    assert K_ORDER_VOICE_DOCK < K_ORDER_INPUT_ROW;
+    assert K_ORDER_INPUT_ROW < K_ORDER_COMPOSER_HINT;
+    assert K_ORDER_COMPOSER_HINT < K_ORDER_VOICE_OVERLAY;
+}
+
+test message_block_order_fixed {
+    assert K_MSG_SURFACE < K_MSG_THINK_TOGGLE;
+    assert K_MSG_THINK_TOGGLE < K_MSG_THINK_BODY;
+    assert K_MSG_THINK_BODY < K_MSG_TOOLS;
+    assert K_MSG_TOOLS < K_MSG_CONTENT_ATTACHMENTS;
+    assert K_MSG_CONTENT_ATTACHMENTS < K_MSG_CARDS;
+    assert K_MSG_CARDS < K_MSG_SEND_CARD;
+    assert K_MSG_SEND_CARD < K_MSG_TYPING;
+    assert K_MSG_TYPING < K_MSG_ACTIONS;
+}
+
+test composer_padding_fits_height {
+    assert K_BUBBLE_CHROME_V < K_INPUT_MIN_H;
+    assert K_INPUT_MIN_H < K_INPUT_MAX_H;
+    assert K_INPUT_AREA_MIN_H < K_INPUT_MAX_H;
+}
+
+test bubble_max_width_within_screen {
+    assert K_BUBBLE_MAX_WIDTH_PERCENT < 100;
+    assert K_BUBBLE_MAX_WIDTH_PERCENT_MOBILE <= 96;
+    assert K_BUBBLE_MAX_WIDTH_PERCENT < K_BUBBLE_MAX_WIDTH_PERCENT_MOBILE;
+}
+
+test cards_limit_and_approve_all {
+    assert K_CARDS_LIMIT <= 6;
+    assert K_CARDS_APPROVE_ALL_MIN == 2;
+    assert K_CARDS_APPROVE_ALL_MIN <= K_CARDS_LIMIT;
+}
+
+test every_state_has_a_rendering {
+    assert K_BIND_BUSY_STOP_BUTTON;
+    assert K_BIND_TYPING_DOTS_WHEN_EMPTY_AND_BUSY;
+    assert K_BIND_UPLOADING_ATTACH_DISABLED;
+    assert K_BIND_ERROR_LINE_IN_TRAY;
+    assert K_BIND_VOICE_DOCK_WHEN_ACTIVE;
+    assert K_BIND_VOICE_OVERLAY_WHEN_SEPARATE;
+    assert K_BIND_THINKING_BODY_ON_TOGGLE;
+}
+
+test busy_vs_idle_switch {
+    assert K_BIND_BUSY_STOP_BUTTON != K_BIND_BUSY_SEND_DISABLED;
+    assert K_BIND_STOP_BY_THREAD_KEY;
+}
+
+test motion_constants_on_scale {
+    assert K_TYPING_DELAY_STEP_MS < K_TYPING_ANIM_MS;
+    assert K_AUTO_SCROLL_DELAY_MS < K_TYPING_ANIM_MS;
+}
+
+test touch_targets_meet_minimum {
+    assert K_ATTACH_BTN_SIZE >= 44;
+    assert K_VOICE_BTN_SIZE >= 44;
+    assert K_SEND_BTN_MIN_H >= 44;
+    assert K_INPUT_MIN_H >= 44;
+    assert K_SEND_BTN_MIN_W_MOBILE < K_SEND_BTN_MIN_W;
+}
+
+test theme_tokens_named {
+    assert K_TOKEN_ACCENT == "t27-accent";
+    assert K_TOKEN_MUTED == "t27-muted";
+    assert K_THEME_COUNT == 2;
+}
+
+test dictionary_keys_named {
+    assert K_STR_CARDS_APPROVE_ALL == "chat.cards.approveAll";
+    assert K_STR_STOP == "chat.stop";
+    assert K_STR_MESSAGE_PLACEHOLDER != "";
+    assert K_STR_COMPOSER_HINT != "";
+}
+
+test card_geometry {
+    assert K_CARD_RADIUS == K_BUBBLE_RADIUS;
+    assert K_CARD_SETTLED_PAD_V < K_BUBBLE_PAD_V;
+}
