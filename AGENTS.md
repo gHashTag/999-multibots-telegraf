@@ -160,6 +160,15 @@ before editing any test. The short version:
   Mini App) -- never the bare host. Recipe:
   `.claude/skills/links-open-in-telegram/SKILL.md`; the guard is
   `src/__tests__/guards/noRawAppHostInUserText.test.ts`.
+9. **Every campaign link carries attribution.** Before publishing or sending a
+  first-party marketing link, use `tagged(url, channel, { campaign, content })`
+  from `apps/vibee-editor/render/src/agent/utm.ts`; do not hand-build UTM
+  query strings. The helper leaves third-party URLs alone, preserves tags
+  already chosen, puts website query parameters before a `#` route, and adds
+  the channel to our Telegram `/start` payload. Keep the source, campaign and
+  placement specific enough to compare the destination and creative. Apply
+  this to homepage/course offers, social posts, channel delivery and messages
+  that form a measurable acquisition path. Tests: `apps/vibee-editor/render/utm.test.ts`.
 
 ---
 

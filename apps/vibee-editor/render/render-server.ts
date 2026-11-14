@@ -120,6 +120,10 @@ import {
   configureAgentStart,
   type BrowserDeps,
 } from './src/browser/routes'
+import {
+  checkManagerAccess,
+  managerIdsFromEnv,
+} from './src/browser/manager-gate'
 
 /*
  * The browser broker's wiring, in one place: the HTTP route uses it, and so
@@ -9451,6 +9455,25 @@ const server = createServer(async (req, res) => {
   }
 
   if (isBrowserPath(req.url?.split('?')[0] || '')) {
+    /*
+     * MANAGER GATE, fail-closed. The pod is the person's real Chromium with
+     * their logins, so the broker answers only to managers (BROWSER_MANAGER_IDS;
+     * an empty list denies everyone) or to a server-configured agent key.
+     * The refusal names the endpoint, the verified id when there was one, and
+     * the reason -- never the initData, never a secret.
+     */
+    const managers = managerIdsFromEnv(process.env)
+    const gate = checkManagerAccess(req, verifiedTelegramId, hasServerKey, managers)
+    if (!gate.allowed) {
+      console.warn(
+        `[browser-gate] отказ: ${req.method || 'GET'} ${req.url?.split('?')[0]} ` +
+          `id=${gate.telegramId || 'unknown'} причина=${gate.reason} ` +
+          `менеджеров_в_списке=${managers.size}`
+      ) // cyrillic-ok: log
+      res.writeHead(gate.status, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ ok: false, error: gate.reason }))
+      return
+    }
     const out = await handleBrowser(req, browserBrokerDeps())
     res.writeHead(out.status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(out.body))

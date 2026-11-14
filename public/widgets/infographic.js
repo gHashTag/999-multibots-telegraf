@@ -14,10 +14,7 @@ const SVG = 'http://www.w3.org/2000/svg'
 const css = document.createElement('link')
 css.rel = 'stylesheet'
 // The page stamps this module through its import map (?v=); the stylesheet carries the same stamp.
-css.href = new URL(
-  './infographic.css' + new URL(import.meta.url).search,
-  import.meta.url
-).href
+css.href = new URL('./infographic.css' + new URL(import.meta.url).search, import.meta.url).href
 document.head.appendChild(css)
 
 const el = (tag, text, cls) => {
@@ -35,11 +32,7 @@ function table() {
   t.append(el('caption', W.SAY_TABLE_CAPTION))
   const thead = el('thead')
   const hr = el('tr')
-  for (const h of head) {
-    const th = el('th', h)
-    th.scope = 'col'
-    hr.append(th)
-  }
+  for (const h of head) { const th = el('th', h); th.scope = 'col'; hr.append(th) }
   thead.append(hr)
   const body = el('tbody')
   for (let i = 0; i < cells.length; i += cols) {
@@ -63,9 +56,7 @@ function flow() {
   const steps = W.SAY_FLOW_STEPS || []
   if (!steps.length) return null
   const fig = el('figure', null, 'ig-flow')
-  const boxH = 44,
-    gap = 26,
-    w = 340
+  const boxH = 44, gap = 26, w = 340
   const h = steps.length * boxH + (steps.length - 1) * gap + 4
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
@@ -76,32 +67,15 @@ function flow() {
   steps.forEach((s, i) => {
     const y = 2 + i * (boxH + gap)
     const r = document.createElementNS(SVG, 'rect')
-    Object.entries({
-      x: 2,
-      y,
-      width: w - 4,
-      height: boxH,
-      rx: 6,
-      class: 'ig-box',
-    }).forEach(([k, v]) => r.setAttribute(k, v))
+    Object.entries({ x: 2, y, width: w - 4, height: boxH, rx: 6, class: 'ig-box' }).forEach(([k, v]) => r.setAttribute(k, v))
     const t = document.createElementNS(SVG, 'text')
-    Object.entries({
-      x: w / 2,
-      y: y + boxH / 2,
-      class: 'ig-step',
-      'text-anchor': 'middle',
-      'dominant-baseline': 'central',
-    }).forEach(([k, v]) => t.setAttribute(k, v))
+    Object.entries({ x: w / 2, y: y + boxH / 2, class: 'ig-step', 'text-anchor': 'middle', 'dominant-baseline': 'central' }).forEach(([k, v]) => t.setAttribute(k, v))
     t.textContent = s
     svg.append(r, t)
     if (i < steps.length - 1) {
       const a = document.createElementNS(SVG, 'path')
-      const y0 = y + boxH + 3,
-        y1 = y + boxH + gap - 3
-      a.setAttribute(
-        'd',
-        `M ${w / 2} ${y0} L ${w / 2} ${y1} M ${w / 2 - 6} ${y1 - 7} L ${w / 2} ${y1} L ${w / 2 + 6} ${y1 - 7}`
-      )
+      const y0 = y + boxH + 3, y1 = y + boxH + gap - 3
+      a.setAttribute('d', `M ${w / 2} ${y0} L ${w / 2} ${y1} M ${w / 2 - 6} ${y1 - 7} L ${w / 2} ${y1} L ${w / 2 + 6} ${y1 - 7}`)
       a.setAttribute('class', 'ig-arrow')
       svg.append(a)
     }
@@ -116,10 +90,7 @@ function fitSteps(svg) {
   for (const t of svg.querySelectorAll('text')) {
     let size = 15
     t.style.fontSize = size + 'px'
-    while (size > 8 && t.getComputedTextLength() > 320) {
-      size -= 1
-      t.style.fontSize = size + 'px'
-    }
+    while (size > 8 && t.getComputedTextLength() > 320) { size -= 1; t.style.fontSize = size + 'px' }
   }
 }
 

@@ -89,6 +89,7 @@ tri — оболочка Trinity S³AI
   tri reach /путь [метод]  пропустит ли замок рендера вызов без подписи (isPublic)
   tri bare-fetch  вызовы приложения без подписи, которые упрутся в замок рендера (401 до обработчика)
   tri tag URL канал [кампания]  ссылка с меткой канала: utm на наших страницах, __канал в /start нашего бота
+  tri course read-a-bitstream  проверить локальный сайт и открыть шаг курса на localhost:5240
   tri agent [id]  агент из каталога без сети: статус, навыки, префикс правил, ежедневная проверка, контракт
   tri hdl lint|sim|synth [--top имя] файлы  Verilog через тот же hdl_run, что у RTL/FPGA-агентов (песочница та же)
   tri code [--lang ts|js] файл  TS/JS через тот же code_run, что у агента-кодера (песочница Deno, все разрешения сняты)
@@ -2102,6 +2103,26 @@ PYEOF
   reach) shift; bash "$ROOT/bin/helpers/reach.sh" "$ROOT" "$@" ;;
   bare-fetch) shift; bash "$ROOT/bin/helpers/bare-fetch.sh" "$ROOT" "$@" ;;
   tag) shift; bash "$ROOT/bin/helpers/tag.sh" "$ROOT" "$@" ;;
+  course)
+    if [ "${2:-}" != "read-a-bitstream" ] || [ "$#" -ne 2 ]; then
+      echo "usage: tri course read-a-bitstream"
+      exit 64
+    fi
+    COURSE_URL="http://localhost:5240/#/course/read-a-bitstream"
+    if ! curl -fsS --max-time 3 "http://localhost:5240/" >/dev/null 2>&1; then
+      echo "Локальный курс не отвечает на localhost:5240. Запустите сайт и повторите: tri course read-a-bitstream"
+      exit 1
+    fi
+    if [ -n "${BROWSER:-}" ]; then
+      "$BROWSER" "$COURSE_URL" >/dev/null 2>&1 &
+      echo "Открываю шаг курса: $COURSE_URL"
+    elif command -v xdg-open >/dev/null 2>&1; then
+      xdg-open "$COURSE_URL" >/dev/null 2>&1 &
+      echo "Открываю шаг курса: $COURSE_URL"
+    else
+      echo "$COURSE_URL"
+    fi
+    ;;
   agent) shift; bash "$ROOT/bin/helpers/agent.sh" "$ROOT" "$@" ;;
   hdl) shift; bash "$ROOT/bin/helpers/hdl.sh" "$ROOT" "$@" ;;
   code) shift; bash "$ROOT/bin/helpers/code.sh" "$ROOT" "$@" ;;

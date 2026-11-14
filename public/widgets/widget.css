@@ -15,26 +15,17 @@
   color-scheme: dark;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
-html,
-body {
+html, body {
   margin: 0;
   min-height: 100%;
   background: var(--w-bg);
   color: var(--w-text);
-  font:
-    15px/1.5 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-a {
-  color: var(--w-green);
-}
+a { color: var(--w-green); }
 
 .t27-widget-head,
 .t27-widget-main,
@@ -44,9 +35,7 @@ a {
   padding-inline: clamp(12px, 3vw, 28px);
 }
 
-.t27-widget-head {
-  padding-block: 18px 10px;
-}
+.t27-widget-head { padding-block: 18px 10px; }
 
 .t27-widget-brand {
   display: inline-flex;
@@ -62,7 +51,7 @@ a {
 
 .t27-widget-head h1 {
   margin: 10px 0 6px;
-  font: 800 clamp(1.3rem, 3.4vw, 2rem) / 1.2 var(--w-mono);
+  font: 800 clamp(1.3rem, 3.4vw, 2rem)/1.2 var(--w-mono);
   color: #fff;
 }
 
@@ -72,10 +61,7 @@ a {
   color: var(--w-muted);
 }
 
-.t27-widget-main {
-  padding-block: 10px 18px;
-  min-height: 320px;
-}
+.t27-widget-main { padding-block: 10px 18px; min-height: 320px; }
 
 .t27-widget-foot {
   padding-block: 14px 28px;
@@ -84,41 +70,16 @@ a {
   font-size: 0.8rem;
 }
 
-.t27-widget-foot summary {
-  cursor: pointer;
-  color: var(--w-muted);
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-}
+.t27-widget-foot summary { cursor: pointer; color: var(--w-muted); min-height: 32px; display: flex; align-items: center; }
 /* Every link in the frame is a 32px target, like the tool's own buttons. */
-.t27-widget-foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-}
-.t27-widget-foot ul {
-  margin: 6px 0;
-  padding-left: 18px;
-  font-family: var(--w-mono);
-  font-size: 0.72rem;
-  overflow-wrap: anywhere;
-}
-.t27-widget-noscript {
-  padding: 1em;
-  color: var(--w-muted);
-}
+.t27-widget-foot a { display: inline-flex; align-items: center; min-height: 32px; }
+.t27-widget-foot ul { margin: 6px 0; padding-left: 18px; font-family: var(--w-mono); font-size: 0.72rem; overflow-wrap: anywhere; }
+.t27-widget-noscript { padding: 1em; color: var(--w-muted); }
 
 /* Inside somebody's iframe the tool is the whole page. */
 html.embed .t27-widget-head,
-html.embed .t27-widget-foot {
-  display: none;
-}
-html.embed .t27-widget-main {
-  width: 100%;
-  padding: 8px;
-  min-height: 0;
-}
+html.embed .t27-widget-foot { display: none; }
+html.embed .t27-widget-main { width: 100%; padding: 8px; min-height: 0; }
 
 /* Controls the tools share, so seven tools do not draw seven kinds of button. */
 .t27-btn {
@@ -131,11 +92,7 @@ html.embed .t27-widget-main {
   font: 0.76rem var(--w-mono);
   cursor: pointer;
 }
-.t27-btn:hover,
-.t27-btn[aria-pressed='true'] {
-  border-color: var(--w-green);
-  color: var(--w-green);
-}
+.t27-btn:hover, .t27-btn[aria-pressed="true"] { border-color: var(--w-green); color: var(--w-green); }
 
 .t27-drop {
   display: grid;
@@ -149,10 +106,7 @@ html.embed .t27-widget-main {
   text-align: center;
   cursor: pointer;
 }
-.t27-drop.is-over {
-  border-color: var(--w-green);
-  color: var(--w-green);
-}
+.t27-drop.is-over { border-color: var(--w-green); color: var(--w-green); }
 
 /* ig-answer -- the graded-answer block of the lesson pages (lesson-*): the
    label, the source field and the check button are one column as wide as the
@@ -165,15 +119,9 @@ html.embed .t27-widget-main {
   gap: 10px;
   grid-template-columns: minmax(0, 1fr);
 }
-.ig-answer label {
-  font-weight: 600;
-}
+.ig-answer label { font-weight: 600; }
 .ig-answer textarea {
-  font:
-    13px/1.5 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   width: 100%;
   box-sizing: border-box;
   padding: 10px;
@@ -191,19 +139,9 @@ html.embed .t27-widget-main {
   color: #f2f2f2;
   background: transparent;
 }
-.ig-answer button:disabled {
-  opacity: 0.55;
-  cursor: wait;
-}
-.ig-verdict {
-  min-height: 1.5em;
-  white-space: pre-wrap;
-  margin: 0;
-}
-.ig-verdict.ig-pass {
-  font-weight: 700;
-  text-decoration: underline;
-}
+.ig-answer button:disabled { opacity: 0.55; cursor: wait; }
+.ig-verdict { min-height: 1.5em; white-space: pre-wrap; margin: 0; }
+.ig-verdict.ig-pass { font-weight: 700; text-decoration: underline; }
 /* tma.css -- the TMA chrome of the shared kit, ported from the reference
    design system styles/variables.css + styles/main.css of tri-claw-concierge
    (the file calls itself "ЕДИНЫЙ источник правды"): the pixel-premium look --

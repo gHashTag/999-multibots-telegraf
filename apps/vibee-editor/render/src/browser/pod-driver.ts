@@ -146,11 +146,19 @@ export function dockerDriver(opts: {
   screen?: string
   /** Address the pod should advertise for media. Not where it listens. */
   advertise?: string
+  /**
+   * Host the broker uses to REACH the published port. `docker port` answers
+   * with the host's bind address (0.0.0.0); a broker inside a bridge-network
+   * container reaches those ports through the docker gateway, not loopback.
+   * Unset -- loopback, the shape the driver was proven in.
+   */
+  reachHost?: string
   random?: () => number
 }): PodDriver {
   const image = opts.image || DEFAULT_POD_IMAGE
   const screen = opts.screen || '1280x800@30'
   const advertise = opts.advertise || '127.0.0.1'
+  const reachHost = opts.reachHost?.trim() || ''
   const nameOf = (sessionId: string) => `browser-${sessionId}`
 
   return {
@@ -217,7 +225,13 @@ export function dockerDriver(opts: {
         await opts.exec('docker', ['rm', '-f', podId]).catch(() => undefined)
         throw new Error(`pod ${podId} started but published no port`)
       }
-      return { podId, endpoint, cdpEndpoint }
+      const rewrite = (v: string) =>
+        reachHost ? `${reachHost}:${v.split(':').pop()}` : v
+      return {
+        podId,
+        endpoint: rewrite(endpoint),
+        cdpEndpoint: rewrite(cdpEndpoint),
+      }
     },
 
     async stop(podId) {
@@ -500,6 +514,10 @@ export function driverFromEnv(
       exec,
       image: env.BROWSER_POD_IMAGE,
       screen: env.BROWSER_POD_SCREEN,
+      /* Remote viewers need the machine's public address in ICE candidates. */
+      advertise: (env.BROWSER_POD_ADVERTISE || '').trim() || undefined,
+      /* Broker in a container reaches host-published ports via the gateway. */
+      reachHost: env.BROWSER_POD_REACH_HOST,
     })
   }
   return null
