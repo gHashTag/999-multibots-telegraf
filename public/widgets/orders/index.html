@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concierge · Заказы</title>
+<meta name="description" content="Статус заказов concierge">
+<link rel="stylesheet" href="../tma.css">
+<script type="importmap">{""}</script>
+<script type="module">
+import '../infographic.js';
+const W = window.T27_WIDGET || {};
+const root = document.getElementById('widget');
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
+
+// ---- Set CSS custom properties from spec tokens ----
+const style = document.createElement('style');
+style.textContent = `
+  :root {
+    --tma-bg: ${W.K_BG || '#0a0a0f'};
+    --tma-text: ${W.K_TEXT || '#ffffff'};
+    --tma-green: ${W.K_ACCENT || '#39ff14'};
+    --tma-red: ${W.K_RED || '#ff4757'};
+    --tma-radius-md: ${W.K_RADIUS || '12px'};
+  }
+`;
+document.head.appendChild(style);
+
+const head = el('div', null, 'tma-head');
+const brand = el('div', null, 'tma-brand');
+const mark = el('div', (W.SAY_BRAND || 'TC').split(' ').map(w => w[0]).join(''), 'tma-mark');
+const words = el('div', null, 'tma-words');
+words.append(el('div', W.SAY_BRAND || '', 'tma-name'));
+words.append(el('div', W.SAY_BRAND_PLACE || 'concierge', 'tma-place'));
+brand.append(mark, words);
+head.append(brand);
+const title = el('div', W.SAY_TAB_ORDERS || 'Заказы', 'tma-title');
+head.append(title);
+root.append(head);
+
+const body = el('div', null, 'tma-body');
+root.append(body);
+
+// Empty state - honest, no fake orders
+const empty = el('div', null, 'tma-empty');
+empty.append(el('p', W.SAY_EMPTY_ORDERS || 'Заказов пока нет', 'tma-hero-title'));
+empty.append(el('p', W.SAY_EMPTY_SUB || 'Ожидаем ваш заказ', 'tma-hero-sub'));
+body.append(empty);
+</script>
+</html>
