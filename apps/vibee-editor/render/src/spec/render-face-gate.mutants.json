@@ -1,0 +1,58 @@
+[
+  {
+    "name": "a no-face picture is charged anyway",
+    "file": "render-server.ts",
+    "from": "          const faceCheck = await checkStillFace(safeImageUrl.toString())",
+    "to": "          const faceCheck = { ran: true, found: true }",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "a detector error reads as a pass",
+    "file": "render-server.ts",
+    "from": "          const faceCheck = await checkStillFace(safeImageUrl.toString())",
+    "to": "          const faceCheck = { ran: true, found: true }",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "the lipsync job is declared face-free",
+    "file": "render-server.ts",
+    "from": "          задача.faceGate = faceGateNote(faceGateDecision)",
+    "to": "",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "an ambiguous answer becomes a NO",
+    "file": "src/agent/still-face.ts",
+    "from": "  if (verdict === null) return { ran: false, found: false, reason: 'ambiguous-answer' }",
+    "to": "  if (verdict === null) return { ran: true, found: false, reason: 'ambiguous-answer' }",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "a detector error becomes a ran-and-false",
+    "file": "src/agent/still-face.ts",
+    "from": "    return { ran: false, found: false, reason: `detector-error:${(e as Error)?.message ?? 'unknown'}` }",
+    "to": "    return { ran: true, found: false }",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "an unavailable detector fails the picture outright",
+    "file": "src/agent/face-gate.ts",
+    "from": "    mayProceed: renderMayProceed(status, input.acceptUnverified === true),",
+    "to": "    mayProceed: status !== FAIL,",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "an unverified artifact stays publishable",
+    "file": "src/agent/face-gate.ts",
+    "from": "  return artifactPublishable(mediaQaPassed, status)",
+    "to": "  return mediaQaPassed",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  },
+  {
+    "name": "FAIL redraws forever",
+    "file": "src/agent/face-gate.ts",
+    "from": "  return redrawOwed(status, redrew)",
+    "to": "  return status === FAIL",
+    "tests": ["src/spec/render-face-gate.test.ts"]
+  }
+]

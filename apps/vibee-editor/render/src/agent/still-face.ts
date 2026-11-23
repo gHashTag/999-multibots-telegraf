@@ -57,10 +57,42 @@ export async function stillShowsAFace(
   url: string,
   ask: FaceAsk | null = liveAsk()
 ): Promise<boolean | null> {
-  if (!ask) return null
+  const check = await checkStillFace(url, ask)
+  return check.ran ? check.found : null
+}
+
+export interface FaceCheck {
+  /** The detector ran and answered a definitive YES or NO. */
+  ran: boolean
+  /** The verdict; only meaningful when ran. */
+  found: boolean
+  /** Why no verdict, when ran is false -- for the log, never for a decision. */
+  reason?: string
+}
+
+/**
+ * The tri-state the face gate needs (render-face-gate.t27): "ran and said no
+ * face" must be distinguishable from "the detector could not run". A null
+ * collapsed both; the gate refuses a known no-face and treats a broken
+ * detector as UNAVAILABLE, never as a quiet pass.
+ */
+export async function checkStillFace(
+  url: string,
+  ask: FaceAsk | null = liveAsk()
+): Promise<FaceCheck> {
+  if (!ask) return { ran: false, found: false, reason: 'vision-not-configured' }
+  let answer: string | null
   try {
-    return readYesNo(await ask(url))
-  } catch {
-    return null
+    answer = await ask(url)
+  } catch (e) {
+    return {
+      ran: false,
+      found: false,
+      reason: `detector-error:${(e as Error)?.message ?? 'unknown'}`,
+    }
   }
+  const verdict = readYesNo(answer)
+  if (verdict === null)
+    return { ran: false, found: false, reason: 'ambiguous-answer' }
+  return { ran: true, found: verdict }
 }

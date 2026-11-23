@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/render-face-gate.t27 -- a face gate is a decision, not a hope.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/agent/face-gate.ts (the
+// decision the render service and the reel tools call), src/agent/still-face.ts
+// (the detector that today answers true/false/null and never refuses), and
+// render-server.ts /api/generate/lipsync (the paid path that today checks only
+// that the fields are non-empty).
+// Trace: owner 2026-11-23, the Remotion audit of the render service. still-face
+// swallows every detector error as null and null passes the reel; the lipsync
+// endpoint starts a paid Kie job from any https URL a person pastes -- a chair,
+// a screenshot, a broken link -- and the billing has already happened when the
+// provider answers "no face found". An unavailable detector was
+// indistinguishable from a verified face, and nothing downstream knew which of
+// the two had happened.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and
+// compiled logic in apps/vibee-editor/render/src/spec/.
+// Claim status: render contract. What counts as "the detector ran" is the
+// host's job; what the four statuses mean and what may proceed is this spec.
+// v1 (2026-11-23): four statuses -- PASS, FAIL, UNAVAILABLE, NOT_APPLICABLE.
+// NOT_APPLICABLE comes only from an explicit job property (the job type says
+// it does not need a face), never from an error. UNAVAILABLE is not a pass:
+// it renders only when the caller records accept-unverified, and the artifact
+// stays unverified. FAIL never renders a paid face job. A talking head is a
+// face job. One redraw for a clear no-face, none for a broken detector.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::render_face_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "render-face-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    pub const PASS : str = "PASS";
+    pub const FAIL : str = "FAIL";
+    pub const UNAVAILABLE : str = "UNAVAILABLE";
+    pub const NOT_APPLICABLE : str = "NOT_APPLICABLE";
+
+    // The one decision table. face_required is a property OF THE JOB, declared
+    // before any detector runs (a talking head needs a face; a chart explainer
+    // does not). An error or a timeout inside the detector can never produce
+    // NOT_APPLICABLE -- the inputs that reach this table say whether the
+    // detector RAN, not whether it liked the picture.
+    fn gate_status(detector_ran: bool, face_found: bool, face_required: bool) -> str {
+        if !face_required { return NOT_APPLICABLE; }
+        if !detector_ran { return UNAVAILABLE; }
+        if face_found { return PASS; }
+        return FAIL;
+    }
+
+    // Only a PASS was verified. Every other status is a different fact, not a
+    // quieter yes.
+    fn gate_verified(status: str) -> bool {
+        return status == PASS;
+    }
+
+    // What may start a paid render: a verified face, or a job that never
+    // needed one. UNAVAILABLE renders only when the caller records that it
+    // chose to proceed unverified. FAIL never proceeds: a known no-face input
+    // is a wasted paid job, not a gamble.
+    fn render_may_proceed(status: str, accept_unverified: bool) -> bool {
+        if status == PASS { return true; }
+        if status == NOT_APPLICABLE { return true; }
+        if status == FAIL { return false; }
+        return accept_unverified;
+    }
+
+    // Proceeding unverified is visible forever: the job, the webhook and the
+    // artifact carry the status. An artifact whose face was never verified is
+    // not publishable even when its media QA passes.
+    fn artifact_publishable(media_qa_passed: bool, status: str) -> bool {
+        return media_qa_passed && gate_verified(status);
+    }
+
+    // The reel tool redraws once when the picture clearly has no face, then
+    // stops -- one retry, not a loop, and never a retry against UNAVAILABLE
+    // (a broken detector does not fix itself by being asked again).
+    pub const REDRAW_BUDGET : u8 = 1;
+    fn redraw_owed(status: str, redrew: bool) -> bool {
+        if status != FAIL { return false; }
+        return !redrew;
+    }
+
+    // Talking head: the owner's own photo with a generated voice on
+    // kie/kling/ai-avatar-standard is the allowed case, and it IS a face job.
+    pub const TALKING_HEAD_REQUIRES_FACE : bool = true;
+
+    test "four statuses, one decision table" {
+        assert(gate_status(true, true, true) == PASS);
+        assert(gate_status(true, false, true) == FAIL);
+        assert(gate_status(false, false, true) == UNAVAILABLE);
+        assert(gate_status(false, true, true) == UNAVAILABLE);
+        assert(gate_status(true, true, false) == NOT_APPLICABLE);
+        assert(gate_status(true, false, false) == NOT_APPLICABLE);
+        assert(gate_status(false, false, false) == NOT_APPLICABLE);
+    }
+
+    test "only PASS was verified" {
+        assert(gate_verified(PASS));
+        assert(!gate_verified(FAIL));
+        assert(!gate_verified(UNAVAILABLE));
+        assert(!gate_verified(NOT_APPLICABLE));
+    }
+
+    test "an unavailable detector never passes as success" {
+        assert(!render_may_proceed(UNAVAILABLE, false));
+        assert(render_may_proceed(UNAVAILABLE, true));
+        assert(!render_may_proceed(FAIL, true));
+        assert(!render_may_proceed(FAIL, false));
+        assert(render_may_proceed(PASS, false));
+        assert(render_may_proceed(NOT_APPLICABLE, false));
+    }
+
+    test "unverified media cannot be publishable" {
+        assert(artifact_publishable(true, PASS));
+        assert(!artifact_publishable(true, UNAVAILABLE));
+        assert(!artifact_publishable(true, FAIL));
+        // Fail closed: NOT_APPLICABLE is "this gate never judged it", which
+        // is not a verified verdict; a non-face artifact answers to the plain
+        // media-QA gate, never to this face predicate.
+        assert(!artifact_publishable(true, NOT_APPLICABLE));
+        assert(!artifact_publishable(false, PASS));
+    }
+
+    test "one redraw for a clear no-face, none otherwise" {
+        assert(redraw_owed(FAIL, false));
+        assert(!redraw_owed(FAIL, true));
+        assert(!redraw_owed(PASS, false));
+        assert(!redraw_owed(UNAVAILABLE, false));
+        assert(!redraw_owed(NOT_APPLICABLE, false));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+        assert(TALKING_HEAD_REQUIRES_FACE);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

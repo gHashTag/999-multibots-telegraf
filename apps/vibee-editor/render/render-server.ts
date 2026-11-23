@@ -11,6 +11,9 @@ import {
 } from './src/replicate-off'
 import { удалитьСвоёФото } from './src/assets/delete-own-photo'
 import { serviceOwnerFromKey } from './src/auth/service-owner'
+// Face gate (render-face-gate.t27): detector error never reads as success.
+import { checkStillFace } from './src/agent/still-face'
+import { decideFaceGate, faceGateNote } from './src/agent/face-gate'
 import { РАЗРЕШЕНИЕ_ЛИПСИНКА, поляМоделей } from './src/agent/kie-web-provider'
 // Голоса и вход того провайдера, который реально отдаёт mp3. См. модуль:
 // экран показывал чужие голоса, а выбор до провайдера не доходил.
@@ -5633,11 +5636,17 @@ const server = createServer(async (req, res) => {
     })
     req.on('end', async () => {
       try {
-        const { audio_url, image_url, resolution, model } = JSON.parse(
-          body
-        ) as Record<string, string | undefined>
+        const { audio_url, image_url, resolution, model, accept_unverified } =
+          JSON.parse(body) as Record<string, string | boolean | undefined>
         requestedModel = typeof model === 'string' ? model : undefined
-        if (!audio_url || !image_url) {
+        // A body that sends `true` instead of a URL is a 400, not a crash:
+        // the boolean widen comes straight from JSON, so narrow by type.
+        if (
+          typeof audio_url !== 'string' ||
+          typeof image_url !== 'string' ||
+          !audio_url ||
+          !image_url
+        ) {
           res.writeHead(400, { 'Content-Type': 'application/json' })
           res.end(
             JSON.stringify({
@@ -5672,6 +5681,43 @@ const server = createServer(async (req, res) => {
         billedSeconds = Math.ceil(duration)
 
         /**
+         * FACE GATE, before the job and the charge exist (render-face-gate.t27):
+         * the detector verdict is read before anything is created or billed.
+         * A known "no face" is 422; a detector that could not answer is 409
+         * unless the request recorded accept_unverified -- then the job and the
+         * response carry faceGate=UNAVAILABLE so nobody downstream mistakes it
+         * for a verified face. NOT_APPLICABLE is unreachable here: lipsync is
+         * a face job by its type (TALKING_HEAD_REQUIRES_FACE).
+         */
+        const faceCheck = await checkStillFace(safeImageUrl.toString())
+        const faceGateDecision = decideFaceGate({
+          detectorRan: faceCheck.ran,
+          faceFound: faceCheck.found,
+          faceRequired: true,
+          acceptUnverified: accept_unverified === true,
+        })
+        if (!faceGateDecision.mayProceed) {
+          res.writeHead(faceGateDecision.status === 'FAIL' ? 422 : 409, {
+            'Content-Type': 'application/json',
+          })
+          res.end(
+            JSON.stringify({
+              success: false,
+              code:
+                faceGateDecision.status === 'FAIL'
+                  ? 'face_gate_fail'
+                  : 'face_gate_unavailable',
+              error:
+                faceGateDecision.status === 'FAIL'
+                  ? 'no human face found in image_url; lipsync refuses a paid job without a face'
+                  : `face detector could not verify the image (${faceCheck.reason ?? 'unavailable'}); retry, or send accept_unverified:true to render unverified`,
+              faceGate: faceGateDecision.status,
+            })
+          )
+          return
+        }
+
+        /**
          * ЗАДАЧА ЗАВОДИТСЯ И ДЛЯ ЛИПСИНКА — иначе опрашивать нечего.
          *
          * Липсинк идёт минутами, и Railway рвёт соединение раньше, чем KieAI
@@ -5691,6 +5737,9 @@ const server = createServer(async (req, res) => {
         const липсинкOwner = generationOwnerId(req)
         if (липсинкOwner) {
           const задача = startJob('lipsync', липсинкOwner, String(image_url))
+          // The verdict travels with the job (render-face-gate.t27): a job
+          // that started unverified stays visibly unverified in /jobs/<id>.
+          задача.faceGate = faceGateNote(faceGateDecision) // cyrillic-ok (existing local name)
           recordInto(задача, res)
         }
 
@@ -5698,7 +5747,7 @@ const server = createServer(async (req, res) => {
           req,
           'lipsync_generate',
           billedSeconds,
-          model
+          requestedModel
         )
         if (!billed.ok) {
           res.writeHead(billed.status, { 'Content-Type': 'application/json' })
@@ -5747,7 +5796,7 @@ const server = createServer(async (req, res) => {
           'infinitalk/from-audio',
           'omnihuman-1-5',
         ]
-        const explicitKie = model?.startsWith('kie/') ?? false
+        const explicitKie = requestedModel?.startsWith('kie/') ?? false
         /*
          * ГОЛОЕ ИМЯ НЕ ВЫБИРАЕТ МОДЕЛЬ. Было `: model`: строка без префикса
          * `kie/` миновала допуск и попадала в список липсинка, а цена
@@ -5755,7 +5804,9 @@ const server = createServer(async (req, res) => {
          * за 60 токенов вместо 540.
          */
         const requestedKieModel = explicitKie
-          ? reviewedKieModel('lipsync', model)!
+          ? // explicitKie means the name arrived as a string, so
+            // requestedModel holds it.
+            reviewedKieModel('lipsync', requestedModel!)!
           : undefined
         if (process.env.KIE_AI_API_KEY) {
           const selectedKieModel =

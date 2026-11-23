@@ -47,6 +47,13 @@ export interface GenerateJob {
   code?: string
   /** Echoed back so a recovered job is recognisable without a second lookup. */
   prompt?: string
+  /**
+   * The face gate's verdict on this job's input (render-face-gate.t27):
+   * PASS / FAIL / UNAVAILABLE / NOT_APPLICABLE, with "(unverified, accepted)"
+   * when the render started against an unavailable detector. In-memory here;
+   * persisting it is the durable-store work, not the gate's.
+   */
+  faceGate?: string
 }
 
 const jobs = new Map<string, GenerateJob>()
