@@ -54,6 +54,15 @@ export interface GenerateJob {
    * persisting it is the durable-store work, not the gate's.
    */
   faceGate?: string
+  /**
+   * The idempotency key (render-idempotency.t27): a SHA-256 composite of
+   * kind, owner and inputs, built by src/agent/idempotency.ts. Two requests
+   * with the same key are the SAME job, not two jobs and two charges. Empty
+   * for unowned server-to-server callers, which keep today's behavior.
+   * Stored so a repeat survives a worker restart and is answered by the
+   * row, not only by the in-memory map.
+   */
+  idempotencyKey?: string
 }
 
 const jobs = new Map<string, GenerateJob>()
@@ -100,6 +109,16 @@ async function ensureSchema(): Promise<boolean> {
     await pool.query(
       `ALTER TABLE generate_jobs ADD COLUMN IF NOT EXISTS code text`
     )
+    // Added the same way as code (render-idempotency.t27): the table already
+    // exists in production, so the column arrives via ALTER, and lookups by
+    // key get their own index.
+    await pool.query(
+      `ALTER TABLE generate_jobs ADD COLUMN IF NOT EXISTS idempotency_key text`
+    )
+    await pool.query(
+      `CREATE INDEX IF NOT EXISTS generate_jobs_dedup
+         ON generate_jobs (kind, owner_id, idempotency_key)`
+    )
     await pool.query(
       `CREATE INDEX IF NOT EXISTS generate_jobs_owner
          ON generate_jobs (owner_id, started_at DESC)`
@@ -128,15 +147,16 @@ function persist(job: GenerateJob): void {
     try {
       await pool.query(
         `INSERT INTO generate_jobs
-           (id, kind, owner_id, state, started_at, finished_at, url, provider, error, prompt, code)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           (id, kind, owner_id, state, started_at, finished_at, url, provider, error, prompt, code, idempotency_key)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          ON CONFLICT (id) DO UPDATE SET
            state = EXCLUDED.state,
            finished_at = EXCLUDED.finished_at,
            url = EXCLUDED.url,
            provider = EXCLUDED.provider,
            error = EXCLUDED.error,
-           code = EXCLUDED.code`,
+           code = EXCLUDED.code,
+           idempotency_key = EXCLUDED.idempotency_key`,
         [
           job.id,
           job.kind,
@@ -149,6 +169,7 @@ function persist(job: GenerateJob): void {
           job.error ?? null,
           job.prompt ?? null,
           job.code ?? null,
+          job.idempotencyKey ?? null,
         ]
       )
     } catch {
@@ -170,6 +191,7 @@ function fromRow(r: any): GenerateJob {
     error: r.error ?? undefined,
     prompt: r.prompt ?? undefined,
     code: r.code ?? undefined,
+    idempotencyKey: r.idempotency_key ?? undefined,
   }
 }
 
@@ -197,7 +219,8 @@ sweeper.unref?.()
 export function startJob(
   kind: GenerateJob['kind'],
   owner: string,
-  prompt?: string
+  prompt?: string,
+  idempotencyKey?: string
 ): GenerateJob {
   const job: GenerateJob = {
     id: crypto.randomUUID(),
@@ -207,9 +230,81 @@ export function startJob(
     startedAt: Date.now(),
     prompt: prompt?.slice(0, 200),
   }
+  if (idempotencyKey) job.idempotencyKey = idempotencyKey
   jobs.set(job.id, job)
   persist(job)
   return job
+}
+
+/**
+ * The job a key is already carrying (render-idempotency.t27), newest first.
+ * A failed job is not returned: its repeat starts fresh, and an unknown
+ * state is treated the same way -- never attached to, never trusted.
+ */
+function findJobByKey(
+  kind: GenerateJob['kind'],
+  owner: string,
+  key: string
+): GenerateJob | undefined {
+  let best: GenerateJob | undefined
+  for (const job of jobs.values()) {
+    if (job.idempotencyKey !== key) continue
+    if (job.kind !== kind || job.owner !== owner) continue
+    if (job.state === 'failed') continue
+    if (!best || job.startedAt > best.startedAt) best = job
+  }
+  return best
+}
+
+/**
+ * Start a job, or attach to the one the same key already started.
+ *
+ * The in-memory index is checked synchronously, so two identical requests
+ * landing in this process cannot both create a job: by the time the second
+ * runs, the first is already in the map. The window that remains is BETWEEN
+ * processes (two pods each holding a map), narrowed by the durable lookup
+ * in getJobByIdempotencyKey but not closed by it -- stated here so it is
+ * found by reading, not by a doubled bill.
+ */
+export function startOrAttachJob(
+  kind: GenerateJob['kind'],
+  owner: string,
+  prompt: string | undefined,
+  key: string
+): { job: GenerateJob; reused: boolean } {
+  if (!key) return { job: startJob(kind, owner, prompt), reused: false }
+  const existing = findJobByKey(kind, owner, key)
+  if (existing) return { job: existing, reused: true }
+  return { job: startJob(kind, owner, prompt, key), reused: false }
+}
+
+/**
+ * The durable half of the same lookup (render-idempotency.t27): the map is
+ * swept after an hour, but the answer to a repeat must survive the restart
+ * that created this table in the first place. Read through only when memory
+ * is silent; a database outage degrades to the map, never blocks a job.
+ */
+export async function getJobByIdempotencyKey(
+  kind: GenerateJob['kind'],
+  owner: string,
+  key: string
+): Promise<GenerateJob | undefined> {
+  if (!owner || !key) return undefined
+  const hit = findJobByKey(kind, owner, key)
+  if (hit) return hit
+  if (!(await ensureSchema()) || !pool) return undefined
+  try {
+    const found = await pool.query(
+      `SELECT * FROM generate_jobs
+         WHERE kind = $1 AND owner_id = $2 AND idempotency_key = $3
+           AND state <> 'failed'
+         ORDER BY started_at DESC LIMIT 1`,
+      [kind, owner, key]
+    )
+    return found.rows.length ? fromRow(found.rows[0]) : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export function finishJob(id: string, url: string, provider?: string): void {

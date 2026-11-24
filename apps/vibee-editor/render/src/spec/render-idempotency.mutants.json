@@ -1,0 +1,36 @@
+{
+  "spec": "automation/render-idempotency",
+  "version": 1,
+  "mutants": [
+    {
+      "id": "dedup-lookup-removed",
+      "file": "apps/vibee-editor/render/render-server.ts",
+      "description": "The repeat skips getJobByIdempotencyKey and always starts a new job and charges again -- the double bill this spec exists to end.",
+      "kill": "src/spec/render-idempotency.test.ts: source-order assertions (keyLine < dedup < route < charge)"
+    },
+    {
+      "id": "attach-ignores-state",
+      "file": "apps/vibee-editor/render/generate-jobs.ts",
+      "description": "findJobByKey/getJobByIdempotencyKey attach to ANY state including failed, so a failed job's repeat is silently swallowed instead of starting fresh.",
+      "kill": "'a done job is reused, a failed one starts fresh' + spec vector reuse_decision(true, 'failed') == create_new"
+    },
+    {
+      "id": "start-job-always-new",
+      "file": "apps/vibee-editor/render/generate-jobs.ts",
+      "description": "startOrAttachJob ignores an existing job with the same key and always creates a new row.",
+      "kill": "'two identical requests attach to one job' test"
+    },
+    {
+      "id": "reuse-charges-again",
+      "file": "apps/vibee-editor/render/src/spec/render-idempotency.logic.ts",
+      "description": "chargesNewWork returns true for attach_running/reuse_done -- double charge on attach.",
+      "kill": "'only new work is charged' test"
+    },
+    {
+      "id": "publish-budget-loosened",
+      "file": "apps/vibee-editor/render/render-server.ts",
+      "description": "maxRetries reverts to a hand-written 3, decoupled from the spec's budget, so spec drift becomes invisible.",
+      "kill": "source assertion 'const maxRetries = MAX_PUBLISH_ATTEMPTS'"
+    }
+  ]
+}

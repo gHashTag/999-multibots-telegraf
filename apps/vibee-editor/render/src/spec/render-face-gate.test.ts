@@ -216,11 +216,16 @@ describe('the lipsync route is wired to the gate before it bills', () => {
 
   it('the gate runs on the picture before the job and the charge exist', () => {
     const gate = route.indexOf('decideFaceGate(')
-    const job = route.indexOf("startJob('lipsync'")
+    // The job may be created directly or attached to an idempotent one.
+    const jobAt = ["startJob('lipsync'", 'startOrAttachJob(']
+      .map(anchor => route.indexOf(anchor))
+      .filter(at => at > -1)
     const charge = route.indexOf('chargeMiniAppUser(')
     expect(gate).toBeGreaterThan(-1)
+    expect(jobAt.length).toBeGreaterThan(0)
+    const job = Math.min(...jobAt)
     expect(job).toBeGreaterThan(gate)
-    expect(charge).toBeGreaterThan(gate)
+    expect(charge).toBeGreaterThan(job)
   })
 
   it('a detector error can be charged only through accept_unverified', () => {

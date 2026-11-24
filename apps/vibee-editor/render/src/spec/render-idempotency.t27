@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/render-idempotency.t27 -- a repeated request is one job, not two bills.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/agent/idempotency.ts (the
+// decisions the render service calls), render-server.ts /api/generate/lipsync (the
+// paid path that starts a job and charges the Mini App wallet), and
+// generate-jobs.ts (the durable job store whose rows carry the key).
+// Trace: owner 2026-11-23, the Remotion audit of the render service. Every job
+// id came from randomUUID(), no dedup key existed anywhere, so the same person
+// double-tapping a generate button (or a client retrying after a lost reply)
+// produced a second job AND a second charge, and two identical concurrent
+// requests raced past each other. The webhook payload carried no idempotency
+// key either, so a receiver could not tell a retry from a new delivery.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and
+// compiled logic in apps/vibee-editor/render/src/spec/.
+// Claim status: render contract. What bytes go into the hashed key is the
+// host's job; when a repeat attaches instead of starting, and when a repeat
+// may charge, is this spec.
+// v1 (2026-11-24): a stable key needs an owner and at least one input; a
+// repeat attaches to a running job or reuses a done one and never charges
+// again; a failed or unknown predecessor starts fresh; a publish attempt is
+// sent while undelivered and inside the attempt budget, and the budget is
+// three. The key hash is stored on the job row so the answer survives the
+// process that started it.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::render_idempotency {
+    pub const KIND : str = "automation";
+    pub const ID : str = "render-idempotency";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // What a repeat does with an existing job that carries the same key.
+    pub const ATTACH_RUNNING : str = "attach_running";
+    pub const REUSE_DONE : str = "reuse_done";
+    pub const CREATE_NEW : str = "create_new";
+
+    // A job is idempotent ONLY for an owned caller with something to repeat.
+    // An empty owner is a server-to-server call that paid at its own tool
+    // layer, and an empty pair of inputs has nothing stable to hash -- both
+    // fall back to today's behavior (fresh job, normal charge) instead of
+    // silently collapsing unrelated work together.
+    fn idempotent_job(kind: str, owner: str, input_a: str, input_b: str) -> bool {
+        if kind == "" { return false; }
+        if owner == "" { return false; }
+        if input_a == "" && input_b == "" { return false; }
+        return true;
+    }
+
+    // The one decision table. Attach only to a job KNOWN to be running; reuse
+    // only a job KNOWN to be done. A failed job is honest about having
+    // produced nothing, so its repeat starts fresh; any unrecognized state
+    // (a row from an older schema, a hand-edited table) is treated like a
+    // failure -- never attached to, never trusted.
+    fn reuse_decision(has_existing: bool, existing_state: str) -> str {
+        if !has_existing { return CREATE_NEW; }
+        if existing_state == "running" { return ATTACH_RUNNING; }
+        if existing_state == "done" { return REUSE_DONE; }
+        return CREATE_NEW;
+    }
+
+    // Money follows new work only. attach_running and reuse_done answer with
+    // the EXISTING job and must not touch the wallet again; the first request
+    // that created that job is the one that pays for it.
+    fn charges_new_work(decision: str) -> bool {
+        return decision == CREATE_NEW;
+    }
+
+    // Publish gate. A delivery that already succeeded is never re-sent, and
+    // a receiver that keeps refusing is not spammed forever: attempts counts
+    // REAL send attempts (including the first), max_attempts is the budget,
+    // and the caller owns the backoff between them.
+    pub const MAX_PUBLISH_ATTEMPTS : u8 = 3;
+    fn publish_should_send(delivered: bool, attempts: u8, max_attempts: u8) -> bool {
+        if delivered { return false; }
+        if attempts >= max_attempts { return false; }
+        return true;
+    }
+
+    test "a key needs an owner and at least one input" {
+        assert(idempotent_job("lipsync", "tg1", "img", "aud"));
+        assert(!idempotent_job("lipsync", "", "img", "aud"));
+        assert(!idempotent_job("", "tg1", "img", "aud"));
+        assert(!idempotent_job("lipsync", "tg1", "", ""));
+        assert(idempotent_job("video", "tg1", "a sunset over the sea", ""));
+        assert(idempotent_job("video", "tg1", "", "a sunset over the sea"));
+    }
+
+    test "one decision table for reuse" {
+        assert(reuse_decision(false, "running") == CREATE_NEW);
+        assert(reuse_decision(false, "done") == CREATE_NEW);
+        assert(reuse_decision(true, "running") == ATTACH_RUNNING);
+        assert(reuse_decision(true, "done") == REUSE_DONE);
+        assert(reuse_decision(true, "failed") == CREATE_NEW);
+        assert(reuse_decision(true, "") == CREATE_NEW);
+    }
+
+    test "only new work is charged" {
+        assert(charges_new_work(CREATE_NEW));
+        assert(!charges_new_work(ATTACH_RUNNING));
+        assert(!charges_new_work(REUSE_DONE));
+    }
+
+    test "publish stops after delivery or the last attempt" {
+        assert(!publish_should_send(true, 0, MAX_PUBLISH_ATTEMPTS));
+        assert(publish_should_send(false, 0, MAX_PUBLISH_ATTEMPTS));
+        assert(publish_should_send(false, 2, MAX_PUBLISH_ATTEMPTS));
+        assert(!publish_should_send(false, 3, MAX_PUBLISH_ATTEMPTS));
+        assert(!publish_should_send(false, 4, MAX_PUBLISH_ATTEMPTS));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+        assert(MAX_PUBLISH_ATTEMPTS == 3);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

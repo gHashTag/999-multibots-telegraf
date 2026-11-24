@@ -14,6 +14,12 @@ import { serviceOwnerFromKey } from './src/auth/service-owner'
 // Face gate (render-face-gate.t27): detector error never reads as success.
 import { checkStillFace } from './src/agent/still-face'
 import { decideFaceGate, faceGateNote } from './src/agent/face-gate'
+import {
+  jobKeyComposite,
+  decideReuse,
+  chargesNewWork,
+  MAX_PUBLISH_ATTEMPTS,
+} from './src/agent/idempotency'
 import { РАЗРЕШЕНИЕ_ЛИПСИНКА, поляМоделей } from './src/agent/kie-web-provider'
 // Голоса и вход того провайдера, который реально отдаёт mp3. См. модуль:
 // экран показывал чужие голоса, а выбор до провайдера не доходил.
@@ -65,6 +71,8 @@ import {
   attachStore,
   getJobDurable,
   listJobsDurable,
+  getJobByIdempotencyKey,
+  startOrAttachJob,
 } from './generate-jobs'
 import {
   stampRefusalCode,
@@ -2157,7 +2165,9 @@ async function sendWebhook(
   secret?: string,
   retryCount = 0
 ): Promise<void> {
-  const maxRetries = 3
+  // Publish budget from the spec (render-idempotency.t27): a completed but
+  // undelivered result retries a bounded number of times, then stops.
+  const maxRetries = MAX_PUBLISH_ATTEMPTS
   const retryDelays = [0, 5000, 15000]
 
   try {
@@ -2273,6 +2283,14 @@ interface RenderRequest {
   // Assets and tracks for feed remix
   assets?: unknown[]
   tracks?: unknown[]
+  /**
+   * Caller-supplied retry key (render-idempotency.t27). A client retrying
+   * the SAME render passes the same value; the webhook echoes it so the
+   * caller can match a late retry to the first result instead of rendering
+   * twice. Stable across retries -- unlike renderId, which is minted fresh
+   * per attempt. Optional: absent on today's callers, meaning new attempt.
+   */
+  idempotencyKey?: string
 }
 
 interface RenderResponse {
@@ -2321,6 +2339,7 @@ interface TemplateRenderRequest {
   s3Prefix?: string // default: "renders/"
   webhookUrl?: string // POST on completion
   webhookSecret?: string // HMAC signature
+  idempotencyKey?: string // stable key a caller reuses to retry the same job
 
   // User info for notifications
   userInfo?: {
@@ -2351,6 +2370,21 @@ interface WebhookPayload {
   error?: string
   renderTimeMs: number
   timestamp: string
+  /**
+   * Echoed from RenderRequest (render-idempotency.t27): lets the caller
+   * recognize "this is the result of the retry I sent" and drop duplicates
+   * on THEIR side. Stable across attempts; renderId is not -- it is minted
+   * per attempt, so a retry after an unknown outcome produces a new
+   * renderId under the same idempotencyKey.
+   */
+  idempotencyKey?: string
+  /**
+   * Storage address of THIS attempt's artifact. Today it equals the render
+   * id stem; the separation from idempotencyKey is the point -- one stable
+   * logical artifact may be produced by several attempts, each with its own
+   * physical file, and only one of them is delivered.
+   */
+  artifactKey?: string
 }
 
 const renderJobs = new Map<string, RenderJob>()
@@ -5735,8 +5769,52 @@ const server = createServer(async (req, res) => {
          * поэтому ни одна ветка ниже не нуждается в правке.
          */
         const липсинкOwner = generationOwnerId(req)
+        /**
+         * IDEMPOTENCY before the job and the charge (render-idempotency.t27).
+         * The same owner with the same audio+image attaches to the job they
+         * already started instead of paying for it a second time:
+         * attach_running returns the live job's id to poll, reuse_done
+         * returns the finished result. The key is a SHA-256 composite, so
+         * raw provider URLs never reach the new column. An unowned
+         * (server-to-server) caller has no key and keeps today's behavior.
+         */
+        const idemKey = jobKeyComposite(
+          'lipsync',
+          липсинкOwner ?? '', // cyrillic-ok (existing local name)
+          String(image_url),
+          String(audio_url)
+        )
+        if (idemKey && липсинкOwner) {
+          // cyrillic-ok (existing local name)
+          const existing = await getJobByIdempotencyKey(
+            'lipsync',
+            липсинкOwner, // cyrillic-ok (existing local name)
+            idemKey
+          )
+          if (existing && !chargesNewWork(decideReuse(existing))) {
+            // The SAME job answers, unchanged: no new job row, no second
+            // charge, and a client retry storm resolves to one render.
+            res.writeHead(200, { 'Content-Type': 'application/json' })
+            res.end(
+              JSON.stringify({
+                success: true,
+                jobId: existing.id,
+                reuse: decideReuse(existing),
+                state: existing.state,
+                ...(existing.url ? { url: existing.url } : {}),
+              })
+            )
+            return
+          }
+        }
         if (липсинкOwner) {
-          const задача = startJob('lipsync', липсинкOwner, String(image_url))
+          const задача = startOrAttachJob(
+            // cyrillic-ok (existing local name)
+            'lipsync',
+            липсинкOwner, // cyrillic-ok (existing local name)
+            String(image_url),
+            idemKey
+          ).job
           // The verdict travels with the job (render-face-gate.t27): a job
           // that started unverified stays visibly unverified in /jobs/<id>.
           задача.faceGate = faceGateNote(faceGateDecision) // cyrillic-ok (existing local name)
@@ -6991,6 +7069,8 @@ const server = createServer(async (req, res) => {
                   publicUrl,
                   renderTimeMs,
                   timestamp: new Date().toISOString(),
+                  idempotencyKey: request.idempotencyKey,
+                  artifactKey: renderId,
                 },
                 request.webhookSecret
               )
