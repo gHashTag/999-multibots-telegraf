@@ -37,13 +37,14 @@ no balance, so a paid model there is a provider that always fails.
 
 **Variables beat code.** On 2026-10-04 `GLM_MODEL=glm-5.3` (bot) and
 `AGENT_MODEL=glm-5.3` (vibee-render) still pinned the paid model. A code change
-alone does not move them; check with
-`railway variables --project 999 --environment production --service <svc> --kv | grep MODEL`.
+alone does not move them; check the live container env on the VPS (deployment is
+the owner's own VPS, not Railway; secrets come from Infisical, owner 2026-11-27):
+`ssh prod999 'docker exec 999-multibots printenv GLM_MODEL AGENT_MODEL'`.
 
 ## Re-measure
 
 ```bash
-GK=$(railway variables --project 999 --environment production --service vibee-render --kv | grep '^GLM_API_KEY=' | cut -d= -f2-)
+GK=$(ssh prod999 'docker exec 999-multibots printenv GLM_API_KEY')
 curl -s https://api.z.ai/api/coding/paas/v4/chat/completions -H "Authorization: Bearer ${GK}" \
   -H 'Content-Type: application/json' \
   -d '{"model":"glm-4.7-flash","messages":[{"role":"user","content":"say ok"}],"max_tokens":20}'

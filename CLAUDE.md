@@ -190,8 +190,9 @@ cookies входа (`auth_token` у X, `li_at` у LinkedIn…), значения
    действует как человек. Порт 9222 слушает только loopback внутри пода.
 6. **Закрыть ≠ забыть.** `DELETE /api/browser/session` гасит под и ОСТАВЛЯЕТ
    входы; `DELETE /api/browser/profile` стирает профиль. Схлопывать эти две
-   двери нельзя. Профиль лежит на томе Railway — без тома любой редеплой
-   пода стирал все входы.
+   двери нельзя. Профиль лежит на томе (docker volume на VPS-хосте, владелец
+   2026-11-27; раньше был том Railway) — без тома любой редеплой контейнера
+   стирал бы все входы.
 7. **Перенос входов скопом — две дороги, и разница в них главное.** Пароли —
    только через менеджер паролей ВНУТРИ пода (Bitwarden), который человек
    сам разблокирует в окне: мимо нас. Cookies — файлом выгрузки через
@@ -220,7 +221,7 @@ docs/architecture/remote-browser-per-user.md   полный разбор, 33 р�
 **Secrets**: Infisical (cloud-first, only 5 vars in .env)
 **Background Jobs**: Inngest (event-driven async)
 **AI Providers**: Replicate, Fal, KieAI, OpenAI, Sora, HeyGen, etc.
-**Deployment**: fly.io (app: 999-multibots-telegraf, org: Abbie Connell)
+**Deployment**: свой VPS через `./deploy.sh` (не Railway, не fly.io; владелец, 2026-11-27)
 
 ---
 
@@ -345,33 +346,40 @@ npm test -- neuroPhotoWizard.test.ts
 npm test -- --coverage
 ```
 
-### 3. Деплой (Railway)
+### 3. Деплой (свой VPS)
+
+**Владелец, 2026-11-27: «у нас не Railway а свой VPS».** Деплой идёт через
+`./deploy.sh` — он мапит окружение на хост, контейнер и порт и сам делает
+typecheck → rsync → docker build → docker run (esbuild-образ). Секреты на VPS
+приходят из Infisical (`INFISICAL_ENV=prod` для прода, см. deploy.sh).
 
 ```bash
-# Проект Railway: 999. Сервис бота: 999-multibots-telegraf.
-# Деплой идёт САМ при merge в main — руками ничего запускать не нужно.
+./deploy.sh prod        # прод: 188.137.250.69, контейнер 999-multibots, порт 3001
+./deploy.sh staging     # стейдж: тот же хост, 999-multibots-staging, порт 3002
+./deploy.sh dev         # дев: localhost, 999-multibots-dev, порт 3001
 
-railway link                                  # один раз
-railway service 999-multibots-telegraf        # привязать сервис
-
-railway deployment list                       # состояние последних сборок
-railway logs                                  # логи сервиса
-railway variables --kv                        # имена и значения переменных
-railway variables --set KEY=VALUE             # задать переменную
+ssh prod999                              # → root@188.137.250.69 (ключ ~/.ssh/zomro-prod)
+docker logs 999-multibots --tail 100     # логи бота на проде
+curl http://188.137.250.69:3001/health   # живость прода
 ```
 
-**Про fly.io.** Раздел с командами `flyctl` и токеном жил здесь по инерции.
-Проверено 2026-08-23: `https://999-multibots-telegraf.fly.dev/health` не
-отвечает вовсе (код 000, соединение не устанавливается), а рабочие деплои
-идут в Railway. Инструкция вела на мёртвую площадку, поэтому убрана.
+**Замер 2026-11-27 (актуальность адреса под вопросом).** С машины разработки
+HTTP к `188.137.250.69:3001` и `:3002` не устанавливается (код 000) при живом
+исходящем интернете (t27.ai отвечает 200), а SSH-ключи `zomro-prod`,
+`id_ed25519`, `id_rsa` сервер отклоняет (`publickey,password` → Permission
+denied). Либо IP сменился, либо порт/доступ закрыт: перед диагностикой
+production подтвердить у владельца актуальный адрес и доступ.
+
+**Railway и fly.io — не цели деплоя.** Команды `railway …` убраны по решению
+владельца 2026-11-27; раздел `flyctl` удалён 2026-08-23 по той же причине
+(мертвая площадка, код 000).
 
 **Токены в этом файле больше не хранятся.** Раньше здесь лежали открытым
 текстом `FLY_API_TOKEN`, `INNGEST_EVENT_KEY` и `INNGEST_SIGNING_KEY`. Файл
 отслеживается git и уходит в репозиторий вместе с кодом — значение в нём
-равносильно опубликованному. Секрет берётся из Railway или Infisical:
+равносильно опубликованному. Секрет берётся из Infisical:
 
 ```bash
-railway variables --kv | grep '^ИМЯ='         # значение из окружения сервиса
 infisical secrets get ИМЯ                     # значение из Infisical
 ```
 
@@ -382,8 +390,8 @@ infisical secrets get ИМЯ                     # значение из Infisic
 # All other secrets MUST be in Infisical
 
 # 🚨 ПРАВИЛО: значения ключей НЕ хранятся в документации и не вставляются
-# в файлы репозитория. Читать их из Railway (`railway variables --kv`)
-# или Infisical (`infisical secrets get ИМЯ`). Значение, попавшее в
+# в файлы репозитория. Читать их из Infisical (`infisical secrets get ИМЯ`).
+# Значение, попавшее в
 # отслеживаемый файл, придётся ОТЗЫВАТЬ, а не удалять.
 
 # Local .env (5 variables only):
@@ -818,8 +826,8 @@ npm run dev           # Start dev server
 npm run typecheck     # Type check
 npm run build         # Build TypeScript
 
-# Deployment (NEW!)
-./deploy-local-build.sh   # Full automated deployment
+# Deployment (свой VPS)
+./deploy.sh prod|staging|dev   # typecheck → rsync → docker build/run на VPS
 
 # Monitoring
 /check                # Server health
@@ -851,9 +859,7 @@ npm run test:coverage # Coverage report
 ## 🌐 Important URLs
 
 ```
-Fly.io Dashboard: https://fly.io/dashboard/abbie-connell
-Fly.io App: https://fly.io/apps/999-multibots-telegraf
-Health Check: https://999-multibots-telegraf.fly.dev/health
+Prod VPS health: http://188.137.250.69:3001/health (docker 999-multibots, ssh prod999)
 
 Supabase Dashboard: https://supabase.com/dashboard/project/...
 Infisical Dashboard: https://app.infisical.com/
@@ -1007,9 +1013,9 @@ description: 'When and how to use this skill'
 - `tri/` - `/tri`: человек ↔ человек, агенты между ними в помощь — прогон радужного моста, три роли (просит, выполняет, проверяет), профили сторон
 - `three-options-at-the-end/` - Как заканчивать отчёт: три варианта продолжения с рекомендацией, а не вопрос «что дальше?»
 - `lipsync-cost-per-second/` - Себестоимость секунды липсинка по каждой модели, наша цена в токенах, статус на дату замера и порядок обновления (метрика владельца)
-- `cloud-agent-does-the-work/` - Рилсы, липсинк, гламур, посты делает облачный агент сервиса своими инструментами; не локальные скрипты и не разовые функции Railway; чего агент не умеет — добавить ему инструмент
+- `cloud-agent-does-the-work/` - Рилсы, липсинк, гламур, посты делает облачный агент сервиса своими инструментами; не локальные скрипты и не разовые серверные функции (раньше писали их на Railway, теперь платформа — свой VPS); чего агент не умеет — добавить ему инструмент
 - `kie-only/` - Kie is THE provider (owner, 2026-10-03): never suggest or probe Replicate, fal, MiniMax or ElevenLabs; exact Kie models; Kie has NO speech cloning; the owner's face is studio-lab, his reels speak his GENERATED voice
-- `zai-free-flash/` - z.ai flash models are FREE (owner, 2026-10-04): every z.ai default is `glm-4.7-flash`, fallback `glm-4.5-flash`; paid glm-5.3 answers 1113 on our key; Railway `GLM_MODEL`/`AGENT_MODEL` override the code
+- `zai-free-flash/` - z.ai flash models are FREE (owner, 2026-10-04): every z.ai default is `glm-4.7-flash`, fallback `glm-4.5-flash`; paid glm-5.3 answers 1113 on our key; env `GLM_MODEL`/`AGENT_MODEL` (контейнер на VPS, из Infisical) override the code
 - `owner-noir-reel/` - Фирменный нуар-рилс владельца: старт — фото с настоящим лицом, липсинк голосом владельца, без надписей, значок ▽ вершиной вниз (бренд-канон); делает агент: `image_edit` → `lipsync_generate` с `model: kie/kling/ai-avatar-standard` (выбор владельца, весь голос до 30 с одним проходом); рилс-история StoryReel — декорация новая в каждой сцене, бот в речи — «Тринити»
 - `story-reel-gift/` - Лид-магнит №2 для каждого клиента: рилс-история про его дело из его данных — его фото, его слова, ЕГО голос из голосовых в личке (`crm_voice_clone`, $3 = 1200 ток. один раз; **без клона** — её настоящие голосовые, нарезанные по паузам, липсинк на Kie, ~218 ток., спека v4), до 15 с; весь рилс — ОДНИМ вызовом `story_reel` (постоянный шаблон, в конце пауза 3 с с призывом), отдать карточкой `tg_send_video gift`; **шаблон в CRM** для любого клиента с голосом и аватаркой, тема любая: панель «🎬 Рилс-история» в карточке, `crm_story_reel`, клиент сам — `t.me/<бот>?start=reel` или своя страница «Мои рилсы» `?start=app_story` (~270 ток. за рилс, себестоимость ≈ $0,64); **карточка плана → рилс одним нажатием** (спека `plan-reel.t27`: именно эта карточка, первый рилс из плана — пробный в 1 сцену, курс t27 в план — `plan_course_add`, урок в конце рилса, превью рилсов в кабинете)
 - `link-previews/` - Превью ссылок t27.ai ломалось снова и снова (08.10.2026): `#/`-адрес для краулера = главная, картинка под тем же адресом держится в кэше X/Telegram, два писателя одного сайта (trinity и апекс `ghashtag.github.io`); какие адреса давать (`t27.ai/learn/`, `learn/<урок>/`, `blog/<slug>/`), кто сторожит (`og-preview-contract`, `build-og.py` штампует `?v=<хеш>`, `plan-reel` v2)
