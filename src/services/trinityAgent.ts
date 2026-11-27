@@ -32,9 +32,17 @@ import {
   SIDE_EFFECT_TOOL,
 } from '@/services/agentTurnSpend'
 
-/** Адрес прод-рендера литералом — как в postStarPaid: URL из ENV сканер
- *  считает потенциальным SSRF, а переопределения для этого вызова нет. */
-const БАЗА = 'https://vibee-render-production.up.railway.app'
+/**
+ * The render the whole bot talks to. RENDER_BASE_URL moves every caller
+ * together (precedent: src/commands/sharePhoneCommand.ts). The platform runs
+ * on the owner's own VPS (owner, 2026-11-27), where the render is named by
+ * RENDER_BASE_URL; the old Railway address stays the default because a URL
+ * from ENV is read by the scanner as potential SSRF and there is no
+ * per-call override.
+ */
+const БАЗА = // cyrillic-ok: identifier mirrors the service and its tests
+  process.env.RENDER_BASE_URL ||
+  'https://vibee-render-production.up.railway.app'
 
 /**
  * TWO DEADLINES, BECAUSE A FLAT ONE MEASURED THE WRONG THING.

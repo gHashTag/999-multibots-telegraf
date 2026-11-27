@@ -79,6 +79,72 @@ async function getSkillHints(userText: string): Promise<string> {
   return `\nAvailable platform skills for this topic: ${top}. Mention them if relevant.`
 }
 
+/*
+ * THE ORDER OF THE CHAT TIERS (fixed 2026-11-28).
+ *
+ * chatWithAI used to intercept EVERY call with Replicate whenever
+ * REPLICATE_API_TOKEN existed -- before any keyed provider was tried -- and
+ * even without the token it called only the FIRST keyed provider, with no
+ * failover. One dead key plus a busy llama-3-8b silenced the toolless
+ * fallback, and the Telegram chat answered the last-resort apology while
+ * DeepSeek, OpenAI and OpenRouter stood unused.
+ *
+ * The tiers are now, in order:
+ *   1. Keyed providers, tried in the documented DeepSeek -> OpenAI ->
+ *      OpenRouter order, with failover to the next one on a call-level
+ *      failure (dead key, empty answer, HTTP error, transport death).
+ *   2. Replicate as the LAST tier -- the 2026-09-08 degrade in
+ *      src/core/openai/requests.ts relies on chatWithAI still reaching
+ *      Replicate when every keyed provider is dead at once.
+ */
+
+interface ChatProvider {
+  name: string
+  envKey: string
+  baseURL?: string
+  defaultModel: string
+}
+
+const CHAT_PROVIDERS: ChatProvider[] = [
+  {
+    name: 'deepseek',
+    envKey: 'DEEPSEEK_API_KEY',
+    baseURL: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-chat',
+  },
+  {
+    name: 'openai',
+    envKey: 'OPENAI_API_KEY',
+    defaultModel: AI_CHAT_MODELS.gpt4.id,
+  },
+  {
+    name: 'openrouter',
+    envKey: 'OPENROUTER_API_KEY',
+    baseURL: 'https://openrouter.ai/api/v1',
+    defaultModel: AI_CHAT_MODELS.gpt4.id,
+  },
+]
+
+/*
+ * The provider that owns a model id. The paid chat wizard passes model ids
+ * through, so an explicit model must reach the provider that serves it:
+ * deepseek-chat must not be sent to OpenAI, gpt-4.1-mini must not be sent to
+ * DeepSeek. Returns null for model ids with no owner in this chain.
+ */
+function owningChatProvider(model?: string): ChatProvider | null {
+  if (!model) return null
+  if (model.startsWith('deepseek')) return CHAT_PROVIDERS[0]
+  if (
+    model.startsWith('gpt') ||
+    model.startsWith('o1') ||
+    model.startsWith('chatgpt')
+  ) {
+    return CHAT_PROVIDERS[1]
+  }
+  if (model.startsWith('claude')) return CHAT_PROVIDERS[2]
+  return null
+}
+
 /**
  * Send messages to AI with persistent memory and skill awareness.
  */
@@ -87,37 +153,20 @@ export async function chatWithAI(
   model?: string,
   opts?: { telegramId?: string; botName?: string }
 ): Promise<string> {
-  // Use Replicate for chat (pay-per-use, always has balance)
-  const replicateToken = process.env.REPLICATE_API_TOKEN
-  if (replicateToken) {
+  // Keyed provider candidates in failover order; an explicit model routes to
+  // its owning provider first.
+  const owner = owningChatProvider(model)
+  const candidates = owner
+    ? [owner, ...CHAT_PROVIDERS.filter(p => p !== owner)]
+    : CHAT_PROVIDERS
+
+  if (!candidates.some(p => process.env[p.envKey])) {
+    // No keyed provider at all: Replicate is the only tier left.
+    const replicateToken = process.env.REPLICATE_API_TOKEN
+    if (!replicateToken) throw new Error('No AI API key found')
     return await chatViaReplicate(messages, replicateToken, model)
   }
 
-  // Fallback: DeepSeek → OpenAI → OpenRouter
-  const providers = [
-    {
-      key: process.env.DEEPSEEK_API_KEY,
-      url: 'https://api.deepseek.com/v1',
-      name: 'deepseek',
-    },
-    { key: process.env.OPENAI_API_KEY, url: undefined, name: 'openai' },
-    {
-      key: process.env.OPENROUTER_API_KEY,
-      url: 'https://openrouter.ai/api/v1',
-      name: 'openrouter',
-    },
-  ]
-  const provider = providers.find(p => p.key)
-  if (!provider) throw new Error('No AI API key found')
-
-  const apiKey = provider.key!
-  const baseURL = provider.url
-
-  const client = new OpenAI({ apiKey, ...(baseURL ? { baseURL } : {}) })
-
-  const defaultModel =
-    provider.name === 'deepseek' ? 'deepseek-chat' : AI_CHAT_MODELS.gpt4.id
-  const modelId = model || defaultModel
   const tid = opts?.telegramId ?? ''
   const bot = opts?.botName ?? 'default'
 
@@ -149,33 +198,72 @@ export async function chatWithAI(
   const allMessages = [...systemMsgs, ...dbMessages, ...currentTurn]
   const trimmed = trimHistory(allMessages)
 
-  logger.info('AI Chat request', {
-    model: modelId,
-    messageCount: trimmed.length,
-    hasMem: dbMessages.length > 0,
-  })
+  let lastError: unknown = new Error('No AI provider answered')
+  for (const provider of candidates) {
+    const apiKey = process.env[provider.envKey]
+    if (!apiKey) continue
 
-  const response = await client.chat.completions.create({
-    model: modelId,
-    messages: trimmed,
-    max_tokens: 2048,
-  })
+    /*
+     * An explicit model goes to its owner verbatim; any other provider in
+     * the chain answers with its own default, so a wizard that asked for
+     * deepseek-chat still gets a real answer from OpenAI when the DeepSeek
+     * key is dead.
+     */
+    const modelId = provider === owner && model ? model : provider.defaultModel
 
-  const content = response.choices?.[0]?.message?.content
-  if (!content) {
-    throw new Error('Empty response from AI')
-  }
+    logger.info('AI Chat request', {
+      provider: provider.name,
+      model: modelId,
+      messageCount: trimmed.length,
+      hasMem: dbMessages.length > 0,
+    })
 
-  // --- Persist both user and assistant messages ---
-  if (tid) {
-    const lastUser = currentTurn.filter(m => m.role === 'user').pop()
-    if (lastUser) {
-      await saveMessage(tid, bot, 'user', lastUser.content, modelId)
+    const client = new OpenAI({
+      apiKey,
+      ...(provider.baseURL ? { baseURL: provider.baseURL } : {}),
+    })
+
+    try {
+      const response = await client.chat.completions.create({
+        model: modelId,
+        messages: trimmed,
+        max_tokens: 2048,
+      })
+
+      const content = response.choices?.[0]?.message?.content
+      if (!content) {
+        throw new Error('Empty response from AI')
+      }
+
+      // --- Persist both user and assistant messages ---
+      if (tid) {
+        const lastUser = currentTurn.filter(m => m.role === 'user').pop()
+        if (lastUser) {
+          await saveMessage(tid, bot, 'user', lastUser.content, modelId)
+        }
+        await saveMessage(tid, bot, 'assistant', content, modelId)
+      }
+
+      return content
+    } catch (error) {
+      // A call-level failure moves to the NEXT provider, not to silence.
+      lastError = error
+      logger.warn('AI Chat provider failed, trying the next tier', {
+        provider: provider.name,
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
-    await saveMessage(tid, bot, 'assistant', content, modelId)
   }
 
-  return content
+  // EVERY keyed provider failed: Replicate stays reachable as the last tier.
+  const replicateToken = process.env.REPLICATE_API_TOKEN
+  if (replicateToken) {
+    return await chatViaReplicate(messages, replicateToken, model)
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('All AI providers failed')
 }
 
 async function chatViaReplicate(
