@@ -17,7 +17,9 @@ tri-net (113), trinity-fpga (64), tt-trinity-corona (5), trinity (3).
 Здоровье: 522 ok, 235 warn, 3 fail.
 
 Королева на `t27.ai/#/queen` судит код и держит доску; её живые данные —
-`trios-agent-server-production.up.railway.app/queen/*`. В приложении это
+`trios-agent-server-production.up.railway.app/queen/*` (это ОТДЕЛЬНЫЙ
+сервис-источник данных Королевы, не деплой бота: платформа ботов живёт на
+своём VPS, владелец 2026-11-27). В приложении это
 вкладка «Улей» (`/hive/:tab`, шесть подвкладок).
 
 ## 📐 Спеки .t27 — стандарт по умолчанию
@@ -847,6 +849,8 @@ bun run verify        # все 16 проверок по КОДАМ ВОЗВРА�
                       # С 09.10.2026 каждый PR проверяет Railway: сервис
                       # ci-bridge шлёт его код в check-runner и ставит
                       # статус railway/checks (deployment/ci-bridge).
+                      # (ci-bridge — проверочный сервис CI, не деплой:
+                      # сам бот деплоится ./deploy.sh на свой VPS.)
                       # Workflows GitHub ждут переменную CI_ENABLED=true.
 
 # Testing
@@ -999,7 +1003,7 @@ description: 'When and how to use this skill'
 - `fix-empty-api-keys/` - Исправление пустых API ключей в payload (ElevenLabs, HeyGen)
 - `restore-env-from-infisical/` - Восстановление .env из Infisical
 - `t27-model-training/` - Что можно обучать под t27: почему LoRA а не с нуля,
-  почему не на Railway (нет GPU), и сборщик парного корпуса IGLA CODER
+  почему не на Railway и не на своём VPS (нет GPU), и сборщик парного корпуса IGLA CODER
 - `telegram-scene-builder/` - Создание Telegram wizards
 - `deployment-automation/` - Production deployment
 - `buttons-by-substance/` - Кнопки ПО СУЩЕСТВУ ответа, а не под каждым сообщением (решение владельца 24.09.2026, по аналогии со стражем браузера); `act:*` обработчики, ряд оплаты
