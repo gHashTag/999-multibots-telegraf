@@ -1,3 +1,5 @@
+> **ВНИМАНИЕ (владелец, 2026-11-27): деплой — свой VPS через `./deploy.sh`, не Railway и не fly.io.** Этот гайд описывает СТАРЫЙ сервер `212.86.115.30` (сейчас недоступен, замер 2026-11-27) и сохранён как история. Актуальный рецепт — `CLAUDE.md`, раздел «Деплой (свой VPS)»: прод `188.137.250.69` (`ssh prod999`), контейнер `999-multibots`, порт 3001.
+
 # 🚀 Production Deployment Guide
 
 **Последнее обновление**: 2025-10-16
@@ -23,6 +25,7 @@
 ```
 
 **Что произойдет:**
+
 1. ✅ Валидация изменений
 2. ✅ Push в production ветку
 3. ✅ Автоматическая пересборка Docker
@@ -37,6 +40,7 @@ git push origin production
 ```
 
 **GitHub Actions автоматически:**
+
 - Синхронизирует код на сервер
 - Пересобирает Docker контейнер
 - Запускает бота
@@ -54,29 +58,31 @@ git push origin production
 
 ```yaml
 1. Setup SSH Connection
-   └─ Подключение к 212.86.115.30
+└─ Подключение к 212.86.115.30
 
 2. Sync Code
-   └─ rsync всех файлов (кроме node_modules, dist, .env)
+└─ rsync всех файлов (кроме node_modules, dist, .env)
 
 3. Docker Rebuild
-   ├─ docker stop 999-multibots
-   ├─ docker rm 999-multibots
-   ├─ docker build --no-cache -t 999-multibots .
-   └─ docker run -d (с правильными портами и .env)
+├─ docker stop 999-multibots
+├─ docker rm 999-multibots
+├─ docker build --no-cache -t 999-multibots .
+└─ docker run -d (с правильными портами и .env)
 
 4. Verification
-   ├─ Проверка статуса контейнера
-   ├─ Анализ логов на ошибки
-   └─ Тест API endpoint (опционально)
+├─ Проверка статуса контейнера
+├─ Анализ логов на ошибки
+└─ Тест API endpoint (опционально)
 ```
 
 ### Настройка GitHub Secrets
 
 **Обязательный секрет:**
+
 - `SSH_PRIVATE_KEY` - SSH ключ для доступа к серверу
 
 **Как добавить:**
+
 1. GitHub → Repository → Settings → Secrets → Actions
 2. New repository secret
 3. Name: `SSH_PRIVATE_KEY`
@@ -138,13 +144,13 @@ Agent автоматически выполнит все необходимые 
 
 ### Основные параметры
 
-| Параметр | Значение |
-|----------|----------|
-| **Сервер** | 212.86.115.30 |
-| **SSH ключ** | ~/.ssh/zomro |
-| **Путь проекта** | /root/bot-farm |
-| **Контейнер** | 999-multibots |
-| **Порты** | 3001 (webhooks), 2999 (API) |
+| Параметр         | Значение                    |
+| ---------------- | --------------------------- |
+| **Сервер**       | 212.86.115.30               |
+| **SSH ключ**     | ~/.ssh/zomro                |
+| **Путь проекта** | /root/bot-farm              |
+| **Контейнер**    | 999-multibots               |
+| **Порты**        | 3001 (webhooks), 2999 (API) |
 
 ### Структура на сервере
 
@@ -202,18 +208,21 @@ ROBOKASSA_PASSWORD_2=ваш_пароль_2
 ### MODE=polling (Текущий режим)
 
 **Конфигурация:**
+
 ```bash
 MODE=polling
 NODE_ENV=production
 ```
 
 **Особенности:**
+
 - ✅ Работает БЕЗ `TEST_BOT_NAME` в production
 - ✅ Запускает первого доступного бота из .env
 - ✅ Автоматически удаляет webhook перед запуском
 - ✅ Не требует публичного домена
 
 **Логи при запуске:**
+
 ```
 🔧 [POLLING] Запуск первого доступного бота из .env
 ✅ [POLLING] Найден бот neuro_blogger_bot
@@ -225,6 +234,7 @@ NODE_ENV=production
 ### MODE=webhook (Альтернативный режим)
 
 **Конфигурация:**
+
 ```bash
 MODE=webhook
 NODE_ENV=production
@@ -232,6 +242,7 @@ WEBHOOK_DOMAIN=https://ваш-домен.com
 ```
 
 **Особенности:**
+
 - Требует настроенный домен
 - Запускает все 10 ботов одновременно
 - Каждый бот на своем порту (3001-3010)
@@ -268,11 +279,13 @@ WEBHOOK_DOMAIN=https://ваш-домен.com
 ### Контейнер не запускается
 
 **Проверка:**
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker ps -a | grep 999-multibots'
 ```
 
 **Если статус "Restarting":**
+
 ```bash
 # Смотрим логи
 docker logs 999-multibots --tail 100
@@ -286,11 +299,13 @@ docker logs 999-multibots --tail 100
 ### MODE logic не работает
 
 **Проверка:**
+
 ```bash
 docker logs 999-multibots | grep -E "MODE|POLLING|WEBHOOK"
 ```
 
 **Если нет логов MODE:**
+
 - Проверьте, что используется `dist/index.js`, а не `dist/bot.js`
 - Проверьте `docker-entrypoint.sh`
 - Пересоберите с `--no-cache`
@@ -298,6 +313,7 @@ docker logs 999-multibots | grep -E "MODE|POLLING|WEBHOOK"
 ### Бот не отвечает на сообщения
 
 **В режиме polling:**
+
 ```bash
 # Проверьте, что webhook удален
 docker logs 999-multibots | grep "переходим к polling"
@@ -307,6 +323,7 @@ docker logs 999-multibots | grep "успешно запущен"
 ```
 
 **В режиме webhook:**
+
 ```bash
 # Проверьте настройку webhook
 curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo
@@ -315,11 +332,13 @@ curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo
 ### TypeScript ошибки при сборке
 
 **Проверка локально:**
+
 ```bash
 npm run typecheck
 ```
 
 **Если ошибки есть:**
+
 - Исправьте их перед деплоем
 - Или используйте `--skipLibCheck` (уже настроено в Dockerfile)
 
@@ -334,6 +353,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'docker ps | grep 999-multibots'
 ```
 
 **Ожидаемый вывод:**
+
 ```
 999-multibots ... Up 5 minutes ... 0.0.0.0:3001->3001/tcp, 0.0.0.0:2999->2999/tcp
 ```
@@ -366,6 +386,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'docker stats 999-multibots --no-stream'
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker restart 999-multibots'
 ```
+
 ⚠️ Использовать ТОЛЬКО если изменили .env без изменения кода!
 
 ### Полная пересборка (с кодом)
@@ -373,6 +394,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'docker restart 999-multibots'
 ```bash
 git push origin production
 ```
+
 Автоматический деплой через GitHub Actions.
 
 ### Экстренный откат

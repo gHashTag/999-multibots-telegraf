@@ -1,3 +1,5 @@
+> **ВНИМАНИЕ (владелец, 2026-11-27): команд `railway …` больше нет, старый сервер `212.86.115.30` недоступен.** Платформа ботов живёт на своём VPS: прод `188.137.250.69` (`ssh prod999`), контейнер `999-multibots`, порт 3001, деплой `./deploy.sh prod`. Секреты — из Infisical (`infisical secrets get ИМЯ`) или на сервере `ssh prod999 'docker exec 999-multibots printenv ИМЯ'` (значения в чат и файлы не копировать). Гайд сохранён как история.
+
 # 🤖 Telegram Admin Bot - Quick Setup
 
 Быстрая настройка и запуск Telegram бота для управления Autonomous Monitor.

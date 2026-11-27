@@ -1,3 +1,5 @@
+> **ВНИМАНИЕ (2026-11-27): аудит снимался, когда сервисы жили на Railway; теперь платформа ботов — свой VPS (`./deploy.sh`, прод `188.137.250.69`, `ssh prod999`).** Команды вида `railway logs/variables` в таблицах — история на момент аудита, не инструкция на сегодня.
+
 # Что работает на самом деле
 
 > Аудит фермы ботов: 55 функций, проверенных по коду, тестам и — где удалось —
@@ -216,8 +218,8 @@ Telegram update → вложения → зрение/слух модели
 - [ ] Счёт Robokassa на минимальную сумму: дошёл ли платёж до `payments_v2` и
       начислился ли он.
 - [ ] После всех платежей: `select inv_id, count(distinct telegram_id) from
-    payments_v2 where payment_method='Robokassa' group by 1 having count(distinct
-    telegram_id) > 1` — любая строка означает уже случившееся столкновение номеров.
+  payments_v2 where payment_method='Robokassa' group by 1 having count(distinct
+  telegram_id) > 1` — любая строка означает уже случившееся столкновение номеров.
 
 **Блок 5. Мини-апп вдвоём**
 
