@@ -21,6 +21,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
  *   4. Replicate stays reachable as the LAST tier: the 2026-09-08 degrade in
  *      src/core/openai/requests.ts relies on chatWithAI reaching Replicate
  *      when every keyed provider is dead at once.
+ *   5. The GLM tier (z.ai, owner decision 2026-12-02) is constructed with
+ *      the measured /api/paas/v4 base URL and sends
+ *      `thinking: { type: 'disabled' }` in the request body -- measured
+ *      live, without that switch the flash models answer empty content.
  *
  * The OpenAI SDK is mocked at the module boundary (its bundled node-fetch
  * never reaches globalThis.fetch, and the repo's no-network test guard kills
@@ -53,6 +57,7 @@ let mockAnswerFor: (info: {
   baseURL?: string
   model?: string
   messages: Array<{ role: string; content: string }>
+  body?: any
 }) => string = () => {
   throw new Error('unscripted provider call')
 }
@@ -63,12 +68,13 @@ vi.mock('openai', () => {
     constructor(client: any) {
       this.client = client
     }
-    create = async (body: { model?: string; messages: any[] }) => {
+    create = async (body: any) => {
       const answer = mockAnswerFor({
         apiKey: this.client.apiKey,
         baseURL: this.client.baseURL,
         model: body.model,
         messages: body.messages,
+        body,
       })
       this.client.models.push(String(body.model))
       return { choices: [{ message: { content: answer } }] }
@@ -109,6 +115,7 @@ const KEYS = [
   'DEEPSEEK_API_KEY',
   'OPENAI_API_KEY',
   'OPENROUTER_API_KEY',
+  'GLM_API_KEY',
   'REPLICATE_API_TOKEN',
 ] as const
 
@@ -202,6 +209,34 @@ describe('chatWithAI answers with a keyed provider before Replicate', () => {
     expect(calls, 'Replicate stays silent behind a live key').toEqual([])
   })
 
+  it('(1b) a live GLM key answers on the measured z.ai contract', async () => {
+    process.env.GLM_API_KEY = 'glm-live'
+    process.env.REPLICATE_API_TOKEN = 'replicate-token'
+    scriptReplicate(['SHOULD-NOT-BE-USED'])
+    let glmBody: any
+    mockAnswerFor = info => {
+      glmBody = info.body
+      if (info.apiKey === 'glm-live') return 'from-glm'
+      throw new Error(`wrong provider constructed: ${info.apiKey}`)
+    }
+
+    const answer = await chatWithAI([{ role: 'user', content: 'hi' }])
+
+    expect(answer).toBe('from-glm')
+    expect(mockClients.map(c => c.apiKey)).toEqual(['glm-live'])
+    expect(
+      mockClients[0].baseURL,
+      'the z.ai base URL measured live (the coding base answers 429)'
+    ).toBe('https://api.z.ai/api/paas/v4')
+    expect(mockClients[0].models).toEqual(['glm-4.7-flash'])
+    expect(
+      glmBody.thinking,
+      'z.ai answers empty content unless thinking is disabled'
+    ).toEqual({ type: 'disabled' })
+    expect(glmBody.max_tokens).toBe(2048)
+    expect(calls, 'Replicate stays silent behind the GLM key').toEqual([])
+  })
+
   it('(2) a dead DeepSeek key fails over to OpenAI, not to Replicate', async () => {
     process.env.DEEPSEEK_API_KEY = 'ds-dead'
     process.env.OPENAI_API_KEY = 'oa-live'
@@ -270,6 +305,33 @@ describe('chatWithAI answers with a keyed provider before Replicate', () => {
     expect(calls).toEqual([])
   })
 
+  it('(3c) an explicit glm-4.5-flash model is sent to GLM', async () => {
+    process.env.DEEPSEEK_API_KEY = 'ds-live'
+    process.env.OPENAI_API_KEY = 'oa-live'
+    process.env.GLM_API_KEY = 'glm-live'
+    process.env.REPLICATE_API_TOKEN = 'replicate-token'
+    let glmBody: any
+    mockAnswerFor = info => {
+      glmBody = info.body
+      if (info.apiKey === 'glm-live') return 'from-glm'
+      throw new Error(`wrong provider constructed: ${info.apiKey}`)
+    }
+
+    const answer = await chatWithAI(
+      [{ role: 'user', content: 'hi' }],
+      'glm-4.5-flash'
+    )
+
+    expect(answer).toBe('from-glm')
+    expect(
+      mockClients.map(c => c.apiKey),
+      'the model owner answers the explicit model'
+    ).toEqual(['glm-live'])
+    expect(mockClients[0].models).toEqual(['glm-4.5-flash'])
+    expect(glmBody.thinking).toEqual({ type: 'disabled' })
+    expect(calls).toEqual([])
+  })
+
   it('(4) with no keyed provider left, Replicate answers as the last tier', async () => {
     process.env.REPLICATE_API_TOKEN = 'replicate-token'
     scriptReplicate(['llama-last-resort'])
@@ -286,10 +348,11 @@ describe('chatWithAI answers with a keyed provider before Replicate', () => {
     ])
   }, 15_000)
 
-  it('(4b) three dead keys degrade to Replicate, in order, last', async () => {
+  it('(4b) four dead keys degrade to Replicate, in order, last', async () => {
     process.env.DEEPSEEK_API_KEY = 'ds-dead'
     process.env.OPENAI_API_KEY = 'oa-dead'
     process.env.OPENROUTER_API_KEY = 'or-dead'
+    process.env.GLM_API_KEY = 'glm-dead'
     process.env.REPLICATE_API_TOKEN = 'replicate-token'
     scriptReplicate(['llama-last-resort'])
     mockAnswerFor = info => {
@@ -301,8 +364,8 @@ describe('chatWithAI answers with a keyed provider before Replicate', () => {
     expect(answer).toBe('llama-last-resort')
     expect(
       mockClients.map(c => c.apiKey),
-      'every keyed provider was tried once, in order'
-    ).toEqual(['ds-dead', 'oa-dead', 'or-dead'])
+      'every keyed provider was tried once, in order; the two GLM rungs share one key and are both tried (the ladder zai -> zai-lite rotation)'
+    ).toEqual(['ds-dead', 'oa-dead', 'or-dead', 'glm-dead', 'glm-dead'])
     expect(calls, 'every tier in order, Replicate last').toEqual([
       REPLICATE_CREATE_URL,
       replicatePollUrl('pred-1'),

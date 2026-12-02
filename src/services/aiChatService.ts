@@ -91,8 +91,17 @@ async function getSkillHints(userText: string): Promise<string> {
  *
  * The tiers are now, in order:
  *   1. Keyed providers, tried in the documented DeepSeek -> OpenAI ->
- *      OpenRouter order, with failover to the next one on a call-level
- *      failure (dead key, empty answer, HTTP error, transport death).
+ *      OpenRouter -> GLM -> GLM-lite order, with failover to the next one
+ *      on a call-level failure (dead key, empty answer, HTTP error,
+ *      transport death). The GLM tiers (z.ai) were added on the owner's
+ *      decision of 2026-12-02 (ADD_GLM_TIER_TO_CHAT_WITH_AI): every paid
+ *      chat key in Infisical was rejected (401) and the Replicate account
+ *      is disabled (402), so the free z.ai flash rung is the live leg.
+ *      Both GLM tiers send `thinking: { type: 'disabled' }` -- measured on
+ *      api.z.ai/api/paas/v4 on 2026-12-02, without that switch
+ *      glm-4.7-flash and glm-4.5-flash spend the whole token budget on
+ *      reasoning_content and answer with empty content, which would read
+ *      as a dead provider.
  *   2. Replicate as the LAST tier -- the 2026-09-08 degrade in
  *      src/core/openai/requests.ts relies on chatWithAI still reaching
  *      Replicate when every keyed provider is dead at once.
@@ -103,6 +112,8 @@ interface ChatProvider {
   envKey: string
   baseURL?: string
   defaultModel: string
+  /** Extra request-body keys sent verbatim (e.g. the z.ai thinking switch). */
+  extraBody?: Record<string, unknown>
 }
 
 const CHAT_PROVIDERS: ChatProvider[] = [
@@ -123,6 +134,27 @@ const CHAT_PROVIDERS: ChatProvider[] = [
     baseURL: 'https://openrouter.ai/api/v1',
     defaultModel: AI_CHAT_MODELS.gpt4.id,
   },
+  {
+    /*
+     * z.ai free flash rung (owner decision 2026-12-02: GLM tier in
+     * chatWithAI). Measured live on 2026-12-02: /api/paas/v4 answers 200
+     * while the /api/coding/paas/v4 base used elsewhere answers 429, and
+     * `thinking: { type: 'disabled' }` is required for non-empty content.
+     * The lite tier mirrors the ladder's zai -> zai-lite rotation.
+     */
+    name: 'glm',
+    envKey: 'GLM_API_KEY',
+    baseURL: 'https://api.z.ai/api/paas/v4',
+    defaultModel: 'glm-4.7-flash',
+    extraBody: { thinking: { type: 'disabled' } },
+  },
+  {
+    name: 'glm-lite',
+    envKey: 'GLM_API_KEY',
+    baseURL: 'https://api.z.ai/api/paas/v4',
+    defaultModel: 'glm-4.5-flash',
+    extraBody: { thinking: { type: 'disabled' } },
+  },
 ]
 
 /*
@@ -142,6 +174,7 @@ function owningChatProvider(model?: string): ChatProvider | null {
     return CHAT_PROVIDERS[1]
   }
   if (model.startsWith('claude')) return CHAT_PROVIDERS[2]
+  if (model.startsWith('glm')) return CHAT_PROVIDERS[3]
   return null
 }
 
@@ -228,6 +261,12 @@ export async function chatWithAI(
         model: modelId,
         messages: trimmed,
         max_tokens: 2048,
+        /*
+         * Provider-specific body keys pass through the OpenAI SDK verbatim
+         * (SDK 4.x has no extra_body option); z.ai needs the thinking
+         * switch to answer with content instead of reasoning only.
+         */
+        ...(provider.extraBody ?? {}),
       })
 
       const content = response.choices?.[0]?.message?.content
