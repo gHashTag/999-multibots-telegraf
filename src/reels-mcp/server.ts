@@ -89,9 +89,12 @@ const writing: ToolAnnotations = {
   openWorldHint: false,
 }
 
+const SERVER_NAME = 'reels-mcp'
+const SERVER_VERSION = '1.0.0'
+
 export function createReelsServer(): Server {
   const server = new Server(
-    { name: 'reels-mcp', version: '1.0.0' },
+    { name: SERVER_NAME, version: SERVER_VERSION },
     {
       capabilities: { tools: {} },
     }
@@ -431,6 +434,43 @@ export function createReelsServer(): Server {
     })
   }
 
+  // Health probe: the server answers about itself. Plumbing only -- it reads
+  // back state this closure already holds; no threshold or rule lives here.
+  // The provider key is reported by its env-var NAME and a SET/UNSET flag,
+  // never its value.
+  const reelsHealth = (): ToolResult => {
+    return text({
+      ok: true,
+      server: { name: SERVER_NAME, version: SERVER_VERSION },
+      specs: {
+        brief: 'src/spec/reels-brief.t27',
+        confirm_gate: 'src/spec/confirm-gate.t27',
+        dry_run_gate: 'src/spec/dry-run-gate.t27',
+        circuit_breaker: 'src/spec/circuit-breaker.t27',
+        api_key_gate: 'src/spec/api-key-gate.t27', // secret-guard-ok: file path, not a credential
+        forbidden_terms: 'src/spec/forbidden-terms.t27',
+        publish_gate: 'src/spec/publish-gate.t27',
+      },
+      transport: {
+        kind: 'stdio',
+        path_exempt: pathExempt,
+        provider_key_env: KEY.API_KEY_ENV_NAME,
+        provider_key_set: keyConfigured,
+      },
+      breaker: {
+        state: breakerState,
+        consecutive_failures: breakerFailures,
+        opened_at: breakerOpenedAt === 0 ? null : breakerOpenedAt,
+      },
+      stores: {
+        briefs: briefs.size,
+        storyboards: storyboards.size,
+        renders: renders.size,
+      },
+      publish_blocked_in_v1: true,
+    })
+  }
+
   const TOOLS: Tool[] = [
     {
       name: 'reels_brief',
@@ -562,6 +602,17 @@ export function createReelsServer(): Server {
       },
       annotations: writing,
     },
+    {
+      name: 'reels_health',
+      title: 'Reels health',
+      description:
+        'Liveness probe for this reels MCP server: the .t27 spec modules its decisions ' +
+        'compile from, circuit-breaker state, in-memory store counts and the transport ' +
+        'gate shape (path-exempt stdio; whether the provider-key env var is SET -- the ' +
+        'value is never reported). Read-only; opens no gate and creates nothing.',
+      inputSchema: { type: 'object', properties: {} },
+      annotations: readOnly,
+    },
   ]
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -582,6 +633,8 @@ export function createReelsServer(): Server {
         return reelsRender(args)
       case 'reels_publish':
         return reelsPublish(args)
+      case 'reels_health':
+        return reelsHealth()
       default:
         return text({ error: `unknown tool ${name}` }, true)
     }

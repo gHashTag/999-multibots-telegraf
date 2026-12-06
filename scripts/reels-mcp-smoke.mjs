@@ -45,16 +45,42 @@ await withServer({}, async client => {
   const tools = await client.listTools()
   const names = tools.tools.map(t => t.name).sort()
   check(
-    'tools/list returns the five tools',
+    'tools/list returns the six tools',
     JSON.stringify(names) ===
       JSON.stringify([
         'reels_assets',
         'reels_brief',
+        'reels_health',
         'reels_publish',
         'reels_render',
         'reels_storyboard',
       ]),
     names.join(',')
+  )
+
+  const health = parse(
+    await client.callTool({ name: 'reels_health', arguments: {} })
+  )
+  const healthText = JSON.stringify(health)
+  check(
+    'health: ok, closed breaker, empty stores, spec list, key name only',
+    health.ok === true &&
+      health.server.name === 'reels-mcp' &&
+      health.server.version === '1.0.0' &&
+      health.breaker.state === 0 &&
+      health.breaker.consecutive_failures === 0 &&
+      health.stores.briefs === 0 &&
+      health.stores.storyboards === 0 &&
+      health.stores.renders === 0 &&
+      typeof health.transport.provider_key_set === 'boolean' &&
+      health.transport.provider_key_env === 'TRIOS_API_KEY' &&
+      health.publish_blocked_in_v1 === true,
+    healthText.slice(0, 140)
+  )
+  check(
+    'health: the provider-key VALUE never appears in the answer',
+    process.env.TRIOS_API_KEY === undefined ||
+      !healthText.includes(process.env.TRIOS_API_KEY)
   )
 
   const brief = parse(
