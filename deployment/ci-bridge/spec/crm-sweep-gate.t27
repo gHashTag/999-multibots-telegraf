@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crm-sweep-gate.t27 -- the CRM proactive sweep, as the BOT
+// holds it: fail-closed at every door a message could leave through.
+// Host: 999-multibots-telegraf src/services/crmProactive.ts (sweepOnce, the
+// autopilot push, runProactiveTickAll, the scoped walk) and the two services
+// it cannot sweep without: src/services/assistantOptOut.ts (the stop row)
+// and src/services/crmAutopilot.ts (the press given in advance).
+// Render side of record: specs/automation/crm-owner-mute.t27 owns WHO may
+// write a mute and what that row looks like. This spec owns only what the
+// bot does with that row BEFORE anything is drawn or sent, and re-states no
+// render rule: no mute surface, no row shape, no unmute window live here.
+// Trace: owner 2026-12-08, GO "automation/crm-sweep-gate.t27 -- the bot-side
+// fail-closed laws of the CRM proactive sweep: mute/opt-out honored,
+// rate-limited, bounded batches".
+// Bills that wrote this spec:
+//   - Seventeen cards in four days for one person: the top of the work
+//     queue is who writes every day, and nothing bounded the redraw.
+//   - A loop that goes wrong spends a cap and stops, instead of writing to
+//     everybody the owner has ever spoken to: the autopilot got a daily cap
+//     and a window that dies by itself.
+//   - Fifteen sweeps filed `failed` in one day: a send whose outcome nobody
+//     knows must still count against the budget, or a flapping network
+//     becomes an unbounded number of messages from his account.
+// Claim status: fail-closed. An unknown client state is no proactive send;
+// the auto door never opens on a guess. The client's stop and the owner's
+// mute land in the same active row, and the bot reads it at its own door
+// before the card is drawn. The generic sweep prepares a card and never
+// sends itself.
+// v1 (2026-12-08): first pin -- the opt-out door, autopilot never overrides
+// a refusal, the fail-closed take (cap 20/day, window 8 h, budget never
+// refunded), cold redraw at 24 h, hold backoff capped at a day, look limit
+// 5, preset caps, one-bad-lead advance with a three-in-a-row stop,
+// refused-30d / later-14d quiet, cron retries 0.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::crm_sweep_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crm-sweep-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // THE ROW THE BOT READS AT ITS OWN DOOR. A client's "switch the
+    // assistant off" and the owner's mute write the SAME active row (the
+    // render spec of record owns who may write it); the bot honors both
+    // asks with one read, before anything is drawn.
+    pub const OPT_OUT_TABLE : str = "assistant_opt_outs";
+
+    // THE OPT-OUT DOOR. Before an outreach card is drawn for anybody, the
+    // bot reads the row at the last door it owns -- the owner's chat. A
+    // person who asked for silence gets no card, even for a turn that
+    // started before he said stop. The card goes to the OWNER, so an
+    // unreadable row does not silence a whole seller here; the fail-closed
+    // reading lives on the auto door below, where a send would leave on
+    // its own.
+    pub fn outreach_card_allowed(client_opted_out: bool) -> bool {
+        return !client_opted_out;
+    }
+
+    // AUTOPILOT NEVER OVERRIDES A REFUSAL. The auto press only presses a
+    // card the sweep already drew, and the sweep already honored the row
+    // for that person. A put-off, refused or dropped person is not worked
+    // around through the back door.
+    pub fn auto_overrides_refusal() -> bool {
+        return false;
+    }
+
+    // THE AUTO DOOR IS FAIL-CLOSED. An automatic send leaves on its own,
+    // so every input must be known and true: a database that answered, the
+    // switch on, the window open, today's budget not spent, the recipient
+    // named, and -- with a chosen scope -- the person actually picked.
+    // An unknown answer is NO: the card waits for a press. 20 sends and an
+    // 8-hour window are the whole day's trust.
+    pub const AUTOPILOT_DAILY_CAP : u32 = 20;
+    pub const AUTOPILOT_HOURS : u32 = 8;
+    pub fn autopilot_take(db_ok: bool, switch_on: bool, window_open: bool, in_budget: bool, lead_named: bool, lead_chosen: bool) -> bool {
+        return db_ok and switch_on and window_open and in_budget and lead_named and lead_chosen;
+    }
+
+    // THE BUDGET IS TAKEN BEFORE THE SEND AND NEVER GIVEN BACK. A send
+    // whose outcome is unknown still counts, or a flapping network becomes
+    // an unbounded number of messages from the owner's account. Within a
+    // day, spent only grows.
+    pub fn spent_after_take(before: u32, taken: bool) -> u32 {
+        if (taken) {
+            return before + 1;
+        }
+        return before;
+    }
+    pub fn spent_never_shrinks(before: u32, after: u32) -> bool {
+        return after >= before;
+    }
+
+    // A CARD NOBODY PRESSED IS AN ANSWER OF A KIND: not now. The person is
+    // not redrawn for a day -- measured, the queue top took seventeen
+    // cards in four days without this. Deliberately not tied to the card's
+    // own life: a card dying is not the owner asking to be asked again.
+    pub const COLD_MS : u32 = 86400000;
+    pub fn redraw_allowed(ms_since_card: u32) -> bool {
+        return ms_since_card >= COLD_MS;
+    }
+
+    // THE OWNER'S HOLD GROWS WITH SILENCE, CAPPED AT A DAY. After three
+    // cards left unpressed the ask backs off from two hours, doubling;
+    // the cap is a day, so the sweep never goes quiet forever, and one
+    // press resets it. 7200000 = 2 h; 86400000 = 24 h.
+    pub const HOLD_MS : u32 = 7200000;
+    pub const UNPRESSED_BEFORE_BACKOFF : u32 = 3;
+    pub const BACKOFF_CAP_MS : u32 = 86400000;
+    pub fn hold_starts_at_base(unpressed: u32) -> bool {
+        return unpressed < UNPRESSED_BEFORE_BACKOFF;
+    }
+    pub fn hold_capped(hold_ms: u32) -> bool {
+        return hold_ms <= BACKOFF_CAP_MS;
+    }
+
+    // A BATCH IS BOUNDED TWICE. The model looks at five rows, no more; and
+    // one press of a preset queues at most that preset's cap (the largest
+    // is twenty). No sweep walk is unbounded over the base.
+    pub const LOOK_LIMIT : u32 = 5;
+    pub const PRESET_CAP_WAITING : u32 = 20;
+    pub const PRESET_CAP_HOT : u32 = 10;
+    pub const PRESET_CAP_TALK : u32 = 5;
+    pub const PRESET_CAP_DUE : u32 = 5;
+    pub const PRESET_CAP_OURS : u32 = 5;
+    pub const PRESET_CAP_WINBACK : u32 = 3;
+    pub fn brief_rows(rows_offered: u32) -> bool {
+        return rows_offered <= LOOK_LIMIT;
+    }
+    pub fn preset_batch(cap: u32, requested: u32) -> u32 {
+        if (requested > cap) {
+            return cap;
+        }
+        return requested;
+    }
+
+    // ONE BAD LEAD NEVER STOPS THE SWEEP. A failed person is marked, said
+    // honestly to the owner, and the cursor moves to the next. Only the
+    // run's own protection stops it: three failures IN A ROW mean the
+    // provider is dead, and walking further would only page him slower.
+    pub const FAILED_IN_A_ROW_MAX : u32 = 3;
+    pub fn sweep_advances(failed_in_a_row: u32) -> bool {
+        return failed_in_a_row < FAILED_IN_A_ROW_MAX;
+    }
+
+    // RECORDS-ONLY TOUCHES SEND NOTHING. A refusal keeps its quiet for
+    // thirty days; a "later" touch comes due after fourteen. Until then
+    // the honest answer is the quiet one: nothing is prepared, nothing is
+    // sent, only the record is written.
+    pub const REFUSED_QUIET_DAYS : u32 = 30;
+    pub const LATER_RETOUCH_DAYS : u32 = 14;
+    pub const TOUCH_QUIET : u8 = 0;
+    pub const TOUCH_DUE : u8 = 1;
+    pub fn touch_verdict(refused: bool, days_since_touch: u32) -> u8 {
+        if (refused and (days_since_touch < REFUSED_QUIET_DAYS)) {
+            return TOUCH_QUIET;
+        }
+        if (days_since_touch < LATER_RETOUCH_DAYS) {
+            return TOUCH_QUIET;
+        }
+        return TOUCH_DUE;
+    }
+
+    // THE GENERIC SWEEP PREPARES, IT NEVER SENDS ITSELF. The card carries
+    // the words to the owner's chat; only his press -- or an autopilot
+    // take that passed every door above -- sends to the client.
+    pub fn generic_sweep_sends() -> bool {
+        return false;
+    }
+
+    // THE CRON RETRIES NOTHING. A tick may push a card to the owner; a
+    // retry after a partial run would push it twice.
+    pub const SWEEP_CRON_RETRIES : u32 = 0;
+
+    test "a client who switched the assistant off gets no outreach card" {
+        assert(outreach_card_allowed(false));
+        assert(!outreach_card_allowed(true));
+    }
+
+    test "autopilot never overrides a refusal" {
+        assert(!auto_overrides_refusal());
+    }
+
+    test "an autopilot send is taken only with every door open" {
+        assert(autopilot_take(true, true, true, true, true, true));
+        assert(!autopilot_take(false, true, true, true, true, true));
+        assert(!autopilot_take(true, false, true, true, true, true));
+        assert(!autopilot_take(true, true, false, true, true, true));
+        assert(!autopilot_take(true, true, true, false, true, true));
+        assert(!autopilot_take(true, true, true, true, false, true));
+        assert(!autopilot_take(true, true, true, true, true, false));
+        assert(AUTOPILOT_DAILY_CAP == 20);
+        assert(AUTOPILOT_HOURS == 8);
+    }
+
+    test "the budget is spent when the send is taken, and never shrinks" {
+        assert(spent_after_take(5, true) == 6);
+        assert(spent_after_take(5, false) == 5);
+        assert(spent_never_shrinks(5, 6));
+        assert(!spent_never_shrinks(6, 5));
+    }
+
+    test "a person whose card was not pressed comes back after a day" {
+        assert(!redraw_allowed(0));
+        assert(!redraw_allowed(86399999));
+        assert(redraw_allowed(86400000));
+        assert(COLD_MS == 86400000);
+    }
+
+    test "the owner's hold grows with silence but never past a day" {
+        assert(hold_starts_at_base(0));
+        assert(hold_starts_at_base(2));
+        assert(!hold_starts_at_base(3));
+        assert(hold_capped(HOLD_MS));
+        assert(hold_capped(BACKOFF_CAP_MS));
+        assert(!hold_capped(BACKOFF_CAP_MS + 1));
+        assert(UNPRESSED_BEFORE_BACKOFF == 3);
+    }
+
+    test "the sweep hands the model five rows, no more" {
+        assert(brief_rows(0));
+        assert(brief_rows(5));
+        assert(!brief_rows(6));
+        assert(LOOK_LIMIT == 5);
+    }
+
+    test "one press queues at most the preset's cap" {
+        assert(preset_batch(PRESET_CAP_WAITING, 100) == 20);
+        assert(preset_batch(PRESET_CAP_HOT, 100) == 10);
+        assert(preset_batch(PRESET_CAP_WINBACK, 100) == 3);
+        assert(preset_batch(PRESET_CAP_TALK, 4) == 4);
+        assert(PRESET_CAP_DUE == 5);
+        assert(PRESET_CAP_OURS == 5);
+    }
+
+    test "one bad lead is marked and the sweep moves on; three in a row stop it" {
+        assert(sweep_advances(0));
+        assert(sweep_advances(1));
+        assert(sweep_advances(2));
+        assert(!sweep_advances(3));
+        assert(FAILED_IN_A_ROW_MAX == 3);
+    }
+
+    test "a refusal stays quiet for thirty days" {
+        assert(touch_verdict(true, 0) == TOUCH_QUIET);
+        assert(touch_verdict(true, 29) == TOUCH_QUIET);
+        assert(touch_verdict(true, 30) == TOUCH_DUE);
+        assert(REFUSED_QUIET_DAYS == 30);
+    }
+
+    test "a later touch comes due after fourteen days" {
+        assert(touch_verdict(false, 13) == TOUCH_QUIET);
+        assert(touch_verdict(false, 14) == TOUCH_DUE);
+        assert(LATER_RETOUCH_DAYS == 14);
+    }
+
+    test "the generic sweep prepares, it never sends itself" {
+        assert(!generic_sweep_sends());
+    }
+
+    test "the cron retries nothing" {
+        assert(SWEEP_CRON_RETRIES == 0);
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
