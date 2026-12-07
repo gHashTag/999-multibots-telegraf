@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/payment-gate.t27 -- the money gate: club charges, top-ups
+// and agent-turn spends. The single area where an error costs real money.
+// Host: src/handlers/paymentHandlers/clubPayment.ts, handleTopUp.ts and
+// src/services/agentTurnSpend.ts (999-multibots-telegraf).
+// Trace: owner 2026-12-07, GO "start with #1 payments, fail-closed".
+// Bills that wrote this spec:
+//   - 12,571 tokens for 10,000 stars: a club payload `club:10000:<id>` fell
+//     through to the generic Stars top-up (the club had never been booked,
+//     0 of 8 invoices, so the double credit stayed invisible).
+//   - 2026-09-20 double render: a turn spent 170s on a picture, the flat
+//     deadline fired, "aborted" classified transient, the whole turn replayed
+//     and charged for the same picture twice; the client got neither image.
+//   - The payments_v2 archive nobody may write to since 2026-09-20.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants
+// and compiled logic in deployment/ci-bridge/spec/.
+// Claim status: fail-closed. Every fn answers the question "may this money
+// move?" and defaults to NO: a charge the render has not booked is pending,
+// not credited; a turn that fired a side-effect tool is not replayed; an
+// invoice without a confirmed webhook is an intent, not money.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::payment_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "payment-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Where a club charge stands after the bot asked the render to book it.
+    pub const BOOKED : u8 = 0;
+    pub const PENDING_SWEEP : u8 = 1;
+    pub const REJECTED_UNKNOWN_PAYLOAD : u8 = 2;
+
+    // The route an inbound successful_payment takes. The host parses the
+    // `club:` marker out of the payload; the spec judges where money goes.
+    pub const ROUTE_CLUB_BOOKING : u8 = 0;
+    pub const ROUTE_STARS_TOPUP : u8 = 1;
+    pub const ROUTE_MALFORMED : u8 = 2;
+
+    // Replay verdict for a failed agent turn.
+    pub const REPLAY_ALLOWED : u8 = 0;
+    pub const REPLAY_BLOCKED_ALREADY_SPENT : u8 = 1;
+
+    // Credit verdict for an inbound payment webhook.
+    pub const CREDIT_ALLOWED : u8 = 0;
+    pub const CREDIT_BLOCKED_UNCONFIRMED : u8 = 1;
+    pub const CREDIT_BLOCKED_UNKNOWN_ID : u8 = 2;
+    pub const CREDIT_BLOCKED_ALREADY_BOOKED : u8 = 3;
+
+    // THE ROUTE. A club payload (`club:<stars>:<id>`) goes to the club
+    // booking, NEVER to the generic Stars top-up -- routing it there credited
+    // 10,000 tokens on top of the render's 2,571 for the same charge. A
+    // non-positive amount is malformed whatever the marker says: money gates
+    // refuse to guess.
+    pub fn route_payment(club_marker: bool, stars_positive: bool) -> u8 {
+        if (!stars_positive) {
+            return ROUTE_MALFORMED;
+        }
+        if (club_marker) {
+            return ROUTE_CLUB_BOOKING;
+        }
+        return ROUTE_STARS_TOPUP;
+    }
+
+    // Telegram marks EVERY subscription charge recurring; only the first is
+    // is_first_recurring. A renewal is the former without the latter.
+    pub fn is_renewal(recurring: bool, first_recurring: bool) -> bool {
+        return recurring and !first_recurring;
+    }
+
+    // The bot asks the render to book; the verdict follows the render, not
+    // the bot's optimism. A charge not yet visible to the cashier is pending:
+    // the hourly sweep retries, the person is told the truth either way.
+    pub fn club_verdict(payload_is_club: bool, render_booked: bool) -> u8 {
+        if (!payload_is_club) {
+            return REJECTED_UNKNOWN_PAYLOAD;
+        }
+        if (render_booked) {
+            return BOOKED;
+        }
+        return PENDING_SWEEP;
+    }
+
+    // The course hand-back fires once: after the FIRST booked payment, never
+    // on a renewal. A renewal is money for a month already opened.
+    pub fn hand_back_site(verdict: u8, renewal: bool) -> bool {
+        return verdict == BOOKED and !renewal;
+    }
+
+    // THE REPLAY GATE. A turn that fired a side-effect tool (image, audio,
+    // video, reel, invoice, tg_send) already spent money or reached a human:
+    // replaying it bills twice. Fail-closed: only a turn that provably spent
+    // nothing may be replayed.
+    pub fn may_replay(side_effect_fired: bool) -> u8 {
+        if (side_effect_fired) {
+            return REPLAY_BLOCKED_ALREADY_SPENT;
+        }
+        return REPLAY_ALLOWED;
+    }
+
+    // THE CREDIT GATE for an inbound payment. Money moves only when the
+    // webhook confirmed the charge, the payment id is one we minted, and the
+    // render has not booked this charge id before. Anything else is no.
+    pub fn can_credit(
+        webhook_confirmed: bool,
+        payment_id_known: bool,
+        already_booked: bool,
+    ) -> u8 {
+        if (already_booked) {
+            return CREDIT_BLOCKED_ALREADY_BOOKED;
+        }
+        if (!webhook_confirmed) {
+            return CREDIT_BLOCKED_UNCONFIRMED;
+        }
+        if (!payment_id_known) {
+            return CREDIT_BLOCKED_UNKNOWN_ID;
+        }
+        return CREDIT_ALLOWED;
+    }
+
+    // The bot NEVER writes a credit itself. The render books every charge --
+    // idempotent on the Stars transaction id -- and the archive is sealed to
+    // the bot since 2026-09-20. A bot-side credit is a double-credit bug
+    // (the 12,571-token bill), so the answer is a constant false.
+    pub fn bot_writes_credit() -> bool {
+        return false;
+    }
+
+    test "a club payload routes to the club booking, never to a top-up" {
+        assert(route_payment(true, true) == ROUTE_CLUB_BOOKING);
+        assert(route_payment(false, true) == ROUTE_STARS_TOPUP);
+    }
+
+    test "a non-positive amount is malformed whatever the marker says" {
+        assert(route_payment(true, false) == ROUTE_MALFORMED);
+        assert(route_payment(false, false) == ROUTE_MALFORMED);
+    }
+
+    test "a renewal is recurring without the first-recurring flag" {
+        assert(is_renewal(true, false));
+        assert(!is_renewal(true, true));
+        assert(!is_renewal(false, false));
+    }
+
+    test "a club charge the render booked is booked, not pending" {
+        assert(club_verdict(true, true) == BOOKED);
+        assert(club_verdict(true, false) == PENDING_SWEEP);
+    }
+
+    test "a non-club payload is rejected, not booked by default" {
+        assert(club_verdict(false, true) == REJECTED_UNKNOWN_PAYLOAD);
+    }
+
+    test "the hand-back fires only after the first booked payment" {
+        assert(hand_back_site(BOOKED, false));
+        assert(!hand_back_site(BOOKED, true));
+        assert(!hand_back_site(PENDING_SWEEP, false));
+    }
+
+    test "a turn that fired a side-effect tool is never replayed" {
+        assert(may_replay(true) == REPLAY_BLOCKED_ALREADY_SPENT);
+        assert(may_replay(false) == REPLAY_ALLOWED);
+    }
+
+    test "credit requires confirmed webhook, known id and no prior booking" {
+        assert(can_credit(true, true, false) == CREDIT_ALLOWED);
+        assert(can_credit(false, true, false) == CREDIT_BLOCKED_UNCONFIRMED);
+        assert(can_credit(true, false, false) == CREDIT_BLOCKED_UNKNOWN_ID);
+        assert(can_credit(true, true, true) == CREDIT_BLOCKED_ALREADY_BOOKED);
+    }
+
+    test "fail-closed default: any unknown combination credits nothing" {
+        assert(can_credit(false, false, false) == CREDIT_BLOCKED_UNCONFIRMED);
+        assert(can_credit(false, false, true) == CREDIT_BLOCKED_ALREADY_BOOKED);
+        assert(can_credit(false, true, true) == CREDIT_BLOCKED_ALREADY_BOOKED);
+        assert(can_credit(true, false, true) == CREDIT_BLOCKED_ALREADY_BOOKED);
+    }
+
+    test "the bot never writes a credit itself" {
+        assert(!bot_writes_credit());
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
