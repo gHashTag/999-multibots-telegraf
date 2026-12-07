@@ -64,7 +64,7 @@ describe('spec model-switch-gate.t27', () => {
     )
   })
 
-  it('a tool error without timeout or key refusal is the tool’s', () => {
+  it("a tool error without timeout or key refusal is the tool's", () => {
     expect(LOGIC.failureKind(false, false, true)).toBe(
       SPEC.FAILURE_TOOL_REFUSED,
     )
