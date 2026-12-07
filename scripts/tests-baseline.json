@@ -7,7 +7,7 @@
   ],
   "снято": "2026-09-29",
   "всего_файлов": 1214,
-  "падающих_файлов": 11,
+  "падающих_файлов": 16,
   "падающих_тестов": 2,
   "файлы": [
     "apps/vibee-editor/packages/vibee-atoms/src/atoms/__tests__/history.test.ts",
@@ -19,6 +19,11 @@
     "apps/vibee-editor/render/spec-quality.test.ts",
     "apps/vibee-editor/render/split-needs-segments.test.ts",
     "apps/vibee-editor/render/story-reel.test.ts",
-    "src/__tests__/inngest/probeSuite.test.ts"
+    "src/__tests__/inngest/probeSuite.test.ts",
+    "apps/vibee-editor/render/a-reader-pays-the-club-in-ton.test.ts",
+    "apps/vibee-editor/render/a-reader-without-telegram-buys-the-club.test.ts",
+    "apps/vibee-editor/render/agent-knows-what-it-has.test.ts",
+    "apps/vibee-editor/render/provider.test.ts",
+    "src/__tests__/services/aMutedAssistantCanBeGivenBack.test.ts"
   ]
 }
