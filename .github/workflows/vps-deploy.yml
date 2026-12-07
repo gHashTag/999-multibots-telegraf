@@ -41,6 +41,8 @@ jobs:
   bot:
     if: github.event_name == 'workflow_dispatch' && inputs.service != 'editor' || github.event_name == 'push'
     runs-on: ubuntu-latest
+    env:
+      VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,9 +53,16 @@ jobs:
           mkdir -p ~/.ssh
           install -m 600 /dev/stdin ~/.ssh/id_ed25519 <<< "${{ secrets.VPS_SSH_KEY }}"
           ssh-keyscan -H "${{ secrets.VPS_SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
-      - name: Build and deploy bot
+      # THE BOTTLENECK, REMOVED (owner, 2026-12-07): the docker build used to
+      # run on the loaded VPS (~8.5 min: two npm installs under a cpu quota).
+      # Now the runner builds, the host only loads the saved image.
+      - name: Build bot image on the runner
+        run: docker build -t "t27ai-bot:${GITHUB_SHA:0:9}" .
+      - name: Ship the image to the VPS
+        run: docker save "t27ai-bot:${GITHUB_SHA:0:9}" | gzip | ssh "$VPS_SSH_DEST" "cat > /root/deploy-bot-${GITHUB_SHA:0:9}.tar.gz"
+      - name: Load, restart and judge by the compiled spec
         env:
-          VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
+          DEPLOY_PREBUILT: "1"
         run: bash bin/helpers/deploy-bot.sh
 
   editor:
