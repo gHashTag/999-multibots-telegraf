@@ -102,6 +102,7 @@ SMOKE=0; SMOKE_VALUE=0
 if [ "$GATE_VALUE" = "1" ]; then
   SMOKE=1  # the menu button must point the mini app at the live host, not Railway
   TOKEN="$(grep '^BOT_TOKEN_12=' /opt/t27ai-render/bot.env | cut -d= -f2-)"
+  # telegram-api-root-ok: a smoke run by hand on the VPS, not a bot API call
   if curl -s "https://api.telegram.org/bot$TOKEN/getChatMenuButton" \
       | grep -q 'app\.t27\.ai'; then SMOKE_VALUE=1; fi
 fi
