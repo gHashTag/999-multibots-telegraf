@@ -113,6 +113,11 @@ describe('host binding: the deploy scripts carry the spec gates', () => {
     expect(botScript).toContain('FACTS')
     // The CI speed path: a saved image is loaded, not rebuilt on the host.
     expect(botScript).toContain('docker load -i')
+    // The ENOSPC lesson: no deploy under 2 GB free, shipped tars and old
+    // images are cleaned, the menu-button probe retries (Telegram lag).
+    expect(botScript).toContain('DISK GUARD')
+    expect(botScript).toContain('rm -f "/root/deploy-bot-$SHA.tar.gz"')
+    expect(botScript).toContain('TRIES')
   })
 
   it('the slim context refuses to build without the required files', () => {
