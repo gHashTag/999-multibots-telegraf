@@ -134,7 +134,7 @@ RUN npx tsc --noEmit -p . \
 FROM node:20-alpine AS queen
 WORKDIR /queen
 ARG QUEEN_REPO=https://github.com/gHashTag/trinity.git
-ARG QUEEN_REF=36c4b582f0b8784abfd97203904648bb5ad705a2
+ARG QUEEN_REF=a6a43c2355f46b03b694ec7f0a9b9beb15e10d85
 RUN apk add --no-cache git
 
 # fetch-by-SHA rather than `clone --branch`: a tag or branch name can be moved
