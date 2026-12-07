@@ -6,7 +6,8 @@
 // spec-sha256: 40c1d17898b80403b486d587b2580659689540e059158a4d08332bf831de1be3
 /* eslint-disable */
 
-const WASM = 'AGFzbQEAAAABGwRgAX8Bf2ACf38Bf2ADf39/AX9gBH9/f38BfwMIBwABAAIBAwAEBQFwAQEBBQMBABAGCQF/AUGAgMAACwfjAQsGbWVtb3J5AgAPX19zdGFja19wb2ludGVyAwAadDI3X293bmVyX3JlYWRzX3dvcmRzX29ubHkABhN0MjdfdGltZW91dF9ib3VuZGVkAAASdDI3X3dhc19hZ2VudF9zZW50AAEXdDI3X3ZpZXdfbmFtZXNfYW5zd2VyZXIABBB0MjdfYXV0b19yZXRyaWVzAAIQdDI3X2ZhaWx1cmVfa2luZAADEnQyN19icmVha2VyX2Jsb2NrcwAEE3QyN19zd2l0Y2hfYWRtaXR0ZWQABRF0MjdfY2FsbF9hZG1pdHRlZAAGClsHDAAgAEF/akGQsApJCwcAIAAgAXELBABBAAsTAEEBQQJBA0EAIAIbIAEbIAAbCwoAIAAgAUEBc3ELGwBBAEEDIANBAXEbQQAgAhtBAiAAG0EBIAEbCwQAIAAL'
+const WASM =
+  'AGFzbQEAAAABGwRgAX8Bf2ACf38Bf2ADf39/AX9gBH9/f38BfwMIBwABAAIBAwAEBQFwAQEBBQMBABAGCQF/AUGAgMAACwfjAQsGbWVtb3J5AgAPX19zdGFja19wb2ludGVyAwAadDI3X293bmVyX3JlYWRzX3dvcmRzX29ubHkABhN0MjdfdGltZW91dF9ib3VuZGVkAAASdDI3X3dhc19hZ2VudF9zZW50AAEXdDI3X3ZpZXdfbmFtZXNfYW5zd2VyZXIABBB0MjdfYXV0b19yZXRyaWVzAAIQdDI3X2ZhaWx1cmVfa2luZAADEnQyN19icmVha2VyX2Jsb2NrcwAEE3QyN19zd2l0Y2hfYWRtaXR0ZWQABRF0MjdfY2FsbF9hZG1pdHRlZAAGClsHDAAgAEF/akGQsApJCwcAIAAgAXELBABBAAsTAEEBQQJBA0EAIAIbIAEbIAAbCwoAIAAgAUEBc3ELGwBBAEEDIANBAXEbQQAgAhtBAiAAG0EBIAEbCwQAIAAL'
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -21,47 +22,116 @@ function int(v: number, lo: number, hi: number, at: string): number {
 
 /** spec fn call_admitted */
 export function callAdmitted(keySet: boolean): boolean {
-  return ((W.t27_call_admitted as (...a: number[]) => number)(keySet ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_call_admitted as (...a: number[]) => number)(keySet ? 1 : 0) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn switch_admitted */
-export function switchAdmitted(idKnown: boolean, keySet: boolean, parked: boolean, untilPassed: boolean): number {
-  return ((W.t27_switch_admitted as (...a: number[]) => number)(idKnown ? 1 : 0, keySet ? 1 : 0, parked ? 1 : 0, untilPassed ? 1 : 0) & 0xff)
+export function switchAdmitted(
+  idKnown: boolean,
+  keySet: boolean,
+  parked: boolean,
+  untilPassed: boolean
+): number {
+  return (
+    (W.t27_switch_admitted as (...a: number[]) => number)(
+      idKnown ? 1 : 0,
+      keySet ? 1 : 0,
+      parked ? 1 : 0,
+      untilPassed ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn breaker_blocks */
 export function breakerBlocks(parked: boolean, untilPassed: boolean): boolean {
-  return ((W.t27_breaker_blocks as (...a: number[]) => number)(parked ? 1 : 0, untilPassed ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_breaker_blocks as (...a: number[]) => number)(
+      parked ? 1 : 0,
+      untilPassed ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn failure_kind */
-export function failureKind(timedOut: boolean, status401403: boolean, toolError: boolean): number {
-  return ((W.t27_failure_kind as (...a: number[]) => number)(timedOut ? 1 : 0, status401403 ? 1 : 0, toolError ? 1 : 0) & 0xff)
+export function failureKind(
+  timedOut: boolean,
+  status401403: boolean,
+  toolError: boolean
+): number {
+  return (
+    (W.t27_failure_kind as (...a: number[]) => number)(
+      timedOut ? 1 : 0,
+      status401403 ? 1 : 0,
+      toolError ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn auto_retries */
 export function autoRetries(failure: number): number {
-  return ((W.t27_auto_retries as (...a: number[]) => number)(int(failure, 0, 255, 'auto_retries.failure')) & 0xff)
+  return (
+    (W.t27_auto_retries as (...a: number[]) => number)(
+      int(failure, 0, 255, 'auto_retries.failure')
+    ) & 0xff
+  )
 }
 
 /** spec fn view_names_answerer */
-export function viewNamesAnswerer(answeringKnown: boolean, answeringIsCurrent: boolean): boolean {
-  return ((W.t27_view_names_answerer as (...a: number[]) => number)(answeringKnown ? 1 : 0, answeringIsCurrent ? 1 : 0) & 1) !== 0
+export function viewNamesAnswerer(
+  answeringKnown: boolean,
+  answeringIsCurrent: boolean
+): boolean {
+  return (
+    ((W.t27_view_names_answerer as (...a: number[]) => number)(
+      answeringKnown ? 1 : 0,
+      answeringIsCurrent ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn was_agent_sent */
-export function wasAgentSent(callOk: boolean, renderSaidAgent: boolean): boolean {
-  return ((W.t27_was_agent_sent as (...a: number[]) => number)(callOk ? 1 : 0, renderSaidAgent ? 1 : 0) & 1) !== 0
+export function wasAgentSent(
+  callOk: boolean,
+  renderSaidAgent: boolean
+): boolean {
+  return (
+    ((W.t27_was_agent_sent as (...a: number[]) => number)(
+      callOk ? 1 : 0,
+      renderSaidAgent ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn timeout_bounded */
 export function timeoutBounded(timeoutMs: number): boolean {
-  return ((W.t27_timeout_bounded as (...a: number[]) => number)(int(timeoutMs, 0, 4294967295, 'timeout_bounded.timeout_ms')) & 1) !== 0
+  return (
+    ((W.t27_timeout_bounded as (...a: number[]) => number)(
+      int(timeoutMs, 0, 4294967295, 'timeout_bounded.timeout_ms')
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn owner_reads_words_only */
 export function ownerReadsWordsOnly(markersStripped: boolean): boolean {
-  return ((W.t27_owner_reads_words_only as (...a: number[]) => number)(markersStripped ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_owner_reads_words_only as (...a: number[]) => number)(
+      markersStripped ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** Spec fns this backend could not lower (types outside bool/ints/floats/str). */

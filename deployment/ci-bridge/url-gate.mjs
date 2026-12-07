@@ -30,17 +30,17 @@ const VERDICT_NAMES = {
   [SPEC.VERDICT_URL_POLICY]: 'url-policy',
 }
 
-const fact = (name) => {
+const fact = name => {
   // Facts arrive as --name=<value> single tokens; an absent flag is a probe
   // that never ran, which refuses (fail closed) without calling the spec.
-  const tok = process.argv.find((a) => a.startsWith(`--${name}=`))
+  const tok = process.argv.find(a => a.startsWith(`--${name}=`))
   if (tok === undefined) {
     console.error(`url-gate: missing fact --${name}; refusing (fail closed)`)
     process.exit(1)
   }
   return tok.slice(name.length + 3)
 }
-const count = (name) => {
+const count = name => {
   const raw = fact(name)
   const n = Number(raw)
   if (!Number.isInteger(n) || n < 0) {
@@ -49,7 +49,7 @@ const count = (name) => {
   }
   return n
 }
-const bool = (name) => fact(name) === '1'
+const bool = name => fact(name) === '1'
 
 const deadHits = count('dead-hits')
 const unknownHits = count('unknown-hits')

@@ -67,11 +67,9 @@ describe('spec feed-gate.t27', () => {
 describe('host binding: the Feed screen files carry the spec gates', () => {
   // t27-plumbing: the contract lives in feed-gate.logic.ts; these greps
   // prove the SQL, the platform list and the video URL did not drift.
-  const renderServer = host(
-    'apps/vibee-editor/render/render-server.ts',
-  )
+  const renderServer = host('apps/vibee-editor/render/render-server.ts')
   const navigationJson = JSON.parse(
-    host('apps/vibee-editor/render/src/navigation.json'),
+    host('apps/vibee-editor/render/src/navigation.json')
   ) as {
     destinations: { id: string; platforms: string[] }[]
   }
@@ -91,7 +89,7 @@ describe('host binding: the Feed screen files carry the spec gates', () => {
 
   it('feed and profile tabs stay listed for the web', () => {
     const web = navigationJson.destinations.filter(d =>
-      d.platforms.includes('web'),
+      d.platforms.includes('web')
     )
     const ids = web.map(d => d.id)
     for (const required of ['feed', 'chat', 'browser', 'ai', 'profile']) {

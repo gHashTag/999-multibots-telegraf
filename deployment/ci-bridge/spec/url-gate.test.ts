@@ -30,7 +30,7 @@ describe('spec url-gate.t27', () => {
     expect(LOGIC.unknownHostBlocks(0)).toBe(false)
     expect(LOGIC.unknownHostBlocks(2)).toBe(true)
     expect(LOGIC.verdict(0, 1, 3, 3, true, true)).toBe(
-      SPEC.VERDICT_UNKNOWN_HOST,
+      SPEC.VERDICT_UNKNOWN_HOST
     )
     expect(LOGIC.shipAllowed(0, 1, 3, 3, true, true)).toBe(false)
   })
@@ -41,7 +41,7 @@ describe('spec url-gate.t27', () => {
     expect(LOGIC.scanComplete(4, 1)).toBe(false)
     expect(LOGIC.scanComplete(0, 0)).toBe(false)
     expect(LOGIC.verdict(0, 0, 5, 2, true, true)).toBe(
-      SPEC.VERDICT_SCAN_INCOMPLETE,
+      SPEC.VERDICT_SCAN_INCOMPLETE
     )
     expect(LOGIC.shipAllowed(0, 0, 5, 2, true, true)).toBe(false)
   })
@@ -139,7 +139,7 @@ describe('host binding: both deploy scripts call the url gate', () => {
     for (const script of [editor, bot]) {
       const gateLine = script
         .split('\n')
-        .find((l) => l.includes('node "$URL_GATE"'))
+        .find(l => l.includes('node "$URL_GATE"'))
       expect(gateLine).toBeDefined()
       expect(gateLine).not.toContain('|| true')
     }

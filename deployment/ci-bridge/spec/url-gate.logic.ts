@@ -6,7 +6,8 @@
 // spec-sha256: 5360378b94d30eef13bb2030edd79a8c39bd99fd917f634fffdc5d5d7b924818
 /* eslint-disable */
 
-const WASM = 'AGFzbQEAAAABFgNgBn9/f39/fwF/YAF/AX9gAn9/AX8DBgUAAAECAQQFAXABAQEFAwEAEAYJAX8BQYCAwAALB6YBCQZtZW1vcnkCAA9fX3N0YWNrX3BvaW50ZXIDABB0Mjdfc2hpcF9hbGxvd2VkAAALdDI3X3ZlcmRpY3QAAQ10MjdfdXJsX3NoaXBzAAIRdDI3X3Bpbm5lZF91cmxfb2sAAhF0Mjdfc2Nhbl9jb21wbGV0ZQADF3QyN191bmtub3duX2hvc3RfYmxvY2tzAAQUdDI3X2RlYWRfaG9zdF9ibG9ja3MABAp+BScBAX9BACEGAkAgACABcg0AIAJBAEcgAyACRnEgBHEgBXEhBgsgBgs5AAJAIABFDQBBAQ8LAkAgAUUNAEECDwtBAyEAAkAgAkUNACADIAJHDQBBAEEEIAQgBXEbIQALIAALBAAgAAsNACAAQQBHIAEgAEZxCwcAIABBAEcL'
+const WASM =
+  'AGFzbQEAAAABFgNgBn9/f39/fwF/YAF/AX9gAn9/AX8DBgUAAAECAQQFAXABAQEFAwEAEAYJAX8BQYCAwAALB6YBCQZtZW1vcnkCAA9fX3N0YWNrX3BvaW50ZXIDABB0Mjdfc2hpcF9hbGxvd2VkAAALdDI3X3ZlcmRpY3QAAQ10MjdfdXJsX3NoaXBzAAIRdDI3X3Bpbm5lZF91cmxfb2sAAhF0Mjdfc2Nhbl9jb21wbGV0ZQADF3QyN191bmtub3duX2hvc3RfYmxvY2tzAAQUdDI3X2RlYWRfaG9zdF9ibG9ja3MABAp+BScBAX9BACEGAkAgACABcg0AIAJBAEcgAyACRnEgBHEgBXEhBgsgBgs5AAJAIABFDQBBAQ8LAkAgAUUNAEECDwtBAyEAAkAgAkUNACADIAJHDQBBAEEEIAQgBXEbIQALIAALBAAgAAsNACAAQQBHIAEgAEZxCwcAIABBAEcL'
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -21,37 +22,102 @@ function int(v: number, lo: number, hi: number, at: string): number {
 
 /** spec fn dead_host_blocks */
 export function deadHostBlocks(deadHits: number): boolean {
-  return ((W.t27_dead_host_blocks as (...a: number[]) => number)(int(deadHits, 0, 4294967295, 'dead_host_blocks.dead_hits')) & 1) !== 0
+  return (
+    ((W.t27_dead_host_blocks as (...a: number[]) => number)(
+      int(deadHits, 0, 4294967295, 'dead_host_blocks.dead_hits')
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn unknown_host_blocks */
 export function unknownHostBlocks(unknownHits: number): boolean {
-  return ((W.t27_unknown_host_blocks as (...a: number[]) => number)(int(unknownHits, 0, 4294967295, 'unknown_host_blocks.unknown_hits')) & 1) !== 0
+  return (
+    ((W.t27_unknown_host_blocks as (...a: number[]) => number)(
+      int(unknownHits, 0, 4294967295, 'unknown_host_blocks.unknown_hits')
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn scan_complete */
-export function scanComplete(unitsTotal: number, unitsChecked: number): boolean {
-  return ((W.t27_scan_complete as (...a: number[]) => number)(int(unitsTotal, 0, 4294967295, 'scan_complete.units_total'), int(unitsChecked, 0, 4294967295, 'scan_complete.units_checked')) & 1) !== 0
+export function scanComplete(
+  unitsTotal: number,
+  unitsChecked: number
+): boolean {
+  return (
+    ((W.t27_scan_complete as (...a: number[]) => number)(
+      int(unitsTotal, 0, 4294967295, 'scan_complete.units_total'),
+      int(unitsChecked, 0, 4294967295, 'scan_complete.units_checked')
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn pinned_url_ok */
 export function pinnedUrlOk(pinnedIsOrigin: boolean): boolean {
-  return ((W.t27_pinned_url_ok as (...a: number[]) => number)(pinnedIsOrigin ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_pinned_url_ok as (...a: number[]) => number)(
+      pinnedIsOrigin ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn url_ships */
 export function urlShips(urlHttps: boolean): boolean {
-  return ((W.t27_url_ships as (...a: number[]) => number)(urlHttps ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_url_ships as (...a: number[]) => number)(urlHttps ? 1 : 0) & 1) !==
+    0
+  )
 }
 
 /** spec fn verdict */
-export function verdict(deadHits: number, unknownHits: number, unitsTotal: number, unitsChecked: number, pinnedIsOrigin: boolean, urlHttps: boolean): number {
-  return ((W.t27_verdict as (...a: number[]) => number)(int(deadHits, 0, 4294967295, 'verdict.dead_hits'), int(unknownHits, 0, 4294967295, 'verdict.unknown_hits'), int(unitsTotal, 0, 4294967295, 'verdict.units_total'), int(unitsChecked, 0, 4294967295, 'verdict.units_checked'), pinnedIsOrigin ? 1 : 0, urlHttps ? 1 : 0) & 0xff)
+export function verdict(
+  deadHits: number,
+  unknownHits: number,
+  unitsTotal: number,
+  unitsChecked: number,
+  pinnedIsOrigin: boolean,
+  urlHttps: boolean
+): number {
+  return (
+    (W.t27_verdict as (...a: number[]) => number)(
+      int(deadHits, 0, 4294967295, 'verdict.dead_hits'),
+      int(unknownHits, 0, 4294967295, 'verdict.unknown_hits'),
+      int(unitsTotal, 0, 4294967295, 'verdict.units_total'),
+      int(unitsChecked, 0, 4294967295, 'verdict.units_checked'),
+      pinnedIsOrigin ? 1 : 0,
+      urlHttps ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn ship_allowed */
-export function shipAllowed(deadHits: number, unknownHits: number, unitsTotal: number, unitsChecked: number, pinnedIsOrigin: boolean, urlHttps: boolean): boolean {
-  return ((W.t27_ship_allowed as (...a: number[]) => number)(int(deadHits, 0, 4294967295, 'ship_allowed.dead_hits'), int(unknownHits, 0, 4294967295, 'ship_allowed.unknown_hits'), int(unitsTotal, 0, 4294967295, 'ship_allowed.units_total'), int(unitsChecked, 0, 4294967295, 'ship_allowed.units_checked'), pinnedIsOrigin ? 1 : 0, urlHttps ? 1 : 0) & 1) !== 0
+export function shipAllowed(
+  deadHits: number,
+  unknownHits: number,
+  unitsTotal: number,
+  unitsChecked: number,
+  pinnedIsOrigin: boolean,
+  urlHttps: boolean
+): boolean {
+  return (
+    ((W.t27_ship_allowed as (...a: number[]) => number)(
+      int(deadHits, 0, 4294967295, 'ship_allowed.dead_hits'),
+      int(unknownHits, 0, 4294967295, 'ship_allowed.unknown_hits'),
+      int(unitsTotal, 0, 4294967295, 'ship_allowed.units_total'),
+      int(unitsChecked, 0, 4294967295, 'ship_allowed.units_checked'),
+      pinnedIsOrigin ? 1 : 0,
+      urlHttps ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** Spec fns this backend could not lower (types outside bool/ints/floats/str). */

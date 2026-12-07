@@ -101,9 +101,7 @@ describe('host binding: the two access files carry the gate', () => {
 
   it('unavailable is its own error, never "not a member"', () => {
     expect(club).toContain('ClubUnavailableError')
-    expect(club).toContain(
-      'never confused with "not a member"',
-    )
+    expect(club).toContain('never confused with "not a member"')
   })
 
   it('the cashier call is admitted only with a well-formed id and a key', () => {

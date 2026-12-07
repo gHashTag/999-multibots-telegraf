@@ -59,15 +59,9 @@ describe('spec trinity-agent-gate.t27', () => {
   })
 
   it('only a transport death may keep a partial', () => {
-    expect(LOGIC.streamDeathVerdict(false, true)).toBe(
-      SPEC.VERDICT_PROPAGATE,
-    )
-    expect(LOGIC.streamDeathVerdict(false, false)).toBe(
-      SPEC.VERDICT_PROPAGATE,
-    )
-    expect(LOGIC.streamDeathVerdict(true, true)).toBe(
-      SPEC.VERDICT_KEEP_PARTIAL,
-    )
+    expect(LOGIC.streamDeathVerdict(false, true)).toBe(SPEC.VERDICT_PROPAGATE)
+    expect(LOGIC.streamDeathVerdict(false, false)).toBe(SPEC.VERDICT_PROPAGATE)
+    expect(LOGIC.streamDeathVerdict(true, true)).toBe(SPEC.VERDICT_KEEP_PARTIAL)
   })
 
   it('a transport death with nothing usable fails loudly', () => {
@@ -93,13 +87,13 @@ describe('host binding: trinityAgent.ts carries the gate', () => {
 
   it('no key, no turn: the gate stands before any fetch', () => {
     expect(ta).toContain(
-      "throw new Error('RENDER_API_KEY не задан в сервисе бота — агент недоступен')",
+      "throw new Error('RENDER_API_KEY не задан в сервисе бота — агент недоступен')"
     )
   })
 
   it('nothing is recorded without the key or without words', () => {
     expect(ta).toContain(
-      "if (!apiKey() || !telegramId || !usable.length) return 'not recorded'",
+      "if (!apiKey() || !telegramId || !usable.length) return 'not recorded'"
     )
     expect(ta).toContain("turns.filter(turn => (turn.content || '').trim())")
   })

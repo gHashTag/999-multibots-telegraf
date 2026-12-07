@@ -6,7 +6,8 @@
 // spec-sha256: 8937b9a115af3f183c2d55689eabab4275b3e0e0cadcf5ef72fa4fac1d11f43a
 /* eslint-disable */
 
-const WASM = 'AGFzbQEAAAABFwRgAAF/YAN/f38Bf2ABfwF/YAJ/fwF/AwgHAAECAwMDAwQFAXABAQEFAwEAEAYJAX8BQYCAwAALB6MBCQZtZW1vcnkCAA9fX3N0YWNrX3BvaW50ZXIDABV0MjdfYm90X3dyaXRlc19jcmVkaXQAAA50MjdfY2FuX2NyZWRpdAABDnQyN19tYXlfcmVwbGF5AAISdDI3X2hhbmRfYmFja19zaXRlAAMQdDI3X2NsdWJfdmVyZGljdAAEDnQyN19pc19yZW5ld2FsAAURdDI3X3JvdXRlX3BheW1lbnQABgpQBwQAQQALEwBBA0EAQQIgARtBASAAGyACGwsEACAACwsAIABFIAFBAXNxCwwAIAFBAXNBAiAAGwsKACAAIAFBAXNxCwwAIABBAXNBAiABGws='
+const WASM =
+  'AGFzbQEAAAABFwRgAAF/YAN/f38Bf2ABfwF/YAJ/fwF/AwgHAAECAwMDAwQFAXABAQEFAwEAEAYJAX8BQYCAwAALB6MBCQZtZW1vcnkCAA9fX3N0YWNrX3BvaW50ZXIDABV0MjdfYm90X3dyaXRlc19jcmVkaXQAAA50MjdfY2FuX2NyZWRpdAABDnQyN19tYXlfcmVwbGF5AAISdDI3X2hhbmRfYmFja19zaXRlAAMQdDI3X2NsdWJfdmVyZGljdAAEDnQyN19pc19yZW5ld2FsAAURdDI3X3JvdXRlX3BheW1lbnQABgpQBwQAQQALEwBBA0EAQQIgARtBASAAGyACGwsEACAACwsAIABFIAFBAXNxCwwAIAFBAXNBAiAAGwsKACAAIAFBAXNxCwwAIABBAXNBAiABGws='
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -20,33 +21,79 @@ function int(v: number, lo: number, hi: number, at: string): number {
 }
 
 /** spec fn route_payment */
-export function routePayment(clubMarker: boolean, starsPositive: boolean): number {
-  return ((W.t27_route_payment as (...a: number[]) => number)(clubMarker ? 1 : 0, starsPositive ? 1 : 0) & 0xff)
+export function routePayment(
+  clubMarker: boolean,
+  starsPositive: boolean
+): number {
+  return (
+    (W.t27_route_payment as (...a: number[]) => number)(
+      clubMarker ? 1 : 0,
+      starsPositive ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn is_renewal */
-export function isRenewal(recurring: boolean, firstRecurring: boolean): boolean {
-  return ((W.t27_is_renewal as (...a: number[]) => number)(recurring ? 1 : 0, firstRecurring ? 1 : 0) & 1) !== 0
+export function isRenewal(
+  recurring: boolean,
+  firstRecurring: boolean
+): boolean {
+  return (
+    ((W.t27_is_renewal as (...a: number[]) => number)(
+      recurring ? 1 : 0,
+      firstRecurring ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn club_verdict */
-export function clubVerdict(payloadIsClub: boolean, renderBooked: boolean): number {
-  return ((W.t27_club_verdict as (...a: number[]) => number)(payloadIsClub ? 1 : 0, renderBooked ? 1 : 0) & 0xff)
+export function clubVerdict(
+  payloadIsClub: boolean,
+  renderBooked: boolean
+): number {
+  return (
+    (W.t27_club_verdict as (...a: number[]) => number)(
+      payloadIsClub ? 1 : 0,
+      renderBooked ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn hand_back_site */
 export function handBackSite(verdict: number, renewal: boolean): boolean {
-  return ((W.t27_hand_back_site as (...a: number[]) => number)(int(verdict, 0, 255, 'hand_back_site.verdict'), renewal ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_hand_back_site as (...a: number[]) => number)(
+      int(verdict, 0, 255, 'hand_back_site.verdict'),
+      renewal ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn may_replay */
 export function mayReplay(sideEffectFired: boolean): number {
-  return ((W.t27_may_replay as (...a: number[]) => number)(sideEffectFired ? 1 : 0) & 0xff)
+  return (
+    (W.t27_may_replay as (...a: number[]) => number)(sideEffectFired ? 1 : 0) &
+    0xff
+  )
 }
 
 /** spec fn can_credit */
-export function canCredit(webhookConfirmed: boolean, paymentIdKnown: boolean, alreadyBooked: boolean): number {
-  return ((W.t27_can_credit as (...a: number[]) => number)(webhookConfirmed ? 1 : 0, paymentIdKnown ? 1 : 0, alreadyBooked ? 1 : 0) & 0xff)
+export function canCredit(
+  webhookConfirmed: boolean,
+  paymentIdKnown: boolean,
+  alreadyBooked: boolean
+): number {
+  return (
+    (W.t27_can_credit as (...a: number[]) => number)(
+      webhookConfirmed ? 1 : 0,
+      paymentIdKnown ? 1 : 0,
+      alreadyBooked ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn bot_writes_credit */

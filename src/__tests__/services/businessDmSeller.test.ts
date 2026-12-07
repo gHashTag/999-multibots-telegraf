@@ -6,8 +6,10 @@
  *   connection (that would post into the customer's chat), with the customer's
  *   name HTML-escaped (a name like "<b>x" would otherwise make Telegram reject
  *   the message and the lead would vanish silently).
- * - Every AI reply carries one url button into the bot, deep-linked to the
- *   service the customer asked about (svc_<key>) or to the bot itself.
+ * - A reply carries a url button into the bot only when the ANSWER names a
+ *   place to go: the service it is about (svc_<key>) or a screen of the app it
+ *   links. A plain conversation carries no keyboard at all -- a row that is
+ *   always there says nothing (owner, 2026-12-05).
  * - Telegram's away/greeting messages (is_from_offline) and the bot's own
  *   outgoing messages (sender_business_bot) are never answered: answering them
  *   loops.
@@ -154,24 +156,33 @@ describe('owner lead notification', () => {
 })
 
 describe('reply button', () => {
-  it('deep-links to the service the customer asked about, or to the bot itself', async () => {
+  it('deep-links to the service the answer is about; a plain answer carries no keyboard', async () => {
     const svc = await fresh()
     const bot = fakeBot()
+    chatWithAI.mockResolvedValueOnce(
+      'Могу сделать видео по вашему описанию — напишите сценарий.'
+    )
     await svc.handleBusinessMessage(dm() as any, bot as any, BOT)
     const [, , extra] = customerSends(bot)[0]
-    expect(extra.reply_markup.inline_keyboard[0][0].url).toBe(
-      `https://t.me/${BOT}?start=svc_text2video`
-    )
+    expect(extra.reply_markup.inline_keyboard).toEqual([
+      [
+        {
+          text: '🚀 Открыть в боте',
+          url: `https://t.me/${BOT}?start=svc_text2video`,
+        },
+      ],
+    ])
     await svc.handleBusinessMessage(
       dm({ text: 'Привет, вы кто?' }, 556) as any,
       bot as any,
       BOT
     )
     const [, , extra2] = customerSends(bot)[1]
-    expect(extra2.reply_markup.inline_keyboard[0][0].url).toBe(
-      `https://t.me/${BOT}?start=dm`
-    )
+    expect(extra2.reply_markup).toBeUndefined()
     expect(bot.telegram.sendChatAction).toHaveBeenCalledWith(555, 'typing', {
+      business_connection_id: CONN,
+    })
+    expect(bot.telegram.sendChatAction).toHaveBeenCalledWith(556, 'typing', {
       business_connection_id: CONN,
     })
   })
@@ -260,18 +271,20 @@ describe('messages that must never be answered', () => {
     expect(svc.getBusinessStats().todayNonText).toBe(1)
     expect(svc.getBusinessStats().todayMediaRelayed).toBe(1)
   })
-  it('a message the agent sent as the owner (confirmed proposal) does NOT pause the AI', async () => {
+  it('a message the agent sent as the owner (recorded at send) does NOT pause the AI', async () => {
     const svc = await fresh()
     const bot = fakeBot()
-    // The service asks modelSwitch.wasAgentSent "did the agent send this
-    // message id?" and, when the answer is yes, leaves the AI on. That
-    // boundary is the mock declared at the top of this file, and vitest routes
-    // the service's dynamic import to it — so drive the mock, and assert the
-    // service both asked about this exact owner/message and honoured the "yes"
-    // by not pausing. (An earlier version stubbed global.fetch to exercise the
-    // real wasAgentSent; the module mock always won, so the fetch never fired
-    // and the assertion failed on a call that could not happen.)
-    wasAgentSent.mockResolvedValue(true)
+    /*
+     * The service no longer asks modelSwitch.wasAgentSent: the remote map only
+     * saw GramJS proposal sends, and any lookup failure read as the owner's
+     * own words -- the 2026-12-06 self-echo incident. The bot now RECORDS
+     * every business send at send time (recordBusinessAgentSend) and the
+     * owner branch classifies through classifyBusinessMessage: a recorded
+     * send is verdict 'echo', so the AI stays on and nothing is paused.
+     * Record exactly as a real send would, then assert the echo is honoured.
+     */
+    const sends = await import('@/services/businessAgentSends')
+    await sends.recordBusinessAgentSend(String(OWNER_ID), 555, 4242)
     await svc.handleBusinessMessage(
       dm({
         message_id: 4242,
@@ -281,9 +294,7 @@ describe('messages that must never be answered', () => {
       bot as any,
       BOT
     )
-    // The service asked about exactly this owner and message id...
-    expect(wasAgentSent).toHaveBeenCalledWith(OWNER_ID, expect.anything(), 4242)
-    // ...and because the answer was "yes", the AI is NOT paused.
+    // The record answers, so the AI is NOT paused and nothing is announced.
     expect(bot.telegram.sendMessage).not.toHaveBeenCalled()
     await svc.handleBusinessMessage(
       dm({ text: 'а можно подробнее?' }) as any,

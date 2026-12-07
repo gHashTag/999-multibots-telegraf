@@ -29,27 +29,13 @@ describe('spec crm-sweep-gate.t27', () => {
   })
 
   it('an autopilot send is taken only with every door open', () => {
-    expect(
-      LOGIC.autopilotTake(true, true, true, true, true, true),
-    ).toBe(true)
-    expect(LOGIC.autopilotTake(false, true, true, true, true, true)).toBe(
-      false,
-    )
-    expect(LOGIC.autopilotTake(true, false, true, true, true, true)).toBe(
-      false,
-    )
-    expect(LOGIC.autopilotTake(true, true, false, true, true, true)).toBe(
-      false,
-    )
-    expect(LOGIC.autopilotTake(true, true, true, false, true, true)).toBe(
-      false,
-    )
-    expect(LOGIC.autopilotTake(true, true, true, true, false, true)).toBe(
-      false,
-    )
-    expect(LOGIC.autopilotTake(true, true, true, true, true, false)).toBe(
-      false,
-    )
+    expect(LOGIC.autopilotTake(true, true, true, true, true, true)).toBe(true)
+    expect(LOGIC.autopilotTake(false, true, true, true, true, true)).toBe(false)
+    expect(LOGIC.autopilotTake(true, false, true, true, true, true)).toBe(false)
+    expect(LOGIC.autopilotTake(true, true, false, true, true, true)).toBe(false)
+    expect(LOGIC.autopilotTake(true, true, true, false, true, true)).toBe(false)
+    expect(LOGIC.autopilotTake(true, true, true, true, false, true)).toBe(false)
+    expect(LOGIC.autopilotTake(true, true, true, true, true, false)).toBe(false)
     expect(SPEC.AUTOPILOT_DAILY_CAP).toBe(20)
     expect(SPEC.AUTOPILOT_HOURS).toBe(8)
   })
@@ -168,7 +154,9 @@ describe('host binding: the sweep files carry the gate', () => {
 
   it('the cold redraw is a day and the backoff cap is a day', () => {
     expect(proactive).toContain('const COLD_MS = 24 * 60 * 60_000')
-    expect(proactive).toContain('export const BACKOFF_CAP_MS = 24 * 60 * 60_000')
+    expect(proactive).toContain(
+      'export const BACKOFF_CAP_MS = 24 * 60 * 60_000'
+    )
     expect(proactive).toContain('export const HOLD_MS_DEFAULT = 120 * 60_000')
     expect(proactive).toContain('export const UNPRESSED_BEFORE_BACKOFF = 3')
   })

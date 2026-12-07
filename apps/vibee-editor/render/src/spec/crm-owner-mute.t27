@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crm-owner-mute.t27 -- only the owner mutes a client, from their own
+// session, and the muted client leaves the autopilot's chosen list too.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/agent/owner-mute-tools.ts
+// (crm_mute_client, crm_unmute_client), tools.ts (registration), and the bot-side
+// assistant_opt_outs / crm_autopilot_leads twins in src/services/.
+// Trace: owner 2026-12-06, "switch off Andrey's auto-reporter" then "do it yourself". TRI-27
+// answered that it could not: AUTO existed only in the owner UI, and autopilot_set is a
+// direct-only tool. The mute itself needed no new button -- it needed a tool the agent
+// may call, in the owner's own chat, writing the SAME row the client's own switch
+// writes, with the source honest about who asked.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and compiled
+// logic in apps/vibee-editor/render/src/spec/.
+// Claim status: render tool contract. Who may mute, and what a mute writes, is this spec.
+// v1 (2026-12-06): owner-only tools; a business-DM turn is the client speaking and is
+// refused even if a seller row exists; the mute row is source "owner" with owner_told_at
+// set immediately (the tool's answer to the owner IS the telling); the muted client drops
+// out of the autopilot's picks through the shared gate (assistantMayReach reads the same
+// row), leaving the chosen list itself untouched; unmute clears the row (the current
+// takeover window, up to 30 minutes, still runs out first -- said honestly in the tool's
+// answer).
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::crm_owner_mute {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crm-owner-mute";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Only a turn in the owner's own session may mute: the caller is a seller AND the
+    // turn is not a business DM. In a business DM the telegram id on the turn is the
+    // CLIENT's -- requireSeller alone would pass any seller reading a client's chat, so
+    // the surface is refused explicitly, whatever the session says.
+    fn owner_turn_only(seller: bool, business_surface: bool) -> bool {
+        return seller && !business_surface;
+    }
+
+    // The row a mute writes is the row the whole platform already reads:
+    // assistant_opt_outs, active, source "owner", owner_told_at set the same moment.
+    pub const MUTE_TABLE : str = "assistant_opt_outs";
+    pub const MUTE_SOURCE : str = "owner";
+    pub const OWNER_TOLD_IMMEDIATELY : bool = true;
+    fn mute_row(inserted: bool, source_is_owner: bool, owner_told_set: bool) -> bool {
+        return inserted && source_is_owner && owner_told_set;
+    }
+
+    // The muted client drops out of the autopilot's picks without the chosen list
+    // being edited: the shared assistantMayReach gate reads this row on every send,
+    // so the proactive writer and the auto-reporter stop reaching for this person,
+    // and an unmute restores the reporting with no lost list entry.
+    pub const AUTOPILOT_LEADS_TABLE : str = "crm_autopilot_leads";
+    pub const AUTOPILOT_EXCLUDES_MUTED : bool = true;
+    fn autopilot_picks(in_chosen_list: bool, muted: bool) -> bool {
+        return in_chosen_list && !muted;
+    }
+
+    // An unmute clears the row for good (resumed_at set). The honest answer names the
+    // one thing it cannot undo from the render side: the bot's current takeover window.
+    pub const UNMUTE_WINDOW_NOTE_MIN : u32 = 30;
+    fn unmute_row(row_cleared: bool) -> bool {
+        return row_cleared;
+    }
+
+    // Both tools take the client's Telegram id, digits only -- the same gate the
+    // autopilot lead tool uses; a name or @username is a refusal that says so.
+    pub const CLIENT_ID_PATTERN : str = "^\\d{5,15}$";
+
+    test "only the owner's own turn mutes" {
+        assert(owner_turn_only(true, false));
+        assert(!owner_turn_only(true, true));
+        assert(!owner_turn_only(false, false));
+        assert(!owner_turn_only(false, true));
+    }
+
+    test "the mute row is owner-sourced and told at once" {
+        assert(mute_row(true, true, true));
+        assert(!mute_row(true, false, true));
+        assert(!mute_row(true, true, false));
+        assert(!mute_row(false, true, true));
+        assert(MUTE_SOURCE == "owner");
+        assert(OWNER_TOLD_IMMEDIATELY);
+        assert(MUTE_TABLE == "assistant_opt_outs");
+    }
+
+    test "a muted client is not picked by the autopilot" {
+        assert(!autopilot_picks(true, true));
+        assert(autopilot_picks(true, false));
+        assert(!autopilot_picks(false, false));
+        assert(AUTOPILOT_EXCLUDES_MUTED);
+        assert(AUTOPILOT_LEADS_TABLE == "crm_autopilot_leads");
+    }
+
+    test "unmute clears the row and names the window" {
+        assert(unmute_row(true));
+        assert(!unmute_row(false));
+        assert(UNMUTE_WINDOW_NOTE_MIN == 30);
+        assert(CLIENT_ID_PATTERN == "^\\d{5,15}$");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -19,34 +19,32 @@ function host(rel: string): string {
 describe('spec model-switch-gate.t27', () => {
   it('a switch is asked only for a known provider with the key', () => {
     expect(LOGIC.switchAdmitted(true, true, false, false)).toBe(
-      SPEC.SWITCH_ASKED,
+      SPEC.SWITCH_ASKED
     )
   })
 
   it('no key stops the switch before the provider is even judged', () => {
     expect(LOGIC.switchAdmitted(true, false, false, false)).toBe(
-      SPEC.REFUSED_NO_KEY,
+      SPEC.REFUSED_NO_KEY
     )
     expect(LOGIC.switchAdmitted(false, false, false, false)).toBe(
-      SPEC.REFUSED_NO_KEY,
+      SPEC.REFUSED_NO_KEY
     )
   })
 
   it('an unknown provider id is not a switch', () => {
     expect(LOGIC.switchAdmitted(false, true, false, false)).toBe(
-      SPEC.REFUSED_UNKNOWN_PROVIDER,
+      SPEC.REFUSED_UNKNOWN_PROVIDER
     )
   })
 
   it('a parked provider is not switchable-to until its until passes', () => {
     expect(LOGIC.switchAdmitted(true, true, true, false)).toBe(
-      SPEC.REFUSED_PARKED,
+      SPEC.REFUSED_PARKED
     )
-    expect(LOGIC.switchAdmitted(true, true, true, true)).toBe(
-      SPEC.SWITCH_ASKED,
-    )
+    expect(LOGIC.switchAdmitted(true, true, true, true)).toBe(SPEC.SWITCH_ASKED)
     expect(LOGIC.switchAdmitted(true, true, false, false)).toBe(
-      SPEC.SWITCH_ASKED,
+      SPEC.SWITCH_ASKED
     )
   })
 
@@ -56,17 +54,13 @@ describe('spec model-switch-gate.t27', () => {
   })
 
   it('a 401 or 403 is the key refused, never the tool refusing', () => {
-    expect(LOGIC.failureKind(false, true, true)).toBe(
-      SPEC.FAILURE_KEY_REFUSED,
-    )
-    expect(LOGIC.failureKind(false, true, false)).toBe(
-      SPEC.FAILURE_KEY_REFUSED,
-    )
+    expect(LOGIC.failureKind(false, true, true)).toBe(SPEC.FAILURE_KEY_REFUSED)
+    expect(LOGIC.failureKind(false, true, false)).toBe(SPEC.FAILURE_KEY_REFUSED)
   })
 
   it("a tool error without timeout or key refusal is the tool's", () => {
     expect(LOGIC.failureKind(false, false, true)).toBe(
-      SPEC.FAILURE_TOOL_REFUSED,
+      SPEC.FAILURE_TOOL_REFUSED
     )
     expect(LOGIC.failureKind(false, false, false)).toBe(SPEC.FAILURE_NONE)
   })

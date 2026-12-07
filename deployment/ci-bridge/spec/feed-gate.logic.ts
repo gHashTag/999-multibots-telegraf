@@ -6,7 +6,8 @@
 // spec-sha256: 2bc9ea0e65f11c7a1be77474763e818877225c8b57c4f3fe257cea19ba657586
 /* eslint-disable */
 
-const WASM = 'AGFzbQEAAAABEwNgAX8Bf2ADf39/AX9gAn9/AX8DBgUAAAECAgQFAXABAQEFAwEAEAYJAX8BQYCAwAALB4oBCAZtZW1vcnkCAA9fX3N0YWNrX3BvaW50ZXIDABB0MjdfcmV0cnlfbmVlZGVkAAAPdDI3X3RhYl92aXNpYmxlAAQNdDI3X3NvcnRfbW9kZQABDnQyN19mZWVkX3N0YXRlAAISdDI3X3ZpZGVvX2xvYWRhYmxlAAMQdDI3X2NhcmRfdmlzaWJsZQAECjgFCwAgAEH+AXFBAkYLBwAgAEEBRgsPACACRUECIAAbQQMgARsLBwAgACABcQsKACAAIAFBAXNxCw=='
+const WASM =
+  'AGFzbQEAAAABEwNgAX8Bf2ADf39/AX9gAn9/AX8DBgUAAAECAgQFAXABAQEFAwEAEAYJAX8BQYCAwAALB4oBCAZtZW1vcnkCAA9fX3N0YWNrX3BvaW50ZXIDABB0MjdfcmV0cnlfbmVlZGVkAAAPdDI3X3RhYl92aXNpYmxlAAQNdDI3X3NvcnRfbW9kZQABDnQyN19mZWVkX3N0YXRlAAISdDI3X3ZpZGVvX2xvYWRhYmxlAAMQdDI3X2NhcmRfdmlzaWJsZQAECjgFCwAgAEH+AXFBAkYLBwAgAEEBRgsPACACRUECIAAbQQMgARsLBwAgACABcQsKACAAIAFBAXNxCw=='
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -21,32 +22,76 @@ function int(v: number, lo: number, hi: number, at: string): number {
 
 /** spec fn card_visible */
 export function cardVisible(isPublic: boolean, deleted: boolean): boolean {
-  return ((W.t27_card_visible as (...a: number[]) => number)(isPublic ? 1 : 0, deleted ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_card_visible as (...a: number[]) => number)(
+      isPublic ? 1 : 0,
+      deleted ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn video_loadable */
 export function videoLoadable(sameOrigin: boolean, httpOk: boolean): boolean {
-  return ((W.t27_video_loadable as (...a: number[]) => number)(sameOrigin ? 1 : 0, httpOk ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_video_loadable as (...a: number[]) => number)(
+      sameOrigin ? 1 : 0,
+      httpOk ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn feed_state */
-export function feedState(httpOk: boolean, probeRan: boolean, templateCount: number): number {
-  return ((W.t27_feed_state as (...a: number[]) => number)(httpOk ? 1 : 0, probeRan ? 1 : 0, int(templateCount, 0, 4294967295, 'feed_state.template_count')) & 0xff)
+export function feedState(
+  httpOk: boolean,
+  probeRan: boolean,
+  templateCount: number
+): number {
+  return (
+    (W.t27_feed_state as (...a: number[]) => number)(
+      httpOk ? 1 : 0,
+      probeRan ? 1 : 0,
+      int(templateCount, 0, 4294967295, 'feed_state.template_count')
+    ) & 0xff
+  )
 }
 
 /** spec fn sort_mode */
 export function sortMode(tabIndex: number): number {
-  return ((W.t27_sort_mode as (...a: number[]) => number)(int(tabIndex, 0, 255, 'sort_mode.tab_index')) & 0xff)
+  return (
+    (W.t27_sort_mode as (...a: number[]) => number)(
+      int(tabIndex, 0, 255, 'sort_mode.tab_index')
+    ) & 0xff
+  )
 }
 
 /** spec fn tab_visible */
-export function tabVisible(listedForPlatform: boolean, hidden: boolean): boolean {
-  return ((W.t27_tab_visible as (...a: number[]) => number)(listedForPlatform ? 1 : 0, hidden ? 1 : 0) & 1) !== 0
+export function tabVisible(
+  listedForPlatform: boolean,
+  hidden: boolean
+): boolean {
+  return (
+    ((W.t27_tab_visible as (...a: number[]) => number)(
+      listedForPlatform ? 1 : 0,
+      hidden ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn retry_needed */
 export function retryNeeded(state: number): boolean {
-  return ((W.t27_retry_needed as (...a: number[]) => number)(int(state, 0, 255, 'retry_needed.state')) & 1) !== 0
+  return (
+    ((W.t27_retry_needed as (...a: number[]) => number)(
+      int(state, 0, 255, 'retry_needed.state')
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** Spec fns this backend could not lower (types outside bool/ints/floats/str). */

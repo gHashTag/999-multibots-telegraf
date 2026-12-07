@@ -498,15 +498,21 @@ export function checkRepo({
       if (mirrored && !/^\/\/ specs\/[a-z0-9_/-]+\.t27\b/.test(line2)) {
         const mirrorId = /^; specs\/([a-zA-Z0-9_/-]+)\.t27\b/.exec(line2)?.[1]
         bad.push(
-          ...checkSpec({ file, spec, gen: null, test: null, mirrored: true, bare: true })
+          ...checkSpec({
+            file,
+            spec,
+            gen: null,
+            test: null,
+            mirrored: true,
+            bare: true,
+          })
         )
         if (mirrorId) bareMirrors.set(mirrorId, file)
         else
           bad.push({
             spec: file,
             law: 'judge',
-            what:
-              'listed in "mirrored" without a vendored header, yet line 2 names no specs/<path>.t27',
+            what: 'listed in "mirrored" without a vendored header, yet line 2 names no specs/<path>.t27',
           })
         continue
       }

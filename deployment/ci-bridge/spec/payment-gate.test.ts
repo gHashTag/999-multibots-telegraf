@@ -39,9 +39,7 @@ describe('spec payment-gate.t27', () => {
   })
 
   it('a non-club payload is rejected, not booked by default', () => {
-    expect(LOGIC.clubVerdict(false, true)).toBe(
-      SPEC.REJECTED_UNKNOWN_PAYLOAD,
-    )
+    expect(LOGIC.clubVerdict(false, true)).toBe(SPEC.REJECTED_UNKNOWN_PAYLOAD)
   })
 
   it('the hand-back fires only after the first booked payment', () => {
@@ -58,28 +56,28 @@ describe('spec payment-gate.t27', () => {
   it('credit requires confirmed webhook, known id and no prior booking', () => {
     expect(LOGIC.canCredit(true, true, false)).toBe(SPEC.CREDIT_ALLOWED)
     expect(LOGIC.canCredit(false, true, false)).toBe(
-      SPEC.CREDIT_BLOCKED_UNCONFIRMED,
+      SPEC.CREDIT_BLOCKED_UNCONFIRMED
     )
     expect(LOGIC.canCredit(true, false, false)).toBe(
-      SPEC.CREDIT_BLOCKED_UNKNOWN_ID,
+      SPEC.CREDIT_BLOCKED_UNKNOWN_ID
     )
     expect(LOGIC.canCredit(true, true, true)).toBe(
-      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED,
+      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED
     )
   })
 
   it('fail-closed default: any unknown combination credits nothing', () => {
     expect(LOGIC.canCredit(false, false, false)).toBe(
-      SPEC.CREDIT_BLOCKED_UNCONFIRMED,
+      SPEC.CREDIT_BLOCKED_UNCONFIRMED
     )
     expect(LOGIC.canCredit(false, false, true)).toBe(
-      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED,
+      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED
     )
     expect(LOGIC.canCredit(false, true, true)).toBe(
-      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED,
+      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED
     )
     expect(LOGIC.canCredit(true, false, true)).toBe(
-      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED,
+      SPEC.CREDIT_BLOCKED_ALREADY_BOOKED
     )
   })
 
@@ -112,7 +110,7 @@ describe('host binding: the three money files carry the gate', () => {
 
   it('the renewal is recurring without the first-recurring flag', () => {
     expect(clubPayment).toMatch(
-      /recurring === true && payment\.firstRecurring !== true/,
+      /recurring === true && payment\.firstRecurring !== true/
     )
   })
 
@@ -124,7 +122,7 @@ describe('host binding: the three money files carry the gate', () => {
     expect(turnSpend).toContain('SIDE_EFFECT_TOOL')
     expect(turnSpend).toContain('turnAlreadySpent')
     expect(turnSpend).toMatch(
-      /image_generate\|image_edit\|audio_generate\|video_generate\|reel_render\|invoice\|tg_send/,
+      /image_generate\|image_edit\|audio_generate\|video_generate\|reel_render\|invoice\|tg_send/
     )
   })
 
@@ -132,7 +130,7 @@ describe('host binding: the three money files carry the gate', () => {
     expect(topUp).toContain('generateUuidV4')
     expect(topUp).toContain('createInvoice')
     expect(topUp.indexOf('generateUuidV4()')).toBeLessThan(
-      topUp.indexOf('createInvoice'),
+      topUp.indexOf('createInvoice')
     )
   })
 

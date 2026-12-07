@@ -128,33 +128,73 @@ describe('the exchange goes into the memory at once', () => {
   })
 })
 
-describe('the link and the button at once -- only when they asked to pay', () => {
-  it('an ordinary answer carries no pay button', async () => {
+describe('a row only when the answer earns one', () => {
+  it('an ordinary answer carries no keyboard at all', async () => {
     const svc = await import('@/services/businessBotService')
     svc.handleBusinessConnection(connection() as any)
     const bot = fakeBot()
     await svc.handleBusinessMessage(dm('привет') as any, bot as any, BOT)
     const extra = asOwner(bot)[2] as any
-    const rows = extra.reply_markup.inline_keyboard
-    expect(rows).toHaveLength(1)
-    expect(rows[0][0].text).toContain('Открыть в боте')
+    /*
+     * Owner, 2026-12-05: the constant "Open in bot" under every reply made
+     * the agent look dumb. The default answer names no service and no app
+     * screen, so no row -- and no empty keyboard either.
+     */
+    expect(extra.reply_markup).toBeUndefined()
   })
 
-  it('an answer with the invoice link gets a pay button above the bot button', async () => {
+  it('a conversational answer does not open the chat service card', async () => {
+    // "question" would match the chat card; a chat inside a chat is not a
+    // destination, so the chat card is skipped on purpose.
+    agentSays = 'Хороший вопрос — отвечу по порядку: сначала фон, потом свет.'
+    const svc = await import('@/services/businessBotService')
+    svc.handleBusinessConnection(connection() as any)
+    const bot = fakeBot()
+    await svc.handleBusinessMessage(dm('привет') as any, bot as any, BOT)
+    expect((asOwner(bot)[2] as any).reply_markup).toBeUndefined()
+  })
+
+  it('an answer about a service opens exactly that service', async () => {
+    agentSays = 'Могу сделать видео по вашему описанию — напишите сценарий.'
+    const svc = await import('@/services/businessBotService')
+    svc.handleBusinessConnection(connection() as any)
+    const bot = fakeBot()
+    await svc.handleBusinessMessage(dm('привет') as any, bot as any, BOT)
+    const rows = (asOwner(bot)[2] as any).reply_markup.inline_keyboard
+    expect(rows).toHaveLength(1)
+    expect(rows[0][0]).toEqual({
+      text: '🚀 Открыть в боте',
+      url: `https://t.me/${BOT}?start=svc_text2video`,
+    })
+  })
+
+  it('an answer that links an app screen opens exactly that screen', async () => {
+    agentSays = `Ваши рилсы готовы: https://t.me/${BOT}?start=app_story`
+    const svc = await import('@/services/businessBotService')
+    svc.handleBusinessConnection(connection() as any)
+    const bot = fakeBot()
+    await svc.handleBusinessMessage(dm('привет') as any, bot as any, BOT)
+    const rows = (asOwner(bot)[2] as any).reply_markup.inline_keyboard
+    expect(rows).toHaveLength(1)
+    expect(rows[0][0]).toEqual({
+      text: '🚀 Открыть в боте',
+      url: `https://t.me/${BOT}?start=app_story`,
+    })
+  })
+
+  it('an answer with the invoice link gets exactly the pay row', async () => {
     agentSays =
       'Счёт на 50 токенов — 65 ⭐, оплата в один тап: https://t.me/$abc_DEF-123'
     const svc = await import('@/services/businessBotService')
     svc.handleBusinessConnection(connection() as any)
     const bot = fakeBot()
     await svc.handleBusinessMessage(dm('хочу оплатить') as any, bot as any, BOT)
-    const extra = asOwner(bot)[2] as any
-    const rows = extra.reply_markup.inline_keyboard
-    expect(rows).toHaveLength(2)
+    const rows = (asOwner(bot)[2] as any).reply_markup.inline_keyboard
+    expect(rows).toHaveLength(1)
     expect(rows[0][0]).toEqual({
       text: 'Оплатить 65 ⭐',
       url: 'https://t.me/$abc_DEF-123',
     })
-    expect(rows[1][0].text).toContain('Открыть в боте')
   })
 
   it('the options it offers become taps, below the pay row', async () => {
@@ -163,8 +203,8 @@ describe('the link and the button at once -- only when they asked to pay', () =>
      * the bot answers AS THE OWNER, where Telegram allows url buttons alone --
      * so each option is a deep link into the bot, which opens INSIDE Telegram.
      *
-     * Below the pay row on purpose: the row order is pinned and the owner's
-     * rule is that payment is never offered first.
+     * The looks are this answer's own taps; no generic service row repeats
+     * them.
      */
     agentSays =
       'Три варианта:\n1. У доски\n2. Портрет крупно\n3. За столом\n' +
@@ -179,13 +219,15 @@ describe('the link and the button at once -- only when they asked to pay', () =>
     )
     const said = asOwner(bot)[1] as string
     const rows = (asOwner(bot)[2] as any).reply_markup.inline_keyboard
-    expect(rows).toHaveLength(4)
+    expect(rows).toHaveLength(3)
     expect(rows[0][0]).toEqual({
       text: 'У доски',
       url: `https://t.me/${BOT}?start=look_1`,
     })
     expect(rows[2][0].url).toBe(`https://t.me/${BOT}?start=look_3`)
-    expect(rows[3][0].text).toContain('Открыть в боте')
+    expect(rows.flat().map((b: any) => b.text)).not.toContain(
+      '🚀 Открыть в боте'
+    )
     // The person reads the options and never the markers.
     expect(said).toContain('У доски')
     expect(said).not.toContain('look:')
@@ -298,7 +340,8 @@ describe('the client never sees bracket soup, and a long answer arrives whole', 
   })
 
   it('a 9000-character answer goes out in chunks, the keyboard on the last one only', async () => {
-    agentSays = 'слово '.repeat(1500)
+    agentSays =
+      'слово '.repeat(1490) + `Готово: https://t.me/${BOT}?start=app_story`
     const svc = await import('@/services/businessBotService')
     svc.handleBusinessConnection(connection() as any)
     const bot = fakeBot()
@@ -311,11 +354,13 @@ describe('the client never sees bracket soup, and a long answer arrives whole', 
     expect(parts.slice(0, -1).every((p: any[]) => !p[2].reply_markup)).toBe(
       true
     )
-    expect(
-      parts
-        .at(-1)?.[2]
-        .reply_markup.inline_keyboard.flat()
-        .map((b: any) => b.text)
-    ).toContain('🚀 Открыть в боте')
+    expect(parts.at(-1)?.[2].reply_markup.inline_keyboard).toEqual([
+      [
+        {
+          text: '🚀 Открыть в боте',
+          url: `https://t.me/${BOT}?start=app_story`,
+        },
+      ],
+    ])
   })
 })
