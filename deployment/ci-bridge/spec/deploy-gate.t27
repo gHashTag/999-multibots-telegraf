@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/deploy-gate.t27 -- the fail-closed deploy contour of the VPS pipeline.
+// Host: 999-multibots-telegraf deployment/ci-bridge/deploy-gate.mjs (the verdict
+// runner the deploy scripts call) and the shell executors bin/helpers/deploy-bot.sh,
+// bin/helpers/deploy-editor.sh, bin/helpers/deploy-context.py,
+// .github/workflows/vps-deploy.yml.
+// Trace: owner 2026-12-07, order "speed up the deploys, find the bottleneck,
+// rewrite the deploy scripts on .t27": the deploy steps shipped as shell first
+// (they shipped 8b6845cd0 live that day); this spec pins their contract so a
+// script cannot drift from the gates without a failing test. Measured
+// bottleneck of the old path: the docker build on the loaded VPS (~8.5 min,
+// two npm installs under a cpu quota), which CI now lifts off the host.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and compiled
+// logic in deployment/ci-bridge/spec/.
+// Claim status: deploy contract. A ship happens in exactly one vector: the slim context
+// holds every required file, the image built, the health gate actually answered ok, and
+// the smoke check actually answered ok. Any absent piece collapses to "blocked" and
+// ship_stage names the first missing piece. A gate or smoke that was never run is a
+// failure, not a pass: an absent probe collapses to false, same law as the confirm gate.
+// The rollback is mandatory, not optional: when the gate or the smoke fails and the
+// previous image is kept (the :<sha> tag), the pipeline must roll back before it reports.
+// v1 (2026-12-07): first frame; stages ordered context -> build -> health gate -> smoke.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::deploy_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "deploy-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Stage codes answered by ship_stage, in the order the pipeline checks them.
+    pub const STAGE_SHIPPED : u8 = 0;
+    pub const STAGE_CONTEXT_INCOMPLETE : u8 = 1;
+    pub const STAGE_BUILD_FAILED : u8 = 2;
+    pub const STAGE_HEALTH_GATE_FAILED : u8 = 3;
+    pub const STAGE_SMOKE_FAILED : u8 = 4;
+
+    // The slim build context is ready only when every required file survived the
+    // filter: the Dockerfile, the lock, the entry point, the prepare hook.
+    pub fn context_ready(
+        dockerfile_present: bool,
+        lockfile_present: bool,
+        entry_present: bool,
+        hooks_present: bool,
+    ) -> bool {
+        return dockerfile_present and lockfile_present and entry_present and hooks_present;
+    }
+
+    // A probe that was never run (given=false) collapses to false, whatever its
+    // value would have been: an unexecuted health check is not a green check.
+    pub fn gate_passed(gate_given: bool, gate_value: bool) -> bool {
+        if (gate_given) {
+            return gate_value;
+        }
+        return false;
+    }
+
+    // The deploy tags both <sha> and :local; the sha tag is what makes the rollback
+    // a retag instead of a rebuild.
+    pub fn image_tagged(sha_known: bool, sha_tag: bool, local_tag: bool) -> bool {
+        return sha_known and sha_tag and local_tag;
+    }
+
+    pub fn can_ship(
+        context_ok: bool,
+        built: bool,
+        gate_given: bool,
+        gate_value: bool,
+        smoke_given: bool,
+        smoke_value: bool,
+    ) -> bool {
+        return context_ok
+            and built
+            and gate_passed(gate_given, gate_value)
+            and gate_passed(smoke_given, smoke_value);
+    }
+
+    pub fn ship_stage(
+        context_ok: bool,
+        built: bool,
+        gate_given: bool,
+        gate_value: bool,
+        smoke_given: bool,
+        smoke_value: bool,
+    ) -> u8 {
+        if (!context_ok) {
+            return STAGE_CONTEXT_INCOMPLETE;
+        }
+        if (!built) {
+            return STAGE_BUILD_FAILED;
+        }
+        if (!gate_passed(gate_given, gate_value)) {
+            return STAGE_HEALTH_GATE_FAILED;
+        }
+        if (!gate_passed(smoke_given, smoke_value)) {
+            return STAGE_SMOKE_FAILED;
+        }
+        return STAGE_SHIPPED;
+    }
+
+    // When the gate or the smoke failed and the previous image is kept, rolling
+    // back is required before the pipeline may report anything else.
+    pub fn rollback_required(
+        gate_given: bool,
+        gate_value: bool,
+        smoke_given: bool,
+        smoke_value: bool,
+        previous_kept: bool,
+    ) -> bool {
+        let gate_ok = gate_passed(gate_given, gate_value);
+        let smoke_ok = gate_passed(smoke_given, smoke_value);
+        return (!gate_ok or !smoke_ok) and previous_kept;
+    }
+
+    test "a context missing any required file is not ready" {
+        assert(!context_ready(false, true, true, true));
+        assert(!context_ready(true, false, true, true));
+        assert(!context_ready(true, true, false, true));
+        assert(!context_ready(true, true, true, false));
+        assert(context_ready(true, true, true, true));
+    }
+
+    test "a gate that was never run does not pass, whatever its value" {
+        assert(!gate_passed(false, true));
+        assert(!gate_passed(false, false));
+        assert(gate_passed(true, true));
+        assert(!gate_passed(true, false));
+    }
+
+    test "an image is deployable only when both the sha tag and the local tag exist" {
+        assert(!image_tagged(false, true, true));
+        assert(!image_tagged(true, false, true));
+        assert(!image_tagged(true, true, false));
+        assert(image_tagged(true, true, true));
+    }
+
+    test "ship happens in exactly one vector and every missing piece names its stage" {
+        assert(ship_stage(true, true, true, true, true, true) == STAGE_SHIPPED);
+        assert(ship_stage(false, true, true, true, true, true) == STAGE_CONTEXT_INCOMPLETE);
+        assert(ship_stage(true, false, true, true, true, true) == STAGE_BUILD_FAILED);
+        assert(ship_stage(true, true, false, true, true, true) == STAGE_HEALTH_GATE_FAILED);
+        assert(ship_stage(true, true, true, false, true, true) == STAGE_HEALTH_GATE_FAILED);
+        assert(ship_stage(true, true, true, true, false, true) == STAGE_SMOKE_FAILED);
+        assert(ship_stage(true, true, true, true, true, false) == STAGE_SMOKE_FAILED);
+        assert(ship_stage(false, false, false, false, false, false) == STAGE_CONTEXT_INCOMPLETE);
+    }
+
+    test "a failed gate with a kept previous image requires the rollback" {
+        assert(rollback_required(false, true, true, true, true));
+        assert(rollback_required(true, false, true, true, true));
+        assert(rollback_required(true, true, false, true, true));
+        assert(rollback_required(true, true, true, false, true));
+        assert(!rollback_required(true, true, true, true, true));
+        assert(!rollback_required(false, true, true, true, false));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

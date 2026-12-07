@@ -12,6 +12,7 @@ The filter is a translation of /.dockerignore; when .dockerignore changes,
 change it here too. Kept files that MUST always exist are asserted before
 the archive is written, so a broken filter fails loud, not at docker build.
 """
+import io
 import os
 import re
 import sys
@@ -59,21 +60,25 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("usage: git archive <ref> | deploy-context.py OUT.tar.gz")
     out_path = sys.argv[1]
-    kept = []
+    # The source stream cannot be rewound (stdin), so keep file contents in
+    # memory while streaming (~3 MB) and assert the MUST_EXIST list before
+    # anything is written: a broken filter fails loud, not at docker build.
+    files = []
     with tarfile.open(fileobj=sys.stdin.buffer, mode="r|*") as src:
         for member in src:
             if member.isdir() or excluded(member.name):
                 continue
-            kept.append(member)
-    names = {m.name for m in kept}
+            files.append((member, src.extractfile(member).read()))
+    names = {m.name for m, _ in files}
     missing = [m for m in MUST_EXIST if m not in names]
     if missing:
         sys.exit(f"deploy-context: filter would drop required files: {missing}")
     with tarfile.open(out_path, "w:gz") as dst:
-        for member in kept:
-            dst.addfile(member, src.extractfile(member))
+        for member, data in files:
+            member.size = len(data)
+            dst.addfile(member, fileobj=io.BytesIO(data))
     size = os.path.getsize(out_path) / 1e6
-    print(f"deploy-context: {len(kept)} files, {size:.1f} MB -> {out_path}")
+    print(f"deploy-context: {len(files)} files, {size:.1f} MB -> {out_path}")
 
 
 if __name__ == "__main__":
