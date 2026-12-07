@@ -21,6 +21,12 @@ GATE="$ROOT/deployment/ci-bridge/deploy-gate.mjs"
 
 cd "$PLAYER"
 [ -d node_modules ] || { echo "npm ci (first run)..."; npm ci --no-audit --no-fund; }
+# The mini-app always talks to app.t27.ai: no env file travels with the repo
+# (.env* is gitignored), so the URL is pinned here for the build -- a silent
+# fallback to SERVICE_ENDPOINTS once shipped the dead Railway host again
+# (2026-12-07: a CI deploy rebuilt the editor and the feed died). The value
+# is public by design: it ships in every bundle the browser downloads.
+export VITE_API_URL="${VITE_API_URL:-https://app.t27.ai}"
 ./node_modules/.bin/vite build
 
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TAR" dist nginx.conf Dockerfile
