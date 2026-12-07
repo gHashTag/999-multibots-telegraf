@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/model-switch-gate.t27 -- switching the agent's provider,
+// as the BOT holds it. Host: 999-multibots-telegraf src/services/
+// modelSwitch.ts (the thin calls over the server key) and renderTimeout.ts
+// (the typed failures).
+// Trace: owner 2026-12-07, GO "#3 modelSwitch (464 lines), fail-closed".
+// The render holds the chain and the breaker (render/src/agent/
+// provider-status.ts); the bot asks on behalf of the owner who pressed and
+// reports the truth. This spec pins the bot's half and never re-states a
+// render rule.
+// Bills that wrote this spec:
+//   - The breaker view named the chosen model while the next one in the
+//     chain was answering every message: the owner switched to a model that
+//     was not the one answering.
+//   - The guard's 401 body ({error: "unauthorized"}) would read as
+//     "<tool> refused" -- a refusal of the key, not of the request; the
+//     owner would re-send the same request forever.
+//   - A turn aborted at the flat deadline read "This operation was aborted",
+//     a classifier took it for transient, and the turn was replayed
+//     (payment-gate holds that bill now); the timeout had to become typed.
+// Claim status: fail-closed. No key, no call. An unknown provider id is not
+// a switch. A parked breaker blocks. Every failure is typed -- we stopped
+// waiting, the render refused the key, or the tool refused -- and the bot
+// never retries on its own: the loop is the owner's, never the bot's.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::model_switch_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "model-switch-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The five providers the bot may ask for. Anything else is not a switch.
+    pub const PROVIDERS_KNOWN : u8 = 5;
+
+    // Verdicts of a switch request.
+    pub const SWITCH_ASKED : u8 = 0;
+    pub const REFUSED_NO_KEY : u8 = 1;
+    pub const REFUSED_UNKNOWN_PROVIDER : u8 = 2;
+    pub const REFUSED_PARKED : u8 = 3;
+
+    // Failure kinds, typed. The caller must be able to tell "we stopped
+    // waiting" from "the render refused" from "the tool refused".
+    pub const FAILURE_NONE : u8 = 0;
+    pub const FAILURE_TIMEOUT : u8 = 1;
+    pub const FAILURE_KEY_REFUSED : u8 = 2;
+    pub const FAILURE_TOOL_REFUSED : u8 = 3;
+
+    // THE KEY GATE. No server key, no call: the bot never knocks on the
+    // render without the key, for a switch, a tool or a mirror alike.
+    pub fn call_admitted(key_set: bool) -> bool {
+        return key_set;
+    }
+
+    // THE SWITCH. Only a known provider, with the key, may be asked for --
+    // and never one the breaker has parked (until not passed). The render
+    // does the switching; this verdict only decides whether the question
+    // may be asked at all.
+    pub fn switch_admitted(
+        id_known: bool,
+        key_set: bool,
+        parked: bool,
+        until_passed: bool,
+    ) -> u8 {
+        if (!key_set) {
+            return REFUSED_NO_KEY;
+        }
+        if (!id_known) {
+            return REFUSED_UNKNOWN_PROVIDER;
+        }
+        if (parked and !until_passed) {
+            return REFUSED_PARKED;
+        }
+        return SWITCH_ASKED;
+    }
+
+    // THE BREAKER PARKS. A provider the render parked stays parked until its
+    // own until moment passes; a probe running does not lift the park (the
+    // render owns lifting; the bot only reports it).
+    pub fn breaker_blocks(parked: bool, until_passed: bool) -> bool {
+        return parked and !until_passed;
+    }
+
+    // THE TYPED FAILURE. Timeout first: when the wait ended, the outcome is
+    // unknown and nothing else may be claimed. A 401/403 is the render
+    // refusing the KEY -- never the tool refusing the request, even when the
+    // guard's body says {error: unauthorized}. A tool error is the tool's.
+    pub fn failure_kind(
+        timed_out: bool,
+        status_401_403: bool,
+        tool_error: bool,
+    ) -> u8 {
+        if (timed_out) {
+            return FAILURE_TIMEOUT;
+        }
+        if (status_401_403) {
+            return FAILURE_KEY_REFUSED;
+        }
+        if (tool_error) {
+            return FAILURE_TOOL_REFUSED;
+        }
+        return FAILURE_NONE;
+    }
+
+    // NO LOOP OF THE BOT'S OWN. Every retry of a switch or a tool call is a
+    // new press by the owner; the bot auto-retries nothing. (A replayed
+    // AGENT TURN is payment-gate's question: may_replay -- a turn that fired
+    // a side-effect tool is never replayed.)
+    pub fn auto_retries(failure: u8) -> u8 {
+        return 0;
+    }
+
+    // THE VIEW NAMES WHO ANSWERS. When the breaker parked the chosen model
+    // and another one in the chain is answering right now, the status says
+    // so: the owner must not read "chosen" as "answering".
+    pub fn view_names_answerer(
+        answering_known: bool,
+        answering_is_current: bool,
+    ) -> bool {
+        return answering_known and !answering_is_current;
+    }
+
+    // AGENT-SENT IS CONFIRMED, NEVER GUESSED. The middleware pauses the AI
+    // on an outgoing message only when the render, on a good call, says
+    // agent === true. Any failure means "not the agent" -- the pre-existing
+    // behaviour, and the safe one: a wrong "yes" silences a client's thread.
+    pub fn was_agent_sent(call_ok: bool, render_said_agent: bool) -> bool {
+        return call_ok and render_said_agent;
+    }
+
+    // EVERY CALL CARRIES A TIMEOUT, BOUNDED BY THE TOOL CEILING. A call
+    // without a deadline waits forever; one over the ceiling holds the
+    // owner's bot hostage. TOOL_TIMEOUT_MS = 170000.
+    pub const TOOL_TIMEOUT_MS : u32 = 170000;
+    pub fn timeout_bounded(timeout_ms: u32) -> bool {
+        return timeout_ms > 0 and timeout_ms <= TOOL_TIMEOUT_MS;
+    }
+
+    // THE OWNER READS WORDS, NOT FRAMES. Foreign-content markers are the
+    // render's model framing; they are stripped before the owner's message.
+    // The frame itself never reaches a person (a client reading "[FOREIGN
+    // CONTENT]" reads the machine, not the owner).
+    pub fn owner_reads_words_only(markers_stripped: bool) -> bool {
+        return markers_stripped;
+    }
+
+    test "a switch is asked only for a known provider with the key" {
+        assert(switch_admitted(true, true, false, false) == SWITCH_ASKED);
+    }
+
+    test "no key stops the switch before the provider is even judged" {
+        assert(switch_admitted(true, false, false, false) == REFUSED_NO_KEY);
+        assert(switch_admitted(false, false, false, false) == REFUSED_NO_KEY);
+    }
+
+    test "an unknown provider id is not a switch" {
+        assert(switch_admitted(false, true, false, false) == REFUSED_UNKNOWN_PROVIDER);
+    }
+
+    test "a parked provider is not switchable-to until its until passes" {
+        assert(switch_admitted(true, true, true, false) == REFUSED_PARKED);
+        assert(switch_admitted(true, true, true, true) == SWITCH_ASKED);
+        assert(switch_admitted(true, true, false, false) == SWITCH_ASKED);
+    }
+
+    test "a timeout is its own failure, claimed over everything else" {
+        assert(failure_kind(true, true, true) == FAILURE_TIMEOUT);
+        assert(failure_kind(true, false, false) == FAILURE_TIMEOUT);
+    }
+
+    test "a 401 or 403 is the key refused, never the tool refusing" {
+        assert(failure_kind(false, true, true) == FAILURE_KEY_REFUSED);
+        assert(failure_kind(false, true, false) == FAILURE_KEY_REFUSED);
+    }
+
+    test "a tool error without timeout or key refusal is the tool's" {
+        assert(failure_kind(false, false, true) == FAILURE_TOOL_REFUSED);
+        assert(failure_kind(false, false, false) == FAILURE_NONE);
+    }
+
+    test "the bot auto-retries nothing" {
+        assert(auto_retries(FAILURE_TIMEOUT) == 0);
+        assert(auto_retries(FAILURE_KEY_REFUSED) == 0);
+        assert(auto_retries(FAILURE_TOOL_REFUSED) == 0);
+        assert(auto_retries(FAILURE_NONE) == 0);
+    }
+
+    test "the view names the answerer only when another provider answers" {
+        assert(view_names_answerer(true, false));
+        assert(!view_names_answerer(true, true));
+        assert(!view_names_answerer(false, false));
+    }
+
+    test "agent-sent is true only on a good call that says agent" {
+        assert(was_agent_sent(true, true));
+        assert(!was_agent_sent(false, true));
+        assert(!was_agent_sent(true, false));
+        assert(!was_agent_sent(false, false));
+    }
+
+    test "a call without a deadline is refused; the ceiling bounds the rest" {
+        assert(!timeout_bounded(0));
+        assert(timeout_bounded(1));
+        assert(timeout_bounded(TOOL_TIMEOUT_MS));
+        assert(!timeout_bounded(TOOL_TIMEOUT_MS + 1));
+    }
+
+    test "the owner reads words only: frames are stripped first" {
+        assert(owner_reads_words_only(true));
+        assert(!owner_reads_words_only(false));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
