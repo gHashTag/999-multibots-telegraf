@@ -5,6 +5,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as SPEC from './business-self-echo.gen'
+import {
+  ownerWordsConfirmed,
+  unknownPausesNothing,
+} from './business-self-echo.logic'
 
 const OWNER = '111000111'
 const CHAT = '222000222'
@@ -21,14 +25,14 @@ describe('business-self-echo: the spec vectors, compiled', () => {
   })
 
   it('a lookup that did not answer is not the owner', () => {
-    expect(SPEC.ownerWordsConfirmed(false, false)).toBe(false)
-    expect(SPEC.ownerWordsConfirmed(false, true)).toBe(false)
-    expect(SPEC.ownerWordsConfirmed(true, false)).toBe(true)
-    expect(SPEC.ownerWordsConfirmed(true, true)).toBe(false)
+    expect(ownerWordsConfirmed(false, false)).toBe(false)
+    expect(ownerWordsConfirmed(false, true)).toBe(false)
+    expect(ownerWordsConfirmed(true, false)).toBe(true)
+    expect(ownerWordsConfirmed(true, true)).toBe(false)
   })
 
   it('an unknown lookup pauses and announces nothing', () => {
-    expect(SPEC.unknownPausesNothing(false)).toBe(true)
+    expect(unknownPausesNothing(false)).toBe(true)
   })
 
   it('the announcement is once per window, aimed at the owner', () => {
