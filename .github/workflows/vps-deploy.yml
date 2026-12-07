@@ -1,0 +1,75 @@
+# VPS deploy (givel-vps / 130.17.9.230) -- the production of record since the
+# Railway cutover. Two services ship from this repo:
+#   bot    t27ai-bot.service   @t27ai_bot monolith, image t27ai-bot:<sha>/:local
+#   editor t27ai-editor        the mini-app player SPA at app.t27.ai (8099)
+# The render/ladder units deploy per apps/vibee-editor/render/deploy/vps/README.md
+# (manual, rare); they are intentionally NOT wired here.
+#
+# Secrets: VPS_SSH_HOST (host or user@host), VPS_SSH_KEY (private key whose
+# public half is in /root/.ssh/authorized_keys on the VPS).
+name: VPS deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "Dockerfile"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "scripts/install-hooks.cjs"
+      - "apps/vibee-editor/player/**"
+      - "bin/helpers/deploy-context.py"
+      - "bin/helpers/deploy-bot.sh"
+      - "bin/helpers/deploy-editor.sh"
+      - ".github/workflows/vps-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Which service to ship"
+        required: true
+        type: choice
+        options: [bot, editor, both]
+        default: both
+
+concurrency:
+  group: vps-deploy
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    if: github.event_name == 'workflow_dispatch' && inputs.service != 'editor' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ssh key
+        run: |
+          mkdir -p ~/.ssh
+          install -m 600 /dev/stdin ~/.ssh/id_ed25519 <<< "${{ secrets.VPS_SSH_KEY }}"
+          ssh-keyscan -H "${{ secrets.VPS_SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Build and deploy bot
+        env:
+          VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
+        run: bash bin/helpers/deploy-bot.sh
+
+  editor:
+    if: github.event_name == 'workflow_dispatch' && inputs.service != 'bot' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ssh key
+        run: |
+          mkdir -p ~/.ssh
+          install -m 600 /dev/stdin ~/.ssh/id_ed25519 <<< "${{ secrets.VPS_SSH_KEY }}"
+          ssh-keyscan -H "${{ secrets.VPS_SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Build and deploy mini-app player
+        env:
+          VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
+        run: bash bin/helpers/deploy-editor.sh
