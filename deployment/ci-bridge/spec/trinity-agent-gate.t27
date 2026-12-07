@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/trinity-agent-gate.t27 -- the bot's client for the render
+// agent, as trinityAgent.ts holds it: the chat call, the shared history read
+// and the NDJSON answer stream.
+// Trace: owner 2026-12-08, GO "the agent-chat client, fail-closed"
+// (src/services/trinityAgent.ts, 916 lines, read in the worktree). The
+// render holds the conversation, the 47 tools and the provider chain; the
+// bot asks on behalf of the person who typed and reports the truth about
+// what actually arrived. url-gate owns the hosts. model-switch-gate owns
+// the typed failures (timeout / key refused / tool refused) and the
+// no-auto-retry law; payment-gate owns may_replay. This spec pins the
+// client's own fail-closed laws and never re-states another spec's rule.
+// Bills that wrote this spec:
+//   - The key gate: without RENDER_API_KEY the chat call throws before
+//     anything is sent, and recordTurns writes nothing -- a turn that
+//     knocked without the key or recorded an empty line into the shared
+//     conversation would corrupt the one transcript two surfaces share.
+//   - The history read is bounded twice (CRM audit 2026-09-12, P1 #3): a
+//     hung read once held the sweep's `running` flag forever, so every
+//     read carries a deadline; and the depth is the server's own bound of
+//     40 turns, never "all" -- asking for the whole shared conversation
+//     hands every past line to the model and to the log.
+//   - The NDJSON body arrives in chunks and a chunk can cut a line in
+//     half. Half a line parsed as an event is a guess; the tail is held
+//     until its newline arrives, and flushed once at stream end.
+//   - MEASURED IN PRODUCTION 2026-09-16: the render answered 200, streamed
+//     the tool events, the answer and a complete proposal, then dropped
+//     the socket mid-body. Throwing away everything collected would have
+//     cost the owner a card already earned; a blanket catch would have
+//     turned a crash in our own parsing into a silent partial success.
+//     So only a TRANSPORT death may keep what arrived, and only when
+//     something usable arrived -- silence is not zero.
+//   - The render RAN the turn and SAID it failed: an empty answer beside
+//     that error is a failure, marked, never handed onward as the agent's
+//     reply.
+// Claim status: fail-closed. No key, no call and no recording. The history
+// read is bounded in depth and in time. A line without its newline is a
+// tail, not an event. Only a transport death keeps a partial, and only a
+// usable one; a non-transport error propagates, because a bug in our own
+// parsing must never read as a partial success. A turn the stream said
+// failed, with no text collected, fails the turn.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::trinity_agent_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "trinity-agent-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // THE SERVER KEY GATE. No RENDER_API_KEY, no chat call: askAgentNow
+    // throws before the history is read or the fetch is built, on the
+    // bot's own side -- the person is never left waiting on a call that
+    // was refused before it started.
+    pub fn turn_admitted(key_set: bool) -> bool {
+        return key_set;
+    }
+
+    // AND NO RECORDING WITHOUT THE KEY OR WITHOUT WORDS. recordTurns
+    // admits a pair of turns only when the key is set and at least one
+    // usable (non-empty) line came in; an empty line written into the
+    // shared conversation would read as the bot ignoring somebody.
+    pub fn record_admitted(key_set: bool, content_present: bool) -> bool {
+        return key_set and content_present;
+    }
+
+    // THE HISTORY DEPTH IS BOUNDED, NEVER "ALL". The read asks for exactly
+    // the server's own bound -- 40 past turns, the depth the server keeps
+    // -- and nothing deeper. A depth of zero is not a read; a depth over
+    // the bound is refused here, before a URL is built.
+    pub const HISTORY_DEPTH : u32 = 40;
+    pub fn history_bounded(limit: u32) -> bool {
+        return limit > 0 and limit <= HISTORY_DEPTH;
+    }
+
+    // THE HISTORY READ CARRIES A DEADLINE. A hung read once held the
+    // sweep's `running` flag forever; every round trip -- read and record
+    // alike -- is bounded by the same short ceiling.
+    pub const HISTORY_TIMEOUT_MS : u32 = 20000;
+    pub fn history_read_bounded(timeout_ms: u32) -> bool {
+        return timeout_ms > 0 and timeout_ms <= HISTORY_TIMEOUT_MS;
+    }
+
+    // THE PARTIAL LINE IS A TAIL, NOT AN EVENT. A chunk can cut an NDJSON
+    // line in half; the half without its newline is held back until the
+    // rest arrives, never parsed as an event and never guessed into the
+    // answer. At stream end the tail is flushed and parsed once.
+    pub const LINE_PARSED : u8 = 0;
+    pub const LINE_HELD_AS_TAIL : u8 = 1;
+    pub fn partial_line_verdict(line_terminated: bool) -> u8 {
+        if (!line_terminated) {
+            return LINE_HELD_AS_TAIL;
+        }
+        return LINE_PARSED;
+    }
+
+    // WHAT COUNTS AS USABLE when a stream dies: a proposal (with its
+    // one-time secret), a tool that already ran, or answer text already
+    // collected. Any one of the three is worth keeping.
+    pub fn usable_arrived(proposal: bool, tools_seen: bool, text_seen: bool) -> bool {
+        return proposal or tools_seen or text_seen;
+    }
+
+    // THE STREAM DIED MID-TURN. Only a TRANSPORT death may keep what
+    // arrived: the socket dropped after the headers, undici's own event,
+    // told apart by identity and not by a blanket catch. Any other error
+    // propagates -- a crash in our own parsing must never read as a
+    // silent partial success. And a transport death with nothing usable
+    // fails loudly: silence is not zero.
+    pub const VERDICT_PROPAGATE : u8 = 0;
+    pub const VERDICT_KEEP_PARTIAL : u8 = 1;
+    pub const VERDICT_FAIL_LOUD : u8 = 2;
+    pub fn stream_death_verdict(transport_death: bool, usable: bool) -> u8 {
+        if (!transport_death) {
+            return VERDICT_PROPAGATE;
+        }
+        if (usable) {
+            return VERDICT_KEEP_PARTIAL;
+        }
+        return VERDICT_FAIL_LOUD;
+    }
+
+    // THE STREAM SAID IT FAILED. An error event with no answer text
+    // collected fails the turn -- marked, so no caller hands an empty
+    // string onward as the agent's reply.
+    pub fn reported_error_fails_turn(
+        text_collected: bool,
+        stream_said_error: bool,
+    ) -> bool {
+        return !text_collected and stream_said_error;
+    }
+
+    test "no key, no turn: the chat call is refused before anything is sent" {
+        assert(!turn_admitted(false));
+        assert(turn_admitted(true));
+    }
+
+    test "nothing is recorded without the key or without words" {
+        assert(!record_admitted(false, true));
+        assert(!record_admitted(true, false));
+        assert(!record_admitted(false, false));
+        assert(record_admitted(true, true));
+    }
+
+    test "the history read asks for the bound, never for all" {
+        assert(!history_bounded(0));
+        assert(history_bounded(1));
+        assert(history_bounded(HISTORY_DEPTH));
+        assert(!history_bounded(HISTORY_DEPTH + 1));
+    }
+
+    test "a history read carries a deadline; a hung read holds nothing forever" {
+        assert(!history_read_bounded(0));
+        assert(history_read_bounded(HISTORY_TIMEOUT_MS));
+        assert(!history_read_bounded(HISTORY_TIMEOUT_MS + 1));
+    }
+
+    test "a line cut by a chunk boundary waits for its newline" {
+        assert(partial_line_verdict(false) == LINE_HELD_AS_TAIL);
+    }
+
+    test "a complete line is parsed as an event" {
+        assert(partial_line_verdict(true) == LINE_PARSED);
+    }
+
+    test "what counts as usable when the stream dies" {
+        assert(usable_arrived(true, false, false));
+        assert(usable_arrived(false, true, false));
+        assert(usable_arrived(false, false, true));
+        assert(!usable_arrived(false, false, false));
+    }
+
+    test "only a transport death may keep a partial" {
+        assert(stream_death_verdict(false, true) == VERDICT_PROPAGATE);
+        assert(stream_death_verdict(false, false) == VERDICT_PROPAGATE);
+        assert(stream_death_verdict(true, true) == VERDICT_KEEP_PARTIAL);
+    }
+
+    test "a transport death with nothing usable fails loudly" {
+        assert(stream_death_verdict(true, false) == VERDICT_FAIL_LOUD);
+    }
+
+    test "a stream error with no text fails the turn, not an empty reply" {
+        assert(reported_error_fails_turn(false, true));
+        assert(!reported_error_fails_turn(true, true));
+        assert(!reported_error_fails_turn(false, false));
+    }
+
+    test "VERSION names the spec's own revision" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
