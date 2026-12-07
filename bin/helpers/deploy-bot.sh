@@ -37,6 +37,14 @@ fi
 
 FACTS="$(ssh "$DEST" PREBUILT="$PREBUILT" SHA="$SHA" bash -s <<'REMOTE'
 set -u
+# DISK GUARD (2026-12-07 ENOSPC lesson: a full disk crash-loops the bot and
+# drops postgres into recovery). The pipeline refuses to run under 2 GB free.
+FREE_KB="$(df -k / --output=avail | tail -1 | tr -dc 0-9)"
+if [ "${FREE_KB:-0}" -lt 2097152 ]; then
+  echo "FACTS --context=1 --built=0 --previous-kept=0"
+  echo "disk: only ${FREE_KB} kB free, refusing" >&2
+  exit 0
+fi
 OLD_LOCAL_ID="$(docker images -q t27ai-bot:local | head -1)"
 CONTEXT_OK=0; BUILT=0
 if [ "$PREBUILT" = "1" ]; then
@@ -65,12 +73,24 @@ SMOKE=0; SMOKE_VALUE=0
 if [ "$GATE_VALUE" = "1" ]; then
   SMOKE=1  # the menu button must point the mini app at the live host, not Railway
   TOKEN="$(grep '^BOT_TOKEN_12=' /opt/t27ai-render/bot.env | cut -d= -f2-)"
-  if curl -s "https://api.telegram.org/bot$TOKEN/getChatMenuButton" \
-      | grep -q 'app\.t27\.ai'; then SMOKE_VALUE=1; fi
+  # Telegram serves the menu button with an eventual-consistency lag (measured
+  # 2026-12-07: a fresh set read back the old URL for minutes), so the probe
+  # retries before it answers 0.
+  TRIES=0
+  while [ "$TRIES" -lt 3 ]; do
+    if curl -s "https://api.telegram.org/bot$TOKEN/getChatMenuButton" \
+        | grep -q 'app\.t27\.ai'; then SMOKE_VALUE=1; break; fi
+    TRIES=$((TRIES + 1)); sleep 5
+  done
 fi
 NEW_LOCAL_ID="$(docker images -q t27ai-bot:local | head -1)"
 OTHERS="$(docker images -q t27ai-bot | grep -cv "^${NEW_LOCAL_ID:-$OLD_LOCAL_ID}$")"
 PREV_KEPT=0; [ "${OTHERS:-0}" -gt 0 ] && PREV_KEPT=1
+# Disk hygiene: the shipped image tar and the old bot images are not kept
+# beyond the rollback horizon (the two newest tags + :local stay).
+rm -f "/root/deploy-bot-$SHA.tar.gz"
+KEEP="$(docker images --format '{{.ID}}' t27ai-bot | head -2 | sort -u)"
+docker images --format '{{.ID}}' t27ai-bot | grep -vFf <(echo "$KEEP") | xargs -r docker rmi >/dev/null 2>&1
 echo "FACTS --context=$CONTEXT_OK --built=$BUILT --gate=$GATE --gate-value=$GATE_VALUE --smoke=$SMOKE --smoke-value=$SMOKE_VALUE --previous-kept=$PREV_KEPT"
 REMOTE
 )"
