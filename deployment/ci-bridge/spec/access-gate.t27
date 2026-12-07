@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/access-gate.t27 -- the paid door, as the BOT holds it.
+// Host: 999-multibots-telegraf src/services/clubMembership.ts (the club
+// status, the invoice offer, the booking confirm) and src/services/
+// courseAccess.ts (the course press, the key hand-back).
+// Trace: owner 2026-12-07, GO "next: #2 access (clubMembership +
+// courseAccess), same pattern".
+// Why a second spec beside course-access.t27: the upstream spec of record
+// (automation/course-access, v3) holds the render's laws -- the ladder, the
+// key mint, the CRM. This spec holds the BOT's half of the door and never
+// re-states a render rule: what the bot may hand a reader, what it may sell,
+// and the one difference that keeps an outage from lying to a member.
+// Bills that wrote this spec:
+//   - 49 new people in thirty days, 2 club invoices, 0 paid: the club was
+//     sold only inside the Mini App while the people were in the bot.
+//   - An invoice minted by any bot but the cashier's would be charged into a
+//     ledger the render never reads -- a paid month nobody credits.
+//   - "Unavailable" read as "not a member" would tell a paying member his
+//     club is gone because a call timed out.
+// Claim status: fail-closed with honest failures. The bot never fabricates a
+// key, never mints an invoice, never writes a price; a refusal is said only
+// when the cashier said it; a failed call is said as a failure.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::access_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "access-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // What the bot tells the reader who pressed the paid door.
+    pub const KEY_HANDED : u8 = 0;
+    pub const REFUSED_NO_CLUB : u8 = 1;
+    pub const DOOR_UNAVAILABLE : u8 = 2;
+
+    // The invoice offer's two answers.
+    pub const SOLD_INVOICE : u8 = 0;
+    pub const TOLD_MEMBER : u8 = 1;
+
+    // THE HONESTY LAW. A refusal ("you are not in the club") is said only
+    // when the cashier said exactly that AND the call succeeded. A failed
+    // call is DOOR_UNAVAILABLE even if a cached body once said no_club:
+    // telling a member his club is gone because a call timed out is the
+    // one lie this gate exists to prevent.
+    pub fn door_verdict(
+        call_ok: bool,
+        cashier_said_no_club: bool,
+    ) -> u8 {
+        if (!call_ok) {
+            return DOOR_UNAVAILABLE;
+        }
+        if (cashier_said_no_club) {
+            return REFUSED_NO_CLUB;
+        }
+        return KEY_HANDED;
+    }
+
+    // THE KEY IS THE RENDER'S. The bot hands a key only when the render
+    // returned ok, a key string and an until date -- all three. No key in
+    // the answer means no button: an unsigned or stale key never stands in
+    // for a signed one.
+    pub fn key_issuable(
+        render_ok: bool,
+        key_present: bool,
+        until_present: bool,
+    ) -> bool {
+        return render_ok and key_present and until_present;
+    }
+
+    // THE ONE CASHIER. The club is sold by the render's cashier bot only;
+    // the bot asks with the server key, it mints nothing. An invoice from
+    // any other bot charges into a ledger the render never reads.
+    pub fn bot_mints_invoice() -> bool {
+        return false;
+    }
+
+    // A MEMBER IS NOT SOLD WHAT THEY ALREADY HAVE. The cashier answers
+    // already_active; the bot shows the member card, never a second invoice.
+    pub fn invoice_offer(already_active: bool) -> u8 {
+        if (already_active) {
+            return TOLD_MEMBER;
+        }
+        return SOLD_INVOICE;
+    }
+
+    // THE PRICE IS NEVER WRITTEN HERE. It arrives with every status and
+    // every invoice; a non-positive or missing price is a refusal, not a
+    // guessed number.
+    pub fn price_displayable(cashier_price: u32) -> bool {
+        return cashier_price > 0;
+    }
+
+    // STARS LINKS ARE t.me LINKS. The cashier mints the payment link; the
+    // bot refuses to show anything that is not an https t.me link.
+    pub fn invoice_link_safe(is_tme: bool, is_https: bool) -> bool {
+        return is_tme and is_https;
+    }
+
+    // THE CLUB OPENS THE DOOR ONLY WHEN ACTIVE. A grant the bot cannot
+    // name (owner/keeper/guest) is no grant; an ended guest pass is not
+    // a membership.
+    pub fn club_grants(active: bool, grant_known: bool) -> bool {
+        return active and grant_known;
+    }
+
+    // A MALFORMED PAYLOAD NEVER REACHES THE CLUB BRANCH. The host parses
+    // `club:<stars>:<id>` strictly; the spec admits it only when the parse
+    // succeeded and the stars are positive. Anything else is not a club
+    // charge -- it is the generic-door problem, judged by payment-gate.
+    pub fn payload_admits(parsed: bool, stars_positive: bool) -> bool {
+        return parsed and stars_positive;
+    }
+
+    // THE WANTED COURSE FORGETS ITSELF IN A WEEK. A reader who does not pay
+    // within seven days is handed to the catalog, never to a course he has
+    // long forgotten. 7 * 24 * 3600 = 604800.
+    pub const WANTED_TTL_SECONDS : u32 = 604800;
+    pub fn wanted_course_alive(age_seconds: u32) -> bool {
+        return age_seconds < WANTED_TTL_SECONDS;
+    }
+
+    // THE HAND-BACK IS SAID ONLY WHEN THERE IS SOMETHING HONEST TO SEND.
+    // No key from the render means no message with a button that would 404:
+    // the club card keeps its job and the remembered course stays for the
+    // next press.
+    pub fn hand_back_message(key_issued: bool) -> bool {
+        return key_issued;
+    }
+
+    // THE KEY RIDES IN THE BUTTON, NEVER IN THE TEXT. A key pasted into a
+    // message body is copied, forwarded and logged; in the button URL it
+    // opens exactly the one course for the one reader.
+    pub fn key_stays_in_button(key_in_text: bool) -> bool {
+        return !key_in_text;
+    }
+
+    // THE CASHIER CALL IS ADMITTED ONLY FOR A WELL-FORMED PERSON. A telegram
+    // id that is not 5..15 digits, or a missing server key, stops the call
+    // before it starts -- the bot never queries the cashier with garbage.
+    pub fn cashier_call_admitted(id_digits_ok: bool, server_key_set: bool) -> bool {
+        return id_digits_ok and server_key_set;
+    }
+
+    test "a refusal is said only when the cashier said it on a good call" {
+        assert(door_verdict(true, true) == REFUSED_NO_CLUB);
+        assert(door_verdict(true, false) == KEY_HANDED);
+    }
+
+    test "a failed call is unavailable, never a refusal" {
+        assert(door_verdict(false, true) == DOOR_UNAVAILABLE);
+        assert(door_verdict(false, false) == DOOR_UNAVAILABLE);
+    }
+
+    test "a key is handed only with ok, the key and the until date" {
+        assert(key_issuable(true, true, true));
+        assert(!key_issuable(false, true, true));
+        assert(!key_issuable(true, false, true));
+        assert(!key_issuable(true, true, false));
+    }
+
+    test "the bot mints no invoice itself" {
+        assert(!bot_mints_invoice());
+    }
+
+    test "a member is told they are a member, not sold a second invoice" {
+        assert(invoice_offer(true) == TOLD_MEMBER);
+        assert(invoice_offer(false) == SOLD_INVOICE);
+    }
+
+    test "a non-positive cashier price is refused, not guessed" {
+        assert(price_displayable(10000));
+        assert(!price_displayable(0));
+    }
+
+    test "an invoice link is shown only when it is an https t.me link" {
+        assert(invoice_link_safe(true, true));
+        assert(!invoice_link_safe(false, true));
+        assert(!invoice_link_safe(true, false));
+    }
+
+    test "the club grants the door only for an active known grant" {
+        assert(club_grants(true, true));
+        assert(!club_grants(false, true));
+        assert(!club_grants(true, false));
+    }
+
+    test "a malformed or zero-star payload never reaches the club branch" {
+        assert(payload_admits(true, true));
+        assert(!payload_admits(false, true));
+        assert(!payload_admits(true, false));
+    }
+
+    test "a week-old wanted course is forgotten" {
+        assert(wanted_course_alive(0));
+        assert(wanted_course_alive(604799));
+        assert(!wanted_course_alive(604800));
+    }
+
+    test "the hand-back is said only with a real key" {
+        assert(hand_back_message(true));
+        assert(!hand_back_message(false));
+    }
+
+    test "the key never rides in the message text" {
+        assert(key_stays_in_button(false));
+        assert(!key_stays_in_button(true));
+    }
+
+    test "the cashier is called only for a well-formed id with a server key" {
+        assert(cashier_call_admitted(true, true));
+        assert(!cashier_call_admitted(false, true));
+        assert(!cashier_call_admitted(true, false));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
