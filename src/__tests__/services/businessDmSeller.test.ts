@@ -271,18 +271,20 @@ describe('messages that must never be answered', () => {
     expect(svc.getBusinessStats().todayNonText).toBe(1)
     expect(svc.getBusinessStats().todayMediaRelayed).toBe(1)
   })
-  it('a message the agent sent as the owner (confirmed proposal) does NOT pause the AI', async () => {
+  it('a message the agent sent as the owner (recorded at send) does NOT pause the AI', async () => {
     const svc = await fresh()
     const bot = fakeBot()
-    // The service asks modelSwitch.wasAgentSent "did the agent send this
-    // message id?" and, when the answer is yes, leaves the AI on. That
-    // boundary is the mock declared at the top of this file, and vitest routes
-    // the service's dynamic import to it — so drive the mock, and assert the
-    // service both asked about this exact owner/message and honoured the "yes"
-    // by not pausing. (An earlier version stubbed global.fetch to exercise the
-    // real wasAgentSent; the module mock always won, so the fetch never fired
-    // and the assertion failed on a call that could not happen.)
-    wasAgentSent.mockResolvedValue(true)
+    /*
+     * The service no longer asks modelSwitch.wasAgentSent: the remote map only
+     * saw GramJS proposal sends, and any lookup failure read as the owner's
+     * own words -- the 2026-12-06 self-echo incident. The bot now RECORDS
+     * every business send at send time (recordBusinessAgentSend) and the
+     * owner branch classifies through classifyBusinessMessage: a recorded
+     * send is verdict 'echo', so the AI stays on and nothing is paused.
+     * Record exactly as a real send would, then assert the echo is honoured.
+     */
+    const sends = await import('@/services/businessAgentSends')
+    await sends.recordBusinessAgentSend(String(OWNER_ID), 555, 4242)
     await svc.handleBusinessMessage(
       dm({
         message_id: 4242,
@@ -292,9 +294,7 @@ describe('messages that must never be answered', () => {
       bot as any,
       BOT
     )
-    // The service asked about exactly this owner and message id...
-    expect(wasAgentSent).toHaveBeenCalledWith(OWNER_ID, expect.anything(), 4242)
-    // ...and because the answer was "yes", the AI is NOT paused.
+    // The record answers, so the AI is NOT paused and nothing is announced.
     expect(bot.telegram.sendMessage).not.toHaveBeenCalled()
     await svc.handleBusinessMessage(
       dm({ text: 'а можно подробнее?' }) as any,

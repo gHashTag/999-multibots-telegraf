@@ -19,7 +19,6 @@
     "apps/vibee-editor/render/spec-quality.test.ts",
     "apps/vibee-editor/render/split-needs-segments.test.ts",
     "apps/vibee-editor/render/story-reel.test.ts",
-    "src/__tests__/inngest/probeSuite.test.ts",
-    "src/__tests__/services/businessDmSeller.test.ts"
+    "src/__tests__/inngest/probeSuite.test.ts"
   ]
 }

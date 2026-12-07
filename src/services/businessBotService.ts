@@ -1416,6 +1416,19 @@ async function admitBusinessMessage(
       return null
     }
     if (verdict === 'unknown') {
+      if (msg.from?.id === conn.userId) {
+        // The owner's own line, but the lookup did not answer: arm the
+        // pause silently -- unknown_pauses_nothing keeps the announcement
+        // off, while the owner's words still take the chat back.
+        ownerTakeoverUntil.set(chatKey, Date.now() + OWNER_TAKEOVER_MS)
+        takeoverAnnounced.set(chatKey, Date.now() + OWNER_TAKEOVER_MS)
+        logger.info('[Business] owner line, lookup unknown; paused silently', {
+          connId,
+          chatId,
+          msgId: msg.message_id,
+        })
+        return null
+      }
       logger.warn(
         '[Business] cannot classify the owner line; pausing nothing',
         { connId, chatId, msgId: msg.message_id }

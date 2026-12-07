@@ -46,6 +46,9 @@ if [ "$BUILT" = "1" ]; then
 fi
 PREV_KEPT=0
 [ "$(ls /root/t27ai-editor-*.tar.gz 2>/dev/null | wc -l)" -gt 1 ] && PREV_KEPT=1
+# Disk hygiene: keep only the newest dist tar (the rollback path) and the
+# build context of the running container.
+ls -1t /root/t27ai-editor-*.tar.gz 2>/dev/null | tail -n +2 | xargs -r rm -f
 echo "FACTS --context=$CONTEXT_OK --built=$BUILT --gate=$GATE --gate-value=$GATE_VALUE --smoke=$SMOKE --smoke-value=$SMOKE_VALUE --previous-kept=$PREV_KEPT"
 REMOTE
 )"
