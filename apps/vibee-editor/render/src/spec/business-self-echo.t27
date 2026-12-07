@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/business-self-echo.t27 -- the agent's own words in a business chat are
+// never the owner's words, and an answer that cannot be had is not evidence of the owner.
+// Host: 999-multibots-telegraf src/services/businessBotService.ts (admitBusinessMessage
+// owner branch, sendAsOwner, STOP_ACK) and src/services/businessAgentSends.ts.
+// Trace: owner 2026-12-06, chat "TRI-27 - Trinity S3AI DNA", 17:23-17:55. In Andrey's
+// business chat the assistant answered its own message as if Andrey had written, went
+// silent for the 30-minute takeover window, and announced the takeover. The bot is the
+// only writer of business messages (the render never sends one), yet only the render's
+// GramJS proposal sends were recorded -- the bot's own sendAsOwner and stop
+// acknowledgement were recorded nowhere, so Telegram handed them back as business_message
+// FROM THE OWNER, the render lookup said "not the agent" (an empty map is not evidence),
+// and the takeover armed on the agent's own echo. Worse, a lookup that failed outright
+// fell into a catch whose comment read "Unknown -> treat as the owner's own words".
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and compiled
+// logic in apps/vibee-editor/render/src/spec/.
+// Claim status: bot contract. Which words arm the 30-minute window is this spec.
+// v1 (2026-12-06): a send the bot itself made is remembered at send time by Telegram's
+// message id; the owner-branch classifies only on positive evidence -- recorded or the
+// remote lookup saying "agent" is the agent's echo; the lookup ANSWERING "not the agent"
+// is the owner's own words; the lookup NOT ANSWERING pauses nothing and announces
+// nothing; the announcement still goes once per window, to the owner's chat, never the
+// client's.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::business_self_echo {
+    pub const KIND : str = "automation";
+    pub const ID : str = "business-self-echo";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Every assistant send into a business chat is remembered at send time, under the
+    // Telegram message id Telegram itself returned. The bot is the only writer of
+    // business messages, so its own record is authoritative for its own sends; the
+    // render's lookup stays as the second witness for the GramJS proposal sends.
+    pub const RECORD_AT_SEND : bool = true;
+    pub const AGENT_SENDS_TABLE : str = "business_agent_sends";
+    // Memory alone would lose every record to a redeploy between the send and the echo
+    // (seconds, but real), so the record is a table row first and process memory second.
+    pub const RECORD_IS_A_ROW_FIRST : bool = true;
+    // The render keeps its own map for 15 minutes; the bot's table row lives longer,
+    // but an echo that matters always arrives inside this window.
+    pub const ECHO_WINDOW_MIN : u32 = 15;
+
+    // The echo is known when EITHER witness says so: the local record made at send time,
+    // or the render's lookup. Two writers, two witnesses, one answer.
+    fn self_echo_known(recorded_locally: bool, remote_says_agent: bool) -> bool {
+        return recorded_locally || remote_says_agent;
+    }
+
+    // "The owner typed this themselves" is positive evidence only: the remote lookup was
+    // ASKED AND ANSWERED, and the answer was no. A timeout, a missing key, a dead
+    // network is not that answer.
+    fn owner_words_confirmed(remote_answered: bool, remote_says_agent: bool) -> bool {
+        return remote_answered && !remote_says_agent;
+    }
+
+    // The 30-minute window arms only on the owner's own words: not on the echo, and not
+    // on silence from the lookup.
+    fn takeover_armed(echo_known: bool, owner_confirmed: bool) -> bool {
+        return !echo_known && owner_confirmed;
+    }
+
+    // A lookup that cannot answer must not silence the assistant either: the agent keeps
+    // talking and says so in the log. Fail-open is the honest direction here -- one
+    // unpaused echo costs one redundant answer, one false "owner spoke" costs thirty
+    // minutes of silence to a paying client.
+    fn unknown_pauses_nothing(lookup_answered: bool) -> bool {
+        return !lookup_answered;
+    }
+
+    // The announcement fires once per window and goes to the OWNER's chat with the bot.
+    // It must never land in the client's chat: the client must not learn the owner took
+    // over, and the announcement itself is what looked like "TRI-27 answered itself".
+    pub const ANNOUNCE_ONCE_PER_WINDOW : bool = true;
+    pub const ANNOUNCE_TARGET : str = "owner_chat";
+    fn takeover_announced(armed: bool, already_announced: bool) -> bool {
+        return armed && !already_announced;
+    }
+
+    test "the echo never arms the window" {
+        assert(!takeover_armed(self_echo_known(true, false), true));
+        assert(!takeover_armed(self_echo_known(false, true), true));
+        assert(!takeover_armed(true, false));
+    }
+
+    test "a lookup that did not answer is not the owner" {
+        assert(!owner_words_confirmed(false, false));
+        assert(!owner_words_confirmed(false, true));
+        assert(owner_words_confirmed(true, false));
+        assert(!owner_words_confirmed(true, true));
+        // armed only on positive owner evidence
+        assert(!takeover_armed(false, owner_words_confirmed(false, false)));
+        assert(takeover_armed(false, owner_words_confirmed(true, false)));
+    }
+
+    test "an unknown lookup pauses and announces nothing" {
+        assert(unknown_pauses_nothing(false));
+        assert(!takeover_armed(false, owner_words_confirmed(false, false)));
+        assert(!takeover_announced(false, false));
+        assert(!takeover_announced(false, true));
+    }
+
+    test "the announcement is once per window, aimed at the owner" {
+        assert(ANNOUNCE_ONCE_PER_WINDOW);
+        assert(takeover_announced(true, false));
+        assert(!takeover_announced(true, true));
+        assert(ANNOUNCE_TARGET == "owner_chat");
+    }
+
+    test "the record is made at send time, in a row" {
+        assert(RECORD_AT_SEND);
+        assert(RECORD_IS_A_ROW_FIRST);
+        assert(AGENT_SENDS_TABLE == "business_agent_sends");
+        assert(ECHO_WINDOW_MIN == 15);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

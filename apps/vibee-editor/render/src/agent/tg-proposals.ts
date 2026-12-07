@@ -1546,12 +1546,25 @@ async function afterSend(
    */
   if (sent !== null && p.lead) {
     const { recordAgentSent } = await import('./agent-sent')
+    const { recordBusinessAgentSendRow } = await import(
+      './business-agent-sends'
+    )
     for (const m of Array.isArray(sent) ? sent : [sent]) {
-      recordAgentSent(
-        ctx.telegramId,
-        p.lead,
-        (m as { id?: unknown } | null | undefined)?.id
-      )
+      const id = (m as { id?: unknown } | null | undefined)?.id
+      recordAgentSent(ctx.telegramId, p.lead, id)
+      /*
+       * The spec's row-first rule (automation/business-self-echo): the send
+       * writes its own row, so the bot's later echo check finds it in the
+       * base even after either process has restarted and lost its memory.
+       */
+      if (ctx.pool) {
+        await recordBusinessAgentSendRow(
+          ctx.pool as never,
+          ctx.telegramId,
+          p.lead,
+          id
+        )
+      }
     }
   }
   if (sent !== null) await mirrorSent(ctx, p, sent)

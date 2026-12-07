@@ -6,8 +6,10 @@
  *   connection (that would post into the customer's chat), with the customer's
  *   name HTML-escaped (a name like "<b>x" would otherwise make Telegram reject
  *   the message and the lead would vanish silently).
- * - Every AI reply carries one url button into the bot, deep-linked to the
- *   service the customer asked about (svc_<key>) or to the bot itself.
+ * - A reply carries a url button into the bot only when the ANSWER names a
+ *   place to go: the service it is about (svc_<key>) or a screen of the app it
+ *   links. A plain conversation carries no keyboard at all -- a row that is
+ *   always there says nothing (owner, 2026-12-05).
  * - Telegram's away/greeting messages (is_from_offline) and the bot's own
  *   outgoing messages (sender_business_bot) are never answered: answering them
  *   loops.
@@ -154,24 +156,33 @@ describe('owner lead notification', () => {
 })
 
 describe('reply button', () => {
-  it('deep-links to the service the customer asked about, or to the bot itself', async () => {
+  it('deep-links to the service the answer is about; a plain answer carries no keyboard', async () => {
     const svc = await fresh()
     const bot = fakeBot()
+    chatWithAI.mockResolvedValueOnce(
+      'Могу сделать видео по вашему описанию — напишите сценарий.'
+    )
     await svc.handleBusinessMessage(dm() as any, bot as any, BOT)
     const [, , extra] = customerSends(bot)[0]
-    expect(extra.reply_markup.inline_keyboard[0][0].url).toBe(
-      `https://t.me/${BOT}?start=svc_text2video`
-    )
+    expect(extra.reply_markup.inline_keyboard).toEqual([
+      [
+        {
+          text: '🚀 Открыть в боте',
+          url: `https://t.me/${BOT}?start=svc_text2video`,
+        },
+      ],
+    ])
     await svc.handleBusinessMessage(
       dm({ text: 'Привет, вы кто?' }, 556) as any,
       bot as any,
       BOT
     )
     const [, , extra2] = customerSends(bot)[1]
-    expect(extra2.reply_markup.inline_keyboard[0][0].url).toBe(
-      `https://t.me/${BOT}?start=dm`
-    )
+    expect(extra2.reply_markup).toBeUndefined()
     expect(bot.telegram.sendChatAction).toHaveBeenCalledWith(555, 'typing', {
+      business_connection_id: CONN,
+    })
+    expect(bot.telegram.sendChatAction).toHaveBeenCalledWith(556, 'typing', {
       business_connection_id: CONN,
     })
   })

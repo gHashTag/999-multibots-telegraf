@@ -1368,6 +1368,7 @@ import {
 import { CRM_MEMORY_TOOLS } from './crm-memory-tools'
 import { CRM_GROUP_TOOLS } from './crm-group-tools'
 import { AUTOPILOT_TOOLS } from './autopilot-tools'
+import { OWNER_MUTE_TOOLS } from './owner-mute-tools'
 import { OUTCOMES_TOOLS } from './outcomes-tool'
 import { CRM_DROP_TOOLS } from './crm-drop-tool'
 import { CRM_SUMMARY_TOOLS } from './crm-summary-tool'
@@ -4390,6 +4391,14 @@ TOOLS.push(...CRM_GROUP_TOOLS)
  * as well as from the bot's buttons.
  */
 TOOLS.push(...AUTOPILOT_TOOLS)
+/*
+ * Mute and unmute for ONE client, by the owner's word in his own chat --
+ * the thing "отключи автоотчётчик у Andrey / сам сделай" needs the model to
+ * DO, not to point at. Deliberately NOT in DIRECT_CALL_ONLY: the gate is the
+ * owner-turn check inside each handler (crm-owner-mute.t27), not a refusal
+ * in dispatchToolCall.
+ */
+TOOLS.push(...OWNER_MUTE_TOOLS)
 /*
  * How much went out without the owner: counted from the journal rows that
  * already exist, never from a new counter that would start at zero.

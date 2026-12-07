@@ -104,7 +104,7 @@ function productionBot() {
 }
 
 describe('business DM through registerCommands', () => {
-  it('one reply through the connection with the deep-link button, one owner DM, nothing thrown', async () => {
+  it('one reply through the connection, one owner DM, nothing thrown; a plain answer carries no keyboard', async () => {
     sink = []
     chatWithAI.mockClear()
     const bot = productionBot()
@@ -125,9 +125,11 @@ describe('business DM through registerCommands', () => {
       chat_id: 555,
       text: 'ok reply',
     })
-    expect(
-      viaConnection[0].payload.reply_markup.inline_keyboard[0][0].url
-    ).toBe('https://t.me/neuro_blogger_bot?start=svc_neurophoto')
+    // Owner, 2026-12-05: the button row stands under an answer that names a
+    // place to go. "ok reply" names none, so the keyboard is absent entirely
+    // (matching the customer's question, as the old catch-all did, is
+    // exactly the row the owner rejected). The row itself is proven below.
+    expect(viaConnection[0].payload.reply_markup).toBeUndefined()
     const ownerDm = sink.filter(
       s => s.method === 'sendMessage' && !s.payload.business_connection_id
     )
@@ -146,6 +148,33 @@ describe('business DM through registerCommands', () => {
           ].includes(m)
       )
     expect(unexpected).toEqual([])
+  }, 60_000)
+
+  it('the answer that names its own service gets the deep-link row through the real chain', async () => {
+    sink = []
+    chatWithAI.mockClear()
+    chatWithAI.mockResolvedValueOnce(
+      'Могу сделать нейрофото по вашим селфи — пришлите несколько фото.'
+    )
+    const bot = productionBot()
+    await bot.handleUpdate({
+      update_id: 3,
+      business_message: dm('conn-ok', 557),
+    } as any)
+    expect((await agentLanes.drain(20_000)).unfinished).toEqual([])
+
+    const viaConnection = sink.filter(
+      s =>
+        s.method === 'sendMessage' &&
+        s.payload.business_connection_id === 'conn-ok'
+    )
+    expect(viaConnection).toHaveLength(1)
+    expect(viaConnection[0].payload.reply_markup.inline_keyboard[0][0]).toEqual(
+      {
+        text: '🚀 Открыть в боте',
+        url: 'https://t.me/neuro_blogger_bot?start=svc_neurophoto',
+      }
+    )
   }, 60_000)
 
   it('control: a connection without can_reply sends nothing and calls no LLM', async () => {
