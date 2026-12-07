@@ -22,7 +22,7 @@ import {
   setBusinessAgentSendsDbForTests,
   _internal,
   AGENT_SENDS_TABLE_SQL as BOT_TABLE_SQL,
-} from '../../src/services/businessAgentSends'
+} from '../../../../../src/services/businessAgentSends'
 import {
   AGENT_SENDS_TABLE_SQL as RENDER_TABLE_SQL,
   recordBusinessAgentSendRow,
@@ -112,6 +112,13 @@ describe('business-self-echo: the bot records its own sends', () => {
       vi.fn(async () => ({ ok: true, json: async () => ({ agent: true }) }))
     )
     expect(await classifyBusinessMessage(OWNER, CHAT, 4243)).toBe('echo')
+  })
+
+  it('the record is made at send time, in a row', async () => {
+    // Verify RECORD_AT_SEND and RECORD_IS_A_ROW_FIRST are both true
+    expect(SPEC.RECORD_AT_SEND).toBe(true)
+    expect(SPEC.RECORD_IS_A_ROW_FIRST).toBe(true)
+    expect(SPEC.AGENT_SENDS_TABLE).toBe('business_agent_sends')
   })
 
   it('a failed remote call is unknown, never not-agent', async () => {
