@@ -29,6 +29,8 @@ export function checkSpec(o: {
   logic?: string | null
   /** Named as debt in scripts/t27-specs.json "mirrored". */
   mirrored?: boolean
+  /** A bare mirror: keeps the checkout's bytes, ASCII is its only law here. */
+  bare?: boolean
 }): Problem[]
 /** The spec fns a logic file names in __NOT_LOWERED__ (none when unreadable). */
 export function notLoweredOf(logic: string | null): string[]

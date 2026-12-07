@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/url-gate.t27 -- the URL gate: no deploy ships a dead host.
+// Host: 999-multibots-telegraf bin/helpers/deploy-editor.sh and
+// bin/helpers/deploy-bot.sh; the verdict runs at
+// deployment/ci-bridge/url-gate.mjs beside deploy-gate.mjs.
+// Trace: owner 2026-12-07, the Mini App feed died twice in one day because
+// built bundles carried dead hosts (SERVICE_ENDPOINTS defaults with
+// vibee-render-production.up.railway.app, vibee-api-server.fly.dev,
+// vibee-telegram-bridge.fly.dev, vibee-editor-production.up.railway.app,
+// bucket-production-8259.up.railway.app, three-head-dragon.shop).
+// The shell can only grep; the verdict is this spec's own compiled answer.
+// The host passes parsed FACTS over booleans and ints -- the t27 dialect has
+// no string fns, so no URL ever crosses this boundary: how many dead-host
+// hits the blocklist grep found, how many hosts the allowlist cannot name,
+// how many units (dist assets, or bot source files) exist and were actually
+// scanned, whether the pinned VITE_API_URL is the app origin, whether the
+// URL is https. A fact that never ran arrives as 0/false and refuses.
+// v1 (2026-12-08): first frame; dead hosts, unknown hosts, scan coverage,
+// the pinned URL, and the one verdict that answers ship or refuse.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::url_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "url-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The verdict codes the runner prints. Anything that is not VERDICT_SHIP
+    // exits 1: the deploy dies before the tar leaves the runner.
+    pub const VERDICT_SHIP : u8 = 0;
+    pub const VERDICT_DEAD_HOST : u8 = 1;
+    pub const VERDICT_UNKNOWN_HOST : u8 = 2;
+    pub const VERDICT_SCAN_INCOMPLETE : u8 = 3;
+    pub const VERDICT_URL_POLICY : u8 = 4;
+
+    // LAW 1. A bundle carrying a dead host does not ship. One hit is too
+    // many: the incident shipped a bundle whose SERVICE_ENDPOINTS defaults
+    // named hosts that do not resolve, and the feed died with them.
+    pub fn dead_host_blocks(dead_hits: u32) -> bool {
+        return dead_hits > 0;
+    }
+
+    // LAW 2. An unknown host in a built asset fails the ship. The dead
+    // hosts of the incident were ephemeral PaaS names; the host's grep
+    // treats that shape as unvetted unless URL_GATE_KNOWN_HOSTS names the
+    // host explicitly. A host nobody can vouch for refuses; it does not
+    // ride along because the blocklist missed it.
+    pub fn unknown_host_blocks(unknown_hits: u32) -> bool {
+        return unknown_hits > 0;
+    }
+
+    // LAW 3. The scan covers every unit, not just index. A gate that greps
+    // only the entry chunk lets the dead default ride in a lazy chunk. Zero
+    // units is not a clean scan either: a build that produced nothing
+    // refuses, it does not pass for having nothing to refuse.
+    pub fn scan_complete(units_total: u32, units_checked: u32) -> bool {
+        return units_total > 0 and units_checked == units_total;
+    }
+
+    // LAW 4. The pinned VITE_API_URL is the app origin. A pinned URL that
+    // points anywhere else is exactly the drift that put the dead Railway
+    // host back into the bundle on 2026-12-07.
+    pub fn pinned_url_ok(pinned_is_origin: bool) -> bool {
+        return pinned_is_origin;
+    }
+
+    // LAW 5. Only https URLs ship; the mini app is served over TLS.
+    pub fn url_ships(url_https: bool) -> bool {
+        return url_https;
+    }
+
+    // THE VERDICT, in fail-closed order: every refusal is a constant, and
+    // anything that cannot be proven clean refuses.
+    pub fn verdict(
+        dead_hits: u32,
+        unknown_hits: u32,
+        units_total: u32,
+        units_checked: u32,
+        pinned_is_origin: bool,
+        url_https: bool,
+    ) -> u8 {
+        if (dead_host_blocks(dead_hits)) {
+            return VERDICT_DEAD_HOST;
+        }
+        if (unknown_host_blocks(unknown_hits)) {
+            return VERDICT_UNKNOWN_HOST;
+        }
+        if (!scan_complete(units_total, units_checked)) {
+            return VERDICT_SCAN_INCOMPLETE;
+        }
+        if (!pinned_url_ok(pinned_is_origin)) {
+            return VERDICT_URL_POLICY;
+        }
+        if (!url_ships(url_https)) {
+            return VERDICT_URL_POLICY;
+        }
+        return VERDICT_SHIP;
+    }
+
+    // The ship answer the deploy scripts gate on: only VERDICT_SHIP ships.
+    pub fn ship_allowed(
+        dead_hits: u32,
+        unknown_hits: u32,
+        units_total: u32,
+        units_checked: u32,
+        pinned_is_origin: bool,
+        url_https: bool,
+    ) -> bool {
+        return verdict(
+            dead_hits,
+            unknown_hits,
+            units_total,
+            units_checked,
+            pinned_is_origin,
+            url_https,
+        ) == VERDICT_SHIP;
+    }
+
+    test "a bundle carrying a dead host does not ship" {
+        assert(!dead_host_blocks(0));
+        assert(dead_host_blocks(1));
+        assert(dead_host_blocks(7));
+        assert(verdict(1, 0, 3, 3, true, true) == VERDICT_DEAD_HOST);
+        assert(!ship_allowed(1, 0, 3, 3, true, true));
+    }
+
+    test "an unknown host in a built asset fails the ship" {
+        assert(!unknown_host_blocks(0));
+        assert(unknown_host_blocks(2));
+        assert(verdict(0, 1, 3, 3, true, true) == VERDICT_UNKNOWN_HOST);
+        assert(!ship_allowed(0, 1, 3, 3, true, true));
+    }
+
+    test "the scan covers every .js asset not just index" {
+        assert(scan_complete(3, 3));
+        assert(scan_complete(1, 1));
+        assert(!scan_complete(4, 1));
+        assert(!scan_complete(0, 0));
+        assert(verdict(0, 0, 5, 2, true, true) == VERDICT_SCAN_INCOMPLETE);
+        assert(!ship_allowed(0, 0, 5, 2, true, true));
+    }
+
+    test "the pinned VITE_API_URL equals the app origin" {
+        assert(pinned_url_ok(true));
+        assert(!pinned_url_ok(false));
+        assert(verdict(0, 0, 3, 3, false, true) == VERDICT_URL_POLICY);
+        assert(!ship_allowed(0, 0, 3, 3, false, true));
+    }
+
+    test "https-only URLs ship" {
+        assert(url_ships(true));
+        assert(!url_ships(false));
+        assert(verdict(0, 0, 3, 3, true, false) == VERDICT_URL_POLICY);
+        assert(!ship_allowed(0, 0, 3, 3, true, false));
+    }
+
+    test "a clean bundle ships" {
+        assert(verdict(0, 0, 3, 3, true, true) == VERDICT_SHIP);
+        assert(ship_allowed(0, 0, 3, 3, true, true));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

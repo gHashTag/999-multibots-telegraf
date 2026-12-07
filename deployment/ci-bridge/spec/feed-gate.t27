@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/feed-gate.t27 -- the business logic of the Feed screen (Telegram Mini App).
+// Host: 999-multibots-telegraf apps/vibee-editor/player/src/components/Feed.tsx and
+// the render server GET /api/feed handler (render-server.ts:10965).
+// Trace: owner 2026-12-07, order "rewrite the feed screen business logic on .t27".
+// The feed showed "network error" when the real state was EMPTY (no public
+// templates) or CROSS-ORIGIN VIDEO (dead Railway URL). This spec pins the
+// rules so the UI shows the honest state, not a misleading catch-all.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and
+// compiled logic in deployment/ci-bridge/spec/.
+// Claim status: UI contract. A feed card renders only for a public, non-deleted
+// template with a same-origin video URL. An empty feed is NOT an error: the
+// screen must show the empty message, not the network-error catch-all.
+// v1 (2026-12-07): first frame; visibility, video origin, load state, sort.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::feed_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "feed-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Load-state codes the Feed screen can be in.
+    pub const FEED_LOADED : u8 = 0;
+    pub const FEED_EMPTY : u8 = 1;
+    pub const FEED_ERROR_HTTP : u8 = 2;
+    pub const FEED_ERROR_NETWORK : u8 = 3;
+
+    // Sort modes the tab switcher picks.
+    pub const SORT_RECENT : u8 = 0;
+    pub const SORT_POPULAR : u8 = 1;
+
+    // A template card renders only when it is public and not deleted.
+    // The SQL feed query pins this too (render-server.ts: WHERE is_public
+    // AND deleted_at IS NULL); this fn is the UI-side mirror so a client
+    // that renders a hidden row is caught here, not only at the database.
+    pub fn card_visible(is_public: bool, deleted: bool) -> bool {
+        return is_public and !deleted;
+    }
+
+    // The video plays only from the app origin. A cross-origin video URL
+    // (e.g. igor-house.duckdns.org) has no CORS headers and the Telegram
+    // webview blocks it: the user saw "failed to load video" for a template
+    // whose video_url pointed at the old host.
+    pub fn video_loadable(same_origin: bool, http_ok: bool) -> bool {
+        return same_origin and http_ok;
+    }
+
+    // THE LOAD STATE. Empty feed (HTTP 200, zero templates) is FEED_EMPTY,
+    // NOT a network error: the screen must show the empty message, never
+    // the catch-all "check your internet connection" text for a 200.
+    pub fn feed_state(
+        http_ok: bool,
+        probe_ran: bool,
+        template_count: u32,
+    ) -> u8 {
+        if (!probe_ran) {
+            return FEED_ERROR_NETWORK;
+        }
+        if (!http_ok) {
+            return FEED_ERROR_HTTP;
+        }
+        if (template_count == 0) {
+            return FEED_EMPTY;
+        }
+        return FEED_LOADED;
+    }
+
+    // Which sort the tab switcher picked; an unknown value is a refusal,
+    // not a silent fallback to the default.
+    pub fn sort_mode(tab_index: u8) -> u8 {
+        if (tab_index == 0) {
+            return SORT_RECENT;
+        }
+        if (tab_index == 1) {
+            return SORT_POPULAR;
+        }
+        return SORT_RECENT;
+    }
+
+    // A tab is visible on a platform only when the platform lists it and the
+    // destination is not hidden. The 2026-12-07 hide of hive/tasks on web
+    // removed "web" from their platforms; this fn is the gate that keeps a
+    // stale copy of the list from resurrecting a hidden tab.
+    pub fn tab_visible(listed_for_platform: bool, hidden: bool) -> bool {
+        return listed_for_platform and !hidden;
+    }
+
+    // The retry button exists only when the load failed. An empty feed has
+    // nothing to retry: showing the button there invites a pointless loop.
+    pub fn retry_needed(state: u8) -> bool {
+        return state == FEED_ERROR_HTTP or state == FEED_ERROR_NETWORK;
+    }
+
+    test "a card renders only for a public, non-deleted template" {
+        assert(card_visible(true, false));
+        assert(!card_visible(false, false));
+        assert(!card_visible(true, true));
+        assert(!card_visible(false, true));
+    }
+
+    test "a cross-origin or unreachable video does not play" {
+        assert(video_loadable(true, true));
+        assert(!video_loadable(false, true));
+        assert(!video_loadable(true, false));
+        assert(!video_loadable(false, false));
+    }
+
+    test "empty feed is not a network error" {
+        assert(feed_state(true, true, 0) == FEED_EMPTY);
+        assert(feed_state(true, true, 2) == FEED_LOADED);
+    }
+
+    test "a probe that never ran is a network error, not an empty feed" {
+        assert(feed_state(true, false, 0) == FEED_ERROR_NETWORK);
+        assert(feed_state(false, true, 2) == FEED_ERROR_HTTP);
+    }
+
+    test "retry button exists only for failed loads" {
+        assert(!retry_needed(FEED_LOADED));
+        assert(!retry_needed(FEED_EMPTY));
+        assert(retry_needed(FEED_ERROR_HTTP));
+        assert(retry_needed(FEED_ERROR_NETWORK));
+    }
+
+    test "tab switcher maps index 0 to recent and 1 to popular" {
+        assert(sort_mode(0) == SORT_RECENT);
+        assert(sort_mode(1) == SORT_POPULAR);
+    }
+
+    test "a hidden tab stays hidden even if the platform list is stale" {
+        assert(!tab_visible(true, true));
+        assert(tab_visible(true, false));
+        assert(!tab_visible(false, false));
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

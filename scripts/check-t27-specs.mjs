@@ -31,6 +31,12 @@
  *   restated       a host file bound to the spec restates none of its values
  *   logic-required a spec with fns runs from <id>.logic.ts (its compiled bodies),
  *                  unless named in "mirrored" (debt that only shrinks)
+ *   bare-mirror    a "mirrored" path that is not a vendored spec (line 2 is
+ *                  the checkout's own header, a `;` comment -- a job card):
+ *                  the host keeps its bytes of record and binds nothing, so
+ *                  the vendored laws (gen, test, frame, host) do not apply;
+ *                  the laws are ASCII offline, and with the checkout,
+ *                  byte-identity to specs/<path>.t27 there (law `t27-same`)
  *   logic-hash     <id>.logic.ts was compiled from exactly this spec
  *   mirror         no host file retypes a spec fn: every one has a compiled
  *                  body, the str ones too (#3941); a fn the logic file still
@@ -167,10 +173,20 @@ export function checkSpec({
   ignore = '',
   logic = null,
   mirrored = false,
+  bare = false,
 }) {
   const bad = []
   const say = (law, what) => bad.push({ spec: file, law, what })
   const lines = spec.split('\n')
+  // A bare mirror keeps the checkout's bytes; the vendored laws are about a
+  // spec the host BINDS, and a job card binds nothing. Its honesty lives in
+  // the byte-compare (checkAgainstT27), its law here is ASCII alone.
+  if (bare) {
+    const nonAscii = spec.search(/[^\x00-\x7f]/)
+    if (nonAscii >= 0)
+      say('ascii', `a non-ASCII character at offset ${nonAscii}`)
+    return bad
+  }
   const consts = specConsts(spec)
   const id = consts.get('ID')
 
@@ -451,6 +467,9 @@ export function checkRepo({
     return texts.get(p)
   }
   const bound = new Map()
+  // Bare mirrors: "mirrored" paths that keep a checkout spec's own bytes (a
+  // job card the host binds nothing of). The checkout's spec path -> the file.
+  const bareMirrors = new Map()
 
   for (const host of manifest.hosts) {
     const dir = host.specDir
@@ -471,6 +490,32 @@ export function checkRepo({
       const file = `${dir}/${name}`
       const spec = read(file)
       const at = p => (existsSync(join(root, p)) ? read(p) : null)
+      const line2 = spec.split('\n')[1] ?? ''
+      const mirrored = (manifest.mirrored ?? []).includes(file)
+      // A bare mirror names the checkout's path on line 2 the way the
+      // checkout itself writes it -- a `;` comment -- where a vendored spec
+      // says `// specs/...`. One that names neither is judged, not waved by.
+      if (mirrored && !/^\/\/ specs\/[a-z0-9_/-]+\.t27\b/.test(line2)) {
+        const mirrorId = /^; specs\/([a-zA-Z0-9_/-]+)\.t27\b/.exec(line2)?.[1]
+        bad.push(
+          ...checkSpec({
+            file,
+            spec,
+            gen: null,
+            test: null,
+            mirrored: true,
+            bare: true,
+          })
+        )
+        if (mirrorId) bareMirrors.set(mirrorId, file)
+        else
+          bad.push({
+            spec: file,
+            law: 'judge',
+            what: 'listed in "mirrored" without a vendored header, yet line 2 names no specs/<path>.t27',
+          })
+        continue
+      }
       bad.push(
         ...checkSpec({
           file,
@@ -480,12 +525,10 @@ export function checkRepo({
           hostFiles,
           ignore,
           logic: at(file.replace(/\.t27$/, '.logic.ts')),
-          mirrored: (manifest.mirrored ?? []).includes(file),
+          mirrored,
         })
       )
-      const path = /^\/\/ specs\/([a-z0-9_/-]+)\.t27\b/.exec(
-        spec.split('\n')[1] ?? ''
-      )?.[1]
+      const path = /^\/\/ specs\/([a-z0-9_/-]+)\.t27\b/.exec(line2)?.[1]
       if (path) bound.set(path, file)
     }
   }
@@ -518,13 +561,31 @@ export function checkRepo({
 
   if (t27)
     bad.push(
-      ...checkAgainstT27({ root, t27, bound, manifest, run, seal, noSeal })
+      ...checkAgainstT27({
+        root,
+        t27,
+        bound,
+        bareMirrors,
+        manifest,
+        run,
+        seal,
+        noSeal,
+      })
     )
   return bad
 }
 
 /** The laws that need the t27 checkout: identity, the compiler, the ratchet. */
-function checkAgainstT27({ root, t27, bound, manifest, run, seal, noSeal }) {
+function checkAgainstT27({
+  root,
+  t27,
+  bound,
+  bareMirrors,
+  manifest,
+  run,
+  seal,
+  noSeal,
+}) {
   const seals = run && seal ? sealsOf(t27) : new Map()
   const bad = []
   if (!existsSync(join(t27, 'specs')))
@@ -581,6 +642,26 @@ function checkAgainstT27({ root, t27, bound, manifest, run, seal, noSeal }) {
       } else runTally.sealed++
     }
   }
+  // A bare mirror answers with its bytes alone: it IS the checkout's file.
+  // No gen, no test-report -- the host binds nothing of it; it keeps the
+  // job card of record, and t27c compiles it upstream.
+  for (const [id, file] of bareMirrors) {
+    const theirs = join(t27, 'specs', `${id}.t27`)
+    if (!existsSync(theirs)) {
+      bad.push({
+        spec: file,
+        law: 't27-same',
+        what: `specs/${id}.t27 is not in the checkout`,
+      })
+      continue
+    }
+    if (readFileSync(theirs, 'utf8') !== readFileSync(join(root, file), 'utf8'))
+      bad.push({
+        spec: file,
+        law: 't27-same',
+        what: `differs from specs/${id}.t27 in the checkout`,
+      })
+  }
   const ours = []
   const walk = d => {
     for (const n of readdirSync(d, { withFileTypes: true })) {
@@ -595,7 +676,7 @@ function checkAgainstT27({ root, t27, bound, manifest, run, seal, noSeal }) {
   walk(join(t27, 'specs'))
   const unbound = new Set(manifest.unbound ?? [])
   for (const id of ours)
-    if (!bound.has(id) && !unbound.has(id))
+    if (!bound.has(id) && !bareMirrors.has(id) && !unbound.has(id))
       bad.push({
         spec: `specs/${id}.t27`,
         law: 'ratchet',
