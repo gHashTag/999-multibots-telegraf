@@ -29,11 +29,48 @@ PREBUILT="${DEPLOY_PREBUILT:-}"
 SHA="$(git -C "$ROOT" rev-parse --short=9 "$REF")"
 GATE="$ROOT/deployment/ci-bridge/deploy-gate.mjs"
 
+# URL GATE (spec automation/url-gate -> deployment/ci-bridge/url-gate.mjs):
+# the bot source ships too, so it is scanned like the editor's dist. The
+# slim context the image is built from is reconstructed here for BOTH paths
+# (DEPLOY_PREBUILT skips the scp, not the scan); the shell greps the facts
+# and the compiled spec answers ship or refuse before anything leaves.
+# KNOWN BILL, deliberate: src/ still carries live dead-host defaults
+# (vibee-render-production.up.railway.app as BASE in src/services/*), so
+# every deploy-bot refuses until those literals are repointed to
+# app.t27.ai. The refusal is the gate working, not a gate bug.
+URL_GATE="$ROOT/deployment/ci-bridge/url-gate.mjs"
+URL_GATE_DEAD_RE='vibee-render-production\.up\.railway\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.railway\.app|bucket-production-[0-9]+\.up\.railway\.app|three-head-dragon\.shop'
+URL_GATE_DIR="$(mktemp -d)"
+URL_GATE_CTX="$URL_GATE_DIR/deploy.tar.gz"
+git -C "$ROOT" archive "$REF" | python3 "$ROOT/bin/helpers/deploy-context.py" "$URL_GATE_CTX"
+mkdir "$URL_GATE_DIR/src"
+tar -xzf "$URL_GATE_CTX" -C "$URL_GATE_DIR/src"
+URL_GATE_UNITS_TOTAL="$(find "$URL_GATE_DIR/src" -type f | wc -l | tr -d ' ' || true)"
+# checked = every file grep could read, plus the empty ones (a 0-byte source
+# file is fully scanned by definition); anything unreadable stays missing and
+# refuses via the spec's scan_complete.
+URL_GATE_UNITS_CHECKED="$( { grep -rlaE '' "$URL_GATE_DIR/src" 2>/dev/null; find "$URL_GATE_DIR/src" -type f -empty; } | sort -u | wc -l | tr -d ' ' || true)"
+URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" "$URL_GATE_DIR/src" | wc -l | tr -d ' ' || true)"
+# The unknown-host law is an ASSET law (built bundles); the bot ships
+# source, which the dead-host scan above already covers. No unknown facts.
+URL_GATE_UNKNOWN_HITS=0
+# The bot's pinned mini-app URL: the quoted default in miniApp.config.ts.
+URL_GATE_PINNED="$(grep -ahoE "'https?://[^']+'" "$URL_GATE_DIR/src/navigation/config/miniApp.config.ts" \
+  | head -1 | tr -d "'" || true)"
+URL_GATE_PINNED_ORIGIN=0; URL_GATE_HTTPS=0
+case "$URL_GATE_PINNED" in
+  https://app.t27.ai|https://app.t27.ai/) URL_GATE_PINNED_ORIGIN=1; URL_GATE_HTTPS=1 ;;
+  https://*) URL_GATE_HTTPS=1 ;;
+esac
+# The compiled spec answers; the shell only passes the facts through.
+node "$URL_GATE" --dead-hits="$URL_GATE_DEAD_HITS" --unknown-hits="$URL_GATE_UNKNOWN_HITS" \
+  --units-total="$URL_GATE_UNITS_TOTAL" --units-checked="$URL_GATE_UNITS_CHECKED" \
+  --pinned-is-origin="$URL_GATE_PINNED_ORIGIN" --url-https="$URL_GATE_HTTPS"
+
 if [ -z "$PREBUILT" ]; then
-  CTX="$(mktemp -d)/deploy.tar.gz"
-  git -C "$ROOT" archive "$REF" | python3 "$ROOT/bin/helpers/deploy-context.py" "$CTX"
-  scp -q "$CTX" "$DEST:/root/deploy-bot-$SHA.tar.gz"
+  scp -q "$URL_GATE_CTX" "$DEST:/root/deploy-bot-$SHA.tar.gz"
 fi
+rm -rf "$URL_GATE_DIR"
 
 FACTS="$(ssh "$DEST" PREBUILT="$PREBUILT" SHA="$SHA" bash -s <<'REMOTE'
 set -u

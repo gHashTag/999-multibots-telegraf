@@ -29,6 +29,38 @@ cd "$PLAYER"
 export VITE_API_URL="${VITE_API_URL:-https://app.t27.ai}"
 ./node_modules/.bin/vite build
 
+# URL GATE (spec automation/url-gate -> deployment/ci-bridge/url-gate.mjs):
+# the 2026-12-07 incident twice shipped dead hosts inside dist assets --
+# they rode in bridge/bridge.js and sw-video-cache.js, NOT index, so the
+# facts below cover every .js asset. The shell only greps the facts; the
+# compiled spec answers ship or refuse, and set -e turns a refusal into a
+# dead deploy before the tar leaves the runner.
+URL_GATE="$ROOT/deployment/ci-bridge/url-gate.mjs"
+URL_GATE_DEAD_RE='vibee-render-production\.up\.railway\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.railway\.app|bucket-production-[0-9]+\.up\.railway\.app|three-head-dragon\.shop'
+# LAW 2: a host of the dead ones' shape (ephemeral PaaS) must be vetted by
+# name; extend URL_GATE_KNOWN_HOSTS when a new PaaS host is signed off.
+URL_GATE_KNOWN_RE="${URL_GATE_KNOWN_HOSTS:-^(app\\.t27\\.ai|([a-z0-9-]+\\.)*t27\\.ai|localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|api\\.telegram\\.org)$}"
+URL_GATE_UNITS_TOTAL="$(find dist -type f -name '*.js' | wc -l | tr -d ' ' || true)"
+# checked = every file grep could read, plus the empty ones (a 0-byte asset
+# is fully scanned by definition); anything unreadable stays missing and
+# refuses via the spec's scan_complete.
+URL_GATE_UNITS_CHECKED="$( { grep -rlaE '' --include='*.js' dist 2>/dev/null; find dist -type f -name '*.js' -empty; } | sort -u | wc -l | tr -d ' ' || true)"
+URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" --include='*.js' dist | wc -l | tr -d ' ' || true)"
+URL_GATE_UNKNOWN_HITS="$(grep -rahoE 'https?://[A-Za-z0-9][A-Za-z0-9.-]*' --include='*.js' dist \
+  | sed -E 's#^https?://##' | sort -u \
+  | grep -E '(railway\.app|fly\.dev|onrender\.com|vercel\.app|netlify\.app|herokuapp\.com|\.shop)$' \
+  | grep -cvE "$URL_GATE_KNOWN_RE" || true)"
+URL_GATE_PINNED="${VITE_API_URL:-https://app.t27.ai}"
+URL_GATE_PINNED_ORIGIN=0; URL_GATE_HTTPS=0
+case "$URL_GATE_PINNED" in
+  https://app.t27.ai) URL_GATE_PINNED_ORIGIN=1; URL_GATE_HTTPS=1 ;;
+  https://*) URL_GATE_HTTPS=1 ;;
+esac
+# The compiled spec answers; the shell only passes the facts through.
+node "$URL_GATE" --dead-hits="$URL_GATE_DEAD_HITS" --unknown-hits="$URL_GATE_UNKNOWN_HITS" \
+  --units-total="$URL_GATE_UNITS_TOTAL" --units-checked="$URL_GATE_UNITS_CHECKED" \
+  --pinned-is-origin="$URL_GATE_PINNED_ORIGIN" --url-https="$URL_GATE_HTTPS"
+
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TAR" dist nginx.conf Dockerfile
 scp -q "$TAR" "$DEST:/root/t27ai-editor-$SHA.tar.gz"
 
