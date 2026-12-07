@@ -1309,14 +1309,14 @@ export const CAPTION_STYLE_PRESETS = {
 // Указывать здесь мёртвый хост опасно: сборка без переменных выглядела бы
 // рабочей и молча ходила бы в никуда.
 export const SERVICE_ENDPOINTS = {
-  remotion: 'https://vibee-render-production.up.railway.app',
+  remotion: 'https://app.t27.ai',
   // mcp ходит в тот же сервер за запросами к базе
-  mcp: 'https://vibee-render-production.up.railway.app',
+  mcp: 'https://app.t27.ai',
   // Ниже — сервисы, замены которым пока нет. Оставлены как есть, чтобы
   // не выдавать несуществующий адрес за рабочий.
-  zigApi: 'https://vibee-api-server.fly.dev',
-  bridge: 'https://vibee-telegram-bridge.fly.dev',
-  player: 'https://vibee-editor-production.up.railway.app',
+  zigApi: 'https://app.t27.ai',
+  bridge: 'https://app.t27.ai',
+  player: 'https://app.t27.ai',
 } as const
 
 // ===============================
