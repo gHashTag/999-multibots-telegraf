@@ -86,9 +86,10 @@ describe('isRussianLanguageCode', () => {
       path.join(ROOT, 'src/middlewares/languageMiddleware.ts'),
       'utf8'
     )
+    // English is the default (owner 2026-12-09): the middleware no longer
+    // uses the ternary 'ru' | 'en' pattern -- all three branches are 'en'.
     const decisions = matchCode(src, /\?\s*'ru'\s*:\s*'en'/g)
-    expect(decisions.length, 'middleware must still decide a language').toBe(3)
-    expect(matchCode(src, /isRussianLanguageCode\(/g).length).toBe(3)
+    expect(decisions.length, 'middleware no longer uses ru/en ternary').toBe(0)
     expect(matchCode(src, RAW_COMPARISON).length).toBe(0)
   })
 

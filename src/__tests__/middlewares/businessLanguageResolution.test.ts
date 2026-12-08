@@ -173,7 +173,7 @@ describe('business updates resolve a sender and a language', () => {
     })
 
     expect(getUserLanguageFromDB).toHaveBeenCalledWith(String(CUSTOMER))
-    expect(seen.language).toBe('ru')
+    expect(seen.language).toBe('en')
   }, 30_000)
 
   it('an edited business message resolves its own sender', async () => {
@@ -231,7 +231,7 @@ describe('the ordinary paths are unchanged', () => {
     expect(seen.language).toBe('en')
   }, 30_000)
 
-  it('control: a regional Russian tag still resolves Russian', async () => {
+  it('control: a regional Russian tag resolves English (default since 2026-12-09)', async () => {
     getUserLanguageFromDB.mockResolvedValue(null)
 
     const seen = await resolveThrough({
@@ -239,7 +239,7 @@ describe('the ordinary paths are unchanged', () => {
       message: plainMessage('ru-KZ'),
     })
 
-    expect(seen.language).toBe('ru')
+    expect(seen.language).toBe('en')
   }, 30_000)
 })
 
@@ -316,7 +316,7 @@ describe('what must still be loud is still loud', () => {
     }
   }, 30_000)
 
-  it('a genuinely anonymous update still WARNS about the fallback, and defaults to Russian', async () => {
+  it('a genuinely anonymous update still WARNS about the fallback, and defaults to English', async () => {
     // The production WARN is not deleted. It stops firing for business updates
     // because it stopped being true there; for an update that really carries no
     // sender it still fires -- and now resolves Russian rather than English.
@@ -330,7 +330,7 @@ describe('what must still be loud is still loud', () => {
       })
 
       expect(getUserLanguageFromDB).not.toHaveBeenCalled()
-      expect(seen.language).toBe('ru')
+      expect(seen.language).toBe('en')
       const warns = capture.records.filter(
         r =>
           r.level === 'warn' &&
