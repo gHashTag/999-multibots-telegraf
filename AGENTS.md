@@ -331,7 +331,64 @@ after the bundle is built has no effect. Rebuild required.
 
 ---
 
-## 12. Awaiting owner GO (deferred, not forgotten)
+## 12. Self-testing via userbot (MANDATORY after any UI text change)
+
+**Skill:** `userbot-e2e-test` (loaded via `skill_view`). Script: `scripts/e2e/userbot-e2e.ts`.
+
+Every PR touching `src/navigation/`, `src/middlewares/languageMiddleware.ts`,
+`src/setCommands.ts`, `src/navigation/helpers/startGreeting.ts`, or
+`src/navigation/topics/engine.ts` MUST be verified with a real userbot E2E
+test before declaring "done". Health checks are not enough: a health check
+confirms the process is alive, not that the user sees the right words.
+
+### How it works
+
+Connect to Telegram via GramJS (MTProto) as a **real user** (session stored
+in `tg_sessions` table), send `/start` to `@t27ai_bot`, read the bot's reply,
+and assert its content.
+
+### How to run
+
+```bash
+# Read session string from the DB
+ssh givel-vps "docker exec t27ai-db psql -U t27ai -d t27ai -t -c \"SELECT session FROM tg_sessions WHERE telegram_id = '144022504';\""
+
+# Run the test
+TG_API_ID=... TG_API_HASH=... TELEGRAM_SESSION_STRING=... npx tsx scripts/e2e/userbot-e2e.ts
+```
+
+### What it asserts (19 checks)
+
+After `/start`:
+- Contains `Agent`, `Club`, `Profile` (English names)
+- Does NOT contain `Улей`, `Штурман` (removed)
+- Contains `t27.ai` reference
+- Has web_app buttons pointing to `app.t27.ai`
+- No Railway URLs in buttons
+
+After `/price`: reply is not empty.
+
+After `/browser`: web_app buttons on `app.t27.ai`, no Railway URLs.
+
+### Rules
+
+1. Do NOT send more than 1 message per 5 seconds (Telegram rate limit).
+2. Do NOT use in CI — sends real messages visible to users.
+3. Assert on substrings, not exact full text.
+4. Session string is a SECRET — never in a tracked file.
+
+### When this is mandatory
+
+- After changing `languageMiddleware.ts` (language default)
+- After changing `startGreeting.ts` (greeting text)
+- After changing `setCommands.ts` (command descriptions)
+- After changing `engine.ts` (topic names)
+- After changing `senderOf.ts` (language fallback)
+- After any PR touching `src/navigation/` or `src/middlewares/`
+
+---
+
+## 13. Awaiting owner GO (deferred, not forgotten)
 
 | Item | What is needed |
 |------|---------------|
