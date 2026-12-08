@@ -461,6 +461,29 @@ drift` уже значил «влито, но не выехало»; `case` бе
 - навык `own-language-first` — наш язык для документов о себе
 - CLAUDE.md, «Миссия: t27 в центре»
 
+## Trap: TRINITY line in BOTH header block AND file footer (2026-12-08)
+
+The checker law `footer` demands the TRINITY comment
+`// phi^2 + 1/phi^2 = 3 | TRINITY` in TWO places of every bound spec:
+
+1. **Header block** — the last line of the leading comment block, immediately
+   before `module <Name>;`
+2. **File footer** — the very last non-empty line of the file
+
+Both must be present. The vendored copy in `apps/vibee-editor/render/src/spec/`
+is copied verbatim by `sync-t27-spec.mjs`, so the t27 source **must** carry
+both lines (see commit `t27@f62d9be01` for `agent-conversations`).
+
+```t27
+// phi^2 + 1/phi^2 = 3 | TRINITY
+module AgentConversations;
+...
+// phi^2 + 1/phi^2 = 3 | TRINITY
+```
+
+Missing either triggers `footer` failure in `check-t27-specs.mjs` and
+blocks the bind PR.
+
 ## Stacked spec PRs after a squash merge (07.10, t27#7000/#7009)
 
 After the first PR of a chain squash-merges, every retargeted child conflicts
