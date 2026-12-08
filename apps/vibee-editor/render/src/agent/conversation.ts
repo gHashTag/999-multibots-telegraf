@@ -35,6 +35,8 @@
 // The thread keys and the client id's shape are the spec's: gHashTag/t27
 // specs/automation/crm-client-workspace.t27, vendored with its `t27c gen-ts` output.
 import * as WS from '../spec/crm-client-workspace.gen'
+import { ID_MAX_LEN, ID_MIN_LEN, SEP } from '../spec/agent-conversations.gen'
+import { baseSplits } from '../spec/agent-conversations.logic'
 import { announceTurn } from './thread-bus'
 
 /** Минимальная форма пула, чтобы модуль проверялся без настоящей базы. */
@@ -117,17 +119,22 @@ export function marketplaceAgentThread(agentId: string): string {
  * (base thread first, then the id), which threads split, and one stream per
  * conversation, all as compiler-checked assertions.
  */
-export const CONVERSATION_RE = /^[a-z0-9]{4,24}$/
-export const CONVERSATION_SEP = '~'
+export const CONVERSATION_RE = new RegExp(
+  `^[a-z0-9]{${ID_MIN_LEN},${ID_MAX_LEN}}$`
+)
+export const CONVERSATION_SEP = SEP
 
 export function conversationThread(base: string, conversation: string): string {
   return `${base}${CONVERSATION_SEP}${conversation}`
 }
 
-/** A thread that may be split into conversations. Pure. */
+/** A thread that may be split into conversations. Pure. The decision is the
+ * spec's compiled `base_splits` (agent-conversations.logic.ts), not a retyped copy. */
 export function splittable(thread: string): boolean {
   if (thread.includes(CONVERSATION_SEP)) return false
-  return thread === SELF_THREAD || /^agent:[a-z0-9_-]+$/.test(thread)
+  const isSelf = thread === SELF_THREAD
+  const isSpecialist = /^agent:[a-z0-9_-]+$/.test(thread)
+  return baseSplits(isSelf, isSpecialist, false, false)
 }
 
 export interface ConversationRow {

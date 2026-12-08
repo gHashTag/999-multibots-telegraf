@@ -37,7 +37,6 @@
     }
   ],
   "unbound": [
-    "automation/agent-conversations",
     "automation/browser-pod-restart",
     "automation/browser-sign-in",
     "automation/crm-client-ownership",
