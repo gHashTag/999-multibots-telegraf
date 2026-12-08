@@ -131,7 +131,7 @@ function generateRobokassaUrl(
   }
   const resultUrl2 =
     process.env.ROBOKASSA_RESULT_URL2 ||
-    'https://three-head-dragon.shop/payment-success'
+    'https://the decommissioned .shop VPS host/payment-success'
   if (!resultUrl2) {
     console.error('❌ Result URL not found')
     return ''

@@ -18,7 +18,7 @@
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"
 HOURS="${1:-24}"
-BASE="${RENDER_BASE_URL:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE_URL:-https://app.t27.ai}"
 OWNER=144022504
 fail=0
 

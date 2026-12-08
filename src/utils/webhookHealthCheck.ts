@@ -2,7 +2,7 @@ import { logger } from './logger'
 import { buildCallbackToken } from './callbackToken'
 
 // 🛡️ SECURITY: Allowed webhook domains (whitelist)
-// three-head-dragon.shop и 188.137.250.69 убраны: это старый сервер, не
+// the decommissioned .shop VPS host и 188.137.250.69 убраны: это старый сервер, не
 // отвечающий ни по одному протоколу. Держать мёртвый хост в белом списке
 // значит разрешать webhook-адреса, которые заведомо не сработают.
 const ALLOWED_WEBHOOK_DOMAINS = [
@@ -58,7 +58,7 @@ function validateWebhookUrl(url: string): boolean {
  *
  * Проверяет доступность callback URL'ов перед отправкой в Kie.ai API
  * Implements Plan A/B fallback strategy:
- * - Plan A: HTTPS через nginx reverse proxy (three-head-dragon.shop)
+ * - Plan A: HTTPS через nginx reverse proxy (the decommissioned .shop VPS host)
  * - Plan B: Fallback HTTPS (same domain)
  *
  * SECURITY: All URLs are validated against whitelist before use
@@ -82,9 +82,9 @@ export async function getAvailableCallbackUrl(
     : null
 
   // Plan B: Direct HTTPS via nginx reverse proxy (fallback)
-  // LAST FIX: 2025-12-06 - изменен на HTTPS через nginx согласно конфигурации three-head-dragon.shop
+  // LAST FIX: 2025-12-06 - изменен на HTTPS через nginx согласно конфигурации the decommissioned .shop VPS host
   // planB отсутствует, если DIRECT_WEBHOOK_URL не задан (в проде не задан).
-  // Раньше здесь подставлялся three-head-dragon.shop — старый сервер, не
+  // Раньше здесь подставлялся the decommissioned .shop VPS host — старый сервер, не
   // отвечающий вовсе. «Запасной» адрес, который гарантированно мёртв, не
   // страхует, а добавляет таймаут и маскирует настоящую причину отказа planA.
   const planB = process.env.DIRECT_WEBHOOK_URL

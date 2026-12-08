@@ -119,7 +119,7 @@ export function config(env = process.env) {
   const n = (v, d) => (v !== undefined && v !== '' ? Number(v) : d)
   return {
     base:
-      env.RENDER_BASE_URL || 'https://vibee-render-production.up.railway.app',
+      env.RENDER_BASE_URL || 'https://app.t27.ai',
     botKey: env.BOT_RENDER_API_KEY || '',
     renderKey: env.RENDER_API_KEY || '',
     /* relays-watch runs `relays.sh 2`: two hours, so an hourly run overlaps. */

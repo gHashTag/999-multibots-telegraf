@@ -57,7 +57,7 @@ describe('the shelf address', () => {
     const calls = captureFetch()
     await putBytes(Buffer.from([1]), 'a.jpg')
     expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/upload'
+      'https://app.t27.ai/upload'
     )
     // The real proof: the URL parses at all.
     expect(() => new URL(calls[0].url)).not.toThrow()
@@ -74,10 +74,10 @@ describe('the shelf address', () => {
     const calls = captureFetch()
     const artifact = await putBytes(Buffer.from([1]), 'a.jpg')
     expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/upload'
+      'https://app.t27.ai/upload'
     )
     expect(artifact.url).toBe(
-      'https://vibee-render-production.up.railway.app/s3/x'
+      'https://app.t27.ai/s3/x'
     )
   })
 

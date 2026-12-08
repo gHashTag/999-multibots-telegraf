@@ -21,7 +21,7 @@
  */
 import { execFileSync } from 'node:child_process'
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://app.t27.ai'
 const OWNER_TG = '144022504'
 const REPOS = [
   'gHashTag/999-multibots-telegraf',

@@ -301,7 +301,7 @@ pre-push:
     orphan-events:
       run: node scripts/orphan-events.cjs
 
-    # Мёртвый домен three-head-dragon.shop возвращался в код трижды. Скрипт
+    # Мёртвый .shop-домен (см. URL_GATE_DEAD_RE в deploy-bot.sh) возвращался в код трижды. Скрипт
     # падает при его появлении; намеренные упоминания помечаются комментарием.
     dead-domain:
       run: node scripts/check-dead-domain.cjs

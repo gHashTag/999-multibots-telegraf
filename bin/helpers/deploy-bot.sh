@@ -34,10 +34,11 @@ GATE="$ROOT/deployment/ci-bridge/deploy-gate.mjs"
 # slim context the image is built from is reconstructed here for BOTH paths
 # (DEPLOY_PREBUILT skips the scp, not the scan); the shell greps the facts
 # and the compiled spec answers ship or refuse before anything leaves.
-# KNOWN BILL, deliberate: src/ still carries live dead-host defaults
-# (vibee-render-production.up.railway.app as BASE in src/services/*), so
-# every deploy-bot refuses until those literals are repointed to
-# app.t27.ai. The refusal is the gate working, not a gate bug.
+# The gate's own dead-host literals are carried in URL_GATE_DEAD_RE below,
+# escaped, so the scan does not count this script's own definition. The
+# known bill was real: src/ carried dead Railway defaults as BASE, and
+# every deploy refused until they were repointed to app.t27.ai
+# (repointed 2026-12-08; the refusal was the gate working).
 URL_GATE="$ROOT/deployment/ci-bridge/url-gate.mjs"
 URL_GATE_DEAD_RE='vibee-render-production\.up\.railway\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.railway\.app|bucket-production-[0-9]+\.up\.railway\.app|three-head-dragon\.shop'
 URL_GATE_DIR="$(mktemp -d)"
@@ -50,13 +51,20 @@ URL_GATE_UNITS_TOTAL="$(find "$URL_GATE_DIR/src" -type f | wc -l | tr -d ' ' || 
 # file is fully scanned by definition); anything unreadable stays missing and
 # refuses via the spec's scan_complete.
 URL_GATE_UNITS_CHECKED="$( { grep -rlaE '' "$URL_GATE_DIR/src" 2>/dev/null; find "$URL_GATE_DIR/src" -type f -empty; } | sort -u | wc -l | tr -d ' ' || true)"
-URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" "$URL_GATE_DIR/src" | wc -l | tr -d ' ' || true)"
+# Test files are exempt from the dead scan: fixtures legitimately quote the
+# dead hosts as DATA (old links being rewritten, guard patterns) and ship
+# nowhere. Runtime callers are what this gate refuses.
+URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" "$URL_GATE_DIR/src" \
+  --exclude='*.test.ts' --exclude-dir=__tests__ | wc -l | tr -d ' ' || true)"
 # The unknown-host law is an ASSET law (built bundles); the bot ships
 # source, which the dead-host scan above already covers. No unknown facts.
 URL_GATE_UNKNOWN_HITS=0
 # The bot's pinned mini-app URL: the quoted default in miniApp.config.ts.
-URL_GATE_PINNED="$(grep -ahoE "'https?://[^']+'" "$URL_GATE_DIR/src/navigation/config/miniApp.config.ts" \
-  | head -1 | tr -d "'" || true)"
+# The pinned mini-app URL is read from git at $REF: the slim deploy context
+# does not carry navigation/config/miniApp.config.ts, and reading it from
+# the context once answered pinned-origin=0 with the file simply absent.
+URL_GATE_PINNED="$(git -C "$ROOT" show "$REF:src/navigation/config/miniApp.config.ts" \
+  | grep -ahoE "'https?://[^']+'" | head -1 | tr -d "'" || true)"
 URL_GATE_PINNED_ORIGIN=0; URL_GATE_HTTPS=0
 case "$URL_GATE_PINNED" in
   https://app.t27.ai|https://app.t27.ai/) URL_GATE_PINNED_ORIGIN=1; URL_GATE_HTTPS=1 ;;

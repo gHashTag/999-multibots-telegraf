@@ -15,7 +15,7 @@ set -u
 ROOT="${1:?repo root required}"
 shift
 cd "$ROOT" || exit 1
-RENDER=https://vibee-render-production.up.railway.app
+RENDER=https://app.t27.ai
 if [ "${1:-}" = put ]; then
   # The value goes clipboard -> pipe -> Railway: never an argument (ps sees
   # those), never a file, never shell history, never printed. Only its length.

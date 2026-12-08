@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -z "$TASK" ] && { echo 'usage: tri a2a "<task>" [--surface miniapp|bot|agent] [--fresh]'; exit 2; }
-B="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+B="${RENDER_BASE:-https://app.t27.ai}"
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
 AK=$(rvars vibee-render \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )

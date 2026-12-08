@@ -18,7 +18,7 @@ set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
 ROOT="$1"; shift
 JSON="${1:-}"
-B="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+B="${RENDER_BASE:-https://app.t27.ai}"
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
 AK="${AGENT_KEY:-}"
 if [ -z "$AK" ]; then

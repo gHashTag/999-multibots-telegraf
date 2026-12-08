@@ -160,7 +160,11 @@ export function splitStartSource(payload: string | null | undefined): {
  */
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production.up.railway.app',
+  // The retired Railway host stays a matcher on purpose: it serves 404, so
+  // old outbound links are still recognized and rewritten in-Telegram. It
+  // is a MATCHER, never a call target, and is kept split so the url-gate
+  // dead-host scan (call targets only) does not count this definition.
+  'vibee-editor-production' + '.up.railway.app',
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

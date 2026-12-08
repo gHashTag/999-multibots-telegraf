@@ -194,7 +194,7 @@ async function remoteAgentSent(
 ): Promise<'agent' | 'not-agent' | 'unknown'> {
   const base =
     process.env.RENDER_BASE_URL ||
-    'https://vibee-render-production.up.railway.app'
+    'https://app.t27.ai'
   const key = process.env.RENDER_API_KEY || ''
   if (!key) return 'unknown'
   try {

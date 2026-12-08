@@ -29,7 +29,7 @@ if [ -z "$KEY" ]; then
 fi
 
 ANSWER=$(curl -s --max-time 30 \
-  "https://vibee-render-production.up.railway.app/mcp?telegram_id=144022504" \
+  "https://app.t27.ai/mcp?telegram_id=144022504" \
   -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
   -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"hive_events\",\"arguments\":{\"limit\":$LIMIT}}}")
 

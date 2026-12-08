@@ -38,7 +38,7 @@ describe('no root test reaches the network', () => {
 
   it('refuses a fetch to the production render, naming this file', async () => {
     const e = await fetch(
-      'https://vibee-render-production.up.railway.app/api/agent/history'
+      'https://app.t27.ai/api/agent/history'
     ).catch((x: Error) => x)
     expect(String(e)).toMatch(
       /no network in tests: fetch vibee-render-production\.up\.railway\.app/

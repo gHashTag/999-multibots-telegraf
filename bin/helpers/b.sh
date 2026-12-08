@@ -137,7 +137,7 @@ if [ -z "$KEY" ]; then
          | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
 [ -n "$KEY" ] || { echo "нет ключа агента: export AGENT_KEY или railway login"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:-https://app.t27.ai}"
 NONE='{}'  # "${2:-{}}" expands to "{\\}" in bash: keep the empty object here
 # A case that only looks marks every call it makes, `front` included.
 LOOK_ONLY=""

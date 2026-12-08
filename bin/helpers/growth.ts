@@ -5,7 +5,7 @@
  * same door `tri ball show` uses. Read-only: the tool sends nothing and
  * promises no sum (spec automation/queen-growth.t27).
  */
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://app.t27.ai'
 const OWNER_TG = '144022504'
 
 type Growth = {

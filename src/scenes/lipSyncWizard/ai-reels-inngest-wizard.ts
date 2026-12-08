@@ -384,7 +384,7 @@ export const aiReelsInngestWizard = new Scenes.WizardScene<MyContext>(
         resolution,
         botName: ctx.botInfo?.username || 'unknown_bot',
         // Домен берётся из конфигурации, а не зашивается. Здесь стояло
-        // https://three-head-dragon.shop — старый сервер (188.137.250.69), с
+        // https://the decommissioned .shop VPS host — старый сервер (188.137.250.69), с
         // которого проект переехал на Railway и который не отвечает вовсе.
         // Этот URL уходит внешнему провайдеру как адрес коллбэка, а сразу
         // после него человеку пишут «списано N ⭐» и «вы получите уведомление

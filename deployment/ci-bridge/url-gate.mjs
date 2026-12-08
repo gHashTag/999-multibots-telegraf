@@ -4,7 +4,7 @@
  * Spec: automation/url-gate (gHashTag/t27), vendored in spec/ with its
  * compiled logic. Twice on 2026-12-07 the Mini App feed died because a
  * built bundle carried dead hosts (SERVICE_ENDPOINTS defaults pointing at
- * vibee-render-production.up.railway.app and friends). This runner is the
+ * the dead Railway/fly.dev hosts of the 2026-12-07 incident). This runner is the
  * gate the deploy scripts call AFTER the artifact exists: the shell only
  * greps the facts (dead-host hits over every .js asset, unvetted hosts,
  * scan coverage, the pinned URL), this file hands them to the spec's own

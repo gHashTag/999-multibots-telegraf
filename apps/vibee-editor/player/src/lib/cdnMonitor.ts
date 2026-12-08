@@ -282,7 +282,7 @@ class CDNMonitor {
 const DEFAULT_CDN_ENDPOINTS: CDNEndpoint[] = [
   {
     name: 'fly-primary',
-    baseUrl: 'https://vibee-player-app.fly.dev',
+    baseUrl: 'https://app.t27.ai',
     priority: 1,
     latency: 0,
     available: true,

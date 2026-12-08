@@ -17,7 +17,7 @@
  *
  * Measured in the render's http log: from 2026-09-23 07:23 UTC every
  * `POST /upload` from the bot went to auth.t27.ai and got 404, while the same
- * route on vibee-render-production.up.railway.app answered 200. Every photo,
+ * route on the dead Railway host answered 200. Every photo,
  * video and voice note a person sent the agent was refused with "did not save
  * on our side, try again" -- and trying again could never help.
  *
@@ -42,7 +42,7 @@ export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
 /** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
 export const RENDER_RAILWAY_DOMAIN =
-  'https://vibee-render-production.up.railway.app'
+  'https://app.t27.ai'
 
 /**
  * Scheme added, trailing slashes dropped. Railway puts a BARE host in

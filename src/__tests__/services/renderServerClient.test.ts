@@ -102,7 +102,7 @@ describe('renderOnServer', () => {
       renderOnServer({ compositionId: 'X', inputProps: {} })
     ).rejects.toThrow(/HTTP 400/)
     expect(post.mock.calls[0][0]).toBe(
-      'https://vibee-render-production.up.railway.app/render'
+      'https://app.t27.ai/render'
     )
   })
 })
