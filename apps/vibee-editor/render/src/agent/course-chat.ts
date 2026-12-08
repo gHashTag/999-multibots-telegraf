@@ -215,12 +215,17 @@ function globalReason(globalCount: number, cap: number): number {
   return CHAT.REASON_NONE
 }
 
-/** The spec's `system_prompt`: the lesson clause only when there is a title. */
-export function systemPrompt(course: string, title: string): string {
+/** The spec's `system_prompt`: title + optional lesson body (CHAT_BODY_MAX). */
+export function systemPrompt(course: string, title: string, lessonBody = ''): string {
+  const body =
+    lessonBody.length > CHAT.CHAT_BODY_MAX
+      ? lessonBody.slice(0, CHAT.CHAT_BODY_MAX)
+      : lessonBody
   return (
     CHAT.CHAT_PROMPT_HEAD +
     course +
     (title.length > 0 ? CHAT.CHAT_PROMPT_LESSON + title : '') +
+    (body.length > 0 ? CHAT.CHAT_PROMPT_BODY + body : '') +
     CHAT.CHAT_PROMPT_TAIL
   )
 }
@@ -380,12 +385,14 @@ export async function handleChat(
   }
 
   const title = typeof body.title === 'string' ? body.title : ''
+  const lessonText = typeof body.lessonText === 'string' ? body.lessonText : ''
   const message = typeof body.message === 'string' ? body.message : ''
   // `turn` is how many questions were asked since the panel opened; absent
   // counts as the first. Anything but a whole number from zero up is not a turn.
   const turn = body.turn === undefined ? 0 : body.turn
   if (
     (body.title !== undefined && typeof body.title !== 'string') ||
+    (body.lessonText !== undefined && typeof body.lessonText !== 'string') ||
     typeof body.message !== 'string' ||
     typeof turn !== 'number' ||
     !Number.isInteger(turn) ||
@@ -434,7 +441,7 @@ export async function handleChat(
   const started = Date.now()
   const out = await ask(
     chain,
-    systemPrompt(course, title),
+    systemPrompt(course, title, lessonText),
     message,
     deps.fetch ?? fetch
   )

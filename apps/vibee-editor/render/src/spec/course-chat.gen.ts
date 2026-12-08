@@ -4,7 +4,7 @@
 // regenerate; an edit made here is lost the next time anyone builds.
 
 export const CHAT_ROUTE = "/api/course/chat" satisfies string;
-export const CHAT_COURSES = ["vibecoding"] as const satisfies readonly [string];
+export const CHAT_COURSES = ["t27-basics", "course", "ai-numbers", "goldenfloat", "verify-hardware", "clocks-and-cdc", "buses-and-peripherals", "ternary-computing", "arithmetic-and-dsp", "neural-networks", "queen-and-hive", "vibecoding"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string];
 export const CHAT_MSG_MAX = 600 satisfies number;
 export const CHAT_TITLE_MAX = 120 satisfies number;
 export const CHAT_ANSWER_MAX = 1200 satisfies number;
@@ -48,7 +48,7 @@ export const ACT_LIMIT = 4 satisfies number;
 export const CHAT_PROMPT_HEAD = "You are the course helper on t27.ai for the course \"" satisfies string;
 export const CHAT_PROMPT_LESSON = "\", open at the lesson \"" satisfies string;
 export const CHAT_PROMPT_BODY = "\". Lesson text: \"" satisfies string;
-export const CHAT_PROMPT_TAIL = "\". Answer the reader's question about this course and lesson in at most five short sentences, in the language the reader writes in. If you do not know, say \"I do not know\" and do not guess or invent facts. Never ask for or repeat an API key, an authentication token, or an account password. You have no tools: you cannot run code, open links or remember earlier chats." satisfies string;
+export const CHAT_PROMPT_TAIL = "\". Answer the reader's question about this course and lesson in at most five short sentences, in the language the reader writes in. Name the open course and lesson when asked what the topic is. If you do not know, say \"I do not know\" and do not guess or invent facts. Never ask for or repeat an API key, an authentication token, or an account password. You have no tools: you cannot run code, open links or remember earlier chats." satisfies string;
 export const CHAT_BODY_MAX = 1500 satisfies number;
 export const CHAT_WIDE_MIN = 1000 satisfies number;
 export const CHAT_GUTTER = 20 satisfies number;
