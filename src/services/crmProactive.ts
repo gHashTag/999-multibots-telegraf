@@ -35,7 +35,7 @@ import {
   autopilotButton,
   autopilotSentKeyboard,
 } from '@/navigation/helpers/crmMenu'
-import { takeAutopilotSend, autopilotState } from './crmAutopilot'
+import { takeModeratedAutoSend, autopilotState } from './crmAutopilot'
 import { confirmProposal } from './telegramProposals'
 import {
   buildPlanText,
@@ -1408,7 +1408,17 @@ export async function pushCard(
    * The card's recipient decides whether AUTO may take it: with the scope set
    * to `chosen`, only people the owner picked are written to by themselves.
    */
-  if (await takeAutopilotSend(ownerId, cardLeadOf(draft as never) ?? '')) {
+  /*
+   * MODERATION GATE (owner 2026-12-08): every outgoing message to a contact
+   * goes through moderation. The one auto-send authorization point now asks
+   * the gate first -- spec src/spec/crm-autosend-moderation-gate.t27. The
+   * gate is CLOSED by default: unless the environment switch says the exact
+   * open word AND the owner's own autopilot answers yes, the call returns
+   * false and the flow falls through to the card below -- the card with its
+   * two buttons IS the moderation queue. An unknown database answer closes
+   * the gate (fail-closed).
+   */
+  if (await takeModeratedAutoSend(ownerId, cardLeadOf(draft as never) ?? '')) {
     try {
       const r = await confirmProposal(ownerId, draft.id, draft.secret)
       if (r.ok) {
@@ -1582,7 +1592,7 @@ export async function pushCard(
   await telegram.sendMessage(ownerId, closed + card.text, card.markup)
 }
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://app.t27.ai'
 
 /**
  * Is a card already waiting for this owner, and until when.
