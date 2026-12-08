@@ -220,7 +220,7 @@ export function createRenderAvatarPayload(
     circle_position: options?.circlePosition ?? [0.5, 0.5, 0],
     circle_scale: options?.circleScale ?? [1, 1, 1],
     // Адрес, КУДА ВЕРНЁТСЯ ГОТОВОЕ ВИДЕО. Здесь был зашит
-    // three-head-dragon.shop — старый сервер (188.137.250.69), отвечающий
+    // the decommissioned .shop VPS host — старый сервер (188.137.250.69), отвечающий
     // HTTP 000 по всем протоколам.
     //
     // Ни один из четырёх render-визардов не передаёт callbackUrl (grep

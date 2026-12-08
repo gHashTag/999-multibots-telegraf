@@ -122,7 +122,7 @@ rc=$?
 if [ $rc -ne 0 ]; then sleep 3; feed_probe http://127.0.0.1:3333; rc=$?; fi
 [ $rc -eq 0 ] && say "  ✅ локальная лента: 200, templates, starsCount+isStarred" || { say "  ❌ локальная лента: код $rc (0=нет полей схемы звёзд, 1/2=500/пусто)"; fail=1; }
 if [ "${REGRESS_PROBE_PROD:-0}" = "1" ]; then
-  feed_probe https://vibee-render-production.up.railway.app
+  feed_probe https://app.t27.ai
   rc=$?
   [ $rc -eq 0 ] && say "  ✅ прод-лента: 200, поля звёзд на месте" || { say "  ❌ ПРОД-ЛЕНТА СЛОМАНА (код $rc) — это прод, чинить немедленно"; fail=1; }
   # Фронт мини-аппа живёт на другом домене, чем API: владелец заходит на
@@ -130,7 +130,7 @@ if [ "${REGRESS_PROBE_PROD:-0}" = "1" ]; then
   # Переменную нельзя называть path: в zsh она связана с PATH и цикл
   # молча обнуляет окружение (курьёз, купленный этим витком).
   for fpath in "/" "/feed"; do
-    code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "https://vibee-editor-production.up.railway.app$fpath")
+    code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "https://app.t27.ai$fpath")
     check "прод-фронт $fpath" 200 "$code"
   done
   # ПРИЁМ АПДЕЙТОВ У КАССИРА. Зонд перевёрнут 06.09.2026: раньше он требовал,
@@ -271,7 +271,7 @@ if [ -z "$pmode" ]; then
   say "  ⚠️ Railway не ответил — режим портрета НЕ измерен"
 else
   AUTOPILOT_PORTRAIT="$pmode" \
-    PORTRAIT_WATCH_FEED="https://vibee-render-production.up.railway.app/api/feed?limit=8" \
+    PORTRAIT_WATCH_FEED="https://app.t27.ai/api/feed?limit=8" \
     node "$HOME/999-multibots-telegraf/loop/portrait-watch.mjs" 2>&1 | sed 's/^/  /'
   prc=${pipestatus[1]}
   case "$prc" in

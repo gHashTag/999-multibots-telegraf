@@ -40,7 +40,7 @@ cd "$ROOT" || exit 1
 KEY=$(rvars vibee-render \
        | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d: -f1 )
 [ -n "$KEY" ] || { echo "нет ключа агента (railway variables)"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:-https://app.t27.ai}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $KEY" \
   -H 'Content-Type: application/json' \

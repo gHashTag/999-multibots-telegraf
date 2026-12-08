@@ -18,7 +18,7 @@
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
 ROOT="${1:?нужен корень репозитория}"
-BASE="${2:-https://vibee-render-production.up.railway.app}"
+BASE="${2:-https://app.t27.ai}"
 
 # Ключ агента живёт в переменной и наружу не выходит (скилл mcp-owner-access).
 AK=$(rvars vibee-render |

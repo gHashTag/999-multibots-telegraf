@@ -4,10 +4,10 @@
 // bin/helpers/deploy-bot.sh; the verdict runs at
 // deployment/ci-bridge/url-gate.mjs beside deploy-gate.mjs.
 // Trace: owner 2026-12-07, the Mini App feed died twice in one day because
-// built bundles carried dead hosts (SERVICE_ENDPOINTS defaults with
-// vibee-render-production.up.railway.app, vibee-api-server.fly.dev,
-// vibee-telegram-bridge.fly.dev, vibee-editor-production.up.railway.app,
-// bucket-production-8259.up.railway.app, three-head-dragon.shop).
+// built bundles carried dead hosts (the SERVICE_ENDPOINTS defaults of the
+// Railway and fly.dev era, the numbered bucket host and the retired
+// .shop VPS -- the byte-exact list lives in URL_GATE_DEAD_RE inside
+// bin/helpers/deploy-bot.sh, kept escaped so no definition self-match).
 // The shell can only grep; the verdict is this spec's own compiled answer.
 // The host passes parsed FACTS over booleans and ints -- the t27 dialect has
 // no string fns, so no URL ever crosses this boundary: how many dead-host

@@ -27,7 +27,7 @@ if [ -z "$AK" ]; then
   echo "🛑 нет ключа агента — воронка не прочитана. Это НЕ пустая воронка."
   exit 2
 fi
-BASE="${RENDER_BASE_URL:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE_URL:-https://app.t27.ai}"
 call() {
   curl -s --max-time 60 "$BASE/mcp" -H "X-Agent-Key: $AK" \
     -H 'Content-Type: application/json' \

@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // подтверждение оплаты не дойдёт и баланс не пополнится. Проверяем именно
 // цепочку fallback, а не то, что переменная «где-то задана».
 describe('BASE_PAYMENT_URL: цепочка не должна падать на мёртвый домен', () => {
-  const DEAD = 'three-head-dragon.shop'
+  const DEAD = 'the decommissioned .shop VPS host'
 
   beforeEach(() => {
     vi.resetModules()

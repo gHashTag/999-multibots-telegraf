@@ -135,7 +135,7 @@ async function handleCacheFirst(request) {
   if (isTelegramPicture(request.url)) {
     // Прокси картинок Telegram.
     //
-    // Был зашит vibee-api-server.fly.dev — площадка, с которой проект ушёл на
+    // Был зашит мёртвый fly.dev-хост — площадка, с которой проект ушёл на
     // Railway; хост не отвечает (HTTP 000). То есть аватары авторов не
     // грузились вовсе, а service worker молча отдавал сетевой отказ.
     //
@@ -146,7 +146,7 @@ async function handleCacheFirst(request) {
     // обрабатывает и подстановки на сборке здесь не будет. Значение то же,
     // что стоит умолчанием у рендера (SELF_URL).
     fetchUrl =
-      'https://vibee-render-production.up.railway.app/proxy/image?url=' +
+      '/proxy/image?url=' +
       encodeURIComponent(request.url)
   }
 

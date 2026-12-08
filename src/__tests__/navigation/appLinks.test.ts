@@ -138,7 +138,7 @@ describe('rewriteAppUrls -- the safety net on model text', () => {
 
   it('leaves other hosts alone, including look-alikes', () => {
     const text =
-      'https://t27.ai/#/queen https://app.t27.ai.evil.example/x https://vibee-render-production.up.railway.app/s3/a.mp4'
+      'https://t27.ai/#/queen https://app.t27.ai.evil.example/x https://app.t27.ai/s3/a.mp4'
     expect(rewriteAppUrls(text, BOT)).toBe(text)
     expect(hasRawAppUrl(text)).toBe(false)
   })

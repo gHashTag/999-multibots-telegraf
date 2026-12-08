@@ -368,7 +368,7 @@ echo "🔍 Testing webhook via nginx..."
 WEBHOOK_TEST=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
   -H "Content-Type: application/json" \
   -d '{"test":true}' \
-  https://three-head-dragon.shop/api/video-callback/ 2>/dev/null || echo "000")
+  https://app.t27.ai/api/video-callback/ 2>/dev/null || echo "000")
 
 if [ "$WEBHOOK_TEST" = "200" ] || [ "$WEBHOOK_TEST" = "202" ]; then
   echo "✅ External webhook test PASSED (HTTP $WEBHOOK_TEST)"

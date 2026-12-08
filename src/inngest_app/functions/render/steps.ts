@@ -1561,7 +1561,7 @@ export async function triggerRender(
     // То есть согласование имён лишь перенесло бы отказ на шаг дальше.
     //
     // Остаётся один жизнеспособный путь: переложить renderRiddle на Remotion
-    // (vibee-render-production, POST /render, композиция SplitTalkingHead).
+    // (POST /render на рендере, композиция SplitTalkingHead).
     // Это переписывание продакшн-пути, а не правка.
     const { inngest } = await import('../../client')
 

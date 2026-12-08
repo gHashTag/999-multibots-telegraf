@@ -15,7 +15,7 @@
     },
     "vibee-render": {
       "type": "http",
-      "url": "https://vibee-render-production.up.railway.app/mcp",
+      "url": "https://app.t27.ai/mcp",
       "headers": {
         "X-Agent-Key": "${VIBEE_AGENT_KEY:-}"
       }

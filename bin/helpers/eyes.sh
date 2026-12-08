@@ -17,7 +17,7 @@
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
 ROOT="$1"
-B="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+B="${RENDER_BASE:-https://app.t27.ai}"
 
 # Railway links a project to a DIRECTORY; a fresh worktree is not linked and
 # `railway variables` answers nothing there. Ask from the main checkout, and

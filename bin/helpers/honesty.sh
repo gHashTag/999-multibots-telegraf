@@ -22,7 +22,7 @@ set -u
 HOURS="${1:-24}"
 case "$HOURS" in '' | *[!0-9]*) HOURS=24 ;; esac
 rc=0
-BASE="${RENDER_BASE_URL:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE_URL:-https://app.t27.ai}"
 OWNER=144022504
 
 # The body of GET /api/agent/provider, or nothing. The route is owner-only:

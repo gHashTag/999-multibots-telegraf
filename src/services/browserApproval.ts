@@ -16,7 +16,7 @@ import { logger } from '@/utils/logger'
  */
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://app.t27.ai'
 const TIMEOUT_MS = 10_000
 
 /** What the person is told when the render cannot be reached at all. */

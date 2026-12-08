@@ -64,7 +64,7 @@ fi
 AK=$(rvars vibee-render \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d: -f1 )
 [ -n "$AK" ] || { echo "нет ключа агента"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:-https://app.t27.ai}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $AK" \
   -H 'Content-Type: application/json' \

@@ -229,7 +229,7 @@ const BASE_PAYMENT_URL = isDev
     API_SERVER_URL ||
     process.env.SERVER_PUBLIC_URL ||
     process.env.BASE_WEBHOOK_URL ||
-    // Последним — пусто, а НЕ three-head-dragon.shop. Мёртвый хост в конце
+    // Последним — пусто, а НЕ the decommissioned .shop VPS host. Мёртвый хост в конце
     // цепочки не страхует: он превращал «ничего не настроено» в «настроено на
     // сервер, которого нет», и ResultURL Robokassa уходил в никуда молча.
     // Пустая строка попадает в проверку helper.ts:83, которая бросает
@@ -242,7 +242,7 @@ const BASE_PAYMENT_URL = isDev
     // Railway-домен бота, а три переменные выше не заданы ни одна — проверено.
     // Без него прод сваливался в fallback ниже, то есть ResultURL Robokassa
     // (серверный webhook подтверждения платежа, helper.ts:128) указывал на
-    // three-head-dragon.shop → 188.137.250.69. Это старый сервер, с которого
+    // the decommissioned .shop VPS host → 188.137.250.69. Это старый сервер, с которого
     // проект переехал на Railway; он не отвечает ни по http, ни по https, ни
     // по IP — HTTP 000 на всех четырёх проверках.
     process.env.BASE_WEBHOOK_URL ||
@@ -323,7 +323,7 @@ export const API_SERVER_URL_FINAL =
 
 // ✅ УПРОЩЕННАЯ СХЕМА: Один PUBLIC_URL для всех окружений
 // В dev: ngrok/cloudflare tunnel (устанавливается автоматически в src/index.ts)
-// В prod: домен с nginx (three-head-dragon.shop)
+// В prod: домен с nginx (the decommissioned .shop VPS host)
 export const PUBLIC_URL = process.env.BASE_WEBHOOK_URL || API_SERVER_URL_FINAL
 
 // ✅ API_URL - алиас для PUBLIC_URL (для обратной совместимости)

@@ -33,7 +33,7 @@ for (let i = 0; i < args.length; i++) {
 // Every host is overridable so the test can run with the network down: a
 // test that asks the real DNS fails in the very outage tri online diagnoses.
 const RENDER =
-  process.env.TRI_RENDER_URL || 'https://vibee-render-production.up.railway.app'
+  process.env.TRI_RENDER_URL || 'https://app.t27.ai'
 const DNS_HOST = process.env.TRI_DNS_HOST || 'github.com'
 const ASC_URL =
   process.env.TRI_ASC_URL || 'https://api.appstoreconnect.apple.com/v1/apps'

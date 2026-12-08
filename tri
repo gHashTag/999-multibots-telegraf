@@ -66,7 +66,7 @@ _tri_railway_pick() {
 }
 _rw=$(_tri_railway_pick 2>/dev/null) && export PATH="$(dirname "$_rw"):$PATH"
 
-RENDER="${TRI_RENDER_URL:-https://vibee-render-production.up.railway.app}"
+RENDER="${TRI_RENDER_URL:-https://app.t27.ai}"
 
 paint() { printf '\033[%sm%s\033[0m\n' "$1" "$2"; }
 good() { paint '32' "  OK   $1"; }

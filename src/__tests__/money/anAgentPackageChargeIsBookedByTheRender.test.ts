@@ -148,7 +148,7 @@ describe('an agent package charge', () => {
     expect(setPayments).not.toHaveBeenCalled()
     expect(wire).toEqual([
       {
-        url: `https://vibee-render-production.up.railway.app/api/agents/packages/verify?telegram_id=${PAYER}`,
+        url: `https://app.t27.ai/api/agents/packages/verify?telegram_id=${PAYER}`,
         method: 'POST',
         key: KEY,
       },

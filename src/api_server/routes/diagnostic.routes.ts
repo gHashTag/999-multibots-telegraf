@@ -367,7 +367,7 @@ router.get('/diagnostic/training-config', async (_req: any, res: any) => {
           : 'default (hardcoded)',
         full_webhook_url: webhookUrl,
         points_to_flyio: baseWebhookUrl.includes('fly.dev'),
-        points_to_vps: baseWebhookUrl.includes('three-head-dragon'),
+        points_to_vps: /\.shop$/i.test(baseWebhookUrl) || baseWebhookUrl.includes('188.137.250.69'),
       },
       inngest: {
         INNGEST_EVENT_KEY_set: !!process.env.INNGEST_EVENT_KEY,
@@ -416,12 +416,12 @@ router.get('/diagnostic/training-config', async (_req: any, res: any) => {
       )
     }
     // dead-domain-ok: это ДЕТЕКТОР мёртвого домена, а не ссылка на него.
-    if (baseWebhookUrl.includes('three-head-dragon')) {
+    if (/\.shop$/i.test(baseWebhookUrl) || baseWebhookUrl.includes('188.137.250.69')) {
       config.warnings.push(
         // dead-domain-ok: the warning has to name the host or it is useless.
         // The marker sits INSIDE the call: outside it, prettier pushes it
         // away from the line by wrapping the argument.
-        'CRITICAL: Webhook URL points at three-head-dragon.shop — the decommissioned VPS (188.137.250.69), not the Railway app. Replicate webhooks will be lost.'
+        'CRITICAL: Webhook URL points at a decommissioned .shop host (the old VPS 188.137.250.69), not the live app. Replicate webhooks will be lost.'
       )
     }
     if (!process.env.INNGEST_EVENT_KEY) {

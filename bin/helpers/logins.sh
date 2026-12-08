@@ -23,7 +23,7 @@ if [ -z "$KEY" ]; then
          | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
 [ -n "$KEY" ] || { echo "no agent key: export AGENT_KEY or run 'railway login'"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:-https://app.t27.ai}"
 
 # A probe (_meta.probe): reading cookie names is a check, not the agent's
 # work. Unmarked, it was a journal step, and two minutes later the owner got

@@ -68,7 +68,7 @@ describe('the three calls', () => {
     expect(s.current?.id).toBe('ollama')
     expect(calls[0].method).toBe('GET')
     expect(calls[0].url).toBe(
-      `https://vibee-render-production.up.railway.app/api/agent/provider?telegram_id=${OWNER}`
+      `https://app.t27.ai/api/agent/provider?telegram_id=${OWNER}`
     )
     expect(calls[0].headers['X-Api-Key']).toBe('render-key-for-tests')
   })
@@ -383,7 +383,7 @@ describe('the memory calls from the bot', () => {
     const r = await mirrorDm(OWNER, '900000001', 'Pilot', msgs)
     expect(r).toEqual({ ok: true, fresh: 2, zep: 2 })
     expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/api/crm/mirror?telegram_id=' +
+      'https://app.t27.ai/api/crm/mirror?telegram_id=' +
         OWNER
     )
     expect(calls[0].method).toBe('POST')
