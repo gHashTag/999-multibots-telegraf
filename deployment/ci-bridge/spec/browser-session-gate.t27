@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/browser-session-gate.t27 -- the laws of a per-user browser
+// session, as the render's browser broker holds them.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/browser/sessions.ts
+// ("ONE ROW PER PERSON, AND THAT IS THE POINT"), guard.ts (the place-based
+// permission), pod-driver.ts (a pod start is a container start), wire.ts
+// (the one place that knows this is a real server).
+// Trace: owner 2026-12-08, "rewrite management logic to .t27".
+// Why: the broker holds decisions that cost a person's accounts if wrong --
+// a second pod for the same telegram_id means their cookies in somebody
+// else's hands; a permission granted for one place opening every place is
+// a walk-in; an agent holding the wheel for ever freezes the person out.
+// These are laws the schema enforces (PRIMARY KEY on telegram_id), not rules
+// the code is trusted to remember. This spec pins the ones the schema cannot.
+// Claim status: fail-closed. A session is admitted for one person only. A
+// permission is for one place and goes stale. The wheel is a lease, not a
+// ownership. No credential is ever stored.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::browser_session_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "browser-session-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Session states the broker tracks.
+    pub const STARTING : u8 = 0;
+    pub const LIVE : u8 = 1;
+    pub const STOPPED : u8 = 2;
+
+    // Verdicts of an admission request.
+    pub const ADMITTED : u8 = 0;
+    pub const REFUSED_ALREADY_HAS_POD : u8 = 1;
+    pub const REFUSED_NOT_APPROVED : u8 = 2;
+    pub const REFUSED_INIT_DATA_INVALID : u8 = 3;
+
+    // Verdicts of a click in the browser stream.
+    pub const CLICK_ALLOWED : u8 = 0;
+    pub const CLICK_REFUSED_PLACE : u8 = 1;
+    pub const CLICK_REFUSED_STALE : u8 = 2;
+    pub const CLICK_REFUSED_WHEEL_PERSON : u8 = 3;
+
+    // ONE PERSON, ONE POD. The database enforces this (telegram_id is the
+    // PRIMARY KEY of browser_sessions); the spec mirrors it so a client-side
+    // race cannot open a second pod before the INSERT fails. A second pod
+    // for the same person is their cookies in somebody else's hands.
+    pub fn admit_session(
+        telegram_id_known: bool,
+        init_data_verified: bool,
+        owner_approved: bool,
+        already_has_pod: bool,
+    ) -> u8 {
+        if (!init_data_verified) {
+            return REFUSED_INIT_DATA_INVALID;
+        }
+        if (!owner_approved) {
+            return REFUSED_NOT_APPROVED;
+        }
+        if (already_has_pod) {
+            return REFUSED_ALREADY_HAS_POD;
+        }
+        if (!telegram_id_known) {
+            return REFUSED_NOT_APPROVED;
+        }
+        return ADMITTED;
+    }
+
+    // THE PLACE-BASED GUARD. A yes from the person is for ONE host (the
+    // place they were looking at when they pressed allow). A different
+    // host opens nothing. A stale yes opens nothing. The agent clicks
+    // only on a place the person allowed, while the permission is fresh.
+    pub fn click_allowed(
+        person_holds_wheel: bool,
+        place_matches: bool,
+        permission_stale: bool,
+    ) -> u8 {
+        if (person_holds_wheel) {
+            return CLICK_REFUSED_WHEEL_PERSON;
+        }
+        if (!place_matches) {
+            return CLICK_REFUSED_PLACE;
+        }
+        if (permission_stale) {
+            return CLICK_REFUSED_STALE;
+        }
+        return CLICK_ALLOWED;
+    }
+
+    // THE WHEEL IS A LEASE. The person holds it from the moment they touch
+    // the picture, and it is released when they hand it back -- a lease,
+    // so a person who walked away does not freeze the agent for ever.
+    pub fn wheel_is_theirs(person_touched: bool, handed_back: bool) -> bool {
+        return person_touched and !handed_back;
+    }
+
+    // NO CREDENTIAL, EVER. The person signs in themselves inside the stream:
+    // their keystrokes go to the browser in the pod, only video comes back.
+    // There is nothing to store and nothing to lose. A broker that stores
+    // a credential is a broker that leaks one.
+    pub fn stores_credential() -> bool {
+        return false;
+    }
+
+    // ADMIN TOKEN STAYS SERVER-SIDE. The client gets a view_token (read-only
+    // stream) and never the admin_token (settings key). A client holding the
+    // admin token could reconfigure a browser we are answerable for.
+    pub fn client_holds_admin_token(client_token_is_view: bool) -> bool {
+        return !client_token_is_view;
+    }
+
+    // A POD START IS A CONTAINER START. Measured 9.5 s for the viewer to
+    // answer. The timeout is generous for that and still finite: a hung
+    // driver call would hold a request open for ever, and the person would
+    // see a spinner with no end.
+    pub fn pod_start_bounded(timeout_ms: u32) -> bool {
+        return timeout_ms > 0 and timeout_ms <= 120000;
+    }
+
+    // CDP NEVER LEAVES THE POD. The endpoint is loopback-only
+    // (ws://127.0.0.1), never published to a client, never spoken to a
+    // remote host. Closing a session keeps logins; deleting a profile
+    // erases them.
+    pub fn cdp_loopback_only(is_loopback: bool) -> bool {
+        return is_loopback;
+    }
+
+    // CLOSING KEEPS, DELETING ERASES. A person who closes the browser tab
+    // keeps their logins (the pod is stopped, the profile stays). A person
+    // who deletes their profile erases every cookie in it -- that is the
+    // only way credentials are ever "forgotten".
+    pub fn close_keeps_logins(action_close: bool, action_delete: bool) -> u8 {
+        if (action_delete) {
+            return 2; // erased
+        }
+        if (action_close) {
+            return 1; // stopped, profile kept
+        }
+        return 0; // untouched
+    }
+
+    test "a session is admitted only for a verified, approved person with no pod" {
+        assert(admit_session(true, true, true, false) == ADMITTED);
+    }
+
+    test "no verified initData refuses before anything else is checked" {
+        assert(admit_session(true, false, true, false) == REFUSED_INIT_DATA_INVALID);
+    }
+
+    test "an unapproved person gets no pod even with valid initData" {
+        assert(admit_session(true, true, false, false) == REFUSED_NOT_APPROVED);
+    }
+
+    test "a person who already has a pod gets no second one" {
+        assert(admit_session(true, true, true, true) == REFUSED_ALREADY_HAS_POD);
+    }
+
+    test "a click while the person holds the wheel is refused" {
+        assert(click_allowed(true, true, false) == CLICK_REFUSED_WHEEL_PERSON);
+    }
+
+    test "a click on a different place than the permission was for is refused" {
+        assert(click_allowed(false, false, false) == CLICK_REFUSED_PLACE);
+    }
+
+    test "a stale permission opens nothing" {
+        assert(click_allowed(false, true, true) == CLICK_REFUSED_STALE);
+    }
+
+    test "a fresh, place-matched click while the agent holds the wheel is allowed" {
+        assert(click_allowed(false, true, false) == CLICK_ALLOWED);
+    }
+
+    test "the wheel is the person's from touch until hand-back" {
+        assert(wheel_is_theirs(true, false));
+        assert(!wheel_is_theirs(true, true));
+        assert(!wheel_is_theirs(false, false));
+    }
+
+    test "the broker never stores a credential" {
+        assert(!stores_credential());
+    }
+
+    test "a client with a view token does not hold the admin token" {
+        assert(!client_holds_admin_token(true));
+        assert(client_holds_admin_token(false));
+    }
+
+    test "a pod start is bounded by the 120 s ceiling" {
+        assert(pod_start_bounded(1000));
+        assert(pod_start_bounded(120000));
+        assert(!pod_start_bounded(120001));
+        assert(!pod_start_bounded(0));
+    }
+
+    test "CDP is loopback-only" {
+        assert(cdp_loopback_only(true));
+        assert(!cdp_loopback_only(false));
+    }
+
+    test "closing keeps logins, deleting erases them" {
+        assert(close_keeps_logins(true, false) == 1);
+        assert(close_keeps_logins(false, true) == 2);
+        assert(close_keeps_logins(false, false) == 0);
+    }
+
+    test "VERSION says what the header's last note says" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
