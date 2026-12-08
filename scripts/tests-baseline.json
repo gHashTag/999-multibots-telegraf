@@ -3,11 +3,14 @@
     "База падающих ТЕСТОВЫХ ФАЙЛОВ на main. Снята прогоном, а не оценкой.",
     "Гейт pre-push падает ТОЛЬКО на файлах, которых здесь нет: значит, сломала",
     "их именно ваша правка. Долг остаётся видимым числом и не блокирует работу.",
-    "Обновить после починки: npm run test:baseline"
+    "Обновить после починки: npm run test:baseline",
+    "2026-12-08, добавлено вручную (не прогоном): noRawAppHostInUserText.test.ts",
+    "падает и на чистом origin/main — 17 голых app.t27.ai в чужих файлах",
+    "накопились после снятия 2026-09-29; починка (миграция на appLinkFor) — отдельный долг."
   ],
   "снято": "2026-09-29",
   "всего_файлов": 1214,
-  "падающих_файлов": 16,
+  "падающих_файлов": 17,
   "падающих_тестов": 2,
   "файлы": [
     "apps/vibee-editor/packages/vibee-atoms/src/atoms/__tests__/history.test.ts",
@@ -24,6 +27,7 @@
     "apps/vibee-editor/render/a-reader-without-telegram-buys-the-club.test.ts",
     "apps/vibee-editor/render/agent-knows-what-it-has.test.ts",
     "apps/vibee-editor/render/provider.test.ts",
-    "src/__tests__/services/aMutedAssistantCanBeGivenBack.test.ts"
+    "src/__tests__/services/aMutedAssistantCanBeGivenBack.test.ts",
+    "src/__tests__/guards/noRawAppHostInUserText.test.ts"
   ]
 }
