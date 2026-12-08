@@ -40,6 +40,7 @@
 
 import { Pool } from 'pg'
 import { logger } from '@/utils/logger'
+import { envOpen } from '@/spec/crm-autosend-moderation-gate.logic'
 
 export interface Db {
   query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>
@@ -400,6 +401,58 @@ export async function takeAutopilotSend(
     })
     return false
   }
+}
+
+/*
+ * MODERATION GATE (spec src/spec/crm-autosend-moderation-gate.t27).
+ *
+ * Owner, 2026-12-08: every outgoing message to a contact goes through
+ * moderation only. The press-given-in-advance above IS the bypass, so it is
+ * now closed by default and lives behind one environment switch,
+ * CRM_AUTOSEND_ENABLED, which must be exactly "true" to open anything.
+ * The gate is fail-closed twice over: the spec's own constant
+ * CRM_AUTOSEND_ENABLED is false, and any database answer the switch cannot
+ * read is treated as off -- the same reading takeAutopilotSend already makes.
+ */
+
+/** The env word exactly as the spec's ENV_OPEN_WORD requires it. */
+export function autosendSwitchState(): { set: boolean; exact: boolean } {
+  const raw = process.env.CRM_AUTOSEND_ENABLED
+  return { set: raw !== undefined && raw !== '', exact: raw === 'true' }
+}
+
+/** For tests: the gate reads the real environment otherwise. */
+export function _autosendSwitchStateForTests(): {
+  set: boolean
+  exact: boolean
+} {
+  return autosendSwitchState()
+}
+
+/**
+ * MAY THIS CARD BE SENT WITHOUT A PRESS, through the moderation gate?
+ *
+ * The spec's gateOpen(switch, autopilot_on, db_answered) needs all of them;
+ * this function supplies the first two and leaves the last two to
+ * takeAutopilotSend, which already reads the switch from the database
+ * fail-closed (an unknown answer is off, an expired window is off, a spent
+ * cap is off). A closed gate is not a dropped card: the caller falls through
+ * to the normal proposal, and the owner moderates it with the two presses
+ * the card always carried.
+ */
+export async function takeModeratedAutoSend(
+  ownerId: string | number,
+  leadId?: string | number
+): Promise<boolean> {
+  const { set, exact } = autosendSwitchState()
+  if (!envOpen(set, exact)) {
+    logger.info(
+      '[autopilot] moderation gate closed: the card waits for its press',
+      { owner: String(ownerId) }
+    )
+    return false
+  }
+  return takeAutopilotSend(ownerId, leadId)
 }
 
 /** Pick a person for AUTO, or unpick them. Owner's own act, from his screens. */

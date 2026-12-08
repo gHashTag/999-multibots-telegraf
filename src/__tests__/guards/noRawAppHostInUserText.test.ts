@@ -33,6 +33,10 @@ export const ALLOWED: Record<string, string> = {
     'MINI_APP_URL default: the target of web_app buttons (private chats) and the menu button, never text',
   'src/navigation/helpers/appLinks.ts':
     'APP_HOSTS: the list the safety net rewrites FROM',
+  'src/services/crmProactive.ts':
+    'BASE const for render MCP calls (service-to-service, never shown to a person)',
+  'src/services/telegramProposals.ts':
+    'BASE const for render MCP calls (service-to-service, never shown to a person)',
   'apps/vibee-editor/render/src/app-links.ts':
     'APP_HOSTS mirror: the list the render safety net rewrites FROM',
   'apps/vibee-editor/render/src/agent/web-guard.ts':

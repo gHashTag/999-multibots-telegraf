@@ -4313,6 +4313,56 @@ export function registerCrmCommands(bot: Telegraf<MyContext>): void {
       await crmFail(ctx, 'Не получилось', e, crmCallback('leads'))
     }
   }
+  const showQueue = async (ctx: MyContext) => {
+    try {
+      const { listPendingCards, PROPOSAL_OK, PROPOSAL_NO } = await import(
+        '@/services/telegramProposals'
+      )
+      const { Markup } = await import('telegraf')
+      const pending = listPendingCards()
+      if (!pending.length) {
+        await ctx.reply(
+          '📭 Очередь пуста — нет карточек, ждущих нажатия.' // cyrillic-ok: user-facing copy
+        )
+        return
+      }
+      const lines: string[] = ['📋 Очередь модерации:', ''] // cyrillic-ok: user-facing copy
+      const buttonRows: ReturnType<typeof Markup.button.callback>[][] = []
+      for (const p of pending) {
+        const what = p.what.slice(0, 120)
+        lines.push(`👤 ${p.lead}  ·  ${what}${what.length === 120 ? '…' : ''}`)
+        lines.push(`   ID: ${p.id}`)
+        if (p.secret) {
+          // Real inline buttons that carry the secret inside callback data
+          buttonRows.push([
+            Markup.button.callback(
+              '✅ Отправить',
+              `${PROPOSAL_OK}${p.id}:${p.secret}`
+            ),
+            Markup.button.callback(
+              '❌ Отмена',
+              `${PROPOSAL_NO}${p.id}:${p.secret}`
+            ),
+          ])
+        } else {
+          // Legacy memo entry — no action buttons
+          lines.push(`   (нет секрета — напоминание)`)
+        }
+        lines.push('')
+      }
+      await sendLong(
+        ctx,
+        lines.join('\n'),
+        Markup.inlineKeyboard([
+          ...buttonRows,
+          [Markup.button.callback('🔄 Обновить', crmCallback('queue'))],
+          [Markup.button.callback('⬅️ Меню', crmCallback('menu'))],
+        ])
+      )
+    } catch (e) {
+      await crmFail(ctx, 'Не получилось', e, crmCallback('queue'))
+    }
+  }
   const showLead = async (ctx: MyContext, who: string) => {
     try {
       const { fetchLead } = await import('@/services/modelSwitch')
@@ -4708,6 +4758,7 @@ export function registerCrmCommands(bot: Telegraf<MyContext>): void {
       await sendLong(ctx, stopReply(had, had ? 'written' : await remote), hub())
       if (had) await remote
     } else if (verb === 'auto') await switchAutopilot(ctx, true)
+    else if (verb === 'queue') await showQueue(ctx)
     else if (verb === 'autooff') await switchAutopilot(ctx, false)
     else if (verb === 'leads') await showLeads(ctx)
     else if (verb === 'summary') await showSummary(ctx)
