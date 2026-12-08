@@ -145,13 +145,19 @@ function fakeDb() {
 
 let db: ReturnType<typeof fakeDb>
 
+// The moderation gate (src/spec/crm-autosend-moderation-gate.t27) stands in
+// front of every automatic send and is closed by default. These tests exercise
+// the autopilot mechanics behind the gate, so each one opens the gate the way
+// the owner does: the exact environment switch.
 beforeEach(() => {
   db = fakeDb()
   forgetAutopilotMemoryForTests()
   setAutopilotDbForTests(db)
+  process.env.CRM_AUTOSEND_ENABLED = 'true'
 })
 
 afterEach(() => {
+  delete process.env.CRM_AUTOSEND_ENABLED
   setAutopilotDbForTests(null)
   forgetAutopilotMemoryForTests()
 })
@@ -569,6 +575,20 @@ describe('a card under autopilot', () => {
     expect(dataOf(extra).some((d: string) => d.startsWith('tgp:'))).toBe(false)
     // The budget was spent.
     expect((await autopilotState(OWNER)).left).toBe(AUTOPILOT_DAILY_CAP - 1)
+    spy.mockRestore()
+  })
+
+  it('keeps the card when the moderation gate is closed, AUTO or not', async () => {
+    const { pushCard } = await import('@/services/crmProactive')
+    const proposals = await import('@/services/telegramProposals')
+    const spy = vi.spyOn(proposals, 'confirmProposal')
+    delete process.env.CRM_AUTOSEND_ENABLED // the default world
+    await turnAutopilotOn(OWNER, 8)
+    const t = tg()
+    await pushCard(t as never, OWNER, draft as never)
+
+    expect(spy).not.toHaveBeenCalled()
+    expect(dataOf(t.sent[0][3])).toContain('tgp:ok:p1:s')
     spy.mockRestore()
   })
 
