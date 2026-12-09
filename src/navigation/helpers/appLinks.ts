@@ -160,7 +160,7 @@ export function splitStartSource(payload: string | null | undefined): {
  */
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production.up.railway.app',
+  'app.t27.ai',
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {
