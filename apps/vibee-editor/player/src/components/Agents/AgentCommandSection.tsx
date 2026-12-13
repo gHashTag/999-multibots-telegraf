@@ -3,9 +3,11 @@ import { useLanguage, type Language } from '@/hooks/useLanguage'
 import './AgentCommand.css'
 
 const LOGOS: Record<string, string> = {
-  hermes: '/logos/hermes.svg',
+  hermes: '/logos/hermes.png',
   'deepseek-harness': '/logos/deepseek.svg',
 }
+
+const EYEBROW = 'T27 · AGENTS'
 
 /**
  * THE AGENT TEAM, REDUCED TO TWO CIRCLES.
@@ -20,6 +22,7 @@ export function AgentCommandSection() {
 
   return (
     <section className="agent-command" aria-label="Agent team">
+      <p className="agent-command__eyebrow">{EYEBROW}</p>
       <div className="agent-command__grid">
         {AGENT_MARKET_ROSTER.map(agent => (
           <div className="agent-orb" key={agent.id}>

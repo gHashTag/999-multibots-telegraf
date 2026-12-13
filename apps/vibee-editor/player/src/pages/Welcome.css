@@ -1,15 +1,20 @@
 .welcome-page {
-  min-height: var(--app-vh-stable, 100dvh);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #000;
   color: #fff;
   font-family: 'Outfit', system-ui, sans-serif;
 }
 
 .welcome-main {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  /* --app-safe-*, not env(): inside Telegram env() is 0 (styles/telegram.css). */
-  padding: calc(var(--app-safe-top, 0px) + 28px) 20px 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 16px 20px calc(16px + var(--app-safe-bottom, 0px));
 }
 
 .welcome-topline {
