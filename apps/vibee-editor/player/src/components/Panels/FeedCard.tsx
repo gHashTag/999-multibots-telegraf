@@ -371,6 +371,7 @@ export function FeedCard({ template }: FeedCardProps) {
                   muted={effectiveMuted}
                   loop
                   playsInline
+                  crossOrigin="anonymous"
                   preload="metadata"
                   className="feed-card-video"
                   onLoadedData={() => {

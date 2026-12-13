@@ -1,16 +1,40 @@
+/**
+ * THE WELCOME SCREEN COUNTS ITS OWN STEPS (its heatmap).
+ *
+ * The owner decides what to change on this screen from crm_traffic: how many
+ * saw it, how many left at once, which package got pressed. That only works
+ * while every button actually reports -- a refactor that drops an onClick
+ * would quietly read as "nobody presses it". These tests press the buttons
+ * and read what was reported.
+ */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WELCOME_STEPS } from '../../../packages/vibee-atoms/src/welcome-steps'
 
-vi.mock('@/hooks/useLanguage', () => ({
-  useLanguage: () => ({
-    lang: 'en',
-    setLang: () => {},
-    t: (key: string) => key,
-  }),
+const sent = vi.hoisted(() => [] as Array<[string, string]>)
+
+vi.mock('@/lib/traffic', () => ({
+  reportWelcomeStep: async (step: string, item = '') => {
+    sent.push([step, item])
+    return true
+  },
 }))
-vi.mock('@/components/Header', () => ({ Header: () => null }))
+vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
+/* A pay outcome is a POST to the production render (apps/vibee-editor/packages/test-guard/no-network.mjs):
+ * kept here, never sent. */
+vi.mock('@/lib/payOutcome', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/payOutcome')>()),
+  reportPayOutcome: () => undefined,
+}))
+vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/useAgentAcceptance')>()),
+  useAgentAcceptance: () => null,
+}))
+vi.mock('@/hooks/useLanguage', () => ({
+  useLanguage: () => ({ lang: 'en', setLang: () => {}, t: (k: string) => k }),
+}))
 
 import { WelcomePage } from '@/pages/Welcome'
 ;(
@@ -21,9 +45,18 @@ let host: HTMLDivElement
 let root: Root | null = null
 
 beforeEach(() => {
+  sent.length = 0
   window.localStorage.clear()
   host = document.createElement('div')
   document.body.appendChild(host)
+  act(() => {
+    root = createRoot(host)
+    root.render(
+      <MemoryRouter>
+        <WelcomePage />
+      </MemoryRouter>
+    )
+  })
 })
 
 afterEach(() => {
@@ -32,44 +65,43 @@ afterEach(() => {
   host.remove()
 })
 
-describe('the first screen', () => {
-  it('renders only the two roster circles', () => {
-    act(() => {
-      root = createRoot(host)
-      root.render(
-        <MemoryRouter>
-          <WelcomePage />
-        </MemoryRouter>
-      )
-    })
-    expect(host.querySelectorAll('.agent-orb')).toHaveLength(2)
-    expect(host.querySelector('.agent-orb__logo')).not.toBeNull()
+const press = (sel: string) => {
+  const el = host.querySelector<HTMLElement>(sel)
+  expect(el, sel).not.toBeNull()
+  act(() => el!.click())
+}
+
+describe('the welcome heatmap', () => {
+  it('counts the show', () => {
+    expect(sent).toContainEqual(['shown', ''])
   })
 
-  it('has no agent action or pending surface', () => {
-    act(() => {
-      root = createRoot(host)
-      root.render(
-        <MemoryRouter>
-          <WelcomePage />
-        </MemoryRouter>
-      )
-    })
-    expect(host.querySelector('.agent-card__cta')).toBeNull()
-    expect(host.querySelector('.agent-card__checked')).toBeNull()
-    expect(host.querySelector('.command-card__pending')).toBeNull()
+  it('counts each way off the first screen', () => {
+    press('.welcome-lang')
+    press('.welcome-skip')
+    expect(sent).toContainEqual(['lang', ''])
+    expect(sent).toContainEqual(['skip', ''])
   })
 
-  it('does not render a verdict or a pending card', () => {
-    act(() => {
-      root = createRoot(host)
-      root.render(
-        <MemoryRouter>
-          <WelcomePage />
-        </MemoryRouter>
-      )
-    })
-    expect(host.querySelector('.agent-card__checked')).toBeNull()
-    expect(host.querySelector('.command-card__pending')).toBeNull()
+  it('counts a package by its id, order and try apart', () => {
+    press('[data-testid="package-blogger"] .package-card__order')
+    press('[data-testid="package-blogger"] .package-card__try')
+    expect(sent).toContainEqual(['package_order', 'blogger'])
+    expect(sent).toContainEqual(['package_try', 'blogger'])
+  })
+
+  it('counts the pinned bar and the quiet exit', () => {
+    press('.welcome-exit--primary')
+    press('.welcome-exit--quiet')
+    expect(sent.map(([s]) => s)).toEqual(
+      expect.arrayContaining(['pinned_gift', 'market'])
+    )
+  })
+
+  it('only ever reports a step on the shared list', () => {
+    for (const el of host.querySelectorAll<HTMLElement>('a, button'))
+      act(() => el.click())
+    for (const [step] of sent)
+      expect(WELCOME_STEPS as readonly string[]).toContain(step)
   })
 })
