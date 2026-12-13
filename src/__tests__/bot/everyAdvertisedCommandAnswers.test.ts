@@ -65,6 +65,35 @@ vi.mock('@/core/supabase', async importOriginal => ({
   createUser: vi.fn(async (u: any) => [true, { ...u }]),
 }))
 
+/*
+ * /club asks the render's cashier for the person's status. The test has no
+ * network; return the one shape the card reads, so /club proves the command
+ * answers instead of stopping at the cashier. No other test path needs a
+ * render call.
+ */
+vi.stubGlobal(
+  'fetch',
+  vi.fn(async (input: string | URL) => {
+    const url = String(input)
+    if (url.includes('/api/club/status')) {
+      return new Response(
+        JSON.stringify({
+          active: false,
+          granted: null,
+          until: null,
+          days_left: 0,
+          stars: 10000,
+          period_days: 30,
+          tokens_per_period: 0,
+          guest_ended: null,
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    }
+    return new Response('not in this test', { status: 404 })
+  })
+)
+
 const PERSON = 900000011
 
 /** The menu, as the bots publish it. */
@@ -128,6 +157,7 @@ beforeAll(async () => {
 afterAll(() => {
   ;(Telegram.prototype as any).callApi = realCallApi
   if (savedRedis !== undefined) process.env.REDIS_URL = savedRedis
+  vi.unstubAllGlobals()
 })
 
 function productionBot() {

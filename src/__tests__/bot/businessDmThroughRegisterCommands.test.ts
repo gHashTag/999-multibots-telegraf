@@ -25,6 +25,15 @@ const chatWithAI = vi.fn(async () => 'ok reply')
 vi.mock('@/services/trinityAgent', async importOriginal => ({
   ...(await importOriginal<typeof import('@/services/trinityAgent')>()),
   fetchHistory: async () => [],
+  // The write side of the transcript; unstubbed it posts to the production
+  // render and the no-network guard fails the test after the answer is right.
+  recordTurns: async () => undefined,
+  // The agent itself is the network in this test. Make it fail without a
+  // request so the fallback path -- the one the test is for -- is exercised
+  // deterministically instead of reaching app.t27.ai.
+  ['спроситьАгента']: vi.fn(async () => {
+    throw new Error('agent unreachable (test)')
+  }),
 }))
 vi.mock('@/services/aiChatService', () => ({
   chatWithAI: (...args: unknown[]) => chatWithAI(...(args as [])),
