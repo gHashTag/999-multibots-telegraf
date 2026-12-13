@@ -11,11 +11,13 @@ import type { KeyboardButton } from 'telegraf/types'
 
 /**
  * The mini app URL: the target of the chat-menu button and every web_app
- * door. Overridable via VIBEE_EDITOR_URL to point at staging or another
- * domain without a rebuild.
+ * door. Overridable via `MINIAPP_URL`, or `VIBEE_EDITOR_URL` for the old
+ * name, to point at staging or another domain without a rebuild.
  */
 export const MINI_APP_URL =
-  process.env.VIBEE_EDITOR_URL || 'https://app.t27.ai/'
+  process.env.MINIAPP_URL ||
+  process.env.VIBEE_EDITOR_URL ||
+  'https://app.t27.ai/'
 
 export const MINI_APP_BUTTON = {
   id: 'videoEditor',
@@ -43,6 +45,17 @@ export function buildMiniAppUrl(startParam?: string): string {
   if (!startParam) return MINI_APP_URL
   const base = MINI_APP_URL.replace(/\/+$/, '')
   return `${base}/?tgWebAppStartParam=${encodeURIComponent(startParam)}`
+}
+
+/**
+ * A direct work screen in the mini app. The path is derived from the roster
+ * id (`hermes` -> `/agents/hermes/work`, `deepseek-harness` ->
+ * `/agents/deepseek-harness/work`), so the bot cannot drift from the page's
+ * route. Telegram requires an HTTPS launch URL; pass a public HTTPS `MINIAPP_URL`.
+ */
+export function buildAgentWorkUrl(id: string): string {
+  const base = MINI_APP_URL.replace(/\/+$/, '')
+  return `${base}/agents/${id}/work`
 }
 
 /**
