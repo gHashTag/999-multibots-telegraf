@@ -29,8 +29,8 @@
   /* Safe area support for notch devices */
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  background: var(--bg-darkest);
-  border-bottom: 1px solid var(--bg-elevated);
+  background: #000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Mobile responsive header */

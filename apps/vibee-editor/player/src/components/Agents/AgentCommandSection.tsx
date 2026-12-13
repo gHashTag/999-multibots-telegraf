@@ -4,8 +4,8 @@ import { useLanguage, type Language } from '@/hooks/useLanguage'
 import './AgentCommand.css'
 
 const LOGOS: Record<string, string> = {
-  hermes: '/logos/hermes.png',
-  'deepseek-harness': '/logos/deepseek.svg',
+  hermes: '/avatars/hermes.svg',
+  'deepseek-harness': '/avatars/deepseek-harness.svg',
 }
 
 const EYEBROW = 'T27 · AGENTS'
@@ -32,7 +32,7 @@ export function AgentCommandSection() {
           <Link
             className="agent-orb"
             key={agent.id}
-            to={`/agents/${agent.id}/work`}
+            to={`/agents/${agent.id}`}
             aria-label={
               l === 'ru'
                 ? `Выбрать агента: ${agent.name[l]}`
@@ -48,6 +48,9 @@ export function AgentCommandSection() {
               />
             </span>
             <span className="agent-orb__name">{agent.name[l]}</span>
+            <span className="agent-orb__status">
+              {agent.status === 'live' ? 'READY' : 'SOON'}
+            </span>
           </Link>
         ))}
       </div>

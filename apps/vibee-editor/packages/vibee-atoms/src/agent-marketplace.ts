@@ -566,6 +566,26 @@ export function marketplaceAgentById(
   return MARKETPLACE_AGENTS.find(agent => agent.id === key) ?? null
 }
 
+/**
+ * The same lookup for a person opening an agent's thread or dashboard: the
+ * public roster and the paid catalogue share ids, so both resolve here. The
+ * market gate still uses `marketplaceAgentById` and therefore never treats a
+ * roster entry as a paid listing.
+ */
+export function agentListingById(id: unknown): MarketplaceAgentListing | null {
+  return (
+    marketplaceAgentById(id) ??
+    AGENT_MARKET_ROSTER.find(
+      agent =>
+        agent.id ===
+        String(id ?? '')
+          .trim()
+          .toLowerCase()
+    ) ??
+    null
+  )
+}
+
 export function liveMarketplaceAgentById(
   id: unknown
 ): MarketplaceAgentListing | null {

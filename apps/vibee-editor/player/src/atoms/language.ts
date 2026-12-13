@@ -1437,6 +1437,12 @@ const en: Translations = {
   'login.chatTitle': 'Sign in to talk to the agent',
   'login.chatBody':
     'The agent answers people it knows. Sign in with Telegram — chatting is free.',
+  'login.browserTitle': 'Sign in to open your browser',
+  'login.browserBody':
+    'Your browser is linked to your Telegram account. Sign in with Telegram and it will open as you.',
+  'login.profileTitle': 'Sign in to open your profile',
+  'login.profileBody':
+    'Your profile is linked to your Telegram account. Sign in with Telegram and it will open as you.',
   'login.tgSignedTitle': 'You are already signed in',
   'login.tgSignedBody':
     'Telegram already identified you — no separate login exists inside the Mini App.',
@@ -4507,6 +4513,12 @@ const ru: Translations = {
   'login.chatTitle': 'Войдите, чтобы поговорить с агентом',
   'login.chatBody':
     'Агент отвечает тем, кого знает. Войдите через Telegram — переписка бесплатна.',
+  'login.browserTitle': 'Войдите, чтобы открыть браузер',
+  'login.browserBody':
+    'Свой браузер привязан к вашему Telegram-аккаунту. Войдите через Telegram — он откроется под вами.',
+  'login.profileTitle': 'Войдите, чтобы открыть профиль',
+  'login.profileBody':
+    'Профиль привязан к вашему Telegram-аккаунту. Войдите через Telegram — он откроется под вами.',
   'login.tgSignedTitle': 'Вы уже вошли',
   'login.tgSignedBody':
     'Telegram уже определил вас — отдельного входа внутри мини-аппа не существует.',

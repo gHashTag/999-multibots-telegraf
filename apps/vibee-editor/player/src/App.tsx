@@ -7,11 +7,11 @@ import {
   Navigate,
   useLocation,
 } from 'react-router-dom'
-import { useAtomValue } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { LanguageProvider } from '@/hooks/useLanguage'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { JotaiProvider } from '@/atoms/Provider'
-import { myProfileAtom, userAtom } from '@/atoms'
+import { myProfileAtom, openLoginAtom, userAtom } from '@/atoms'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
 import { TamaguiProvider } from '@/providers/TamaguiProvider'
@@ -215,6 +215,8 @@ function ProfileHasNoUsername() {
  * Пустой экран честнее подменённого, но объясняющий — лучше обоих.
  */
 function ProfileNeedsSignIn() {
+  const openLogin = useSetAtom(openLoginAtom)
+  const signInLabel = 'Войти через Telegram'
   return (
     <div
       style={{
@@ -241,6 +243,24 @@ function ProfileNeedsSignIn() {
         Мы не знаем, чей профиль показывать: подпись Telegram сюда не пришла.
         Откройте приложение внутри Telegram — там она есть.
       </p>
+      <button
+        type="button"
+        onClick={() => openLogin('profile')}
+        style={{
+          marginTop: 8,
+          minHeight: 44,
+          padding: '0 20px',
+          borderRadius: 10,
+          border: 0,
+          background: '#2f6b3f',
+          color: '#000',
+          font: 'inherit',
+          fontWeight: 600,
+          cursor: 'pointer',
+        }}
+      >
+        {signInLabel}
+      </button>
       <a
         href="/feed"
         style={{
@@ -249,11 +269,10 @@ function ProfileNeedsSignIn() {
           display: 'inline-flex',
           alignItems: 'center',
           padding: '0 20px',
-          borderRadius: 10,
-          background: '#2f6b3f',
-          color: '#000',
-          fontWeight: 600,
+          borderRadius: 12,
+          border: '1px solid rgba(255,255,255,0.15)',
           textDecoration: 'none',
+          color: 'inherit',
         }}
       >
         Открыть ленту
@@ -419,7 +438,10 @@ function RouteTable() {
       <Route path="/agents/:agentId/work" element={<ChatPage />} />
       {/* Every agent's own dashboard (owner, 2026-09-26). */}
       <Route path="/agents/:agentId" element={<AgentDashboardPage />} />
-      <Route path="/chat" element={<AgentsPage />} />
+      <Route
+        path="/chat"
+        element={<Navigate to="/agents/hermes/work" replace />}
+      />
       <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/terms-service" element={<TermsServicePage />} />

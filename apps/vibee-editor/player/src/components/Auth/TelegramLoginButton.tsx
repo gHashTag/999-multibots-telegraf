@@ -1,7 +1,7 @@
 // Telegram Login Widget
 // Uses official Telegram Login Widget for web authentication
 
-import { appLinkFor } from '@/lib/appLink'
+import { appLinkFor, type AppRoute } from '@/lib/appLink'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSetAtom } from 'jotai'
@@ -38,6 +38,7 @@ interface TelegramLoginButtonProps {
   size?: 'small' | 'medium' | 'large'
   onSuccess?: () => void
   showFallback?: boolean
+  route?: AppRoute
 }
 
 // Telegram SVG icon
@@ -71,6 +72,7 @@ export function TelegramLoginButton({
   size = 'medium',
   onSuccess,
   showFallback = shouldUseTelegramFallback(),
+  route = 'profile',
 }: TelegramLoginButtonProps) {
   const { t } = useLanguage()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -171,24 +173,16 @@ export function TelegramLoginButton({
   ])
 
   // Fallback: Open bot directly in Telegram
-  const handleFallbackClick = () => {
-    // Раньше здесь был переход t.me/<bot>?start=login — но бот-кассир не
-    // отвечает на сообщения (и не должен), и человек упирался в тишину.
-    // Честный путь: войти из самого Telegram, открыв мини-апп бота.
-    /*
-     * `?startapp=profile` opened ONLY the chat: none of our bots has a Main
-     * Mini App (getMe has_main_web_app=false, measured 2026-09-22), and for
-     * such a bot Telegram drops the parameter. `?start=app_profile` opens the
-     * chat too, and the bot answers it with a web_app button to the profile
-     * -- a signed launch, inside Telegram (lib/appLink.ts).
-     */
-    setHint(t('login.opensInTelegram', { bot: botUsername }))
-    window.open(
-      appLinkFor(botUsername, 'profile'),
-      '_blank',
-      'noopener,noreferrer'
-    )
-  }
+  // Раньше здесь был переход t.me/<bot>?start=login — но бот-кассир не
+  // отвечает на сообщения (и не должен), и человек упирался в тишину.
+  // Честный путь: войти из самого Telegram, открыв мини-апп бота.
+  /*
+   * `?startapp=profile` opened ONLY the chat: none of our bots has a Main
+   * Mini App (getMe has_main_web_app=false, measured 2026-09-22), and for
+   * such a bot Telegram drops the parameter. `?start=app_profile` opens the
+   * chat too, and the bot answers it with a web_app button to the profile
+   * -- a signed launch, inside Telegram (lib/appLink.ts).
+   */
 
   // Внутри Mini App этот виджет не нужен и вреден: пользователь уже
   // авторизован Telegram, а сам iframe грузится с oauth.telegram.org и, если
@@ -207,17 +201,20 @@ export function TelegramLoginButton({
     <div className="telegram-login-wrapper">
       {/* Show custom button when showFallback is true or widget failed, hide native widget */}
       {useFallback ? (
-        <button
+        <a
           className={`telegram-login-btn ${size === 'small' ? 'small' : ''}`}
-          onClick={handleFallbackClick}
-          type="button"
-          disabled={authenticating}
+          href={appLinkFor(botUsername, route)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() =>
+            setHint(t('login.opensInTelegram', { bot: botUsername }))
+          }
         >
           <TelegramIcon />
           <span>
             {size === 'small' ? t('login.button') : t('login.buttonFull')}
           </span>
-        </button>
+        </a>
       ) : (
         /* Native Telegram widget for header */
         <div ref={containerRef} className="telegram-login-container" />

@@ -19,7 +19,7 @@
      already inset the view — the bar then sits under the home indicator. */
   padding-bottom: var(--app-safe-bottom, 0px);
 
-  background: var(--vibee-bg-elevated, #16161a);
+  background: #000;
   border-top: 1px solid var(--vibee-border, rgba(255, 255, 255, 0.08));
   backdrop-filter: blur(12px);
 }
