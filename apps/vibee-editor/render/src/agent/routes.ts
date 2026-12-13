@@ -24,6 +24,7 @@ import { randomUUID } from 'node:crypto'
 import { TAB_CONVERSATION_PREFIX } from './profession'
 import { TAB_KEYS } from '../spec/bot-topic-tabs.gen'
 import {
+  agentListingById,
   liveMarketplaceAgentById,
   marketplaceAgentById,
 } from '../../../packages/vibee-atoms/src/agent-marketplace'
@@ -134,20 +135,20 @@ async function earnedAgent(
 }
 
 /**
- * Which catalogued agent this caller may open, or null. A live agent is
- * open to everybody; a trainee to a keeper (hive/roles.ts), or to anybody
- * once it earned the market by STREAK_DAYS passing daily checks.
+ * Which agent this caller may open, or null. A live agent is open to everybody;
+ * a trainee to a keeper, or to anybody once it earned the market by
+ * STREAK_DAYS passing daily checks. A keeper may also preview the page roster
+ * (Hermes / DeepSeek Harness); those entries are deliberately not paid
+ * listings, and normal users still cannot open them.
  */
 async function availableAgent(
   rawAgent: unknown,
   owner: string,
   getPool: () => any
 ): Promise<ReturnType<typeof marketplaceAgentById>> {
+  if (keepers().includes(String(owner))) return agentListingById(rawAgent)
   return (
-    liveMarketplaceAgentById(rawAgent) ??
-    (keepers().includes(String(owner))
-      ? marketplaceAgentById(rawAgent)
-      : await earnedAgent(getPool, rawAgent))
+    liveMarketplaceAgentById(rawAgent) ?? (await earnedAgent(getPool, rawAgent))
   )
 }
 
