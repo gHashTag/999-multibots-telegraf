@@ -106,7 +106,12 @@ import { Scenes } from 'telegraf'
 import { message } from 'telegraf/filters'
 import { SUPPORT_HANDLE } from '@/config/support'
 import { shouldShowRubles } from '@/core/bot/shouldShowRubles'
-import { showStartGreeting } from '@/navigation/helpers/startGreeting'
+import {
+  showStartGreeting,
+  startGreetingKeyboard,
+  startGreetingPrompt,
+  startGreetingText,
+} from '@/navigation/helpers/startGreeting'
 import { isAddressedToUs } from '@/navigation/helpers/groupAddressing'
 import { tellOwnersTheRoomIsSilent } from '@/navigation/helpers/silentRoomNotice'
 
@@ -3177,10 +3182,24 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
         })
         await ctx.reply(
           isRussianFromState(ctx)
-            ? '🧪 Демо без базы: показываю главное меню. Данные не сохраняются.'
-            : '🧪 Demo without a database: showing the main menu. Nothing is stored.'
+            ? '🧪 Демо без базы: показываю меню. Данные не сохраняются.'
+            : '🧪 Demo without a database: showing the menu. Nothing is stored.'
         )
-        await navShowMainMenu(ctx)
+        const isRu = isRussianFromState(ctx)
+        await ctx.reply(
+          startGreetingText(isRu, ctx.from?.first_name, { rubles: true }),
+          {
+            parse_mode: 'HTML',
+          }
+        )
+        await ctx.reply(
+          startGreetingPrompt(isRu),
+          startGreetingKeyboard(isRu, {
+            app: ctx.chat?.type === 'private',
+            rubles: true,
+            money: true,
+          })
+        )
       } catch (error) {
         console.error('🔴 [DEMO /start] failed', error)
         await ctx
