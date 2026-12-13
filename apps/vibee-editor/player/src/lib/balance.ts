@@ -178,9 +178,10 @@ export function priceUnitLabel(
  *
  * Считается БЕЗУСЛОВНО, а не только для моделей из `perThousandCharsModels`:
  * маршрут озвучки умножает счёт на длину при ЛЮБОЙ модели, а модель по
- * умолчанию (`direct/elevenlabs`) в том списке не значится — именно там
- * подпись врала сильнее всего. Замер: остаток 12, текст на 2500 знаков,
- * кнопка «· 12», счёт 36, отказ ПОСЛЕ нажатия.
+ * default is Kie TTS (`kie/elevenlabs/text-to-speech-multilingual-v2`) - it
+ * is not in that list: that is where the label lied the most. Measured:
+ * balance 12, text of 2500 characters, button '. 12', charge 36, refusal
+ * AFTER the press.
  *
  * `.length` в обоих местах — единицы UTF-16, счёт сходится знак в знак.
  */
@@ -193,8 +194,7 @@ export function тысячиЗнаковКОплате(текст: string): numb
  *
  * Неизвестная модель и старый сервер без списка отвечают ДА: прятать
  * настройку на догадке хуже, чем показать лишнюю — так мы отняли бы
- * работающий выбор. Не-Kie модели (veo3 и прочие) в списке отсутствуют и
- * поэтому сохраняют свои чипы.
+ * a working choice.
  */
 export function полеДоходит(
   б: Баланс | null,
