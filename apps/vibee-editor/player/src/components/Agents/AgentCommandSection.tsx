@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { AGENT_MARKET_ROSTER } from '../../../../packages/vibee-atoms/src/agent-marketplace'
 import { useLanguage, type Language } from '@/hooks/useLanguage'
 import './AgentCommand.css'
@@ -23,9 +24,21 @@ export function AgentCommandSection() {
   return (
     <section className="agent-command" aria-label="Agent team">
       <p className="agent-command__eyebrow">{EYEBROW}</p>
+      <p className="agent-command__hint">
+        {l === 'ru' ? 'Выбери агента' : 'Choose an agent'}
+      </p>
       <div className="agent-command__grid">
         {AGENT_MARKET_ROSTER.map(agent => (
-          <div className="agent-orb" key={agent.id}>
+          <Link
+            className="agent-orb"
+            key={agent.id}
+            to={`/agents/${agent.id}/work`}
+            aria-label={
+              l === 'ru'
+                ? `Выбрать агента: ${agent.name[l]}`
+                : `Choose agent: ${agent.name[l]}`
+            }
+          >
             <span className="agent-orb__logo">
               <img
                 src={LOGOS[agent.id] ?? '/logos/deepseek.svg'}
@@ -35,7 +48,7 @@ export function AgentCommandSection() {
               />
             </span>
             <span className="agent-orb__name">{agent.name[l]}</span>
-          </div>
+          </Link>
         ))}
       </div>
     </section>

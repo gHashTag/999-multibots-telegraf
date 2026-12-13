@@ -69,19 +69,20 @@ describe('the public agent page', () => {
     ).toBeNull()
   })
 
-  it('has no agent actions, pending or verdict surface', () => {
+  it('links both agents to their work and hides old packages', () => {
     show('en')
+    const links = [...host.querySelectorAll('a')].map(a =>
+      a.getAttribute('href')
+    )
+    expect(links).toContain('/agents/hermes/work')
+    expect(links).toContain('/agents/deepseek-harness/work')
+    expect(links).not.toContain('/agents/blogger/work')
     expect(host.querySelector('.agent-card__cta')).toBeNull()
     expect(
       host.querySelector(
         '.agent-card, .command-card__pending, .agent-card__checked'
       )
     ).toBeNull()
-    expect(
-      [...host.querySelectorAll('a')].some(a =>
-        /\/agents\/[^/]+\/work/.test(a.getAttribute('href') ?? '')
-      )
-    ).toBe(false)
   })
 
   it('keeps the same two names in both languages', () => {

@@ -419,7 +419,7 @@ function RouteTable() {
       <Route path="/agents/:agentId/work" element={<ChatPage />} />
       {/* Every agent's own dashboard (owner, 2026-09-26). */}
       <Route path="/agents/:agentId" element={<AgentDashboardPage />} />
-      <Route path="/chat" element={<ChatPage />} />
+      <Route path="/chat" element={<AgentsPage />} />
       <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/terms-service" element={<TermsServicePage />} />

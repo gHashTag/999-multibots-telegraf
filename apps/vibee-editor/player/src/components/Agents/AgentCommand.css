@@ -21,6 +21,12 @@
   text-transform: uppercase;
 }
 
+.agent-command__hint {
+  margin: -8px 0 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+}
+
 .agent-command__grid {
   width: 100%;
   max-width: 760px;
@@ -37,6 +43,8 @@
   display: grid;
   justify-items: center;
   gap: 12px;
+  color: inherit;
+  text-decoration: none;
   animation: orb-float 5.5s ease-in-out infinite;
 }
 
