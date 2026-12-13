@@ -123,10 +123,16 @@ export interface GenerateImageParams {
   model: string // 'flux-pro-1.1', 'flux-dev', 'flux-lora'
   prompt: string
   aspectRatio: string // '1:1', '16:9', '9:16', '4:3'
+  /**
+   * The source for editing (img2img): a link to the attached photo. Optional -
+   * a text-to-image model ignores it, an edit model (Kie
+   * nano-banana-edit, seedream image-to-image, gpt-image-2-5) takes it as base.
+   */
+  image_url?: string
 }
 
 export interface GenerateVideoParams {
-  model: string // 'kling-std', 'kling-pro', 'veo3-fast', 'veo3-quality'
+  model: string // 'kie/hailuo/02-text-to-video-pro', 'kie/kling/v3-turbo-text-to-video', ...
   prompt: string
   duration: string // '5s', '10s'
   aspectRatio: string
@@ -207,6 +213,9 @@ export async function generateImage(
       prompt: params.prompt,
       width,
       height,
+      // The edit source; without a photo JSON.stringify drops undefined and the
+      // body stays as it was.
+      image_url: params.image_url,
     }),
   })
 
@@ -236,6 +245,8 @@ export async function generateImageViaReplicate(params: {
   model: string // e.g., 'stability-ai/sdxl:abc123...', or just 'abc123...'
   prompt: string
   aspectRatio: string
+  /** The edit source (img2img), when a photo was attached. */
+  image_url?: string
 }): Promise<GenerateResult> {
   const { width, height } = aspectRatioToDimensions(params.aspectRatio)
 
@@ -262,6 +273,8 @@ export async function generateImageViaReplicate(params: {
         width,
         height,
         num_outputs: 1,
+        // The edit source; without a photo JSON.stringify drops undefined.
+        image_url: params.image_url,
       },
     }),
   })
@@ -1080,7 +1093,7 @@ export interface BrollGenerateParams {
   category?: string // 'abstract', 'nature', 'business', etc.
   templateName?: string
   customPrompt?: string
-  model?: string // 'kling' or 'veo3'
+  model?: string // 'kling' or a Kie model the server prices
 }
 
 /**
