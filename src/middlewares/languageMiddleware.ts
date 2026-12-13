@@ -74,10 +74,17 @@ export const languageMiddleware = async (
         dbLanguage,
       })
     } else {
-      // Fallback к Telegram языку. A code that is PRESENT and says a
-      // non-Russian language still resolves to English -- that is a real answer
-      // and is deliberately unchanged. Only the absent-code case moved.
-      finalLanguage = 'en' // English by default (owner 2026-12-09)
+      /*
+       * Fallback to the language Telegram actually sent. A code that is
+       * PRESENT and says Russian keeps the person Russian; a present
+       * non-Russian code still resolves to English. An absent code is the
+       * only case the owner made English by default (2026-12-09) -- a missing
+       * signal is not evidence that a person wants English.
+       */
+      finalLanguage = 'en'
+      if (telegramLanguage && isRussianLanguageCode(telegramLanguage)) {
+        finalLanguage = 'ru'
+      }
       logger.info(
         `[LanguageMiddleware] 🔄 DATABASE EMPTY, using Telegram: ${finalLanguage}`,
         {

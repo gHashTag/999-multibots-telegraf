@@ -231,11 +231,26 @@ describe('the ordinary paths are unchanged', () => {
     expect(seen.language).toBe('en')
   }, 30_000)
 
-  it('control: a regional Russian tag resolves English (default since 2026-12-09)', async () => {
+  it('control: a regional Russian tag resolves Russian when the DB is empty', async () => {
+    // ru-KZ is a Russian tag, not English. With no stored row the person's
+    // Telegram language is the only signal and it must win.
     getUserLanguageFromDB.mockResolvedValue(null)
 
     const seen = await resolveThrough({
       update_id: 8,
+      message: plainMessage('ru-KZ'),
+    })
+
+    expect(seen.language).toBe('ru')
+  }, 30_000)
+
+  it('control: a saved language beats a regional Telegram tag', async () => {
+    // The database stays authoritative when it has a row: a stored 'en'
+    // must not be overridden by a Russian Telegram tag.
+    getUserLanguageFromDB.mockResolvedValue('en')
+
+    const seen = await resolveThrough({
+      update_id: 10,
       message: plainMessage('ru-KZ'),
     })
 
