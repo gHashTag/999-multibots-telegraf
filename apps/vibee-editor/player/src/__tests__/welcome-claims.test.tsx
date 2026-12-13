@@ -1,43 +1,18 @@
-/**
- * THE PUBLIC PAGE'S CLAIMS MATCH THE REGISTER AND THE CODE.
- *
- * The old welcome-claims suite tied every sentence to the paid package
- * catalogue and the live Blogger card. The public page now shows the two
- * agent roster entries; these tests pin that the hero and cards make no
- * package/price/face/voice claims, that the two cards are pending until the
- * acceptance API has a verdict for a live entry, and that the only links are
- * the two agent chats and the market/feed exits.
- */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const ui = vi.hoisted(() => ({
-  lang: 'en' as 'en' | 'ru',
-  verdicts: null as Record<string, unknown> | null,
-}))
+const ui = vi.hoisted(() => ({ lang: 'en' as 'en' | 'ru' }))
 
-vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
-/* No traffic beacon from a test (apps/vibee-editor/packages/test-guard/no-network.mjs). */
-vi.mock('@/lib/traffic', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/traffic')>()),
-  reportArrival: async () => false,
-  reportWelcomeStep: async () => false,
-}))
-vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/hooks/useAgentAcceptance')>()),
-  useAgentAcceptance: () => ui.verdicts,
-}))
 vi.mock('@/hooks/useLanguage', () => ({
   useLanguage: () => ({
     lang: ui.lang,
-    setLang: (next: 'en' | 'ru') => {
-      ui.lang = next
-    },
+    setLang: () => {},
     t: (key: string) => key,
   }),
 }))
+vi.mock('@/components/Header', () => ({ Header: () => null }))
 
 import { WelcomePage } from '@/pages/Welcome'
 import { AGENT_MARKET_ROSTER } from '../../../packages/vibee-atoms/src/agent-marketplace'
@@ -48,7 +23,7 @@ import { AGENT_MARKET_ROSTER } from '../../../packages/vibee-atoms/src/agent-mar
 let host: HTMLDivElement
 let root: Root | null = null
 
-function points(lang: 'en' | 'ru'): string[] {
+function show(lang: 'en' | 'ru' = 'en') {
   ui.lang = lang
   act(() => {
     root = createRoot(host)
@@ -58,14 +33,14 @@ function points(lang: 'en' | 'ru'): string[] {
       </MemoryRouter>
     )
   })
-  return [...host.querySelectorAll('.welcome-points li')].map(
-    li => li.textContent ?? ''
-  )
 }
 
+const orbs = () => [...host.querySelectorAll('.agent-orb')]
+const names = () =>
+  orbs().map(orb => orb.querySelector('.agent-orb__name')?.textContent ?? '')
+const text = () => host.textContent ?? ''
+
 beforeEach(() => {
-  ui.lang = 'en'
-  ui.verdicts = null
   window.localStorage.clear()
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -77,81 +52,45 @@ afterEach(() => {
   host.remove()
 })
 
-const cards = () => [...host.querySelectorAll('.agent-command .agent-card')]
-const text = () => host.textContent ?? ''
-
 describe('the public agent page', () => {
-  it('names only the two roster agents', () => {
-    points('en')
-    expect(cards()).toHaveLength(2)
-    expect(cards().map(card => card.querySelector('h2')?.textContent)).toEqual(
-      AGENT_MARKET_ROSTER.map(agent => agent.name.en)
-    )
-    expect(text()).not.toMatch(/Блогер|Менеджер|Разработчик/i) // cyrillic-ok
+  it('renders exactly the two roster logos as circles', () => {
+    show('en')
+    expect(orbs()).toHaveLength(2)
+    expect(names()).toEqual(AGENT_MARKET_ROSTER.map(agent => agent.name.en))
+    expect(names()).toEqual(['Hermes', 'DeepSeek Harness'])
   })
 
-  it('makes no package, price, face or voice promise', () => {
-    points('en')
+  it('shows no catalogue, price, face or voice copy', () => {
+    show('en')
     expect(text()).not.toMatch(/\$|reel|face|voice|20 tokens/i)
-    expect(text()).not.toMatch(/клон лица|клон голоса|70%|20 токенов/i) // cyrillic-ok
-    expect(host.querySelector('.welcome-gift')).toBeNull()
-    expect(host.querySelector('.welcome-packages')).toBeNull()
+    expect(text()).not.toMatch(/Блогер|Менеджер|Разработчик/i) // cyrillic-ok
+    expect(
+      host.querySelector('.agent-card, .welcome-gift, .welcome-packages')
+    ).toBeNull()
   })
 
-  it('says the own-bot point without claiming an ordered package', () => {
-    const en = points('en')
-    const ru = points('ru')
-    expect(en[2]).toMatch(/own bot/i)
-    expect(ru[2]).toMatch(/Свой бот/) // cyrillic-ok
-    expect(en.join(' ')).not.toMatch(/\border\b/i)
-    expect(ru.join(' ')).not.toMatch(/заказанный/)
+  it('has no agent actions, pending or verdict surface', () => {
+    show('en')
+    expect(host.querySelector('.agent-card__cta')).toBeNull()
+    expect(
+      host.querySelector(
+        '.agent-card, .command-card__pending, .agent-card__checked'
+      )
+    ).toBeNull()
+    expect(
+      [...host.querySelectorAll('a')].some(a =>
+        /\/agents\/[^/]+\/work/.test(a.getAttribute('href') ?? '')
+      )
+    ).toBe(false)
   })
 
-  it('keeps both cards pending until a live entry has a verdict', () => {
-    ui.verdicts = {
-      hermes: {
-        agent: 'hermes',
-        pass: true,
-        at: '2026-09-30T15:22:07.000Z',
-        tools: [],
-        codes: [],
-      },
-      'deepseek-harness': {
-        agent: 'deepseek-harness',
-        pass: false,
-        at: '2026-09-30T15:22:07.000Z',
-        tools: [],
-        codes: ['no_answer'],
-      },
-    }
-    points('en')
-    // The roster is "soon"; a verdict cannot promote it without status=live.
-    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(2)
-    expect(host.querySelectorAll('.agent-card__checked')).toHaveLength(0)
-    expect(text()).toContain('Source: Code:')
-  })
+  it('keeps the same two names in both languages', () => {
+    show('ru')
+    expect(orbs()).toHaveLength(2)
+    expect(names()).toEqual(['Hermes', 'DeepSeek Harness'])
 
-  it('links only to the two agent chats and the market/feed exits', () => {
-    points('en')
-    const links = [...host.querySelectorAll('a')].map(a =>
-      a.getAttribute('href')
-    )
-    expect(links).toContain('/agents/hermes/work')
-    expect(links).toContain('/agents/deepseek-harness/work')
-    expect(links).toContain('/agents')
-    expect(links).toContain('/feed')
-    expect(links).not.toContain('/agents/blogger/work')
-    expect(links.some(href => href?.startsWith('/agents/manager'))).toBe(false)
-    expect(links.some(href => href?.startsWith('/agents/twin'))).toBe(false)
-  })
-
-  it('switches language and keeps the two cards', () => {
-    points('ru')
-    expect(cards()).toHaveLength(2)
-    expect(text()).toContain('Скоро')
-
-    points('en')
-    expect(cards()).toHaveLength(2)
-    expect(text()).toContain('Soon')
+    show('en')
+    expect(orbs()).toHaveLength(2)
+    expect(names()).toEqual(['Hermes', 'DeepSeek Harness'])
   })
 })

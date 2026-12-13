@@ -31,6 +31,7 @@ vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
 vi.mock('@/hooks/useLanguage', () => ({
   useLanguage: () => ({ lang: 'ru', setLang: () => {}, t: (k: string) => k }),
 }))
+vi.mock('@/components/Header', () => ({ Header: () => null }))
 ;(
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -175,9 +176,9 @@ describe('the welcome screen', () => {
     expect(window.localStorage.getItem(STORAGE_KEYS.welcomeSeen)).toBe('1')
   })
 
-  it('shows exactly the two agents and no paid package prices', async () => {
+  it('shows exactly two agents and no paid package prices', async () => {
     await render()
-    expect(host.querySelectorAll('.agent-command .agent-card')).toHaveLength(2)
+    expect(host.querySelectorAll('.agent-orb')).toHaveLength(2)
     expect(host.textContent).toContain('Hermes')
     expect(host.textContent).toContain('DeepSeek Harness')
     expect(host.querySelector('[data-testid^="package-"]')).toBeNull()
@@ -187,32 +188,5 @@ describe('the welcome screen', () => {
   it('never says "exchange" (325-FZ art. 9)', async () => {
     await render()
     expect(host.textContent).not.toMatch(/бирж|exchange/i) // cyrillic-ok
-  })
-
-  it('always has a way out to the market and to the feed', async () => {
-    await render()
-    const targets = [...host.querySelectorAll('a')].map(a =>
-      a.getAttribute('href')
-    )
-    expect(targets).toContain('/agents')
-    expect(targets).toContain('/feed')
-  })
-
-  it('lets a person skip from the first screen, not only from the bottom', async () => {
-    await render()
-    const skip = host.querySelector('.welcome-topline a[href="/feed"]')
-    expect(skip).not.toBeNull()
-    expect(skip?.getAttribute('aria-label')).toMatch(/ленту/) // cyrillic-ok
-  })
-
-  it('names every section by its own heading', async () => {
-    await render()
-    const sections = host.querySelectorAll('section')
-    expect(sections.length).toBeGreaterThan(0)
-    for (const section of sections) {
-      const id = section.getAttribute('aria-labelledby')
-      expect(id, section.className).toBeTruthy()
-      expect(host.querySelector(`#${id}`)?.tagName).toBe('H2')
-    }
   })
 })

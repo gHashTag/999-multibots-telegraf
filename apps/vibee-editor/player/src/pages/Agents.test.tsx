@@ -53,15 +53,15 @@ const draw = () =>
     )
   })
 
-const cards = () => [...host.querySelectorAll('.agent-command .agent-card')]
+const orbs = () => [...host.querySelectorAll('.agent-orb')]
 
 describe('the public agent market', () => {
   it('shows exactly Hermes and DeepSeek Harness', () => {
     draw()
-    expect(cards()).toHaveLength(2)
-    expect(cards().map(card => card.querySelector('h2')?.textContent)).toEqual(
-      AGENT_MARKET_ROSTER.map(agent => agent.name.en)
-    )
+    expect(orbs()).toHaveLength(2)
+    expect(
+      orbs().map(orb => orb.querySelector('.agent-orb__name')?.textContent)
+    ).toEqual(AGENT_MARKET_ROSTER.map(agent => agent.name.en))
   })
 
   it('keeps the paid packages and old agent routes off the page', () => {
@@ -73,16 +73,16 @@ describe('the public agent market', () => {
     const links = [...host.querySelectorAll('a')].map(a =>
       a.getAttribute('href')
     )
-    expect(links).toContain('/agents/hermes/work')
-    expect(links).toContain('/agents/deepseek-harness/work')
     expect(links).not.toContain('/agents/blogger/work')
+    expect(links).not.toContain('/agents/manager/work')
+    expect(links).not.toContain('/agents/twin/work')
     expect(links).not.toContain('/agents/manager')
     expect(links).not.toContain('/agents/twin')
   })
 
-  it('shows pending cards without a verdict', () => {
+  it('shows no pending cards without a verdict', () => {
     draw()
-    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(2)
+    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(0)
     expect(host.querySelectorAll('.agent-card__checked')).toHaveLength(0)
   })
 
@@ -106,6 +106,6 @@ describe('the public agent market', () => {
     draw()
     // The roster is "soon"; a verdict cannot promote it without status=live.
     expect(host.querySelectorAll('.agent-card__checked')).toHaveLength(0)
-    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(2)
+    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(0)
   })
 })

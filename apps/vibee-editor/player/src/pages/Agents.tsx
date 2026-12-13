@@ -3,11 +3,10 @@ import { AgentCommandSection } from '@/components/Agents/AgentCommandSection'
 import './Agents.css'
 
 /**
- * THE AGENT MARKET, REDUCED TO THE TWO REAL AGENTS.
+ * THE AGENT PAGE, REDUCED TO THE TWO LOGO CIRCLES.
  *
- * The old /agents page rendered the paid catalogue and the harness/economy
- * sections. The public demo page shows the registry roster only; the package
- * code and order paths remain in AGENT_PACKAGES / the bot behind SHOW_PACKAGES.
+ * No header, catalogue, harness section or economy card: the public page is
+ * the roster only. The package and order code stays behind SHOW_PACKAGES.
  */
 export function AgentsPage() {
   return (

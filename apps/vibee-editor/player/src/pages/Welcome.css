@@ -1,13 +1,7 @@
 .welcome-page {
   min-height: var(--app-vh-stable, 100dvh);
-  background:
-    radial-gradient(
-      ellipse 80% 40% at 50% 0%,
-      rgba(0, 255, 136, 0.12),
-      transparent 70%
-    ),
-    #000;
-  color: #f5f2e8;
+  background: #000;
+  color: #fff;
   font-family: 'Outfit', system-ui, sans-serif;
 }
 

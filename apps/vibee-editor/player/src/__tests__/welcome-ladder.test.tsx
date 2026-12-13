@@ -1,11 +1,3 @@
-/**
- * THE WELCOME SCREEN SHOWS THE AGENT TEAM AND NOT THE OLD CATALOGUE.
- *
- * The old ladder tests read packages, the portrait gift and the ordering
- * flow. That content is now hidden behind SHOW_PACKAGES=false; these tests
- * pin the public screen instead: two cards, no prices, no gift, no old
- * package pages, and a working language switch.
- */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -13,25 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ui = vi.hoisted(() => ({ lang: 'en' as 'en' | 'ru' }))
 
-vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
-vi.mock('@/lib/traffic', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/traffic')>()),
-  reportArrival: async () => false,
-  reportWelcomeStep: async () => false,
-}))
-vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/hooks/useAgentAcceptance')>()),
-  useAgentAcceptance: () => null,
-}))
 vi.mock('@/hooks/useLanguage', () => ({
   useLanguage: () => ({
     lang: ui.lang,
-    setLang: (next: 'en' | 'ru') => {
-      ui.lang = next
-    },
+    setLang: () => {},
     t: (key: string) => key,
   }),
 }))
+vi.mock('@/components/Header', () => ({ Header: () => null }))
 
 import { WelcomePage } from '@/pages/Welcome'
 ;(
@@ -53,8 +34,8 @@ function show(lang: 'en' | 'ru' = 'en') {
   })
 }
 
+const orbs = () => [...host.querySelectorAll('.agent-orb')]
 const text = () => host.textContent ?? ''
-const cards = () => [...host.querySelectorAll('.agent-command .agent-card')]
 
 beforeEach(() => {
   window.localStorage.clear()
@@ -69,11 +50,12 @@ afterEach(() => {
 })
 
 describe('the agent team welcome', () => {
-  it('shows exactly Hermes and DeepSeek Harness', () => {
+  it('shows exactly two logo circles', () => {
     show()
-    expect(cards()).toHaveLength(2)
-    const names = cards().map(card => card.querySelector('h2')?.textContent)
-    expect(names).toEqual(['Hermes', 'DeepSeek Harness'])
+    expect(orbs()).toHaveLength(2)
+    expect(orbs().every(orb => orb.querySelector('.agent-orb__logo'))).toBe(
+      true
+    )
   })
 
   it('keeps the paid packages, gift and old claims off the public page', () => {
@@ -87,35 +69,20 @@ describe('the agent team welcome', () => {
     expect(text()).not.toMatch(/клон лица|клон голоса|70%|20 токенов/i) // cyrillic-ok
   })
 
-  it('links to both agents and keeps the market/feed exits', () => {
+  it('has no agent action or pending surface', () => {
     show()
-    const links = [...host.querySelectorAll('a')].map(a =>
-      a.getAttribute('href')
-    )
-    expect(links).toContain('/agents/hermes/work')
-    expect(links).toContain('/agents/deepseek-harness/work')
-    expect(links).toContain('/agents')
-    expect(links).toContain('/feed')
-    expect(links).not.toContain('/agents/blogger/work')
+    expect(host.querySelector('.agent-card__cta')).toBeNull()
+    expect(host.querySelector('.command-card__pending')).toBeNull()
+    expect(host.querySelector('.agent-card__checked')).toBeNull()
   })
 
-  it('says the cards are not confirmed yet without a verdict', () => {
-    show()
-    expect(cards()).toHaveLength(2)
-    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(2)
-    expect(host.querySelectorAll('.agent-card__checked')).toHaveLength(0)
-    expect(text()).toContain('Soon')
-  })
-
-  it('switches language and keeps the same two cards', () => {
+  it('keeps the same two names in both languages', () => {
     show('ru')
-    expect(cards()).toHaveLength(2)
+    expect(orbs()).toHaveLength(2)
     expect(text()).toContain('DeepSeek Harness')
-    expect(text()).toContain('Скоро')
 
     show('en')
-    expect(cards()).toHaveLength(2)
+    expect(orbs()).toHaveLength(2)
     expect(text()).toContain('DeepSeek Harness')
-    expect(text()).toContain('Soon')
   })
 })
