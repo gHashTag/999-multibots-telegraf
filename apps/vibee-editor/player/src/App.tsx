@@ -401,6 +401,21 @@ function RouteTable() {
       <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/agents" element={<AgentsPage />} />
       <Route path="/agents/connect" element={<AgentHarnessPage />} />
+      {/*
+        Package URLs are retired from the public page. The three paid packages
+        are hidden behind SHOW_PACKAGES=false, so their old detail pages must
+        not linger as live routes; they send the person back to the two-agent
+        roster instead of showing a price/order card.
+      */}
+      <Route
+        path="/agents/blogger"
+        element={<Navigate to="/agents" replace />}
+      />
+      <Route
+        path="/agents/manager"
+        element={<Navigate to="/agents" replace />}
+      />
+      <Route path="/agents/twin" element={<Navigate to="/agents" replace />} />
       <Route path="/agents/:agentId/work" element={<ChatPage />} />
       {/* Every agent's own dashboard (owner, 2026-09-26). */}
       <Route path="/agents/:agentId" element={<AgentDashboardPage />} />

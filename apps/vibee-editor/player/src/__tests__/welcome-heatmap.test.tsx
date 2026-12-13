@@ -2,10 +2,10 @@
  * THE WELCOME SCREEN COUNTS ITS OWN STEPS (its heatmap).
  *
  * The owner decides what to change on this screen from crm_traffic: how many
- * saw it, how many left at once, which package got pressed. That only works
- * while every button actually reports -- a refactor that drops an onClick
- * would quietly read as "nobody presses it". These tests press the buttons
- * and read what was reported.
+ * saw it, how many left at once, which agent card got pressed. That only
+ * works while every button actually reports -- a refactor that drops an
+ * onClick would quietly read as "nobody presses it". These tests press the
+ * buttons and read what was reported.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -22,12 +22,6 @@ vi.mock('@/lib/traffic', () => ({
   },
 }))
 vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
-/* A pay outcome is a POST to the production render (apps/vibee-editor/packages/test-guard/no-network.mjs):
- * kept here, never sent. */
-vi.mock('@/lib/payOutcome', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/payOutcome')>()),
-  reportPayOutcome: () => undefined,
-}))
 vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/useAgentAcceptance')>()),
   useAgentAcceptance: () => null,
@@ -83,19 +77,14 @@ describe('the welcome heatmap', () => {
     expect(sent).toContainEqual(['skip', ''])
   })
 
-  it('counts a package by its id, order and try apart', () => {
-    press('[data-testid="package-blogger"] .package-card__order')
-    press('[data-testid="package-blogger"] .package-card__try')
-    expect(sent).toContainEqual(['package_order', 'blogger'])
-    expect(sent).toContainEqual(['package_try', 'blogger'])
+  it('counts an agent card press with the agent id', () => {
+    press('.agent-command .agent-card__cta')
+    expect(sent).toContainEqual(['agent_talk', 'hermes'])
   })
 
-  it('counts the pinned bar and the quiet exit', () => {
-    press('.welcome-exit--primary')
+  it('counts the quiet market exit', () => {
     press('.welcome-exit--quiet')
-    expect(sent.map(([s]) => s)).toEqual(
-      expect.arrayContaining(['pinned_gift', 'market'])
-    )
+    expect(sent).toContainEqual(['market', ''])
   })
 
   it('only ever reports a step on the shared list', () => {

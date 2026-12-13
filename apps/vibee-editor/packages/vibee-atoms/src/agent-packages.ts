@@ -4,6 +4,14 @@ import { MARKETPLACE_ECONOMY, marketplaceAgentById } from './agent-marketplace'
 const CREATOR_SHARE = `${MARKETPLACE_ECONOMY.creatorBps / 100}%`
 
 /**
+ * Public market-page switch. Off hides the three paid packages and their
+ * order/payment buttons from /welcome and /agents, while AGENT_PACKAGES and
+ * every bot order path stay intact so the packages can return with one flag.
+ * The code is the source of truth; this is only the public rendering.
+ */
+export const SHOW_PACKAGES = false
+
+/**
  * THE THREE AGENT PACKAGES -- what a person buys on the Agent Market.
  *
  * Owner, 2026-09-30: three packages, each agent living in a Telegram bot of

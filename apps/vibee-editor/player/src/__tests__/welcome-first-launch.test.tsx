@@ -12,24 +12,18 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { STORAGE_KEYS } from '@vibee/atoms'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  AGENT_PACKAGES,
-  agentPackageOrderUrl,
-} from '../../../packages/vibee-atoms/src/agent-packages'
 import { survivesStorageReset } from '@/lib/storageReset'
 
 vi.mock('@/hooks/useTelegramWebApp', () => ({
   useTelegramWebApp: () => undefined,
 }))
 vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
-/* No traffic beacon from a test (apps/vibee-editor/packages/test-guard/no-network.mjs): it reached the
- * production render; here a step is dropped, as a failed send is. */
+/* No traffic beacon from a test (apps/vibee-editor/packages/test-guard/no-network.mjs). */
 vi.mock('@/lib/traffic', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/traffic')>()),
   reportArrival: async () => false,
   reportWelcomeStep: async () => false,
 }))
-/* The acceptance verdicts are the server's (production, unstubbed): none here. */
 vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/useAgentAcceptance')>()),
   useAgentAcceptance: () => null,
@@ -181,14 +175,13 @@ describe('the welcome screen', () => {
     expect(window.localStorage.getItem(STORAGE_KEYS.welcomeSeen)).toBe('1')
   })
 
-  it('offers the three agents from the catalogue, at its prices', async () => {
+  it('shows exactly the two agents and no paid package prices', async () => {
     await render()
-    for (const pkg of AGENT_PACKAGES) {
-      const card = host.querySelector(`[data-testid="package-${pkg.id}"]`)
-      expect(card, pkg.id).not.toBeNull()
-      expect(card!.textContent).toContain(pkg.name.ru)
-      expect(card!.textContent).toContain(`$${pkg.monthlyUsd}`)
-    }
+    expect(host.querySelectorAll('.agent-command .agent-card')).toHaveLength(2)
+    expect(host.textContent).toContain('Hermes')
+    expect(host.textContent).toContain('DeepSeek Harness')
+    expect(host.querySelector('[data-testid^="package-"]')).toBeNull()
+    expect(host.textContent).not.toMatch(/\$|reel|face|voice|20 tokens/i)
   })
 
   it('never says "exchange" (325-FZ art. 9)', async () => {
@@ -220,33 +213,6 @@ describe('the welcome screen', () => {
       const id = section.getAttribute('aria-labelledby')
       expect(id, section.className).toBeTruthy()
       expect(host.querySelector(`#${id}`)?.tagName).toBe('H2')
-    }
-  })
-
-  it('names which agent each order button orders', async () => {
-    await render()
-    for (const pkg of AGENT_PACKAGES) {
-      const button = host.querySelector(
-        `[data-testid="package-${pkg.id}"] .package-card__order`
-      )
-      expect(button?.getAttribute('aria-label'), pkg.id).toContain(pkg.name.ru)
-    }
-  })
-
-  it('says what happens after "Order", in three steps', async () => {
-    await render()
-    expect(host.querySelectorAll('.welcome-steps li')).toHaveLength(3)
-  })
-
-  it('orders through a real link, so a browser or the game frame can follow it', async () => {
-    await render()
-    for (const pkg of AGENT_PACKAGES) {
-      const order = host.querySelector(
-        `[data-testid="package-${pkg.id}"] .package-card__order`
-      )
-      expect(order?.tagName, pkg.id).toBe('A')
-      expect(order?.getAttribute('href')).toBe(agentPackageOrderUrl(pkg))
-      expect(order?.getAttribute('target')).toBe('_blank')
     }
   })
 })
