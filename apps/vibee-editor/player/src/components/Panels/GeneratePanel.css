@@ -742,8 +742,15 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
-  max-height: 200px;
-  overflow-y: auto;
+  /*
+   * СЕТКА ГОЛОСОВ БЕРЁТ СВОЮ ВЫСОТУ — КАП НЕ НУЖЕН.
+   *
+   * Живой замер на /generate/audio: max-height 200px при контенте 464px —
+   * семь рядов карточек голосов резались до трёх, и внутри общей прокрутки
+   * страницы открывался ВТОРОЙ скролл (прокрутка в прокрутке — читатель
+   * теряет место). Прокручивается .generate-content (см. комментарий у
+   * .model-buttons): он для этого и есть.
+   */
 }
 
 .voices-grid::-webkit-scrollbar {

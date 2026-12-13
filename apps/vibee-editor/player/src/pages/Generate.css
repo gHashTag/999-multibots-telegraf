@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   /**
-   * НЕ 100dvh.
+   * НЕ 100dvh и БЕЗ верхнего потолка (max-height убран).
    *
    * `dvh` — это высота ОКНА, а не доступного места. Внизу стоит полоса
    * вкладок, и страница, сверстанная на полное окно, задвигает под неё всё,
@@ -16,95 +16,61 @@
    * вычитаем измеренное значение, а не угаданную константу. Запасное 64px —
    * на случай, если переменная ещё не выставлена в первом кадре.
    *
-   * min-height, а не height: содержимое имеет право быть выше и прокручиваться.
+   * min-height, а не height/max-height: содержимое имеет право быть выше, и
+   * докручивает его СТРАНИЦА. Потолок (max-height) резал форму ножницами
+   * окна: что не влезло — стало недоступным, потому что внутренних окошек с
+   * прокруткой здесь больше нет (см. .generate-main).
    */
   min-height: calc(100dvh - var(--app-tabbar-total, 64px));
-  max-height: calc(100dvh - var(--app-tabbar-total, 64px));
+  /* Последняя строка формы не уезжает под панель вкладок: страница
+     прокручивается, поэтому запас снизу — от РЕАЛЬНОЙ высоты панели. */
+  padding-bottom: calc(16px + var(--app-tabbar-total, 57px));
   background: var(--color-bg-primary);
 }
 
 .generate-main {
   flex: 1;
   display: flex;
-  overflow: hidden;
+  /**
+   * ОДНА КОЛОНКА ВО ВСЮ ШИРИНУ — БЕЗ ВНУТРЕННИХ ПРОКРУТОК И БЕЗ ОТСТУПОВ.
+   *
+   * Замер 2026-12-14 на /generate/audio и /generate/video: слева стояла
+   * форма (сайдбар 320px или 40% ширины), справа — пустая панель
+   * результатов, и у КАЖДОЙ был свой `overflow-y: auto`. Внутри одной
+   * страницы жили drei независимых скролла: человек листал маленькое
+   * окошко формы и не видел половины голосов, а тонкая серая полоса
+   * внутреннего скролла торчала из левого меню. Хозяин потребовал прямо:
+   * «по всей ширине без скролов и отступов».
+   *
+   * Теперь форма занимает ширину целиком, результаты идут ПОД ней, и
+   * прокручивается страница — жест, который человек и так знает.
+   * `overflow: visible` — не прятать ничего: если содержимое выше окна,
+   * его докручивает страница, а не обрезает контейнер.
+   */
+  flex-direction: column;
+  overflow: visible;
 }
 
-/* Sidebar with GeneratePanel */
+/* Sidebar with GeneratePanel — теперь колонка формы во всю ширину */
 .generate-sidebar {
-  width: 320px;
+  width: 100%;
   flex-shrink: 0;
   background: #0d0d0d;
-  border-right: 1px solid var(--color-bg-elevated);
-  overflow-y: auto;
+  border-right: none;
+  border-bottom: 1px solid var(--color-bg-elevated);
+  /* Без отступов: форма идёт от края до края. */
+  padding: 0;
+  overflow-y: visible;
 }
 
-/* Results content area */
+/* Results gallery — под формой, тоже без своей прокрутки */
 .generate-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 0;
+  overflow-y: visible;
 }
 
-/* Телефон: ОДНА КОЛОНКА, которая прокручивается как страница.
- *
- * Было: форма прижата к `max-height: 50vh`, а панель результатов — `flex: 1`
- * с `min-height: 200px`. То есть на 375×812 половину экрана держала надпись
- * «Видео ещё не сгенерированы», пока форму, которую человек ПРИШЁЛ
- * заполнить, приходилось прокручивать внутри окошка в 406px. Кнопки
- * «Сгенерировать» на экране не было вовсе.
- *
- * Разделение на две панели имеет смысл на широком экране, где они рядом. В
- * столбик это превращается в две независимые прокрутки внутри одной
- * страницы — управление, которого человек не ждёт и не видит.
- *
- * Теперь прокручивается страница целиком: форма занимает столько, сколько ей
- * нужно, результаты идут под ней и пустыми не занимают ничего.
- */
-@media (max-width: 767px) {
-  .generate-main {
-    flex-direction: column;
-    overflow-y: auto;
-    /* Отступ снизу — от РЕАЛЬНОЙ высоты панели, которую она публикует сама
-       (ResizeObserver). Константа 60px расходилась с фактическими 57 плюс
-       безопасная зона, и последняя строка формы уезжала под панель. */
-    padding-bottom: calc(16px + var(--app-tabbar-total, 57px));
-  }
-
-  .generate-sidebar {
-    width: 100%;
-    max-height: none;
-    overflow-y: visible;
-    flex-shrink: 0;
-    border-right: none;
-    border-bottom: 1px solid var(--color-bg-elevated);
-  }
-
-  /* Пустая панель результатов не забирает высоту: только то, что в ней есть. */
-  .generate-content {
-    flex: 0 0 auto;
-    min-height: 0;
-    overflow-y: visible;
-  }
-}
-
-/* Tablet: Two column with wider sidebar */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .generate-sidebar {
-    width: 40%;
-  }
-
-  .generate-content {
-    width: 60%;
-  }
-}
-
-/* Desktop: Three column with vertical tabs */
-@media (min-width: 1024px) {
-  .generate-main {
-    /* vertical-tabs + sidebar + content */
-  }
-
-  .generate-sidebar {
-    width: 320px;
-  }
-}
+/* Планшетный набор колонок (768–1023, 40%/60%) убран: именно он возвращал
+ * внутренний скролл в левое меню. Одна колонка во всю ширину работает на
+ * любой ширине: форма сверху, результаты под ней, скролл у страницы. */
