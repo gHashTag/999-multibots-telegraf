@@ -18,7 +18,6 @@ import { LikeAnimation } from '@/components/LikeAnimation'
 import {
   Link2,
   Check,
-  Heart,
   Eye,
   Users,
   Play,
@@ -29,7 +28,6 @@ import {
   RefreshCw,
   Volume2,
   VolumeX,
-  Info,
   Star,
 } from 'lucide-react'
 import './FeedPanel.css'
@@ -74,7 +72,6 @@ export function FeedCard({ template }: FeedCardProps) {
   const trackView = useSetAtom(trackViewAtom)
   const [isUsing, setIsUsing] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [isHovering, setIsHovering] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [videoError, setVideoError] = useState<string | null>(null)
   const [isVideoLoaded, setIsVideoLoaded] = useState(false)
@@ -211,14 +208,6 @@ export function FeedCard({ template }: FeedCardProps) {
     }
   }, [effectiveMuted])
 
-  const handleLike = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation()
-      likeTemplate(template.id)
-    },
-    [likeTemplate, template.id]
-  )
-
   // ⭐ Звезда = платный лайк: 1 Telegram Star падает автору на баланс.
   // Двойной тап звезду НЕ шлёт (случайная оплата), только кнопка.
   const handleStar = useCallback(
@@ -351,8 +340,6 @@ export function FeedCard({ template }: FeedCardProps) {
       // Якорь для ссылки вида /feed?post=<id>. Без него скопированный адрес
       // открывал бы просто ленту — обещание, которого никто не исполняет.
       data-feed-id={template.id}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
     >
       {/* Inner wrapper for max-width centering */}
       <div className="feed-card-inner">
