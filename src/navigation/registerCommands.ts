@@ -22,6 +22,7 @@ import {
 import { track } from '@/services/trackEvent'
 import { checkFeatureAccess } from '@/helpers/featureGuard'
 import { ADMIN_IDS_ARRAY } from '@/config'
+import { demoNoDb } from '@/core/demoMode'
 import { logger } from '@/utils/logger'
 import {
   attachmentFromMessage,
@@ -3167,6 +3168,33 @@ function registerNavigationCommands(bot: Telegraf<MyContext>): void {
       telegramId,
       username: ctx.from?.username,
     })
+
+    if (demoNoDb()) {
+      console.log('🔴 [DEMO /start] database stub: showing main menu')
+      try {
+        await ctx.scene.leave().catch(() => {
+          // Not in a scene is fine.
+        })
+        await ctx.reply(
+          isRussianFromState(ctx)
+            ? '🧪 Демо без базы: показываю главное меню. Данные не сохраняются.'
+            : '🧪 Demo without a database: showing the main menu. Nothing is stored.'
+        )
+        await navShowMainMenu(ctx)
+      } catch (error) {
+        console.error('🔴 [DEMO /start] failed', error)
+        await ctx
+          .reply(
+            isRussianFromState(ctx)
+              ? '🧪 Демо-меню недоступно, попробуйте /start ещё раз.'
+              : '🧪 Demo menu unavailable, try /start again.'
+          )
+          .catch(() => {
+            // Nothing else to do in a stubbed demo.
+          })
+      }
+      return
+    }
 
     try {
       // Reset session
