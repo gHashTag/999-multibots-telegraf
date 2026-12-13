@@ -138,13 +138,18 @@ const IMAGE_MODELS: ImageModel[] = [
   ...KIE_WEB_MODELS.image,
 ]
 
-const VIDEO_MODELS: VideoModel[] = [
-  { id: 'veo3-fast', name: 'Veo3 Fast', description: 'Быстрая генерация' },
-  { id: 'veo3-quality', name: 'Veo3 Quality', description: 'Лучшее качество' },
-  ...KIE_WEB_MODELS.video,
-]
+/*
+ * ONLY WHAT THE SERVER CAN DO. `veo3-fast` and `veo3-quality` used to
+ * sit here: the shared Kie registry (render, kie-models.ts) keeps both in
+ * KIE_DEAD_NAMES - the provider never knew those names, and the person
+ * picked a model that does not exist and got a refusal after the press.
+ * (kieProvider.ts, KIE_WEB_MODELS.video).
+ */
+const VIDEO_MODELS: VideoModel[] = [...KIE_WEB_MODELS.video]
 
 const ASPECT_RATIOS = ['1:1', '16:9', '9:16', '4:3']
+/** The source photo's size limit: 10 MB. Picking a file never leaves the phone. */
+const MAX_IMG2IMG_BYTES = 10 * 1024 * 1024
 const DURATIONS = ['5s', '10s']
 const KIE_VIDEO_DURATIONS = ['6s', '10s']
 const RESOLUTIONS = ['480p', '720p', '1080p']
@@ -426,6 +431,89 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const audioInputRef = useRef<HTMLInputElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  /*
+   * THE SOURCE IMAGE FOR EDITING ON THE PHOTO TAB (img2img).
+   *
+   * An optional field: the person attaches a photo - the model changes it.
+   * Its own upload and its own ref, so the photo tab does not touch the
+   * lipsync photo upload: that one is the avatar's face with another job.
+   */
+  const [imageSourceUrl, setImageSourceUrl] = useState('')
+  /**
+   * THE FILE STAYS HERE - IT IS NOT SENT AT ONCE.
+   *
+   * The owner required: the preview must not send the photo to any external
+   * service before Generate is pressed. The pick keeps the file here and
+   * previews it from a local object URL - the network is silent until then.
+   */
+  const [imageSourceFile, setImageSourceFile] = useState<File | null>(null)
+  const [isUploadingImg2img, setIsUploadingImg2img] = useState(false)
+  const img2imgInputRef = useRef<HTMLInputElement>(null)
+
+  // The preview's object URL lives until it is replaced or the panel goes:
+  // the revoke frees memory - the same order as the voice recording above.
+  useEffect(() => {
+    if (!imageSourceUrl.startsWith('blob:')) return
+    const url = imageSourceUrl
+    return () => URL.revokeObjectURL(url)
+  }, [imageSourceUrl])
+
+  // Picking the source photo: type and size checked, the preview is local.
+  const handleImg2imgUpload = useCallback(
+    (files: FileList | null) => {
+      if (!files || files.length === 0) return
+
+      const file = files[0]
+      if (!file.type.startsWith('image/')) {
+        setError(t('generate.error'))
+        return
+      }
+      // Over 10 MB - refused at once: neither the upload nor the model takes it.
+      if (file.size > MAX_IMG2IMG_BYTES) {
+        setError(t('generate.imageTooBig'))
+        return
+      }
+
+      setError(null)
+      setImageSourceFile(file)
+      setImageSourceUrl(URL.createObjectURL(file))
+    },
+    [t]
+  )
+
+  /**
+   * THE UPLOAD HAPPENS ON THE PRESS, NOT ON THE PICK.
+   *
+   * Called from handleGenerateImage before the model is addressed: the photo
+   * goes to S3 now, or stays a local blob (the old behaviour when the
+   * network refuses) - but never before Generate is pressed.
+   */
+  const uploadImageSource = useCallback(
+    async (file: File): Promise<string> => {
+      setIsUploadingImg2img(true)
+      try {
+        const url = await uploadToS3(file, file.name)
+        // The helper's type says it may answer nothing: keep the blob then.
+        if (!url) return imageSourceUrl || URL.createObjectURL(file)
+        addAsset({
+          type: 'image',
+          name: file.name,
+          url,
+          fileSize: file.size,
+        })
+        setImageSourceUrl(url)
+        return url
+      } catch (err) {
+        console.error('[GeneratePanel] Image source upload error:', err)
+        setError(t('generate.error'))
+        // A network refusal does not lose the photo: the preview stays a blob.
+        return imageSourceUrl || URL.createObjectURL(file)
+      } finally {
+        setIsUploadingImg2img(false)
+      }
+    },
+    [addAsset, t, imageSourceUrl]
+  )
 
   // Профиль аватара: сохранённые фото человека. Загружаются один раз при
   // входе на вкладку липсинка — ровно тогда, когда человеку нужно лицо.
@@ -671,16 +759,32 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
     try {
       // Use Replicate API for replicate:* models, vibee-mcp for others
       const isReplicateModel = imageModel.startsWith('replicate:')
+      /*
+       * THE UPLOAD WAITS FOR THE PRESS.
+       *
+       * The source photo is picked as a file and lives as a local blob: it goes
+       * out only here, right before the generation itself. On failure it stays
+       * the same blob (the old behaviour), not a silent loss.
+       */
+      let imageSource = imageSourceUrl
+      if (imageSourceFile && !imageSource.startsWith('http')) {
+        imageSource = await uploadImageSource(imageSourceFile)
+      }
+      // The source photo goes with the request: an empty field is dropped by
+      // JSON.stringify, so the body is the same as it was without one.
+      const imageSourceParam = imageSource || undefined
       const result = isReplicateModel
         ? await generateImageViaReplicate({
             model: imageModel.replace('replicate:', ''),
             prompt: imagePrompt,
             aspectRatio: imageAspect,
+            image_url: imageSourceParam,
           })
         : await generateImage({
             model: imageModel,
             prompt: imagePrompt,
             aspectRatio: imageAspect,
+            image_url: imageSourceParam,
           })
 
       if (result.success && result.url) {
@@ -990,7 +1094,77 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
             </div>
 
             {/*
-              ТОТ ЖЕ ЗАПРЕТ, ЧТО И НА ВИДЕО, — и его тут не было.
+              AN OPTIONAL SOURCE FOR EDITING (img2img).
+
+              The same gesture as lipsync: a hidden input, an upload button and
+              a preview with a remove. The prompt may stay empty - the request goes
+              out with one photo and a short caption, if any.
+            */}
+            <div className="form-group">
+              <label>{t('generate.imageSource')}</label>
+
+              {/* Hidden file input */}
+              <input
+                ref={img2imgInputRef}
+                type="file"
+                accept="image/*"
+                onChange={e => {
+                  handleImg2imgUpload(e.target.files)
+                  // The cleared value lets the same file be picked again.
+                  e.target.value = ''
+                }}
+                style={{ display: 'none' }}
+              />
+
+              {/* Upload button */}
+              <button
+                className="audio-source-btn"
+                onClick={() => img2imgInputRef.current?.click()}
+                disabled={isUploadingImg2img}
+                style={{ marginBottom: '8px' }}
+              >
+                {isUploadingImg2img ? (
+                  <Loader2 size={14} className="spin" />
+                ) : (
+                  <Upload size={14} />
+                )}
+                <span>{t('generate.uploadImage')}</span>
+              </button>
+
+              {/* Source preview with remove */}
+              {imageSourceUrl && (
+                <div className="current-image">
+                  <img
+                    src={
+                      imageSourceUrl.startsWith('http')
+                        ? toAbsoluteUrl(imageSourceUrl)
+                        : imageSourceUrl
+                    }
+                    alt={t('generate.imageSource')}
+                    className="image-preview"
+                    onError={e => {
+                      ;(e.currentTarget as HTMLImageElement).style.display =
+                        'none'
+                    }}
+                  />
+                  <button
+                    className="clear-audio-btn"
+                    onClick={() => {
+                      setImageSourceUrl('')
+                      setImageSourceFile(null)
+                    }}
+                    title={t('generate.removeSource')}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              )}
+
+              <p className="generate-hint">{t('generate.img2imgHint')}</p>
+            </div>
+
+            {/*
+              THE SAME REQUEST AS ON THE VIDEO TAB - and it was missing here.
 
               Правку «чип только под доезжающее поле» я сделал на вкладке
               видео и не сделал здесь, хотя блок отдельный и такой же.
@@ -1023,11 +1197,12 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               onClick={handleGenerateImage}
               disabled={
                 isGenerating ||
-                !imagePrompt.trim() ||
+                isUploadingImg2img ||
+                (!imagePrompt.trim() && !imageSourceUrl) ||
                 неХватает('image_generate', imageModel) != null
               }
             >
-              {isGenerating ? (
+              {isGenerating || isUploadingImg2img ? (
                 <>
                   <Loader2 size={16} className="spin" />
                   {t('generate.generating')}
@@ -1045,15 +1220,15 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
             {почемуНельзя(
               'image_generate',
               imageModel,
-              !imagePrompt.trim(),
-              'Опишите картинку — без описания генерировать нечего'
+              !imagePrompt.trim() && !imageSourceUrl,
+              'Опишите картинку или приложите фото — без описания и фото нечего менять'
             ) && (
               <div className="generate-hint">
                 {почемуНельзя(
                   'image_generate',
                   imageModel,
-                  !imagePrompt.trim(),
-                  'Опишите картинку — без описания генерировать нечего'
+                  !imagePrompt.trim() && !imageSourceUrl,
+                  'Опишите картинку или приложите фото — без описания и фото нечего менять'
                 )}
               </div>
             )}
@@ -1206,7 +1381,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               выбирал 9:16 для рилса и получал то, что модель решила сама.
 
               Список полей приходит с сервера — оттуда же, где живёт сборщик.
-              Модели не из Kie (veo3) в списке отсутствуют и чипы сохраняют.
+              A model missing from the list keeps its chips: an unknown model
+              answers YES (balance.ts, `полеДоходит`).
             */}
             <div className="form-row">
               {полеДоходит(баланс, 'duration', videoModel) && (

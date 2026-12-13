@@ -1445,6 +1445,8 @@ const en: Translations = {
   'login.tgContinue': 'Continue',
   'templates.canons': 'Server templates',
   'templates.noneOnServer': 'The server has no renderable templates yet.',
+  'templates.canonServerOnly':
+    '«{title}» renders on the server — the editor assembles the split reel only. The preview is on the card above.',
   'common.close': 'Close',
   'common.loading': 'Loading...',
   'login.tgUnsignedTitle': 'Open the app from the menu button',
@@ -2121,6 +2123,9 @@ const en: Translations = {
   'generate.saveRecording': 'Save',
   'generate.imageSource': 'Avatar Image',
   'generate.uploadImage': 'Upload Photo',
+  'generate.img2imgHint': 'Optional: attach a photo — the model will change it',
+  'generate.removeSource': 'Remove photo',
+  'generate.imageTooBig': 'File is larger than 10 MB — pick a smaller photo',
   'generate.myPhotos': 'My photos — one photo, all content',
   'generate.myPhotosEmpty':
     'No saved photos yet: upload one and save it — lipsync will take the face from here',
@@ -4522,6 +4527,8 @@ const ru: Translations = {
   'login.tgContinue': 'Продолжить',
   'templates.canons': 'Шаблоны сервера',
   'templates.noneOnServer': 'На сервере пока нет шаблонов, готовых к рендеру.',
+  'templates.canonServerOnly':
+    '«{title}» рендерится на сервере — редактор собирает только сплит-рил. Превью — на карточке выше.',
   'common.close': 'Закрыть',
   'common.loading': 'Загрузка...',
   'login.tgUnsignedTitle': 'Откройте приложение кнопкой меню',
@@ -5200,6 +5207,9 @@ const ru: Translations = {
   'generate.saveRecording': 'Сохранить',
   'generate.imageSource': 'Фото аватара',
   'generate.uploadImage': 'Загрузить фото',
+  'generate.img2imgHint': 'Необязательно: приложите фото — модель изменит его',
+  'generate.removeSource': 'Убрать фото',
+  'generate.imageTooBig': 'Файл больше 10 МБ — выберите фото меньшего размера',
   'generate.myPhotos': 'Мои фото — одно фото, весь контент',
   'generate.myPhotosEmpty':
     'Сохранённых фото пока нет: загрузите одно и сохраните — липсинк будет брать лицо отсюда',

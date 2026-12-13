@@ -155,6 +155,34 @@ export function editInputFor(
 export const T2I_MODEL = 'google/nano-banana'
 
 /**
+ * The img2img model a source image defaults to when the caller named none.
+ *
+ * WHY ONE IS NEEDED. /api/generate/image reads a source photo from the body
+ * and then must draw it somewhere. The chain's legs (fal, replicate,
+ * pollinations) take prompt+aspect_ratio only -- each would burn a paid call
+ * on a picture that drops the photo -- so a source goes straight to Kie
+ * (render-server.ts, "CHAIN ORDER RULE"), and without a named model Kie
+ * needs one.
+ *
+ * WHY THIS ONE AND NOT THE PRETTIER. Three constraints, all about money or
+ * about the photo arriving:
+ *   1. Its contract must NAME a source field, or `kieInputFor` filters the
+ *      link away and the photo is silently lost. `grok-imagine/image-to-image`
+ *      needs exactly `image_urls`; seedream/5-pro-image-to-image needs it too
+ *      but costs $0.035 against the flat `image_generate` price's $0.02 --
+ *      a request that names no model is sold at the flat price, so a dearer
+ *      default would sell it below cost. This one is $0.02: the named price
+ *      and the charged price stay equal.
+ *   2. It must be admitted for the image route (kie-web-provider.ts): live,
+ *      priced, contract known, nothing dangerous. It is.
+ *   3. Promptless edits are legal here: Kie's edit models take the photo as
+ *      the instruction, so a request with no words is a request, not a bug.
+ *      `kieInputFor` sends what the contract names and nothing else -- a
+ *      model asking only for `image_urls` gets only that.
+ */
+export const IMG2IMG_MODEL = 'grok-imagine/image-to-image'
+
+/**
  * `pending` is the one refusal that is not a refusal: the task was accepted
  * and paid for, and we simply stopped waiting. The caller keeps `taskId` and
  * asks again later instead of paying for a second one (late-picture.ts).
@@ -434,18 +462,21 @@ export async function generateImage(opts: {
    * где видно, за что человек платит.
    */
   const вход = kieInputFor(модель, {
-    prompt: opts.prompt,
+    prompt: opts.prompt ?? '',
     aspect_ratio: opts.aspectRatio || '9:16',
     quality: 'basic',
-    // Одна и та же ссылка под тремя именами: контракты моделей называют
-    // исходник по-разному, а `kieInputFor` возьмёт только то, что просят.
-    // Без исходника поля остаются undefined — и модель, которая его требует,
-    // получит null вместо заявки, то есть честный отказ вместо мусора.
+    // The same link under four names: the model contracts name the source
+    // differently (`image_urls` - seedream/grok, `image_url` -
+    // topaz, `image` - recraft, `input_urls` - GPT Image 2.5), and
+    // `kieInputFor` возьмёт только то, что просят. Без исходника поля
+    // stay undefined - and a model that needs it gets null instead
+    // of a request, an honest refusal instead of junk.
     ...(opts.imageUrl
       ? {
           image_urls: [opts.imageUrl],
           image_url: opts.imageUrl,
           image: opts.imageUrl,
+          input_urls: [opts.imageUrl],
         }
       : {}),
   })

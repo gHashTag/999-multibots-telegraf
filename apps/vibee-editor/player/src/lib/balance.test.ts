@@ -112,7 +112,10 @@ describe('цена модели важнее цены вида работы', ()
   })
 
   it('без своей цены модель падает на вид работы', () => {
-    expect(ценаНажатия(баланс, 'video_generate', 'veo3-fast')).toBe(11)
+    // A model with no row of its own in the price list: the work kind prices it.
+    expect(
+      ценаНажатия(баланс, 'video_generate', 'kie/grok-imagine/text-to-video')
+    ).toBe(11)
   })
 })
 
