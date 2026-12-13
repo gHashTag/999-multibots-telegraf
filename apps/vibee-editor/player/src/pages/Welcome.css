@@ -1,6 +1,11 @@
 .welcome-page {
   height: 100vh;
-  height: 100dvh;
+  /* The bottom bar is drawn on this screen too (one header style on every
+     tab, 2026-12-13), so the page gives up exactly the height the bar takes:
+     --app-tabbar-total is the bar plus the safe area, and it is 0px while no
+     bar is drawn (styles/telegram.css), which keeps the embed/board case
+     full-height. */
+  height: calc(100dvh - var(--app-tabbar-total, 0px));
   min-height: 0;
   display: flex;
   flex-direction: column;
