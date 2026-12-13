@@ -123,8 +123,39 @@ function sizeFromBody(body: string): { width: number; height: number } {
   return { width: 1024, height: 1024 }
 }
 
+/**
+ * The model id a create body names, or '' -- never throws and never guesses.
+ *
+ * A Kie createTask body is `{model, input}`; FAL and Replicate bodies carry
+ * no model id at all, so this returns '' for them and the classifier falls
+ * back to its word list. Parsing defensively on purpose: a body that is not
+ * JSON must classify the same way it did before this helper existed.
+ */
+function modelIdOf(body: string): string {
+  try {
+    const m = (JSON.parse(body || '{}') as { model?: unknown })?.model
+    return typeof m === 'string' ? m : ''
+  } catch {
+    return ''
+  }
+}
+
 function kindOfBody(body: string): TaskKind {
   const b = body.toLowerCase()
+  /*
+   * EDIT IS AN IMAGE, AND ITS OWN WORDS SAY SO BEFORE ANY HEURISTIC.
+   *
+   * `image-to-image` contains "to-image", which the old word-list below
+   * never matched on -- the classifier had to lean on the rest of the body
+   * instead. The danger of leaning: `avatar` and `portrait` are also VIDEO
+   * words in that same list, and a seedream/5-pro-image-to-image request
+   * whose prompt says "portrait" was filed as VIDEO and answered with an
+   * mp4 the player cannot show as a picture. The model's own name is the
+   * most reliable witness in the body, so it is asked FIRST -- an edit or
+   * image-to-image request is an image task whatever else the body says.
+   */
+  const modelId = String(modelIdOf(body)).toLowerCase()
+  if (/edit|image-to-image/.test(modelId)) return 'image'
   if (
     /video|kling|hailuo|veo|seedance|veed|fabric|lipsync|avatar|portrait|morph/.test(
       b
@@ -378,7 +409,15 @@ export function instrumentedFetch(
   input: RequestInfo | URL,
   init?: RequestInit
 ): Promise<Response> {
-  if (!GEN_MODE) return realFetch!(input, init)
+  /*
+   * Mode off: the REAL fetch, read live from the global. The captured
+   * `realFetch` cannot be used here — installGenMock no-ops when the mode
+   * is off (it must not touch the global), so nothing ever fills it, and a
+   * production caller of this wrapper crashed with "realFetch is not a
+   * function" — gen-mode-gate.test.ts is the receipt. Reading the global
+   * each time also means a later install of another patcher is respected.
+   */
+  if (!GEN_MODE) return (globalThis.fetch as FetchLike)(input, init)
 
   const raw =
     typeof input === 'string'

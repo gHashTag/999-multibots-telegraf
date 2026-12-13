@@ -1907,6 +1907,28 @@ async function uploadToS3(
   filename: string,
   contentType: string
 ): Promise<UploadedAsset> {
+  /*
+   * GEN_MODE=mock: the bucket is storage we do not owe an answer from. The
+   * demo box has no AWS keys (the SDK answers "Could not load credentials
+   * from any providers" and every generated file died here), so a mock
+   * result points at the fixture served from this host instead. The player
+   * only ever needs a URL it can fetch.
+   */
+  if (GEN_MODE) {
+    const fixture = contentType.startsWith('audio/')
+      ? '/__mock/asset.m4a'
+      : contentType.startsWith('video/')
+        ? '/__mock/asset.mp4'
+        : '/__mock/asset.png'
+    const url = `http://127.0.0.1:3333${fixture}`
+    return {
+      success: true,
+      url,
+      key: `__mock__/${filename}`,
+      directUrl: url,
+      signedUrl: '',
+    }
+  }
   // Random part and all: a walkable key is a public document (shelf-access.ts).
   const key = assetKeyFor(filename)
 
@@ -4202,7 +4224,10 @@ const server = createServer(async (req, res) => {
   // AI Generation Endpoints
   // ==============================================
   const MCP_URL = process.env.MCP_URL || SERVICE_ENDPOINTS.mcp
-  const FAL_KEY = process.env.FAL_KEY
+  // GEN_MODE=mock: the placeholder passes the local gate; the fetch it
+  // guards is answered from a fixture. Without it the first step of the
+  // image chain refused before reaching the mock.
+  const FAL_KEY = process.env.FAL_KEY || (GEN_MODE ? '__mock__' : '')
 
   /**
    * Fallback-генерация картинки через Replicate (flux-schnell).
@@ -5879,7 +5904,10 @@ const server = createServer(async (req, res) => {
           `👄 [Generate] Lipsync via fal.ai VEED Fabric: resolution=${РАЗРЕШЕНИЕ_ЛИПСИНКА}`
         )
 
-        const FAL_KEY = process.env.FAL_KEY
+        // GEN_MODE=mock: the placeholder passes the local gate; the fetch it
+        // guards is answered from a fixture. Without it the lipsync leg
+        // refused before reaching the mock.
+        const FAL_KEY = process.env.FAL_KEY || (GEN_MODE ? '__mock__' : '')
         if (!FAL_KEY) throw new Error('FAL_KEY not configured')
 
         // Submit job to fal.ai queue
@@ -6384,7 +6412,7 @@ const server = createServer(async (req, res) => {
   }
 
   // Serve public assets (without /public/ prefix - for editor compatibility)
-  // Handles: /covers/*, /backgrounds/*, /lipsync/*, /music/*
+  // Handles: /covers/*, /backgrounds/*, /lipsync/*, /music/*, /canon-previews/*
   const publicPaths = [
     '/covers/',
     '/backgrounds/',
@@ -6392,6 +6420,7 @@ const server = createServer(async (req, res) => {
     '/music/',
     '/audio/',
     '/render-temp/',
+    '/canon-previews/',
   ]
   const matchedPath = publicPaths.find(p => req.url?.startsWith(p))
   if (matchedPath && req.method === 'GET') {
