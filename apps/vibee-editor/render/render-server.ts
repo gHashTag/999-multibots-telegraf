@@ -71,6 +71,18 @@ import {
 import { handleProjectRoute } from './project-routes'
 ;(dns as any).setDefaultResultOrder?.('ipv4first')
 
+/*
+ * GEN_MODE=mock: paid providers answered from fixtures, our own hosts alone
+ * real. Off unless the environment says so — see src/gen-mock.ts.
+ */
+import {
+  installGenMock,
+  mockStats,
+  mockAssetResponse,
+  GEN_MODE,
+} from './src/gen-mock'
+installGenMock()
+
 import { createServer, IncomingMessage } from 'node:http'
 import { isIP } from 'node:net'
 import { pipeline } from 'node:stream/promises'
@@ -2437,6 +2449,17 @@ async function chargeMiniAppUser(
   // nothing keeps the agent's response shape exactly as it was.
   if (authenticate(req).via === 'api-key') return { ok: true, receipt: {} }
 
+  /*
+   * GEN_MODE=mock: the charge is part of the paid surface this mode exists
+   * to skip. No provider is called in mock mode, so nothing is owed, and
+   * without this line the unsigned QA caller was answered "no verified
+   * telegram id" by every paid route (image, video, audio) BEFORE the
+   * fixture was ever reached — the pages under test could not be walked
+   * end to end. Empty receipt: the caller paid nothing and saying 0 would
+   * claim a price the mock never quoted.
+   */
+  if (GEN_MODE) return { ok: true, receipt: {} }
+
   const tid = verifiedViewerId(req)
   if (!tid) {
     // Auth is enforced upstream; an unsigned caller should never reach here.
@@ -3680,6 +3703,31 @@ const server = createServer(async (req, res) => {
   // exactly these paths the answer names the origin and allows credentials.
   // Every other origin and path keeps the answer above.
   applyAuthCors(req, res)
+
+  /*
+   * THE QA DOORS OF GEN_MODE=mock (src/gen-mock.ts). The counter is the
+   * report's proof of "no paid calls"; the assets are what the mocked
+   * provider URLs point at. Both exist only to be read by the test, and
+   * neither is a provider door — no request through them spends anything.
+   */
+  const qaPath = (req.url || '').split('?')[0]
+  if (qaPath === '/__qa/net-stats') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(mockStats()))
+    return
+  }
+  if (qaPath.startsWith('/__mock/')) {
+    // The full URL, query included: the size a fixture must render at rides
+    // on it (?w=&h=), and the pathname alone would drop the request.
+    const fixture = mockAssetResponse(req.url || '')
+    if (fixture) {
+      res.writeHead(fixture.status, {
+        'Content-Type': fixture.contentType,
+      })
+      res.end(fixture.body)
+      return
+    }
+  }
   // The course helper chat answers for the page's own origin only
   // (src/agent/course-chat.ts): the `*` above is replaced on this path.
   const chatCors = chatCorsHeaders(
@@ -4890,7 +4938,10 @@ const server = createServer(async (req, res) => {
          * The id is minted first so the answer has somewhere to land even if
          * the caller is gone by the time it arrives.
          */
-        const jobOwner = generationOwnerId(req)
+        const jobOwner =
+          generationOwnerId(req) ?? (GEN_MODE ? '__mock__' : null)
+        // GEN_MODE=mock: an unsigned QA caller has nothing to own and
+        // nothing to spend; the mock owns the task. Same rule as the charge.
         if (!jobOwner) {
           res.writeHead(401, { 'Content-Type': 'application/json' })
           res.end(
@@ -5172,7 +5223,12 @@ const server = createServer(async (req, res) => {
      * без личности отдавать нечего.
      */
     const auth = authenticate(req)
-    const tid = auth.telegramId || verifiedTelegramId(req)
+    // GEN_MODE=mock: the mock owns the request, nothing to spend — see the
+    // charge bypass in chargeMiniAppUser.
+    const tid =
+      auth.telegramId ||
+      verifiedTelegramId(req) ||
+      (GEN_MODE ? '__mock__' : null)
     if (!tid) {
       res.writeHead(401, { 'Content-Type': 'application/json' })
       res.end(
