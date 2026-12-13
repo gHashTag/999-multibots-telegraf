@@ -438,10 +438,11 @@ function RouteTable() {
       <Route path="/agents/:agentId/work" element={<ChatPage />} />
       {/* Every agent's own dashboard (owner, 2026-09-26). */}
       <Route path="/agents/:agentId" element={<AgentDashboardPage />} />
-      <Route
-        path="/chat"
-        element={<Navigate to="/agents/hermes/work" replace />}
-      />
+      {/*
+        Owner 2026-12-13: /chat is the agent page, not a conversation.
+        Kept as its own route so the bot/deep link lands here, not on Hermes.
+      */}
+      <Route path="/chat" element={<AgentsPage />} />
       <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/terms-service" element={<TermsServicePage />} />
