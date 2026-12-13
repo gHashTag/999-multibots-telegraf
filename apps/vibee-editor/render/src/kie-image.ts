@@ -1,5 +1,6 @@
 import { kieInputFor } from './agent/kie-web-provider'
 import { EDIT_MODEL } from './agent/kie-edit-model'
+import { GEN_MODE } from './gen-mock'
 // The lead magnet's model, tier and input field are the spec's: gHashTag/t27
 // specs/automation/crm-lead-magnet.t27, vendored with its `t27c gen-ts` output.
 import * as LM from './spec/crm-lead-magnet.gen'
@@ -196,7 +197,9 @@ export function kieTaskIdIn(text: unknown): string | null {
 }
 
 function key(): string {
-  return process.env.KIE_AI_API_KEY || ''
+  // GEN_MODE=mock: the placeholder passes the local gate; the fetch it
+  // guards is answered from a fixture (no money can leave the box).
+  return process.env.KIE_AI_API_KEY || (GEN_MODE ? '__mock__' : '')
 }
 
 async function api(path: string, init: RequestInit = {}, ms = 30_000) {
