@@ -46,8 +46,10 @@ export const selectedVoiceAtom = atomWithStorage<string>(
 
 /**
  * ЧЬИ это голоса. Сервер называет провайдера в ответе, а веб выбрасывал поле
- * и подписывал каждый голос «ElevenLabs voice» — включая голоса MiniMax,
- * которые он теперь и показывает.
+ * and labelled every voice with another provider's name - including the Kie
+ * voices it now shows. The label comes from the server's answer, it is not
+ * hardcoded: the name that used to sit here belongs to a provider we cannot
+ * reach (no key), and the promise in the list led to a refusal.
  */
 export const voiceProviderAtom = atom<string>('')
 
@@ -72,8 +74,9 @@ export const fetchVoicesAtom = atom(null, async (get, set) => {
        *
        * Здесь стояло «поставить первый, если не выбрано ничего» — и этого
        * мало ровно тогда, когда список СМЕНИЛСЯ. У всех, кто заходил
-       * раньше, в хранилище лежит `sarah` или идентификатор ElevenLabs;
-       * список приезжает новый, выбор остаётся старый, и провайдер снова
+       * before, the storage holds `sarah` or the id of a voice from a provider
+       * we no longer have; the list arrives new, the choice stays
+       * old, and the provider refuses again
        * получает строку, которой не знает. То есть починка выбора голоса
        * не подействовала бы ни на одного вернувшегося.
        *

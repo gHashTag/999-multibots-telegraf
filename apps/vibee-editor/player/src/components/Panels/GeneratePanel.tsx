@@ -325,25 +325,31 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
   const [imageModel, setImageModel] = useState('fal-ai/nano-banana-pro')
   const [imageAspect, setImageAspect] = useState('16:9')
 
-  // Video state
+  // Video state — the default is the first Kie video model, which the server
+  // prices itself. There are no non-Kie models left: `veo3` never existed at
+  // the provider (render kie-models.ts, KIE_DEAD_NAMES).
   const [videoPrompt, setVideoPrompt] = useState('')
-  const [videoModel, setVideoModel] = useState('veo3-fast')
+  const [videoModel, setVideoModel] = useState(KIE_WEB_MODELS.video[0].id)
   const [videoAspect, setVideoAspect] = useState('9:16')
-  const [videoDuration, setVideoDuration] = useState('5s')
+  // 6s, not 5s: every video model here is Kie, and 5s is not a length it makes.
+  const [videoDuration, setVideoDuration] = useState('6s')
 
   // Audio state
   const [audioText, setAudioText] = useState('')
   const [audioSpeed, setAudioSpeed] = useState(1.0)
-  const [audioModel, setAudioModel] = useState('direct/elevenlabs')
+  // Kie TTS is the only voice model: there is no ElevenLabs key, and the
+  // 'ElevenLabs - Direct' entry is gone from the list - it led to a refusal.
+  const [audioModel, setAudioModel] = useState(KIE_WEB_MODELS.audio[0].id)
   /**
    * ЗА СКОЛЬКО ТЫСЯЧ ЗНАКОВ ВОЗЬМУТ. Считается всегда, при любой модели.
    *
    * Маршрут озвучки умножает счёт на длину текста БЕЗУСЛОВНО, и предела длины
-   * у поля нет. Модель по умолчанию (`direct/elevenlabs`) в серверном списке
-   * познаковых не значится, поэтому подпись не показывала даже единицы
-   * измерения: остаток 12, текст на 2500 знаков, кнопка «· 12» — и отказ
-   * «нужно 36» ПОСЛЕ нажатия. Ставить множитель в зависимость от списка
-   * значило бы оставить эту, самую частую, дыру открытой.
+   * Neither does the per-character model: the route multiplies at ANY model,
+   * so the multiplier is counted unconditionally. Measured: balance 12, text
+   * of 2500 characters, button '. 12', charge 36, refusal AFTER the press.
+   * Making the multiplier list-dependent would leave this, the most common
+   * of the holes, wide open.
+   * частую, дыру открытой.
    */
   const тысячиОзвучки = тысячиЗнаковКОплате(audioText)
 
@@ -355,7 +361,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
   const voiceProvider = useAtomValue(voiceProviderAtom)
   const fetchVoices = useSetAtom(fetchVoicesAtom)
 
-  // Load voices from ElevenLabs on mount
+  // Load the voice list from /api/voices on mount (the same list the server
+  // answers with; @vibee/atoms KIE_TTS_VOICES until the first answer lands)
   useEffect(() => {
     fetchVoices()
   }, [fetchVoices])
@@ -1543,16 +1550,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
             <div className="form-group">
               <label>{t('generate.model')}</label>
               <div className="model-buttons">
-                <button
-                  className={`model-btn model-btn-audio ${audioModel === 'direct/elevenlabs' ? 'active' : ''}`}
-                  onClick={() => setAudioModel('direct/elevenlabs')}
-                  type="button"
-                >
-                  <span className="model-name">ElevenLabs · Direct</span>
-                  <span className="model-desc">
-                    {'Точный тайминг титров из той же озвучки'}
-                  </span>
-                </button>
+                {/* ElevenLabs - Direct removed: no key, the choice led to a refusal. */}
                 {KIE_WEB_MODELS.audio.map(model => (
                   <button
                     key={model.id}

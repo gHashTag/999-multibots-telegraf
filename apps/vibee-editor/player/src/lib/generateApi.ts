@@ -144,9 +144,9 @@ export interface GenerateAudioParams {
   /**
    * Идентификатор голоса В ТОМ ВИДЕ, в каком его понимает провайдер, который
    * читает. Комментарий здесь перечислял `sarah`/`rachel`/`josh` — выдуманные
-   * имена из запасного списка, не существующие ни у ElevenLabs, ни у MiniMax.
+   * names from the fallback list that no provider has.
    * Список приходит из `/api/voices`; поле `provider` в ответе говорит, чьи
-   * это голоса.
+   * it is the voices (@vibee/atoms, KIE_TTS_VOICES - the list the server reads).
    */
   voiceId: string
   voiceName?: string
@@ -372,7 +372,9 @@ export async function generateVideo(
 }
 
 /**
- * Generate audio using ElevenLabs TTS
+ * Generate audio — Kie TTS. The provider we used to name here has no key in
+ * this environment, so the panel offers the single Kie entry (kieProvider.ts)
+ * and the server answers with the voice list that actually reads.
  */
 export async function generateAudio(
   params: GenerateAudioParams
