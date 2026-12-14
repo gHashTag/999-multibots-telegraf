@@ -478,7 +478,7 @@ export const AGENT_MARKET_ROSTER: readonly MarketplaceAgentListing[] = [
       en: "Handles the conversation in Telegram: picks the model, keeps the thread and answers in the person's language.",
       ru: 'Ведёт диалог в Telegram: выбирает модель, хранит переписку и отвечает на языке человека.',
     },
-    status: 'live',
+    status: 'soon',
     creator: 'T27',
     skills: [
       { en: 'model selection', ru: 'выбор модели' },
