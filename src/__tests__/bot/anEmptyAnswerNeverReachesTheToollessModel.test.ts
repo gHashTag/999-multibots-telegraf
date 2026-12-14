@@ -344,10 +344,13 @@ describe('an unreachable agent', () => {
     }>
     const system = messages[0]
     expect(system.role).toBe('system')
-    // A Russian speaker on a bot that takes rubles: the top-up chooser draws
-    // the rubles key for them, so the prompt may name it (shouldShowRubles).
-    expect(system.content).toBe(fallback.fallbackSystemPrompt(true, true))
-    expect(system.content).toContain('рублями')
+    // Since the English-default decision (#4162, owner 2026-12-09) a person
+    // with no stored language record resolves English no matter what Telegram
+    // sent, so shouldShowRubles is false for them: the fallback prompt is
+    // built with rubles=false and names no rubles key. The `isRu` here comes
+    // from the turn's own language wiring, not from the middleware state.
+    expect(system.content).toBe(fallback.fallbackSystemPrompt(true, false))
+    expect(system.content).not.toContain('рублями')
     expect(system.content).toContain('/club')
     // The service list that produced "Instagram analytics" does not travel,
     // although this environment, like production, has no Instagram key.
