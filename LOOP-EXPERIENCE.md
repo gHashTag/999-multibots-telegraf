@@ -53,3 +53,17 @@
   (`navigateToScene`, `isSceneAccessible`) outside their own directory —
   zero hits means the behavior is latent, and the fix belongs to the
   unification commit that will first route traffic through it.
+
+## Tick 4 — clean sweep + branch policy
+
+- A negative sweep is a real deliverable: it converts "maybe there are bugs
+  in X" into measured "X is clean", which is what lets the loop move on.
+  Record the raw hit count AND why each was dropped — that is the evidence.
+- Branch policy change: never rebase this loop branch onto main while it has
+  pushed commits — the rebase rewrites already-pushed docs commits and the
+  next push is non-FF. Instead `git merge origin/main` (merge commit, push
+  stays fast-forward). Also fixed bad config: branch.feat/uiux-loop.merge
+  pointed at main.
+- Dead files produce false audit hits: `autofixer.command`, `autonomousMonitor`,
+  `interactiveStatsCommand` are not registered in bot.ts — check registration
+  BEFORE reading a suspicious handler (grep bot.ts/index.ts for the import).

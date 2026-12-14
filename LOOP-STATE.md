@@ -55,3 +55,14 @@ Idempotence: tick resumes cleanly; only step "PR/merge" depends on live state.
 | record    | issue #4172         | documented, options a/b, no speculative wiring | created                                                                                | 0   |
 
 Idempotence: nothing to resume; next tick starts from option scan.
+
+## Tick 2026-12-15 ~02:40+07 — full sweep, zero validated defects
+
+| Step  | INPUT                                            | EXPECTED                     | MEASURED                                                                                                                               | rc  |
+| ----- | ------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| sweep | 136 `.action(` handlers                          | missing/late `answerCbQuery` | 14 raw hits, all false positives after reading (delegated cancel handler, admin-guard deny paths that answer, unregistered dead files) | 0   |
+| sweep | 15 media accesses (`photo/voice/document/video`) | unguarded crash path         | all guarded (`in` checks or optional chaining)                                                                                         | 0   |
+| sweep | `error.message` to users                         | raw leak after sanitize      | 4 hits, all admin-gated or unregistered/dead                                                                                           | 0   |
+
+Conclusion: bot-side chat UX has no live defects in the swept classes. The
+remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
