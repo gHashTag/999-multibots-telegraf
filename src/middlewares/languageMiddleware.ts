@@ -2,7 +2,7 @@ import { MyContext } from '@/interfaces/telegram-bot.interface'
 import { isRussianLanguageCode } from '@/helpers/isRussianLanguageCode'
 // Deliberately NOT from '@/helpers/language': that module imports '@/store',
 // which transitively loads the scenes, and this middleware runs at bootstrap.
-import { senderOf, statedLanguageCode } from '@/helpers/senderOf'
+import { senderOf } from '@/helpers/senderOf'
 import { getUserLanguageFromDB } from '@/core/supabase'
 import { logger } from '@/utils/logger'
 
@@ -30,14 +30,10 @@ export const languageMiddleware = async (
   // audience. senderOf finds the sender where telegraf actually puts it.
   const sender = senderOf(ctx)
   const telegramId = sender?.id?.toString()
-  // Two values on purpose: telegramLanguage is what Telegram ACTUALLY sent and
-  // is what gets logged, so the logs stay honest about an absent code.
-  // statedLanguage is what the decisions below read, and it treats an absent
-  // code as Russian -- a missing signal is not evidence of English. See
-  // statedLanguageCode in helpers/language.ts for why this repo already
-  // requires that.
+  // telegramLanguage is what Telegram ACTUALLY sent, and it is both what gets
+  // logged and what the fallback below reads: a present code decides, an
+  // absent one is English (owner, 2026-12-09).
   const telegramLanguage = sender?.language_code
-  const statedLanguage = statedLanguageCode(sender)
 
   // ✅ ДЕТАЛЬНОЕ ЛОГИРОВАНИЕ ЯЗЫКОВОГО MIDDLEWARE
   logger.info(`[LanguageMiddleware] 🌍 LANGUAGE MIDDLEWARE STARTED:`, {
@@ -77,7 +73,7 @@ export const languageMiddleware = async (
       // Fallback к Telegram языку. A code that is PRESENT and says a
       // non-Russian language still resolves to English -- that is a real answer
       // and is deliberately unchanged. Only the absent-code case moved.
-      finalLanguage = 'en' // English by default (owner 2026-12-09)
+      finalLanguage = isRussianLanguageCode(telegramLanguage) ? 'ru' : 'en'
       logger.info(
         `[LanguageMiddleware] 🔄 DATABASE EMPTY, using Telegram: ${finalLanguage}`,
         {

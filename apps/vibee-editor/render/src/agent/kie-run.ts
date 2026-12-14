@@ -4,6 +4,9 @@ import {
   состояниеИзОтвета,
   type KieModel,
 } from './kie-models'
+// The mock switch lives next to the render's own fixture gate: same env
+// decision, same import path (src/gen-mock.ts).
+import { GEN_MODE } from '../gen-mock'
 
 /**
  * Submitting a real KieAI job — the part that DOES cost money.
@@ -85,7 +88,9 @@ export function чегоНеХватает(
 export async function запустить(
   modelId: string,
   input: Record<string, unknown>,
-  ключ = process.env.KIE_AI_API_KEY
+  // GEN_MODE=mock: the placeholder passes the local key gate, the fetch it
+  // guards is answered from a fixture — see the comment at the gate below.
+  ключ = process.env.KIE_AI_API_KEY || (GEN_MODE ? '__mock__' : '')
 ): Promise<ЗапускРезультат> {
   const m = модельПоId(modelId)
   if (!m) {
@@ -100,6 +105,10 @@ export async function запустить(
      * переменная. Отсутствие выражается пустой строкой. Тест на это ловил
      * ровно эту разницу и был прав.
      */
+    // GEN_MODE=mock: no key is needed because no money can be spent; the
+    // placeholder only passes this local gate, the fetch it guards is
+    // answered from a fixture. Without it the pages under test refuse before
+    // reaching the mock, which is the whole point of the mode.
     return { отказ: 'KIE_AI_API_KEY не задан.', чейОтказ: 'наш' }
   }
 
@@ -134,7 +143,9 @@ export async function запустить(
 /** Проверить готовность задания. Опрос не тратит кредиты. */
 export async function состояниеЗадания(
   taskId: string,
-  ключ = process.env.KIE_AI_API_KEY
+  // GEN_MODE=mock: the placeholder passes the local key gate, the poll it
+  // guards is answered from a fixture.
+  ключ = process.env.KIE_AI_API_KEY || (GEN_MODE ? '__mock__' : '')
 ): Promise<{
   готово: boolean
   url?: string

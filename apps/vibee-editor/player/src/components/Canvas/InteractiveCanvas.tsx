@@ -284,6 +284,11 @@ export function InteractiveCanvas() {
     { fps: project.fps, lookaheadSeconds: 5, maxPreload: 2 }
   )
 
+  // Zoom set by the person (0 — auto-fit). A ref, not the closure value: the
+  // resize observer reads it fresh without being re-created.
+  const canvasZoomRef = useRef(canvasZoom)
+  canvasZoomRef.current = canvasZoom
+
   // Calculate zoom to fit height (allow scaling up for vertical videos)
   useEffect(() => {
     const container = containerRef.current
@@ -302,6 +307,18 @@ export function InteractiveCanvas() {
       // Use the smaller zoom to ensure video fits in both dimensions
       const fitZoom = Math.min(fitHeightZoom, fitWidthZoom)
       setAutoZoom(fitZoom) // Allow scaling up for small/vertical videos
+
+      /*
+       * MANUAL ZOOM LEFT OVER FROM A DIFFERENT GEOMETRY CROPS THE COMPOSITION.
+       *
+       * The person zoomed the preview in on a tall window — then the window
+       * shrank (or the timeline expanded), the fit became smaller than the
+       * manual zoom, and the 1080×1920 composition overflowed .canvas-area
+       * (overflow: hidden): the preview turned into a strip at the top.
+       * Manual zoom that no longer fits returns to auto-fit — otherwise
+       * the frame is not visible.
+       */
+      if (canvasZoomRef.current > fitZoom) setCanvasZoom(0)
     }
 
     updateZoom()
@@ -309,7 +326,7 @@ export function InteractiveCanvas() {
     observer.observe(container)
 
     return () => observer.disconnect()
-  }, [project.height, project.width])
+  }, [project.height, project.width, setCanvasZoom])
 
   // Sync player with store - frame updates (use ref to prevent seekTo→frameupdate loop)
   const lastFrameFromPlayer = useRef<number>(-1)
@@ -589,6 +606,7 @@ export function InteractiveCanvas() {
           showSafeZone={showSafeZone}
           safeZoneType={safeZoneType}
           zoom={effectiveZoom}
+          maxZoom={autoZoom}
           onToggleGrid={() => setShowGrid(!showGrid)}
           onToggleSafeZone={() => setShowSafeZone(!showSafeZone)}
           onChangeSafeZone={setSafeZoneType}

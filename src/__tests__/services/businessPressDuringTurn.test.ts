@@ -68,6 +68,17 @@ vi.mock('@/services/modelSwitch', async importOriginal => ({
   ingestChats: vi.fn(async () => ({})),
 }))
 
+/*
+ * The owner's own line, as the render would answer it. business-self-echo.t27
+ * arms the takeover only on POSITIVE evidence; here the owner branch is what
+ * is under test, so the classifier is told the words are the owner's. The
+ * unknown-verdict behaviour is pinned in the spec host test.
+ */
+vi.mock('@/services/businessAgentSends', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  classifyBusinessMessage: async () => 'owner',
+}))
+
 const DISCARD_NOTICE = 'Ответ агента не отправлен — чат ваш.'
 
 let sink: Array<{ method: string; payload: any }> = []

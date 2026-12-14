@@ -15,12 +15,7 @@ import {
   LeelaPlanReelSchema,
 } from './compositions/LeelaPlanReel'
 import { RelaunchReel, RelaunchReelSchema } from './compositions/RelaunchReel'
-import {
-  StoryReel,
-  StoryReelSchema,
-  sceneFramesOf,
-  storyDurationFrames,
-} from './compositions/StoryReel'
+import * as SPLIT from './spec/split-reel.gen'
 import { resolveMediaPath } from './shared/mediaPath'
 import {
   CAPTION_DEFAULTS,
@@ -50,11 +45,11 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         schema={RelaunchReelSchema}
         defaultProps={{
-          botHandle: '@neuro_blogger_bot',
+          botHandle: '@t27ai_bot',
           ctaCommand: '/start',
-          accentA: '#7C3AED',
-          accentB: '#06B6D4',
-          accentC: '#F472B6',
+          accentA: '#FFD700',
+          accentB: '#00FF88',
+          accentC: '#FFFFFF',
         }}
       />
 
@@ -126,7 +121,8 @@ export const RemotionRoot: React.FC = () => {
               caption: '',
             },
           ],
-          ctaText: 'COMMENT PERSONA',
+          ctaText: SPLIT.OWNER_CTA,
+          ctaColor: SPLIT.HOUSE_CALL_COLOR,
           captions: [],
           showCaptions: true,
           captionStyle: {
@@ -142,6 +138,13 @@ export const RemotionRoot: React.FC = () => {
           avatarBorderColor2: DEFAULT_AVATAR_CONFIG.borderColor2,
           avatarBorderWidth: 4,
           avatarBorderIntensity: 1.0,
+          // The face fills the split half and is framed for a talking head.
+          splitIsCircle: false,
+          splitCircleSize: SPLIT.SPLIT_PCT,
+          splitFacePosition: `${SPLIT.STUDIO_FACE_X_PCT}% ${SPLIT.STUDIO_FACE_Y_PCT}%`,
+          fullscreenFacePosition: `${SPLIT.STUDIO_FACE_X_PCT}% ${SPLIT.STUDIO_FACE_Y_PCT}%`,
+          // The call at the end, on the held last frame (split-reel.t27 v5).
+          pauseSec: SPLIT.CTA_PAUSE_SEC,
           // Image overlays
           imageOverlays: [],
         })}
@@ -190,7 +193,7 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         schema={NoirReelSchema}
         defaultProps={{
-          lipSyncVideo: '',
+          lipSyncVideo: '/lipsync/lipsync.mp4',
           captions: [],
           cutaways: [],
           music: '',
@@ -247,54 +250,6 @@ export const RemotionRoot: React.FC = () => {
             : 0
           if (!last) return {}
           return { durationInFrames: Math.round((last / 1000 + 1.2) * 30) }
-        }}
-      />
-
-      {/* StoryReel: the owner's mini-story -- one lip-synced scene per line,
-          each in its own setting, a call to action and a pause at the end.
-          Length comes from the clips, so every cut lands where a line ends. */}
-      <Composition
-        id="StoryReel"
-        component={StoryReel as never}
-        durationInFrames={450}
-        fps={30}
-        width={1080}
-        height={1920}
-        schema={StoryReelSchema}
-        defaultProps={{
-          scenes: [] as { video: string }[],
-          sceneFrames: [] as number[],
-          pauseSec: 3,
-          breathSec: 0.25,
-          cta: '',
-          musicVolume: 0.06,
-        }}
-        calculateMetadata={async ({ props }) => {
-          // A scene that cannot be measured stops the render here, loudly:
-          // the fallback length would stretch every cut to the wrong place.
-          const frames = await Promise.all(
-            (props.scenes ?? []).map(
-              async (scene: { video: string }, i: number) => {
-                try {
-                  const meta = await getVideoMetadata(
-                    resolveMediaPath(scene.video)
-                  )
-                  return sceneFramesOf(meta.durationInSeconds, 30)
-                } catch (e) {
-                  throw new Error(
-                    `StoryReel: scene ${i + 1} could not be measured (${String(e).slice(0, 160)})`
-                  )
-                }
-              }
-            )
-          )
-          if (!frames.length) return {}
-          const pause = Math.round((props.pauseSec ?? 3) * 30)
-          const breath = Math.round((props.breathSec ?? 0.25) * 30)
-          return {
-            durationInFrames: storyDurationFrames(frames, pause, breath),
-            props: { ...props, sceneFrames: frames },
-          }
         }}
       />
 

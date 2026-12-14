@@ -47,6 +47,38 @@ export const ALLOWED: Record<string, string> = {
     'APP_HOSTS: the hosts a Main Mini App URL may point at, checked before BotFather is told; never text to a person',
   'apps/vibee-editor/render/src/auth/refresh-cookie.ts':
     'APP_ORIGIN: the Origin header the sign-in doors accept credentialed calls from; never a link',
+  'src/commands/sharePhoneCommand.ts':
+    'BASE const for render API calls; the button people press uses MINI_APP_URL',
+  'src/handlers/paymentHandlers/index.ts':
+    'literal production render endpoints for star-paid and stars/credit (server-to-server, never shown)',
+  'src/inngest_app/functions/render/renderRiddle.ts':
+    'render health base for the only live render (service-to-service, never shown)',
+  'src/services/agentStopRemote.ts':
+    'BASE const for the render agent-stop call (service-to-service, never shown)',
+  'src/services/assetLinkGuard.ts':
+    'our own asset store origins the guard RECOGNIZES and checks; it never hands a person the raw host',
+  'src/services/browserApproval.ts':
+    'BASE const for the render browser-approval call (service-to-service, never shown)',
+  'src/services/businessAgentSends.ts':
+    'BASE const for the render agent-sent lookup (service-to-service, never shown)',
+  'src/services/clubCash.ts':
+    'RENDER const for the club cashier calls (service-to-service, never shown)',
+  'src/services/clubMembership.ts':
+    'RENDER const for the club membership calls (service-to-service, never shown)',
+  'src/services/hiveNote.ts':
+    'BASE const for render MCP calls (service-to-service, never shown)',
+  'src/services/mediaLibrary.ts':
+    'BASE const for render media calls (service-to-service, never shown)',
+  'src/services/modelSwitch.ts':
+    'BASE const for the render model switch (service-to-service, never shown)',
+  'src/services/renderServer/baseUrl.ts':
+    'the render railway domain the shelf and the render client fall back to (service-to-service, never shown)',
+  'src/services/storyReel.ts':
+    'BASE const for render story-reel calls (service-to-service, never shown)',
+  'src/services/trafficStart.ts':
+    'BASE const for the render traffic beacon (service-to-service, never shown)',
+  'src/services/trinityAgent.ts':
+    'БАЗА const for the render agent API (service-to-service, never shown)',
 }
 
 const TREES = ['src', 'apps/vibee-editor/render/src']

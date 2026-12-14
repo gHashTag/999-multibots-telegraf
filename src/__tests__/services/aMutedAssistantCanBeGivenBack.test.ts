@@ -42,6 +42,14 @@ vi.mock('@/services/aiChatService', () => ({
 vi.mock('@/core/supabase', () => ({
   getUserLanguageFromDB: vi.fn(async () => null),
 }))
+// The owner takeover needs positive evidence that these words are the
+// owner's (business-self-echo.t27): the classifier is asked here, and the
+// owner branch is what is under test. The unknown-verdict behaviour is
+// pinned by the spec host test, not by this file.
+vi.mock('@/services/businessAgentSends', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/services/businessAgentSends')>()),
+  classifyBusinessMessage: async () => 'owner',
+}))
 
 const CONN = 'conn-owner-1'
 const BOT = 'neuro_blogger_bot'

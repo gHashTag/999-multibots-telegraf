@@ -3,7 +3,7 @@ import { AgentCommandSection } from '@/components/Agents/AgentCommandSection'
 import './Agents.css'
 
 /**
- * THE AGENT PAGE, REDUCED TO THE TWO LOGO CIRCLES.
+ * THE AGENT PAGE, REDUCED TO THE THREE LOGO CIRCLES.
  *
  * No header, catalogue, harness section or economy card: the public page is
  * the roster only. The package and order code stays behind SHOW_PACKAGES.

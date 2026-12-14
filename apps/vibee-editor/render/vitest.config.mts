@@ -31,5 +31,9 @@ export default defineConfig({
     // No test reaches the network: fetch and DNS to any host but this
     // machine fail the test that asked (test-support/no-network.ts).
     setupFiles: ['./test-support/no-network.ts'],
+    // Two source-scanning tests are slow under a full parallel run; the root
+    // config uses 30s. 15s is still far above their measured time and keeps
+    // a real hang visible. Without it they time out at the 5s default.
+    testTimeout: 15_000,
   },
 })

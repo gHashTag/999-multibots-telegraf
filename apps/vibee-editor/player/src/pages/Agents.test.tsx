@@ -56,12 +56,16 @@ const draw = () =>
 const orbs = () => [...host.querySelectorAll('.agent-orb')]
 
 describe('the public agent market', () => {
-  it('shows exactly Hermes and DeepSeek Harness', () => {
+  it('shows exactly Hermes, DeepSeek Harness and TRI CLAW', () => {
     draw()
-    expect(orbs()).toHaveLength(2)
+    expect(orbs()).toHaveLength(3)
     expect(
       orbs().map(orb => orb.querySelector('.agent-orb__name')?.textContent)
     ).toEqual(AGENT_MARKET_ROSTER.map(agent => agent.name.en))
+    expect(orbs().map(orb => orb.getAttribute('href'))).toEqual(
+      AGENT_MARKET_ROSTER.map(agent => `/agents/${agent.id}`)
+    )
+    expect(host.textContent).toContain('TRI CLAW')
   })
 
   it('keeps the paid packages and old agent routes off the page', () => {

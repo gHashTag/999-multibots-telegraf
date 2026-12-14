@@ -150,7 +150,7 @@
 /* Category chips container */
 .browser-categories {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   overflow-x: auto;
   scrollbar-width: none;
@@ -161,12 +161,22 @@
   display: none;
 }
 
-/* Category chip */
+/*
+ * ЧИПЫ КАТЕГОРИЙ: ОТСТУПЫ, КОТОРЫЕ ЧИТАЮТСЯ ПАЛЬЦЕМ И ГЛАЗОМ.
+ *
+ * Замер владельца по редактору: чипы стояли вплотную (gap 6px) и с внутренними
+ * отступами 2px — ряд читался как сплошная полоса, и клик по чипу задевал
+  * соседа. Плотность здесь работает против: чип — цель, а не текст.
+ *
+ * Правка минимальна и по размерам, и по духу: +2px между чипами, +1px
+ * вертикальных и +2px горизонтальных отступов внутри, на 2px разводим
+ * иконку/подпись/счётчик. Рост высоты ряда — 4px, шрифта не трогаем.
+ */
 .browser-category-chip {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
+  gap: 5px;
+  padding: 3px 10px;
   background: var(--bg-elevated);
   border: 1px solid transparent;
   border-radius: 12px;
@@ -199,7 +209,7 @@
 
 .browser-category-chip .chip-count {
   background: rgba(255, 255, 255, 0.1);
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 8px;
   font-size: 10px;
   font-weight: 600;
@@ -306,7 +316,7 @@
   }
 
   .browser-category-chip {
-    padding: 2px 6px;
+    padding: 3px 8px;
     font-size: 9px;
   }
 
@@ -448,7 +458,7 @@
 .transport-center {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 /* RIGHT section - time, volume, export */
@@ -463,7 +473,7 @@
   width: 1px;
   height: 24px;
   background: var(--bg-input);
-  margin: 0 4px;
+  margin: 0 6px;
 }
 
 .transport-controls {
@@ -1593,7 +1603,7 @@
 .transport-undo-redo {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .transport-undo-redo .transport-btn:disabled {
@@ -1605,7 +1615,7 @@
 .transport-file-ops {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 /* Export Button - Small (legacy) */
@@ -2374,6 +2384,21 @@
   .timeline-transport .speed-btn {
     min-width: var(--touch-target, 44px);
     min-height: var(--touch-target, 44px);
+  }
+
+  /*
+   * На узком экране воздух возвращается в прежние 4px. Кнопки здесь 44px, и
+   * десяток их в ряд с воздушными 6px уже не помещается: транспорт уезжал за
+   * край. Воздух — привилегия ширины; на телефоне важнее поместиться.
+   */
+  .transport-center,
+  .transport-undo-redo,
+  .transport-file-ops {
+    gap: 4px;
+  }
+
+  .transport-divider {
+    margin: 0 4px;
   }
 }
 

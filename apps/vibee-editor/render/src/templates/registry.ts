@@ -52,20 +52,63 @@ export interface TemplateCard {
   rules: string[]
 }
 
-// Self-hosted storage behind the Railway supabase-gateway; the cloud Supabase
-// project was switched off on 2026-10-01 with every object path unchanged.
-const STORAGE =
-  'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/images/relaunch'
+/**
+ * CANON PREVIEWS — RENDERS OF THE COMPOSITIONS THEMSELVES, NOT THIRD-PARTY
+ * STORAGE.
+ *
+ * Posters and samples lived on the Railway tile supabase-gateway-production-122d.
+ * The whole tile died ("Application not found" on any path), and the canon
+ * showcase degraded into text: the preview would not load while the
+ * description took the card. Now every preview is a 5-second render of this
+ * same composition (public/canon-previews, shot with remotion render from
+ * src/index.ts) and is served by the same server that answers GET /templates:
+ * the separate dependency is gone, together with its ability to break.
+ */
+const CANON_PREVIEWS = '/canon-previews'
 
 export const TEMPLATE_CARDS: TemplateCard[] = [
+  {
+    id: 'RelaunchReel',
+    title: 'Рилсы в боте',
+    tagline: 'Процедурный T27-промо: без внешних медиа',
+    poster: '/covers/poster.jpeg',
+    about:
+      'Самодостаточный промо-рилс: типографика и процедурная графика без b-roll, липсинка и музыки. Рендерится локально, без сети. Чёрный фон, золото и зелёный акцент, белый текст.',
+    sample: `${CANON_PREVIEWS}/RelaunchReel.mp4`,
+    accent: '#FFD700',
+    fields: [
+      {
+        key: 'botHandle',
+        label: 'Бот',
+        kind: 'text',
+        required: true,
+        example: '@t27ai_bot',
+      },
+      {
+        key: 'ctaCommand',
+        label: 'Команда',
+        kind: 'text',
+        required: true,
+        example: '/start',
+      },
+      { key: 'accentA', label: 'Золото', kind: 'text', example: '#FFD700' },
+      { key: 'accentB', label: 'Зелёный', kind: 'text', example: '#00FF88' },
+      { key: 'accentC', label: 'Белый', kind: 'text', example: '#FFFFFF' },
+    ],
+    rules: [
+      'Никаких внешних медиа: шаблон обязан рендериться без сети.',
+      'Без цен, рекламных обещаний, сравнений с другими сервисами.',
+      'Акцент задаёт T27: золото #FFD700, зелёный #00FF88, белый #FFFFFF.',
+    ],
+  },
   {
     id: 'NoirReel',
     title: 'Нуар',
     tagline: 'Чёрно-белый смокинг, одно золотое пятно',
+    poster: '/brand/owner-noir-portrait.jpg',
     about:
       'Строгий монохром: смокинг-тройка, бабочка, чёрные вайфареры. Единственный цвет в кадре — золотой значок на лацкане. Титры по одному слову, финальная карточка в дизайне главной t27.ai. Открывается крупным планом лица.',
-    poster: `${STORAGE}/noir-close.jpg`,
-    sample: `${STORAGE}/sample-noir.mp4`,
+    sample: `${CANON_PREVIEWS}/NoirReel.mp4`,
     accent: '#FFD700',
     fields: [
       {
@@ -103,9 +146,10 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
     id: 'SplitTalkingHead',
     title: 'Сплит',
     tagline: 'Биролл сверху, говорящая голова снизу',
+    poster: '/backgrounds/business/bg00_first.jpg',
     about:
       'Ритм коротких видео: экран делится пополам, сверху идёт перебивка, снизу автор. Жёлтые титры по одному слову на линии стыка, жёсткие склейки без переходов.',
-    poster: `${STORAGE}/hero-canon.jpg`,
+    sample: `${CANON_PREVIEWS}/SplitTalkingHead.mp4`,
     accent: '#FFFF00',
     fields: [
       { key: 'lipSyncVideo', label: 'Липсинк', kind: 'media', required: true },
@@ -154,8 +198,10 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
     id: 'TrinityBlogReel',
     title: 'Гравюра',
     tagline: 'Витрина измерений: барочная антиква, золото только заголовок',
+    poster: '/backgrounds/business/bg02_first.jpg',
     about:
       'Научная витрина блога. Матовый чёрный фон с зерном, кремово-серебряная гравюра, золотом — исключительно заголовок поста. Пять актов: шапка, заголовок, таблички с измеренными числами, вывод, колофон.',
+    sample: `${CANON_PREVIEWS}/TrinityBlogReel.mp4`,
     accent: '#C9A24B',
     fields: [
       {
@@ -180,8 +226,10 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
     id: 'LeelaPlanReel',
     title: 'Лила · план',
     tagline: 'Один бросок, один план, одно наблюдение',
+    poster: '/covers/poster.jpeg',
     about:
       'Рил про один план доски Лилы: чёрный фон со звёздами, титр Leela с золотой линией, пустой кубик, бросок шестёрки точками, белая доска-паутина 9×8 под наклоном без заливок (68 — Цветок Жизни), лотос-фишка, карточка плана с каноническим текстом и хвост «Здесь нет правильного ответа». Всё, что на экране, берётся из канона или из полей — шаблон ничего не сочиняет.',
+    sample: `${CANON_PREVIEWS}/LeelaPlanReel.mp4`,
     accent: '#e0b544',
     fields: [
       {

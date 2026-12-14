@@ -191,6 +191,86 @@
 }
 
 /*
+ * КАНОНЫ: превью-видео занимает карточку, текст — только подпись.
+ *
+ * Вертикальный рил выбирают глазами. До этого карточка канона была
+ * колонкой описания: постеры лежали на умершем хранилище, а стилей у
+ * обложки не было вовсе — текст выстраивался в узкую колонку грида.
+ * Превью — 5-секундный рендер самой композиции, звук выключен (автовоспроизведение),
+ * петля. Две колонки, а не три: в три вертикальный кадр мельчает.
+ */
+.canon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.canon-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.canon-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  max-height: 220px;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.canon-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.canon-preview-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.canon-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 7px 7px;
+  text-align: left;
+}
+
+.canon-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.canon-body .template-card-meta {
+  margin-top: 0;
+}
+
+/* Серверный канон: клик выделил карточку, и вот почему превью не наполнилось. */
+.canon-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/*
  * AN INVISIBLE DELETE BUTTON ON A TOUCH SCREEN.
  *
  * Measured at 375px on 25.09.2026, walking the route list: this delete is

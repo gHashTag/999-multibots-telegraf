@@ -4928,9 +4928,12 @@ export const COMPACT_TOOLS = /^(crm_|tg_|soul_|browser_)/
  * tokens (crm_story_reel alone ~550; measured 2026-09-27) against a kit at 7214 of its 7240 (provider.test.ts). A DM seller on a 16k model gives the portrait;
  * the reel is asked of the owner's full-size agent. Moving that line is the owner's call, not a refactor's.
  * `crm_client_onboard` (2026-10-09, ~250 tokens) is the seller's onboarding in the mini app's full-size agent.
+ * `crm_duet` is a background run that sends from two connected sessions; a
+ * 16k seller should start it from a full-size agent or /mcp, not spend ~600
+ * tokens of its window on it (added 2026-12-09).
  */
 export const COMPACT_TOOLS_EXCLUDED =
-  /^(crm_schema_check|crm_client_package_upload|crm_portrait_rescue|crm_drop|crm_outcomes|crm_client_avatars|crm_room_people|crm_move_stats|crm_map|crm_client_group|crm_office_task|crm_voice_clone|crm_story_reel|my_story_reel|crm_client_timeline|crm_revenue|crm_client_onboard)$/
+  /^(crm_schema_check|crm_client_package_upload|crm_portrait_rescue|crm_drop|crm_outcomes|crm_client_avatars|crm_room_people|crm_move_stats|crm_map|crm_client_group|crm_office_task|crm_voice_clone|crm_story_reel|my_story_reel|crm_client_timeline|crm_revenue|crm_client_onboard|crm_duet)$/
 
 /**
  * Which tools a provider is shown. The full catalogue is ~9k tokens of

@@ -4,16 +4,10 @@ import { postErrorToParent } from '@/lib/embed'
 // Inline brand colors to avoid importing @vibee/atoms at top-level
 // This prevents circular dependency issues with Jotai atoms
 const BRAND_COLORS = {
-  amber: '#00ff88',
-  amberLight: '#4dffab',
-  amberDark: '#00cc66',
-} as const
-
-const STATUS_COLORS = {
-  error: '#ef4444',
-  success: '#22c55e',
-  warning: '#00ff88',
-  info: '#3b82f6',
+  green: '#00ff88',
+  greenDim: 'rgba(0, 255, 136, 0.12)',
+  greenBorder: 'rgba(0, 255, 136, 0.35)',
+  red: '#ef4444',
 } as const
 
 interface Props {
@@ -81,6 +75,21 @@ class ErrorBoundaryClass extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
+        /*
+         * THE ERROR REACHES THE PANEL FALLBACK.
+         *
+         * Before, the fallback was returned as a static ReactNode, and
+         * PanelError showed "the panel ran into an error" without the message
+         * itself: the owner saw the placeholder but not the cause, and had
+         * nothing to go on. If the fallback is an element (which PanelError's
+         * is), it receives the error as a prop.
+         */
+        if (React.isValidElement(this.props.fallback)) {
+          return React.cloneElement(
+            this.props.fallback as React.ReactElement<{ error?: Error | null }>,
+            { error: this.state.error }
+          )
+        }
         return this.props.fallback
       }
 
@@ -107,6 +116,16 @@ interface ErrorFallbackProps {
   onClearStorage: () => void
 }
 
+/*
+ * THE FALLBACK WEARS THE APP'S CLOTHES.
+ *
+ * Owner, 2026-12-13: "replace this preloader, it doesn't fit the theme" —
+ * about the old bee screen (a gradient card, a 🐝, emoji buttons). The app
+ * is black with one green accent and the t27 mark; a crash screen is the
+ * worst moment to show somebody a different product. Same language as the
+ * boot fallback in index.html: the mark, one line, the way forward. No
+ * emoji, no gradients, no second brand.
+ */
 function ErrorFallback({
   error,
   errorInfo,
@@ -116,232 +135,188 @@ function ErrorFallback({
 }: ErrorFallbackProps) {
   const [showDetails, setShowDetails] = React.useState(false)
 
-  // Inline styles as fallback when Tailwind CSS fails to load
   const styles = {
     container: {
-      minHeight: '100vh',
-      background:
-        'linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 50%, #0f0f0f 100%)',
+      minHeight: '100dvh',
+      background: '#000000',
       display: 'flex',
+      flexDirection: 'column' as const,
       alignItems: 'center',
       justifyContent: 'center',
-      padding: '16px',
+      gap: '14px',
+      padding: '32px',
+      textAlign: 'center' as const,
       fontFamily:
         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      color: '#ffffff',
     },
-    card: {
-      maxWidth: '420px',
-      width: '100%',
-      background: 'rgba(26, 26, 46, 0.9)',
-      borderRadius: '20px',
-      padding: '32px',
-      border: `1px solid ${BRAND_COLORS.amber}33`,
-      boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px ${BRAND_COLORS.amber}1a`,
-      backdropFilter: 'blur(10px)',
-    },
-    iconContainer: {
-      width: '72px',
-      height: '72px',
-      borderRadius: '50%',
-      background: `linear-gradient(135deg, ${BRAND_COLORS.amber}33, rgba(77, 255, 170, 0.1))`,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      margin: '0 auto 20px',
-      border: `2px solid ${BRAND_COLORS.amber}4d`,
+    mark: {
+      width: 44,
+      height: 44,
+      opacity: 0.9,
     },
     title: {
-      fontSize: '24px',
-      fontWeight: '700',
-      color: '#ffffff',
-      textAlign: 'center' as const,
-      marginBottom: '8px',
+      fontSize: '17px',
+      fontWeight: 600,
+      margin: 0,
     },
     subtitle: {
-      fontSize: '14px',
-      color: '#9ca3af',
-      textAlign: 'center' as const,
-      marginBottom: '28px',
+      fontSize: '13px',
+      color: 'rgba(255, 255, 255, 0.55)',
+      margin: 0,
+      maxWidth: 320,
+      lineHeight: 1.5,
+    },
+    actions: {
+      display: 'flex',
+      flexDirection: 'column' as const,
+      gap: '10px',
+      width: '100%',
+      maxWidth: 280,
+      marginTop: '8px',
     },
     buttonPrimary: {
       width: '100%',
-      padding: '14px 24px',
-      background: `linear-gradient(135deg, ${BRAND_COLORS.amber}, #4dffab)`,
+      minHeight: 44,
+      padding: '0 20px',
+      background: BRAND_COLORS.green,
       color: '#000000',
-      fontWeight: '600',
-      fontSize: '15px',
-      borderRadius: '12px',
+      fontWeight: 600,
+      fontSize: '14px',
+      borderRadius: 10,
       border: 'none',
       cursor: 'pointer',
-      marginBottom: '12px',
-      transition: 'all 0.2s ease',
-      boxShadow: `0 4px 14px ${BRAND_COLORS.amber}4d`,
     },
-    buttonSecondary: {
+    buttonGhost: {
       width: '100%',
-      padding: '14px 24px',
-      background: 'rgba(55, 65, 81, 0.5)',
+      minHeight: 44,
+      padding: '0 20px',
+      background: 'transparent',
       color: '#ffffff',
-      fontWeight: '500',
-      fontSize: '15px',
-      borderRadius: '12px',
-      border: '1px solid rgba(75, 85, 99, 0.5)',
+      fontWeight: 500,
+      fontSize: '14px',
+      borderRadius: 10,
+      border: '1px solid rgba(255, 255, 255, 0.15)',
       cursor: 'pointer',
-      marginBottom: '12px',
-      transition: 'all 0.2s ease',
     },
     buttonDanger: {
       width: '100%',
-      padding: '14px 24px',
-      background: 'rgba(239, 68, 68, 0.1)',
-      color: STATUS_COLORS.error,
-      fontWeight: '500',
-      fontSize: '15px',
-      borderRadius: '12px',
-      border: '1px solid rgba(239, 68, 68, 0.3)',
+      minHeight: 44,
+      padding: '0 20px',
+      background: 'transparent',
+      color: BRAND_COLORS.red,
+      fontWeight: 500,
+      fontSize: '14px',
+      borderRadius: 10,
+      border: `1px solid ${BRAND_COLORS.red}59`,
       cursor: 'pointer',
-      marginBottom: '16px',
-      transition: 'all 0.2s ease',
     },
     detailsToggle: {
-      display: 'flex',
+      display: 'inline-flex',
       alignItems: 'center',
-      justifyContent: 'center',
       gap: '6px',
-      fontSize: '13px',
-      color: '#6b7280',
+      fontSize: '12px',
+      color: 'rgba(255, 255, 255, 0.45)',
       background: 'transparent',
       border: 'none',
       cursor: 'pointer',
       padding: '8px',
-      margin: '0 auto',
     },
     detailsBox: {
-      marginTop: '16px',
-      padding: '16px',
-      background: 'rgba(0, 0, 0, 0.4)',
-      borderRadius: '12px',
-      fontSize: '12px',
+      width: '100%',
+      maxWidth: 420,
+      textAlign: 'left' as const,
+      marginTop: '4px',
+      padding: '12px 14px',
+      background: 'rgba(255, 255, 255, 0.04)',
+      borderRadius: 10,
+      fontSize: '11px',
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, monospace',
-      color: '#9ca3af',
-      maxHeight: '200px',
+      color: 'rgba(255, 255, 255, 0.6)',
+      maxHeight: '180px',
       overflow: 'auto',
-      border: '1px solid rgba(75, 85, 99, 0.3)',
+      border: '1px solid rgba(255, 255, 255, 0.08)',
     },
     errorName: {
-      color: '#f87171',
+      color: BRAND_COLORS.red,
       marginBottom: '8px',
-      fontWeight: '600',
+      fontWeight: 600,
     },
     footer: {
-      marginTop: '20px',
-      fontSize: '12px',
-      color: '#4b5563',
-      textAlign: 'center' as const,
-    },
-    beeEmoji: {
-      fontSize: '32px',
-      marginBottom: '8px',
-      display: 'block',
-      textAlign: 'center' as const,
+      marginTop: '12px',
+      fontSize: '11px',
+      color: 'rgba(255, 255, 255, 0.3)',
     },
   }
 
   return (
     <div style={styles.container}>
-      <div style={styles.card}>
-        <div style={styles.iconContainer}>
-          <span style={styles.beeEmoji}>🐝</span>
-        </div>
+      <img src="/t27-mark.svg" alt="" style={styles.mark} />
 
-        <h2 style={styles.title}>Oops! Something went wrong</h2>
-        <p style={styles.subtitle}>Don't worry, our bees are working on it!</p>
+      <h2 style={styles.title}>{'Экран не открылся'}</h2>
+      <p style={styles.subtitle}>
+        {
+          'Что-то сломалось на нашей стороне. Данные не потеряны — попробуйте повторить.'
+        }
+      </p>
 
-        <button
-          onClick={onReset}
-          style={styles.buttonPrimary}
-          onMouseOver={e => {
-            e.currentTarget.style.transform = 'translateY(-2px)'
-            e.currentTarget.style.boxShadow = `0 6px 20px ${BRAND_COLORS.amber}66`
-          }}
-          onMouseOut={e => {
-            e.currentTarget.style.transform = 'translateY(0)'
-            e.currentTarget.style.boxShadow = `0 4px 14px ${BRAND_COLORS.amber}4d`
-          }}
-        >
-          🔄 Try Again
+      <div style={styles.actions}>
+        <button onClick={onReset} style={styles.buttonPrimary}>
+          {'Повторить'}
         </button>
 
-        <button
-          onClick={onReload}
-          style={styles.buttonSecondary}
-          onMouseOver={e => {
-            e.currentTarget.style.background = 'rgba(75, 85, 99, 0.5)'
-          }}
-          onMouseOut={e => {
-            e.currentTarget.style.background = 'rgba(55, 65, 81, 0.5)'
-          }}
-        >
-          🔃 Reload Page
+        <button onClick={onReload} style={styles.buttonGhost}>
+          {'Перезагрузить'}
         </button>
 
-        <button
-          onClick={onClearStorage}
-          style={styles.buttonDanger}
-          onMouseOver={e => {
-            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'
-          }}
-          onMouseOut={e => {
-            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'
-          }}
-        >
-          🗑️ Clear Data & Reload
+        <button onClick={onClearStorage} style={styles.buttonDanger}>
+          {'Сбросить данные и перезагрузить'}
         </button>
-
-        <button
-          onClick={() => setShowDetails(!showDetails)}
-          style={styles.detailsToggle}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            style={{
-              transform: showDetails ? 'rotate(90deg)' : 'rotate(0deg)',
-              transition: 'transform 0.2s ease',
-            }}
-          >
-            <path d="M9 5l7 7-7 7" />
-          </svg>
-          {showDetails ? 'Hide Details' : 'Show Details'}
-        </button>
-
-        {showDetails && (
-          <div style={styles.detailsBox}>
-            <div style={styles.errorName}>
-              {error?.name}: {error?.message}
-            </div>
-            {errorInfo?.componentStack && (
-              <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
-                {errorInfo.componentStack}
-              </pre>
-            )}
-          </div>
-        )}
-
-        <p style={styles.footer}>
-          If the problem persists, contact us at{' '}
-          <a
-            href="https://telegram.me/vibee_super_agent"
-            style={{ color: BRAND_COLORS.amber, textDecoration: 'none' }}
-          >
-            @vibee_super_agent
-          </a>
-        </p>
       </div>
+
+      <button
+        onClick={() => setShowDetails(!showDetails)}
+        style={styles.detailsToggle}
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          style={{
+            transform: showDetails ? 'rotate(90deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+          }}
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+        {showDetails ? 'Скрыть подробности' : 'Показать подробности'}
+      </button>
+
+      {showDetails && (
+        <div style={styles.detailsBox}>
+          <div style={styles.errorName}>
+            {error?.name}: {error?.message}
+          </div>
+          {errorInfo?.componentStack && (
+            <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
+              {errorInfo.componentStack}
+            </pre>
+          )}
+        </div>
+      )}
+
+      <p style={styles.footer}>
+        {'Не помогло? '}
+        <a
+          href="https://telegram.me/vibee_super_agent"
+          style={{ color: BRAND_COLORS.green, textDecoration: 'none' }}
+        >
+          @vibee_super_agent
+        </a>
+      </p>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import {
   useVideoConfig,
 } from 'remotion'
 import { z } from 'zod'
+import { resolveMediaPath } from '../shared/mediaPath'
 import { loadFont as loadOutfit } from '@remotion/google-fonts/Outfit'
 import { loadFont as loadJost } from '@remotion/google-fonts/Jost'
 
@@ -360,16 +361,21 @@ export const NoirReel: React.FC<Props> = props => {
   const lastWordEnd = props.captions.length
     ? Math.max(...props.captions.map(c => c.endMs))
     : 0
-  const endCardStart = Math.round(
-    (((props.endCardStartMs ?? lastWordEnd + 200) || 0) / 1000) * fps
-  )
+  // No last word does NOT mean "card now": a reel with no captions is a reel
+  // that still opens on the face. The card waits for the closing seconds then.
+  const endCardStartMs =
+    props.endCardStartMs ??
+    (lastWordEnd
+      ? lastWordEnd + 200
+      : Math.max(0, ((durationInFrames - 90) / fps) * 1000))
+  const endCardStart = Math.round((endCardStartMs / 1000) * fps)
   const endCardFrames = Math.max(0, durationInFrames - endCardStart)
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG }}>
       {/* Футаж уже ч/б — grayscale здесь не ставим, он убил бы золотой значок */}
       <OffthreadVideo
-        src={props.lipSyncVideo}
+        src={resolveMediaPath(props.lipSyncVideo)}
         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
       />
 
@@ -381,7 +387,7 @@ export const NoirReel: React.FC<Props> = props => {
           name={`Cutaway ${i}`}
         >
           <OffthreadVideo
-            src={c.src}
+            src={resolveMediaPath(c.src)}
             muted
             style={{
               width: '100%',
@@ -409,7 +415,7 @@ export const NoirReel: React.FC<Props> = props => {
       ) : null}
 
       {props.music ? (
-        <Audio src={props.music} volume={props.musicVolume} />
+        <Audio src={resolveMediaPath(props.music)} volume={props.musicVolume} />
       ) : null}
     </AbsoluteFill>
   )
