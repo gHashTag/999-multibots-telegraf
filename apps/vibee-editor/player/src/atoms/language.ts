@@ -370,6 +370,8 @@ const en: Translations = {
     'the request was damaged on the way — try again',
   'crm.error.code.unknown_method': 'the server did not understand the request',
   'crm.error.code.editorial_scope': 'this key may not open the CRM',
+  'crm.error.code.t27_scope':
+    'this tool is outside this key’s scope — use a tool your key can call',
   'crm.error.code.game_token_scope':
     'the game sign-in does not open the CRM — open the app from Telegram',
   'sendCard.previewBroken':
@@ -2123,6 +2125,8 @@ const en: Translations = {
   'generate.imageSource': 'Avatar Image',
   'generate.uploadImage': 'Upload Photo',
   'generate.img2imgHint': 'Optional: attach a photo — the model will change it',
+  'generate.simulationNote':
+    'Simulation (developer level): the answer is a sample, nothing is charged',
   'generate.removeSource': 'Remove photo',
   'generate.imageTooBig': 'File is larger than 10 MB — pick a smaller photo',
   'generate.myPhotos': 'My photos — one photo, all content',
@@ -3512,6 +3516,8 @@ const ru: Translations = {
     'запрос испортился по дороге — попробуйте ещё раз',
   'crm.error.code.unknown_method': 'сервер не понял запрос',
   'crm.error.code.editorial_scope': 'этим ключом CRM не открыть',
+  'crm.error.code.t27_scope':
+    'этот инструмент вне области доступа этого ключа — используйте инструмент, который ваш ключ может открыть',
   'crm.error.code.game_token_scope':
     'вход из игры не открывает CRM — откройте приложение из Telegram',
   'sendCard.previewBroken':
@@ -5206,6 +5212,8 @@ const ru: Translations = {
   'generate.imageSource': 'Фото аватара',
   'generate.uploadImage': 'Загрузить фото',
   'generate.img2imgHint': 'Необязательно: приложите фото — модель изменит его',
+  'generate.simulationNote':
+    'Симуляция (режим разработчика): ответ — образец, списаний нет',
   'generate.removeSource': 'Убрать фото',
   'generate.imageTooBig': 'Файл больше 10 МБ — выберите фото меньшего размера',
   'generate.myPhotos': 'Мои фото — одно фото, весь контент',
