@@ -25,31 +25,38 @@ export async function sendGenericErrorMessage(
   if (typeof isRuOrError === 'boolean') {
     // Новая сигнатура: (ctx, isRu, error?)
     isRu = isRuOrError
-    if (errorOrUndefined instanceof Error) {
-      errorText = errorOrUndefined.message
-    } else if (typeof errorOrUndefined === 'string') {
+    if (typeof errorOrUndefined === 'string') {
       errorText = errorOrUndefined
     }
   } else if (typeof isRuOrError === 'string') {
     // Старая сигнатура: (ctx, errorText)
     isRu = await isRussianFromState(ctx)
     errorText = isRuOrError
-  } else if (isRuOrError instanceof Error) {
-    // Вызов: (ctx, error)
-    isRu = await isRussianFromState(ctx)
-    errorText = isRuOrError.message
   } else {
     // Вызов: (ctx)
     isRu = await isRussianFromState(ctx)
   }
 
-  const message =
-    errorText ||
-    (isRu
-      ? '❌ Произошла ошибка. Попробуйте позже.'
-      : '❌ An error occurred. Please try again later.')
+  // Raw exception text must never reach the user (NN/g chatbot UX:
+  // an error says what happened in plain language + one recovery action).
+  // A deliberate string errorText is intentional copy and is shown as-is.
+  const safeText =
+    typeof errorText === 'string' && errorText.length > 0
+      ? errorText
+      : isRu
+        ? '❌ Произошла ошибка. Попробуйте позже.'
+        : '❌ An error occurred. Please try again later.'
 
-  await ctx.reply(message)
+  const keyboard = Markup.inlineKeyboard([
+    [
+      Markup.button.callback(
+        isRu ? 'Вернуться в меню' : 'Back to menu',
+        'back_to_menu'
+      ),
+    ],
+  ])
+
+  await ctx.reply(safeText, keyboard)
 }
 
 /**
@@ -71,16 +78,6 @@ export async function cancelMenu(ctx: MyContext) {
 
   await ctx.reply(message, keyboard)
 }
-
-/**
- * Массив кнопок отмены и помощи
- */
-export const cancelHelpArray = [
-  [
-    Markup.button.callback('❌ Отмена', 'cancel'),
-    Markup.button.callback('❓ Помощь', 'help'),
-  ],
-]
 
 /**
  * Создать клавиатуру с кнопками отмены и помощи
