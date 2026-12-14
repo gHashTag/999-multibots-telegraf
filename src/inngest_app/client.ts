@@ -238,6 +238,69 @@ export const createInngestFailureHandler = (functionName: string) => {
         })
       }
     }
+
+    // THE PAYING USER MUST NOT BE THE LAST TO KNOW.
+    //
+    // Measured 2026-12-15: the render family (heygen/hedra/ai-reels) charges
+    // stars up front and promises a completion notice in Russian -- but when
+    // the Inngest function exhausts its retries, the only message anyone
+    // sends is the admin alert above. The user is left holding the charge
+    // and a notification that will never come (render-riddle.onFailure,
+    // issue on silent failure of paid renders). This is the notification
+    // half of the fix; the refund half is a separate, money-path change.
+    //
+    // The payload carries no telegram_id field; the id lives in the job_id
+    // prefix that createRenderAvatarPayload builds
+    // (render-server-client.ts: `telegram-${telegramId}-${Date.now()}`).
+    // A non-matching job_id means this function is not a user-facing render
+    // job — the admin alert above already covered it, so nothing is sent.
+    const jobId =
+      typeof event?.data?.job_id === 'string' ? event.data.job_id : ''
+    const telegramId = /^telegram-(\d+)-/.exec(jobId)?.[1]
+    if (telegramId) {
+      // Dynamic import: @/core/bot wires the whole scene tree at module load,
+      // and this module is imported by every Inngest function -- a static
+      // import here would drag the cycle into every one of them.
+      try {
+        const { getBotByName } = await import('@/core/bot')
+        const botName =
+          typeof event?.data?.bot_name === 'string' && event.data.bot_name
+            ? event.data.bot_name
+            : 'neuro_blogger_bot'
+        const { bot, error: botError } = getBotByName(botName)
+        if (bot) {
+          // Same voice as the voiceTrainingRVC failure notice: say what broke,
+          // do not promise an automatic refund that this code does not perform.
+          await bot.telegram.sendMessage(
+            telegramId,
+            `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n` +
+              `Звёзды за этот заказ не потрачены впустую: напишите в поддержку, и мы вернём их вручную.\n` +
+              `Попробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+          )
+          logger.info('Inngest failure notice delivered to the paying user', {
+            telegramId,
+            jobId,
+          })
+        } else {
+          logger.warn('No bot instance to deliver an Inngest failure notice', {
+            telegramId,
+            botName,
+            botError,
+          })
+        }
+      } catch (userNotifyErr) {
+        // The admin alert above already fired; a broken user channel must not
+        // turn one failure into two.
+        logger.warn('Failed to notify the user about a failed paid job', {
+          telegramId,
+          jobId,
+          error:
+            userNotifyErr instanceof Error
+              ? userNotifyErr.message
+              : String(userNotifyErr),
+        })
+      }
+    }
   }
 }
 
