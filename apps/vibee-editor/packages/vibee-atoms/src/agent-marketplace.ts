@@ -547,6 +547,47 @@ export const AGENT_MARKET_ROSTER: readonly MarketplaceAgentListing[] = [
       },
     },
   },
+  {
+    id: 'tri-claw',
+    skillPrefixes: ['tri-claw', 'claw'],
+    icon: '🦞',
+    name: { en: 'TRI CLAW', ru: 'TRI CLAW' },
+    role: {
+      en: 'Execution service and MCP',
+      ru: 'Исполнительный сервис и MCP',
+    },
+    promise: {
+      en: 'Runs the tools and tabs behind the app in one service, and exposes them as a single MCP endpoint.',
+      ru: 'Запускает инструменты и вкладки приложения в одном сервисе и отдаёт их одним MCP-эндпоинтом.',
+    },
+    status: 'soon',
+    creator: 'T27',
+    skills: [
+      { en: 'tool execution', ru: 'выполнение инструментов' },
+      { en: 'app tabs', ru: 'вкладки приложения' },
+      { en: 'MCP endpoint', ru: 'MCP-эндпоинт' },
+    ],
+    evidence: [
+      {
+        en: 'one /mcp endpoint for the service',
+        ru: 'один /mcp-эндпоинт у сервиса',
+      },
+      {
+        en: 'tools and tabs share one registry',
+        ru: 'инструменты и вкладки в одном реестре',
+      },
+      {
+        en: 'acceptance specs cover the surface',
+        ru: 'спецификации приёмки покрывают поверхность',
+      },
+    ],
+    proof: {
+      summary: {
+        en: 'Code: render MCP service and app-tab registry.',
+        ru: 'Код: MCP-сервис render и реестр вкладок приложения.',
+      },
+    },
+  },
 ]
 
 export const MARKETPLACE_ECONOMY = {

@@ -29,6 +29,8 @@ import {
   marketplaceAgentById,
 } from '../../../packages/vibee-atoms/src/agent-marketplace'
 import { keepers } from '../hive/roles'
+// The page roster's adapter gate (hermes / deepseek-harness / tri-claw).
+import { rosterAdapterGate } from './roster-adapters'
 import { assertArgs } from './tool-args'
 import { toolFailureCode } from './tool-refusal'
 import type { IncomingMessage, ServerResponse } from 'http'
@@ -90,7 +92,7 @@ import {
  * read here.
  */
 /** Why a thread gate refused: the names a client may translate. */
-export type GateCode = 'bad_request' | 'agent_unavailable' | 'not_seller'
+export type GateCode = 'bad_request' | 'agent_unavailable' | 'agent_adapter_missing' | 'not_seller'
 
 export type ThreadGate =
   | {
@@ -1089,6 +1091,17 @@ export async function handleAgentChat(
   )
   if (!gate.ok)
     return json(res, gate.status, { code: gate.code, error: gate.error })
+  /*
+   * THE PAGE ROSTER NEEDS ITS ADAPTER (owner, 2026-12-14): a roster agent
+   * whose adapter is not registered refuses with an explicit 501 before the
+   * stream opens -- it never falls back to the general assistant's voice.
+   */
+  const rosterGate = rosterAdapterGate(gate.agent)
+  if (!rosterGate.ok)
+    return json(res, rosterGate.status, {
+      code: rosterGate.code,
+      error: rosterGate.error,
+    })
   const thread = gate.thread
   /*
    * A specialist called into a client's conversation leaves one row for its
@@ -1246,6 +1259,13 @@ export async function handleAgentChat(
     })
 
     const события: Array<{ тип?: string; текст?: string }> = []
+    /*
+     * WHO ANSWERS, NAMED IN THE STREAM ITSELF (owner, 2026-12-14): the first
+     * line carries the agent id the gate validated, so a client can check the
+     * answer came from the agent it asked for. The player ignores unknown
+     * event types, so this stays invisible to the reader.
+     */
+    res.write(JSON.stringify({ тип: 'мета', агент: gate.agent ?? null }) + '\n')
     // The work report covers the journal steps from here on (browser/report.ts).
     const turnStartedAt = Date.now()
     const { announcingWork } = await import('./thread-bus')

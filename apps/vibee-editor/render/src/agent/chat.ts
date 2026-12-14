@@ -103,6 +103,8 @@ import {
   MARKETPLACE_AGENTS,
   marketplaceAgentById,
 } from '../../../packages/vibee-atoms/src/agent-marketplace'
+// The page roster's own adapters (hermes / deepseek-harness / tri-claw).
+import { rosterAdapterOf } from './roster-adapters'
 import * as WS from '../spec/crm-client-workspace.gen'
 import * as CHAIN from '../spec/agent-provider-chain.gen'
 import { stopRequested } from './agent-stops'
@@ -1511,6 +1513,15 @@ function ownerSideSection(surface?: string): string {
  * general assistant's.
  */
 export function marketplaceAgentPrompt(agentId?: string): string {
+  /*
+   * THE PAGE ROSTER ANSWERS FROM ITS ADAPTER (owner, 2026-12-14): Hermes,
+   * DeepSeek Harness and TRI CLAW carry their own specialization from
+   * roster-adapters.ts -- never the general assistant's voice. Checked
+   * first: roster ids are not MARKETPLACE_AGENTS, so the lookup below
+   * would drop them into the general assistant's voice.
+   */
+  const roster = rosterAdapterOf(agentId)
+  if (roster) return roster.prompt
   const agent = marketplaceAgentById(agentId)
   if (!agent) return ''
   if (agent.id === 'blogger') {

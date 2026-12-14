@@ -1157,6 +1157,9 @@ extension AgentChatView {
       "agent_unavailable": l(
         "This agent is not available right now.",
         "Этот агент сейчас недоступен."),
+      "agent_adapter_missing": l(
+        "This agent has no runtime attached yet.",
+        "К этому агенту ещё не подключён его runtime."),
       "not_seller": l(
         "Only a seller can talk to the agent about a client.",
         "Говорить с агентом о клиенте может только продавец."),

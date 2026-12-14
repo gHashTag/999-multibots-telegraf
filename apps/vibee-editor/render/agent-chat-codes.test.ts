@@ -18,8 +18,8 @@ import { codeValues, quotedCodes as quoted } from './failure-code-values'
 const root = path.join(__dirname, '..', '..', '..')
 const read = (...p: string[]) => fs.readFileSync(path.join(root, ...p), 'utf8')
 const literals = (src: string) => codeValues(src).found
-/** The only non-literal code the chat route may set: GateCode, read below. */
-const TRUSTED = ['gate.code']
+/** The non-literal codes the chat route may set: the thread gate and the roster adapter gate, both read below. */
+const TRUSTED = ['gate.code', 'rosterGate.code']
 
 const server = read('apps', 'vibee-editor', 'render', 'render-server.ts')
 const sStart = server.indexOf("=== '/api/agent/chat' && req.method === 'POST'")

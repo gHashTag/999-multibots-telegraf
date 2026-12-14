@@ -52,6 +52,10 @@ export const AGENT_CHAT_CODES: Record<string, Pair> = {
     en: 'This agent is not available right now.',
     ru: 'Этот агент сейчас недоступен.', // cyrillic-ok: the russian branch
   },
+  agent_adapter_missing: {
+    en: 'This agent has no runtime attached yet.',
+    ru: 'К этому агенту ещё не подключён его runtime.', // cyrillic-ok: the russian branch
+  },
   not_seller: {
     en: 'Only a seller can talk to the agent about a client.',
     ru: 'Говорить с агентом о клиенте может только продавец.', // cyrillic-ok: the russian branch
