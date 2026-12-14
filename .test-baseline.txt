@@ -11355,9 +11355,7 @@ src/__tests__/navigation/menuKeyboard.test.ts :: menuKeyboard showMainMenu() п�
 src/__tests__/navigation/messages.test.ts :: messages Edge cases cancelMenu работает с разными языками
 src/__tests__/navigation/messages.test.ts :: messages Edge cases sendGenericErrorMessage работает без ctx.from
 src/__tests__/navigation/messages.test.ts :: messages Edge cases меню шагов имеют resize и oneTime
-src/__tests__/navigation/messages.test.ts :: messages cancelHelpArray содержит кнопку отмены
-src/__tests__/navigation/messages.test.ts :: messages cancelHelpArray содержит кнопку помощи
-src/__tests__/navigation/messages.test.ts :: messages cancelHelpArray содержит массив с кнопками
+src/__tests__/navigation/messages.test.ts :: messages cancelHelpArray (from CancelButtonService via @/navigation) локализует кнопки по языку
 src/__tests__/navigation/messages.test.ts :: messages cancelMenu() добавляет кнопку возврата в меню
 src/__tests__/navigation/messages.test.ts :: messages cancelMenu() отправляет сообщение об отмене на английском
 src/__tests__/navigation/messages.test.ts :: messages cancelMenu() отправляет сообщение об отмене на русском

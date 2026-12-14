@@ -6,15 +6,15 @@ import { describe, it, expect, vi, beforeEach, Mock } from 'vitest'
 import {
   sendGenericErrorMessage,
   cancelMenu,
-  cancelHelpArray,
   createHelpCancelKeyboard,
   sendPhotoDescriptionRequest,
   sendPromptImprovementMessage,
   sendPromptImprovementFailureMessage,
   getStepSelectionMenu,
   getStepSelectionMenuV2,
-  createGenerateImageKeyboard,
 } from '@/navigation/helpers/messages'
+import { cancelHelpArray } from '@/navigation'
+import { createGenerateImageKeyboard } from '@/navigation/helpers/messages'
 import { MyContext } from '@/interfaces/telegram-bot.interface'
 
 // Mock centralizedLanguage
@@ -54,7 +54,14 @@ describe('messages', () => {
       await sendGenericErrorMessage(mockContext as MyContext)
 
       expect(mockReply).toHaveBeenCalledWith(
-        '❌ Произошла ошибка. Попробуйте позже.'
+        '❌ Произошла ошибка. Попробуйте позже.',
+        expect.objectContaining({
+          reply_markup: expect.objectContaining({
+            inline_keyboard: [
+              [expect.objectContaining({ callback_data: 'back_to_menu' })],
+            ],
+          }),
+        })
       )
     })
 
@@ -64,7 +71,8 @@ describe('messages', () => {
       await sendGenericErrorMessage(mockContext as MyContext)
 
       expect(mockReply).toHaveBeenCalledWith(
-        '❌ An error occurred. Please try again later.'
+        '❌ An error occurred. Please try again later.',
+        expect.anything()
       )
     })
 
@@ -73,7 +81,20 @@ describe('messages', () => {
 
       await sendGenericErrorMessage(mockContext as MyContext, customError)
 
-      expect(mockReply).toHaveBeenCalledWith(customError)
+      expect(mockReply).toHaveBeenCalledWith(customError, expect.anything())
+    })
+
+    it('не показывает сырой текст исключения', async () => {
+      ;(isRussianFromState as Mock).mockReturnValue(false)
+      const raw = new Error('ECONNREFUSED 10.0.0.5:5432 internal pool leak')
+
+      await sendGenericErrorMessage(mockContext as MyContext, raw)
+
+      const call = (mockReply as jest.Mock).mock.calls[0]
+      expect(String(call[0])).not.toContain('ECONNREFUSED')
+      expect(String(call[0])).not.toContain('pool leak')
+      expect(call[0]).toBe('❌ An error occurred. Please try again later.')
+      expect(JSON.stringify(call[1])).toContain('back_to_menu')
     })
 
     it('игнорирует язык при кастомном тексте', async () => {
@@ -82,7 +103,7 @@ describe('messages', () => {
 
       await sendGenericErrorMessage(mockContext as MyContext, customError)
 
-      expect(mockReply).toHaveBeenCalledWith(customError)
+      expect(mockReply).toHaveBeenCalledWith(customError, expect.anything())
     })
   })
 
@@ -128,23 +149,12 @@ describe('messages', () => {
     })
   })
 
-  describe('cancelHelpArray', () => {
-    it('содержит массив с кнопками', () => {
-      expect(Array.isArray(cancelHelpArray)).toBe(true)
-      expect(cancelHelpArray.length).toBe(1)
-      expect(cancelHelpArray[0].length).toBe(2)
-    })
-
-    it('содержит кнопку отмены', () => {
-      const cancelButton = cancelHelpArray[0][0]
-      expect(cancelButton.text).toBe('❌ Отмена')
-      expect(cancelButton.callback_data).toBe('cancel')
-    })
-
-    it('содержит кнопку помощи', () => {
-      const helpButton = cancelHelpArray[0][1]
-      expect(helpButton.text).toBe('❓ Помощь')
-      expect(helpButton.callback_data).toBe('help')
+  describe('cancelHelpArray (from CancelButtonService via @/navigation)', () => {
+    it('локализует кнопки по языку', () => {
+      const ru = cancelHelpArray(true)
+      expect(ru).toEqual([['ℹ️ Справка'], ['Отмена']])
+      const en = cancelHelpArray(false)
+      expect(en).toEqual([['ℹ️ Help'], ['Cancel']])
     })
   })
 
