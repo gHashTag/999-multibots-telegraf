@@ -14,6 +14,10 @@ import { MyContext } from '@/interfaces/telegram-bot.interface'
 import { ModeEnum } from '@/interfaces/modes'
 import { logger } from '@/utils/logger'
 import { isRussianFromState } from '@/helpers/centralizedLanguage'
+import {
+  isAdmin as configIsAdmin,
+  isSuperAdmin as configIsSuperAdmin,
+} from './config/access.config'
 
 import {
   SCENE_REGISTRY,
@@ -180,18 +184,29 @@ export class NavigationRouter {
 
   /**
    * Проверка супер-админа
+   *
+   * The canonical definition of a super admin lives in
+   * config/access.config.ts (SUPER_ADMIN_ID, pinned by access.config.test.ts).
+   * The SUPER_ADMINS environment variable, if actually configured, wins --
+   * it was the only override this router ever had.
    */
   private isSuperAdmin(userId: string): boolean {
     const superAdmins = process.env.SUPER_ADMINS?.split(',') || []
-    return superAdmins.includes(userId)
+    return superAdmins.includes(userId) || configIsSuperAdmin(userId)
   }
 
   /**
    * Проверка персонала
+   *
+   * Was a hard `false` with a TODO, which locked every staff member out of
+   * the STAFF/ADMIN scenes the registry gates (measured: the parsing wizards
+   * at SceneRegistry.ts check `accessLevel === AccessLevel.ADMIN` against
+   * this very level). It now asks the same source the rest of the repository
+   * asks -- the staff id lists in config/access.config.ts -- instead of
+   * keeping a second, silently empty definition.
    */
   private isStaff(userId: string): boolean {
-    // TODO: Реализовать проверку персонала из БД
-    return false
+    return configIsAdmin(userId)
   }
 
   /**
