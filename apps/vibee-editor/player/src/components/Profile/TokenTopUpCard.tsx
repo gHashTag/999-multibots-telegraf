@@ -78,9 +78,15 @@ export function TokenTopUpCard({ tokens, note, buy }: TokenTopUpCardProps) {
               // sensible choice, and its price per token really is the lowest.
               .sort((a, b) => b.tokens - a.tokens)
           )
+        } else if (alive) {
+          // An answer that is not a pack list is still an answer: show the
+          // honest "unavailable" note instead of a loader that never ends.
+          setPacks([])
         }
       } catch {
-        /* no answer means no price shown, never an invented one */
+        // No answer also means no invented price — and no eternal loader:
+        // the render already has the unavailable state for an empty list.
+        if (alive) setPacks([])
       }
     })()
     return () => {

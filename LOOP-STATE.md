@@ -1,0 +1,76 @@
+# UI/UX Loop State — tick 2026-12-15 ~01:15+07
+
+## Journal
+
+| Step      | INPUT                                                    | EXPECTED                               | MEASURED                                                                   | rc  |
+| --------- | -------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- | --- |
+| research  | competitor scan (Telegram core/blog, NN/g)               | acceptance criteria list               | 12 practices, criteria in ux-research output                               | 0   |
+| measure   | `messages.ts:46` raw `error.message`                     | user-visible exception text            | confirmed leak (ECONNREFUSED path)                                         | 0   |
+| fix       | sanitize `sendGenericErrorMessage` + back_to_menu button | no raw Error text; one recovery action | vitest 173 passed                                                          | 0   |
+| i18n      | remove Russian-only `cancelHelpArray` const              | localized export wins                  | EN/RU label asserts pass                                                   | 0   |
+| gate      | `test-guard` (related-tests)                             | green                                  | 2 failures: `agentDmDetached`, `anEmptyAnswerNeverReachesTheToollessModel` | 1   |
+| triage    | run same tests at pristine base cc8e59bd8                | pre-existing red                       | both red at base → #4162 fallout, not ours                                 | 0   |
+| fix tests | align expectations with English-default (#4162)          | green                                  | 28/28 pass (incl. businessLanguageResolution)                              | 0   |
+| gate      | `test-gate` baseline                                     | only renamed entries removed           | surgical diff: 3− / 1+ (messages.test.ts only)                             | 0   |
+| gate      | `tsc --noEmit`                                           | clean                                  | clean                                                                      | 0   |
+| PR        | push, `gh pr create`                                     | green checks, CLEAN                    | #4170, GitGuardian pass, others skipped (CI_ENABLED off), MERGEABLE        | 0   |
+| merge     | `gh pr merge 4170`                                       | merged by owner GO                     | MERGED 18:26:18Z                                                           | 0   |
+| issues    | comment #4168, close #4169                               | both tracked                           | #4169 auto-closed by PR, #4168 commented                                   | 0   |
+
+## Idempotency
+
+- Re-running the tick is safe: all source changes are committed/merged; the
+  tick starts fresh from `origin/main`. LOOP-\*.md files are local-only, not
+  committed.
+- `node_modules` in the worktree must mirror the main checkout (copy, do not
+  `bun install` / `npm install` — both diverge from the repo's layout).
+- `.env.local` copied from main checkout is gitignored; keep it local.
+
+## Next candidates (from research + measurements)
+
+1. `registerCommands.ts` decomposition (4927 lines; languageMiddleware/
+   shutdown copy already live inside it).
+2. `isStaff`/`getUserAccessLevel` hard-false in NavigationRouter.ts.
+3. Streaming progress for long jobs (#4168 follow-up), BackButton in mini app.
+
+## Tick 2026-12-15 ~01:30+07 — staff access in NavigationRouter
+
+| Step    | INPUT                                                                                                | EXPECTED                     | MEASURED                                                                                                               | rc  |
+| ------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --- |
+| measure | `NavigationRouter.isStaff`                                                                           | real staff gating            | hard `false` + TODO; `isSuperAdmin` read `SUPER_ADMINS`, an env var set nowhere else in the repo                       | 0   |
+| measure | consumers                                                                                            | staff/admin scenes reachable | `SceneRegistry.isSceneAccessible` gates parsing wizards on `AccessLevel.ADMIN` fed by the router → locked for everyone | 0   |
+| fix     | delegate to canonical `config/access.config.ts` (`isAdmin`, `isSuperAdmin`; env override kept first) | staff lists govern           | routerAccessLevel.test 3✓, access.config.test 40✓                                                                      | 0   |
+| gate    | tsc --noEmit                                                                                         | clean                        | clean                                                                                                                  | 0   |
+| PR      | push, create, merge (own green)                                                                      | MERGED                       | —                                                                                                                      | 0   |
+
+Idempotence: tick resumes cleanly; only step "PR/merge" depends on live state.
+
+## Tick 2026-12-15 ~02:10+07 — measured findings, no code change
+
+| Step      | INPUT               | EXPECTED                                       | MEASURED                                                                               | rc  |
+| --------- | ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------- | --- |
+| candidate | BackButton mini-app | missing                                        | fully implemented + pinned (`telegram-back-button.test.tsx`) — stale candidate         | 0   |
+| measure   | `hasSubscription`   | live flag                                      | `ctx.session.subscription` written nowhere in src → always false                       | 0   |
+| measure   | SUBSCRIBER gate     | blocks paywalled scenes                        | `navigateToScene`/`isSceneAccessible` have zero callers outside navigation → gate dead | 0   |
+| record    | issue #4172         | documented, options a/b, no speculative wiring | created                                                                                | 0   |
+
+Idempotence: nothing to resume; next tick starts from option scan.
+
+## Tick 2026-12-15 ~02:40+07 — full sweep, zero validated defects
+
+| Step  | INPUT                                            | EXPECTED                     | MEASURED                                                                                                                               | rc  |
+| ----- | ------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| sweep | 136 `.action(` handlers                          | missing/late `answerCbQuery` | 14 raw hits, all false positives after reading (delegated cancel handler, admin-guard deny paths that answer, unregistered dead files) | 0   |
+| sweep | 15 media accesses (`photo/voice/document/video`) | unguarded crash path         | all guarded (`in` checks or optional chaining)                                                                                         | 0   |
+| sweep | `error.message` to users                         | raw leak after sanitize      | 4 hits, all admin-gated or unregistered/dead                                                                                           | 0   |
+
+Conclusion: bot-side chat UX has no live defects in the swept classes. The
+remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
+
+## Tick 2026-12-15 ~03:15+07 — mini-app sweep: 2 validated defects, fixing #1
+
+| Step  | INPUT                                                      | EXPECTED                            | MEASURED                                                                                                    | rc      |
+| ----- | ---------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------- |
+| sweep | 62 fetch sites (generateApi 41, leads 10, user 6, topUp 5) | silent failure / raw error          | 2 validated live defects (TokenTopUpCard eternal loader; lead reply silent loss), rest guarded or dead code | 0       |
+| fix   | TokenTopUpCard failure path                                | `topup.unavailable` replaces loader | packs stays null on catch/non-array → "Loading prices…" forever                                             | pending |
+| fix   | TokenTopUpCard failure path                                | `topup.unavailable` replaces loader | catch + non-array → `setPacks([])`; vitest 13/13 ✓, player tsc rc=0                                         | 0       |
