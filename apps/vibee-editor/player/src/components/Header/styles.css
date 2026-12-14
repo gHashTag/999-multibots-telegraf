@@ -133,7 +133,7 @@
 }
 
 .header-submenu-item:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 
@@ -201,24 +201,76 @@
 }
 
 /* Individual tab - minimal */
+@property --ba {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes mfxBeam {
+  100% {
+    --ba: 360deg;
+  }
+}
+
+/*
+ * UI Kit tab pill (specs/t27f/ui_kit.t27, story HUD / Tab pill mfxBeam):
+ * 36px pill, 8px radius, ghost by default, active carries the slow metal
+ * beam border (conic silver, --ba sweep, 3.2s). Reduced motion: static
+ * border, no sweep.
+ */
 .header-tab {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 56px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
   text-decoration: none;
   background: transparent;
-  border: none;
+  border: 2px solid transparent;
   cursor: pointer;
   font-family: inherit;
+  color: var(--text-muted);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.header-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
 }
 
 .header-tab.active {
-  background: rgba(0, 255, 136, 0.15);
+  color: #fbfbfb;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--ba),
+        #2a2a2a 0deg,
+        #a8b0ba 48deg,
+        #f8f8f8 78deg,
+        #c8d0da 112deg,
+        #e8eef6 146deg,
+        #2a2a2a 210deg,
+        #d5deea 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  animation: mfxBeam 3.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-tab.active {
+    animation: none;
+    border-color: #f8f8f8;
+    background: #000;
+  }
 }
 
 /* Tab emoji */
@@ -1663,7 +1715,6 @@ html[data-tg='1'] .header-tabs {
    this override is scoped to the header, where small and quiet is right. */
 .header-right .telegram-login-btn.small {
   background: transparent;
-  border: 1px solid var(--bg-input, rgba(255, 255, 255, 0.15));
   color: var(--text-muted-light);
   font-weight: 500;
   min-width: auto;
@@ -1673,8 +1724,7 @@ html[data-tg='1'] .header-tabs {
 }
 
 .header-right .telegram-login-btn.small:hover:not(:disabled) {
-  background: rgba(0, 255, 136, 0.08);
-  border-color: rgba(0, 255, 136, 0.35);
+  background: rgba(0, 0, 0, 0.08);
   color: #fff;
   opacity: 1;
 }
@@ -1722,8 +1772,7 @@ html[data-tg='1'] .header-tabs {
 
 .header-right .telegram-login-btn.small:focus-visible,
 .header-button:focus-visible {
-  outline: 2px solid rgba(0, 255, 136, 0.6);
-  outline-offset: 2px;
+  outline: none;
 }
 
 /*

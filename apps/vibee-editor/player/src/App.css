@@ -148,11 +148,11 @@
 }
 
 .content-tab.active {
-  background: var(--vibee-green);
+  background: #000;
 }
 
 .content-tab.active span:last-child {
-  color: #000;
+  color: #fff;
 }
 
 .sidebar-tab-content {
@@ -185,8 +185,8 @@
 }
 
 .sidebar-tab.active {
-  color: var(--vibee-green);
-  background: var(--color-bg-elevated);
+  color: #fff;
+  background: #000;
 }
 
 .sidebar-tab span {
