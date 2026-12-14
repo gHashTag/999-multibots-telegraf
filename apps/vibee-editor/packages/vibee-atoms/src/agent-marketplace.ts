@@ -478,7 +478,7 @@ export const AGENT_MARKET_ROSTER: readonly MarketplaceAgentListing[] = [
       en: "Handles the conversation in Telegram: picks the model, keeps the thread and answers in the person's language.",
       ru: 'Ведёт диалог в Telegram: выбирает модель, хранит переписку и отвечает на языке человека.',
     },
-    status: 'soon',
+    status: 'live',
     creator: 'T27',
     skills: [
       { en: 'model selection', ru: 'выбор модели' },
@@ -519,7 +519,7 @@ export const AGENT_MARKET_ROSTER: readonly MarketplaceAgentListing[] = [
       en: 'Runs tools, checks and tests, and prepares the result for acceptance.',
       ru: 'Запускает инструменты, делает проверки и тесты, готовит результат к приёмке.',
     },
-    status: 'soon',
+    status: 'live',
     creator: 'T27',
     skills: [
       { en: 'tool calls', ru: 'вызовы инструментов' },
@@ -560,7 +560,7 @@ export const AGENT_MARKET_ROSTER: readonly MarketplaceAgentListing[] = [
       en: 'Runs the tools and tabs behind the app in one service, and exposes them as a single MCP endpoint.',
       ru: 'Запускает инструменты и вкладки приложения в одном сервисе и отдаёт их одним MCP-эндпоинтом.',
     },
-    status: 'soon',
+    status: 'live',
     creator: 'T27',
     skills: [
       { en: 'tool execution', ru: 'выполнение инструментов' },
