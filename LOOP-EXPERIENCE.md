@@ -41,3 +41,15 @@
   almost certainly never set; check with grep before trusting it as a gate.
 - Tick cost note: vitest/tsc in the worktree ran >10 min via hooks — run the
   targeted suites directly before commit and let hooks re-verify, not discover.
+
+## Tick 3 — measure before candidates
+
+- The candidate list decays fast: BackButton was "next tick" in the morning
+  and already done by night — re-measure before picking, not from the report.
+- A gate nobody reaches is a trap, not a bug: the SUBSCRIBER check has zero
+  live callers, so "fixing" it would be speculative machinery (cheapest path
+  rule). Filed as #4172 with two options and a recommendation instead.
+- The tell for a dead gate: `grep` the exported entry points
+  (`navigateToScene`, `isSceneAccessible`) outside their own directory —
+  zero hits means the behavior is latent, and the fix belongs to the
+  unification commit that will first route traffic through it.
