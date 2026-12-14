@@ -12,6 +12,7 @@ import {
 } from '@/atoms/leads'
 import { useLeadsWebSocket } from '@/hooks/useLeadsWebSocket'
 import { useLanguage } from '@/hooks/useLanguage'
+import { useToast } from '@/hooks/useToast'
 import '@/pages/Search.css'
 
 /**
@@ -38,7 +39,8 @@ export const LEADS_SECTIONS = ['events', 'leads'] as const
 export type LeadsSectionId = (typeof LEADS_SECTIONS)[number]
 
 export function LeadsSections({ section }: { section: LeadsSectionId }) {
-  const { lang } = useLanguage()
+  const { lang, t } = useLanguage()
+  const toast = useToast()
   const [replyModal, setReplyModal] = useAtom(replyModalAtom)
   const activeSession = useAtomValue(activeSessionAtom)
   const backendOk = useAtomValue(leadsBackendAtom)
@@ -60,6 +62,10 @@ export function LeadsSections({ section }: { section: LeadsSectionId }) {
       if (sent) {
         setReplyText('')
         setReplyModal(null)
+      } else {
+        // A reply that failed must not look like one that was sent: name the
+        // failure and keep the draft so the user can retry without retyping.
+        toast.error(t('crm.leads.replyFailed'))
       }
     } finally {
       setReplySending(false)
