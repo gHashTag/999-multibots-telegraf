@@ -136,6 +136,25 @@ describe('the cashier on the profile', () => {
     // always offered, because they do not depend on this request.
     expect(host.querySelectorAll('.profile-topup__pack')).toHaveLength(0)
     expect(host.textContent).not.toContain('⭐')
+    // And the card does not sit on the loader forever: a failure is an
+    // answer, and the honest one is "unavailable", not "Loading prices…".
+    expect(host.textContent).not.toContain('Loading prices')
+    expect(host.textContent).toContain('cashier is unavailable')
+  })
+
+  it('shows the unavailable note when the server answers nonsense', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        json: async () => {
+          throw new Error('502 is not JSON')
+        },
+      })) as never
+    )
+    await draw({ tokens: 7, note: null, buy: () => {} })
+    expect(host.textContent).not.toContain('Loading prices')
+    expect(host.textContent).toContain('cashier is unavailable')
   })
 
   it('says the cashier is unavailable when the server sends an empty list', async () => {

@@ -66,3 +66,11 @@ Idempotence: nothing to resume; next tick starts from option scan.
 
 Conclusion: bot-side chat UX has no live defects in the swept classes. The
 remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
+
+## Tick 2026-12-15 ~03:15+07 — mini-app sweep: 2 validated defects, fixing #1
+
+| Step  | INPUT                                                      | EXPECTED                            | MEASURED                                                                                                    | rc      |
+| ----- | ---------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------- |
+| sweep | 62 fetch sites (generateApi 41, leads 10, user 6, topUp 5) | silent failure / raw error          | 2 validated live defects (TokenTopUpCard eternal loader; lead reply silent loss), rest guarded or dead code | 0       |
+| fix   | TokenTopUpCard failure path                                | `topup.unavailable` replaces loader | packs stays null on catch/non-array → "Loading prices…" forever                                             | pending |
+| fix   | TokenTopUpCard failure path                                | `topup.unavailable` replaces loader | catch + non-array → `setPacks([])`; vitest 13/13 ✓, player tsc rc=0                                         | 0       |
