@@ -353,3 +353,14 @@ html[data-embed='1'] .chat-page {
   --t27-surface: rgba(12, 18, 20, 0.55);
   --t27-surface-2: rgba(12, 18, 20, 0.7);
 }
+
+/*
+ * The one content gutter of the generate screens (script, voice, photo,
+ * lipsync, video, editor): Generate.css and Script.css read it, so the
+ * value must live where every screen loads it - this file. It used to sit
+ * in Generate.css, which the script page never imports, and its padding
+ * collapsed to nothing there.
+ */
+:root {
+  --generate-gutter: 12px;
+}

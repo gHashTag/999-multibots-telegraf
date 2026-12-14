@@ -66,7 +66,13 @@
 .generate-content {
   flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  /*
+   * The 4px that used to sit here reserved room for an inner scrollbar.
+   * The panel no longer scrolls inside itself - the page does - so the
+   * reservation only made the content 4px narrower than every other
+   * screen's (right edge 740 vs 744). One gutter everywhere.
+   */
+  padding-right: 0;
 }
 
 /* Form */

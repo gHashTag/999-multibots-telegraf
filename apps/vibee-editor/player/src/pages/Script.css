@@ -22,8 +22,14 @@
   overflow-y: auto;
 }
 
+/*
+ * The same gutter as the other generate screens (Generate.css,
+ * --generate-gutter): the script page used to sit on its own 20px while
+ * the photo/voice/video panels sat on 12, and the owner read the mismatch
+ * as a broken page. One value everywhere.
+ */
 .script-panel {
-  padding: 20px;
+  padding: 8px var(--generate-gutter) 16px;
 }
 
 .script-panel-title {

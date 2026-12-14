@@ -51,6 +51,16 @@
   overflow: visible;
 }
 
+/*
+ * ЕДИНЫЕ ПОЛЯ КОНТЕНТА НА ВСЕХ ЭКРАНАХ ГЕНЕРАЦИИ.
+ *
+ * Колонка формы — во всю ширину (решение владельца 2026-12-14), но поле
+ * вокруг содержимого одно и то же на каждом экране: без него первый
+ * заголовок и кнопки липнули к краю экрана, и страница читалась как
+ * сломанная. Сама переменная живёт в index.css (её грузит каждый экран) —
+ * здесь она бы дошла только до этого.
+ */
+
 /* Sidebar with GeneratePanel — теперь колонка формы во всю ширину */
 .generate-sidebar {
   width: 100%;
@@ -58,16 +68,22 @@
   background: #0d0d0d;
   border-right: none;
   border-bottom: 1px solid var(--color-bg-elevated);
-  /* Без отступов: форма идёт от края до края. */
-  padding: 0;
+  padding: 8px var(--generate-gutter) 0;
   overflow-y: visible;
 }
 
-/* Results gallery — под формой, тоже без своей прокрутки */
-.generate-content {
+/*
+ * Results gallery — under the form, the same gutter.
+ *
+ * Scoped to the direct child of main on purpose: GeneratePanel's own root
+ * ALSO carries the class `generate-content`, and an unscoped rule padded
+ * both — the form got 24 instead of 12, while the script page sat on its
+ * own 20. One value, one place per element.
+ */
+.generate-main > .generate-content {
   flex: 0 0 auto;
   min-height: 0;
-  padding: 0;
+  padding: 8px var(--generate-gutter) 0;
   overflow-y: visible;
 }
 
