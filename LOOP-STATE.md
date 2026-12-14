@@ -80,3 +80,9 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | Step | INPUT                    | EXPECTED                 | MEASURED                                                       | rc                               |
 | ---- | ------------------------ | ------------------------ | -------------------------------------------------------------- | -------------------------------- |
 | fix  | sendReplyMessage → false | toast error + draft kept | `handleReplySubmit` else-branch, `crm.leads.replyFailed` EN/RU | vitest 2/2 ✓, Crm 58/58 ✓, tsc 0 |
+
+## Tick 2026-12-15 ~05:05+07 — D2 notification half (silent paid-render failure)
+
+| Step | INPUT                                         | EXPECTED                        | MEASURED                              | rc         |
+| ---- | --------------------------------------------- | ------------------------------- | ------------------------------------- | ---------- |
+| fix  | Inngest job failure, job_id=telegram-<id>-... | user notified, admin alert kept | failure-notifies-user.test 3/3, tsc 0 | pending PR |
