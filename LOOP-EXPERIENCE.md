@@ -79,3 +79,14 @@
 - Audit method keeps paying: subagent sweeps with "live call + live defect"
   criterion + raw-hit counts found 2 validated defects in 62 fetch sites;
   all other candidates dropped with reasons, no speculative fixes.
+
+## Tick 6 — lead reply silent loss (PR #4175 merged, closes #4173)
+
+- Failure UX pattern now applied twice (top-up loader, silent reply): a catch
+  that returns a value is only half the contract — someone must SHOW it.
+  Grep for `return false`/`catch {}` and walk to the handler's else-branch.
+- jsdom + React controlled textarea: set value via the native prototype
+  setter + dispatched `input` event, else React's onChange never fires and
+  the send button stays disabled — the test then measures the wrong thing.
+- jotai default store is shared across tests in one file: clear derived
+  state (toastsAtom) in afterEach or the failure case haunts the success case.
