@@ -1,0 +1,43 @@
+# UI/UX Loop Experience — what this tick taught
+
+## Environment traps (verified this tick)
+
+1. **Never `bun install` / `npm install` in the worktree** — both produce a
+   layout that diverges from the working checkout (`undici`, `@vibee/atoms`
+   vanish). Fix: `cp -R` `node_modules` from `~/999-multibots-telegraf`; keep
+   `bun.lock` clean (`git checkout -- bun.lock`).
+2. **`.env.local` matters for tests.** The main checkout has one, the worktree
+   did not. Copy it (it is gitignored). Some language/prompt tests read what
+   service keys resolve to.
+3. **A "failing test" may be failing at the base commit too.** Before treating
+   a red related-test as your regression, run it in a throwaway worktree at
+   the base SHA. This tick: `agentDmDetached` and
+   `anEmptyAnswerNeverReachesTheToollessModel` were red on pristine
+   `origin/main` — incomplete migration of #4162 (English-default language).
+   Fixed in our PR as a separate `test:` commit, not mixed into the feature.
+4. **Pinned tests beat comments.** `businessLanguageResolution` pins "no DB
+   record → English, even for `ru-KZ`"; that pin outranked the misleading
+   comment inside `languageMiddleware`. Read the pin first, then decide
+   whether code or test moves.
+5. **test-gate baseline** is stale relative to main; refresh only the lines
+   your diff justifies (surgical edit, diff before/after).
+
+## Process notes
+
+- English-default decision (#4162) leaves DB-record-less users in English;
+  product copy and tests must assume that, not Telegram's `language_code`.
+- Shutdown-notice and fallback-prompt paths read `isRussianFromState(ctx)`,
+  which is only as Russian as the middleware's resolution — test both layers.
+
+## Tick 2 — staff access (PR #4171)
+
+- A TODO-stub can be a live UX bug: `isStaff: false` looked harmless but, fed
+  into `SceneRegistry.isSceneAccessible`, silently hid ADMIN scenes from the
+  people they were built for. Grep for `return false` + TODO in routers first.
+- Before inventing a staff source, ask where the repo already keeps one
+  (`config/access.config.ts`, `isAdmin`) — delegation beats a second
+  definition that drifts.
+- An env var read by exactly one file in the whole repo (`SUPER_ADMINS`) is
+  almost certainly never set; check with grep before trusting it as a gate.
+- Tick cost note: vitest/tsc in the worktree ran >10 min via hooks — run the
+  targeted suites directly before commit and let hooks re-verify, not discover.
