@@ -67,3 +67,15 @@
 - Dead files produce false audit hits: `autofixer.command`, `autonomousMonitor`,
   `interactiveStatsCommand` are not registered in bot.ts — check registration
   BEFORE reading a suspicious handler (grep bot.ts/index.ts for the import).
+
+## Tick 5 — first mini-app fix (PR #4174 merged)
+
+- The player's own vitest is excluded from the root config (`apps/vibee-editor/player/**`) — run it from the player dir with player-local node_modules,
+  which in a worktree means `cp -R` from the main checkout (541M), not install.
+- The failure UX bug hid in plain sight: the render ALREADY had the honest
+  state (`packs?.length === 0` → unavailable note) — only the state machine
+  never reached it. Before adding UI, check whether the honest state exists
+  and is merely unreachable.
+- Audit method keeps paying: subagent sweeps with "live call + live defect"
+  criterion + raw-hit counts found 2 validated defects in 62 fetch sites;
+  all other candidates dropped with reasons, no speculative fixes.

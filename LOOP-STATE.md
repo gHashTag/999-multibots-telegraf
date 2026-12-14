@@ -74,3 +74,9 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | sweep | 62 fetch sites (generateApi 41, leads 10, user 6, topUp 5) | silent failure / raw error          | 2 validated live defects (TokenTopUpCard eternal loader; lead reply silent loss), rest guarded or dead code | 0       |
 | fix   | TokenTopUpCard failure path                                | `topup.unavailable` replaces loader | packs stays null on catch/non-array → "Loading prices…" forever                                             | pending |
 | fix   | TokenTopUpCard failure path                                | `topup.unavailable` replaces loader | catch + non-array → `setPacks([])`; vitest 13/13 ✓, player tsc rc=0                                         | 0       |
+
+## Tick 2026-12-15 ~04:07+07 — fix #4173 lead reply silent loss
+
+| Step | INPUT                    | EXPECTED                 | MEASURED                                                       | rc                               |
+| ---- | ------------------------ | ------------------------ | -------------------------------------------------------------- | -------------------------------- |
+| fix  | sendReplyMessage → false | toast error + draft kept | `handleReplySubmit` else-branch, `crm.leads.replyFailed` EN/RU | vitest 2/2 ✓, Crm 58/58 ✓, tsc 0 |

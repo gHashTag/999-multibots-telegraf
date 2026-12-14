@@ -386,6 +386,8 @@ const en: Translations = {
   'crm.waiting.count.due': 'time to return: {n}',
   'crm.waiting.count.theirs': 'awaiting reply: {n}',
   'crm.leads.title': 'Hot leads',
+  'crm.leads.replyFailed':
+    'The reply did not go through. The draft is kept — try again.',
   'crm.leads.counts': 'found {found}',
   'crm.leads.setAside': 'set aside, touched recently: {n}',
   'crm.leads.quiet': 'quiet for {days} d',
@@ -3517,6 +3519,8 @@ const ru: Translations = {
   'crm.waiting.count.due': 'пора вернуться: {n}',
   'crm.waiting.count.theirs': 'ждём ответа: {n}',
   'crm.leads.title': 'Горячие лиды',
+  'crm.leads.replyFailed':
+    'Ответ не ушёл. Черновик сохранён — попробуйте ещё раз.',
   'crm.leads.counts': 'найдено {found}',
   'crm.leads.setAside': 'отложено недавно тронутых: {n}',
   'crm.leads.quiet': 'молчит {days} дн',
