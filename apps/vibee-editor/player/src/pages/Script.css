@@ -1244,3 +1244,10 @@
     min-height: var(--touch-target, 44px);
   }
 }
+
+/* The simulation note under the script title: same muted voice as the
+   subtitle, one accent so the developer cannot miss that the answer is a
+   sample and not the rank. */
+.script-panel-sim {
+  color: var(--vibee-green, #00ff88);
+}
