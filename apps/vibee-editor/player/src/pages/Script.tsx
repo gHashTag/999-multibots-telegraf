@@ -9,7 +9,6 @@ import { AiPipelineNav } from '@/components/AI/AiPipelineNav'
 import { ScriptPreview } from '@/components/ScriptPreview'
 import { ScriptProgress } from '@/components/ScriptProgress'
 import { useLanguage } from '@/hooks/useLanguage'
-import { isMockMode } from '@/lib/generateApi'
 import { RateLimiter } from '@/lib/rateLimiter'
 import {
   Sparkles,
@@ -753,16 +752,6 @@ ${caption?.hashtags?.join(' ') || ''}
                 ? 'Текст — основа всех генераций'
                 : 'Text is the foundation of all generations'}
             </p>
-            {/* The simulation says so here too: this page answers from a
-                sample under the developer level (atoms/script.ts), and a
-                developer must be able to tell the sample from the rank. */}
-            {isMockMode() && (
-              <p className="script-panel-subtitle script-panel-sim">
-                {lang === 'ru'
-                  ? 'Симуляция (режим разработчика): ответ — образец, списаний нет'
-                  : 'Simulation (developer level): a sample, nothing is charged'}
-              </p>
-            )}
 
             {/* Topic */}
             <div className="script-field">

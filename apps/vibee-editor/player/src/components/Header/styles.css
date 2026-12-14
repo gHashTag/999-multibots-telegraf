@@ -1721,6 +1721,10 @@ html[data-tg='1'] .header-tabs {
   padding: 6px 12px;
   box-shadow: none;
   border-radius: 6px;
+  /* The base class (Auth/styles.css) keeps its green border for the
+     landing CTA; in the header the button is text on nothing — the edge
+     was removed with the rest of the green (owner 2026-12-14). */
+  border: none;
 }
 
 .header-right .telegram-login-btn.small:hover:not(:disabled) {

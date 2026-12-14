@@ -33,6 +33,11 @@ export const KIE_WEB_MODELS: Record<
       description: 'Img2img: правка по фото',
     },
     {
+      id: 'kie/gpt-image-2-5-flare-image-to-image',
+      name: 'Kie · GPT Image 2.5 (правка фото)',
+      description: 'Img2img: правка по фото',
+    },
+    {
       id: 'kie/google/nano-banana',
       name: 'Kie · nano-banana',
       description: 'Быстрая базовая генерация',
@@ -66,16 +71,10 @@ export const KIE_WEB_MODELS: Record<
    * not once. The choice looked working and answered a refusal after the
    * press: a promise the server cannot keep.
    *
-   * What remains is the registry's live models the SERVER CAN SELL:
-   * `kie/hailuo/02-text-to-video-pro` (its charge is fixed by the model
-   * itself: 6s, 1080p) and `kie/kling/v3-turbo-text-to-video`. The showcase
-   * equals the admission (render, src/agent/kie-web-provider.ts) and the
-   * admission drops what has no price the route can name: `seedance-2` and
-   * `-fast` and `grok-imagine/text-to-video` have no video sale terms yet
-   * (priceForKieModel answers null), and `gpt-image-2-5-flare-image-to-image`
-   * asks for `resolution` the photo screen does not send. They come back
-   * the day the sale terms exist - the test below pins that they cannot
-   * come back before.
+   * What remains is the registry's live models: `kie/hailuo/02-text-to-video-pro`
+   * (its charge is fixed by the model itself: 6s, 1080p),
+   * `kie/bytedance/seedance-2` and `-fast`, `kie/kling/v3-turbo-text-to-video`,
+   * `kie/grok-imagine/text-to-video`.
    */
   video: [
     {
@@ -84,9 +83,24 @@ export const KIE_WEB_MODELS: Record<
       description: 'Текст в видео, 1080p',
     },
     {
+      id: 'kie/bytedance/seedance-2',
+      name: 'Kie · Seedance 2',
+      description: 'Качественное видео',
+    },
+    {
+      id: 'kie/bytedance/seedance-2-fast',
+      name: 'Kie · Seedance 2 Fast',
+      description: 'Быстрое видео',
+    },
+    {
       id: 'kie/kling/v3-turbo-text-to-video',
       name: 'Kie · Kling v3 Turbo',
       description: 'Турбо-генерация',
+    },
+    {
+      id: 'kie/grok-imagine/text-to-video',
+      name: 'Kie · Grok Imagine',
+      description: 'Видео из текста',
     },
   ],
   /*

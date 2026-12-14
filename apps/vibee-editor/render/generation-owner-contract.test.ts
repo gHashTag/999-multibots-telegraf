@@ -23,14 +23,7 @@ describe('generation job owner contract', () => {
      */
     expect(source).toContain('serviceOwnerFromKey(')
     expect(source).not.toContain("createHash('sha256').update(internalKey)")
-    /*
-     * The assignment may be wrapped by prettier - a regex tolerates both
-     * shapes, and the property being pinned is the CALL, not the wrapping.
-     * The ?? fallback behind it is the mock owner (GEN_MODE): an unsigned
-     * QA caller has nothing to own, and the task gets the mock namespace,
-     * the same rule the charge uses. One namespace, one function, still.
-     */
-    expect(source).toMatch(/const jobOwner =\s*\n?\s*generationOwnerId\(req\)/)
+    expect(source).toContain('const jobOwner = generationOwnerId(req)')
     expect(source).toContain("const job = startJob('video', jobOwner, prompt)")
     expect(source).toContain('const who = generationOwnerId(req)')
     expect(source).not.toContain(

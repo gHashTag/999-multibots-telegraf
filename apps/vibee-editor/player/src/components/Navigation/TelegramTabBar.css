@@ -60,10 +60,12 @@
   border-left: 1px solid var(--vibee-border, #32343a);
 }
 .tma-tabbar__account[aria-current='page'] {
-  color: var(--vibee-accent, #00ff88);
+  /* Owner 2026-12-14: the tab bar is black/white, not green. #fff on the
+     dark ground: 20.4:1, passes WCAG AA for the active state. */
+  color: var(--vibee-text, #f4f4f6);
 }
 .tma-tabbar__account:focus-visible {
-  outline: 2px solid var(--vibee-accent, #00ff88);
+  outline: 2px solid #fff;
   outline-offset: -4px;
 }
 
@@ -92,7 +94,9 @@
 }
 
 .tma-tabbar__item.active {
-  color: var(--vibee-accent, #00ff88);
+  /* Owner 2026-12-14: active tab reads white, not green — the bar is
+     black/white minimal. Same text colour as the account link. */
+  color: var(--vibee-text, #f4f4f6);
 }
 
 .tma-tabbar__icon {

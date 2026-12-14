@@ -13,6 +13,7 @@ describe('Kie web provider catalogue', () => {
     expect(KIE_WEB_MODELS.image.map(model => model.id)).toEqual([
       'kie/seedream/5-pro-text-to-image',
       'kie/seedream/5-pro-image-to-image',
+      'kie/gpt-image-2-5-flare-image-to-image',
       'kie/google/nano-banana',
       'kie/google/nano-banana-edit',
       'kie/grok-imagine/text-to-image',
@@ -22,16 +23,18 @@ describe('Kie web provider catalogue', () => {
     /*
      * VIDEO IS REGISTRY-BACKED AND NOTHING ELSE.
      *
-     * Grok Imagine, Seedance 2 and GPT Image 2.5 are NOT here although the
-     * registry calls them live: the admission (kie-web-provider.ts) refuses
-     * them - a video without sale terms (priceForKieModel answers null) and
-     * an edit model whose contract asks for `resolution` the photo screen
-     * does not send. The showcase equals the admission; when the sale terms
-     * exist they return by themselves.
+     * Grok Imagine moved INTO the list: render's registry measures it live
+     * (kie-models.ts, `grok-imagine/text-to-video`), so the web offers what
+     * the server can serve. What used to stand here instead was `veo3`: a name
+     * the provider does not know at all (its KIE_DEAD_NAMES), offered for a
+     * long time and refused after every press.
      */
     expect(KIE_WEB_MODELS.video.map(model => model.id)).toEqual([
       'kie/hailuo/02-text-to-video-pro',
+      'kie/bytedance/seedance-2',
+      'kie/bytedance/seedance-2-fast',
       'kie/kling/v3-turbo-text-to-video',
+      'kie/grok-imagine/text-to-video',
     ])
     expect(KIE_WEB_MODELS.audio.map(model => model.id)).toEqual([
       'kie/elevenlabs/text-to-speech-multilingual-v2',

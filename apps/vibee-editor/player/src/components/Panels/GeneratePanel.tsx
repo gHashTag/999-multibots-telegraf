@@ -1041,19 +1041,6 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
 
   return (
     <div className="generate-panel">
-      {/*
-        HONESTY UNDER THE SIMULATION.
-        The developer level answers every generation from a sample with no
-        charge (devLevelActive in generateApi.ts). Without this line a
-        developer could not tell the sample from a real answer, and a test
-        of the real path would quietly pass on fixtures. The note sits above
-        every generate tab, in the same style as the panel's own hints.
-      */}
-      {isMockMode() && (
-        <p className="generate-hint generate-hint--sim">
-          {t('generate.simulationNote')}
-        </p>
-      )}
       {/* Header - only show when NOT controlled externally */}
       {!isControlledExternally && (
         <div className="panel-header">

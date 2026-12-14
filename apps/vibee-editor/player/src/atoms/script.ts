@@ -25,7 +25,6 @@ import { captureScriptError, trackScriptGeneration } from '@/lib/sentry'
 import { CacheService } from '@/lib/cache'
 import { MonitoringService } from '@/lib/monitoring'
 import { API_BASE } from '../config'
-import { isMockMode } from '@/lib/generateApi'
 
 // ===============================
 // Types - Re-exported from @vibee/atoms
@@ -327,25 +326,6 @@ export const videoPrefilledPromptsAtom = atom<string[] | null>(null)
 // Action Atoms
 // ===============================
 
-/*
- * THE SCRIPT SAMPLE FOR THE SIMULATION. Shaped exactly like the server's
- * success answer (voiceover / coverPrompt / broll / captions), so the
- * screen, the word count and the next steps read the same under a
- * simulation as under a real rank. It describes what it is on its face.
- */
-const SAMPLE_VOICEOVER =
-  'Тернарная сеть Trinity хранит веса тремя числами: минус один, ноль и плюс один. Память сжимается в разы, скорость взлетает, а модель работает даже на слабом железе. Три числа — и нейросеть жива.'
-
-const SAMPLE_BROLL = [
-  { timestamp: '0-8', description: 'Экран с тремя числами: -1, 0, +1' },
-  { timestamp: '8-16', description: 'Сравнение памяти: половинное хранение' },
-]
-
-const SAMPLE_CAPTIONS = [
-  { time: 0, text: 'Три числа вместо миллиардов' },
-  { time: 8, text: 'Память сжимается в разы' },
-]
-
 // Generate script action
 export const generateScriptAtom = atom(null, async (get, set) => {
   const input = get(scriptInputAtom)
@@ -360,46 +340,6 @@ export const generateScriptAtom = atom(null, async (get, set) => {
 
   // Sanitize input
   const sanitizedInput = sanitizeInput(validation.data!)
-
-  /*
-   * SIMULATION (developer level, or ?mock=1) — A SAMPLE, NOT A CALL.
-   *
-   * This path is the one raw fetch in the player that mfetch does not wrap
-   * (generateApi's client mock), so the developer level used to fall
-   * through here and spend a real request on the free rank - retries on
-   * 429 included - while every other screen was answering from fixtures.
-   * A sample shaped exactly like the server's success answer keeps the
-   * screen, the word count and the next steps honest under the simulation,
-   * and the screen shows its own simulation note (GeneratePanel,
-   * ScriptPanel). Zero network, zero spend.
-   */
-  if (isMockMode()) {
-    const sampleOutput: ScriptOutput = {
-      voiceover: SAMPLE_VOICEOVER,
-      voiceoverWordCount: SAMPLE_VOICEOVER.split(/\s+/).filter(Boolean).length,
-      coverPrompt: `Professional ${sanitizedInput.niche} cover for: ${sanitizedInput.topic}`,
-      broll: parseBroll(SAMPLE_BROLL),
-      // Two arguments, like the real path: parseCaptions falls back to the
-      // source's own voiceover when the captions are absent, and the second
-      // argument is not optional (it reads .voiceover unconditionally).
-      captions: parseCaptions(SAMPLE_CAPTIONS, {
-        voiceover: SAMPLE_VOICEOVER,
-      }),
-      generatedAt: Date.now(),
-    }
-    const scriptData: ScriptData = {
-      input: sanitizedInput,
-      output: sampleOutput,
-    }
-    set(scriptDataAtom, scriptData)
-    CacheService.set(CacheService.generateKey(sanitizedInput), scriptData)
-    trackScriptGeneration(0, true, {
-      niche: sanitizedInput.niche,
-      style: sanitizedInput.style,
-      duration: sanitizedInput.duration,
-    })
-    return
-  }
 
   // Check cache first
   const cacheKey = CacheService.generateKey(sanitizedInput)

@@ -7,7 +7,6 @@
 import { API_BASE } from '../config'
 import { isTelegram } from './telegram'
 import { isAdmin } from '../config/admin'
-import { STORAGE_KEYS } from '@vibee/atoms'
 import { toAbsoluteUrl } from './mediaUrl'
 import { authHeaders as sharedAuthHeaders } from './apiFetch'
 import { readRefusal } from './generationRefusal'
@@ -28,30 +27,6 @@ const API_URL = API_BASE
 // сеть образцовым ответом, поэтому все функции ниже трогать не пришлось.
 // ═══════════════════════════════════════════════════════════════════════════
 const realFetch = globalThis.fetch.bind(globalThis)
-/*
- * THE DEVELOPER LEVEL LOOKS THROUGH A SIMULATION (owner, 2026-12-14:
- * the developer level runs the emulation, every other level - a client or
- * an admin - runs the real generation).
- *
- * A stored level is honored here under the SAME door the switch itself uses
- * (hooks/useUserLevel, canSwitchLevel): an admin, or a dev build. A stray
- * 'developer' in the storage of someone who is neither is ignored by the
- * switch - and it is ignored here too, otherwise a paying person in
- * production Telegram would receive fixtures instead of the generation they
- * paid for. The screen says 'SIMULATION' when this path answers, so the
- * developer can tell the sample from the real thing.
- */
-function devLevelActive(): boolean {
-  try {
-    if (localStorage.getItem(STORAGE_KEYS.viewLevel) !== 'developer') {
-      return false
-    }
-    return isAdmin() || import.meta.env.DEV === true
-  } catch {
-    return false
-  }
-}
-
 export function isMockMode(): boolean {
   try {
     const p = new URLSearchParams(window.location.search)
@@ -59,8 +34,7 @@ export function isMockMode(): boolean {
     if (p.get('mock') === '0') localStorage.removeItem('vibee_mock')
     const requested =
       localStorage.getItem('vibee_mock') === '1' ||
-      (import.meta.env.VITE_MOCK as string) === '1' ||
-      devLevelActive()
+      (import.meta.env.VITE_MOCK as string) === '1'
     if (!requested) return false
 
     // Localhost is the explicit no-network test surface even when the loaded

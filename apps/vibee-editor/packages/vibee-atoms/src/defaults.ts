@@ -43,6 +43,28 @@ export const DEFAULT_TEMPLATE = {
 // Default Assets
 // ===============================
 
+/*
+ * THE EDITOR'S BACKGROUND CLIPS — ONE LIST FOR EVERYONE.
+ *
+ * These five paths used to live in three places: here (createDefaultTracks),
+ * in the player's DEFAULT_TEMPLATES (atoms/templates.ts, defaultProps.backgroundVideos)
+ * and separately in the render spec data (.t27, DEFAULT_SEGMENT_BROLLS). A mismatch
+ * between the lists already cost us a "Could not find composition". The split by
+ * meaning:
+ *   - THIS list is the EDITOR's asset set (what a person sees on the timeline
+ *     and in the player preview);
+ *   - DEFAULT_SEGMENT_BROLLS is the render spec data (what compilation can use);
+ *     they point at the same files, but the spec owns them, not the editor.
+ * templates.ts no longer duplicates the paths: it imports this list.
+ */
+export const DEFAULT_BACKGROUND_VIDEOS = [
+  '/backgrounds/business/bg00.mp4',
+  '/backgrounds/business/bg01.mp4',
+  '/backgrounds/business/bg02.mp4',
+  '/backgrounds/business/bg03.mp4',
+  '/backgrounds/business/bg04.mp4',
+]
+
 export const DEFAULT_ASSETS: Asset[] = [
   {
     id: 'asset-lipsync',
@@ -54,7 +76,7 @@ export const DEFAULT_ASSETS: Asset[] = [
   {
     id: 'asset-cover',
     type: 'image',
-    name: 'Cover Image',
+    name: 'Обложка',
     url: '/covers/poster.jpeg',
     width: 1080,
     height: 1920,
@@ -95,44 +117,16 @@ export const DEFAULT_ASSETS: Asset[] = [
     duration: 300,
   },
   {
-    id: 'asset-music-phonk',
+    id: 'asset-music',
     type: 'audio',
-    name: 'Phonk Music',
+    name: 'Музыка T27',
     url: '/audio/music/bgmusic.mp3',
-    duration: 1800,
-  },
-  {
-    id: 'asset-music-business',
-    type: 'audio',
-    name: 'Business Music',
-    url: '/music/business.mp3',
-    duration: 1800,
-  },
-  {
-    id: 'asset-music-corporate',
-    type: 'audio',
-    name: 'Corporate Music',
-    url: '/music/corporate.mp3',
-    duration: 1800,
-  },
-  {
-    id: 'asset-music-upbeat',
-    type: 'audio',
-    name: 'Upbeat Music',
-    url: '/music/upbeat.mp3',
     duration: 1800,
   },
 ]
 
 // Asset IDs that should never be removed
-export const DEFAULT_ASSET_IDS = [
-  'asset-lipsync',
-  'asset-cover',
-  'asset-music-phonk',
-  'asset-music-business',
-  'asset-music-corporate',
-  'asset-music-upbeat',
-]
+export const DEFAULT_ASSET_IDS = ['asset-lipsync', 'asset-cover', 'asset-music']
 
 // ===============================
 // Timeline Timing Defaults (MUST be before createDefaultTracks)
@@ -156,13 +150,7 @@ export function createDefaultTracks(
   const gapFrames = Math.floor(DEFAULT_GAP_DURATION_SECONDS * fps)
   const segmentFrames = Math.floor(DEFAULT_SEGMENT_DURATION_SECONDS * fps)
 
-  const backgroundVideos = [
-    '/backgrounds/business/bg00.mp4',
-    '/backgrounds/business/bg01.mp4',
-    '/backgrounds/business/bg02.mp4',
-    '/backgrounds/business/bg03.mp4',
-    '/backgrounds/business/bg04.mp4',
-  ]
+  const backgroundVideos = DEFAULT_BACKGROUND_VIDEOS
 
   // Video track items
   const videoItems: TrackItem[] = []
