@@ -165,3 +165,9 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | scope | affected suites               | green                                               | watchdog-core + 2 reliability suites: 29 passed; tsc 0                                                            | 0     |
 | spec  | .t27 binding                  | spec-first                                          | t27c compiler not available in this env; rule recorded here as spec debt (noticeIsRu carries t27-plumbing escape) | debt  |
 | ship  | PR                            | merge green                                         | pending                                                                                                           | -     |
+
+## 2026-12-15 tick 14 — shipped
+
+| kind | case     | expected    | observed                                                            | delta |
+| ---- | -------- | ----------- | ------------------------------------------------------------------- | ----- |
+| ship | PR #4188 | merge green | merged c3e501e8e; checks failed=[] pending=[] (GitGuardian SUCCESS) | 0     |
