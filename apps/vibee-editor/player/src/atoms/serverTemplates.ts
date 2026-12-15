@@ -3,6 +3,8 @@ import { DEFAULT_TRACKS } from '@vibee/atoms'
 import { RENDER_URL } from '../config'
 import { apiFetch, explainApiError } from '../lib/apiFetch'
 import { applySettings, selectedTemplateIdAtom } from './templates'
+import { SPLIT_COMPOSITION } from '../spec/template-select.gen'
+import { isSplit, selectionMode } from '../spec/template-select.logic'
 import { tracksAtom } from './tracks'
 
 /**
@@ -78,7 +80,7 @@ export const loadServerTemplatesAtom = atom(null, async (get, set) => {
  * was not highlighted, never reached the timeline, never showed up in the
  * preview — it looked like a dead button.
  *
- * The editor builds exactly one composition — SplitTalkingHead
+ * The editor builds exactly one composition — the split composition
  * (src/compositions in the player, COMPOSITIONS with a single entry). Hence:
  *
  *   • the "Split" canon is loaded for real: default split-reel settings +
@@ -93,7 +95,7 @@ export const applyServerTemplateAtom = atom(
   (_get, set, tpl: ServerTemplate) => {
     set(selectedTemplateIdAtom, tpl.id)
 
-    if (tpl.id === 'SplitTalkingHead') {
+    if (selectionMode(true, isSplit(tpl.id, SPLIT_COMPOSITION)) === 'split') {
       applySettings(set, {
         lipSyncVideo: '/lipsync/lipsync.mp4',
         coverImage: '/covers/poster.jpeg',
@@ -105,3 +107,41 @@ export const applyServerTemplateAtom = atom(
     }
   }
 )
+
+export interface ServerPreview {
+  id: string
+  title: string
+  src: string
+  width: number
+  height: number
+  fps: number
+  durationInFrames: number
+}
+
+/**
+ * When the selection is a SERVER canon the editor cannot compose (anything but
+ * SplitTalkingHead), the canvas and the timeline must show that canon honestly:
+ * the canvas plays its rendered sample, the timeline shows one read-only block.
+ * Split and local templates compose in the editor, so they return null and the
+ * normal Split path runs. Without this, clicking a canon changed nothing but
+ * the card highlight (tracks 1963 -> 1963, canvas still "Сборка из ИИ").
+ */
+export const serverPreviewAtom = atom<ServerPreview | null>(get => {
+  const id = get(selectedTemplateIdAtom)
+  if (!id) return null
+  const tpl = get(serverTemplatesAtom).find(t => t.id === id)
+  if (!tpl || isSplit(tpl.id, SPLIT_COMPOSITION)) return null
+  if (!tpl.sample) return null
+  const src = tpl.sample.startsWith('/')
+    ? `${RENDER_URL}${tpl.sample}`
+    : tpl.sample
+  return {
+    id: tpl.id,
+    title: tpl.title,
+    src,
+    width: tpl.width,
+    height: tpl.height,
+    fps: tpl.fps,
+    durationInFrames: tpl.durationInFrames,
+  }
+})
