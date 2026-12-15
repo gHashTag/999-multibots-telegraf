@@ -144,3 +144,8 @@
 - Additive optional fields on a store interface need every PRODUCTION write site updated in the same change; read the callers of saveTask first, not just the interface.
 - Inngest step.run JSON-serializes returns: a required field of a pure-core interface arrives optional (JsonifyObject). Pure-core helpers that only need one field should take that field's shape, not the full interface.
 - When the t27c compiler is missing from the environment, a rule still cannot be hand-written as a new spec; record it as named debt and use the t27-plumbing escape for the host-side helper.
+
+## 2026-12-15 tick 15 — recon ticks earn their keep by naming the exact line
+
+- A competitor-parity issue is only actionable if it names the measured line where the gap lives (the charge call, the existing cancel handlers, the refund-mint constraint) and the ingredients already in the tree (cost_stars on the payload, refundAndTell imported).
+- The refund constraint has a hard edge: post-dispatch refunds mint (late webhook = video AND stars), so a fair cancel must bind to the pre-dispatch window or refuse honestly.

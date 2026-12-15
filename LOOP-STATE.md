@@ -165,3 +165,17 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | scope | affected suites               | green                                               | watchdog-core + 2 reliability suites: 29 passed; tsc 0                                                            | 0     |
 | spec  | .t27 binding                  | spec-first                                          | t27c compiler not available in this env; rule recorded here as spec debt (noticeIsRu carries t27-plumbing escape) | debt  |
 | ship  | PR                            | merge green                                         | pending                                                                                                           | -     |
+
+## 2026-12-15 tick 14 — shipped
+
+| kind | case     | expected    | observed                                                            | delta |
+| ---- | -------- | ----------- | ------------------------------------------------------------------- | ----- |
+| ship | PR #4188 | merge green | merged c3e501e8e; checks failed=[] pending=[] (GitGuardian SUCCESS) | 0     |
+
+## 2026-12-15 tick 15 — competitor recon: pay-moment fairness → issues
+
+| kind  | case                        | expected              | observed                                                                                                     | delta     |
+| ----- | --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ | --------- |
+| recon | pre-payment preview         | competitor parity gap | #4189: charge at ai-reels-render-wizard.ts:1459 is blind (no visual artifact pre-charge; only cost text)     | gap named |
+| recon | cancel+refund before render | competitor parity gap | #4190: all cancel buttons pre-charge; post-charge no cancel; refund blocked post-dispatch by #1331 mint rule | gap named |
+| scope | no code change this tick    | issues only           | 2 issues with contract/measure/acceptance                                                                    | 0         |
