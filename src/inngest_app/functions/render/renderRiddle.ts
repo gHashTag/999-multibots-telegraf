@@ -44,6 +44,7 @@ import {
   TextSettings,
 } from './helpers/templateProcessor'
 import { validateRenderRiddleEventData } from './schemas'
+import { editProgressFromEvent } from './progress'
 import {
   detectFacePosition,
   shouldUseFaceDetection,
@@ -81,6 +82,14 @@ export const renderRiddleFunction = inngest.createFunction(
 
     logger.info(`🚀 Starting render-riddle workflow for job ${data.job_id}`)
 
+    // Progress heartbeat (#4177): the wizard left a placeholder message in
+    // the chat; every milestone below edits it. No placeholder in the event
+    // -> editProgressFromEvent is a no-op. It runs OUTSIDE step.run on
+    // purpose: it is not part of the job, and a handler retry just repeats
+    // the same harmless edit.
+    const beat = (stage: string) =>
+      editProgressFromEvent(event.data, stage).catch(() => {})
+
     const user_id = process.env.DEFAULT_ADMIN_ID || 'default-admin'
     const template_id = 'riddle'
     const composition_name = 'Instagram_Story'
@@ -112,9 +121,7 @@ export const renderRiddleFunction = inngest.createFunction(
       // Смысл шага прежний и он важен: узнать «есть ли куда рендерить» ДО трат
       // на озвучку, аватар, транскрипцию и b-roll. Меняется только источник
       // ответа.
-      const base =
-        process.env.VIBEE_RENDER_URL ||
-        'https://app.t27.ai'
+      const base = process.env.VIBEE_RENDER_URL || 'https://app.t27.ai'
       let ok = false
       let detail = ''
       try {
@@ -218,6 +225,7 @@ export const renderRiddleFunction = inngest.createFunction(
       })
 
       logger.info(`✅ Hedra avatar completed`)
+      await beat('говорящий аватар готов / talking avatar done')
     } else if (data.avatar_gen_service === 'heygen') {
       // HEYGEN WORKFLOW: Start avatar → Wait → Extract audio
       logger.info(`📢 Using HeyGen for avatar generation`)
@@ -250,6 +258,7 @@ export const renderRiddleFunction = inngest.createFunction(
       })
 
       logger.info(`✅ HeyGen avatar completed`)
+      await beat('говорящий аватар готов / talking avatar done')
 
       // Step 4: Extract audio from HeyGen video
       avatarSpeechUrl = await step.run(
@@ -348,6 +357,9 @@ export const renderRiddleFunction = inngest.createFunction(
     )
 
     logger.info(`✅ All ${brolls.length} B-roll videos completed`)
+    await beat(
+      'b-roll готов, собираем сцену / b-roll done, assembling the scene'
+    )
 
     // ============================================
     // STEP 9: Prepare template JSON with substitution
@@ -489,6 +501,8 @@ export const renderRiddleFunction = inngest.createFunction(
     })
 
     logger.info(`✅ Render triggered: ${renderId}`)
+
+    await beat('финальный рендер / final render')
 
     // ============================================
     // WORKFLOW COMPLETE

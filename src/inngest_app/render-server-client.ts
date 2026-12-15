@@ -59,6 +59,14 @@ export interface RenderRiddlePayload {
    * instead of a refund (refuse-to-guess beats a wrong refund).
    */
   cost_stars?: number
+  /**
+   * Where the riddle pipeline edits its progress heartbeat (#4177). The
+   * wizard leaves one placeholder message; the pipeline edits it at
+   * milestones. Absent -> the pipeline edits nothing (refuse-to-guess).
+   */
+  progress_chat_id?: number | string
+  progress_message_id?: number
+  progress_started_at?: number
 }
 
 /**
@@ -142,6 +150,10 @@ export function createRenderAvatarPayload(
     heygenAvatarSet?: string
     /** Stars charged for this order; travels as payload.cost_stars for the onFailure refund. */
     costStars?: number
+    /** Progress heartbeat target: the placeholder message the wizard edits at milestones. */
+    progressChatId?: number | string
+    progressMessageId?: number
+    progressStartedAt?: number
     circlePosition?: [number, number, number]
     circleScale?: [number, number, number]
   }
@@ -276,6 +288,9 @@ export function createRenderAvatarPayload(
             undefined,
     bot_name: options?.botName,
     cost_stars: options?.costStars,
+    progress_chat_id: options?.progressChatId,
+    progress_message_id: options?.progressMessageId,
+    progress_started_at: options?.progressStartedAt,
   }
 
   // ПРОВЕРКА ЗДЕСЬ, СИНХРОННО, ДО СПИСАНИЯ.

@@ -656,6 +656,16 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         ctx,
         ctx.session.aiReelsRender.imageUrl
       )
+      // Placeholder for the pipeline progress heartbeat (#4177): the
+      // render-riddle milestones edit THIS message instead of the chat
+      // staying silent for 2-3 minutes. Its final edit is the full
+      // confirmation below.
+      const placeholder = await ctx.reply(
+        isRu
+          ? '⏳ Отправляю заказ на рендер-ферму…'
+          : '⏳ Sending your order to the render farm…'
+      )
+
       const payload = createRenderAvatarPayload(
         telegramId,
         ctx.session.aiReelsRender.text || '',
@@ -670,6 +680,9 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
           avatarService: 'hedra',
           botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
           costStars: estimatedCost,
+          progressChatId: telegramId,
+          progressMessageId: placeholder.message_id,
+          progressStartedAt: Date.now(),
         }
       )
 
@@ -682,7 +695,10 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         const { eventId } = await sendRenderAvatarVideoEvent(payload)
         dispatched = true
 
-        await ctx.reply(
+        await ctx.telegram.editMessageText(
+          telegramId,
+          placeholder.message_id,
+          undefined,
           isRu
             ? `✅ Запрос отправлен на render-server!\n\n` +
                 `🔄 Event ID: ${eventId}\n` +
