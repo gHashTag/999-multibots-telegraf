@@ -96,3 +96,10 @@
 - **Cyrillic in a regex literal trips no-cyrillic-guard.** The guard strips `'...'`/`` `...` `` string literals but not `/.../` regexes — `/вернётся/i` in a vitest assertion blocked the commit twice while "Tests 3 passed" looked green. Use string `includes()` for RU assertions (lesson also applies to the commit-message half of the guard).
 - **`createInngestFailureHandler` is now the single hook for user-facing failure notices.** Address = `job_id` prefix `telegram-<id>-...` (payload has no telegram_id field), bot = `event.data.bot_name` via `getBotByName` with dynamic `await import('@/core/bot')` — static import would drag the whole scene tree into every Inngest function. Hook pattern: warn-and-continue, never let a broken user channel double the failure.
 - **PR-механика:** `gh pr merge` after `gh pr view <N>` — bare `gh pr view` with only `--repo` fails (needs number/branch). Empty check array = green, merge.
+
+## 2026-12-15 tick 8 — refund half of #4176 (PR #4182, merged 4ad768a3b)
+
+- The price lives in the wizard at the charge site; the Inngest onFailure handler does not see it. If a failure handler must refund, the price has to TRAVEL with the job payload (cost_stars), not be re-derived.
+- ai-reels builds the payload BEFORE its dynamic cost step — patch pattern: assign payload.cost_stars after the price is known, not only in a payload factory.
+- The money ratchets (creditSiteCensus / creditGuardsHold / inngest-credit-in-step / unregisteredChargers) block any new credit OUTSIDE step.run at push time. Related-tests caught exactly the double-refund-on-retry bug the first draft shipped. Add the census entries in the same commit as the credit.
+- Refuse-to-guess beats a wrong refund: without a numeric payload price, send the support message and touch no money. Inngest failure handlers run at most once per run — but "at most once" is a claim about Inngest, step.run is a claim the ledger can verify.
