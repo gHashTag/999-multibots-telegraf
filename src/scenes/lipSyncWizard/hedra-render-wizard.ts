@@ -669,6 +669,7 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
           introText2: introText2,
           avatarService: 'hedra',
           botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
+          costStars: estimatedCost,
         }
       )
 

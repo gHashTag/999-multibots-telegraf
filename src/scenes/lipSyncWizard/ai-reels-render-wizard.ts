@@ -1418,6 +1418,9 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         estimatedCost,
         markup: 1.5,
       })
+      // The payload was built before the price was known (step ordering);
+      // attach the charge now so the onFailure handler can refund it.
+      payload.cost_stars = estimatedCost
 
       // Проверка баланса
       console.log('🔴 [STEP 6] Getting user balance...')

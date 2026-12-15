@@ -766,6 +766,7 @@ export const heygenRenderWizard = new Scenes.WizardScene<MyContext>(
             heygenAvatarId: heygenAvatarId,
             heygenAvatarSet: ctx.session.aiReelsRender.heygenAvatarSet,
             botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
+            costStars: estimatedCost,
           }
         )
 

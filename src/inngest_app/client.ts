@@ -268,24 +268,66 @@ export const createInngestFailureHandler = (functionName: string) => {
             ? event.data.bot_name
             : 'neuro_blogger_bot'
         const { bot, error: botError } = getBotByName(botName)
-        if (bot) {
-          // Same voice as the voiceTrainingRVC failure notice: say what broke,
-          // do not promise an automatic refund that this code does not perform.
-          await bot.telegram.sendMessage(
-            telegramId,
-            `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n` +
-              `Звёзды за этот заказ не потрачены впустую: напишите в поддержку, и мы вернём их вручную.\n` +
-              `Попробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+
+        // THE REFUND, WHEN THE PRICE TRAVELLED WITH THE JOB.
+        //
+        // cost_stars is attached to the payload by the render wizards at the
+        // charge site (createRenderAvatarPayload costStars / ai-reels step 6).
+        // Inngest runs a failure handler at most once per function run, so
+        // this credit is issued once -- but refuse-to-guess beats a wrong
+        // refund: without cost_stars the user gets the support message, and
+        // the amount is never inferred.
+        const costStars = event?.data?.cost_stars
+        const refundable =
+          typeof costStars === 'number' && Number.isFinite(costStars)
+            ? Math.round(costStars)
+            : 0
+
+        let refundText: string
+        if (refundable > 0) {
+          const { updateUserBalance } = await import(
+            '@/core/supabase/updateUserBalance'
           )
+          const { PaymentType } = await import(
+            '@/interfaces/payments.interface'
+          )
+          // Same single-wallet path (user_tokens) the wizards charge through.
+          const refunded = await updateUserBalance(
+            telegramId,
+            refundable,
+            PaymentType.MONEY_INCOME,
+            `refund: render job ${jobId} failed after retries`,
+            { bot_name: botName } as any
+          )
+          refundText = refunded
+            ? `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n💵 ${refundable}⭐ возвращены на ваш баланс.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+            : `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nВернуть ${refundable}⭐ автоматически не удалось — напишите в поддержку, приложив это сообщение.`
+          if (!refunded) {
+            logger.error('💸❌ RENDER REFUND FAILED — money NOT returned', {
+              telegramId,
+              jobId,
+              refundable,
+            })
+          }
+        } else {
+          // No price known: do not guess. Same voice as the voiceTrainingRVC
+          // failure notice.
+          refundText = `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nЗвёзды за этот заказ не потрачены впустую: напишите в поддержку, и мы вернём их вручную.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+        }
+
+        if (bot) {
+          await bot.telegram.sendMessage(telegramId, refundText)
           logger.info('Inngest failure notice delivered to the paying user', {
             telegramId,
             jobId,
+            refundable,
           })
         } else {
           logger.warn('No bot instance to deliver an Inngest failure notice', {
             telegramId,
             botName,
             botError,
+            refundable,
           })
         }
       } catch (userNotifyErr) {
