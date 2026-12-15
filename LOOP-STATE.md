@@ -219,3 +219,11 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | impl | paywall deeplink   | t.me goes through WebApp.openTelegramLink | PaywallModal routed via window.open -> external browser/blocked; now guarded openTelegramLink + fallback | merged |
 | test | ratchet            | t.me URL, no telegram.me, guarded open    | +2 ratchet checks green; neighbor login-link test green; player tsc 0                                    | rc=0   |
 | meta | issue housekeeping | follow-up + SHA comments                  | #4195 created (preview conversion metric); #4190/#4189 commented with SHAs                               | done   |
+
+## 2026-12-15 tick 21 — paywall sells the club, PR #4197 merged
+
+| kind | case             | expected                                    | observed                                                                                                | delta  |
+| ---- | ---------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------ |
+| impl | honest paywall   | offer exactly what is for sale              | three fake tiers (99/299/999 USD) replaced by one CLUB card: 10000 stars / 30 days, 30% cashback, Stars | merged |
+| test | guards + ratchet | types 0, paywall tests green                | player-types 0; 25/26 vitest - the 1 red is pre-existing on clean HEAD (loginFallback, widget case)     | rc=0   |
+| find | pre-existing red | loginFallback.test.ts fails without my diff | reproduced via git stash; not this tick's diff - logged for a future fix                                | open   |
