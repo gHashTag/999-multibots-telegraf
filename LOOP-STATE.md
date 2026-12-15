@@ -106,3 +106,15 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | guard | heartbeat edit throws             | pipeline continues                | run-5 swallowed                                    | 0      |
 | full  | money + failure suites            | green                             | 805/805, tsc 0                                     | 0      |
 | ship  | PR #4183                          | merged green                      | 693be1cd1                                          | 0      |
+
+## Tick 2026-12-15 ~08:20+07 — #4179 Sora bounded polling
+
+| Step  | INPUT                 | EXPECTED                      | MEASURED                                              | rc     |
+| ----- | --------------------- | ----------------------------- | ----------------------------------------------------- | ------ |
+| sweep | sora branch           | bounded wait                  | early return, 0 timeout, webhook-only                 | defect |
+| fix   | sora ready via poll   | delivered once                | run-1: replyWithVideo x1                              | 0      |
+| guard | failed status CHECK   | not a failed JOB              | run-2: no error edit, keeps polling, late delivery ok | 0      |
+| guard | sora timeout (15 min) | honest edit, session survives | run-3: webhook mention, fields kept                   | 0      |
+| guard | non-sora timeout      | unchanged                     | run-4: old text, session cleaned                      | 0      |
+| full  | handlers + money      | green                         | 847/847, tsc 0                                        | 0      |
+| ship  | PR #4184              | merged green                  | 7c052db6f                                             | 0      |
