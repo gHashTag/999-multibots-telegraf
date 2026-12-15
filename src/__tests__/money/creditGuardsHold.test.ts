@@ -116,6 +116,10 @@ const PROMISED: Record<string, { keep: string[]; why: string }> = {
     keep: [],
     why: 'a helper: the CALLER owns the charge context, so no in-file mechanism can exist here',
   },
+  'inngest_app/client.ts': {
+    keep: ['step.run'],
+    why: 'the render-failure refund sits in step.run so an Inngest retry replays the memoized step instead of re-crediting; the amount is never guessed -- a non-numeric payload cost_stars sends the support message and touches no money',
+  },
 }
 
 describe('the guard each credit site is described as having still exists', () => {

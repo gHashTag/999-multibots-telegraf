@@ -93,3 +93,5 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | ---- | -------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ | ------- |
 | fix  | render job failure, payload cost_stars=118.4 | refund 118⭐ via user_tokens, honest message | failure-notifies-user.test 5/5, wizards 158/158, tsc 0 | pending |
 | fix  | failure without cost_stars / non-numeric     | support message, NO refund (refuse-to-guess) | tests run-3, run-5                                     | 0       |
+
+| guard | 4 money ratchets (census/creditGuards/in-step/unregistered) | refund in step.run + census entries | related-tests green: 21/21, tsc 0 | 0 |

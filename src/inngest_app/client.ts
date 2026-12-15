@@ -160,7 +160,14 @@ export interface InngestFailureContext {
 }
 
 export const createInngestFailureHandler = (functionName: string) => {
-  return async ({ error, event, runId }: InngestFailureContext) => {
+  return async ({
+    error,
+    event,
+    runId,
+    step: inngestStep,
+  }: InngestFailureContext & {
+    step?: { run: <T>(id: string, fn: () => Promise<T>) => Promise<T> }
+  }) => {
     // A safe-mode probe (/inngest_probe, e2e_test=true) that stopped at its
     // guard failed as designed: one info line, no admin alert. The verdict
     // is reported by the probe suite itself.
@@ -285,20 +292,29 @@ export const createInngestFailureHandler = (functionName: string) => {
 
         let refundText: string
         if (refundable > 0) {
+          // The credit MUST sit inside step.run: an Inngest retry of this
+          // handler replays the memoized step instead of re-crediting (the
+          // same rule voiceTrainingRVC and modelTrainingV2 already live by).
+          // Direct passthrough only when no step runtime exists (unit tests).
+          const step = inngestStep ?? {
+            run: async <T>(_id: string, fn: () => Promise<T>) => fn(),
+          }
           const { updateUserBalance } = await import(
             '@/core/supabase/updateUserBalance'
           )
           const { PaymentType } = await import(
             '@/interfaces/payments.interface'
           )
-          // Same single-wallet path (user_tokens) the wizards charge through.
-          const refunded = await updateUserBalance(
-            telegramId,
-            refundable,
-            PaymentType.MONEY_INCOME,
-            `refund: render job ${jobId} failed after retries`,
-            { bot_name: botName } as any
-          )
+          const refunded = await step.run('refund-render-failure', async () => {
+            // Same single-wallet path (user_tokens) the wizards charge through.
+            return updateUserBalance(
+              telegramId,
+              refundable,
+              PaymentType.MONEY_INCOME,
+              `refund: render job ${jobId} failed after retries`,
+              { bot_name: botName } as any
+            )
+          })
           refundText = refunded
             ? `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n💵 ${refundable}⭐ возвращены на ваш баланс.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
             : `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nВернуть ${refundable}⭐ автоматически не удалось — напишите в поддержку, приложив это сообщение.`
