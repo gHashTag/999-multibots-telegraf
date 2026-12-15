@@ -1361,6 +1361,9 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
           botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
         }
       )
+      // Progress heartbeat (#4177 recipe, ai-reels follow-up): the progress
+      // fields are attached to this payload further down, right after the
+      // status placeholder message is created (it only exists there).
       // ✅ ВАЛИДАЦИЯ: Проверяем что токен ElevenLabs есть
       const elevenLabsToken = process.env.ELEVENLABS_API_KEY
       if (!elevenLabsToken) {
@@ -1540,6 +1543,14 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
             ? '⏳ Отправляем запрос на render-server...'
             : '⏳ Sending request to render-server...'
         )
+
+        // Progress heartbeat (#4177 recipe, ai-reels follow-up): the status
+        // placeholder below becomes the heartbeat target -- the riddle pipeline
+        // edits THIS message at milestones instead of the chat staying silent
+        // for 2-5 minutes. The fields ride on the payload created above.
+        payload.progress_chat_id = telegramId
+        payload.progress_message_id = statusMessage.message_id
+        payload.progress_started_at = Date.now()
 
         videoTaskStore.saveTask(payload.job_id, {
           telegramId: telegramId,
