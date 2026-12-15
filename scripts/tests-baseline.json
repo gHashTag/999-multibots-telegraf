@@ -11,11 +11,14 @@
     "165 красных от окружения, сетевые ошибки не вердикт): 7 файлов выше добавлены по замеру",
     "vitest run <файл> на чистом origin/main e0f4707b9 (stashed-tree diff, worktree ~/999-wt-uiux):",
     "media-extract (2 теста), media-inline (3), crm-tool-codes, mcp-http-client, specs-of-record,",
-    "content-factory-storage, noTestReachesTheNetwork -- красные на main до и без правок ветки."
+    "content-factory-storage, noTestReachesTheNetwork -- красные на main до и без правок ветки.",
+    "2026-12-15, добавлено вручную: security/no-secrets-in-repo — красный на origin/main e0f4707b9",
+    "(есть в прогоне /tmp/main-baseline и git diff main пуст на env.example и сам тест);",
+    "виновник — строка подключения с паролем в apps/vibee-editor/render/deploy/vps/env.example, чужой долг."
   ],
   "снято": "2026-09-29",
   "всего_файлов": 1214,
-  "падающих_файлов": 23,
+  "падающих_файлов": 24,
   "падающих_тестов": 2,
   "файлы": [
     "apps/vibee-editor/packages/vibee-atoms/src/atoms/__tests__/history.test.ts",
@@ -39,6 +42,7 @@
     "src/__tests__/content-factory-storage.test.ts",
     "src/__tests__/guards/noRawAppHostInUserText.test.ts",
     "src/__tests__/inngest/probeSuite.test.ts",
+    "src/__tests__/security/no-secrets-in-repo.test.ts",
     "src/__tests__/services/aMutedAssistantCanBeGivenBack.test.ts",
     "src/__tests__/tools/noTestReachesTheNetwork.test.ts"
   ]
