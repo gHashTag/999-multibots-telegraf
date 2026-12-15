@@ -4,66 +4,41 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { showPaywallAtom, renderQuotaAtom, userAtom } from '@/atoms'
 import { useLanguage } from '@/hooks/useLanguage'
-import { X, Zap, Star, Crown, CreditCard, Sparkles } from 'lucide-react'
+import { X, Zap, Star, Crown } from 'lucide-react'
 import { openTelegramLink } from '@/lib/telegram'
 import './styles.css'
 
+/*
+ * ONE OFFER, THE REAL ONE. The club subscription is the only live product
+ * (owner 2026-09-22, single subscription: 10000 Stars per 30 days, 30% of
+ * every charge comes back as tokens). The three tiers this modal used to
+ * render (99/299/999 dollars, "renders/month") do not exist: the bot's /start
+ * lands every subscribe_ payload on the one club card, so picking "SENIOR
+ $999" here just re-priced the purchase on the next screen. Sell what is
+ * actually for sale.
+ */
 const PLANS = [
   {
-    id: 'junior',
-    nameKey: 'paywall.junior',
-    price: 99,
-    generations: 100,
+    id: 'club',
+    nameKey: 'paywall.club',
+    price: 10000,
+    generations: null, // unlimited during the subscription period
     featureKeys: [
-      '100 renders/month',
-      'paywall.hdQuality',
-      'paywall.emailSupport',
-    ],
-    popular: false,
-  },
-  {
-    id: 'middle',
-    nameKey: 'paywall.middle',
-    price: 299,
-    generations: 500,
-    featureKeys: [
-      '500 renders/month',
-      'paywall.4kQuality',
-      'paywall.prioritySupport',
-      'paywall.customFonts',
+      'paywall.clubDays',
+      'paywall.clubCashback',
+      'paywall.clubAllAgents',
     ],
     popular: true,
-  },
-  {
-    id: 'senior',
-    nameKey: 'paywall.senior',
-    price: 999,
-    generations: null, // Unlimited
-    featureKeys: [
-      'paywall.unlimitedRenders',
-      'paywall.4kQuality',
-      'paywall.premiumSupport',
-      'paywall.customFonts',
-      'paywall.apiAccess',
-    ],
-    popular: false,
   },
 ]
 
 const PAYMENT_METHODS = [
-  {
-    id: 'robokassa',
-    name: 'Robokassa',
-    icon: CreditCard,
-    labelKey: 'paywall.card',
-  },
   {
     id: 'stars',
     name: 'Telegram Stars',
     icon: Star,
     labelKey: 'paywall.stars',
   },
-  { id: 'ton', name: 'TON', icon: Sparkles, labelKey: 'paywall.ton' },
 ]
 
 interface PaywallModalProps {
@@ -147,8 +122,10 @@ export function PaywallModal({ onClose }: PaywallModalProps) {
               <div className="plan-header">
                 <h3 className="plan-name">{t(plan.nameKey)}</h3>
                 <div className="plan-price">
-                  <span className="price-amount">${plan.price}</span>
-                  <span className="price-period">{t('paywall.perMonth')}</span>
+                  <span className="price-amount">
+                    {plan.price.toLocaleString('en-US')} ⭐
+                  </span>
+                  <span className="price-period">{t('paywall.perPeriod')}</span>
                 </div>
               </div>
 
