@@ -127,3 +127,8 @@
 
 - "Not delivered YET" is not "failed": a store entry can still be completed by a late webhook, so a cron that refunds on age alone mints money. Watchdogs detect and notify; refunds must sit on definitive failure events.
 - Pure core first (`watchdogCore.ts`), cron shell second: thresholds and the once-per-job contract become unit-testable without standing up Inngest.
+
+## 2026-12-15 tick 13 — reviving excluded tests
+
+- bun:test -> vitest is three mechanical edits: rewrite the import, `mock.module(p, f)` -> `vi.mock(p, f)`, bare `mock(...)`/`spyOn(...)` -> `vi.fn(...)`/`vi.spyOn(...)`. The one real trap: a `vi.mock` factory referencing a later `const` dies at hoisting -- lift the const with `vi.hoisted`.
+- Before citing a full-suite failure as yours, run the failing files on the stashed tree: 13 of 13 red files were pre-existing, zero were new.

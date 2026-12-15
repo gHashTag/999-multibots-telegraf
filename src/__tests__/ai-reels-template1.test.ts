@@ -3,15 +3,7 @@
  * Проверяем каждый шаг процесса генерации
  */
 
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  afterEach,
-  spyOn,
-  mock,
-} from 'bun:test'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import axios from 'axios'
 import { KieVeedFabricProvider } from '@/core/lipsync/providers/kie-veed-fabric-provider'
 import { lipSyncProviderFactory } from '@/core/lipsync/providers/provider-factory'
@@ -121,10 +113,10 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
      */
     const provider = (): KieVeedFabricProvider =>
       Object.create(KieVeedFabricProvider.prototype)
-    let getSpy: ReturnType<typeof spyOn>
+    let getSpy: ReturnType<typeof vi.spyOn>
 
     const replyWith = (data: unknown) => {
-      getSpy = spyOn(axios, 'get').mockResolvedValue({
+      getSpy = vi.spyOn(axios, 'get').mockResolvedValue({
         status: 200,
         statusText: 'OK',
         data,
@@ -189,9 +181,9 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
     })
 
     it('answers with an error when the poll itself cannot be made', async () => {
-      getSpy = spyOn(axios, 'get').mockRejectedValue(
-        new Error('socket hang up')
-      )
+      getSpy = vi
+        .spyOn(axios, 'get')
+        .mockRejectedValue(new Error('socket hang up'))
 
       const result = await provider().getStatus('task-5')
 
@@ -223,24 +215,23 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
         { botName: 'test-bot', resolution: '720p', isAudioUrl: false }
       )
 
-    let factorySpy: ReturnType<typeof spyOn>
+    let factorySpy: ReturnType<typeof vi.spyOn>
 
     const useProvider = (stub: Partial<ILipSyncProvider>) => {
-      factorySpy = spyOn(
-        lipSyncProviderFactory,
-        'createProvider'
-      ).mockReturnValue({
-        providerId: 'kie',
-        providerName: 'stub',
-        supportedModels: ['veed-fabric'],
-        ...stub,
-      } as ILipSyncProvider)
+      factorySpy = vi
+        .spyOn(lipSyncProviderFactory, 'createProvider')
+        .mockReturnValue({
+          providerId: 'kie',
+          providerName: 'stub',
+          supportedModels: ['veed-fabric'],
+          ...stub,
+        } as ILipSyncProvider)
     }
 
     afterEach(() => factorySpy?.mockRestore())
 
     it('returns the provider output untouched on success', async () => {
-      const generate = mock(async () => ({
+      const generate = vi.fn(async () => ({
         id: 'job-1',
         output: 'https://kie.test/done.mp4',
         status: 'completed',
@@ -257,7 +248,7 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
       // Flattening this into "generation failed" is how a refund loses the
       // reason it happened.
       useProvider({
-        generate: mock(async () => ({
+        generate: vi.fn(async () => ({
           message: 'Veed rejected the image',
           error: 'no face detected',
           code: 'TASK_FAILED',
@@ -275,7 +266,7 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
     it('refuses an unsupported model without calling the provider', async () => {
       // The charge happens inside the provider, so reaching it at all with a
       // model it cannot run is a way to pay for nothing.
-      const generate = mock(async () => ({ output: 'should never happen' }))
+      const generate = vi.fn(async () => ({ output: 'should never happen' }))
       useProvider({ supportedModels: ['something-else'], generate })
 
       const result = await lipSyncOrchestrator.generate(input())
@@ -288,7 +279,7 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
       // Same reason as the unsupported model: provider.generate() is where the
       // job is created and billed, so a URL nobody can download must never
       // reach it. Before this check it did, and we refunded the failure.
-      const generate = mock(async () => ({ output: 'should never happen' }))
+      const generate = vi.fn(async () => ({ output: 'should never happen' }))
       useProvider({ generate })
 
       const result = await lipSyncOrchestrator.generate({
@@ -304,7 +295,7 @@ describe('AI Reels Шаблон 1 - Полный тест', () => {
       // A rejected promise here would propagate out of the wizard and leave
       // the person with no message at all.
       useProvider({
-        generate: mock(async () => {
+        generate: vi.fn(async () => {
           throw new Error('socket hang up')
         }),
       })

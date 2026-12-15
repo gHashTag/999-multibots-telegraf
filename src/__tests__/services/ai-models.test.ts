@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, mock } from 'bun:test'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { generateSeeDream4 } from '@/services/generateSeeDream4'
 import { generateFluxKontextMax } from '@/services/generateFluxKontextMax'
 import { generateNanoBanana } from '@/services/generateNanoBanana'
@@ -15,10 +15,10 @@ const LIVE = process.env.RUN_LIVE_AI_TESTS === '1'
 
 // Mock Replicate for Bun
 const mockReplicate = {
-  run: mock(),
+  run: vi.fn(),
 }
 
-mock.module('replicate', () => ({
+vi.mock('replicate', () => ({
   default: () => mockReplicate,
 }))
 

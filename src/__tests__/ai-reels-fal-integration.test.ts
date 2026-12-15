@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'bun:test'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { FalVeedFabricProvider } from '../core/lipsync/providers/fal-veed-fabric-provider'
 import { LipSyncInputBuilder } from '../core/lipsync/schemas/lipsync-schemas'
 

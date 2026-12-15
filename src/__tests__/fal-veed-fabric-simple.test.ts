@@ -2,7 +2,7 @@
  * Простые тесты для Fal.ai Veed Fabric Provider
  */
 
-import { describe, it, expect } from 'bun:test'
+import { describe, it, expect } from 'vitest'
 import { FalVeedFabricProvider } from '../core/lipsync/providers/fal-veed-fabric-provider'
 import { LipSyncInputBuilder } from '../core/lipsync/schemas/lipsync-schemas'
 
