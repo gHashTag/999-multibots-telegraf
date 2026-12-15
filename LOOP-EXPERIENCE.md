@@ -110,3 +110,9 @@
 - One editable placeholder, not a stream of messages: the wizard sends it first, the confirmation is an edit of it, the pipeline owns the same message id. Keeps chat order clean.
 - Heartbeat and refund are symmetric contract families: optional payload fields, refuse-to-guess no-op when absent, failures swallowed. Wiring outside step.run is fine for edits (idempotent), never for money.
 - ctx.reply's options object is positional in editMessageText(chatId, msgId, undefined, text, options) -- the trailing {parse_mode} lands correctly when you insert `undefined` for inlineKeyboard.
+
+## 2026-12-15 tick 10 — #4179 Sora bounded polling (PR #4184, merged 7c052db6f)
+
+- "Webhook is the only delivery" is a primary path, not an excuse to remove every fallback. Keep the webhook primary AND add a bounded poll whose timeout edit is honest about the delayed webhook; never delete the state the webhook still needs.
+- A failed status CHECK is not a failed JOB: guard the error branch per-model when the check endpoint is less authoritative than the webhook.
+- Pre-commit no-cyrillic scans ADDED lines only: translate new comments, keep RU user-facing strings in literals; also note module-level idempotency sets persist across tests in one file -- use fresh jobIds per test.
