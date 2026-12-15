@@ -211,3 +211,11 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | impl | pre-charge preview  | person sees the purchase before the charge  | avatar photo resent with caption quoting intro texts; zero provider cost, zero latency; both wizards | merged |
 | test | order + best-effort | preview strictly before charge, never gates | +6 tests green (21 total in scope); order ratchet over both wizard files; tsc 0                      | rc=0   |
 | debt | conversion delta    | measured before/after the change            | preview logged in prod; funnel metric needs a live sample — follow-up issue                          | open   |
+
+## 2026-12-15 tick 20 — paywall subscribe stays inside Telegram, PR #4196 merged
+
+| kind | case               | expected                                  | observed                                                                                                 | delta  |
+| ---- | ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| impl | paywall deeplink   | t.me goes through WebApp.openTelegramLink | PaywallModal routed via window.open -> external browser/blocked; now guarded openTelegramLink + fallback | merged |
+| test | ratchet            | t.me URL, no telegram.me, guarded open    | +2 ratchet checks green; neighbor login-link test green; player tsc 0                                    | rc=0   |
+| meta | issue housekeeping | follow-up + SHA comments                  | #4195 created (preview conversion metric); #4190/#4189 commented with SHAs                               | done   |

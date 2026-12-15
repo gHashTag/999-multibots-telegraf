@@ -169,3 +169,8 @@
 
 - Before spending a provider call on a "cheap preview", check what the person already uploaded: their avatar still IS the preview. Zero cost, zero latency, and the trust message survives.
 - The t27-only guard reads added lines, not intent: a 60-char caption clip trips the threshold regex like a money rule. The sanctioned marker with a written justification (presentation-only, not a rule) is the honest path; precedent lives in ai-reels-cancel-core.ts.
+
+## 2026-12-15 tick 20 — a paywall is part of Telegram or it is not there
+
+- window.open to t.me from a mini app webview is a coin flip: blocked or bounced to an external browser. Every t.me handoff goes through openTelegramLink; window.open is the fallback, not the path. PackageCards knew this; the paywall did not.
+- The scan that found it was grep for TODO in player/src: a dead-end button lives as a TODO in the code and never as an error anywhere. TODOs in funnel components are work items, not decoration.
