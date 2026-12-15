@@ -203,3 +203,11 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | impl | lost-window refund    | crash inside the 20 s window must not eat the charge | store stamp paidCancelUntil+costStars set before the window; dispatch overwrite drops it; cancel deletes it    | merged |
 | impl | watchdog money writer | refund only on definitive "never dispatched"         | findLostWindowTasks (pure, 60 s grace); cron credits MONEY_INCOME once per job, deletes entry in the same pass | merged |
 | test | core + money guards   | expired stamp pays once, no stamp pays never         | +7 core tests (31 total green); 151 money files / 800 tests green after allowlisting the site with rationale   | rc=0   |
+
+## 2026-12-15 tick 19 — #4189 preview before payment, PR #4194 merged
+
+| kind | case                | expected                                    | observed                                                                                             | delta  |
+| ---- | ------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ |
+| impl | pre-charge preview  | person sees the purchase before the charge  | avatar photo resent with caption quoting intro texts; zero provider cost, zero latency; both wizards | merged |
+| test | order + best-effort | preview strictly before charge, never gates | +6 tests green (21 total in scope); order ratchet over both wizard files; tsc 0                      | rc=0   |
+| debt | conversion delta    | measured before/after the change            | preview logged in prod; funnel metric needs a live sample — follow-up issue                          | open   |

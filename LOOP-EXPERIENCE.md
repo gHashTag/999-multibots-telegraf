@@ -164,3 +164,8 @@
 
 - The pre-existing watchdog contract was "notify, never refund" because a stuck task cannot prove the render is dead. A cancel-window stamp inverts this: expired stamp + deleted entry = no job exists, so a refund cannot mint. Design money recovery so the state, not the guess, carries the proof.
 - The money guards (creditNotInLoop / creditSiteCensus / creditGuardsHold) are not blockers to route around: allowlisting each new credit site with an honest rationale forced the once-only argument (delete-the-entry-in-the-same-pass) to be written down and testable.
+
+## 2026-12-15 tick 19 — a preview the user already paid for costs nothing
+
+- Before spending a provider call on a "cheap preview", check what the person already uploaded: their avatar still IS the preview. Zero cost, zero latency, and the trust message survives.
+- The t27-only guard reads added lines, not intent: a 60-char caption clip trips the threshold regex like a money rule. The sanctioned marker with a written justification (presentation-only, not a rule) is the honest path; precedent lives in ai-reels-cancel-core.ts.
