@@ -174,3 +174,8 @@
 
 - window.open to t.me from a mini app webview is a coin flip: blocked or bounced to an external browser. Every t.me handoff goes through openTelegramLink; window.open is the fallback, not the path. PackageCards knew this; the paywall did not.
 - The scan that found it was grep for TODO in player/src: a dead-end button lives as a TODO in the code and never as an error anywhere. TODOs in funnel components are work items, not decoration.
+
+## 2026-12-15 tick 21 — a paywall that re-prices the purchase on the next screen
+
+- The mini app offered SENIOR $999; the bot answered with a 10000-star club card. Selling a tier the cashier does not honor is worse than showing no price at all: the person already decided. One offer, the real one.
+- A block-comment line starting with a bare token ( $999 ) plus a leftover object tail turned a one-line edit into four TS1005s. After a structured edit, re-read the seams: the t27 ratchets catch it, but only at commit time.
