@@ -103,3 +103,10 @@
 - ai-reels builds the payload BEFORE its dynamic cost step — patch pattern: assign payload.cost_stars after the price is known, not only in a payload factory.
 - The money ratchets (creditSiteCensus / creditGuardsHold / inngest-credit-in-step / unregisteredChargers) block any new credit OUTSIDE step.run at push time. Related-tests caught exactly the double-refund-on-retry bug the first draft shipped. Add the census entries in the same commit as the credit.
 - Refuse-to-guess beats a wrong refund: without a numeric payload price, send the support message and touch no money. Inngest failure handlers run at most once per run — but "at most once" is a claim about Inngest, step.run is a claim the ledger can verify.
+
+## 2026-12-15 tick 9 — #4177 heartbeat (PR #4183, merged 693be1cd1)
+
+- The pipeline knows where the job is; the scene does not. Put the progress at the source (Inngest milestones), not in a scene setInterval that dies with the wizard context.
+- One editable placeholder, not a stream of messages: the wizard sends it first, the confirmation is an edit of it, the pipeline owns the same message id. Keeps chat order clean.
+- Heartbeat and refund are symmetric contract families: optional payload fields, refuse-to-guess no-op when absent, failures swallowed. Wiring outside step.run is fine for edits (idempotent), never for money.
+- ctx.reply's options object is positional in editMessageText(chatId, msgId, undefined, text, options) -- the trailing {parse_mode} lands correctly when you insert `undefined` for inlineKeyboard.
