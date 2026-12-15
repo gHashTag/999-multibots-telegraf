@@ -22,8 +22,14 @@
   overflow-y: auto;
 }
 
+/*
+ * The same gutter as the other generate screens (Generate.css,
+ * --generate-gutter): the script page used to sit on its own 20px while
+ * the photo/voice/video panels sat on 12, and the owner read the mismatch
+ * as a broken page. One value everywhere.
+ */
 .script-panel {
-  padding: 20px;
+  padding: 8px var(--generate-gutter) 16px;
 }
 
 .script-panel-title {
@@ -1237,4 +1243,11 @@
   .script-templates-toggle {
     min-height: var(--touch-target, 44px);
   }
+}
+
+/* The simulation note under the script title: same muted voice as the
+   subtitle, one accent so the developer cannot miss that the answer is a
+   sample and not the rank. */
+.script-panel-sim {
+  color: var(--vibee-green, #00ff88);
 }

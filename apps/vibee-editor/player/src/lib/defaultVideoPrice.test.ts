@@ -10,6 +10,11 @@ import { defaultVideoPrice, ценаНажатия, type Баланс } from './
  * "video" -- right for one chip, half the bill for the other.
  *
  * The numbers are the server's (render billing-shared.ts), not invented here.
+ *
+ * A model that names no Kie leg is the server's default leg. Veo3 -- the id
+ * this used to pass -- is a dead name (render kie-models.ts, KIE_DEAD_NAMES)
+ * and the player no longer offers it, so the default leg is read with `undefined`
+ * here: no model named, no Kie model either.
  */
 const server = {
   balance: 100,
@@ -22,8 +27,8 @@ const pressPrice = ценаНажатия // cyrillic-ok: existing export
 
 describe('the default video clip is priced by its length', () => {
   it('each chip names its own clip', () => {
-    expect(pressPrice(server, 'video_generate', 'veo3-fast', '5s')).toBe(72)
-    expect(pressPrice(server, 'video_generate', 'veo3-fast', '10s')).toBe(144)
+    expect(pressPrice(server, 'video_generate', undefined, '5s')).toBe(72)
+    expect(pressPrice(server, 'video_generate', undefined, '10s')).toBe(144)
   })
 
   it('a Kie model keeps its own price, whatever the chip says', () => {
@@ -37,13 +42,13 @@ describe('the default video clip is priced by its length', () => {
       null
     )
     expect(
-      defaultVideoPrice(server, 'video_generate', 'veo3-fast', undefined)
+      defaultVideoPrice(server, 'video_generate', undefined, undefined)
     ).toBe(null)
     expect(pressPrice(server, 'image_generate', undefined, '10s')).toBe(2)
   })
 
   it('an older server without the table falls back to the one video price', () => {
     const old = { ...server, defaultVideoPrices: undefined }
-    expect(pressPrice(old, 'video_generate', 'veo3-fast', '10s')).toBe(72)
+    expect(pressPrice(old, 'video_generate', undefined, '10s')).toBe(72)
   })
 })

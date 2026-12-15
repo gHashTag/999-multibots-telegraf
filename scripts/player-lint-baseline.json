@@ -1,6 +1,6 @@
 {
-  "errors": 404,
-  "files": 794,
-  "measured": "2026-10-11",
+  "errors": 401,
+  "files": 795,
+  "measured": "2026-12-14",
   "note": "may only go down; see scripts/player-lint-ratchet.cjs"
 }

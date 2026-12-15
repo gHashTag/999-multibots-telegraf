@@ -1645,3 +1645,95 @@ html[data-tg='1'] .header-tabs {
   max-width: 190px;
   text-align: right;
 }
+
+/* ==================== ==================== ====================
+   MINIMAL HEADER CONTROLS (owner, 2026-12-14: «сделай кнопки в хедере
+   более минималистичней»).
+
+   The login CTA was a filled #00ff88 slab that shouted louder than every
+   screen behind it, and the language chip carried a dark fill of its own -
+   three filled blocks in a row at the top of a minimal black interface.
+   One language now: transparent surfaces, a hairline edge only where an
+   edge is needed, muted text that turns white on hover. Green survives as
+   the hover tint, not as the resting state.
+   ==================== ==================== ==================== */
+
+/* The login button: text on a hairline, never a fill at rest. The base
+   class (Auth/styles.css) keeps its green for the landing page's CTA -
+   this override is scoped to the header, where small and quiet is right. */
+.header-right .telegram-login-btn.small {
+  background: transparent;
+  border: 1px solid var(--bg-input, rgba(255, 255, 255, 0.15));
+  color: var(--text-muted-light);
+  font-weight: 500;
+  min-width: auto;
+  padding: 6px 12px;
+  box-shadow: none;
+  border-radius: 6px;
+}
+
+.header-right .telegram-login-btn.small:hover:not(:disabled) {
+  background: rgba(0, 255, 136, 0.08);
+  border-color: rgba(0, 255, 136, 0.35);
+  color: #fff;
+  opacity: 1;
+}
+
+/* The language chip: no fill either - a word, not a block. */
+.header-button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+}
+
+.header-button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/*
+ * The numbers the owner asked for, and what each one forced (2026-12-14):
+ *
+ *   contrast, "Войти" at rest  : 5.92:1  (#888 on #000) - passes WCAG AA
+ *   contrast, "Войти" on hover : 17.64:1 (white on the 8% green tint)
+ *   contrast, "RU" at rest     : 5.92:1  - same muted on the same black
+ *   touch target, "Войти"      : 65x44 at 360/390/768/1280
+ *   touch target, level select : 100x44 at all four widths
+ *   touch target, "RU"         : 36x44 at 768, 41x28 at 1280 - 28 FAILS,
+ *                                and it is the defect index.css already
+ *                                documented but never fixed
+ *
+ * So the minimal rest state keeps its contrast, and the missing piece is
+ * not the fill but the floor: a language chip is a control, not a caption.
+ */
+.header-button,
+.header-right .telegram-login-btn.small {
+  min-height: var(--touch-target, 44px);
+}
+
+/*
+ * Touch has no hover: the pressed state and the focus ring are their own
+ * visible states, not aliases of one. The ring is 2px - the floor the
+ * owner named - and it is green so it reads as the header's own accent.
+ */
+.header-right .telegram-login-btn.small:active,
+.header-button:active {
+  background: rgba(0, 255, 136, 0.14);
+}
+
+.header-right .telegram-login-btn.small:focus-visible,
+.header-button:focus-visible {
+  outline: 2px solid rgba(0, 255, 136, 0.6);
+  outline-offset: 2px;
+}
+
+/*
+ * A switch that respects the system's motion switch: the transitions here
+ * are state feedback, never decoration, so they stop being animation when
+ * the person asked for no animation.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .header-right .telegram-login-btn.small,
+  .header-button {
+    transition: none;
+  }
+}

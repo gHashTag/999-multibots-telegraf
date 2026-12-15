@@ -85,7 +85,18 @@ export function AiFillLayer() {
     const r = await requestFill(describeField(el, lang === 'en' ? 'en' : 'ru'))
     setBusy(false)
     if ('error' in r) {
-      setError(t('aiFill.failed'))
+      /*
+       * THE REAL REASON, NOT A GENERIC CARD.
+       * requestFill already carries the server's own message; the card used
+       * to drop it and say one sentence for every cause, so a rate limit
+       * (wait a minute) read the same as a dead provider (try later). The
+       * 429 gets its own words; anything else keeps the server's text.
+       */
+      setError(
+        /rate limit|too many|429/i.test(r.error)
+          ? t('aiFill.rateLimited')
+          : r.error || t('aiFill.failed')
+      )
       return
     }
     setFieldValue(el, r.text)

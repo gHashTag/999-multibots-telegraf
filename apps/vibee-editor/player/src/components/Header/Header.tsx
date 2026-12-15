@@ -448,6 +448,9 @@ export function Header() {
             title={
               lang === 'en' ? 'Переключить на русский' : 'Switch to English'
             }
+            /* A word without a fill reads as a caption; the label names
+               the control for anyone who cannot see the hover. */
+            aria-label="Язык / Language"
           >
             {lang.toUpperCase()}
           </button>

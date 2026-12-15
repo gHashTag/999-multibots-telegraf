@@ -7,6 +7,7 @@
 import { API_BASE } from '../config'
 import { isTelegram } from './telegram'
 import { isAdmin } from '../config/admin'
+import { STORAGE_KEYS } from '@vibee/atoms'
 import { toAbsoluteUrl } from './mediaUrl'
 import { authHeaders as sharedAuthHeaders } from './apiFetch'
 import { readRefusal } from './generationRefusal'
@@ -27,6 +28,30 @@ const API_URL = API_BASE
 // сеть образцовым ответом, поэтому все функции ниже трогать не пришлось.
 // ═══════════════════════════════════════════════════════════════════════════
 const realFetch = globalThis.fetch.bind(globalThis)
+/*
+ * THE DEVELOPER LEVEL LOOKS THROUGH A SIMULATION (owner, 2026-12-14:
+ * the developer level runs the emulation, every other level - a client or
+ * an admin - runs the real generation).
+ *
+ * A stored level is honored here under the SAME door the switch itself uses
+ * (hooks/useUserLevel, canSwitchLevel): an admin, or a dev build. A stray
+ * 'developer' in the storage of someone who is neither is ignored by the
+ * switch - and it is ignored here too, otherwise a paying person in
+ * production Telegram would receive fixtures instead of the generation they
+ * paid for. The screen says 'SIMULATION' when this path answers, so the
+ * developer can tell the sample from the real thing.
+ */
+function devLevelActive(): boolean {
+  try {
+    if (localStorage.getItem(STORAGE_KEYS.viewLevel) !== 'developer') {
+      return false
+    }
+    return isAdmin() || import.meta.env.DEV === true
+  } catch {
+    return false
+  }
+}
+
 export function isMockMode(): boolean {
   try {
     const p = new URLSearchParams(window.location.search)
@@ -34,7 +59,8 @@ export function isMockMode(): boolean {
     if (p.get('mock') === '0') localStorage.removeItem('vibee_mock')
     const requested =
       localStorage.getItem('vibee_mock') === '1' ||
-      (import.meta.env.VITE_MOCK as string) === '1'
+      (import.meta.env.VITE_MOCK as string) === '1' ||
+      devLevelActive()
     if (!requested) return false
 
     // Localhost is the explicit no-network test surface even when the loaded
@@ -123,10 +149,16 @@ export interface GenerateImageParams {
   model: string // 'flux-pro-1.1', 'flux-dev', 'flux-lora'
   prompt: string
   aspectRatio: string // '1:1', '16:9', '9:16', '4:3'
+  /**
+   * The source for editing (img2img): a link to the attached photo. Optional -
+   * a text-to-image model ignores it, an edit model (Kie
+   * nano-banana-edit, seedream image-to-image, gpt-image-2-5) takes it as base.
+   */
+  image_url?: string
 }
 
 export interface GenerateVideoParams {
-  model: string // 'kling-std', 'kling-pro', 'veo3-fast', 'veo3-quality'
+  model: string // 'kie/hailuo/02-text-to-video-pro', 'kie/kling/v3-turbo-text-to-video', ...
   prompt: string
   duration: string // '5s', '10s'
   aspectRatio: string
@@ -138,9 +170,9 @@ export interface GenerateAudioParams {
   /**
    * Идентификатор голоса В ТОМ ВИДЕ, в каком его понимает провайдер, который
    * читает. Комментарий здесь перечислял `sarah`/`rachel`/`josh` — выдуманные
-   * имена из запасного списка, не существующие ни у ElevenLabs, ни у MiniMax.
+   * names from the fallback list that no provider has.
    * Список приходит из `/api/voices`; поле `provider` в ответе говорит, чьи
-   * это голоса.
+   * it is the voices (@vibee/atoms, KIE_TTS_VOICES - the list the server reads).
    */
   voiceId: string
   voiceName?: string
@@ -207,6 +239,9 @@ export async function generateImage(
       prompt: params.prompt,
       width,
       height,
+      // The edit source; without a photo JSON.stringify drops undefined and the
+      // body stays as it was.
+      image_url: params.image_url,
     }),
   })
 
@@ -236,6 +271,8 @@ export async function generateImageViaReplicate(params: {
   model: string // e.g., 'stability-ai/sdxl:abc123...', or just 'abc123...'
   prompt: string
   aspectRatio: string
+  /** The edit source (img2img), when a photo was attached. */
+  image_url?: string
 }): Promise<GenerateResult> {
   const { width, height } = aspectRatioToDimensions(params.aspectRatio)
 
@@ -262,6 +299,8 @@ export async function generateImageViaReplicate(params: {
         width,
         height,
         num_outputs: 1,
+        // The edit source; without a photo JSON.stringify drops undefined.
+        image_url: params.image_url,
       },
     }),
   })
@@ -359,7 +398,9 @@ export async function generateVideo(
 }
 
 /**
- * Generate audio using ElevenLabs TTS
+ * Generate audio — Kie TTS. The provider we used to name here has no key in
+ * this environment, so the panel offers the single Kie entry (kieProvider.ts)
+ * and the server answers with the voice list that actually reads.
  */
 export async function generateAudio(
   params: GenerateAudioParams
@@ -1080,7 +1121,7 @@ export interface BrollGenerateParams {
   category?: string // 'abstract', 'nature', 'business', etc.
   templateName?: string
   customPrompt?: string
-  model?: string // 'kling' or 'veo3'
+  model?: string // 'kling' or a Kie model the server prices
 }
 
 /**

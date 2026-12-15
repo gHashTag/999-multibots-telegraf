@@ -9,32 +9,94 @@ export const KIE_WEB_MODELS: Record<
   'image' | 'video' | 'audio' | 'lipsync',
   readonly KieWebModel[]
 > = {
+  /*
+   * ONLY FRESH TOPS, AND ONLY FROM THE REGISTRY.
+   *
+   * The registry (render, src/agent/kie-models.ts) is the source of truth: it
+   * was measured, not remembered, and every name here lives in it as `live`.
+   * Tools (topaz, recraft, qwen, ideogram, imagen, kling v2-1-pro) are out of
+   * this list: they are not generation tops but utilities - their place is not
+   * in the 'best model' picker but in separate operations.
+   *
+   * The photo-edit models are marked 'Img2img' (four of eight): the photo goes
+   * out to them only when Generate is pressed (GeneratePanel.tsx).
+   */
   image: [
     {
+      id: 'kie/seedream/5-pro-text-to-image',
+      name: 'Kie · Seedream 5 Pro',
+      description: 'Качественная текстовая генерация',
+    },
+    {
+      id: 'kie/seedream/5-pro-image-to-image',
+      name: 'Kie · Seedream 5 Pro (правка фото)',
+      description: 'Img2img: правка по фото',
+    },
+    {
       id: 'kie/google/nano-banana',
-      name: 'Kie · Nano Banana',
-      description: 'Экономная генерация через Kie.ai',
+      name: 'Kie · nano-banana',
+      description: 'Быстрая базовая генерация',
+    },
+    {
+      id: 'kie/google/nano-banana-edit',
+      name: 'Kie · nano-banana (правка фото)',
+      description: 'Img2img: меняет присланное фото',
+    },
+    {
+      id: 'kie/grok-imagine/text-to-image',
+      name: 'Kie · Grok Imagine',
+      description: 'Изображение из текста',
+    },
+    {
+      id: 'kie/grok-imagine/image-to-image',
+      name: 'Kie · Grok Imagine (правка фото)',
+      description: 'Img2img: правка по фото',
+    },
+    {
+      id: 'kie/seedream/5-lite-text-to-image',
+      name: 'Kie · Seedream 5 Lite',
+      description: 'Лёгкая текстовая генерация',
     },
   ],
   /*
-   * GROK IMAGINE IS NOT SOLD ANY MORE, so the web does not offer it.
+   * VIDEO - FROM THE REGISTRY ONLY, WITHOUT THE DEAD NAMES.
    *
-   * Its price is per second and its request carries no length: the provider
-   * picks 6 to 30 seconds and the server charged ONE (5 tokens for a clip
-   * billed up to $0.36). The server's video floor refuses such a model before
-   * any charge (render billing-shared.ts, `kieVideoSale`).
+   * `veo3-fast` and `veo3-quality` used to sit here: the Kie registry keeps
+   * both in KIE_DEAD_NAMES - the provider never knew them, 'veo3' appears in it
+   * not once. The choice looked working and answered a refusal after the
+   * press: a promise the server cannot keep.
    *
-   * Hailuo 02 Pro takes the place because its bill is fixed by the model
-   * itself: a prompt in, one 6-second 1080p clip out, one row of the price
-   * list ($0.285). The server prices it from that row.
+   * What remains is the registry's live models the SERVER CAN SELL:
+   * `kie/hailuo/02-text-to-video-pro` (its charge is fixed by the model
+   * itself: 6s, 1080p) and `kie/kling/v3-turbo-text-to-video`. The showcase
+   * equals the admission (render, src/agent/kie-web-provider.ts) and the
+   * admission drops what has no price the route can name: `seedance-2` and
+   * `-fast` and `grok-imagine/text-to-video` have no video sale terms yet
+   * (priceForKieModel answers null), and `gpt-image-2-5-flare-image-to-image`
+   * asks for `resolution` the photo screen does not send. They come back
+   * the day the sale terms exist - the test below pins that they cannot
+   * come back before.
    */
   video: [
     {
       id: 'kie/hailuo/02-text-to-video-pro',
       name: 'Kie · Hailuo 02 Pro',
-      description: 'Текст в видео через Kie.ai: 6 с, 1080p',
+      description: 'Текст в видео, 1080p',
+    },
+    {
+      id: 'kie/kling/v3-turbo-text-to-video',
+      name: 'Kie · Kling v3 Turbo',
+      description: 'Турбо-генерация',
     },
   ],
+  /*
+   * ONE VOICE MODEL - AND IT IS KIE'S, NOT OUR OWN ELEVENLABS KEY.
+   *
+   * `kie/elevenlabs/text-to-speech-multilingual-v2` - the voices KieAI hands
+   * out from its own model's list (packages/vibee-atoms, KIE_TTS_VOICES).
+   * Our own 'ElevenLabs - Direct' entry is gone: we hold no key (the variable
+   * holds an identifier, not a key), and the choice led to a refusal.
+   */
   audio: [
     {
       id: 'kie/elevenlabs/text-to-speech-multilingual-v2',

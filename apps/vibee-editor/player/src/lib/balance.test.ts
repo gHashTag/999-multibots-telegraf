@@ -51,11 +51,14 @@ describe('счёт озвучки растёт с длиной текста', ()
   it('2500 знаков по 12 стоят 36, а не 12', () => {
     /*
      * Тот самый отказ после нажатия: остаток 12, кнопка «· 12», счёт 36.
-     * Модель по умолчанию (`direct/elevenlabs`) в списке познаковых НЕ
-     * значится, а маршрут умножает при любой модели — поэтому множитель
-     * считается безусловно.
+     * The Kie TTS model is NOT in the per-character list, and the route multiplies
+     * at ANY model - so the multiplier is counted unconditionally.
      */
-    const цена = ценаНажатия(баланс, 'audio_generate', 'direct/elevenlabs')
+    const цена = ценаНажатия(
+      баланс,
+      'audio_generate',
+      'kie/google/gemini-3-1-flash-tts'
+    )
     expect(цена).toBe(12)
     expect(цена! * тысячиЗнаковКОплате('x'.repeat(2500))).toBe(36)
     expect(баланс.balance).toBeLessThan(36)
@@ -112,7 +115,10 @@ describe('цена модели важнее цены вида работы', ()
   })
 
   it('без своей цены модель падает на вид работы', () => {
-    expect(ценаНажатия(баланс, 'video_generate', 'veo3-fast')).toBe(11)
+    // A model with no row of its own in the price list: the work kind prices it.
+    expect(
+      ценаНажатия(баланс, 'video_generate', 'kie/grok-imagine/text-to-video')
+    ).toBe(11)
   })
 })
 

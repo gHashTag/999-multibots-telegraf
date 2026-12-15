@@ -49,10 +49,14 @@ export interface WelcomeFacts {
    * A voice of their own exists (server: /api/clone/status).
    *
    * THE THIRD PIECE OF THE CLONE, AND THE ONE THAT HID THE LONGEST. The bot's
-   * voiceAvatarWizard has been making ElevenLabs voices and writing them to the
-   * user row all along; nothing outside the bot could ask whether one existed,
-   * so this road could not have a step for it. Two finished pieces sat
-   * unreachable while the clone was described as unbuilt.
+   * voiceAvatarWizard writes a voice onto the user row all along; nothing
+   * outside the bot could ask whether one existed, so this road could not have
+   * a step for it. Two finished pieces sat unreachable while the clone was
+   * described as unbuilt.
+   *
+   * The step is a door into the bot's own wizard -- it names no voice PROVIDER.
+   * The name that used to sit in this comment is gone: no key for it exists in
+   * this environment, so the road would promise a place it cannot take anyone.
    *
    * Absent (undefined) is NOT false: it means the answer has not arrived, or
    * the server said it could not tell. The road must not send somebody to
