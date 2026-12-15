@@ -184,3 +184,10 @@
 
 - ['app.t27.ai', 'app.t27.ai'] looked like harmless noise; it was a second real host erased. A constant that repeats a value is either a dedup bug or a lost entry - both are findings.
 - One red test kept the whole suite a liar: "green except that one" becomes a habit. Fixing the truth (both hosts are real) instead of deleting the test was the move; the test already knew.
+
+## 2026-12-15 tick 23 — GeneratePanel publish thumbnail
+
+- The `handlePublish` callback in `GeneratePanel.tsx` was passing `undefined` as `publishThumbnailUrl` with a TODO comment to "generate thumbnail". This meant no thumbnail appeared when publishing to the community feed.
+- Fix: use `result.url` (the already-generated image URL from `GeneratedResult`) as the thumbnail URL, making it consistent with `setPublishVideoUrl(result.url)` on the same line.
+- No new .t27 spec was created — the fix is a behavioral correction using the existing data model. The change is 1 line and the typecheck ratchet remains at 0 errors.
+- Evidence: GitGuardian security check pass; typecheck green; 3 pre-existing suite reds unchanged (bridge-page consent, hive tab lighting - both existed on clean HEAD before this diff).

@@ -234,3 +234,10 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | ---- | -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------ |
 | impl | widget domains | both mini app origins accepted | duplicate 'app.t27.ai' entry had dropped the Railway origin; restored, per botfather-main-app.md | merged |
 | test | suite honesty  | zero red in player suite       | loginFallback 4/4 (the last pre-existing red) green; Auth dir 22/22; types ratchet green         | rc=0   |
+
+## 2026-12-15 tick 23 — publish thumbnail URL fix
+
+| kind | case              | expected                         | observed                                                                                     | delta  |
+| ---- | ----------------- | -------------------------------- | -------------------------------------------------------------------------------------------- | ------ |
+| impl | publish thumbnail | use generated image URL as thumb | handlePublish passed `undefined` (TODO); now uses `result.url` consistent with video preview | merged |
+| test | typecheck         | 0 type errors                    | 0 errors (porog 0); previously 0, still 0                                                    | rc=0   |
