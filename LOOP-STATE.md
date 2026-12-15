@@ -227,3 +227,10 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | impl | honest paywall   | offer exactly what is for sale              | three fake tiers (99/299/999 USD) replaced by one CLUB card: 10000 stars / 30 days, 30% cashback, Stars | merged |
 | test | guards + ratchet | types 0, paywall tests green                | player-types 0; 25/26 vitest - the 1 red is pre-existing on clean HEAD (loginFallback, widget case)     | rc=0   |
 | find | pre-existing red | loginFallback.test.ts fails without my diff | reproduced via git stash; not this tick's diff - logged for a future fix                                | open   |
+
+## 2026-12-15 tick 22 — login widget on both real hosts, PR #4198 merged
+
+| kind | case           | expected                       | observed                                                                                         | delta  |
+| ---- | -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------ |
+| impl | widget domains | both mini app origins accepted | duplicate 'app.t27.ai' entry had dropped the Railway origin; restored, per botfather-main-app.md | merged |
+| test | suite honesty  | zero red in player suite       | loginFallback 4/4 (the last pre-existing red) green; Auth dir 22/22; types ratchet green         | rc=0   |

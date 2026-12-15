@@ -179,3 +179,8 @@
 
 - The mini app offered SENIOR $999; the bot answered with a 10000-star club card. Selling a tier the cashier does not honor is worse than showing no price at all: the person already decided. One offer, the real one.
 - A block-comment line starting with a bare token ( $999 ) plus a leftover object tail turned a one-line edit into four TS1005s. After a structured edit, re-read the seams: the t27 ratchets catch it, but only at commit time.
+
+## 2026-12-15 tick 22 — the duplicate entry was a lost domain
+
+- ['app.t27.ai', 'app.t27.ai'] looked like harmless noise; it was a second real host erased. A constant that repeats a value is either a dedup bug or a lost entry - both are findings.
+- One red test kept the whole suite a liar: "green except that one" becomes a habit. Fixing the truth (both hosts are real) instead of deleting the test was the move; the test already knew.
