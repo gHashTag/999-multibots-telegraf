@@ -1775,6 +1775,11 @@ const en: Translations = {
     "You've used all your free renders. Subscribe to continue creating amazing videos.",
   'paywall.mostPopular': 'Most Popular',
   'paywall.perMonth': '/month',
+  'paywall.perPeriod': '/30 days',
+  'paywall.club': 'CLUB',
+  'paywall.clubDays': '30 days of the club',
+  'paywall.clubCashback': '30% of every charge comes back as tokens',
+  'paywall.clubAllAgents': 'All agents and your own browser',
   'paywall.securePayments':
     'All payments are secure and processed via Telegram',
 
@@ -4848,6 +4853,11 @@ const ru: Translations = {
     'Вы использовали все бесплатные рендеры. Подпишитесь, чтобы продолжить создавать видео.',
   'paywall.mostPopular': 'Популярный',
   'paywall.perMonth': '/месяц',
+  'paywall.perPeriod': '/30 дней',
+  'paywall.club': 'КЛУБ',
+  'paywall.clubDays': '30 дней клуба',
+  'paywall.clubCashback': '30% каждого списания возвращается токенами',
+  'paywall.clubAllAgents': 'Все агенты и ваш собственный браузер',
   'paywall.securePayments':
     'Все платежи безопасны и обрабатываются через Telegram',
 
