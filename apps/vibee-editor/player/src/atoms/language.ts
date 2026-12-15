@@ -570,6 +570,7 @@ const en: Translations = {
   'aiFill.hint': 'Write with AI — from scratch, or improve what is there',
   'aiFill.undo': 'Undo',
   'aiFill.failed': 'AI could not write it — try again',
+  'aiFill.rateLimited': 'Too many requests — wait a minute and try again',
   'autoChip.on': 'AUTO on · until {until} · {left} left today',
   'autoChip.off': 'AUTO off',
   'autoChip.turnOn': 'Turn on',
@@ -3712,6 +3713,8 @@ const ru: Translations = {
   'aiFill.hint': 'Написать с ИИ — с нуля или улучшить то, что уже есть',
   'aiFill.undo': 'Вернуть',
   'aiFill.failed': 'ИИ не смог написать — попробуй ещё раз',
+  'aiFill.rateLimited':
+    'Слишком много запросов — подождите минуту и попробуйте ещё раз',
   'autoChip.on': 'AUTO вкл · до {until} · осталось {left}',
   'autoChip.off': 'AUTO выкл',
   'autoChip.turnOn': 'Включить',
