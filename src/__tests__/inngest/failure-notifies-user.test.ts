@@ -22,6 +22,16 @@ vi.mock('@/core/bot', () => ({
   }),
 }))
 const sentToAdmin: string[] = []
+const refunds: Array<{ telegramId: string; amount: number }> = []
+vi.mock('@/core/supabase/updateUserBalance', () => ({
+  updateUserBalance: async (telegramId: string, amount: number) => {
+    refunds.push({ telegramId, amount })
+    return true
+  },
+}))
+vi.mock('@/interfaces/payments.interface', () => ({
+  PaymentType: { MONEY_INCOME: 'MONEY_INCOME', MONEY_OUTCOME: 'MONEY_OUTCOME' },
+}))
 vi.stubGlobal('fetch', (async (_url: string, init?: RequestInit) => {
   const body = JSON.parse((init?.body as string) ?? '{}') as { text?: string }
   sentToAdmin.push(body.text ?? '')
@@ -81,6 +91,41 @@ describe('the Inngest failure handler', () => {
       runId: 'run-3',
     })
     expect(sentToUser[0].includes('вернётся автоматически')).toBe(false)
+    expect(sentToUser[0].includes('поддержк')).toBe(true)
+  })
+
+  it('refunds the charged stars when the payload carried the price', async () => {
+    const refundsBefore = refunds.length
+    await handler({
+      error: new Error('hedra 500 after retries'),
+      event: {
+        name: 'render/riddle.run',
+        data: {
+          job_id: 'telegram-42-1',
+          cost_stars: 118.4,
+          bot_name: 'some_bot',
+        },
+      },
+      runId: 'run-4',
+    })
+    // Rounded to whole stars -- a ledger entry of 118.4 tokens is noise.
+    expect(refunds.slice(refundsBefore)).toEqual([
+      { telegramId: '42', amount: 118 },
+    ])
+    expect(sentToUser[0]).toContain('118⭐ возвращены')
+  })
+
+  it('does not refund when the price did not travel with the job', async () => {
+    const refundsBefore = refunds.length
+    await handler({
+      error: new Error('boom'),
+      event: {
+        name: 'render/riddle.run',
+        data: { job_id: 'telegram-42-1', cost_stars: 'nan' },
+      },
+      runId: 'run-5',
+    })
+    expect(refunds.length).toBe(refundsBefore)
     expect(sentToUser[0].includes('поддержк')).toBe(true)
   })
 })

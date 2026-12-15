@@ -160,7 +160,14 @@ export interface InngestFailureContext {
 }
 
 export const createInngestFailureHandler = (functionName: string) => {
-  return async ({ error, event, runId }: InngestFailureContext) => {
+  return async ({
+    error,
+    event,
+    runId,
+    step: inngestStep,
+  }: InngestFailureContext & {
+    step?: { run: <T>(id: string, fn: () => Promise<T>) => Promise<T> }
+  }) => {
     // A safe-mode probe (/inngest_probe, e2e_test=true) that stopped at its
     // guard failed as designed: one info line, no admin alert. The verdict
     // is reported by the probe suite itself.
@@ -268,24 +275,75 @@ export const createInngestFailureHandler = (functionName: string) => {
             ? event.data.bot_name
             : 'neuro_blogger_bot'
         const { bot, error: botError } = getBotByName(botName)
-        if (bot) {
-          // Same voice as the voiceTrainingRVC failure notice: say what broke,
-          // do not promise an automatic refund that this code does not perform.
-          await bot.telegram.sendMessage(
-            telegramId,
-            `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n` +
-              `Звёзды за этот заказ не потрачены впустую: напишите в поддержку, и мы вернём их вручную.\n` +
-              `Попробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+
+        // THE REFUND, WHEN THE PRICE TRAVELLED WITH THE JOB.
+        //
+        // cost_stars is attached to the payload by the render wizards at the
+        // charge site (createRenderAvatarPayload costStars / ai-reels step 6).
+        // Inngest runs a failure handler at most once per function run, so
+        // this credit is issued once -- but refuse-to-guess beats a wrong
+        // refund: without cost_stars the user gets the support message, and
+        // the amount is never inferred.
+        const costStars = event?.data?.cost_stars
+        const refundable =
+          typeof costStars === 'number' && Number.isFinite(costStars)
+            ? Math.round(costStars)
+            : 0
+
+        let refundText: string
+        if (refundable > 0) {
+          // The credit MUST sit inside step.run: an Inngest retry of this
+          // handler replays the memoized step instead of re-crediting (the
+          // same rule voiceTrainingRVC and modelTrainingV2 already live by).
+          // Direct passthrough only when no step runtime exists (unit tests).
+          const step = inngestStep ?? {
+            run: async <T>(_id: string, fn: () => Promise<T>) => fn(),
+          }
+          const { updateUserBalance } = await import(
+            '@/core/supabase/updateUserBalance'
           )
+          const { PaymentType } = await import(
+            '@/interfaces/payments.interface'
+          )
+          const refunded = await step.run('refund-render-failure', async () => {
+            // Same single-wallet path (user_tokens) the wizards charge through.
+            return updateUserBalance(
+              telegramId,
+              refundable,
+              PaymentType.MONEY_INCOME,
+              `refund: render job ${jobId} failed after retries`,
+              { bot_name: botName } as any
+            )
+          })
+          refundText = refunded
+            ? `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n💵 ${refundable}⭐ возвращены на ваш баланс.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+            : `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nВернуть ${refundable}⭐ автоматически не удалось — напишите в поддержку, приложив это сообщение.`
+          if (!refunded) {
+            logger.error('💸❌ RENDER REFUND FAILED — money NOT returned', {
+              telegramId,
+              jobId,
+              refundable,
+            })
+          }
+        } else {
+          // No price known: do not guess. Same voice as the voiceTrainingRVC
+          // failure notice.
+          refundText = `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nЗвёзды за этот заказ не потрачены впустую: напишите в поддержку, и мы вернём их вручную.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
+        }
+
+        if (bot) {
+          await bot.telegram.sendMessage(telegramId, refundText)
           logger.info('Inngest failure notice delivered to the paying user', {
             telegramId,
             jobId,
+            refundable,
           })
         } else {
           logger.warn('No bot instance to deliver an Inngest failure notice', {
             telegramId,
             botName,
             botError,
+            refundable,
           })
         }
       } catch (userNotifyErr) {

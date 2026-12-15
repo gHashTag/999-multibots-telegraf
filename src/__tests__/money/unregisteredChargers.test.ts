@@ -101,6 +101,8 @@ const KNOWN: Record<string, string> = {
     'withdrawn 2026-09-17: nothing sends neuro/image.generate (scripts/orphan-events.cjs); charges before generating, no refund, no inv_id -- registering re-opens a charge with no producer and no idempotency',
   'src/inngest_app/functions/training/modelTrainingV2.ts':
     'withdrawn 2026-09-17: get-bot serializes the Telegraf instance (token) into a step output, DB write after the paid call, no BFL completion handler -- registering STARTS charging for v2 training with those defects',
+  'src/inngest_app/client.ts':
+    'not a function: the shared createInngestFailureHandler module that every onFailure reuses; it CREDITS (render-failure refund, #4176) but is never registered itself, so this line records that the census hit is the shared helper, not a parked charger',
 }
 
 describe('unregistered money handlers are a known, fixed set', () => {

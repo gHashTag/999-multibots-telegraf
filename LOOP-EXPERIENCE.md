@@ -90,3 +90,9 @@
   the send button stays disabled — the test then measures the wrong thing.
 - jotai default store is shared across tests in one file: clear derived
   state (toastsAtom) in afterEach or the failure case haunts the success case.
+
+## 2026-12-15 — Tick 7: paid-render failure notification (PR #4181, #4176)
+
+- **Cyrillic in a regex literal trips no-cyrillic-guard.** The guard strips `'...'`/`` `...` `` string literals but not `/.../` regexes — `/вернётся/i` in a vitest assertion blocked the commit twice while "Tests 3 passed" looked green. Use string `includes()` for RU assertions (lesson also applies to the commit-message half of the guard).
+- **`createInngestFailureHandler` is now the single hook for user-facing failure notices.** Address = `job_id` prefix `telegram-<id>-...` (payload has no telegram_id field), bot = `event.data.bot_name` via `getBotByName` with dynamic `await import('@/core/bot')` — static import would drag the whole scene tree into every Inngest function. Hook pattern: warn-and-continue, never let a broken user channel double the failure.
+- **PR-механика:** `gh pr merge` after `gh pr view <N>` — bare `gh pr view` with only `--repo` fails (needs number/branch). Empty check array = green, merge.
