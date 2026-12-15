@@ -42,7 +42,7 @@
     "t27-mcp": "https://codeload.github.com/gHashTag/t27-mcp/tar.gz/db98153815abf57b7b7ed1e18a2a69e390f5991b",
     "telegram": "^2.26.22",
     "tsx": "^4.19.2",
-    "undici": "6.28.0",
+    "undici": "6.28.1",
     "ws": "^8.18.3",
     "zod": "4.4.3"
   },
