@@ -132,3 +132,9 @@
 
 - bun:test -> vitest is three mechanical edits: rewrite the import, `mock.module(p, f)` -> `vi.mock(p, f)`, bare `mock(...)`/`spyOn(...)` -> `vi.fn(...)`/`vi.spyOn(...)`. The one real trap: a `vi.mock` factory referencing a later `const` dies at hoisting -- lift the const with `vi.hoisted`.
 - Before citing a full-suite failure as yours, run the failing files on the stashed tree: 13 of 13 red files were pre-existing, zero were new.
+
+## 2026-12-15 tick 13 — the stale-baseline trap, part 2
+
+- The pre-push guard blocks a push whose related tests are red and missing from scripts/tests-baseline.json. Editing vitest.config.ts makes the whole suite "related", so every red-on-main-but-unbaselined file blocks you.
+- The honest fix is measurement, not bypass: run the flagged files on a stashed tree / clean main, confirm the red predates your branch, and record the files in the baseline by its documented manual-addition path, with the command and commit cited in the comment.
+- npm run test:baseline can refuse itself (self-check rejects network-error verdicts); do not hand-run a full suite in a foreign worktree and call it a baseline -- 165 environment-red files is not a measurement of the code.

@@ -148,3 +148,9 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | full  | converted files                  | green            | 65 + 19 passed; tsc 0                                                                                                       | 0     |
 | scope | pre-existing failures (13 files) | not made worse   | stashed-tree diff: 0 new failures                                                                                           | 0     |
 | ship  | PR                               | merge green      | pending                                                                                                                     | -     |
+
+## 2026-12-15 tick 13 — shipped
+
+| kind | case     | expected    | observed                                                            | delta |
+| ---- | -------- | ----------- | ------------------------------------------------------------------- | ----- |
+| ship | PR #4187 | merge green | merged c21386597; checks failed=[] pending=[] (GitGuardian SUCCESS) | 0     |
