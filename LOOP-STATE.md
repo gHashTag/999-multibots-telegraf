@@ -241,3 +241,8 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | ---- | ----------------- | -------------------------------- | -------------------------------------------------------------------------------------------- | ------ |
 | impl | publish thumbnail | use generated image URL as thumb | handlePublish passed `undefined` (TODO); now uses `result.url` consistent with video preview | merged |
 | test | typecheck         | 0 type errors                    | 0 errors (porog 0); previously 0, still 0                                                    | rc=0   |
+
+## 2026-12-15 tick 24 — Pareto acceleration options (planned)
+
+| kind | case | expected | observed | delta |
+| ---- | ---- | -------- | -------- | ----- |
