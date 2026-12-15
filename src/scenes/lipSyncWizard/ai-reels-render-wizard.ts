@@ -1560,6 +1560,7 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
           modelId: `ai-reels-${avatarService}`,
           duration: duration,
           createdAt: Date.now(),
+          isRu: (await isRussianFromState(ctx)) || false,
           botName: ctx.botInfo?.username || undefined,
         })
         console.log('✅ [STEP 6] Task saved to videoTaskStore:', payload.job_id)

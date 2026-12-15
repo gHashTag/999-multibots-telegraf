@@ -24,6 +24,7 @@ export interface WatchdogTask {
   modelId?: string
   botName?: string
   createdAt?: number
+  isRu?: boolean
 }
 
 /** Entries the cron should act on now: stuck AND not yet notified. */
@@ -50,6 +51,13 @@ export function stuckUserText(isRu: boolean): string {
         'Если видео не придёт в течение часа, напишите в поддержку — звёзды вернём.'
     : '⚠️ Your generation seems stuck longer than usual. We are checking the job on our side.\n\n' +
         'If the video does not arrive within an hour, contact support — we will refund your stars.'
+}
+
+// t27-plumbing: UI-language pick for a notification, not a money or eligibility rule
+export function noticeIsRu(task: { isRu?: boolean }): boolean {
+  // Tasks saved before the field existed have no language recorded; the
+  // wizards' own audience is RU-first, so keep the previous behavior.
+  return task.isRu ?? true
 }
 
 /** Compact admin alert line for one stuck job. */

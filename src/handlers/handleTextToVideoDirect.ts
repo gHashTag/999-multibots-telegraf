@@ -233,6 +233,7 @@ export async function handleTextToVideoDirect(
           modelId,
           duration: validDuration,
           createdAt: Date.now(),
+          isRu: is_ru,
           botName: ctx.botInfo?.username, // ✅ FIX: Сохраняем имя бота для multi-bot режима
         })
 

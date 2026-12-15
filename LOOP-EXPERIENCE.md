@@ -138,3 +138,9 @@
 - The pre-push guard blocks a push whose related tests are red and missing from scripts/tests-baseline.json. Editing vitest.config.ts makes the whole suite "related", so every red-on-main-but-unbaselined file blocks you.
 - The honest fix is measurement, not bypass: run the flagged files on a stashed tree / clean main, confirm the red predates your branch, and record the files in the baseline by its documented manual-addition path, with the command and commit cited in the comment.
 - npm run test:baseline can refuse itself (self-check rejects network-error verdicts); do not hand-run a full suite in a foreign worktree and call it a baseline -- 165 environment-red files is not a measurement of the code.
+
+## 2026-12-15 tick 14 — plumbing language through a persistence boundary
+
+- Additive optional fields on a store interface need every PRODUCTION write site updated in the same change; read the callers of saveTask first, not just the interface.
+- Inngest step.run JSON-serializes returns: a required field of a pure-core interface arrives optional (JsonifyObject). Pure-core helpers that only need one field should take that field's shape, not the full interface.
+- When the t27c compiler is missing from the environment, a rule still cannot be hand-written as a new spec; record it as named debt and use the t27-plumbing escape for the host-side helper.

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   findStuckTasks,
+  noticeIsRu,
   stuckUserText,
   stuckAdminLine,
   STUCK_AFTER_MS,
@@ -52,5 +53,14 @@ describe('render job watchdog core (#4178)', () => {
     expect(line.includes('job-1')).toBe(true)
     expect(line.includes('sora-2')).toBe(true)
     expect(line.includes('~30m')).toBe(true)
+  })
+
+  it('the notice follows the language the task was submitted in; unknown stays RU', () => {
+    expect(noticeIsRu({ isRu: true })).toBe(true)
+    expect(noticeIsRu({ isRu: false })).toBe(false)
+    expect(noticeIsRu({})).toBe(true)
+    expect(noticeIsRu({ isRu: undefined })).toBe(true)
+    expect(stuckUserText(true).includes('звёзды вернём')).toBe(true)
+    expect(stuckUserText(false).includes('refund your stars')).toBe(true)
   })
 })
