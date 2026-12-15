@@ -191,3 +191,13 @@
 - Fix: use `result.url` (the already-generated image URL from `GeneratedResult`) as the thumbnail URL, making it consistent with `setPublishVideoUrl(result.url)` on the same line.
 - No new .t27 spec was created — the fix is a behavioral correction using the existing data model. The change is 1 line and the typecheck ratchet remains at 0 errors.
 - Evidence: GitGuardian security check pass; typecheck green; 3 pre-existing suite reds unchanged (bridge-page consent, hive tab lighting - both existed on clean HEAD before this diff).
+
+## 2026-12-15 tick 24 — Pareto acceleration options (for next tick)
+
+The following three options are on the Pareto dashboard for tick 24. Pick 1–2:
+
+1. **Bridge `paste`/`selectRange`** — implement copy‑paste and text‑selection‑range handling in the browser/agent context (UI polish). Begin with a grep‑audit of `components/Browser/` and `atoms/language.ts` for existing selection logic; if a .t27 spec exists (`.../t27c gen-ts` path), write it first; otherwise implement the behaviour and add the spec as a follow‑up. Target: vitest + tsc green; PR; merge; LOOP docs.
+
+2. **Paywall legacy tier keys cleanup** — remove the old `paywall.junior`, `paywall.middle`, `paywall.senior` dictionary entries entirely (leftover from before tick‑21’s CLUB‑card consolidation). Grep the whole repo for any remaining references; if nothing external depends on them, strip them from `player/src/atoms/language.ts` and any rendering components. Target: zero residual tier keys; typecheck green; PR; merge; LOOP docs.
+
+3. **noticeIsRu spec binding via `watchdog-language.t27`** — resolve the t27-spec debt recorded in tick 14’s LOOP‑STATE: the `noticeIsRu` function carries a `t27-plumbing escape` because the .t27 spec (`watchdog-language.t27`) was not available in this env. Attempt to load/generate the spec from the t27 catalog, bind the language‑resolution logic to it, and verify the ratchet (`check-player-types`) stays at 0. Target: spec-first .t27 available; `noticeIsRu` plumbed through the persistence boundary; typecheck 0 errors; PR; merge; LOOP docs.
