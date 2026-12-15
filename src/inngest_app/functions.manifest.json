@@ -299,6 +299,32 @@
       ]
     },
     {
+      "id": "render-job-watchdog",
+      "legacy_id": "",
+      "domain": "render",
+      "trigger": "cron",
+      "event": "",
+      "legacy_events": [],
+      "cron": "*/10 * * * *",
+      "tz": "UTC",
+      "file": "src/inngest_app/functions/render/renderJobWatchdog.ts",
+      "steps": ["find-stuck-render-jobs", "notify-stuck-render-jobs"],
+      "retries": 2,
+      "on_failure": "admin-telegram",
+      "side_effects": ["messages-user", "messages-admin"],
+      "guard": "none",
+      "safe_probe": "{}",
+      "probe_result": "not-deployed",
+      "probe_expect": "COMPLETED",
+      "deployed_2026_09_09": false,
+      "control": "spec+code",
+      "export": "renderJobWatchdog",
+      "notes": [
+        "#4178: scans videoTaskStore every 10 min; a task undelivered after 30 min gets one user notice + one admin alert per process",
+        "money contract: the watchdog NEVER refunds -- delivery deletes the store entry, so presence means 'not delivered YET'; a late webhook after a watchdog refund would mint. Refunds stay on definitive failure events (#4176, #4184)"
+      ]
+    },
+    {
       "id": "morph-images-generate",
       "legacy_id": "morph-images",
       "domain": "morph",
