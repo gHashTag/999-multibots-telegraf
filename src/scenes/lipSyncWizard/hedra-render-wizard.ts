@@ -29,6 +29,7 @@ import {
 } from '@/helpers/ai-reels-pricing'
 import { refundAndTell } from '@/price/helpers/refundAndTell'
 import { aiReelsCancelWindow, CANCEL_WINDOW_MS } from './ai-reels-cancel-core'
+import { videoTaskStore } from '@/services/video-task-store'
 import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 logger.info('📦 [HEDRA RENDER WIZARD] Module loaded')
@@ -723,6 +724,23 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         })
       }
 
+      // #4190 crash safety, same contract as ai-reels: the store holds the
+      // "charged, never dispatched" proof while the window is open; a refund
+      // in the window deletes it, the dispatch overwrite drops the stamp.
+      videoTaskStore.saveTask(payload.job_id, {
+        telegramId: parseInt(telegramId),
+        chatId: ctx.chat?.id || parseInt(telegramId),
+        messageId: placeholder.message_id,
+        prompt: ctx.session.aiReelsRender.text || 'AI Reels generation',
+        modelId: 'ai-reels-hedra',
+        duration: 0,
+        createdAt: Date.now(),
+        isRu: isRu || false,
+        botName: ctx.botInfo?.username || undefined,
+        paidCancelUntil: Date.now() + CANCEL_WINDOW_MS,
+        costStars: estimatedCost,
+      })
+
       const cancelOutcome = await aiReelsCancelWindow.open(payload.job_id)
       if (cancelOutcome === 'cancelled') {
         logger.info('[HEDRA RENDER] cancelled in the paid window', {
@@ -749,6 +767,9 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         }
         // Session cleanup
         delete ctx.session.aiReelsRender
+        // No render was ever started: delete the entry so the watchdog's
+        // lost-window refund can never fire twice for the same job.
+        videoTaskStore.deleteTask(payload.job_id)
         return ctx.scene.leave()
       }
       // Отправка на render-server
