@@ -5,7 +5,7 @@
 
 App id: `telegram-bot-client` · slug format: `${app.id}-${function.id}` · manifest v1
 
-Served functions: **29** · code-only/unregistered: **14**
+Served functions: **31** · code-only/unregistered: **19**
 
 Every served function listens to its canonical event **and** its legacy event,
 so existing senders keep working. New code must send the canonical name
@@ -18,22 +18,18 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 
 | id                                 | trigger                                                                           | retries         | onFailure      | guard             | side effects                                       | file                                               |
 | ---------------------------------- | --------------------------------------------------------------------------------- | --------------- | -------------- | ----------------- | -------------------------------------------------- | -------------------------------------------------- |
-| `neuro-image-generate`             | `neuro/image.generate` <br>legacy: `neuro/photo.generate`                         | 3               | admin-telegram | check-user        | charges-balance, paid-api, messages-user, db-write | `generation/neuroImageGeneration.ts`               |
 | `reels-ai-generate`                | `reels/ai.generate` <br>legacy: `ai-reels/generate`                               | 2               | admin-telegram | validate-input    | paid-api, messages-user                            | `existing/generateAIReelsFunction.ts`              |
 | `reels-ai-callback`                | `reels/ai.callback` <br>legacy: `ai-reels-callback`                               | 3               | admin-telegram | extract-job-id    | paid-api, messages-user                            | `ai-reels-callback.ts`                             |
 | `reels-loop-generate`              | `reels/loop.generate` <br>legacy: `reels/generate-advanced-loop`                  | 2               | admin-telegram | min-images        | paid-api, messages-user                            | `existing/generateAdvancedLoopingVideoFunction.ts` |
 | `training-model-start`             | `training/model.start` <br>legacy: `model/training.start`                         | 0               | admin-telegram | validate-steps    | charges-balance, paid-api, messages-user, db-write | `existing/generateModelTrainingFunction.ts`        |
-| `training-model-v2-start`          | `training/model-v2.start` <br>legacy: `model/training.v2.requested`               | SDK default (4) | admin-telegram | check-user-exists | charges-balance, paid-api, messages-user, db-write | `training/modelTrainingV2.ts`                      |
 | `training-model-complete`          | `training/model.complete` <br>legacy: `model/training.completed`                  | 2               | admin-telegram | unknown           | charges-balance, paid-api, messages-user, db-write | `existing/handleModelTrainingCompleted.ts`         |
 | `training-stuck-check`             | cron `*/30 * * * *` (UTC)                                                         | SDK default (4) | admin-telegram | none              | charges-balance, paid-api, messages-user, db-write | `training/checkStuckTrainings.ts`                  |
-| `morph-images-generate`            | `morph/images.generate` <br>legacy: `morph/images.requested`                      | 3               | admin-telegram | check-user-exists | charges-balance, paid-api, messages-user           | `training/morphImages.ts`                          |
+| `render-job-watchdog`              | cron `*/10 * * * *` (UTC)                                                         | 2               | admin-telegram | none              | messages-user, messages-admin                      | `render/renderJobWatchdog.ts`                      |
+| `morph-images-generate`            | `morph/images.generate` <br>legacy: `morph/images.requested`                      | 3               | admin-telegram | check-user-exists | paid-api, messages-user                            | `training/morphImages.ts`                          |
 | `render-job-run`                   | `render/job.run` <br>legacy: `render`                                             | 3               | admin-telegram | zod-schema        | paid-api, external-webhook, db-write               | `render/render.ts`                                 |
-| `render-avatar-video-run`          | `render/avatar-video.run` <br>legacy: `render/avatar-video`                       | 3               | admin-telegram | zod-schema        | paid-api, external-webhook, db-write               | `render/renderAvatarVideo.ts`                      |
 | `render-riddle-run`                | `render/riddle.run` <br>legacy: `render-riddle`                                   | 3               | admin-telegram | zod-schema        | paid-api, external-webhook, db-write               | `render/renderRiddle.ts`                           |
 | `payment-ai-server-process`        | `payment/ai-server.process` <br>legacy: `payment/process-ai-server`               | 3               | admin-telegram | amount-match      | db-write, messages-user                            | `payments/paymentProcessing.ts`                    |
 | `broadcast-message-send`           | `broadcast/message.send` <br>legacy: `broadcast/send-message`                     | 3               | admin-telegram | validate-input    | messages-user                                      | `broadcast/broadcastMessage.ts`                    |
-| `instagram-reels-analyze`          | `instagram/reels.analyze` <br>legacy: `instagram/analyze-reels`                   | SDK default (4) | admin-telegram | validate-input    | paid-api, db-write                                 | `content/analyzeCompetitorReels.ts`                |
-| `instagram-competitors-find`       | `instagram/competitors.find` <br>legacy: `instagram/find-competitors`             | SDK default (4) | admin-telegram | validate-input    | paid-api, db-write                                 | `content/findCompetitors.ts`                       |
 | `instagram-top-content-extract`    | `instagram/top-content.extract` <br>legacy: `instagram/extract-top`               | SDK default (4) | log            | zod-schema        | db-write                                           | `content/extractTopContent.ts`                     |
 | `content-scripts-generate`         | `content/scripts.generate` <br>legacy: `instagram/generate-scripts`               | SDK default (4) | admin-telegram | zod-schema        | paid-api, db-write                                 | `content/generateContentScripts.ts`                |
 | `content-detailed-script-generate` | `content/detailed-script.generate` <br>legacy: `content/generate-detailed-script` | SDK default (4) | admin-telegram | zod-schema        | paid-api, db-write                                 | `content/generateDetailedScript.ts`                |
@@ -44,48 +40,41 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 | `monitoring-logs-trigger`          | `monitoring/logs.trigger` <br>legacy: `logs/monitor.trigger`                      | 1               | admin-telegram | none              | messages-admin                                     | `monitoring/logMonitor.ts`                         |
 | `analytics-sales-advise`           | cron `0 9 * * *` (UTC)                                                            | 1               | admin-telegram | none              | messages-owners, messages-admin                    | `analytics/dailySalesAdvisor.ts`                   |
 | `analytics-skills-detect`          | cron `0 10 * * *` (UTC)                                                           | 1               | log            | none              | messages-admin, db-write                           | `analytics/skillDetector.ts`                       |
+| `client-telemetry-daily`           | cron `0 7 * * *` (UTC)                                                            | 0               | admin-telegram | safe-mode         | messages-owners, db-write                          | `analytics/clientTelemetryDaily.ts`                |
+| `club-invoice-abandoned-watch`     | cron `20 * * * *` (UTC)                                                           | 0               | admin-telegram | safe-mode         | db-read, db-write                                  | `analytics/clubInvoiceAbandonedWatch.ts`           |
 | `webhook-generation-validate`      | `webhook/generation.validate` <br>legacy: `video/generation-validate-webhook`     | 1               | admin-telegram | unknown           | db-write                                           | `webhookHealthGuard.ts`                            |
 | `welcome-avatar-generate`          | `welcome/avatar.generate` <br>legacy: `user/welcome.avatar.generate`              | 2               | admin-telegram | unknown           | paid-api, messages-user                            | `welcomeAvatarGeneration.ts`                       |
 | `crm-proactive-sweep`              | cron `*/30 * * * *` (UTC)                                                         | 0               | admin-telegram | none              | messages-user, paid-api, db-write                  | `crm/crmProactiveSweep.ts`                         |
+| `mail-push-sweep`                  | cron `*/5 * * * *` (UTC)                                                          | 0               | admin-telegram | none              | messages-user, paid-api, db-write                  | `mail/mailPushSweep.ts`                            |
+| `mail-push-heartbeat`              | cron `17 9 * * *` (UTC)                                                           | 0               | admin-telegram | none              | —                                                  | `mail/mailPushHeartbeat.ts`                        |
+| `ton-pending-watch`                | cron `0 * * * *` (UTC)                                                            | 0               | admin-telegram | none              | db-read, paid-api                                  | `money/tonPendingWatch.ts`                         |
+| `robokassa-unclaimed-watch`        | cron `20 7 * * *` (UTC)                                                           | 0               | admin-telegram | none              | db-read, paid-api                                  | `money/robokassaUnclaimedWatch.ts`                 |
 
 ## Code-only / unregistered (never served)
 
-| id                              | file                                      | why                                                                                                 |
-| ------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `test-simple`                   | `__dev__/testSimpleFunction.ts`           | demo function; moved to functions/**dev**; served only by dev/test apps (prod-app.ts, test-app.ts)  |
-| `test-simple-message`           | `__dev__/testSimpleMessageFunction.ts`    | demo function; moved to functions/**dev**; served only by dev/test apps                             |
-| `test-advanced-loop`            | `__dev__/testAdvancedLoopFunction.ts`     | demo function; moved to functions/**dev**; served only by dev/test apps                             |
-| `kie-ai-webhook-manual-check`   | `kieAiWebhookMonitor.ts`                  | KieAI webhook monitor never wired into registerFunctions                                            |
-| `voice-training-start`          | `training/voiceTrainingRVC.ts`            | RVC voice training never wired; charges balance — must not be registered silently                   |
-| `voice-training-completed`      | `training/voiceTrainingRVC.ts`            | RVC voice training completion never wired                                                           |
-| `webhook-health-check`          | `webhookHealthGuard.ts`                   | not exported from registerFunctions; only validateWebhookBeforeGeneration is served                 |
-| `periodic-webhook-health-check` | `webhookHealthGuard.ts`                   | cron 0 \* \* \* \*; not served                                                                      |
-| `morph-images`                  | `morphImages.ts`                          | duplicate of training/morphImages.ts (served copy is morph-images-generate)                         |
-| `neuro-image-generation`        | `neuroImageGeneration.ts`                 | duplicate of generation/neuroImageGeneration.ts (served copy is neuro-image-generate)               |
-| `model-training`                | `training/generateModelTraining.ts`       | duplicate/legacy of existing/generateModelTrainingFunction.ts (served copy is training-model-start) |
-| `instagram-scraper-v2`          | `instagram/instagramScraper-v2.ts`        | import commented out in registerFunctions (broken imports)                                          |
-| `create-instagram-user`         | `instagram/instagramScraper-v2.ts`        | import commented out in registerFunctions                                                           |
-| `instagram-reels-test`          | `instagram/instagramScraper-v2-simple.ts` | import commented out in registerFunctions                                                           |
+| id                              | file                                      | why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `neuro-image-generate`          | `generation/neuroImageGeneration.ts`      | file corrected: 'src/inngest_app/functions/neuroImageGeneration.ts' -> 'src/inngest_app/functions/generation/neuroImageGeneration.ts'; steps re-extracted from code: ['get-bot', 'check-user', 'get-user-gender', 'update-level', 'calculate-total-cost', 'process-payment', 'get-aspect-ratio', 'generate-image-${i}', 'notify-image-${i}', 'deduct-balance-final', 'final-notification'] -> ['get-bot', 'check-user', 'get-user-gender', 'update-level', 'calculate-total-cost', 'process-payment', 'get-aspect-ratio', 'generate-image-${i}', 'notify-image-${i}', 'final-notification']; withdrawn from registerFunctions 2026-09-17: no producer sends neuro/image.generate or neuro/photo.generate (scripts/orphan-events.cjs); charge before generation, no refund in onFailure, no inv_id. Re-register as reserve -> generate -> commit with inv_id = event.id and a real producer. |
+| `training-model-v2-start`       | `training/modelTrainingV2.ts`             | file corrected: '(empty)' -> 'src/inngest_app/functions/training/modelTrainingV2.ts'; steps re-extracted from code: [] -> ['check-user-exists', 'update-user-level', 'get-bot', 'check-balance', 'encode-zip', 'create-training', 'save-training-to-db', 'notify-user', 'deduct-balance', 'refund-balance', 'handle-error']; on_failure: log -> admin-telegram (onFailure handler added in this PR); withdrawn from registerFunctions 2026-09-17: get-bot serializes the Telegraf instance (token) into a step output; DB write after the paid call; no BFL completion handler. Re-register after all three are fixed and a safe probe passes.                                                                                                                                                                                                                                              |
+| `render-avatar-video-run`       | `render/renderAvatarVideo.ts`             | withdrawn from registerFunctions 2026-09-17: hedra/heygen/kieAI/elevenLabs services are stubs, a run would report a video never rendered. Re-register when the providers are real.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `instagram-reels-analyze`       | `content/analyzeCompetitorReels.ts`       | on_failure: log -> admin-telegram (onFailure handler added in this PR); withdrawn from registerFunctions 2026-09-17: saveReelsAnalysis (src/core/instagram/index.ts) is a stub reporting saved: N, while RapidAPI is paid up to 12 times per event. Re-register once the write is real and RapidAPI errors are classified.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `instagram-competitors-find`    | `content/findCompetitors.ts`              | on_failure: log -> admin-telegram (onFailure handler added in this PR); withdrawn from registerFunctions 2026-09-17: saveCompetitors (src/core/instagram/index.ts) is a stub reporting saved: N, while RapidAPI is paid. Re-register once the write is real and RapidAPI errors are classified.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `test-simple`                   | `__dev__/testSimpleFunction.ts`           | demo function; moved to functions/**dev**; served only by dev/test apps (prod-app.ts, test-app.ts)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `test-simple-message`           | `__dev__/testSimpleMessageFunction.ts`    | demo function; moved to functions/**dev**; served only by dev/test apps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `test-advanced-loop`            | `__dev__/testAdvancedLoopFunction.ts`     | demo function; moved to functions/**dev**; served only by dev/test apps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `kie-ai-webhook-manual-check`   | `kieAiWebhookMonitor.ts`                  | KieAI webhook monitor never wired into registerFunctions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `voice-training-start`          | `training/voiceTrainingRVC.ts`            | RVC voice training never wired; charges balance — must not be registered silently                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `voice-training-completed`      | `training/voiceTrainingRVC.ts`            | RVC voice training completion never wired                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `webhook-health-check`          | `webhookHealthGuard.ts`                   | not exported from registerFunctions; only validateWebhookBeforeGeneration is served                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `periodic-webhook-health-check` | `webhookHealthGuard.ts`                   | cron 0 \* \* \* \*; not served                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `morph-images`                  | `morphImages.ts`                          | duplicate of training/morphImages.ts (served copy is morph-images-generate)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `neuro-image-generation`        | `neuroImageGeneration.ts`                 | duplicate of generation/neuroImageGeneration.ts (served copy is neuro-image-generate)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `model-training`                | `training/generateModelTraining.ts`       | duplicate/legacy of existing/generateModelTrainingFunction.ts (served copy is training-model-start)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `instagram-scraper-v2`          | `instagram/instagramScraper-v2.ts`        | import commented out in registerFunctions (broken imports)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `create-instagram-user`         | `instagram/instagramScraper-v2.ts`        | import commented out in registerFunctions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `instagram-reels-test`          | `instagram/instagramScraper-v2-simple.ts` | import commented out in registerFunctions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Function cards
-
-### neuro-image-generate
-
-- **Slug:** `telegram-bot-client-neuro-image-generate`
-- **Legacy id:** `neuro-image-generation`
-- **Control:** `spec+code`
-- **Domain:** neuro
-- **Trigger:** `neuro/image.generate`; legacy: `neuro/photo.generate`
-- **Source:** `src/inngest_app/functions/generation/neuroImageGeneration.ts` → `neuroImageGeneration`
-- **Retries:** 3
-- **onFailure:** admin-telegram
-- **Guard:** check-user
-- **Side effects:** `charges-balance`, `paid-api`, `messages-user`, `db-write`
-- **Steps:** `get-bot` → `check-user` → `get-user-gender` → `update-level` → `calculate-total-cost` → `process-payment` → `get-aspect-ratio` → `generate-image-${i}` → `notify-image-${i}` → `final-notification`
-- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
-- **Notes:**
-  - file corrected: 'src/inngest_app/functions/neuroImageGeneration.ts' -> 'src/inngest_app/functions/generation/neuroImageGeneration.ts'
-  - steps re-extracted from code: ['get-bot', 'check-user', 'get-user-gender', 'update-level', 'calculate-total-cost', 'process-payment', 'get-aspect-ratio', 'generate-image-${i}', 'notify-image-${i}', 'deduct-balance-final', 'final-notification'] -> ['get-bot', 'check-user', 'get-user-gender', 'update-level', 'calculate-total-cost', 'process-payment', 'get-aspect-ratio', 'generate-image-${i}', 'notify-image-${i}', 'final-notification']
 
 ### reels-ai-generate
 
@@ -156,25 +145,6 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 - **Notes:**
   - on_failure: log -> admin-telegram (onFailure handler added in this PR)
 
-### training-model-v2-start
-
-- **Slug:** `telegram-bot-client-training-model-v2-start`
-- **Legacy id:** `model-training-v2`
-- **Control:** `spec+code`
-- **Domain:** training
-- **Trigger:** `training/model-v2.start`; legacy: `model/training.v2.requested`
-- **Source:** `src/inngest_app/functions/training/modelTrainingV2.ts` → `modelTrainingV2`
-- **Retries:** SDK default (4)
-- **onFailure:** admin-telegram
-- **Guard:** check-user-exists
-- **Side effects:** `charges-balance`, `paid-api`, `messages-user`, `db-write`
-- **Steps:** `check-user-exists` → `update-user-level` → `get-bot` → `check-balance` → `encode-zip` → `create-training` → `save-training-to-db` → `notify-user` → `deduct-balance` → `refund-balance` → `handle-error`
-- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
-- **Notes:**
-  - file corrected: '(empty)' -> 'src/inngest_app/functions/training/modelTrainingV2.ts'
-  - steps re-extracted from code: [] -> ['check-user-exists', 'update-user-level', 'get-bot', 'check-balance', 'encode-zip', 'create-training', 'save-training-to-db', 'notify-user', 'deduct-balance', 'refund-balance', 'handle-error']
-  - on_failure: log -> admin-telegram (onFailure handler added in this PR)
-
 ### training-model-complete
 
 - **Slug:** `telegram-bot-client-training-model-complete`
@@ -211,6 +181,23 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
   - probe 2026-09-10: same work as the 30-min cron; send-completion-events is skipped in safe mode
   - Replicate 404 for a training id: the row is retired (status failed, error names training-stuck-check), one warn to admin, no event and no user message; skipped in safe mode. Before: the same 404 was logged every 30 min (rows from 2025-12-02 still alerting 2026-09-10)
 
+### render-job-watchdog
+
+- **Slug:** `telegram-bot-client-render-job-watchdog`
+- **Control:** `spec+code`
+- **Domain:** render
+- **Trigger:** cron `*/10 * * * *` (UTC)
+- **Source:** `src/inngest_app/functions/render/renderJobWatchdog.ts` → `renderJobWatchdog`
+- **Retries:** 2
+- **onFailure:** admin-telegram
+- **Guard:** none
+- **Side effects:** `messages-user`, `messages-admin`
+- **Steps:** `find-stuck-render-jobs` → `notify-stuck-render-jobs`
+- **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - #4178: scans videoTaskStore every 10 min; a task undelivered after 30 min gets one user notice + one admin alert per process
+  - money contract: the watchdog NEVER refunds -- delivery deletes the store entry, so presence means 'not delivered YET'; a late webhook after a watchdog refund would mint. Refunds stay on definitive failure events (#4176, #4184)
+
 ### morph-images-generate
 
 - **Slug:** `telegram-bot-client-morph-images-generate`
@@ -222,11 +209,12 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 - **Retries:** 3
 - **onFailure:** admin-telegram
 - **Guard:** check-user-exists
-- **Side effects:** `charges-balance`, `paid-api`, `messages-user`
+- **Side effects:** `paid-api`, `messages-user`
 - **Steps:** `check-user-exists` → `check-balance` → `notify-start` → `process-all-pairs` → `process-loop-pair` → `concatenate-all-videos` → `cleanup-temp-files` → `deliver-result`
 - **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
 - **Notes:**
   - on_failure: log -> admin-telegram (onFailure handler added in this PR)
+  - 2026-09-17: side_effects no longer says charges-balance -- the file only reads the balance (getUserBalance in check-balance); nothing deducts it. deliver-result now streams the local file as { source } and rethrows on failure instead of sending the user a server path as a link and returning delivered.
 
 ### render-job-run
 
@@ -242,21 +230,8 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 - **Side effects:** `paid-api`, `external-webhook`, `db-write`
 - **Steps:** `create-job-folder` → `download-files` → `render` → `upload-to-s3` → `callback`
 - **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
-
-### render-avatar-video-run
-
-- **Slug:** `telegram-bot-client-render-avatar-video-run`
-- **Legacy id:** `render-avatar-video`
-- **Control:** `spec+code`
-- **Domain:** render
-- **Trigger:** `render/avatar-video.run`; legacy: `render/avatar-video`
-- **Source:** `src/inngest_app/functions/render/renderAvatarVideo.ts` → `renderAvatarVideoFunction`
-- **Retries:** 3
-- **onFailure:** admin-telegram
-- **Guard:** zod-schema
-- **Side effects:** `paid-api`, `external-webhook`, `db-write`
-- **Steps:** `create-job` → `generate-speech-audio` → `start-hedra-generation` → `wait-hedra-completion` → `start-heygen-generation` → `wait-heygen-completion` → `generate-transcription` → `generate-broll-prompts` → `generate-brolls-parallel` → `wait-brolls-completion` → `create-job-settings` → `upload-settings-to-s3` → `trigger-render`
-- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
+- **Notes:**
+  - 2026-09-17: sendCallback rethrows; the callback step is retried and, after retries, the run fails and onFailure tells the admin. Before, the error was swallowed, the step COMPLETED on a dead callback URL and the try/catch around it in render.ts never fired.
 
 ### render-riddle-run
 
@@ -288,13 +263,14 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 - **onFailure:** admin-telegram
 - **Guard:** amount-match
 - **Side effects:** `db-write`, `messages-user`
-- **Steps:** `check-subscription-plan` → `check-payment-option` → `get-user-info` → `get-bot-config` → `update-user-balance` → `send-notification`
+- **Steps:** `check-subscription-plan` → `check-payment-option` → `get-user-info` → `get-bot-config` → `claim-invoice` → `update-user-balance` → `send-notification`
 - **Probe 2026-09-09:** safe=yes, result=COMPLETED, deployed=yes; probe suite expects: COMPLETED
 - **Notes:**
   - file corrected: '(empty)' -> 'src/inngest_app/functions/payments/paymentProcessing.ts'
   - steps re-extracted from code: [] -> ['check-subscription-plan', 'check-payment-option', 'get-user-info', 'get-bot-config', 'update-user-balance', 'send-notification']
   - retries: None -> 3 (null = SDK default)
   - on_failure: log -> admin-telegram (onFailure handler added in this PR)
+  - 2026-09-17: claim-invoice step before update-user-balance (core/supabase/claimPendingInvoice.ts): the payments_v2 row must exist and its amount must equal the rounded IncSum, else NonRetriableError (admin chat via onFailure, no credit); the PENDING -> COMPLETED flip is a compare-and-set, a lost race or an already COMPLETED row returns {success:true, already_claimed:true} without crediting or notifying. Until then updateUserBalance set COMPLETED by inv_id unconditionally and returned true for zero rows. Spec: t27 specs/functions/payment-ai-server-process.t27
 
 ### broadcast-message-send
 
@@ -314,40 +290,6 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
   - file corrected: '(empty)' -> 'src/inngest_app/functions/broadcast/broadcastMessage.ts'
   - steps re-extracted from code: [] -> ['validate-input', 'check-permissions', 'fetch-users', 'send-messages', 'analyze-results']
   - retries: None -> 3 (null = SDK default)
-  - on_failure: log -> admin-telegram (onFailure handler added in this PR)
-
-### instagram-reels-analyze
-
-- **Slug:** `telegram-bot-client-instagram-reels-analyze`
-- **Legacy id:** `analyze-competitor-reels`
-- **Control:** `spec+code`
-- **Domain:** instagram
-- **Trigger:** `instagram/reels.analyze`; legacy: `instagram/analyze-reels`
-- **Source:** `src/inngest_app/functions/content/analyzeCompetitorReels.ts` → `analyzeCompetitorReels`
-- **Retries:** SDK default (4)
-- **onFailure:** admin-telegram
-- **Guard:** validate-input
-- **Side effects:** `paid-api`, `db-write`
-- **Steps:** `validate-input` → `validate-project` → `call-instagram-reels-api` → `filter-reels-by-date` → `calculate-metrics` → `save-to-reels-analysis-table` → `send-telegram-notification`
-- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
-- **Notes:**
-  - on_failure: log -> admin-telegram (onFailure handler added in this PR)
-
-### instagram-competitors-find
-
-- **Slug:** `telegram-bot-client-instagram-competitors-find`
-- **Legacy id:** `find-competitors`
-- **Control:** `spec+code`
-- **Domain:** instagram
-- **Trigger:** `instagram/competitors.find`; legacy: `instagram/find-competitors`
-- **Source:** `src/inngest_app/functions/content/findCompetitors.ts` → `findCompetitors`
-- **Retries:** SDK default (4)
-- **onFailure:** admin-telegram
-- **Guard:** validate-input
-- **Side effects:** `paid-api`, `db-write`
-- **Steps:** `validate-input` → `validate-project` → `call-instagram-api` → `filter-by-followers` → `save-to-competitors-table` → `send-telegram-notification`
-- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
-- **Notes:**
   - on_failure: log -> admin-telegram (onFailure handler added in this PR)
 
 ### instagram-top-content-extract
@@ -520,6 +462,42 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 - **Notes:**
   - side_effects corrected: ['messages-owners','messages-admin'] -> ['messages-admin','db-write'] (only notify-admin to ADMIN_TELEGRAM_ID; writes skills table)
 
+### client-telemetry-daily
+
+- **Slug:** `telegram-bot-client-client-telemetry-daily`
+- **Control:** `spec+code`
+- **Domain:** analytics
+- **Trigger:** cron `0 7 * * *` (UTC)
+- **Source:** `src/inngest_app/functions/analytics/clientTelemetryDaily.ts` → `clientTelemetryDaily`
+- **Retries:** 0
+- **onFailure:** admin-telegram
+- **Guard:** safe-mode
+- **Side effects:** `messages-owners`, `db-write`
+- **Steps:** `build-report` → `send` → `prune`
+- **Probe 2026-09-09:** safe=yes, result=NOT PROBED, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - Product usage, not money: dailySalesAdvisor reports cash, this reports where clients went and where they stopped.
+  - retries 0 on purpose: a retry after a partial send would DM the owner the same report twice.
+  - 07:00 UTC = 10:00 Moscow (no DST there).
+
+### club-invoice-abandoned-watch
+
+- **Slug:** `telegram-bot-client-club-invoice-abandoned-watch`
+- **Control:** `spec+code`
+- **Domain:** analytics
+- **Trigger:** cron `20 * * * *` (UTC)
+- **Source:** `src/inngest_app/functions/analytics/clubInvoiceAbandonedWatch.ts` → `clubInvoiceAbandonedWatch`
+- **Retries:** 0
+- **onFailure:** admin-telegram
+- **Guard:** safe-mode
+- **Side effects:** `db-read`, `db-write`
+- **Steps:** `mark`
+- **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - 2026-09-22: 8 club invoices, 0 payments, and no record of what happened between. Telegram does not report a closed payment window in a chat, so 'abandoned' is concluded: an invoice older than an hour with no club_paid after it.
+  - Writes only user_events (render Postgres), one club_invoice_abandoned row per invoice; a unique index makes 'once' hold across runs.
+  - Throws when the table cannot be read, so 'could not look' reaches onFailure instead of printing as 'nobody walked away'.
+
 ### webhook-generation-validate
 
 - **Slug:** `telegram-bot-client-webhook-generation-validate`
@@ -565,15 +543,189 @@ MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.
 - **onFailure:** admin-telegram
 - **Guard:** none
 - **Side effects:** `messages-user`, `paid-api`, `db-write`
-- **Steps:** `sweep`
+- **Steps:** `resolve-sellers` → `sweep-${owner}`
 - **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
 - **Notes:**
   - 2026-09-12: the proactive seller sweep (services/crmProactive.ts runProactiveTick) moved from an in-process setInterval to this cron; CRM_SWEEP_DRIVER=timer restores the interval, CRM_PROACTIVE_MINUTES=0 disables both
   - retries 0 and concurrency 1: a tick may push a card to the owner; a retry or an overlap would push a second one
   - safe mode (e2e_test=true probe): skipped entirely, nothing is sent; the run COMPLETES with {skipped:true}
   - no carrier registered (bots not up yet in this process): run returns did=paused, not an error
+  - 2026-09-17: three FAILED runs on 2026-09-16 (15 s, 2m02s, 5m00s) all read HTTP 502 before the SDK responded -- the single step.run(sweep) carried every seller in one HTTP request, each seller allowed up to INGEST_TIMEOUT_MS=170 s; the Railway edge does not wait that long. Now resolve-sellers is a step and every seller is a sweep-<id> step: one request per seller, finished sellers memoized, the trace names the seller a 502 landed on. Retries stay 0. Spec: t27 specs/functions/crm-proactive-sweep.t27
+
+### mail-push-sweep
+
+- **Slug:** `telegram-bot-client-mail-push-sweep`
+- **Control:** `spec+code`
+- **Domain:** mail
+- **Trigger:** cron `*/5 * * * *` (UTC)
+- **Source:** `src/inngest_app/functions/mail/mailPushSweep.ts` → `mailPushSweep`
+- **Retries:** 0
+- **onFailure:** admin-telegram
+- **Guard:** none
+- **Side effects:** `messages-user`, `paid-api`, `db-write`
+- **Steps:** `sweep`
+- **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - 2026-09-29: the owner's mailbox pushed -- every 5 min one POST to the render's mail_push_sweep as the owner over /mcp (the CRM sweep's own door); every new letter reaches his Telegram as a card that already carries a drafted reply, sent only by his tap
+  - the whole push lives in the render tool (apps/vibee-editor/render/src/agent/mail-push.ts); this cron is only its heartbeat, with the 90 s step budget imported from crmProactiveSweep: the step reports, the render finishes the sweep regardless
+  - retries 0 and concurrency 1 (and a render-side latch): two sweeps would race the one mail_push_state cursor row, and a retry after a partial push pushes the same letters twice
+  - safe mode (e2e_test=true probe): skipped entirely, nothing is sent; the run COMPLETES with {skipped:true}
+  - spec of record: gHashTag/t27 specs/automation/mail-push.t27 (issue #5152); RUN_LIVE false until a letter is actually carded
+
+### mail-push-heartbeat
+
+- **Slug:** `telegram-bot-client-mail-push-heartbeat`
+- **Control:** `spec+code`
+- **Domain:** mail
+- **Trigger:** cron `17 9 * * *` (UTC)
+- **Source:** `src/inngest_app/functions/mail/mailPushHeartbeat.ts` → `mailPushHeartbeat`
+- **Retries:** 0
+- **onFailure:** admin-telegram
+- **Guard:** none
+- **Side effects:** —
+- **Steps:** `pulse`
+- **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - 2026-09-29: the sweep's pulse, asked once a day -- one POST to the render's mail_push_pulse as the owner over /mcp; a cursor older than the spec's 30 min (six missed 5-min ticks) THROWS, and the throw is the alarm: the failure handler writes admin Telegram
+  - a failed probe call alarms too: 'cannot prove the sweep lives' is the same silence as a stale cursor; one alarm per outage day, retries 0
+  - the judgement lives in the render tool (mail_push_pulse reads mail_push_state.updated_at); this cron only refuses to be quiet
+  - safe mode (e2e_test=true probe): skipped entirely; the run COMPLETES with {skipped:true}
+  - spec of record: gHashTag/t27 specs/automation/mail-push.t27 v2 (issue #5174): PULSE_CRON 17 9 \* \* \*, PULSE_STALE_MIN 30
+
+### ton-pending-watch
+
+- **Slug:** `telegram-bot-client-ton-pending-watch`
+- **Control:** `spec+code`
+- **Domain:** money
+- **Trigger:** cron `0 * * * *` (UTC)
+- **Source:** `src/inngest_app/functions/money/tonPendingWatch.ts` → `tonPendingWatch`
+- **Retries:** 0
+- **onFailure:** admin-telegram
+- **Guard:** none
+- **Side effects:** `db-read`, `paid-api`
+- **Steps:** `look`
+- **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - 2026-09-19: the TON channel credits when the PAYER presses 'check payment'; nothing else ever looks at the chain, so coins can sit against a PENDING row with no watcher. This is that watcher.
+  - READS ONLY. It never writes payments_v2: completing a payment moves money, and who is made whole is the owner's decision.
+  - matching is findNativePaymentByComment, the scene's own rule -- looser would invent debts, stricter would hide them
+  - a failed read of the table returns did='unreadable', never an empty result: a broken database must not look like a healthy channel
+  - writes at most one journal line per run, kind payment-unclaimed (allow-listed in the render's note route)
+  - onFailure: a watcher that dies quietly would leave the channel looking watched while nothing looks
+
+### robokassa-unclaimed-watch
+
+- **Slug:** `telegram-bot-client-robokassa-unclaimed-watch`
+- **Control:** `spec+code`
+- **Domain:** money
+- **Trigger:** cron `20 7 * * *` (UTC)
+- **Source:** `src/inngest_app/functions/money/robokassaUnclaimedWatch.ts` → `robokassaUnclaimedWatch`
+- **Retries:** 0
+- **onFailure:** admin-telegram
+- **Guard:** none
+- **Side effects:** `db-read`, `paid-api`
+- **Steps:** `ask the provider`
+- **Probe 2026-09-09:** safe=yes, result=not-deployed, deployed=no; probe suite expects: COMPLETED
+- **Notes:**
+  - 2026-09-19: Robokassa confirms by calling our ResultURL; when that call does not arrive the row stays PENDING and nothing ever asks again. A hand-run reconcile that day found five people, 822 stars, never credited.
+  - READS ONLY. It never writes payments_v2: who is made whole is the owner's decision.
+  - asks only about invoices from the last 30 days, capped at 50: the older backlog is known debt in docs/audit/paid-and-never-credited.md, and re-alarming about it every morning is how an alarm becomes wallpaper
+  - without merchant credentials it returns did='cannot ask' and says nothing about money -- reporting 'none unclaimed' would be inventing reassurance
+  - classification is shared with scripts/robokassa-reconcile.cjs (core/robokassa/opState.ts): UNKNOWN is never read as 'did not pay'
 
 ## Unregistered cards
+
+### neuro-image-generate
+
+- **Slug:** `telegram-bot-client-neuro-image-generate`
+- **Legacy id:** `neuro-image-generation`
+- **Control:** `code-only/unregistered`
+- **Domain:** neuro
+- **Trigger:** `neuro/image.generate`; legacy: `neuro/photo.generate`
+- **Source:** `src/inngest_app/functions/generation/neuroImageGeneration.ts` → `neuroImageGeneration`
+- **Retries:** 3
+- **onFailure:** admin-telegram
+- **Guard:** check-user
+- **Side effects:** `charges-balance`, `paid-api`, `messages-user`, `db-write`
+- **Steps:** `get-bot` → `check-user` → `get-user-gender` → `update-level` → `calculate-total-cost` → `process-payment` → `get-aspect-ratio` → `generate-image-${i}` → `notify-image-${i}` → `final-notification`
+- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
+- **Notes:**
+  - file corrected: 'src/inngest_app/functions/neuroImageGeneration.ts' -> 'src/inngest_app/functions/generation/neuroImageGeneration.ts'
+  - steps re-extracted from code: ['get-bot', 'check-user', 'get-user-gender', 'update-level', 'calculate-total-cost', 'process-payment', 'get-aspect-ratio', 'generate-image-${i}', 'notify-image-${i}', 'deduct-balance-final', 'final-notification'] -> ['get-bot', 'check-user', 'get-user-gender', 'update-level', 'calculate-total-cost', 'process-payment', 'get-aspect-ratio', 'generate-image-${i}', 'notify-image-${i}', 'final-notification']
+  - withdrawn from registerFunctions 2026-09-17: no producer sends neuro/image.generate or neuro/photo.generate (scripts/orphan-events.cjs); charge before generation, no refund in onFailure, no inv_id. Re-register as reserve -> generate -> commit with inv_id = event.id and a real producer.
+
+### training-model-v2-start
+
+- **Slug:** `telegram-bot-client-training-model-v2-start`
+- **Legacy id:** `model-training-v2`
+- **Control:** `code-only/unregistered`
+- **Domain:** training
+- **Trigger:** `training/model-v2.start`; legacy: `model/training.v2.requested`
+- **Source:** `src/inngest_app/functions/training/modelTrainingV2.ts` → `modelTrainingV2`
+- **Retries:** SDK default (4)
+- **onFailure:** admin-telegram
+- **Guard:** check-user-exists
+- **Side effects:** `charges-balance`, `paid-api`, `messages-user`, `db-write`
+- **Steps:** `check-user-exists` → `update-user-level` → `get-bot` → `check-balance` → `encode-zip` → `create-training` → `save-training-to-db` → `notify-user` → `deduct-balance` → `refund-balance` → `handle-error`
+- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
+- **Notes:**
+  - file corrected: '(empty)' -> 'src/inngest_app/functions/training/modelTrainingV2.ts'
+  - steps re-extracted from code: [] -> ['check-user-exists', 'update-user-level', 'get-bot', 'check-balance', 'encode-zip', 'create-training', 'save-training-to-db', 'notify-user', 'deduct-balance', 'refund-balance', 'handle-error']
+  - on_failure: log -> admin-telegram (onFailure handler added in this PR)
+  - withdrawn from registerFunctions 2026-09-17: get-bot serializes the Telegraf instance (token) into a step output; DB write after the paid call; no BFL completion handler. Re-register after all three are fixed and a safe probe passes.
+
+### render-avatar-video-run
+
+- **Slug:** `telegram-bot-client-render-avatar-video-run`
+- **Legacy id:** `render-avatar-video`
+- **Control:** `code-only/unregistered`
+- **Domain:** render
+- **Trigger:** `render/avatar-video.run`; legacy: `render/avatar-video`
+- **Source:** `src/inngest_app/functions/render/renderAvatarVideo.ts` → `renderAvatarVideoFunction`
+- **Retries:** 3
+- **onFailure:** admin-telegram
+- **Guard:** zod-schema
+- **Side effects:** `paid-api`, `external-webhook`, `db-write`
+- **Steps:** `create-job` → `generate-speech-audio` → `start-hedra-generation` → `wait-hedra-completion` → `start-heygen-generation` → `wait-heygen-completion` → `generate-transcription` → `generate-broll-prompts` → `generate-brolls-parallel` → `wait-brolls-completion` → `create-job-settings` → `upload-settings-to-s3` → `trigger-render`
+- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
+- **Notes:**
+  - withdrawn from registerFunctions 2026-09-17: hedra/heygen/kieAI/elevenLabs services are stubs, a run would report a video never rendered. Re-register when the providers are real.
+
+### instagram-reels-analyze
+
+- **Slug:** `telegram-bot-client-instagram-reels-analyze`
+- **Legacy id:** `analyze-competitor-reels`
+- **Control:** `code-only/unregistered`
+- **Domain:** instagram
+- **Trigger:** `instagram/reels.analyze`; legacy: `instagram/analyze-reels`
+- **Source:** `src/inngest_app/functions/content/analyzeCompetitorReels.ts` → `analyzeCompetitorReels`
+- **Retries:** SDK default (4)
+- **onFailure:** admin-telegram
+- **Guard:** validate-input
+- **Side effects:** `paid-api`, `db-write`
+- **Steps:** `validate-input` → `validate-project` → `call-instagram-reels-api` → `filter-reels-by-date` → `calculate-metrics` → `save-to-reels-analysis-table` → `send-telegram-notification`
+- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
+- **Notes:**
+  - on_failure: log -> admin-telegram (onFailure handler added in this PR)
+  - withdrawn from registerFunctions 2026-09-17: saveReelsAnalysis (src/core/instagram/index.ts) is a stub reporting saved: N, while RapidAPI is paid up to 12 times per event. Re-register once the write is real and RapidAPI errors are classified.
+
+### instagram-competitors-find
+
+- **Slug:** `telegram-bot-client-instagram-competitors-find`
+- **Legacy id:** `find-competitors`
+- **Control:** `code-only/unregistered`
+- **Domain:** instagram
+- **Trigger:** `instagram/competitors.find`; legacy: `instagram/find-competitors`
+- **Source:** `src/inngest_app/functions/content/findCompetitors.ts` → `findCompetitors`
+- **Retries:** SDK default (4)
+- **onFailure:** admin-telegram
+- **Guard:** validate-input
+- **Side effects:** `paid-api`, `db-write`
+- **Steps:** `validate-input` → `validate-project` → `call-instagram-api` → `filter-by-followers` → `save-to-competitors-table` → `send-telegram-notification`
+- **Probe 2026-09-09:** safe=yes, result=FAILED-at-guard, deployed=yes; probe suite expects: FAILED-at-guard
+- **Notes:**
+  - on_failure: log -> admin-telegram (onFailure handler added in this PR)
+  - withdrawn from registerFunctions 2026-09-17: saveCompetitors (src/core/instagram/index.ts) is a stub reporting saved: N, while RapidAPI is paid. Re-register once the write is real and RapidAPI errors are classified.
 
 ### test-simple
 

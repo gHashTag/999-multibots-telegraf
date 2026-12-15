@@ -118,3 +118,23 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | guard | non-sora timeout      | unchanged                     | run-4: old text, session cleaned                      | 0      |
 | full  | handlers + money      | green                         | 847/847, tsc 0                                        | 0      |
 | ship  | PR #4184              | merged green                  | 7c052db6f                                             | 0      |
+
+## Tick 2026-12-15 ~08:30+07 — #4177 follow-up: ai-reels heartbeat fields
+
+| Step  | INPUT                       | EXPECTED                        | MEASURED                                      | rc     |
+| ----- | --------------------------- | ------------------------------- | --------------------------------------------- | ------ |
+| sweep | ai-reels payload            | progress fields                 | absent -> silent chat                         | defect |
+| fix   | placeholder before dispatch | fields attached after it exists | payload.progress\_\* set in wizard            | 0      |
+| scope | fal branch                  | needs none                      | stops before charge (handler absent)          | n/a    |
+| full  | tsc + handlers/inngest      | green                           | tsc 0; 334 passed / 11 skipped (pre-existing) | 0      |
+| ship  | PR #4185                    | merged green                    | 87db0d0fd                                     | 0      |
+
+## 2026-12-15 tick 12 — #4178 render-job watchdog cron (PR pending)
+
+| kind  | case                                          | expected                        | observed                                                          | delta     |
+| ----- | --------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- | --------- |
+| fix   | task undelivered > 30 min                     | user notice + admin alert, once | cron \*/10 over videoTaskStore                                    | 0         |
+| fix   | fresh / notified / no-createdAt task          | skipped                         | run-2..run-4                                                      | 0         |
+| scope | refund on watchdog                            | NOT done                        | late webhook after refund would mint; refunds stay on #4176/#4184 | by-design |
+| full  | tsc + inngest/handlers + manifest conformance | green                           | tsc 0; 38 manifest tests; watchdog core 6/6                       | 0         |
+| ship  | PR                                            | merge green                     | pending                                                           | -         |

@@ -116,3 +116,14 @@
 - "Webhook is the only delivery" is a primary path, not an excuse to remove every fallback. Keep the webhook primary AND add a bounded poll whose timeout edit is honest about the delayed webhook; never delete the state the webhook still needs.
 - A failed status CHECK is not a failed JOB: guard the error branch per-model when the check endpoint is less authoritative than the webhook.
 - Pre-commit no-cyrillic scans ADDED lines only: translate new comments, keep RU user-facing strings in literals; also note module-level idempotency sets persist across tests in one file -- use fresh jobIds per test.
+
+## 2026-12-15 tick 11 — #4177 follow-up, ai-reels (PR #4185, merged 87db0d0fd)
+
+- When a wizard already has a placeholder, wiring the heartbeat is 3 field assignments -- but attach them where the placeholder actually exists (ai-reels builds the payload before the message), not beside the payload builder.
+- The repo vitest config EXCLUDES several ai-reels/fal test files by name; "file exists" is not "file runs" -- check the exclude list before citing suites as evidence.
+- Fal needs no heartbeat by construction: it refuses before charging. Do not wire progress into unreachable code -- that is how dead sketches resurrect.
+
+## 2026-12-15 tick 12 — #4178 watchdog
+
+- "Not delivered YET" is not "failed": a store entry can still be completed by a late webhook, so a cron that refunds on age alone mints money. Watchdogs detect and notify; refunds must sit on definitive failure events.
+- Pure core first (`watchdogCore.ts`), cron shell second: thresholds and the once-per-job contract become unit-testable without standing up Inngest.
