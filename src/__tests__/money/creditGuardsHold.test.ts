@@ -59,6 +59,10 @@ const PROMISED: Record<string, { keep: string[]; why: string }> = {
     keep: ['step.run'],
     why: 'the credit is a memoised step, so an Inngest retry replays it instead of crediting again',
   },
+  'inngest_app/functions/render/renderJobWatchdog.ts': {
+    keep: ['step.run'],
+    why: 'the lost-window refund (#4190) lives in a step.run whose same pass deletes the store entry, so a retry only ever sees jobs it has not paid yet',
+  },
   'inngest_app/functions/training/modelTrainingV2.ts': {
     keep: ['step.run', 'catch'],
     why: 'LIVE: refund on the failure path, inside a memoised step',

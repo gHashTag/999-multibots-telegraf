@@ -69,6 +69,7 @@ const ALLOWLIST: Record<string, number> = {
 
   // refunds: reconcile to a charge that happened, so not a mint when guarded
   'inngest_app/client.ts': 1, // the render-failure refund: credit inside step.run, gated on a numeric payload cost_stars that the wizard attached at the charge site; a failure handler runs at most once per run, and the step is memoized across its retries
+  'inngest_app/functions/render/renderJobWatchdog.ts': 1, // LIVE (render watchdog cron, #4178); lost-window refund (#4190): fires only on an expired paidCancelUntil stamp + costStars, and deletes the store entry in the same pass, so a retry cannot repay the same job
   'core/lipsync/async-lipsync-manager.ts': 1, // job.refundIssued flag
   'price/helpers/refundAndTell.ts': 1, // type arrives through a local; result checked and announced
   'price/helpers/refundUser.ts': 1, // ledger-clamped
