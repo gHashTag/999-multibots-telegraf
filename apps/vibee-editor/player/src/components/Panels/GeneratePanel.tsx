@@ -656,7 +656,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
   // Publish result to feed
   const handlePublish = (result: GeneratedResult) => {
     setPublishVideoUrl(result.url)
-    setPublishThumbnailUrl(undefined) // TODO: generate thumbnail
+    setPublishThumbnailUrl(result.url) // thumbnail: use the generated image URL
     setShowPublishModal(true)
   }
 
