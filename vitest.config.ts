@@ -160,24 +160,6 @@ export default defineConfig({
       // tests are not lost: `bun run test:player` runs them (105 tests,
       // jsdom) as its own CI step.
       'apps/vibee-editor/player/**',
-      // Эти 11 файлов импортируют из 'bun:test' и под vitest НЕ ЗАПУСКАЮТСЯ
-      // никогда: "Cannot find package 'bun:test'". Для них есть свой раннер —
-      // npm run test:bun. Пока они попадали в общий прогон, npm test выдавал
-      // 99 упавших файлов из 182, и отличить новую поломку от постоянного шума
-      // было нельзя — то есть прогон не нёс никакого сигнала.
-      //
-      // Это НЕ сокрытие падений: перечисленные файлы падали на этапе загрузки
-      // модуля, ни один assert в них не исполнялся.
-      'src/__tests__/fal-markup-verification.test.ts',
-      'src/__tests__/fal-veed-fabric-simple.test.ts',
-      'src/__tests__/fal-veed-fabric-integration.test.ts',
-      'src/__tests__/fal-debug.test.ts',
-      'src/__tests__/fal-veed-fabric-provider.test.ts',
-      'src/__tests__/ai-reels-fal-integration.test.ts',
-      'src/__tests__/fal-pricing-update.test.ts',
-      'src/__tests__/ai-reels-fal-provider.test.ts',
-      'src/__tests__/ai-reels-template1.test.ts',
-      'src/__tests__/services/ai-models.test.ts',
       // ВЕСЬ apps/, а не только e2e.
       //
       // Сначала здесь стояло 'apps/**/e2e/**' — Playwright-спеки редактора,

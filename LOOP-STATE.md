@@ -138,3 +138,13 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | scope | refund on watchdog                            | NOT done                        | late webhook after refund would mint; refunds stay on #4176/#4184 | by-design |
 | full  | tsc + inngest/handlers + manifest conformance | green                           | tsc 0; 38 manifest tests; watchdog core 6/6                       | 0         |
 | ship  | PR                                            | merge green                     | pending                                                           | -         |
+
+## 2026-12-15 tick 13 — vitest exclude hygiene: bun:test files revived
+
+| kind  | case                             | expected         | observed                                                                                                                    | delta |
+| ----- | -------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- | ----- |
+| fix   | 10 excluded bun:test test files  | run under vitest | imports rewritten; `mock.module`->`vi.mock`, `mock(`->`vi.fn`, `spyOn`->`vi.spyOn`, `vi.hoisted` for factory-referenced fns | 0     |
+| fix   | exclude list                     | entries gone     | 10 paths + stale comment removed                                                                                            | 0     |
+| full  | converted files                  | green            | 65 + 19 passed; tsc 0                                                                                                       | 0     |
+| scope | pre-existing failures (13 files) | not made worse   | stashed-tree diff: 0 new failures                                                                                           | 0     |
+| ship  | PR                               | merge green      | pending                                                                                                                     | -     |

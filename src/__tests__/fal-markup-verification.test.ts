@@ -3,7 +3,7 @@
  * Проверяем, что применяется наценка 50% (MARKUP_MULTIPLIER = 1.5)
  */
 
-import { describe, it, expect } from 'bun:test'
+import { describe, it, expect } from 'vitest'
 import { calculateLipSyncCostStars } from '@/config/lipsync-models.config'
 import { FalVeedFabricProvider } from '@/core/lipsync/providers/fal-veed-fabric-provider'
 import { MARKUP_MULTIPLIER, STAR_COST_USD } from '@/price/constants'

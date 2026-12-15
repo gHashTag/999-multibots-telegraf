@@ -3,7 +3,7 @@
  * Проверяем правильность расчета стоимости
  */
 
-import { describe, it, expect } from 'bun:test'
+import { describe, it, expect } from 'vitest'
 import { calculateLipSyncCostStars } from '@/config/lipsync-models.config'
 import { FalVeedFabricProvider } from '@/core/lipsync/providers/fal-veed-fabric-provider'
 

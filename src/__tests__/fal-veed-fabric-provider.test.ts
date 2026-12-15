@@ -2,33 +2,33 @@
  * Тесты для Fal.ai Veed Fabric Provider
  */
 
-import { describe, it, expect, beforeEach, mock } from 'bun:test'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { FalVeedFabricProvider } from '@/core/lipsync/providers/fal-veed-fabric-provider'
 import { LipSyncInputBuilder } from '@/core/lipsync/schemas/lipsync-schemas'
 
 // Мокаем зависимости
-mock.module('@/utils/logger', () => ({
+vi.mock('@/utils/logger', () => ({
   logger: {
-    info: mock(() => {}),
-    warn: mock(() => {}),
-    error: mock(() => {}),
-    debug: mock(() => {}),
+    info: vi.fn(() => {}),
+    warn: vi.fn(() => {}),
+    error: vi.fn(() => {}),
+    debug: vi.fn(() => {}),
   },
 }))
 
-mock.module('@/core/supabase/saveVideoUrlToSupabase', () => ({
-  saveVideoUrlToSupabase: mock(() => Promise.resolve(undefined)),
+vi.mock('@/core/supabase/saveVideoUrlToSupabase', () => ({
+  saveVideoUrlToSupabase: vi.fn(() => Promise.resolve(undefined)),
 }))
 
 // The provider reaches Fal through `fal.subscribe` from '@fal-ai/client'
 // (fal-veed-fabric-provider.ts:120), not through axios. Mocking axios changed
 // nothing: the requests went to the live fal.run and came back "Unauthorized"
 // on a test key — the tests were checking for a network, not for the code.
-const falSubscribe = mock(() =>
-  Promise.resolve({ data: {}, requestId: 'test-request-id' })
+const falSubscribe = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve({ data: {}, requestId: 'test-request-id' }))
 )
-mock.module('@fal-ai/client', () => ({
-  fal: { subscribe: falSubscribe, config: mock(() => {}) },
+vi.mock('@fal-ai/client', () => ({
+  fal: { subscribe: falSubscribe, config: vi.fn(() => {}) },
 }))
 
 describe('FalVeedFabricProvider', () => {

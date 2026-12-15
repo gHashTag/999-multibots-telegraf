@@ -2,7 +2,7 @@
  * @fileoverview Тесты для отладки Fal.ai Veed Fabric провайдера
  */
 
-import { describe, it, expect, beforeEach, mock } from 'bun:test'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { FalVeedFabricProvider } from '@/core/lipsync/providers/fal-veed-fabric-provider'
 import { LipSyncInputBuilder } from '@/core/lipsync/schemas/lipsync-schemas'
 
@@ -11,17 +11,17 @@ import { LipSyncInputBuilder } from '@/core/lipsync/schemas/lipsync-schemas'
 // (`require('axios').post = ...`), которого в провайдере нет вовсе, — поэтому
 // запросы уходили в живой fal.run и возвращали «Unauthorized» на тестовом
 // ключе. Подменяем настоящий транспорт.
-const falSubscribe = mock(() =>
-  Promise.resolve({ data: {}, requestId: 'test-request-id' })
+const falSubscribe = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve({ data: {}, requestId: 'test-request-id' }))
 )
-mock.module('@fal-ai/client', () => ({
-  fal: { subscribe: falSubscribe, config: mock(() => {}) },
+vi.mock('@fal-ai/client', () => ({
+  fal: { subscribe: falSubscribe, config: vi.fn(() => {}) },
 }))
 
 // The success path saves the URL to Supabase; unmocked that is a live
 // request, it fails, and the result is diverted into the error branch.
-mock.module('@/core/supabase/saveVideoUrlToSupabase', () => ({
-  saveVideoUrlToSupabase: mock(() => Promise.resolve(undefined)),
+vi.mock('@/core/supabase/saveVideoUrlToSupabase', () => ({
+  saveVideoUrlToSupabase: vi.fn(() => Promise.resolve(undefined)),
 }))
 
 describe('Fal.ai Veed Fabric - Отладка', () => {

@@ -3,7 +3,7 @@
  * Проверяем переключение с kie на fal провайдер
  */
 
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { FalVeedFabricProvider } from '@/core/lipsync/providers/fal-veed-fabric-provider'
 import { lipSyncOrchestrator } from '@/core/lipsync/lipsync-orchestrator'
 import { LipSyncInputBuilder } from '@/core/lipsync/schemas/lipsync-schemas'
@@ -14,19 +14,21 @@ import { LipSyncInputBuilder } from '@/core/lipsync/schemas/lipsync-schemas'
 // they asserted as "behaviour in a test environment". The transport is now
 // mocked here, and the real contract is checked: success goes through, and a
 // failure becomes an error object rather than a thrown exception.
-const falSubscribe = mock(() =>
-  Promise.resolve({
-    data: {
-      video: { url: 'https://fal.media/x.mp4', content_type: 'video/mp4' },
-    },
-    requestId: 'test-request-id',
-  })
+const falSubscribe = vi.hoisted(() =>
+  vi.fn(() =>
+    Promise.resolve({
+      data: {
+        video: { url: 'https://fal.media/x.mp4', content_type: 'video/mp4' },
+      },
+      requestId: 'test-request-id',
+    })
+  )
 )
-mock.module('@fal-ai/client', () => ({
-  fal: { subscribe: falSubscribe, config: mock(() => {}) },
+vi.mock('@fal-ai/client', () => ({
+  fal: { subscribe: falSubscribe, config: vi.fn(() => {}) },
 }))
-mock.module('@/core/supabase/saveVideoUrlToSupabase', () => ({
-  saveVideoUrlToSupabase: mock(() => Promise.resolve(undefined)),
+vi.mock('@/core/supabase/saveVideoUrlToSupabase', () => ({
+  saveVideoUrlToSupabase: vi.fn(() => Promise.resolve(undefined)),
 }))
 
 // Мокаем переменные окружения
