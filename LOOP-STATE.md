@@ -195,3 +195,11 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | impl  | paid-cancel window (hedra) | same window as ai-reels       | CancelWindow core reused; dispatch waits; refund once; late tap refused            | merged |
 | scope | fal-render                 | window only where money flows | fal charge is an unreachable sketch (eslint no-unreachable) — skipped deliberately | 0      |
 | test  | wiring ratchet             | both wizards pinned           | ratchet parameterized; 68 tests green; tsc 0                                       | rc=0   |
+
+## 2026-12-15 tick 18 — #4190: refund lost cancel windows after a crash, PR #4193 merged
+
+| kind | case                  | expected                                             | observed                                                                                                       | delta  |
+| ---- | --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------ |
+| impl | lost-window refund    | crash inside the 20 s window must not eat the charge | store stamp paidCancelUntil+costStars set before the window; dispatch overwrite drops it; cancel deletes it    | merged |
+| impl | watchdog money writer | refund only on definitive "never dispatched"         | findLostWindowTasks (pure, 60 s grace); cron credits MONEY_INCOME once per job, deletes entry in the same pass | merged |
+| test | core + money guards   | expired stamp pays once, no stamp pays never         | +7 core tests (31 total green); 151 money files / 800 tests green after allowlisting the site with rationale   | rc=0   |

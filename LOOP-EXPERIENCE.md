@@ -159,3 +159,8 @@
 
 - fal-render's charge block is unreachable code the repo keeps as a bound sketch; adding a cancel window there would guard nothing. Check reachability before spreading a safety pattern.
 - Parameterizing a structural ratchet over wizard files (charge mark + button mark per file) turns "same fix twice" into one loop with independent pins.
+
+## 2026-12-15 tick 18 — a refund is safe exactly when the state proves "not dispatched"
+
+- The pre-existing watchdog contract was "notify, never refund" because a stuck task cannot prove the render is dead. A cancel-window stamp inverts this: expired stamp + deleted entry = no job exists, so a refund cannot mint. Design money recovery so the state, not the guess, carries the proof.
+- The money guards (creditNotInLoop / creditSiteCensus / creditGuardsHold) are not blockers to route around: allowlisting each new credit site with an honest rationale forced the once-only argument (delete-the-entry-in-the-same-pass) to be written down and testable.
