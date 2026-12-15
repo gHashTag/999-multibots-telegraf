@@ -31,6 +31,7 @@ import {
 import { videoTaskStore } from '@/services/video-task-store'
 import { refundAndTell } from '@/price/helpers/refundAndTell'
 import { aiReelsCancelWindow, CANCEL_WINDOW_MS } from './ai-reels-cancel-core'
+import { buildPreviewCaption } from './ai-reels-preview-core'
 import { standardButtons } from '@/navigation/helpers/actionButtons'
 import { showMainMenu } from '@/navigation/helpers/menuKeyboard'
 import {
@@ -1183,6 +1184,38 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
           ]),
         }
       )
+
+      // #4189 preview before payment: show what the stars will buy BEFORE
+      // step 6 charges. Reuses the uploaded avatar photo (zero provider cost,
+      // zero added latency) with the caption texts the video will speak; the
+      // charge path below is untouched, and a Telegram failure here must not
+      // block the purchase (best-effort on purpose).
+      try {
+        const previewCaption = buildPreviewCaption({
+          isRu: isRu || false,
+          introText1: ctx.session.aiReelsRender.introText1,
+          introText2: ctx.session.aiReelsRender.introText2,
+        })
+        if (ctx.session.aiReelsRender.imageUrl) {
+          await ctx.replyWithPhoto(ctx.session.aiReelsRender.imageUrl, {
+            caption: previewCaption,
+            parse_mode: 'HTML',
+          })
+        } else {
+          await ctx.reply(previewCaption, { parse_mode: 'HTML' })
+        }
+        logger.info('[AI REELS RENDER] preview shown before charge (#4189)', {
+          telegramId,
+          withPhoto: Boolean(ctx.session.aiReelsRender.imageUrl),
+        })
+      } catch (previewError) {
+        logger.warn('[AI REELS RENDER] preview failed, charge continues', {
+          description:
+            previewError instanceof Error
+              ? previewError.message
+              : String(previewError),
+        })
+      }
 
       return ctx.wizard.next()
     } else {

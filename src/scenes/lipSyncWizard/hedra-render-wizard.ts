@@ -30,6 +30,7 @@ import {
 import { refundAndTell } from '@/price/helpers/refundAndTell'
 import { aiReelsCancelWindow, CANCEL_WINDOW_MS } from './ai-reels-cancel-core'
 import { videoTaskStore } from '@/services/video-task-store'
+import { buildPreviewCaption } from './ai-reels-preview-core'
 import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 logger.info('📦 [HEDRA RENDER WIZARD] Module loaded')
@@ -542,6 +543,37 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         introText2: introText2,
         upperIntroText: introText2,
         step: 'processing',
+      }
+
+      // #4189 preview before payment: show what the stars will buy BEFORE
+      // the price/charge below. Reuses the uploaded avatar photo (zero
+      // provider cost, zero added latency); a Telegram failure here must not
+      // block the purchase (best-effort on purpose).
+      try {
+        const previewCaption = buildPreviewCaption({
+          isRu: isRu || false,
+          introText1: ctx.session.aiReelsRender.introText1,
+          introText2: ctx.session.aiReelsRender.introText2,
+        })
+        if (ctx.session.aiReelsRender.imageUrl) {
+          await ctx.replyWithPhoto(ctx.session.aiReelsRender.imageUrl, {
+            caption: previewCaption,
+            parse_mode: 'HTML',
+          })
+        } else {
+          await ctx.reply(previewCaption, { parse_mode: 'HTML' })
+        }
+        logger.info('[hedra-render] preview shown before charge (#4189)', {
+          telegramId,
+          withPhoto: Boolean(ctx.session.aiReelsRender.imageUrl),
+        })
+      } catch (previewError) {
+        logger.warn('[hedra-render] preview failed, charge continues', {
+          description:
+            previewError instanceof Error
+              ? previewError.message
+              : String(previewError),
+        })
       }
 
       // Расчет стоимости
