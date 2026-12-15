@@ -149,3 +149,8 @@
 
 - A competitor-parity issue is only actionable if it names the measured line where the gap lives (the charge call, the existing cancel handlers, the refund-mint constraint) and the ingredients already in the tree (cost_stars on the payload, refundAndTell imported).
 - The refund constraint has a hard edge: post-dispatch refunds mint (late webhook = video AND stars), so a fair cancel must bind to the pre-dispatch window or refuse honestly.
+
+## 2026-12-15 tick 16 — the no-cyrillic guard counts regex literals as comments
+
+- `/Окно…/` in a test failed no-cyrillic (regex literal, not a string literal). Use `toContain('кириллица')` — string literals pass.
+- Structural ratchets are the cheapest safety net for money flows: 3 regex assertions in the wizard file pin the charge→window→dispatch order and ride free next to the #1331 guard.
