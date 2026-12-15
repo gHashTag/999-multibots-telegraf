@@ -1651,6 +1651,7 @@ export const generateImageToVideo = async (
           modelId,
           duration: 0, // not tracked on this path; the price comes from modelId
           createdAt: Date.now(),
+          isRu: isRu,
           botName: ctx?.botInfo?.username,
         })
 

@@ -6,6 +6,7 @@ import { telegramApiFor } from '@/services/telegramApi'
 import {
   findStuckTasks,
   stuckUserText,
+  noticeIsRu,
   stuckAdminLine,
   WatchdogTask,
 } from './watchdogCore'
@@ -86,6 +87,7 @@ export const renderJobWatchdog = inngest.createFunction(
           modelId: ctx.modelId,
           botName: ctx.botName,
           createdAt: ctx.createdAt,
+          isRu: ctx.isRu,
         })
       }
       const found = findStuckTasks(tasks, Date.now(), notifiedJobIds)
@@ -105,10 +107,10 @@ export const renderJobWatchdog = inngest.createFunction(
       for (const task of stuck) {
         let sent = false
         if (task.chatId) {
-          // Language: the store does not carry it, so send both languages'
-          // essence via the RU-first text used by the wizards' own audience.
-          // A follow-up can plumb is_ru into VideoTaskContext.
-          sent = await sendTelegram(task.chatId, stuckUserText(true))
+          sent = await sendTelegram(
+            task.chatId,
+            stuckUserText(noticeIsRu(task))
+          )
         }
         delivered += sent ? 1 : 0
         notifiedJobIds.add(task.jobId)

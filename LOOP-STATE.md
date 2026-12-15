@@ -148,3 +148,20 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | full  | converted files                  | green            | 65 + 19 passed; tsc 0                                                                                                       | 0     |
 | scope | pre-existing failures (13 files) | not made worse   | stashed-tree diff: 0 new failures                                                                                           | 0     |
 | ship  | PR                               | merge green      | pending                                                                                                                     | -     |
+
+## 2026-12-15 tick 13 — shipped
+
+| kind | case     | expected    | observed                                                            | delta |
+| ---- | -------- | ----------- | ------------------------------------------------------------------- | ----- |
+| ship | PR #4187 | merge green | merged c21386597; checks failed=[] pending=[] (GitGuardian SUCCESS) | 0     |
+
+## 2026-12-15 tick 14 — is_ru plumbed into VideoTaskContext (watchdog notices RU/EN)
+
+| kind  | case                          | expected                                            | observed                                                                                                          | delta |
+| ----- | ----------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----- |
+| feat  | VideoTaskContext.isRu         | saved at every production saveTask                  | 3 sites: ai-reels wizard (isRussianFromState), generateImageToVideo (isRu param), handleTextToVideoDirect (is_ru) | 0     |
+| feat  | watchdog user notice language | follows task.isRu; unknown = RU (previous behavior) | noticeIsRu(task) in watchdogCore, shell passes store ctx.isRu                                                     | 0     |
+| test  | language vectors              | true/false/undefined, RU+EN copy                    | 7 asserts in render-watchdog-core (10 tests total)                                                                | 0     |
+| scope | affected suites               | green                                               | watchdog-core + 2 reliability suites: 29 passed; tsc 0                                                            | 0     |
+| spec  | .t27 binding                  | spec-first                                          | t27c compiler not available in this env; rule recorded here as spec debt (noticeIsRu carries t27-plumbing escape) | debt  |
+| ship  | PR                            | merge green                                         | pending                                                                                                           | -     |

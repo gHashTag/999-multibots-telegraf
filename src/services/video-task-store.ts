@@ -16,6 +16,7 @@ interface VideoTaskContext {
   modelId: string
   duration: number
   createdAt: number
+  isRu?: boolean // UI language at submit time, drives the watchdog notice
   botName?: string // Имя бота для multi-bot режима (опционально для обратной совместимости)
 }
 
