@@ -27,6 +27,11 @@ const LOOP_METHODS = new Set(['forEach', 'map', 'filter'])
 // Keyed by file -> the exact number of in-loop credits expected there, so a NEW
 // in-loop credit added to an allowlisted file still fails (count mismatch).
 const ALLOWLIST: Record<string, { count: number; reason: string }> = {
+  'inngest_app/functions/render/renderJobWatchdog.ts': {
+    count: 1,
+    reason:
+      'lost-window refund (#4190): the loop is over DIFFERENT jobs (each its own costStars), not a scalar total; per-job once-only comes from deleting the store entry in the same pass, so an Inngest retry re-reads the store and never repays a deleted job',
+  },
   'services/generateTextToImageDirect.ts': {
     count: 2,
     reason:

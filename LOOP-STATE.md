@@ -187,3 +187,11 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | impl | paid-cancel window (ai-reels) | cancel after charge, before dispatch, refund once            | 20 s window: CancelWindow core + wizard wiring; dispatch waits on window; late tap refused (#1331) | merged |
 | test | core behavior                 | once-per-job payout, boundary race                           | 7 tests green (fake timers); dispatch-guard ratchet green; tsc clean                               | rc=0   |
 | debt | window persistence            | crash in window = charge lost to neither dispatch nor refund | named in PR; watchdog STUCK alert is the net; follow-up issue needed                               | open   |
+
+## 2026-12-15 tick 17 — #4190 parity: hedra window, PR #4192 merged
+
+| kind  | case                       | expected                      | observed                                                                           | delta  |
+| ----- | -------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- | ------ |
+| impl  | paid-cancel window (hedra) | same window as ai-reels       | CancelWindow core reused; dispatch waits; refund once; late tap refused            | merged |
+| scope | fal-render                 | window only where money flows | fal charge is an unreachable sketch (eslint no-unreachable) — skipped deliberately | 0      |
+| test  | wiring ratchet             | both wizards pinned           | ratchet parameterized; 68 tests green; tsc 0                                       | rc=0   |

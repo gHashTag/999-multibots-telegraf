@@ -1515,6 +1515,25 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         })
       }
 
+      // #4190 crash safety: while the window is open the store must hold the
+      // proof of "charged, never dispatched" (the stamp + the debited size).
+      // The saveTask below (just before the dispatch) overwrites this entry
+      // WITHOUT the stamp, so a live stamp past its deadline can only mean a
+      // dead process. The watchdog refunds on exactly that, and nothing else.
+      videoTaskStore.saveTask(payload.job_id, {
+        telegramId: parseInt(telegramId),
+        chatId: ctx.chat?.id || parseInt(telegramId),
+        messageId: 0,
+        prompt: ctx.session.aiReelsRender.text || 'AI Reels generation',
+        modelId: `ai-reels-${avatarService}`,
+        duration: duration,
+        createdAt: Date.now(),
+        isRu: isRu || false,
+        botName: ctx.botInfo?.username || undefined,
+        paidCancelUntil: Date.now() + CANCEL_WINDOW_MS,
+        costStars: estimatedCost,
+      })
+
       const cancelOutcome = await aiReelsCancelWindow.open(payload.job_id)
       if (cancelOutcome === 'cancelled') {
         logger.info('[AI REELS RENDER] cancelled in the paid window', {
@@ -1540,6 +1559,10 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
           })
         }
         if (ctx.session) ctx.session.aiReelsRenderInProgress = false
+        // No render was ever started, so delivery will not delete this entry;
+        // leaving it would let the watchdog see an "expired window" forever
+        // and refund a second time. Deleting IS the once-only guarantee.
+        videoTaskStore.deleteTask(payload.job_id)
         return ctx.scene.leave()
       }
 

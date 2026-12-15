@@ -20,11 +20,17 @@ export const STUCK_AFTER_MS = 30 * 60 * 1000
 
 export interface WatchdogTask {
   jobId: string
+  telegramId?: number
   chatId?: number
   modelId?: string
   botName?: string
   createdAt?: number
   isRu?: boolean
+  // #4190 crash safety: present and expired => the wizard charged the person,
+  // opened the paid-cancel window, and DIED before the dispatch overwrite or
+  // the cancel delete. That is the only shape a refund may trust here.
+  paidCancelUntil?: number
+  costStars?: number
 }
 
 /** Entries the cron should act on now: stuck AND not yet notified. */
@@ -67,4 +73,53 @@ export function stuckAdminLine(task: WatchdogTask, now = Date.now()): string {
       ? Math.round((now - task.createdAt) / 60000)
       : -1
   return `${task.jobId} (${task.modelId || 'unknown model'}, chat ${task.chatId || '?'}, ~${ageMin}m, bot ${task.botName || '?'})`
+}
+
+/**
+ * Grace past the window deadline before the watchdog trusts the stamp: a live
+ * wizard clears it (overwrite) the moment it proceeds to dispatch, so an
+ * expired stamp means the process died. The grace just keeps the refund off
+ * the exact boundary tick. MONEY-RULE threshold: refund fires only on this.
+ */
+// t27-plumbing: money-recovery latency bound, defined with the refund it gates
+export const LOST_WINDOW_AFTER_MS = 60 * 1000
+
+/**
+ * Lost paid-cancel windows (#4190): charged, window opened, process died
+ * before the dispatch. Definitive "never dispatched", unlike a merely stuck
+ * task, so a refund here cannot mint -- no provider job exists to deliver.
+ */
+export function findLostWindowTasks(
+  tasks: Iterable<WatchdogTask>,
+  now: number,
+  lostAfterMs: number = LOST_WINDOW_AFTER_MS
+): WatchdogTask[] {
+  const out: WatchdogTask[] = []
+  for (const task of tasks) {
+    if (typeof task.paidCancelUntil !== 'number') continue
+    if (typeof task.costStars !== 'number' || task.costStars <= 0) continue
+    if (now - task.paidCancelUntil < lostAfterMs) continue
+    out.push(task)
+  }
+  return out
+}
+
+/** RU/EN copy for the lost-window refund notice. */
+export function lostWindowUserText(isRu: boolean, stars: number): string {
+  return isRu
+    ? `↩️ Оплата за заказ принята, но запуск не произошёл (сервис перезапустился в момент подготовки). Возвращаем ${stars}⭐ — закажите заново, когда будете готовы.`
+    : `↩️ Your payment was accepted but the render never started (the service restarted mid-preparation). Refunding ${stars}⭐ — please order again whenever you are ready.`
+}
+
+/** Compact admin alert line for one lost-window job. */
+// Narrow field shape: Inngest step.run JSON-serializes step returns, so the
+// caller passes a serialized task (fields optional), not the full interface.
+export function lostWindowAdminLine(task: {
+  jobId?: string
+  modelId?: string
+  chatId?: number
+  costStars?: number
+  paidCancelUntil?: number
+}): string {
+  return `${task.jobId} (${task.modelId || 'unknown model'}, chat ${task.chatId || '?'}, ${task.costStars}⭐, window ended ${Math.round((Date.now() - (task.paidCancelUntil || 0)) / 60000)}m ago) -- refunded`
 }

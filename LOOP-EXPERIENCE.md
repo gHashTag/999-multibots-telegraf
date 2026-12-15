@@ -154,3 +154,8 @@
 
 - `/Окно…/` in a test failed no-cyrillic (regex literal, not a string literal). Use `toContain('кириллица')` — string literals pass.
 - Structural ratchets are the cheapest safety net for money flows: 3 regex assertions in the wizard file pin the charge→window→dispatch order and ride free next to the #1331 guard.
+
+## 2026-12-15 tick 17 — wire shared cores into live money paths only
+
+- fal-render's charge block is unreachable code the repo keeps as a bound sketch; adding a cancel window there would guard nothing. Check reachability before spreading a safety pattern.
+- Parameterizing a structural ratchet over wizard files (charge mark + button mark per file) turns "same fix twice" into one loop with independent pins.
