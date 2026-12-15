@@ -30,6 +30,7 @@ import {
 } from './heygen-avatars-config'
 import { videoTaskStore } from '@/services/video-task-store'
 import { refundAndTell } from '@/price/helpers/refundAndTell'
+import { aiReelsCancelWindow, CANCEL_WINDOW_MS } from './ai-reels-cancel-core'
 import { standardButtons } from '@/navigation/helpers/actionButtons'
 import { showMainMenu } from '@/navigation/helpers/menuKeyboard'
 import {
@@ -1482,6 +1483,66 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
       }
       console.log('🔴 [STEP 6] User charged successfully!')
 
+      // #4190: a fair window. The charge is done, the render is not started:
+      // for CANCEL_WINDOW_MS the person may back out and get every star back,
+      // and the dispatch below simply waits for that answer. A cancel here
+      // never mints -- nothing was dispatched yet. After the dispatch the
+      // window is closed for good (post-dispatch refunds mint, see #1331).
+      try {
+        await ctx.reply(
+          isRu
+            ? `💳 Оплата принята: ${estimatedCost}⭐\n\nЗапуск через ${Math.round(CANCEL_WINDOW_MS / 1000)} с — успеете передумать:`
+            : `💳 Payment accepted: ${estimatedCost}⭐\n\nStarting in ${Math.round(CANCEL_WINDOW_MS / 1000)} s — you can still change your mind:`,
+          Markup.inlineKeyboard([
+            [
+              Markup.button.callback(
+                isRu
+                  ? '↩️ Отменить и вернуть ⭐'
+                  : '↩️ Cancel and get stars back',
+                `ai_reels_cancel_paid:${payload.job_id}`
+              ),
+            ],
+          ])
+        )
+      } catch (paidNoticeError) {
+        // The window notice is best-effort; a Telegram rejection must not
+        // block the dispatch (the person is charged either way).
+        logger.warn('[AI REELS RENDER] paid-cancel notice failed to send', {
+          description:
+            paidNoticeError instanceof Error
+              ? paidNoticeError.message
+              : String(paidNoticeError),
+        })
+      }
+
+      const cancelOutcome = await aiReelsCancelWindow.open(payload.job_id)
+      if (cancelOutcome === 'cancelled') {
+        logger.info('[AI REELS RENDER] cancelled in the paid window', {
+          telegramId,
+          jobId: payload.job_id,
+        })
+        const refunded = await refundAndTell({
+          ctx,
+          telegramId,
+          amount: estimatedCost,
+          description: `AI Reels Render cancelled before dispatch (${avatarService})`,
+          reason: {
+            ru: 'вы отменили заказ до запуска генерации',
+            en: 'you cancelled before the render started',
+          },
+          isRu,
+        })
+        if (!refunded) {
+          logger.error('[AI REELS RENDER] paid-window refund failed', {
+            telegramId,
+            jobId: payload.job_id,
+            amount: estimatedCost,
+          })
+        }
+        if (ctx.session) ctx.session.aiReelsRenderInProgress = false
+        return ctx.scene.leave()
+      }
+
       console.log('🔴 [STEP 6] Sending event to render-server...')
       // dispatched: once sendRenderAvatarVideoEvent returns, the render job is
       // queued and the callback owns its outcome; a throw in the confirmation
@@ -1576,6 +1637,9 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         console.log('🔴 [STEP 6] About to call sendRenderAvatarVideoEvent()...')
         const { eventId } = await sendRenderAvatarVideoEvent(payload)
         dispatched = true
+        // The window is closed the moment the job is out (#1331): any late
+        // cancel tap gets the honest refusal from the action handler below.
+        aiReelsCancelWindow.dispose()
         console.log('🔴 [STEP 6] Event sent! Event ID:', eventId)
 
         console.log('🔴 [STEP 6] Updating status message for user...')
@@ -1755,6 +1819,36 @@ aiReelsRenderWizard.action('ai_reels_cancel', async ctx => {
       description: telegramErrorInfo(error).description,
     })
   })
+})
+
+/**
+ * #4190: the cancel button INSIDE the paid window (after the charge, before
+ * the dispatch). The wizard's step is awaiting the window, so resolving it
+ * here stops the dispatch; the step itself does the refundAndTell. Outside
+ * the window (expired or dispatched) the tap gets an honest refusal, not a
+ * fake refund: post-dispatch refunds would mint (#1331).
+ */
+aiReelsRenderWizard.action(/^ai_reels_cancel_paid:(.+)$/, async ctx => {
+  await ctx.answerCbQuery().catch(() => {})
+  const isRu = isRussianFromState(ctx)
+  const jobId = ctx.match?.[1] ?? ''
+  const took = aiReelsCancelWindow.cancel(jobId)
+  logger.info('[AI REELS RENDER] paid-cancel tap', {
+    telegramId: ctx.from?.id,
+    jobId,
+    took,
+  })
+  await ctx
+    .reply(
+      took
+        ? isRu
+          ? '↩️ Отменяю заказ — возвращаю звёзды…'
+          : '↩️ Cancelling the order — returning your stars…'
+        : isRu
+          ? '⏳ Окно отмены закрыто: генерация уже запущена. Если видео не придёт, напишите в поддержку — разберёмся.'
+          : '⏳ The cancel window has closed: the render already started. If the video does not arrive, contact support — we will sort it out.'
+    )
+    .catch(() => {})
 })
 
 export default aiReelsRenderWizard
