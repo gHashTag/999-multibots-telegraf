@@ -43,6 +43,7 @@ import {
 } from './tg-proposals'
 import { clientProfileFor } from './crm-client-setup-tool'
 import { assistantMayReach } from './assistant-opt-out'
+import { requireModeratedContactSend } from './moderation-gate'
 import { violatesLeelaVoice, LEELA_CTA_RU, LEELA_PLAY_RU } from './leela-canon'
 import * as SPEC from '../spec/crm-duet.gen'
 import { chargingTools } from './tool-charges'
@@ -1895,6 +1896,12 @@ export async function runDuet(
           break
         }
         if (!run.dry_run) {
+          // THE MODERATION GATE (owner, 2026-12-08): every outgoing message
+          // to a contact goes through moderation only. The seller's lines and
+          // files leave to a real person here, so the gate is asked before
+          // the first byte; a closed gate throws the named refusal and the
+          // run stops loudly with drafts unsent (moderation-gate.ts).
+          await requireModeratedContactSend(ownerCtx, run.buyer)
           if (text) await deps.sendText(ownerCtx, run.buyer, text)
           for (const url of outgoing) {
             await deps.sendMedia(ownerCtx, run.buyer, url, '')
@@ -2180,9 +2187,13 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
     name: 'crm_duet',
     description:
       'Диалог в Telegram: агент-продавец от сессии владельца продаёт функции ' +
-      'бота подключённому продавцу в роли нового покупателя, контент — ' +
-      'для её игры «Лила Чакра»; за покупателя отвечает модель от её сессии. Только для владельца; ' +
-      'идёт в фоне, вернёт id — статус: crm_duet_status. Без dry_run=false — пробный, без отправки.',
+      'бота подключённому продавцу-покупателю в роли нового покупателя ' +
+      'в роли нового покупателя; за покупателя отвечает модель от её сессии. ' +
+      'Только для владельца; идёт в фоне, вернёт id — статус: crm_duet_status. ' +
+      'Без dry_run=false — пробный, без отправки. Настоящий прогон пишет человеку ' +
+      'только через модерацию (moderation_gate): пока CRM_AUTOSEND_ENABLED — не ' +
+      'ровно "true" или автопилот выключен, прогон останавливается с причиной ' +
+      'moderation_gate_closed.',
     parameters: {
       type: 'object',
       properties: {

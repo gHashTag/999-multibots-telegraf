@@ -3,7 +3,7 @@
  *
  * `/app` is a registered command with its own line in the Telegram menu, and it
  * opens the mini app at the screen that shows a pairing code. But the greeting
- * is what a person actually looks at, and it offered the hive, the agent, the
+ * is what a person actually looks at, and it offered the agent, the
  * club, the profile and three ways to pay -- never the way in from a laptop or
  * the native app.
  *
@@ -75,7 +75,7 @@ describe('the greeting offers the way in from another device', () => {
     const texts = buttons(
       startGreetingKeyboard(true, { app: true, rubles: true })
     ).map(b => b.text)
-    for (const kept of ['Улей', 'Спросить агента', 'клуб', 'Профиль']) {
+    for (const kept of ['Спросить агента', 'клуб', 'Профиль']) {
       expect(
         texts.some(t => t.includes(kept)),
         `lost ${kept}`

@@ -40,6 +40,18 @@ vi.mock('@/services/modelSwitch', async importOriginal => ({
   wasAgentSent: (...args: unknown[]) => wasAgentSent(...(args as [])),
 }))
 
+/*
+ * The owner's own line, as the render would answer it. business-self-echo.t27
+ * arms the takeover only on POSITIVE evidence; this file is about the seller
+ * around the reply, so the classifier answers "owner" unless a test says the
+ * message is the agent's own echo.
+ */
+const verdict = vi.fn(async () => 'owner')
+vi.mock('@/services/businessAgentSends', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/services/businessAgentSends')>()),
+  classifyBusinessMessage: (...args: unknown[]) => verdict(...(args as [])),
+}))
+
 const CONN = 'conn-seller-1'
 const OWNER_ID = 144022504
 const OWNER_CHAT = 999000111
@@ -106,6 +118,8 @@ beforeEach(() => {
   chatWithAI.mockClear()
   wasAgentSent.mockClear()
   wasAgentSent.mockResolvedValue(false)
+  verdict.mockReset()
+  verdict.mockResolvedValue('owner')
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -284,6 +298,9 @@ describe('messages that must never be answered', () => {
      * Record exactly as a real send would, then assert the echo is honoured.
      */
     const sends = await import('@/services/businessAgentSends')
+    // The record at send time is the echo witness: classify says echo, so the
+    // owner branch must not pause anything.
+    verdict.mockResolvedValueOnce('echo')
     await sends.recordBusinessAgentSend(String(OWNER_ID), 555, 4242)
     await svc.handleBusinessMessage(
       dm({

@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/components/Header', () => ({ Header: () => null }))
 vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
-/* Keeper or not is the server's answer (#2957); the test sets it. */
-let keeperAnswer: boolean | null = false
-vi.mock('@/hooks/useIsKeeper', () => ({ useIsKeeper: () => keeperAnswer }))
-/* The last acceptance verdicts come from the server; the test sets them. */
+
 let verdictsAnswer: Record<string, unknown> | null = null
 vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/useAgentAcceptance')>()),
@@ -22,24 +19,14 @@ vi.mock('@/hooks/useLanguage', () => ({
 ).IS_REACT_ACT_ENVIRONMENT = true
 
 import { AgentsPage } from './Agents'
-import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-marketplace'
-
-/**
- * How many listings are still training, read from the catalogue itself: the
- * count used to be written here as 3, and adding the job agent (#2940) broke
- * the player's image build on a number, not on behaviour.
- */
-const TRAINING = MARKETPLACE_AGENTS.filter(a => a.status === 'training').length
+import { AGENT_MARKET_ROSTER } from '../../../packages/vibee-atoms/src/agent-marketplace'
 
 let host: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
-  keeperAnswer = false
   verdictsAnswer = null
-  // The page asks the production render for the person's packages
-  // (/api/agents/packages/status): here the server is out of reach, as it
-  // always was in the cloud (apps/vibee-editor/packages/test-guard/no-network.mjs).
+  // The page asks the production render for acceptance; here it is unreachable.
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => {
@@ -57,164 +44,72 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('agent labour market', () => {
-  it('shows Blogger as hireable and trainees as unavailable', () => {
-    act(() =>
-      root.render(
-        <MemoryRouter>
-          <AgentsPage />
-        </MemoryRouter>
-      )
+const draw = () =>
+  act(() => {
+    root.render(
+      <MemoryRouter>
+        <AgentsPage />
+      </MemoryRouter>
     )
-    expect(
-      host.querySelector<HTMLAnchorElement>('a[href="/agents/blogger/work"]')
-        ?.textContent
-    ).toContain('Hire this agent')
-    expect(
-      [...host.querySelectorAll('.agent-card__cta--disabled')].filter(node =>
-        node.textContent?.includes('Training — join later')
-      )
-    ).toHaveLength(TRAINING)
-    expect(TRAINING).toBeGreaterThan(0)
-    expect(host.textContent).toContain('designed, not active yet')
-    expect(
-      host.querySelector<HTMLAnchorElement>('a[href="/agents/connect"]')
-        ?.textContent
-    ).toContain('Connect a harness')
   })
-})
 
-describe('owner preview (#2957)', () => {
-  const trainees = MARKETPLACE_AGENTS.filter(a => a.status !== 'live')
-  const draw = () =>
-    act(() =>
-      root.render(
-        <MemoryRouter>
-          <AgentsPage />
-        </MemoryRouter>
-      )
-    )
+const orbs = () => [...host.querySelectorAll('.agent-orb')]
 
-  it('a keeper gets a way into every trainee, and no disabled card', () => {
-    keeperAnswer = true
+describe('the public agent market', () => {
+  it('shows exactly Hermes, DeepSeek Harness and TRI CLAW', () => {
     draw()
-    for (const a of trainees) {
-      const link = host.querySelector<HTMLAnchorElement>(
-        `a.agent-card__cta--preview[href="/agents/${a.id}/work"]`
-      )
-      expect(link?.textContent, a.id).toContain('Owner preview')
-    }
-    expect(host.querySelectorAll('.agent-card__cta--disabled')).toHaveLength(0)
-  })
-
-  it('anybody else, or an unknown answer, gets no preview link', () => {
-    for (const answer of [false, null]) {
-      keeperAnswer = answer
-      draw()
-      expect(host.querySelectorAll('.agent-card__cta--preview')).toHaveLength(0)
-    }
-  })
-})
-
-describe('what was measured, next to what is promised', () => {
-  const draw = () =>
-    act(() =>
-      root.render(
-        <MemoryRouter>
-          <AgentsPage />
-        </MemoryRouter>
-      )
+    expect(orbs()).toHaveLength(3)
+    expect(
+      orbs().map(orb => orb.querySelector('.agent-orb__name')?.textContent)
+    ).toEqual(AGENT_MARKET_ROSTER.map(agent => agent.name.en))
+    expect(orbs().map(orb => orb.getAttribute('href'))).toEqual(
+      AGENT_MARKET_ROSTER.map(agent => `/agents/${agent.id}`)
     )
+    expect(host.textContent).toContain('TRI CLAW')
+  })
 
-  it('shows the last verdict and its day, a failure as plainly as a pass', () => {
+  it('keeps the paid packages and old agent routes off the page', () => {
+    draw()
+    expect(host.querySelectorAll('[data-testid^="package-"]')).toHaveLength(0)
+    expect(host.textContent).not.toMatch(/\$|reel|face|voice|20 tokens/i)
+    expect(host.textContent).not.toMatch(/designed, not active yet/i)
+    expect(host.textContent).not.toMatch(/Connect a harness/i)
+    const links = [...host.querySelectorAll('a')].map(a =>
+      a.getAttribute('href')
+    )
+    expect(links).not.toContain('/agents/blogger/work')
+    expect(links).not.toContain('/agents/manager/work')
+    expect(links).not.toContain('/agents/twin/work')
+    expect(links).not.toContain('/agents/manager')
+    expect(links).not.toContain('/agents/twin')
+  })
+
+  it('shows no pending cards without a verdict', () => {
+    draw()
+    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(0)
+    expect(host.querySelectorAll('.agent-card__checked')).toHaveLength(0)
+  })
+
+  it('does not print a verdict for a not-live roster entry', () => {
     verdictsAnswer = {
-      blogger: {
-        agent: 'blogger',
+      hermes: {
+        agent: 'hermes',
         pass: true,
-        at: '2026-09-24T07:14:00Z',
+        at: '2026-09-30T07:14:00Z',
         tools: [],
         codes: [],
       },
-      job: {
-        agent: 'job',
+      'deepseek-harness': {
+        agent: 'deepseek-harness',
         pass: false,
-        at: '2026-09-24T07:15:00Z',
+        at: '2026-09-30T07:15:00Z',
         tools: [],
         codes: ['no_answer'],
       },
     }
     draw()
-    const lines = [...host.querySelectorAll('.agent-card__checked')]
-    expect(lines).toHaveLength(2)
-    const pass = lines.find(n => n.getAttribute('data-pass') === 'yes')
-    const fail = lines.find(n => n.getAttribute('data-pass') === 'no')
-    expect(pass?.textContent).toContain('Checked on a real account')
-    expect(pass?.textContent).toContain('24 Sep')
-    expect(fail?.textContent).toContain('Last check failed')
-  })
-
-  it('a check that is no longer current is not drawn as a pass', () => {
-    verdictsAnswer = {
-      blogger: {
-        agent: 'blogger',
-        pass: true,
-        at: '2026-09-24T07:14:00Z',
-        tools: [],
-        codes: [],
-        fresh: false,
-      },
-    }
-    draw()
-    const line = host.querySelector('.agent-card__checked')
-    expect(line?.getAttribute('data-tone')).toBe('stale')
-    expect(line?.textContent).toContain('Last check')
-    expect(line?.textContent).not.toContain('Checked on a real account')
-  })
-
-  it('no answer from the server draws no line, never "unchecked"', () => {
-    verdictsAnswer = null
-    draw()
+    // The roster is "soon"; a verdict cannot promote it without status=live.
     expect(host.querySelectorAll('.agent-card__checked')).toHaveLength(0)
-  })
-})
-
-describe('hire by evidence', () => {
-  const draw = () =>
-    act(() =>
-      root.render(
-        <MemoryRouter>
-          <AgentsPage />
-        </MemoryRouter>
-      )
-    )
-  const verdict = (agent: string, streak: number) => ({
-    agent,
-    pass: true,
-    at: '2026-10-01T08:00:00Z',
-    tools: [],
-    codes: [],
-    streak,
-    earned: streak >= 7,
-  })
-
-  it('a trainee with seven passing days can be hired by anybody', () => {
-    keeperAnswer = false
-    verdictsAnswer = { job: verdict('job', 7) }
-    draw()
-    const link = host.querySelector<HTMLAnchorElement>(
-      'a.agent-card__cta[href="/agents/job/work"]'
-    )
-    expect(link?.textContent).toContain('Hire this agent')
-    expect(host.textContent).toContain('earned by 7 days of checks')
-  })
-
-  it('short of seven, the card says how far, and hiring stays closed', () => {
-    keeperAnswer = false
-    verdictsAnswer = { job: verdict('job', 3) }
-    draw()
-    expect(host.textContent).toContain('3 of 7')
-    expect(
-      host.querySelector('a.agent-card__cta[href="/agents/job/work"]')
-    ).toBeNull()
+    expect(host.querySelectorAll('.command-card__pending')).toHaveLength(0)
   })
 })

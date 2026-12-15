@@ -7,6 +7,7 @@ import { atomWithStorage } from 'jotai/utils'
 import type {
   Asset,
   Track,
+  CaptionItem,
   CaptionStyle,
   AvatarAnimation,
   AvatarBorderEffect,
@@ -21,6 +22,7 @@ import {
   DEFAULT_COLOR_CORRECTION,
   DEFAULT_CAPTIONS,
   DEFAULT_ASSETS,
+  DEFAULT_BACKGROUND_VIDEOS,
   DEFAULT_TRACKS,
 } from '@vibee/atoms'
 import {
@@ -55,9 +57,12 @@ import {
   avatarBorderWidthAtom,
   avatarBorderIntensityAtom,
   // Captions
+  captionsAtom,
   captionStyleAtom,
   showCaptionsAtom,
 } from './derived/templateProps'
+import { tracksAtom } from './tracks'
+import { assetsAtom } from './assets'
 
 // ===============================
 // Per-Template Settings Interface
@@ -94,6 +99,7 @@ export interface TemplateSettings {
   avatarBorderWidth?: number
   avatarBorderIntensity?: number
   // Captions
+  captions?: CaptionItem[]
   captionStyle?: CaptionStyle
   showCaptions?: boolean
 }
@@ -137,6 +143,7 @@ export function captureCurrentSettings(get: Getter): TemplateSettings {
     avatarBorderWidth: get(avatarBorderWidthAtom),
     avatarBorderIntensity: get(avatarBorderIntensityAtom),
     // Captions
+    captions: get(captionsAtom),
     captionStyle: get(captionStyleAtom),
     showCaptions: get(showCaptionsAtom),
   }
@@ -204,6 +211,7 @@ export function applySettings(set: Setter, settings: TemplateSettings): void {
   if (settings.avatarBorderIntensity !== undefined)
     set(avatarBorderIntensityAtom, settings.avatarBorderIntensity)
   // Captions
+  if (settings.captions !== undefined) set(captionsAtom, settings.captions)
   if (settings.captionStyle !== undefined)
     set(captionStyleAtom, settings.captionStyle)
   if (settings.showCaptions !== undefined)
@@ -247,10 +255,14 @@ const DEFAULT_TEMPLATES: Template[] = [
   {
     id: 'vibee-reel-1',
     name: 'Trinity S³AI Reel 1',
-    description: 'Split-screen talking head with B-roll',
+    description: 'Split-screen talking head with B-roll, lipsync and captions',
     compositionId: 'SplitTalkingHead',
     defaultProps: {
+      lipSyncVideo: '/lipsync/lipsync.mp4',
       coverImage: '/covers/poster.jpeg',
+      backgroundMusic: '/audio/music/bgmusic.mp3',
+      backgroundVideos: DEFAULT_BACKGROUND_VIDEOS,
+      captions: DEFAULT_CAPTIONS,
       splitRatio: 0.5,
       musicVolume: DEFAULT_MUSIC_VOLUME,
       showCaptions: true,
@@ -265,6 +277,8 @@ const DEFAULT_TEMPLATES: Template[] = [
       avatarBorderWidth: DEFAULT_AVATAR_CONFIG.borderWidth,
       avatarBorderIntensity: DEFAULT_AVATAR_CONFIG.borderIntensity,
     },
+    assets: DEFAULT_ASSETS,
+    tracks: DEFAULT_TRACKS,
     isUserCreated: false,
   },
   {
@@ -275,13 +289,7 @@ const DEFAULT_TEMPLATES: Template[] = [
       lipSyncVideo: '/lipsync/lipsync.mp4',
       coverImage: '/covers/poster.jpeg',
       backgroundMusic: '/audio/music/bgmusic.mp3',
-      backgroundVideos: [
-        '/backgrounds/business/bg00.mp4',
-        '/backgrounds/business/bg01.mp4',
-        '/backgrounds/business/bg02.mp4',
-        '/backgrounds/business/bg03.mp4',
-        '/backgrounds/business/bg04.mp4',
-      ],
+      backgroundVideos: DEFAULT_BACKGROUND_VIDEOS,
       musicVolume: 0.06,
       coverDuration: 0.5,
       vignetteStrength: 0.7,
@@ -393,6 +401,7 @@ const DEFAULT_TEMPLATE_SETTINGS: Record<string, TemplateSettings> = {
       fontFamily: 'Montserrat',
     },
     showCaptions: true,
+    captions: DEFAULT_CAPTIONS,
   },
 }
 
@@ -438,7 +447,26 @@ export const selectTemplateAtom = atom(null, (get, set, templateId: string) => {
     applySettings(set, template.defaultProps as TemplateSettings)
   }
 
-  // 3. Set new template ID
+  // 3. Template tracks — the project is assembled anew, not just the settings.
+  //
+  // A template saved from the editor ("Save Template") carries tracks+assets
+  // (handleSaveTemplate puts them into the Template). Before this step,
+  // applying a template changed only the settings and the timeline stayed the
+  // same: the owner saw "the template does not land on the timeline and is
+  // not in the preview". The template tracks replace the current ones
+  // entirely (a template = a finished project), and its assets come back
+  // with them: track items reference assetId, and without the assets the
+  // clip would be in place while the media inside it would not.
+  if (template.tracks && template.tracks.length > 0) {
+    set(tracksAtom, JSON.parse(JSON.stringify(template.tracks)))
+    if (template.assets && template.assets.length > 0) {
+      const byId = new Map(get(assetsAtom).map(a => [a.id, a]))
+      for (const a of template.assets) byId.set(a.id, a)
+      set(assetsAtom, [...byId.values()])
+    }
+  }
+
+  // 4. Set new template ID
   set(selectedTemplateIdAtom, templateId)
 })
 

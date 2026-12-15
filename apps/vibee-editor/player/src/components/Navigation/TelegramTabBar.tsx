@@ -43,11 +43,27 @@ const TABS: TabItem[] = PRIMARY_NAV_ITEMS.map(item => ({
   icon: TAB_GLYPHS[item.icon],
 }))
 
-/** Pages that own the full screen and must not be overlapped. */
+/**
+ * ONE HEADER STYLE ON EVERY TAB (owner, 2026-12-13).
+ *
+ * /welcome used to be on this list, and it was the only product screen that
+ * still showed the legacy top nav (.header-tabs, six emoji links) while every
+ * other tab wore the header + this bar. That is not a "full screen" page: the
+ * bar overlapped nothing (body[data-tabbar] #root reserves the height in
+ * telegram.css, so the agent cards keep their place), and the price of the
+ * exception was two different chrome styles in one app. Inside Telegram the
+ * top row is hidden by html[data-tg='1'] anyway, so /welcome there had no
+ * navigation at all — the fix makes the bottom bar the single nav surface
+ * everywhere, which is what the merge of VerticalTabs + BottomNavigation
+ * into this bar always claimed to be.
+ *
+ * What stays hidden are the pages that genuinely own the whole screen: '/'
+ * (transient — redirects to /feed), '/home' (marketing landing with its own
+ * chrome) and the legal documents.
+ */
 const HIDDEN_EXACT = new Set([
   '/', // transient — redirects to /feed
   '/home', // marketing landing
-  '/welcome', // first-launch screen, has its own way out
   '/privacy-policy',
   '/terms-service',
   '/terms-of-service',

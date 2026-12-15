@@ -226,13 +226,41 @@ export default defineConfig({
         __dirname,
         '../packages/ui/src/timeline'
       ),
+      'react/jsx-dev-runtime': path.resolve(
+        __dirname,
+        'node_modules/react/jsx-dev-runtime.js'
+      ),
+      'react/jsx-runtime': path.resolve(
+        __dirname,
+        'node_modules/react/jsx-runtime.js'
+      ),
+      'react-dom/client': path.resolve(
+        __dirname,
+        'node_modules/react-dom/client.js'
+      ),
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
     },
-    dedupe: ['react', 'react-dom', 'jotai'],
+    dedupe: [
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-dom/client',
+      'jotai',
+    ],
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', '@remotion/player', 'remotion', 'jotai'],
+    include: [
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-dom/client',
+      '@remotion/player',
+      'remotion',
+      'jotai',
+    ],
   },
   server: {
     port: 5174,

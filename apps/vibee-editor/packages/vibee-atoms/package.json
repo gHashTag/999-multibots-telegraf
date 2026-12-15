@@ -27,6 +27,8 @@
     "vitest": "^5.0.2"
   },
   "peerDependencies": {
-    "jotai": ">=2.6.0"
+    "jotai": ">=2.6.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   }
 }

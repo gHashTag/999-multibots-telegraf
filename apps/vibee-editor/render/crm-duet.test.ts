@@ -50,7 +50,70 @@ import type { ToolContext } from './src/agent/tools'
 const OWNER = '144022504'
 /** An invented buyer: no real person's id appears in this repository. */
 const BUYER = '900000060'
-const ctx = { telegramId: OWNER, pool: {} } as unknown as ToolContext
+
+/**
+ * THE MODERATION GATE IS OPEN IN THESE TESTS, ON PURPOSE.
+ *
+ * The real sends here are fakes (a `Sent` list, not Telegram); what the tests
+ * exercise is the loop, the voice gates and the failure paths AROUND the
+ * sends. The gate (moderation-gate.ts) stands in the loop before every real
+ * send, so these doubles answer it the way an opened switch does: the env
+ * word is exact and the autopilot row is on, all-scope, with room left.
+ * A test that wants the gate CLOSED builds its own world (see
+ * src/agent/moderation-gate.test.ts).
+ */
+process.env.CRM_AUTOSEND_ENABLED = 'true'
+
+/** The autopilot row the gate reads when the switch is OPEN. */
+function openAutopilotRow() {
+  return {
+    until: new Date(Date.now() + 60 * 60 * 1000),
+    day: new Date().toISOString().slice(0, 10),
+    sent_today: 0,
+    scope: 'all',
+  }
+}
+
+const AUTOPILOT_READ_SQL = 'SELECT until, day, sent_today, scope'
+
+/** A pool that answers the autopilot read the way an OPEN switch does. */
+function openGatePool() {
+  return {
+    async query(sql: string) {
+      if (sql.includes(AUTOPILOT_READ_SQL))
+        return { rows: [openAutopilotRow()] }
+      return { rows: [] }
+    },
+  }
+}
+
+/**
+ * Wrap a test's own pool so the GATE's business (the crm_autopilot schema and
+ * its read) is answered OPEN and every other statement reaches the pool
+ * unchanged -- the plan doubles keep their own counters, and the gate's
+ * statements must not land in them (they throw on foreign words).
+ */
+function withOpenGate(pool: unknown) {
+  const inner = (
+    pool as { query?: (s: string, p?: unknown[]) => Promise<unknown> } | null
+  )?.query?.bind(pool)
+  return {
+    query: (sql: string, params?: unknown[]) => {
+      if (sql.includes('crm_autopilot'))
+        return Promise.resolve(
+          sql.includes(AUTOPILOT_READ_SQL)
+            ? { rows: [openAutopilotRow()] }
+            : { rows: [] }
+        )
+      return inner ? inner(sql, params) : Promise.resolve({ rows: [] })
+    },
+  }
+}
+
+const ctx = {
+  telegramId: OWNER,
+  pool: openGatePool(),
+} as unknown as ToolContext
 
 function freshRun(over: Partial<DuetRun> = {}): DuetRun {
   return {
@@ -422,8 +485,11 @@ describe('crm_duet helpers', () => {
 const JUDGED_OWNER = '900000050'
 const JUDGED_BUYER = '900000051'
 const STRANGER = '900000052'
-const judgedCtx = (pool: unknown = {}) =>
-  ({ telegramId: JUDGED_OWNER, pool }) as unknown as ToolContext
+const judgedCtx = (pool: unknown = openGatePool()) =>
+  ({
+    telegramId: JUDGED_OWNER,
+    pool: withOpenGate(pool),
+  }) as unknown as ToolContext
 const judgedRun = (over: Partial<DuetRun> = {}) =>
   freshRun({
     id: 'duet-judged',
@@ -1396,7 +1462,7 @@ describe('crm_duet tools', () => {
     const start = mod.CRM_DUET_TOOLS.find(t => t.name === 'crm_duet')!
     const liveCtx = {
       telegramId: LIVE_OWNER,
-      pool: {},
+      pool: openGatePool(),
     } as unknown as ToolContext
     const r: any = await start.handler(
       { buyer: LIVE_BUYER, turns: 1, dry_run: true },
@@ -1465,7 +1531,13 @@ describe('crm_duet tools', () => {
         status: mod.CRM_DUET_TOOLS.find(t => t.name === 'crm_duet_status')!,
       }
     }
-    const rctx = { telegramId: R_OWNER, pool: {} } as unknown as ToolContext
+    // The gate (moderation-gate.ts) is asked before every real send, so the
+    // real path here runs with an OPEN switch: the exact env word is set at
+    // this module's load, and this pool answers the autopilot read as ON.
+    const rctx = {
+      telegramId: R_OWNER,
+      pool: openGatePool(),
+    } as unknown as ToolContext
 
     afterEach(() => {
       vi.doUnmock('./src/agent/chat')

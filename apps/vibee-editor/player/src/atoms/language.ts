@@ -568,6 +568,7 @@ const en: Translations = {
   'aiFill.hint': 'Write with AI — from scratch, or improve what is there',
   'aiFill.undo': 'Undo',
   'aiFill.failed': 'AI could not write it — try again',
+  'aiFill.rateLimited': 'Too many requests — wait a minute and try again',
   'autoChip.on': 'AUTO on · until {until} · {left} left today',
   'autoChip.off': 'AUTO off',
   'autoChip.turnOn': 'Turn on',
@@ -1439,12 +1440,20 @@ const en: Translations = {
   'login.chatTitle': 'Sign in to talk to the agent',
   'login.chatBody':
     'The agent answers people it knows. Sign in with Telegram — chatting is free.',
+  'login.browserTitle': 'Sign in to open your browser',
+  'login.browserBody':
+    'Your browser is linked to your Telegram account. Sign in with Telegram and it will open as you.',
+  'login.profileTitle': 'Sign in to open your profile',
+  'login.profileBody':
+    'Your profile is linked to your Telegram account. Sign in with Telegram and it will open as you.',
   'login.tgSignedTitle': 'You are already signed in',
   'login.tgSignedBody':
     'Telegram already identified you — no separate login exists inside the Mini App.',
   'login.tgContinue': 'Continue',
   'templates.canons': 'Server templates',
   'templates.noneOnServer': 'The server has no renderable templates yet.',
+  'templates.canonServerOnly':
+    '«{title}» renders on the server — the editor assembles the split reel only. The preview is on the card above.',
   'common.close': 'Close',
   'common.loading': 'Loading...',
   'login.tgUnsignedTitle': 'Open the app from the menu button',
@@ -2121,6 +2130,9 @@ const en: Translations = {
   'generate.saveRecording': 'Save',
   'generate.imageSource': 'Avatar Image',
   'generate.uploadImage': 'Upload Photo',
+  'generate.img2imgHint': 'Optional: attach a photo — the model will change it',
+  'generate.removeSource': 'Remove photo',
+  'generate.imageTooBig': 'File is larger than 10 MB — pick a smaller photo',
   'generate.myPhotos': 'My photos — one photo, all content',
   'generate.myPhotosEmpty':
     'No saved photos yet: upload one and save it — lipsync will take the face from here',
@@ -3701,6 +3713,8 @@ const ru: Translations = {
   'aiFill.hint': 'Написать с ИИ — с нуля или улучшить то, что уже есть',
   'aiFill.undo': 'Вернуть',
   'aiFill.failed': 'ИИ не смог написать — попробуй ещё раз',
+  'aiFill.rateLimited':
+    'Слишком много запросов — подождите минуту и попробуйте ещё раз',
   'autoChip.on': 'AUTO вкл · до {until} · осталось {left}',
   'autoChip.off': 'AUTO выкл',
   'autoChip.turnOn': 'Включить',
@@ -4516,12 +4530,20 @@ const ru: Translations = {
   'login.chatTitle': 'Войдите, чтобы поговорить с агентом',
   'login.chatBody':
     'Агент отвечает тем, кого знает. Войдите через Telegram — переписка бесплатна.',
+  'login.browserTitle': 'Войдите, чтобы открыть браузер',
+  'login.browserBody':
+    'Свой браузер привязан к вашему Telegram-аккаунту. Войдите через Telegram — он откроется под вами.',
+  'login.profileTitle': 'Войдите, чтобы открыть профиль',
+  'login.profileBody':
+    'Профиль привязан к вашему Telegram-аккаунту. Войдите через Telegram — он откроется под вами.',
   'login.tgSignedTitle': 'Вы уже вошли',
   'login.tgSignedBody':
     'Telegram уже определил вас — отдельного входа внутри мини-аппа не существует.',
   'login.tgContinue': 'Продолжить',
   'templates.canons': 'Шаблоны сервера',
   'templates.noneOnServer': 'На сервере пока нет шаблонов, готовых к рендеру.',
+  'templates.canonServerOnly':
+    '«{title}» рендерится на сервере — редактор собирает только сплит-рил. Превью — на карточке выше.',
   'common.close': 'Закрыть',
   'common.loading': 'Загрузка...',
   'login.tgUnsignedTitle': 'Откройте приложение кнопкой меню',
@@ -5200,6 +5222,9 @@ const ru: Translations = {
   'generate.saveRecording': 'Сохранить',
   'generate.imageSource': 'Фото аватара',
   'generate.uploadImage': 'Загрузить фото',
+  'generate.img2imgHint': 'Необязательно: приложите фото — модель изменит его',
+  'generate.removeSource': 'Убрать фото',
+  'generate.imageTooBig': 'Файл больше 10 МБ — выберите фото меньшего размера',
   'generate.myPhotos': 'Мои фото — одно фото, весь контент',
   'generate.myPhotosEmpty':
     'Сохранённых фото пока нет: загрузите одно и сохраните — липсинк будет брать лицо отсюда',

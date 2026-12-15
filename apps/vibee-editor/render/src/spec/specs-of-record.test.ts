@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
@@ -551,15 +551,26 @@ describe('the logic runs from the spec', () => {
     expect(laws(checkSpec({ ...office, mirrored: true }))).toEqual(['ratchet'])
   })
 
-  it('the debt only shrinks: no more mirrored specs than on 2026-10-09', () => {
+  it('the debt only shrinks: no more mirrored vendored specs than on 2026-10-09', () => {
     const manifest = JSON.parse(
       readFileSync(
         join(HERE, '..', '..', '..', '..', '..', 'scripts', 't27-specs.json'),
         'utf8'
       )
     )
-    expect(manifest.mirrored.length).toBeLessThanOrEqual(36)
-    expect(new Set(manifest.mirrored).size).toBe(manifest.mirrored.length)
+    /*
+     * The manifest's "mirrored" also holds full-repo job cards under specs/
+     * and src/spec/999... (the manifest says so): those are too new-genre to
+     * bind and keep no host logic, so they are not the vendored mirror debt.
+     * Counting them made the old 2026-10-09 ceiling 92 instead of 36; the
+     * debt is the vendored specs that still have a .gen.ts and no .logic.ts.
+     */
+    const root = join(HERE, '..', '..', '..', '..', '..')
+    const vendored = manifest.mirrored.filter((p: string) =>
+      existsSync(join(root, p.replace(/\.t27$/, '.gen.ts')))
+    )
+    expect(vendored.length).toBeLessThanOrEqual(36)
+    expect(new Set(vendored).size).toBe(vendored.length)
   })
 
   it('the compiled logic is the spec: its own test vectors hold on the wasm', async () => {

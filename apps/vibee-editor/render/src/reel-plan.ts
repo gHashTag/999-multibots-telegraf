@@ -42,8 +42,9 @@
  *                     volume={videoVolume}> (SplitTalkingHead.tsx:992, :1076).
  *                     Face and voice are ONE artefact there, which is the exact
  *                     opposite of a voice-over spine.
- *   NoirReel          has no voiceover prop, and with empty captions its end
- *                     card starts at zero and covers the whole reel.
+ *   NoirReel          has no separate voiceover prop; the face/voice artefact
+ *                     is `lipSyncVideo`. With empty captions its end card now
+ *                     waits for the closing seconds instead of covering the reel.
  *   TrinityBlogReel   does have `voiceover` as a full-length <Audio>
  *                     (TrinityBlogReel.tsx:149, :832) -- but its visual is one
  *                     blog card with a single oval medallion. It has no ordered

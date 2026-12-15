@@ -242,6 +242,69 @@ export function ProfilePage() {
   }
 
   /*
+   * THE ROAD COMES BEFORE "NOT FOUND" — BUT ONLY FOR YOUR OWN PROFILE.
+   *
+   * Owner, 2026-09-09: "the profile must not show until the person signed in
+   * by phone — you cannot enter the user until you authorised through the
+   * phone". The road is the only screen a person with nothing yet may stand
+   * on, and the verdict already answers 'welcome' for an own profile only
+   * (`!own` degrades to 'profile' in profileGate.ts), so this branch cannot
+   * steal somebody else's page.
+   *
+   * WHY IT MOVED ABOVE THE ERROR: a person looking at their OWN profile has
+   * nothing to be "not found" about — a missing row is not a broken link but
+   * an empty life, and the road is where an empty life starts. The check
+   * order used to put `error || !profile` first, so a failed fetch of one's
+   * own profile (measured on the no-DB demo build 2026-12-13: /profile showed
+   * "Пользователь не найден" while the verdict was already 'welcome') buried
+   * the onboarding screen under an error about a page that was never looked
+   * for. A failing request now keeps the person on the road, where the club
+   * step retries on its own; a stranger's missing profile still answers
+   * "not found" below, untouched.
+   */
+  /*
+   * AND AN EMPTY LIFE STANDS ON THE ROAD TOO.
+   *
+   * The verdict answers 'welcome' for an own profile whose facts are not in
+   * place yet. There is one more shape of "not in place yet" that the verdict
+   * cannot see because it is decided before any fact arrives: the profile row
+   * itself is missing -- a new member the server has not written yet, and on
+   * the no-DB demo build (measured 2026-12-13) every signed-in look at
+   * /profile. Ownership is proven, the row is not there, and the person was
+   * shown "user not found" for a page they had never asked for by name.
+   *
+   * Resolution is by the atoms, not by a second gate: own, not loading, no
+   * profile → the road. A stranger's missing profile keeps "not found" below,
+   * because isOwn is false for them and this branch never opens.
+   */
+  const onRoadScreen =
+    screen === 'welcome' || (isOwn && !loading && profile === null)
+
+  if (onRoadScreen) {
+    return (
+      <>
+        <Header />
+        <HiveAccountLink isOwn={isOwn} />
+        <div className="profile-page">
+          <div className="profile-page__container">
+            {badge}
+            <WelcomeOnboarding
+              facts={{
+                club: clubActive === true,
+                connected: connected === true,
+                soul: soulExists === true,
+                voice: cloneReady.voice,
+              }}
+              startAt={forcedStep ?? undefined}
+              onDone={finishWelcome}
+            />
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  /*
    * NOT FOUND AND NOT FOR YOU ARE DIFFERENT ANSWERS.
    *
    * Owner, 2026-09-23: profiles are for club members, by payment. The server
@@ -286,30 +349,6 @@ export function ProfilePage() {
                 {t('common.go_home')}
               </Link>
             </div>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  if (screen === 'welcome') {
-    return (
-      <>
-        <Header />
-        <HiveAccountLink isOwn={isOwn} />
-        <div className="profile-page">
-          <div className="profile-page__container">
-            {badge}
-            <WelcomeOnboarding
-              facts={{
-                club: clubActive === true,
-                connected: connected === true,
-                soul: soulExists === true,
-                voice: cloneReady.voice,
-              }}
-              startAt={forcedStep ?? undefined}
-              onDone={finishWelcome}
-            />
           </div>
         </div>
       </>

@@ -2593,9 +2593,9 @@ html[data-shell='board']
   .sidebar-left
   .sidebar-content-tabs
   .content-tab.active {
-  border-color: var(--board-green);
-  background: var(--board-green-soft);
-  color: var(--board-green);
+  border-color: #000;
+  background: #000;
+  color: #fff;
 }
 
 /* The editor tab's word sits in its own span with its own grey (App.css:132). */

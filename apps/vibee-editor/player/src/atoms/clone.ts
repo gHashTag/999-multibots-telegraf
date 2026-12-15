@@ -2,10 +2,15 @@
  * WHICH PIECES OF THE DIGITAL CLONE ARE ALREADY IN PLACE.
  *
  * The welcome road decides where to start from server facts, and the voice had
- * no fact to read: the bot's voice wizard has been making ElevenLabs voices and
- * writing them to the user row all along, and nothing outside the bot could ask
- * whether one existed. So two finished pieces of the clone sat unreachable
- * while it was described as unbuilt.
+ * no fact to read: the bot's voice wizard writes a voice onto the user row all
+ * along, and nothing outside the bot could ask whether one existed. So two
+ * finished pieces of the clone sat unreachable while it was described as
+ * unbuilt.
+ *
+ * The voice is recorded and held by the bot's wizard -- nothing here promises
+ * a voice-cloning PROVIDER. Any name of one used to sit in this comment; it is
+ * gone because no key for it exists in this environment, and a promise the
+ * service cannot keep is worse than no promise.
  *
  * ABSENT IS NOT FALSE, and that is the whole care in this file. `undefined`
  * means the question has not been answered -- the request is in flight, or the

@@ -98,7 +98,65 @@ const BUYER = '900000060'
 const STRANGER = '900000042'
 const ROOT = join(__dirname, '..', '..', '..', '..', '..')
 const HOST = join(__dirname, '..', 'agent', 'crm-duet-tool.ts')
-const ctx = { telegramId: OWNER, pool: {} } as unknown as ToolContext
+/**
+ * THE MODERATION GATE IS OPEN HERE (moderation-gate.ts): the host's real sends
+ * go through the owner's moderation law, and these doubles stand in for an
+ * OPENED switch -- the exact env word and an autopilot row that is on, with
+ * room left. The gate's own closed paths are pinned in
+ * src/agent/moderation-gate.test.ts.
+ */
+process.env.CRM_AUTOSEND_ENABLED = 'true'
+
+const AUTOPILOT_READ_SQL = 'SELECT until, day, sent_today, scope'
+
+/** The autopilot row the gate reads when the switch is OPEN. */
+function openAutopilotRow() {
+  return {
+    until: new Date(Date.now() + 60 * 60 * 1000),
+    day: new Date().toISOString().slice(0, 10),
+    sent_today: 0,
+    scope: 'all',
+  }
+}
+
+/** A pool that answers the gate's business the way an OPEN switch does. */
+function openGatePool() {
+  return {
+    async query(sql: string) {
+      if (sql.includes(AUTOPILOT_READ_SQL))
+        return { rows: [openAutopilotRow()] }
+      return { rows: [] }
+    },
+  }
+}
+
+/**
+ * Wrap a test's own pool so the GATE's business (the crm_autopilot schema and
+ * its read) is answered OPEN and every other statement reaches the pool
+ * unchanged -- the card doubles keep their own query logs, and the gate's
+ * statements must not land in them.
+ */
+function withOpenGate(pool: unknown) {
+  const inner = (
+    pool as { query?: (s: string, p?: unknown[]) => Promise<unknown> } | null
+  )?.query?.bind(pool)
+  return {
+    query: (sql: string, params?: unknown[]) => {
+      if (sql.includes('crm_autopilot'))
+        return Promise.resolve(
+          sql.includes(AUTOPILOT_READ_SQL)
+            ? { rows: [openAutopilotRow()] }
+            : { rows: [] }
+        )
+      return inner ? inner(sql, params) : Promise.resolve({ rows: [] })
+    },
+  }
+}
+
+const ctx = {
+  telegramId: OWNER,
+  pool: openGatePool(),
+} as unknown as ToolContext
 
 function freshRun(over: Partial<DuetRun> = {}): DuetRun {
   return {
@@ -528,7 +586,7 @@ describe("the spec's tests hold against the host", () => {
     d.clientProfile = async () => ({ has_profile: false })
     const run = await runDuet(
       freshRun({ turns: DISCOVERY_SELLER_TURNS + 1 }),
-      { ...ctx, pool: plan.pool } as unknown as ToolContext,
+      { ...ctx, pool: withOpenGate(plan.pool) } as unknown as ToolContext,
       d
     )
     expect(run.transcript.at(-2)?.plan_item).toMatchObject({

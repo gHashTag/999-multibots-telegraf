@@ -185,3 +185,10 @@ export function agentGate(g: {
   if (g.earned === null) return 'wait'
   return g.earned ? g.id : 'market'
 }
+
+/** Short, always-translated-safe status for the dashboard and chat header. */
+export function agentStatusLabel(status: string): string {
+  if (status === 'live') return 'READY'
+  if (status === 'earned') return 'EARNED'
+  return 'SOON'
+}

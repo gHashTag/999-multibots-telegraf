@@ -66,7 +66,13 @@
 .generate-content {
   flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  /*
+   * The 4px that used to sit here reserved room for an inner scrollbar.
+   * The panel no longer scrolls inside itself - the page does - so the
+   * reservation only made the content 4px narrower than every other
+   * screen's (right edge 740 vs 744). One gutter everywhere.
+   */
+  padding-right: 0;
 }
 
 /* Form */
@@ -742,8 +748,15 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
-  max-height: 200px;
-  overflow-y: auto;
+  /*
+   * СЕТКА ГОЛОСОВ БЕРЁТ СВОЮ ВЫСОТУ — КАП НЕ НУЖЕН.
+   *
+   * Живой замер на /generate/audio: max-height 200px при контенте 464px —
+   * семь рядов карточек голосов резались до трёх, и внутри общей прокрутки
+   * страницы открывался ВТОРОЙ скролл (прокрутка в прокрутке — читатель
+   * теряет место). Прокручивается .generate-content (см. комментарий у
+   * .model-buttons): он для этого и есть.
+   */
 }
 
 .voices-grid::-webkit-scrollbar {

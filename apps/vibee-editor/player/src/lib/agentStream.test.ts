@@ -145,6 +145,29 @@ describe('sendToAgent: сборка текста', () => {
     expect(editorStore.get(blogger).at(-1)?.text).toBe('Нашёл тему.')
     expect(editorStore.get(agentMessagesAtom)).toEqual([])
   })
+
+  it('молча пропускает неизвестное событие потока — в том числе мета-строку с агентом', async () => {
+    // ЗАЧЕМ ТЕСТ. Сервер с 2026-12-14 открывает стрим строкой
+    // {"тип":"мета","агент":...} — кто отвечает, проверено гейтом. Игрок
+    // обязан оставить её невидимой: ни в текст, ни в ошибку. Если будущая
+    // правка парсера начнёт показывать неизвестные события, тест падает
+    // раньше, чем человек увидит JSON в чате.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        поток([
+          '{"тип":"мета","агент":"hermes"}',
+          '{"тип":"текст","текст":"Ответ Hermes."}',
+        ])
+      )
+    )
+    await sendToAgent('контакт')
+
+    expect(ответАгента()?.text).toBe('Ответ Hermes.')
+    expect(ответАгента()?.text).not.toContain('мета')
+    expect(ответАгента()?.text).not.toContain('hermes')
+    expect(ответАгента()?.tools ?? []).toEqual([])
+  })
 })
 
 describe('messageContentForAgent', () => {

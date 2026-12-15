@@ -71,6 +71,18 @@ import {
 import { handleProjectRoute } from './project-routes'
 ;(dns as any).setDefaultResultOrder?.('ipv4first')
 
+/*
+ * GEN_MODE=mock: paid providers answered from fixtures, our own hosts alone
+ * real. Off unless the environment says so — see src/gen-mock.ts.
+ */
+import {
+  installGenMock,
+  mockStats,
+  mockAssetResponse,
+  GEN_MODE,
+} from './src/gen-mock'
+installGenMock()
+
 import { createServer, IncomingMessage } from 'node:http'
 import { isIP } from 'node:net'
 import { pipeline } from 'node:stream/promises'
@@ -277,6 +289,7 @@ import { templateSchemaProblem } from './src/template-check'
 import {
   credits as kieCredits,
   generateImage as kieGenerateImage,
+  IMG2IMG_MODEL,
 } from './src/kie-image'
 import {
   runImageChain,
@@ -1895,6 +1908,28 @@ async function uploadToS3(
   filename: string,
   contentType: string
 ): Promise<UploadedAsset> {
+  /*
+   * GEN_MODE=mock: the bucket is storage we do not owe an answer from. The
+   * demo box has no AWS keys (the SDK answers "Could not load credentials
+   * from any providers" and every generated file died here), so a mock
+   * result points at the fixture served from this host instead. The player
+   * only ever needs a URL it can fetch.
+   */
+  if (GEN_MODE) {
+    const fixture = contentType.startsWith('audio/')
+      ? '/__mock/asset.m4a'
+      : contentType.startsWith('video/')
+        ? '/__mock/asset.mp4'
+        : '/__mock/asset.png'
+    const url = `http://127.0.0.1:3333${fixture}`
+    return {
+      success: true,
+      url,
+      key: `__mock__/${filename}`,
+      directUrl: url,
+      signedUrl: '',
+    }
+  }
   // Random part and all: a walkable key is a public document (shelf-access.ts).
   const key = assetKeyFor(filename)
 
@@ -2436,6 +2471,17 @@ async function chargeMiniAppUser(
   // amount it paid is not known here. Stating 0 would be a lie; stating
   // nothing keeps the agent's response shape exactly as it was.
   if (authenticate(req).via === 'api-key') return { ok: true, receipt: {} }
+
+  /*
+   * GEN_MODE=mock: the charge is part of the paid surface this mode exists
+   * to skip. No provider is called in mock mode, so nothing is owed, and
+   * without this line the unsigned QA caller was answered "no verified
+   * telegram id" by every paid route (image, video, audio) BEFORE the
+   * fixture was ever reached — the pages under test could not be walked
+   * end to end. Empty receipt: the caller paid nothing and saying 0 would
+   * claim a price the mock never quoted.
+   */
+  if (GEN_MODE) return { ok: true, receipt: {} }
 
   const tid = verifiedViewerId(req)
   if (!tid) {
@@ -3680,6 +3726,31 @@ const server = createServer(async (req, res) => {
   // exactly these paths the answer names the origin and allows credentials.
   // Every other origin and path keeps the answer above.
   applyAuthCors(req, res)
+
+  /*
+   * THE QA DOORS OF GEN_MODE=mock (src/gen-mock.ts). The counter is the
+   * report's proof of "no paid calls"; the assets are what the mocked
+   * provider URLs point at. Both exist only to be read by the test, and
+   * neither is a provider door — no request through them spends anything.
+   */
+  const qaPath = (req.url || '').split('?')[0]
+  if (qaPath === '/__qa/net-stats') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(mockStats()))
+    return
+  }
+  if (qaPath.startsWith('/__mock/')) {
+    // The full URL, query included: the size a fixture must render at rides
+    // on it (?w=&h=), and the pathname alone would drop the request.
+    const fixture = mockAssetResponse(req.url || '')
+    if (fixture) {
+      res.writeHead(fixture.status, {
+        'Content-Type': fixture.contentType,
+      })
+      res.end(fixture.body)
+      return
+    }
+  }
   // The course helper chat answers for the page's own origin only
   // (src/agent/course-chat.ts): the `*` above is replaced on this path.
   const chatCors = chatCorsHeaders(
@@ -4154,7 +4225,10 @@ const server = createServer(async (req, res) => {
   // AI Generation Endpoints
   // ==============================================
   const MCP_URL = process.env.MCP_URL || SERVICE_ENDPOINTS.mcp
-  const FAL_KEY = process.env.FAL_KEY
+  // GEN_MODE=mock: the placeholder passes the local gate; the fetch it
+  // guards is answered from a fixture. Without it the first step of the
+  // image chain refused before reaching the mock.
+  const FAL_KEY = process.env.FAL_KEY || (GEN_MODE ? '__mock__' : '')
 
   /**
    * Fallback-генерация картинки через Replicate (flux-schnell).
@@ -4306,6 +4380,19 @@ const server = createServer(async (req, res) => {
    * KNOWN funded when the cheaper two are not, not because it is the one to
    * reach for first.
    */
+  /*
+   * The edit source (img2img): ONE field - `image_url`. The client (Mini App)
+   * sends it; which field name the model wants (`image_urls`, `input_urls`)
+   * is the provider adapter's call by the model's contract - src/kie-image.ts,
+   * kieInputFor (needs). Three spellings used to be read here at once: a patch,
+   * and any new name silently entered the contract. One field in -
+   * one place to fix.
+   */
+  function sourceImageOf(raw: { image_url?: unknown }): string | undefined {
+    const v = raw.image_url
+    return typeof v === 'string' && v.trim() ? v.trim() : undefined
+  }
+
   async function generateImageViaKie(
     prompt: string,
     aspectRatio: string
@@ -4438,8 +4525,23 @@ const server = createServer(async (req, res) => {
         // other provider" path was unreachable dead code: removing the FAL key
         // to force the fallback produced a 500 and a refund. A missing key is
         // now just the first entry in `tried`.
-        const { model, prompt, width, height, image_url } = JSON.parse(body)
+        const request = JSON.parse(body)
+        const { model, width, height } = request
         requestedModel = typeof model === 'string' ? model : undefined
+        /*
+         * THE PROMPT MAY BE ABSENT, AND THAT IS NOT A BREAKAGE.
+         *
+         * Kie's edit models take a promptless edit: the photo is the
+         * instruction. Before this the route read `prompt` straight off the
+         * body and the log line below did `prompt.substring` -- a request
+         * without words threw a TypeError and took the whole route down
+         * (500 and a refund) instead of drawing. A string is guaranteed now,
+         * empty when the caller sent none, and it is still sent whenever it
+         * exists: the catalogue models that ask for it keep getting it.
+         */
+        const prompt = typeof request.prompt === 'string' ? request.prompt : ''
+        // The edit source: the one field image_url - see sourceImageOf.
+        const sourceImage = sourceImageOf(request)
         console.log(
           `📷 [Generate] Photo: ${model}, prompt: "${prompt.substring(0, 50)}..."`
         )
@@ -4489,17 +4591,52 @@ const server = createServer(async (req, res) => {
           if (w > h) return w / h >= 1.7 ? '16:9' : '4:3'
           return h / w >= 1.7 ? '9:16' : '3:4'
         }
-        const aspectRatio = getAspectRatio(width || 1024, height || 1024)
+        /*
+         * A NAMED ASPECT RATIO IS A REQUEST, NOT A HINT.
+         *
+         * The app sends width/height (the ratio is derived from them), while the
+         * agent and a direct call send `aspect_ratio` as a word. Before this fix
+         * the word was lost: a '16:9' request without width/height got 1:1 -
+         * a square instead of a wide frame - and the provider answered with it
+         * (and the fixture answer's size would be the one nobody asked for).
+         * The rank is the same as width/height: when sides are named we derive from
+         * THEM (the app sends them); a named ratio works when the sides are
+         * absent. Junk shaped like '16:9' does not pass: digits through a colon
+         * only, otherwise the computed value stays.
+         */
+        const namedRatio = [request.aspect_ratio, request.aspectRatio].find(
+          v => typeof v === 'string' && /^\d+:\d+$/.test(v.trim())
+        )
+        const aspectRatio =
+          namedRatio && !width && !height
+            ? String(namedRatio)
+            : getAspectRatio(width || 1024, height || 1024)
 
+        /*
+         * CHAIN ORDER RULE: THE SOURCE CHANGES THE CHAIN BEFORE IT RUNS.
+         *
+         * The fal/replicate/pollinations legs take only prompt and
+         * aspect_ratio: with a photo in hand the first leg would burn
+         * a paid call on a picture that ignores the source. Kie is
+         * the only provider whose request carries the source, so a request
+         * with a photo goes straight here, and fal is called ONLY when there is no
+         * source. The no-source request is untouched: no branch
+         * below it fires, and the chain walks exactly as before.
+         */
+        const kieNamed =
+          typeof model === 'string' && model.startsWith('kie/')
+            ? model
+            : undefined
         // An explicit provider selection is a contract, not a hint. Do not
         // silently spend money at another provider when Kie rejects it.
-        if (typeof model === 'string' && model.startsWith('kie/')) {
-          const kieModel = reviewedKieModel('image', model)!
+        if (kieNamed) {
+          const kieModel = reviewedKieModel('image', kieNamed)!
           /*
-           * ИСХОДНИК ПЕРЕДАЁТСЯ ПОД ТРЕМЯ ИМЕНАМИ — так его называют разные
+           * THE SOURCE REACHES THE ADAPTER UNDER FOUR NAMES - that is how different
            * модели: `image_urls` (seedream, grok), `image_url` (topaz),
-           * `image` (recraft). Лишнее не уйдёт: `kieInputFor` берёт из
-           * доступного РОВНО поля контракта, остальное отбрасывает.
+           * `image` (recraft), `input_urls` (GPT Image 2.5). The extra
+           * does not go out: `kieInputFor` takes EXACTLY the contract's fields
+           * from what is available, the rest is dropped.
            *
            * Без этого пять моделей «правки» были в каталоге и не работали
            * никогда: экран честно писал «нужно: фото», а послать его не мог.
@@ -4508,7 +4645,7 @@ const server = createServer(async (req, res) => {
             prompt,
             aspectRatio,
             model: kieModel,
-            imageUrl: typeof image_url === 'string' ? image_url : undefined,
+            imageUrl: sourceImage,
           })
           if (!outcome.ok) throw new Error(outcome.reason)
           res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -4517,7 +4654,43 @@ const server = createServer(async (req, res) => {
               success: true,
               url: outcome.url,
               id: outcome.taskId,
-              provider: model,
+              provider: kieNamed,
+              tried,
+              ...receipt,
+            })
+          )
+          return
+        }
+
+        /*
+         * A SOURCE WITH NO NAMED MODEL - STILL AN EDIT, AND STILL STRAIGHT TO
+         * KIE (see CHAIN ORDER RULE above): a text leg here would burn
+         * a paid call on a picture without a photo.
+         *
+         * The default model is `kie/grok-imagine/image-to-image`: its
+         * contract names the source field (`image_urls`), so the photo
+         * arrives, and its price equals the flat work-kind price (8 tokens,
+         * `kie-prices.generated`), so the substitution does not move the bill -
+         * the named price equals the charged one. A word prompt its contract does
+         * not ask for: Kie takes an edit without words, and `kieInputFor` sends
+         * exactly what the model named.
+         */
+        if (sourceImage) {
+          const provider = `kie/${IMG2IMG_MODEL}`
+          const outcome = await kieGenerateImage({
+            prompt,
+            aspectRatio,
+            model: reviewedKieModel('image', provider)!,
+            imageUrl: sourceImage,
+          })
+          if (!outcome.ok) throw new Error(`Kie: ${outcome.reason}`)
+          res.writeHead(200, { 'Content-Type': 'application/json' })
+          res.end(
+            JSON.stringify({
+              success: true,
+              url: outcome.url,
+              id: outcome.taskId,
+              provider,
               tried,
               ...receipt,
             })
@@ -4890,7 +5063,10 @@ const server = createServer(async (req, res) => {
          * The id is minted first so the answer has somewhere to land even if
          * the caller is gone by the time it arrives.
          */
-        const jobOwner = generationOwnerId(req)
+        const jobOwner =
+          generationOwnerId(req) ?? (GEN_MODE ? '__mock__' : null)
+        // GEN_MODE=mock: an unsigned QA caller has nothing to own and
+        // nothing to spend; the mock owns the task. Same rule as the charge.
         if (!jobOwner) {
           res.writeHead(401, { 'Content-Type': 'application/json' })
           res.end(
@@ -5172,7 +5348,12 @@ const server = createServer(async (req, res) => {
      * без личности отдавать нечего.
      */
     const auth = authenticate(req)
-    const tid = auth.telegramId || verifiedTelegramId(req)
+    // GEN_MODE=mock: the mock owns the request, nothing to spend — see the
+    // charge bypass in chargeMiniAppUser.
+    const tid =
+      auth.telegramId ||
+      verifiedTelegramId(req) ||
+      (GEN_MODE ? '__mock__' : null)
     if (!tid) {
       res.writeHead(401, { 'Content-Type': 'application/json' })
       res.end(
@@ -5823,7 +6004,10 @@ const server = createServer(async (req, res) => {
           `👄 [Generate] Lipsync via fal.ai VEED Fabric: resolution=${РАЗРЕШЕНИЕ_ЛИПСИНКА}`
         )
 
-        const FAL_KEY = process.env.FAL_KEY
+        // GEN_MODE=mock: the placeholder passes the local gate; the fetch it
+        // guards is answered from a fixture. Without it the lipsync leg
+        // refused before reaching the mock.
+        const FAL_KEY = process.env.FAL_KEY || (GEN_MODE ? '__mock__' : '')
         if (!FAL_KEY) throw new Error('FAL_KEY not configured')
 
         // Submit job to fal.ai queue
@@ -6328,7 +6512,7 @@ const server = createServer(async (req, res) => {
   }
 
   // Serve public assets (without /public/ prefix - for editor compatibility)
-  // Handles: /covers/*, /backgrounds/*, /lipsync/*, /music/*
+  // Handles: /covers/*, /backgrounds/*, /lipsync/*, /music/*, /canon-previews/*
   const publicPaths = [
     '/covers/',
     '/backgrounds/',
@@ -6336,6 +6520,7 @@ const server = createServer(async (req, res) => {
     '/music/',
     '/audio/',
     '/render-temp/',
+    '/canon-previews/',
   ]
   const matchedPath = publicPaths.find(p => req.url?.startsWith(p))
   if (matchedPath && req.method === 'GET') {

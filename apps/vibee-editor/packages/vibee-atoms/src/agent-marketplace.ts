@@ -1,4 +1,4 @@
-export type MarketplaceAgentStatus = 'live' | 'training' | 'design'
+export type MarketplaceAgentStatus = 'live' | 'training' | 'design' | 'soon'
 
 export interface LocalizedText {
   en: string
@@ -32,6 +32,20 @@ export interface MarketplaceAgentListing {
     tool?: string
     repo?: string
     metric: LocalizedText
+  }
+  /**
+   * The buyer's bot, when the listing has one. Absent for an agent that is
+   * not a package/bot yet; the page must not invent a bot for it.
+   */
+  bot_username?: string
+  /**
+   * The registry's own proof note, kept separate from a live acceptance
+   * verdict. The page shows "Скоро"/"Soon" until the acceptance API has a
+   * current verdict; a code reference is not a check and does not flip it.
+   */
+  proof?: {
+    summary: LocalizedText
+    at?: string
   }
 }
 
@@ -432,6 +446,150 @@ export const MARKETPLACE_AGENTS: readonly MarketplaceAgentListing[] = [
   },
 ] as const
 
+/**
+ * THE TWO AGENTS THE PUBLIC MARKET PAGE SHOWS.
+ *
+ * This is a page roster, not the selling catalogue: the paid packages stay
+ * in AGENT_PACKAGES (agent-packages.ts), and the bot/order gate still reads
+ * MARKETPLACE_AGENTS. The roster is one registry, so the cards and the page
+ * cannot drift from it; it is deliberately two entries, not a slice of the
+ * catalogue, because the page must not show the old packages or agents.
+ *
+ * 2026-12-13: Hermes is the AI chat scene (model selection, persistent
+ * conversation memory, Telegram replies); DeepSeek Harness is the execution
+ * layer (agent provider chain, render tool suite, acceptance specs). No
+ * separate Hermes orchestrator or DSH bot was found in this checkout; the
+ * page therefore says what the code does and shows "Скоро"/"Soon" until the
+ * acceptance API has a current verdict. If the owner later confirms a real
+ * orchestrator/bot, add its proof here and flip status to "live" only with a
+ * matching acceptance run.
+ */
+export const AGENT_MARKET_ROSTER: readonly MarketplaceAgentListing[] = [
+  {
+    id: 'hermes',
+    skillPrefixes: ['hermes'],
+    icon: '⚡',
+    name: { en: 'Hermes', ru: 'Hermes' },
+    role: {
+      en: 'AI assistant and agent hub',
+      ru: 'AI-ассистент и хаб агентов',
+    },
+    promise: {
+      en: "Handles the conversation in Telegram: picks the model, keeps the thread and answers in the person's language.",
+      ru: 'Ведёт диалог в Telegram: выбирает модель, хранит переписку и отвечает на языке человека.',
+    },
+    status: 'soon',
+    creator: 'T27',
+    skills: [
+      { en: 'model selection', ru: 'выбор модели' },
+      { en: 'conversation memory', ru: 'память переписки' },
+      { en: 'Telegram replies', ru: 'ответы в Telegram' },
+    ],
+    evidence: [
+      {
+        en: 'separate persistent thread',
+        ru: 'отдельная сохраняемая переписка',
+      },
+      {
+        en: 'persistent conversation memory',
+        ru: 'память диалога',
+      },
+      {
+        en: 'language matched to the person',
+        ru: 'язык, как у человека',
+      },
+    ],
+    proof: {
+      summary: {
+        en: 'Code: AI Chat Wizard scene + aiChatService + chatMemoryService.',
+        ru: 'Код: сцена AI Chat Wizard + aiChatService + chatMemoryService.',
+      },
+    },
+  },
+  {
+    id: 'deepseek-harness',
+    skillPrefixes: ['deepseek', 'dsh'],
+    icon: '◈',
+    name: { en: 'DeepSeek Harness', ru: 'DeepSeek Harness' },
+    role: {
+      en: 'Execution harness',
+      ru: 'Исполнительный слой',
+    },
+    promise: {
+      en: 'Runs tools, checks and tests, and prepares the result for acceptance.',
+      ru: 'Запускает инструменты, делает проверки и тесты, готовит результат к приёмке.',
+    },
+    status: 'soon',
+    creator: 'T27',
+    skills: [
+      { en: 'tool calls', ru: 'вызовы инструментов' },
+      { en: 'checks and tests', ru: 'проверки и тесты' },
+      { en: 'acceptance prep', ru: 'подготовка к приёмке' },
+    ],
+    evidence: [
+      {
+        en: 'tools-only provider turns',
+        ru: 'ходы с инструментами',
+      },
+      {
+        en: 'agent tool suite',
+        ru: 'набор инструментов агента',
+      },
+      {
+        en: 'acceptance specs',
+        ru: 'спецификации приёмки',
+      },
+    ],
+    proof: {
+      summary: {
+        en: 'Code: agent provider chain, render agent tools and acceptance specs.',
+        ru: 'Код: цепочка провайдеров агента, инструменты render и спецификации приёмки.',
+      },
+    },
+  },
+  {
+    id: 'tri-claw',
+    skillPrefixes: ['tri-claw', 'claw'],
+    icon: '🦞',
+    name: { en: 'TRI CLAW', ru: 'TRI CLAW' },
+    role: {
+      en: 'Execution service and MCP',
+      ru: 'Исполнительный сервис и MCP',
+    },
+    promise: {
+      en: 'Runs the tools and tabs behind the app in one service, and exposes them as a single MCP endpoint.',
+      ru: 'Запускает инструменты и вкладки приложения в одном сервисе и отдаёт их одним MCP-эндпоинтом.',
+    },
+    status: 'soon',
+    creator: 'T27',
+    skills: [
+      { en: 'tool execution', ru: 'выполнение инструментов' },
+      { en: 'app tabs', ru: 'вкладки приложения' },
+      { en: 'MCP endpoint', ru: 'MCP-эндпоинт' },
+    ],
+    evidence: [
+      {
+        en: 'one /mcp endpoint for the service',
+        ru: 'один /mcp-эндпоинт у сервиса',
+      },
+      {
+        en: 'tools and tabs share one registry',
+        ru: 'инструменты и вкладки в одном реестре',
+      },
+      {
+        en: 'acceptance specs cover the surface',
+        ru: 'спецификации приёмки покрывают поверхность',
+      },
+    ],
+    proof: {
+      summary: {
+        en: 'Code: render MCP service and app-tab registry.',
+        ru: 'Код: MCP-сервис render и реестр вкладок приложения.',
+      },
+    },
+  },
+]
+
 export const MARKETPLACE_ECONOMY = {
   active: false,
   creatorBps: 7_000,
@@ -447,6 +605,26 @@ export function marketplaceAgentById(
     .trim()
     .toLowerCase()
   return MARKETPLACE_AGENTS.find(agent => agent.id === key) ?? null
+}
+
+/**
+ * The same lookup for a person opening an agent's thread or dashboard: the
+ * public roster and the paid catalogue share ids, so both resolve here. The
+ * market gate still uses `marketplaceAgentById` and therefore never treats a
+ * roster entry as a paid listing.
+ */
+export function agentListingById(id: unknown): MarketplaceAgentListing | null {
+  return (
+    marketplaceAgentById(id) ??
+    AGENT_MARKET_ROSTER.find(
+      agent =>
+        agent.id ===
+        String(id ?? '')
+          .trim()
+          .toLowerCase()
+    ) ??
+    null
+  )
 }
 
 export function liveMarketplaceAgentById(

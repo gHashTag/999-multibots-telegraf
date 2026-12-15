@@ -44,7 +44,11 @@ import { AgentCards } from '@/components/Chat/AgentCards'
 import { ChatThreads } from '@/components/Chat/ChatThreads'
 import { TeamRow } from '@/components/Chat/TeamRow'
 import { SendCardView } from '@/components/Chat/SendCardView'
-import { marketplaceAgentById } from '../../../packages/vibee-atoms/src/agent-marketplace'
+import {
+  AGENT_MARKET_ROSTER,
+  agentListingById,
+  marketplaceAgentById,
+} from '../../../packages/vibee-atoms/src/agent-marketplace'
 import { useIsKeeper } from '@/hooks/useIsKeeper'
 import { useEarnedAgent } from '@/hooks/useAgentAcceptance'
 import { AgentSkillsPanel } from '@/components/Chat/AgentSkillsPanel'
@@ -69,6 +73,7 @@ import {
   AGENT_SUGGESTIONS,
   AGENT_TEMPLATES,
   agentGate,
+  agentStatusLabel,
 } from './agentSuggestions'
 import './Chat.css'
 
@@ -191,7 +196,10 @@ function ChatPage() {
    * and the server's gate (threadFor) says the same. While the answer is
    * not known yet nothing is drawn, so a keeper is not bounced to /agents.
    */
-  const listing = agentId ? marketplaceAgentById(agentId) : null
+  const roster = agentId
+    ? (AGENT_MARKET_ROSTER.find(agent => agent.id === agentId) ?? null)
+    : null
+  const listing = agentId ? agentListingById(agentId) : null
   const trainee = listing !== null && listing.status !== 'live'
   const keeper = useIsKeeper(trainee)
   /*
@@ -203,9 +211,23 @@ function ChatPage() {
     listing?.id ?? null,
     trainee && keeper === false
   )
-  const gate = listing
-    ? agentGate({ id: listing.id, status: listing.status, keeper, earned })
-    : 'market'
+  /*
+   * DEMO: the roster entries are SOON by design (no acceptance verdict yet),
+   * but the owner needs to open the two workspaces while the demo runs. The
+   * dev build opens them; a production build still goes through agentGate so
+   * the trainee rule is not bypassed in the wild.
+   */
+  const gate =
+    listing !== null && roster !== null && import.meta.env.DEV
+      ? listing.id
+      : listing
+        ? agentGate({
+            id: listing.id,
+            status: listing.status,
+            keeper,
+            earned,
+          })
+        : 'market'
   if (gate === 'wait') return null
   const marketplaceAgent = gate === 'market' ? null : gate
   if (agentId && !marketplaceAgent) return <Navigate to="/agents" replace />
@@ -316,7 +338,7 @@ function ChatThread({
   )
   const [messages, setMessages] = useAtom(messagesAtom)
   const specialist = marketplaceAgent
-    ? marketplaceAgentById(marketplaceAgent)
+    ? agentListingById(marketplaceAgent)
     : null
   /*
    * The specialist called into this client's conversation, if any. A link
@@ -817,7 +839,7 @@ function ChatThread({
                 <span>
                   <i /> {specialist.icon}{' '}
                   {specialist.name[lang === 'ru' ? 'ru' : 'en']} ·{' '}
-                  {t(`agents.dash.status.${specialist.status}`)}
+                  {agentStatusLabel(specialist.status)}
                 </span>
                 <button
                   type="button"

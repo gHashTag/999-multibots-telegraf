@@ -7,8 +7,8 @@
  * four buttons -- and said nothing about the project a person had just walked
  * into.
  *
- * WHAT: the hive (the project map, the same one as t27.ai), the club, the
- * profile, the balance. WHOM: the agent, or a person (see SUPPORT_HANDLE).
+ * WHAT: the club, the profile, the balance. WHOM: the agent, or a person
+ * (see SUPPORT_HANDLE).
  * HOW TO PAY: Stars, rubles, crypto -- every method that has a scene, so the
  * choice is made by the person and not by the only button that existed.
  *
@@ -19,15 +19,20 @@
  *
  * Every callback here is a registered action (actionButtons.ts) or the club
  * card (clubCard.ts, registered before the scenes), so a press always lands
- * somewhere; every web_app link is a start_param the mini app maps to a route
- * (TelegramProvider.tsx, guarded by startParamContract.test).
+ * somewhere; most web_app links are start_params the mini app maps to a route
+ * (TelegramProvider.tsx, guarded by startParamContract.test), while the two
+ * agent work buttons use direct `/agents/:id/work` paths.
  */
 import { moneyHere } from '@/navigation/topics/team'
 import { Markup } from 'telegraf'
 import type { InlineKeyboardButton } from 'telegraf/types'
 import type { MyContext } from '@/interfaces'
 import { isRussianFromState } from '@/helpers/centralizedLanguage'
-import { buildMiniAppUrl } from '@/navigation/config/miniApp.config'
+import {
+  buildAgentWorkUrl,
+  buildMiniAppUrl,
+} from '@/navigation/config/miniApp.config'
+import { AGENT_MARKET_ROSTER } from '@/navigation/config/agentMarket'
 import { shouldShowRubles } from '@/core/bot/shouldShowRubles'
 import { actionButton } from '@/navigation/helpers/actionButtons'
 import { clubButton } from '@/navigation/helpers/clubCard'
@@ -76,7 +81,6 @@ export function startGreetingText(
       'Игра идёт открыто: на t27.ai видно, что делается, что проверено и чем измерено. Ход — это сделанное дело, а не обещание.',
       '',
       'Что здесь есть:',
-      '🐝 <b>Улей</b> — живая карта игры, та же, что на t27.ai',
       '🤖 <b>Агент</b> — ваш двойник: спросить или попросить сделать',
       '⭐ <b>Клуб</b> — ваш цифровой двойник по подписке в Stars; часть каждого платежа возвращается токенами. Цена — по кнопке «Вступить в клуб»',
       '👤 <b>Профиль</b> — баланс, история, настройки',
@@ -94,7 +98,6 @@ export function startGreetingText(
     'The game is played in the open: on t27.ai you can see what is being done, what is verified and how it was measured. A move is a thing done, not a thing promised.',
     '',
     'What is here:',
-    '🐝 <b>Hive</b> — the live map of the game, the same one as on t27.ai',
     '🤖 <b>Agent</b> — your twin: ask it, or ask it to make something',
     '⭐ <b>Club</b> — your digital twin by a Stars subscription; part of every payment comes back as tokens. The price is behind the "Join the club" button',
     '👤 <b>Profile</b> — balance, history, settings',
@@ -110,6 +113,19 @@ export function startGreetingPrompt(isRu: boolean): string {
   return isRu
     ? 'С чего начнём? Выберите, что открыть — или кого спросить:'
     : 'Where do we start? Pick what to open — or whom to ask:'
+}
+
+/**
+ * The two public agent work screens, labelled from `AGENT_MARKET_ROSTER`.
+ * The path is built from the roster id, so `deepseek-harness` cannot be
+ * retyped as `deepseek-harnesss` or point at a screen the page does not have.
+ */
+export function agentMarketWorkButtons(isRu: boolean): InlineKeyboardButton[] {
+  return AGENT_MARKET_ROSTER.map(agent => {
+    const name = isRu ? agent.name.ru : agent.name.en
+    const label = agent.id === 'deepseek-harness' ? `${name} (DSH)` : name
+    return Markup.button.webApp(label, buildAgentWorkUrl(agent.id))
+  })
 }
 
 export interface StartGreetingOptions {
@@ -132,12 +148,8 @@ export function startGreetingKeyboard(
   const rows: InlineKeyboardButton[][] = []
 
   if (opts.app) {
-    rows.push([
-      Markup.button.webApp(
-        isRu ? '🐝 Улей — карта проекта' : '🐝 Hive — the project map',
-        buildMiniAppUrl('hive')
-      ),
-    ])
+    const agentButtons = agentMarketWorkButtons(isRu)
+    if (agentButtons.length) rows.push(agentButtons)
     rows.push([
       Markup.button.webApp(
         isRu ? '🤖 Спросить агента' : '🤖 Ask the agent',
@@ -178,7 +190,7 @@ export function startGreetingKeyboard(
      * The door exists: /app is a registered command with its own line in the
      * Telegram menu, and it opens the mini app at the screen that shows a
      * pairing code. But this greeting is what a person actually looks at, and
-     * it offered the hive, the agent, the club, the profile and three ways to
+     * it offered the agent, the club, the profile and three ways to
      * pay -- never the way in from a laptop or the native app.
      *
      * Measured 2026-09-18, journal: 44 sign-ins inside Telegram and NOT ONE

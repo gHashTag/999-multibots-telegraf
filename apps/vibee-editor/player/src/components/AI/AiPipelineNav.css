@@ -1,10 +1,26 @@
 .ai-pipeline {
   display: flex;
   gap: 4px;
-  padding: 6px 8px;
+  /* Ряд занимает контейнер целиком: убраны боковые подушки, чтобы вкладки
+     доходили до краёв, а не висели в рамке с отступами. Сама полоса при
+     этом width:100% ниже — без этого flex ужимался по содержимому. */
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 0;
   border-bottom: 1px solid var(--vibee-border, rgba(255, 255, 255, 0.08));
   overflow-x: auto;
   scrollbar-width: none;
+  /*
+   * РЯД ЭТАПОВ НЕ СЖИМАЕТСЯ ПО ВЕРТИКАЛИ.
+   *
+   * Живой замер на /generate/audio: контейнер имел scrollHeight 56 при
+   * clientHeight 23 — вкладки (44 px минимум + отступы) были разрезаны
+   * пополам родителем-flex'ом, который сжимал Items ниже их минимума.
+   * Человек видел обрубленные слова «Сценарий / Голос / Фото» и не понимал,
+   * что они Кликабельны. `flex: none` возвращает ряду его собственную
+   * высоту: горизонтальная прокрутка (если понадобится) остаётся.
+   */
+  flex: none;
   background:
     linear-gradient(to right, var(--color-bg-primary) 30%, transparent),
     linear-gradient(to left, var(--color-bg-primary) 30%, transparent) 100% 0,
@@ -56,6 +72,10 @@
   flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
+  /* Вкладка не выпускает свой текст за свои края: на узком экране метка
+     обрезается многоточием ВНУТРИ равной доли ряда, а не ломает строку и не
+     уводит полосу в горизонтальную прокрутку. */
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,6 +91,30 @@
   transition:
     color 0.15s ease,
     border-color 0.15s ease;
+}
+
+/* Метка вкладки: длинное слово («Липсинк») режется многоточием, а не ломает
+   равную долю ряда и не открывает горизонтальную прокрутку полосы. */
+.ai-pipeline__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Узкий экран: шесть вкладок обязаны поместиться в ряд целиком. Шрифт и
+   подушки уменьшаются ровно настолько, чтобы метки остались читаемыми. */
+@media (max-width: 480px) {
+  .ai-pipeline__item {
+    padding: 0 4px;
+    gap: 4px;
+    font-size: 0.66rem;
+  }
+
+  .ai-pipeline__item svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .ai-pipeline__item.is-active {

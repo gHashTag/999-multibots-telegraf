@@ -34,10 +34,22 @@
   max-width: 240px;
 }
 
+/* Причина краха (только DEV — PanelError.tsx). Мелкая, тусклая, моноширинная:
+   её читает разработчик, а не клиент. */
+.panel-error__cause {
+  max-width: 300px;
+  margin: 0 0 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.45);
+  overflow-wrap: anywhere;
+}
+
 .panel-error__btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 10px 20px;
   background: linear-gradient(
     135deg,

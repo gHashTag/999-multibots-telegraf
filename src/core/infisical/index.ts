@@ -60,6 +60,30 @@ const environment = (process.env.INFISICAL_ENVIRONMENT ||
 export async function initInfisical(): Promise<void> {
   logInfo('🔐 Initializing cloud-first secret manager...')
 
+  // Local demo mode: skip Machine Identity and read process.env directly.
+  if (process.env.LOCAL_ENV_ONLY === 'true') {
+    isAuthenticated = true
+    secretCache = {}
+    for (const [key, value] of Object.entries(process.env)) {
+      if (
+        key &&
+        value &&
+        !key.startsWith('INFISICAL_') &&
+        !key.startsWith('RAILWAY_')
+      ) {
+        secretCache[key] = value
+      }
+    }
+    logInfo(
+      '✅ Local env-only mode: loaded secrets from process.env (Infisical skipped)',
+      {
+        count: Object.keys(secretCache).length,
+        hasBotToken1: !!process.env.BOT_TOKEN_1,
+      }
+    )
+    return
+  }
+
   // Проверяем наличие ТОЛЬКО credentials для Infisical
   const clientId = process.env.INFISICAL_CLIENT_ID
   const clientSecret = process.env.INFISICAL_CLIENT_SECRET

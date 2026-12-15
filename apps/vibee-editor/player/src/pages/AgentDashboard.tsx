@@ -11,11 +11,12 @@ import { AgentSkillsPanel } from '@/components/Chat/AgentSkillsPanel'
 import { AgentFace } from '@/components/Chat/AgentFace'
 import { makeAgentAvatars, useAgentAvatars } from '@/hooks/useAgentAvatars'
 import {
+  AGENT_MARKET_ROSTER,
+  agentListingById,
   MARKETPLACE_AGENTS,
-  marketplaceAgentById,
 } from '../../../packages/vibee-atoms/src/agent-marketplace'
 import { helpersFor } from '@/lib/clientHelpers'
-import { agentGate } from './agentSuggestions'
+import { agentGate, agentStatusLabel } from './agentSuggestions'
 import './AgentDashboard.css'
 
 /**
@@ -72,20 +73,30 @@ function useRecentWork(agentId: string, open: boolean): string[] | null {
 
 export default function AgentDashboardPage() {
   const { agentId } = useParams<{ agentId: string }>()
-  const agent = marketplaceAgentById(agentId)
+  const roster = agentId
+    ? (AGENT_MARKET_ROSTER.find(agent => agent.id === agentId) ?? null)
+    : null
+  const agent = agentListingById(agentId)
   const { t, lang } = useLanguage()
   const l: 'ru' | 'en' = lang === 'ru' ? 'ru' : 'en'
   const keeper = useIsKeeper(agent !== null && agent.status !== 'live')
   const verdicts = useAgentAcceptance()
   const verdict = agent ? verdicts?.[agent.id] : undefined
-  const gate = agent
-    ? agentGate({
-        id: agent.id,
-        status: agent.status,
-        keeper,
-        earned: verdicts ? verdict?.earned === true : null,
-      })
-    : 'market'
+  /*
+   * DEMO: the roster entries are SOON by design; the dev build lets the owner
+   * open the dashboard. Production still uses agentGate.
+   */
+  const gate =
+    agent && roster !== null && import.meta.env.DEV
+      ? agent.id
+      : agent
+        ? agentGate({
+            id: agent.id,
+            status: agent.status,
+            keeper,
+            earned: verdicts ? verdict?.earned === true : null,
+          })
+        : 'market'
   const canOpen = agent !== null && gate === agent.id
   const recent = useRecentWork(agent?.id ?? '', canOpen)
   const clients = useAgentClients(agent?.id ?? '', canOpen)
@@ -153,7 +164,7 @@ export default function AgentDashboardPage() {
         >
           {verdict?.earned && agent.status !== 'live'
             ? t('agents.dash.status.earned')
-            : t(`agents.dash.status.${agent.status}`)}
+            : agentStatusLabel(agent.status)}
         </span>
       </header>
       <p className="agent-dash__promise">{agent.promise[l]}</p>

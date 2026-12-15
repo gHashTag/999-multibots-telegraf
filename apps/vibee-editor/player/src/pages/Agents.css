@@ -1,16 +1,21 @@
 .agents-page {
-  min-height: calc(
-    var(--app-vh-stable, 100dvh) - var(--app-tabbar-total, 56px)
-  );
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #000;
   color: #f5f2e8;
   font-family: 'Outfit', system-ui, sans-serif;
 }
 
 .agents-main {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: 44px 22px 96px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 24px 22px calc(24px + var(--app-safe-bottom, 0px));
+  display: flex;
 }
 
 .agents-hero {

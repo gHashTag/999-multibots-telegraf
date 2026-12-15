@@ -21,15 +21,16 @@ import type {
 // Tracks current versions for migration purposes
 // ===============================
 export const KEY_VERSIONS = {
-  tracks: 17,
-  assets: 14,
+  tracks: 18,
+  assets: 15,
   captions: 2,
   captionStyle: 3,
   project: 15,
   splitAvatarSettings: 2,
   fullscreenAvatarSettings: 2,
   myProfile: 1,
-  templateSettings: 1,
+  templates: 2,
+  templateSettings: 2,
   voices: 1,
   generatedResults: 1,
   scriptData: 1,
@@ -104,13 +105,25 @@ export const STORAGE_KEYS = {
 
   // ============= Project & Tracks (Versioned) =============
   project: 'vibee-project-v15',
-  tracks: 'vibee-tracks-v17',
-  assets: 'vibee-assets-v14',
+  tracks: 'vibee-tracks-v18',
+  assets: 'vibee-assets-v15',
 
   // ============= Templates =============
-  templates: 'vibee-templates',
+  /*
+   * templates IS VERSIONED from this bump — and not as a formality.
+   *
+   * The key had no version, so a returning person dragged their old
+   * persisted template list (with references to assets that no longer exist)
+   * INSTEAD of the new DEFAULT_TEMPLATES: the first card in the editor
+   * looked empty. The version bump makes the old state unreadable by itself.
+   *
+   * templateSettings moved up with it: its entries are bound to template ids,
+   * and the previous build's settings overrode the new defaults for the
+   * same reason.
+   */
+  templates: 'vibee-templates-v2',
   selectedTemplate: 'vibee-selected-template',
-  templateSettings: 'vibee-template-settings-v1',
+  templateSettings: 'vibee-template-settings-v2',
 
   // ============= User & Auth =============
   user: 'vibee-user',
@@ -415,6 +428,63 @@ export function getAllStorageKeys(): StorageKeyValue[] {
 export function getKeysByPrefix(prefix: string): StorageKeyValue[] {
   return Object.values(STORAGE_KEYS).filter(key => key.startsWith(prefix))
 }
+
+// ===============================
+// Storage migration (one-shot)
+// ===============================
+
+/*
+ * ONE-SHOT MIGRATION: OLD KEYS -> NEW VERSIONS.
+ *
+ * A version bump makes the old values invisible - correct for defaults, but
+ * a returning user would lose VISIBILITY of their own project: tracks,
+ * assets and templates lived under the old keys. So every bump copies:
+ * the new key is empty, the old one has data - the data moves as a copy.
+ * The old key stays where it is (an older build still reads it, nothing is
+ * lost) until the user's next save replaces it.
+ *
+ * The data shape did not change across these bumps (Track/Asset/Template
+ * are the same interfaces), so the copy is verbatim. If a shape ever did
+ * change, this is where an explicit transform would go - not a silent loss.
+ *
+ * It runs on import of keys.ts, not in the player's main.tsx, because the
+ * migration must run on EVERY host (player, render server, tests) - else a
+ * returning user gets different behaviour depending on the entry point.
+ * JSON gate before the copy: junk does not migrate, the old key is untouched.
+ */
+
+const MIGRATION_COPIES: Array<{ from: string; to: string }> = [
+  { from: 'vibee-templates', to: 'vibee-templates-v2' },
+  { from: 'vibee-tracks-v17', to: 'vibee-tracks-v18' },
+  { from: 'vibee-assets-v14', to: 'vibee-assets-v15' },
+  { from: 'vibee-template-settings-v1', to: 'vibee-template-settings-v2' },
+]
+
+function migrateStorageKeys(): void {
+  let storage: Storage | null = null
+  try {
+    storage = typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    // Third-party frame with blocked storage: nothing to migrate.
+    storage = null
+  }
+  if (!storage) return
+
+  for (const { from, to } of MIGRATION_COPIES) {
+    // The target key is already taken — the person's new data lives there; leave it be.
+    if (storage.getItem(to) !== null) continue
+    const raw = storage.getItem(from)
+    if (raw === null) continue
+    try {
+      JSON.parse(raw)
+    } catch {
+      continue
+    }
+    storage.setItem(to, raw)
+  }
+}
+
+migrateStorageKeys()
 
 // Key categories for organization
 export const KEY_CATEGORIES = {

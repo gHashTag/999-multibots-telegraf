@@ -59,6 +59,8 @@ const COPY: Record<LoginReason, { title: string; body: string }> = {
   follow: { title: 'login.followTitle', body: 'login.followBody' },
   board: { title: 'login.boardTitle', body: 'login.boardBody' },
   chat: { title: 'login.chatTitle', body: 'login.chatBody' },
+  browser: { title: 'login.browserTitle', body: 'login.browserBody' },
+  profile: { title: 'login.profileTitle', body: 'login.profileBody' },
 }
 
 export function LoginModal() {
@@ -174,7 +176,17 @@ export function LoginModal() {
             <h2 id="login-modal-title">{plain.title}</h2>
             <p>{plain.body}</p>
             <div className="login-modal-widget">
-              <TelegramLoginButton onSuccess={close} size="large" />
+              <TelegramLoginButton
+                onSuccess={close}
+                size="large"
+                route={
+                  reason === 'chat' ||
+                  reason === 'browser' ||
+                  reason === 'profile'
+                    ? reason
+                    : 'profile'
+                }
+              />
             </div>
           </>
         )}

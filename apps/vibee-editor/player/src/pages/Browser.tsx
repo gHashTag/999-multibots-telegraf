@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { useAtom } from 'jotai'
+import { useAtom, useSetAtom } from 'jotai'
+import { openLoginAtom } from '@/atoms'
 import './Browser.css'
 import { useLanguage } from '@/hooks/useLanguage'
 import {
@@ -101,6 +102,7 @@ const TYPE_PARAM = 'type'
  */
 export default function BrowserPage() {
   const { t, lang } = useLanguage()
+  const openLogin = useSetAtom(openLoginAtom)
   const [view, setView] = useState<BrowserSessionView | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -639,7 +641,16 @@ export default function BrowserPage() {
 
       {/* Not an error: the ordinary state of somebody who has not signed in. */}
       {state === 'signin' ? (
-        <p className="remote-browser__notice">{t('browser.signInFirst')}</p>
+        <section className="remote-browser__start">
+          <p className="remote-browser__promise">{t('browser.signInFirst')}</p>
+          <button
+            type="button"
+            className="remote-browser__cta"
+            onClick={() => openLogin('browser')}
+          >
+            {t('auth.signInTelegram')}
+          </button>
+        </section>
       ) : null}
 
       {error ? (

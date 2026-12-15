@@ -90,3 +90,23 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllTimers()
 })
+
+// jsdom does not implement matchMedia, and any component that asks about
+// prefers-reduced-motion crashes the whole render instead of one test --
+// the welcome page mounts the onboarding, which asks (Onboarding.tsx via
+// hooks/useReducedMotion.ts). Without this stub that crash took the entire
+// welcome suite down on 2026-12-13. The stub answers "no preference", which
+// is what a desktop test environment should report; tests that need the
+// other answer stub the method themselves.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia
+}

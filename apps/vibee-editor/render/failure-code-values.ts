@@ -17,10 +17,10 @@
  *
  * Test-only: imported by the contracts, never by the server.
  */
-const QUOTED = /'([a-z_]+)'/g
+const QUOTED = /'([a-z0-9_]+)'/g
 /** Any string literal, so one that is not a code can be named, not dropped. */
 const LITERAL = /'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g
-const CODE = /^'[a-z_]+'$/
+const CODE = /^'[a-z0-9_]+'$/
 const NOT_A_VALUE = new Set([
   'null',
   'undefined',

@@ -59,19 +59,17 @@ describe('the greeting text', () => {
     }
     expect(ru).toMatch(/двойник/i) // cyrillic-ok: UI text assertion
     expect(en).toMatch(/twin/i)
-    for (const w of [
-      'Улей',
-      'Агент',
-      'Клуб',
-      'Профиль',
-      'рублями',
-      'криптой',
-    ]) {
+    for (const w of ['Агент', 'Клуб', 'Профиль', 'рублями', 'криптой']) {
       expect(ru).toContain(w)
     }
-    for (const w of ['Hive', 'Agent', 'Club', 'Profile', 'roubles', 'crypto']) {
+    for (const w of ['Agent', 'Club', 'Profile', 'roubles', 'crypto']) {
       expect(en).toContain(w)
     }
+    // The Hive text was deliberately removed from /start; neither language
+    // should bring it back.
+    expect(ru).not.toContain('Улей')
+    expect(en).not.toContain('Hive')
+    expect(en).not.toContain('live map')
     // No name, no dangling comma.
     expect(startGreetingText(true).startsWith('👋 Привет!')).toBe(true)
     expect(startGreetingText(false).startsWith('👋 Hi!')).toBe(true)
@@ -123,6 +121,7 @@ describe('the greeting keyboard', () => {
   it('offers what, whom, and how to pay -- and every callback is a known action', () => {
     const kb = startGreetingKeyboard(true, { app: true, rubles: true })
     const buttons = flat(kb)
+    expect(buttons.some(b => /Hive|Улей/.test(b.text))).toBe(false)
     const callbacks = buttons
       .map(b => b.callback_data)
       .filter((c): c is string => !!c)
@@ -152,7 +151,7 @@ describe('the greeting keyboard', () => {
       `${ACTION_PREFIX}can`,
     ])
     /*
-     * WHAT and WHOM through the signed launch: hive, agent, club, profile --
+     * WHAT and WHOM through the signed launch: agent, club, profile --
      * and `pair`, the way in from another device, added 2026-09-18.
      *
      * It was missing for as long as the greeting existed: /app carried it, and
@@ -168,9 +167,9 @@ describe('the greeting keyboard', () => {
     const params = buttons
       .map(b => b.web_app?.url)
       .filter((u): u is string => !!u)
+      .filter(u => new URL(u).searchParams.has('tgWebAppStartParam'))
       .map(u => new URL(u).searchParams.get('tgWebAppStartParam'))
     expect(params).toEqual([
-      'hive',
       'chat',
       /*
        * `browser` joined on 2026-09-21, under the agent, because that is the
@@ -186,6 +185,19 @@ describe('the greeting keyboard', () => {
        */
       'profile',
       'pair',
+    ])
+    /*
+     * The two new work screens are direct paths, not start params. They must
+     * be exactly the roster ids, and the DSH label carries the short form the
+     * owner uses.
+     */
+    expect(
+      buttons
+        .filter(b => b.web_app && new URL(b.web_app.url).pathname !== '/')
+        .map(b => [b.text, new URL(b.web_app!.url).pathname])
+    ).toEqual([
+      ['Hermes', '/agents/hermes/work'],
+      ['DeepSeek Harness (DSH)', '/agents/deepseek-harness/work'],
     ])
   })
 
@@ -213,7 +225,7 @@ describe('the greeting keyboard', () => {
     const routes = [
       ...provider.matchAll(/^\s{2}([a-z_]+):\s*'\/[^']*',?\s*$/gm),
     ].map(m => m[1])
-    for (const p of ['hive', 'chat', 'profile']) {
+    for (const p of ['chat', 'profile']) {
       expect(
         routes,
         `start_param "${p}" is not mapped by the mini app`

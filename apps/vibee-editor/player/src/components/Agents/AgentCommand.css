@@ -1,0 +1,244 @@
+.agent-command {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 0;
+  background: #000;
+  color: #fff;
+}
+
+.agent-command__eyebrow {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: clamp(12px, 1.6vw, 18px);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.agent-command__hint {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: clamp(14px, 1.8vw, 20px);
+}
+
+/* Three equal chords on one invisible circle. The radii are separate values
+   so the geometry works in every browser without CSS trigonometry. */
+.agent-command__orbit {
+  --orbit-r: clamp(104px, 12vw, 120px);
+  --orbit-x: clamp(90px, 10.4vw, 104px);
+  --orbit-y: clamp(52px, 6vw, 60px);
+  position: relative;
+  flex: none;
+  width: min(100%, 520px);
+  height: clamp(390px, 44vw, 440px);
+}
+
+.agent-orb {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - var(--orbit-r));
+  width: clamp(124px, 18vw, 168px);
+  aspect-ratio: 1;
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  transform: translate(-50%, -50%);
+  animation: orb-float var(--orb-duration, 6.5s) ease-in-out
+    var(--orb-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.agent-orb:nth-child(2) {
+  --orb-delay: -2.2s;
+  --orb-duration: 7.2s;
+  left: calc(50% + var(--orbit-x));
+  top: calc(50% + var(--orbit-y));
+}
+
+.agent-orb:nth-child(3) {
+  --orb-delay: -4.4s;
+  --orb-duration: 6.8s;
+  left: calc(50% - var(--orbit-x));
+  top: calc(50% + var(--orbit-y));
+}
+
+/* A quiet glass bubble: one monochrome rim, one highlight, no card or glow disc. */
+.agent-orb__logo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 24%,
+    rgba(0, 0, 0, 0.3),
+    rgba(0, 0, 0, 0.045) 32%,
+    rgba(0, 0, 0, 0.015) 62%,
+    rgba(0, 0, 0, 0.04)
+  );
+  color: #000;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 -18px 32px rgba(255, 255, 255, 0.035),
+    0 14px 36px rgba(0, 0, 0, 0.42);
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.agent-orb__logo::before {
+  content: '';
+  position: absolute;
+  top: 11%;
+  left: 22%;
+  width: 36%;
+  height: 17%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    rgba(0, 0, 0, 0.3),
+    rgba(0, 0, 0, 0) 72%
+  );
+  filter: blur(3px);
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+
+.agent-orb__logo img {
+  width: 58%;
+  height: 58%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px rgba(0, 0, 0, 0.12));
+}
+
+.agent-orb__name,
+.agent-orb__status {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  max-width: 220px;
+  pointer-events: none;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.agent-orb__name {
+  top: calc(100% + 16px);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: clamp(12px, 1.4vw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+}
+
+.agent-orb__status {
+  top: calc(100% + 42px);
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+
+.agent-orb:hover,
+.agent-orb:focus-within {
+  z-index: 2;
+  animation-play-state: paused;
+}
+
+.agent-orb:hover .agent-orb__name,
+.agent-orb:focus-visible .agent-orb__name,
+.agent-orb:focus-within .agent-orb__name,
+.agent-orb:hover .agent-orb__status,
+.agent-orb:focus-visible .agent-orb__status,
+.agent-orb:focus-within .agent-orb__status {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.agent-orb:hover .agent-orb__logo {
+  transform: scale(1.06);
+  border-color: rgba(0, 0, 0, 0.3);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -18px 32px rgba(0, 0, 0, 0.05),
+    0 16px 42px rgba(0, 0, 0, 0.5),
+    0 0 28px rgba(0, 0, 0, 0.09);
+}
+
+.agent-orb:focus-visible {
+  outline: none;
+}
+
+.agent-orb:focus-visible .agent-orb__logo {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 4px;
+}
+
+@media (max-width: 359px) {
+  .agent-command__orbit {
+    --orbit-r: 88px;
+    --orbit-x: 76px;
+    --orbit-y: 44px;
+  }
+
+  .agent-orb {
+    width: 112px;
+  }
+
+  .agent-orb__name {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (hover: none) {
+  .agent-orb__name,
+  .agent-orb__status {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes orb-float {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1);
+  }
+
+  35% {
+    transform: translate(-50%, -50%) translate3d(4px, -9px, 0) scale(1.018);
+  }
+
+  70% {
+    transform: translate(-50%, -50%) translate3d(-3px, -4px, 0) scale(0.992);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-orb {
+    animation: none;
+    will-change: auto;
+  }
+
+  .agent-orb__logo,
+  .agent-orb__name,
+  .agent-orb__status {
+    transition: none;
+  }
+}

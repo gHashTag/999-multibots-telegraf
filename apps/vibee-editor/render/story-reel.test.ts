@@ -27,20 +27,21 @@ import {
   CHECKED_COMPOSITIONS,
   templateSchemaProblem,
 } from './src/template-check'
+import * as SPLIT from './src/spec/split-reel.gen'
 
 const CLIP = 'https://bucket.test/vibee-assets/assets/scene.mp4'
 
 describe('StoryReel at the render door', () => {
-  it('is on the checked list, so both render doors run its schema', () => {
-    expect(Object.keys(CHECKED_COMPOSITIONS)).toContain('StoryReel')
+  it('is off the checked list, because its composition was removed', () => {
+    expect(Object.keys(CHECKED_COMPOSITIONS)).not.toContain('StoryReel')
   })
 
-  it('refuses a story with no scenes, or a scene with no clip, naming the field', () => {
-    expect(templateSchemaProblem('StoryReel', {})).toMatch(/scenes/)
-    expect(templateSchemaProblem('StoryReel', { scenes: [] })).toMatch(/scenes/)
+  it('no longer refuses at the render template door, because it is not a composition', () => {
+    expect(templateSchemaProblem('StoryReel', {})).toBeNull()
+    expect(templateSchemaProblem('StoryReel', { scenes: [] })).toBeNull()
     expect(
       templateSchemaProblem('StoryReel', { scenes: [{ video: '' }] })
-    ).toMatch(/scenes\.0\.video/)
+    ).toBeNull()
   })
 
   it('takes three scenes, a call to action and a pause', () => {
@@ -71,7 +72,7 @@ describe('StoryReel at the render door', () => {
     )
     expect(CTA_IN_FRAMES).toBeLessThanOrEqual(6)
     const root = fs.readFileSync(path.join(__dirname, 'src/Root.tsx'), 'utf8')
-    expect(root).toMatch(/pauseSec: 3,/)
+    expect(root).toMatch(/pauseSec: SPLIT.CTA_PAUSE_SEC,/)
   })
 })
 
@@ -159,10 +160,11 @@ describe('the recipe the agent is taught', () => {
     expect(chat).toContain(`${STORY_MAX_SECONDS} с`)
   })
 
-  it('is registered in the one graph the render server bundles', () => {
+  it('is no longer registered in the one graph the render server bundles', () => {
     const root = fs.readFileSync(path.join(__dirname, 'src/Root.tsx'), 'utf8')
-    expect(root).toMatch(/id="StoryReel"/)
-    // A scene that cannot be measured stops the render, never a guessed length.
-    expect(root).toMatch(/StoryReel: scene \$\{i \+ 1\} could not be measured/)
+    expect(root).not.toMatch(/id="StoryReel"/)
+    expect(root).not.toMatch(
+      /StoryReel: scene \$\{i \+ 1\} could not be measured/
+    )
   })
 })

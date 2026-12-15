@@ -448,6 +448,7 @@ describe('the poll reads the chain and claims a paid TON order once', () => {
           isServer: () => false,
           readBody: async () => '',
           club: async () => ({ active: false, daysLeft: 0 }),
+          now: () => h.clock.now,
         }
       )
       expect(k.body).toMatchObject({ ok: true, step: 2 })

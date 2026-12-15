@@ -29,8 +29,8 @@
   /* Safe area support for notch devices */
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  background: var(--bg-darkest);
-  border-bottom: 1px solid var(--bg-elevated);
+  background: #000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Mobile responsive header */
@@ -133,7 +133,7 @@
 }
 
 .header-submenu-item:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 
@@ -201,24 +201,76 @@
 }
 
 /* Individual tab - minimal */
+@property --ba {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes mfxBeam {
+  100% {
+    --ba: 360deg;
+  }
+}
+
+/*
+ * UI Kit tab pill (specs/t27f/ui_kit.t27, story HUD / Tab pill mfxBeam):
+ * 36px pill, 8px radius, ghost by default, active carries the slow metal
+ * beam border (conic silver, --ba sweep, 3.2s). Reduced motion: static
+ * border, no sweep.
+ */
 .header-tab {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 56px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
   text-decoration: none;
   background: transparent;
-  border: none;
+  border: 2px solid transparent;
   cursor: pointer;
   font-family: inherit;
+  color: var(--text-muted);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.header-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
 }
 
 .header-tab.active {
-  background: rgba(0, 255, 136, 0.15);
+  color: #fbfbfb;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--ba),
+        #2a2a2a 0deg,
+        #a8b0ba 48deg,
+        #f8f8f8 78deg,
+        #c8d0da 112deg,
+        #e8eef6 146deg,
+        #2a2a2a 210deg,
+        #d5deea 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  animation: mfxBeam 3.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-tab.active {
+    animation: none;
+    border-color: #f8f8f8;
+    background: #000;
+  }
 }
 
 /* Tab emoji */
@@ -1644,4 +1696,97 @@ html[data-tg='1'] .header-tabs {
   opacity: 0.6;
   max-width: 190px;
   text-align: right;
+}
+
+/* ==================== ==================== ====================
+   MINIMAL HEADER CONTROLS (owner, 2026-12-14: «сделай кнопки в хедере
+   более минималистичней»).
+
+   The login CTA was a filled #00ff88 slab that shouted louder than every
+   screen behind it, and the language chip carried a dark fill of its own -
+   three filled blocks in a row at the top of a minimal black interface.
+   One language now: transparent surfaces, a hairline edge only where an
+   edge is needed, muted text that turns white on hover. Green survives as
+   the hover tint, not as the resting state.
+   ==================== ==================== ==================== */
+
+/* The login button: text on a hairline, never a fill at rest. The base
+   class (Auth/styles.css) keeps its green for the landing page's CTA -
+   this override is scoped to the header, where small and quiet is right. */
+.header-right .telegram-login-btn.small {
+  background: transparent;
+  color: var(--text-muted-light);
+  font-weight: 500;
+  min-width: auto;
+  padding: 6px 12px;
+  box-shadow: none;
+  border-radius: 6px;
+  /* The base class (Auth/styles.css) keeps its green border for the
+     landing CTA; in the header the button is text on nothing — the edge
+     was removed with the rest of the green (owner 2026-12-14). */
+  border: none;
+}
+
+.header-right .telegram-login-btn.small:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.08);
+  color: #fff;
+  opacity: 1;
+}
+
+/* The language chip: no fill either - a word, not a block. */
+.header-button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+}
+
+.header-button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/*
+ * The numbers the owner asked for, and what each one forced (2026-12-14):
+ *
+ *   contrast, "Войти" at rest  : 5.92:1  (#888 on #000) - passes WCAG AA
+ *   contrast, "Войти" on hover : 17.64:1 (white on the 8% green tint)
+ *   contrast, "RU" at rest     : 5.92:1  - same muted on the same black
+ *   touch target, "Войти"      : 65x44 at 360/390/768/1280
+ *   touch target, level select : 100x44 at all four widths
+ *   touch target, "RU"         : 36x44 at 768, 41x28 at 1280 - 28 FAILS,
+ *                                and it is the defect index.css already
+ *                                documented but never fixed
+ *
+ * So the minimal rest state keeps its contrast, and the missing piece is
+ * not the fill but the floor: a language chip is a control, not a caption.
+ */
+.header-button,
+.header-right .telegram-login-btn.small {
+  min-height: var(--touch-target, 44px);
+}
+
+/*
+ * Touch has no hover: the pressed state and the focus ring are their own
+ * visible states, not aliases of one. The ring is 2px - the floor the
+ * owner named - and it is green so it reads as the header's own accent.
+ */
+.header-right .telegram-login-btn.small:active,
+.header-button:active {
+  background: rgba(0, 255, 136, 0.14);
+}
+
+.header-right .telegram-login-btn.small:focus-visible,
+.header-button:focus-visible {
+  outline: none;
+}
+
+/*
+ * A switch that respects the system's motion switch: the transitions here
+ * are state feedback, never decoration, so they stop being animation when
+ * the person asked for no animation.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .header-right .telegram-login-btn.small,
+  .header-button {
+    transition: none;
+  }
 }

@@ -1,5 +1,6 @@
 import { Markup } from 'telegraf'
 import { MyContext } from '@/interfaces/telegram-bot.interface'
+import { demoNoDb } from '@/core/demoMode'
 import { isRussianFromState } from '@/helpers/centralizedLanguage'
 import { ModeEnum } from '@/interfaces/modes'
 import { logger } from '@/utils/logger'
@@ -265,6 +266,33 @@ export class CancelButtonService {
       currentScene: (ctx as any).scene?.current?.id,
       pendingPayment: ctx.session?.paymentAmount || 0,
     })
+
+    if (demoNoDb()) {
+      console.log('🔴 [DEMO menu] database stub: showing main menu')
+      try {
+        await ctx.scene.leave().catch(() => {
+          // Not in a scene is fine.
+        })
+        if (customMessage) {
+          await ctx.reply(customMessage, {
+            reply_markup: { remove_keyboard: true },
+          })
+        }
+        await showMainMenu(ctx)
+      } catch (error) {
+        console.error('🔴 [DEMO menu] failed', error)
+        await ctx
+          .reply(
+            isRussianFromState(ctx)
+              ? '🧪 Демо-меню недоступно, попробуйте /start ещё раз.'
+              : '🧪 Demo menu unavailable, try /start again.'
+          )
+          .catch(() => {
+            // Nothing else to do in a stubbed demo.
+          })
+      }
+      return
+    }
 
     try {
       // ✅ REFUND: Проверяем наличие незавершённого платежа и возвращаем звёзды

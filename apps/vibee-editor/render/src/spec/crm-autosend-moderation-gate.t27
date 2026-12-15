@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crm-autosend-moderation-gate.t27 -- every outgoing message to a
+// contact goes through moderation; the auto-send bypass is off unless the owner's
+// environment switch says otherwise, and an unknown answer is a closed gate.
+// Host: 999-multibots-telegraf src/services/crmAutopilot.ts (takeAutopilotSend,
+// autopilotState) and src/services/crmProactive.ts (pushCard, the one auto-send
+// authorization point).
+// Trace: owner 2026-12-08, "all outgoing messages to contacts go through
+// moderation only" -- takeAutopilotSend lets a card send itself after one owner
+// press up to 8 hours earlier; that bypass must be OFF by default and live
+// phi^2 + 1/phi^2 = 3 | TRINITY
+// behind an explicit environment switch (CRM_AUTOSEND_ENABLED), fail-closed:
+// env unset, junk, or the database not answering all mean the card waits for
+// its press like every other one.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and
+// compiled logic in src/spec/.
+// Claim status: host gate contract. What may auto-send, and what happens when
+// the answer is unknown, is this spec.
+// v1 (2026-12-08): the gate is closed by default (CRM_AUTOSEND_ENABLED const is
+// false; the host reads the same-named env var); the switch must be exactly
+// "true"/"1" to open anything; the owner's autopilot press alone is not enough;
+// an unknown database answer closes the gate; a closed gate means the normal
+// proposal card with its two presses -- the moderation queue.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::crm_autosend_moderation_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crm-autosend-moderation-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The compiled default: the gate is CLOSED. The host reads the environment
+    // variable of the same name; the default in code matches the default here.
+    pub const CRM_AUTOSEND_ENABLED : bool = false;
+
+    // The environment switch opens the gate only when it is present and exactly
+    // the open word. Junk, empty, "TRUE", "yes" -- anything but the open word
+    // leaves the gate closed; a typo must not turn auto-send on by accident.
+    pub const ENV_NAME : str = "CRM_AUTOSEND_ENABLED";
+    pub const ENV_OPEN_WORD : str = "true";
+    fn env_open(switch_set: bool, switch_exact: bool) -> bool {
+        return switch_set && switch_exact;
+    }
+
+    // The full gate: auto-send proceeds only when the env switch is open AND
+    // the owner's autopilot switch is on AND the database actually answered.
+    // Any unknown is a closed gate -- sending without being able to count is
+    // the failure this gate exists to prevent.
+    fn gate_open(switch_set: bool, switch_exact: bool, autopilot_on: bool, db_answered: bool) -> bool {
+        return env_open(switch_set, switch_exact) && autopilot_on && db_answered;
+    }
+
+    // When the gate is closed the card is REQUIRED: the proposal with its two
+    // presses is the moderation queue, and there is no other path to the
+    // contact. A closed gate never produces a silent drop -- it produces a card.
+    fn card_required(gate_open: bool) -> bool {
+        return !gate_open;
+    }
+
+    // The owner's autopilot press is a window, not a right: it lives no longer
+    // than the autopilot's own window (8 h) and no wider than its daily cap.
+    // The gate inherits both limits instead of adding new ones.
+    pub const AUTOPILOT_WINDOW_HOURS : u32 = 8;
+    pub const AUTOPILOT_DAILY_CAP : u32 = 20;
+    fn window_valid(hours: u32, cap: u32) -> bool {
+        return hours <= AUTOPILOT_WINDOW_HOURS && cap <= AUTOPILOT_DAILY_CAP;
+    }
+
+    // The card keyboard is the queue's contract: two presses, ok first, no
+    // second -- the same PROPOSAL_OK / PROPOSAL_NO markers the proposals
+    // service already speaks.
+    pub const PROPOSAL_OK : str = "tgp:ok:";
+    pub const PROPOSAL_NO : str = "tgp:no:";
+    fn two_presses(ok: bool, no: bool) -> bool {
+        return ok && no;
+    }
+
+    test "the gate is closed by default" {
+        assert(!CRM_AUTOSEND_ENABLED);
+        assert(!gate_open(false, false, true, true));
+    }
+
+    test "the switch must be the exact open word" {
+        assert(env_open(true, true));
+        assert(!env_open(false, true));
+        assert(!env_open(true, false));
+        assert(!env_open(false, false));
+    }
+
+    test "every switch must be on and the database must have answered" {
+        assert(gate_open(true, true, true, true));
+        assert(!gate_open(true, true, true, false));
+        assert(!gate_open(true, true, false, true));
+        assert(!gate_open(true, false, true, true));
+        assert(!gate_open(false, true, true, true));
+    }
+
+    test "a closed gate makes the card required" {
+        assert(card_required(false));
+        assert(!card_required(true));
+    }
+
+    test "the autopilot window and cap are the ones the gate inherits" {
+        assert(window_valid(8, 20));
+        assert(!window_valid(9, 20));
+        assert(!window_valid(8, 21));
+        assert(AUTOPILOT_WINDOW_HOURS == 8);
+        assert(AUTOPILOT_DAILY_CAP == 20);
+    }
+
+    test "the queue speaks the proposals' markers" {
+        assert(two_presses(true, true));
+        assert(!two_presses(true, false));
+        assert(PROPOSAL_OK == "tgp:ok:");
+        assert(PROPOSAL_NO == "tgp:no:");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/template-select.t27 -- what selecting a template/canon does
+// in the vibee editor: compose the split in the editor, or show a server-
+// rendered canon as a read-only preview + one read-only timeline block.
+// Host: 999-multibots-telegraf apps/vibee-editor/player/src/atoms/serverTemplates.ts
+//       (serverPreviewAtom / applyServerTemplateAtom) and
+//       player/src/components/Canvas/InteractiveCanvas.tsx + Timeline/Timeline.tsx.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs, vendored into player/src/spec/.
+// Claim status: unit-tested; the live canvas/timeline wiring is verified in the
+//       running player (DOM + served mp4), see the skill.
+// v1 (2026-12-15): the editor composes exactly one composition (the split).
+//       A server canon that is not the split cannot be assembled, so selecting it
+//       must not fake editable tracks: it shows the rendered sample in the canvas
+//       and one read-only block on the timeline, leaving the editor tracks
+//       untouched. Split and local templates compose normally.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::template_select {
+    pub const KIND : str = "automation";
+    pub const ID : str = "template-select";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The only composition the editor builds locally.
+    pub const SPLIT_COMPOSITION : str = "SplitTalkingHead";
+
+    // A server canon that is not the split is rendered by the render server.
+    // The split id is a parameter so the host passes the generated constant
+    // SPLIT_COMPOSITION instead of restating it.
+    pub fn is_split(id : str, split_id : str) -> bool {
+        return id == split_id;
+    }
+
+    // The effect of selecting a server canon: "split" (compose in the editor,
+    // load the default tracks) or "server_preview" (rendered sample in the
+    // canvas + one read-only timeline block; leave tracks untouched).
+    pub fn selection_mode(is_server_canon : bool, split : bool) -> str {
+        if is_server_canon && !split {
+            return "server_preview";
+        }
+        return "split";
+    }
+
+    test "the split canon composes in the editor" {
+        assert(is_split(SPLIT_COMPOSITION, SPLIT_COMPOSITION));
+        assert(!is_split("NoirReel", SPLIT_COMPOSITION));
+        assert(selection_mode(true, true) == "split");
+    }
+
+    test "a non-split server canon is a read-only server preview" {
+        assert(!is_split("NoirReel", SPLIT_COMPOSITION));
+        assert(selection_mode(true, false) == "server_preview");
+        assert(selection_mode(true, false) != "split");
+    }
+
+    test "a local template is not a server canon and composes" {
+        assert(selection_mode(false, false) == "split");
+    }
+
+    test "the version is the last dated note" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
