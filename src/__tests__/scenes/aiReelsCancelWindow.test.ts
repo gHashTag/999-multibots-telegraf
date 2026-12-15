@@ -59,35 +59,52 @@ describe('CancelWindow (pure core)', () => {
 })
 
 describe('wizard wiring ratchet (#4190)', () => {
-  const s = () =>
-    readFileSync(
-      join(process.cwd(), 'src/scenes/lipSyncWizard/ai-reels-render-wizard.ts'),
-      'utf8'
-    )
+  // #4190 parity: both wizards that charge then dispatch share the same
+  // window shape, so the ratchet pins each file independently.
+  const CASES = [
+    {
+      file: 'ai-reels-render-wizard.ts',
+      chargeMark: 'User charged successfully',
+      buttonMark: 'ai_reels_cancel_paid:${payload.job_id}',
+    },
+    {
+      file: 'hedra-render-wizard.ts',
+      chargeMark: 'Could not charge your balance',
+      buttonMark: 'hedra_cancel_paid:${payload.job_id}',
+    },
+  ] as const
 
-  it('the window opens after the charge and BEFORE the dispatch', () => {
-    const src = s()
-    const iCharge = src.indexOf('User charged successfully')
-    const iOpen = src.indexOf('aiReelsCancelWindow.open(payload.job_id)')
-    const iDispatch = src.indexOf('sendRenderAvatarVideoEvent(payload)')
-    expect(iCharge).toBeGreaterThan(-1)
-    expect(iOpen).toBeGreaterThan(iCharge)
-    expect(iDispatch).toBeGreaterThan(iOpen)
-  })
+  for (const { file, chargeMark, buttonMark } of CASES) {
+    const s = () =>
+      readFileSync(
+        join(process.cwd(), 'src/scenes/lipSyncWizard', file),
+        'utf8'
+      )
 
-  it('a cancel in the window refunds and never reaches the dispatch', () => {
-    const src = s()
-    const iOpen = src.indexOf("cancelOutcome === 'cancelled'")
-    const iRefund = src.indexOf('await refundAndTell({', iOpen)
-    const iDispatch = src.indexOf('sendRenderAvatarVideoEvent(payload)')
-    expect(iRefund).toBeGreaterThan(iOpen)
-    expect(iRefund).toBeLessThan(iDispatch)
-  })
+    it(`${file}: the window opens after the charge and BEFORE the dispatch`, () => {
+      const src = s()
+      const iCharge = src.indexOf(chargeMark)
+      const iOpen = src.indexOf('aiReelsCancelWindow.open(payload.job_id)')
+      const iDispatch = src.indexOf('sendRenderAvatarVideoEvent(payload)')
+      expect(iCharge).toBeGreaterThan(-1)
+      expect(iOpen).toBeGreaterThan(iCharge)
+      expect(iDispatch).toBeGreaterThan(iOpen)
+    })
 
-  it('the paid-cancel button carries the job id and refuses outside the window', () => {
-    const src = s()
-    expect(src).toMatch(/ai_reels_cancel_paid:\$\{payload\.job_id\}/)
-    expect(src).toMatch(/aiReelsCancelWindow\.cancel\(jobId\)/)
-    expect(src).toContain('Окно отмены закрыто')
-  })
+    it(`${file}: a cancel in the window refunds and never reaches the dispatch`, () => {
+      const src = s()
+      const iOpen = src.indexOf("cancelOutcome === 'cancelled'")
+      const iRefund = src.indexOf('await refundAndTell({', iOpen)
+      const iDispatch = src.indexOf('sendRenderAvatarVideoEvent(payload)')
+      expect(iRefund).toBeGreaterThan(iOpen)
+      expect(iRefund).toBeLessThan(iDispatch)
+    })
+
+    it(`${file}: the paid-cancel button carries the job id and refuses outside the window`, () => {
+      const src = s()
+      expect(src).toContain(buttonMark)
+      expect(src).toMatch(/aiReelsCancelWindow\.cancel\(jobId\)/)
+      expect(src).toContain('Окно отмены закрыто')
+    })
+  }
 })

@@ -179,3 +179,11 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | recon | pre-payment preview         | competitor parity gap | #4189: charge at ai-reels-render-wizard.ts:1459 is blind (no visual artifact pre-charge; only cost text)     | gap named |
 | recon | cancel+refund before render | competitor parity gap | #4190: all cancel buttons pre-charge; post-charge no cancel; refund blocked post-dispatch by #1331 mint rule | gap named |
 | scope | no code change this tick    | issues only           | 2 issues with contract/measure/acceptance                                                                    | 0         |
+
+## 2026-12-15 tick 16 — #4190 implemented, PR #4191 merged (09decfde8)
+
+| kind | case                          | expected                                                     | observed                                                                                           | delta  |
+| ---- | ----------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------ |
+| impl | paid-cancel window (ai-reels) | cancel after charge, before dispatch, refund once            | 20 s window: CancelWindow core + wizard wiring; dispatch waits on window; late tap refused (#1331) | merged |
+| test | core behavior                 | once-per-job payout, boundary race                           | 7 tests green (fake timers); dispatch-guard ratchet green; tsc clean                               | rc=0   |
+| debt | window persistence            | crash in window = charge lost to neither dispatch nor refund | named in PR; watchdog STUCK alert is the net; follow-up issue needed                               | open   |
