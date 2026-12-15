@@ -95,3 +95,14 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 | fix  | failure without cost_stars / non-numeric     | support message, NO refund (refuse-to-guess) | tests run-3, run-5                                     | 0       |
 
 | guard | 4 money ratchets (census/creditGuards/in-step/unregistered) | refund in step.run + census entries | related-tests green: 21/21, tsc 0 | 0 |
+
+## Tick 2026-12-15 ~08:00+07 — #4177 progress heartbeat (silent chat during paid render)
+
+| Step  | INPUT                             | EXPECTED                          | MEASURED                                           | rc     |
+| ----- | --------------------------------- | --------------------------------- | -------------------------------------------------- | ------ |
+| sweep | chat after 'Request sent 4-5 min' | progress                          | setInterval in scenes=0, pipeline sends 0 messages | defect |
+| fix   | riddle milestones                 | placeholder edited w/ elapsed min | render-progress.test 7/7                           | 0      |
+| fix   | event w/o progress fields         | no-op (refuse-to-guess)           | run-1, run-2: no bot lookup, no edit               | 0      |
+| guard | heartbeat edit throws             | pipeline continues                | run-5 swallowed                                    | 0      |
+| full  | money + failure suites            | green                             | 805/805, tsc 0                                     | 0      |
+| ship  | PR #4183                          | merged green                      | 693be1cd1                                          | 0      |
