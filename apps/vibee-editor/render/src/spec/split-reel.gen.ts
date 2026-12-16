@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "split-reel" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 10 satisfies number;
+export const VERSION = 12 satisfies number;
 export const COMPOSITION = "SplitTalkingHead" satisfies string;
 export const FACE_SPEC = "owner-studio" satisfies string;
 export const LIPSYNC_MODEL = "kie/kling/ai-avatar-standard" satisfies string;
@@ -19,6 +19,9 @@ export const FULL_FRAMES = 45 satisfies number;
 export const MAX_SECONDS = 15 satisfies number;
 export const MIN_SHOT_FRAMES = 30 satisfies number;
 export const SPLIT_PCT = 50 satisfies number;
+export const DEFAULT_SEGMENT_KINDS = ["split", "split", "fullscreen", "split", "fullscreen", "split", "fullscreen"] as const satisfies readonly [string, string, string, string, string, string, string];
+export const DEFAULT_SEGMENT_FRAMES = [210, 180, 90, 180, 90, 180, 90] as const satisfies readonly [number, number, number, number, number, number, number];
+export const DEFAULT_SEGMENT_BROLLS = ["/backgrounds/business/bg00.mp4", "/backgrounds/business/bg01.mp4", "", "/backgrounds/business/bg02.mp4", "", "/backgrounds/business/bg03.mp4", ""] as const satisfies readonly [string, string, string, string, string, string, string];
 export const FACE_FILLS_HALF = true satisfies boolean;
 export const FACE_CENTER_X_PCT = 50 satisfies number;
 export const FACE_CENTER_Y_PCT = 50 satisfies number;
@@ -123,10 +126,11 @@ export const REEL_CHECK_BEFORE_SEND = true satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "COMPOSITION", "FACE_SPEC", "LIPSYNC_MODEL", "BROLL_MODEL", "OWN_VOICE", "FPS", "OPEN_FULL_FRAMES", "SPLIT_FRAMES", "FULL_FRAMES", "MAX_SECONDS", "MIN_SHOT_FRAMES", "SPLIT_PCT", "FACE_FILLS_HALF", "FACE_CENTER_X_PCT", "FACE_CENTER_Y_PCT", "STUDIO_FACE_X_PCT", "STUDIO_FACE_Y_PCT", "HEADROOM_MIN_PCT", "FACE_OFF_CENTER_MAX_PCT", "HEADROOM_AIM_PCT", "CAPTION_COLOR", "WORDS_PER_CAPTION", "TEXT_IN_BROLL", "CAPTIONS_FROM_FINAL_VOICE", "CAPTION_DRIFT_MAX_MS", "ONSET_FRAME_MS", "SPEECH_BELOW_LOUD_DB", "CAPTION_ON_SILENCE_MAX_MS", "CTA_PAUSE_SEC", "CTA_ALWAYS", "OWNER_CTA", "SPEECH_MAX_SECONDS", "CTA_GIVEN", "CTA_CLIENT", "CTA_NEUTRAL", "CTA_OWNER", "OWNER_VOICE_ON_CLIENT_REEL", "AGENT_HOUSE_NAME_ON_CLIENT_REEL", "REFUSED_BEFORE_SPEND", "STOCK_VOICE_FOR_ORDINARY", "MEASURED_CHARS", "MEASURED_MS", "MS_PER_CHAR", "PACE_PER_VOICE", "PACE_ON_OTHER_VOICES", "PLAIN_CHAR_WEIGHT", "DIGIT_WEIGHT", "WIDE_CHAR_WEIGHT", "MIN_PACE_UNITS", "REFUND_TOO_LONG_VOICE", "HOUSE_CALL_COLOR", "NEUTRAL_CALL_COLOR", "CALL_GROUND", "CALL_AS_IS", "CALL_SHADE", "CALL_REFUSED", "GIVEN_CALL_COLOR_UNREADABLE_REFUSED", "REEL_CHECK_BEFORE_SEND"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "COMPOSITION", "FACE_SPEC", "LIPSYNC_MODEL", "BROLL_MODEL", "OWN_VOICE", "FPS", "OPEN_FULL_FRAMES", "SPLIT_FRAMES", "FULL_FRAMES", "MAX_SECONDS", "MIN_SHOT_FRAMES", "SPLIT_PCT", "DEFAULT_SEGMENT_KINDS", "DEFAULT_SEGMENT_FRAMES", "DEFAULT_SEGMENT_BROLLS", "FACE_FILLS_HALF", "FACE_CENTER_X_PCT", "FACE_CENTER_Y_PCT", "STUDIO_FACE_X_PCT", "STUDIO_FACE_Y_PCT", "HEADROOM_MIN_PCT", "FACE_OFF_CENTER_MAX_PCT", "HEADROOM_AIM_PCT", "CAPTION_COLOR", "WORDS_PER_CAPTION", "TEXT_IN_BROLL", "CAPTIONS_FROM_FINAL_VOICE", "CAPTION_DRIFT_MAX_MS", "ONSET_FRAME_MS", "SPEECH_BELOW_LOUD_DB", "CAPTION_ON_SILENCE_MAX_MS", "CTA_PAUSE_SEC", "CTA_ALWAYS", "OWNER_CTA", "SPEECH_MAX_SECONDS", "CTA_GIVEN", "CTA_CLIENT", "CTA_NEUTRAL", "CTA_OWNER", "OWNER_VOICE_ON_CLIENT_REEL", "AGENT_HOUSE_NAME_ON_CLIENT_REEL", "REFUSED_BEFORE_SPEND", "STOCK_VOICE_FOR_ORDINARY", "MEASURED_CHARS", "MEASURED_MS", "MS_PER_CHAR", "PACE_PER_VOICE", "PACE_ON_OTHER_VOICES", "PLAIN_CHAR_WEIGHT", "DIGIT_WEIGHT", "WIDE_CHAR_WEIGHT", "MIN_PACE_UNITS", "REFUND_TOO_LONG_VOICE", "HOUSE_CALL_COLOR", "NEUTRAL_CALL_COLOR", "CALL_GROUND", "CALL_AS_IS", "CALL_SHADE", "CALL_REFUSED", "GIVEN_CALL_COLOR_UNREADABLE_REFUSED", "REEL_CHECK_BEFORE_SEND"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

@@ -1491,8 +1491,32 @@ describe('split-reel.t27 against the host', () => {
   it('the version is the last dated note', () => {
     const spec = readFileSync(join(__dirname, 'split-reel.t27'), 'utf8')
     const notes = [...spec.matchAll(/^\/\/ v(\d+) \(/gm)].map(m => Number(m[1]))
-    expect(SPEC.VERSION).toBe(10)
+    expect(SPEC.VERSION).toBe(12)
     expect(Math.max(...notes)).toBe(SPEC.VERSION)
+  })
+
+  it('the default segment table is seven cuts, and every b-roll file is named', () => {
+    expect(SPEC.DEFAULT_SEGMENT_KINDS).toEqual([
+      'split',
+      'split',
+      'fullscreen',
+      'split',
+      'fullscreen',
+      'split',
+      'fullscreen',
+    ])
+    expect(SPEC.DEFAULT_SEGMENT_FRAMES).toEqual([
+      210, 180, 90, 180, 90, 180, 90,
+    ])
+    expect(SPEC.DEFAULT_SEGMENT_BROLLS).toEqual([
+      '/backgrounds/business/bg00.mp4',
+      '/backgrounds/business/bg01.mp4',
+      '',
+      '/backgrounds/business/bg02.mp4',
+      '',
+      '/backgrounds/business/bg03.mp4',
+      '',
+    ])
   })
 
   it('b-roll goes to the split shots in turn, video or still by its name', () => {

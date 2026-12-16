@@ -59,7 +59,14 @@
 //       profile's; else NEUTRAL_CALL_COLOR. A colour the order gave that does not read on
 //       the scrim under the call is refused before the charge, with the shade of it that
 //       reads; hers is drawn in that shade. A rule, not a measurement: no reel rendered
-//       under it yet.
+// under it yet.
+// v11 (2026-12-13/14): the default segment table the composition registers is
+// the spec's, not the host's: Root.tsx reads the kinds, frames and b-roll files
+// from here and every default still renders the same frames -- 0, 495, 989.
+// v12 (2026-12-14): the default b-roll files are the editor's own assets, not a
+// second /b-rolls tree the player does not serve: /backgrounds/business/bg00..03
+// under the player origin answer 200 video/mp4, and the same table renders with
+// no black field from a missing file.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::split_reel {
@@ -67,7 +74,7 @@ module automation::split_reel {
     pub const KIND : str = "automation";
     pub const ID : str = "split-reel";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 10;
+    pub const VERSION : u8 = 12;
 
     // ---- Where it is drawn --------------------------------------------------------------
     pub const COMPOSITION : str = "SplitTalkingHead";
@@ -87,6 +94,32 @@ module automation::split_reel {
     // read. A tail that short joins the shot before it.
     pub const MIN_SHOT_FRAMES : u32 = 30;
     pub const SPLIT_PCT : u32 = 50;  // the seam sits in the middle
+
+    // ---- The default segment table (v11) -----------------------------------------------
+    // The table Root.tsx registers, owned here from v11: split, split, full,
+    // split, full, split, full. The frames are the visual cut table, not the
+    // reel's length: the voice's own length still comes from reel_frames.
+    pub const DEFAULT_SEGMENT_KINDS : [7]str = [
+        "split",
+        "split",
+        "fullscreen",
+        "split",
+        "fullscreen",
+        "split",
+        "fullscreen"
+    ];
+    pub const DEFAULT_SEGMENT_FRAMES : [7]u32 = [210, 180, 90, 180, 90, 180, 90];
+    // An empty string is a segment with no b-roll; every other one is the
+    // editor's own public asset, served by the player origin.
+    pub const DEFAULT_SEGMENT_BROLLS : [7]str = [
+        "/backgrounds/business/bg00.mp4",
+        "/backgrounds/business/bg01.mp4",
+        "",
+        "/backgrounds/business/bg02.mp4",
+        "",
+        "/backgrounds/business/bg03.mp4",
+        ""
+    ];
     // The talking head FILLS the lower half of a split, as in the reference. The
     // composition's own default is a 25% circle on black: the first reel rendered
     // from this spec (2026-10-02) came out that way and nobody could see the face.
@@ -936,7 +969,18 @@ module automation::split_reel {
     }
 
     test "the version is the last dated note" {
-        assert(VERSION == 10);
+        assert(VERSION == 12);
+    }
+
+    test "the default segment table is seven cuts, and every b-roll file is named" {
+        assert(segment_count(450) == 6);
+        assert(DEFAULT_SEGMENT_KINDS[0] == "split");
+        assert(DEFAULT_SEGMENT_KINDS[2] == "fullscreen");
+        assert(DEFAULT_SEGMENT_FRAMES[0] == 210);
+        assert(DEFAULT_SEGMENT_FRAMES[6] == 90);
+        assert(DEFAULT_SEGMENT_BROLLS[0] == "/backgrounds/business/bg00.mp4");
+        assert(DEFAULT_SEGMENT_BROLLS[3] == "/backgrounds/business/bg02.mp4");
+        assert(DEFAULT_SEGMENT_BROLLS[2] == "");
     }
 }
 
