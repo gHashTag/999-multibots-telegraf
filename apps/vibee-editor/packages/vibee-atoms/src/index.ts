@@ -129,6 +129,8 @@ export {
   DEFAULT_ASSETS,
   DEFAULT_ASSET_IDS,
   DEFAULT_TRACKS,
+  BACKGROUND_ASSET_IDS,
+  BACKGROUND_ASSET_URLS,
   createDefaultTracks,
   DEFAULT_SPLIT_AVATAR,
   DEFAULT_FULLSCREEN_AVATAR,
@@ -278,6 +280,20 @@ export {
   type KeyMigration,
   type CurrentKey,
 } from './migrations'
+
+// Editor storage upgrades (dead asset paths, versioned key bumps)
+export {
+  runEditorStorageUpgrades,
+  runBrowserEditorStorageUpgrades,
+  normalizeAssets,
+  normalizeTemplates,
+  normalizeTemplateSettings,
+  normalizePublicAssetUrl,
+  REAL_MUSIC_URL,
+  REAL_COVER_URL,
+  EDITOR_KEY_UPGRADES,
+  type EditorKeyUpgrade,
+} from './editorStorage'
 
 // ===============================
 // Track atoms

@@ -23,6 +23,26 @@ import type {
   AvatarAnimation,
   AvatarConfig,
 } from './types'
+import * as EDITOR_DEFAULTS from './spec/editor-defaults.gen'
+
+// The asset catalogue, in a person's order: lipsync first, then the cover,
+// then the background reels, then music. The ids and paths come from
+// editor-defaults.t27; the display names stay in this host.
+export const BACKGROUND_ASSET_IDS = [
+  EDITOR_DEFAULTS.ASSET_BACKGROUND_1_ID,
+  EDITOR_DEFAULTS.ASSET_BACKGROUND_2_ID,
+  EDITOR_DEFAULTS.ASSET_BACKGROUND_3_ID,
+  EDITOR_DEFAULTS.ASSET_BACKGROUND_4_ID,
+  EDITOR_DEFAULTS.ASSET_BACKGROUND_5_ID,
+]
+
+export const BACKGROUND_ASSET_URLS = [
+  EDITOR_DEFAULTS.BACKGROUND_1_URL,
+  EDITOR_DEFAULTS.BACKGROUND_2_URL,
+  EDITOR_DEFAULTS.BACKGROUND_3_URL,
+  EDITOR_DEFAULTS.BACKGROUND_4_URL,
+  EDITOR_DEFAULTS.BACKGROUND_5_URL,
+]
 
 // ===============================
 // Default Template Config
@@ -45,93 +65,42 @@ export const DEFAULT_TEMPLATE = {
 
 export const DEFAULT_ASSETS: Asset[] = [
   {
-    id: 'asset-lipsync',
+    id: EDITOR_DEFAULTS.ASSET_LIPSYNC_ID,
     type: 'video',
     name: 'Видео с губами',
-    url: '/lipsync/lipsync.mp4',
+    url: EDITOR_DEFAULTS.LIPSYNC_URL,
     duration: 900,
   },
   {
-    id: 'asset-cover',
+    id: EDITOR_DEFAULTS.ASSET_COVER_ID,
     type: 'image',
-    name: 'Cover Image',
-    url: '/covers/poster.jpeg',
+    name: 'Обложка',
+    url: EDITOR_DEFAULTS.COVER_URL,
     width: 1080,
     height: 1920,
   },
-  {
-    id: 'asset-bg-00',
-    type: 'video',
-    name: 'Фон 1',
-    url: '/backgrounds/business/bg00.mp4',
+  ...BACKGROUND_ASSET_URLS.map((url, index) => ({
+    id: BACKGROUND_ASSET_IDS[index],
+    type: 'video' as const,
+    name: `Фон ${index + 1}`,
+    url,
     duration: 300,
-  },
+  })),
   {
-    id: 'asset-bg-01',
-    type: 'video',
-    name: 'Фон 2',
-    url: '/backgrounds/business/bg01.mp4',
-    duration: 300,
-  },
-  {
-    id: 'asset-bg-02',
-    type: 'video',
-    name: 'Фон 3',
-    url: '/backgrounds/business/bg02.mp4',
-    duration: 300,
-  },
-  {
-    id: 'asset-bg-03',
-    type: 'video',
-    name: 'Фон 4',
-    url: '/backgrounds/business/bg03.mp4',
-    duration: 300,
-  },
-  {
-    id: 'asset-bg-04',
-    type: 'video',
-    name: 'Фон 5',
-    url: '/backgrounds/business/bg04.mp4',
-    duration: 300,
-  },
-  {
-    id: 'asset-music-phonk',
+    id: EDITOR_DEFAULTS.ASSET_MUSIC_ID,
     type: 'audio',
-    name: 'Phonk Music',
-    url: '/audio/music/bgmusic.mp3',
-    duration: 1800,
-  },
-  {
-    id: 'asset-music-business',
-    type: 'audio',
-    name: 'Business Music',
-    url: '/music/business.mp3',
-    duration: 1800,
-  },
-  {
-    id: 'asset-music-corporate',
-    type: 'audio',
-    name: 'Corporate Music',
-    url: '/music/corporate.mp3',
-    duration: 1800,
-  },
-  {
-    id: 'asset-music-upbeat',
-    type: 'audio',
-    name: 'Upbeat Music',
-    url: '/music/upbeat.mp3',
+    name: 'Музыка T27',
+    url: EDITOR_DEFAULTS.MUSIC_URL,
     duration: 1800,
   },
 ]
 
 // Asset IDs that should never be removed
 export const DEFAULT_ASSET_IDS = [
-  'asset-lipsync',
-  'asset-cover',
-  'asset-music-phonk',
-  'asset-music-business',
-  'asset-music-corporate',
-  'asset-music-upbeat',
+  EDITOR_DEFAULTS.ASSET_LIPSYNC_ID,
+  EDITOR_DEFAULTS.ASSET_COVER_ID,
+  EDITOR_DEFAULTS.ASSET_MUSIC_ID,
+  ...BACKGROUND_ASSET_IDS,
 ]
 
 // ===============================
@@ -156,13 +125,7 @@ export function createDefaultTracks(
   const gapFrames = Math.floor(DEFAULT_GAP_DURATION_SECONDS * fps)
   const segmentFrames = Math.floor(DEFAULT_SEGMENT_DURATION_SECONDS * fps)
 
-  const backgroundVideos = [
-    '/backgrounds/business/bg00.mp4',
-    '/backgrounds/business/bg01.mp4',
-    '/backgrounds/business/bg02.mp4',
-    '/backgrounds/business/bg03.mp4',
-    '/backgrounds/business/bg04.mp4',
-  ]
+  const backgroundVideos = BACKGROUND_ASSET_URLS
 
   // Video track items
   const videoItems: TrackItem[] = []
@@ -174,7 +137,7 @@ export function createDefaultTracks(
       videoItems.push({
         id: `item-bg-${index}`,
         trackId: 'track-video',
-        assetId: `asset-bg-${String(index).padStart(2, '0')}`,
+        assetId: BACKGROUND_ASSET_IDS[index],
         type: 'video',
         startFrame: currentFrame,
         durationInFrames: duration,
@@ -308,7 +271,7 @@ export const DEFAULT_TRACKS: Track[] = [
       {
         id: 'item-bg-0',
         trackId: 'track-video',
-        assetId: 'asset-bg-00',
+        assetId: EDITOR_DEFAULTS.ASSET_BACKGROUND_1_ID,
         type: 'video',
         startFrame: 60,
         durationInFrames: 120,
@@ -324,7 +287,7 @@ export const DEFAULT_TRACKS: Track[] = [
       {
         id: 'item-bg-1',
         trackId: 'track-video',
-        assetId: 'asset-bg-01',
+        assetId: EDITOR_DEFAULTS.ASSET_BACKGROUND_2_ID,
         type: 'video',
         startFrame: 226,
         durationInFrames: 120,
@@ -342,7 +305,7 @@ export const DEFAULT_TRACKS: Track[] = [
       {
         id: 'item-bg-2',
         trackId: 'track-video',
-        assetId: 'asset-bg-02',
+        assetId: EDITOR_DEFAULTS.ASSET_BACKGROUND_3_ID,
         type: 'video',
         startFrame: 390,
         durationInFrames: 120,
@@ -358,7 +321,7 @@ export const DEFAULT_TRACKS: Track[] = [
       {
         id: 'item-bg-3',
         trackId: 'track-video',
-        assetId: 'asset-bg-03',
+        assetId: EDITOR_DEFAULTS.ASSET_BACKGROUND_4_ID,
         type: 'video',
         startFrame: 555,
         durationInFrames: 120,
@@ -374,7 +337,7 @@ export const DEFAULT_TRACKS: Track[] = [
       {
         id: 'item-bg-4',
         trackId: 'track-video',
-        assetId: 'asset-bg-04',
+        assetId: EDITOR_DEFAULTS.ASSET_BACKGROUND_5_ID,
         type: 'video',
         startFrame: 720,
         durationInFrames: 105,

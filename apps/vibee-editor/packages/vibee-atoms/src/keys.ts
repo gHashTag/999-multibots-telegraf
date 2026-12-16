@@ -15,21 +15,22 @@ import type {
   Marker,
   SnapSettings,
 } from './types'
+import { runBrowserEditorStorageUpgrades } from './editorStorage'
+import * as EDITOR_DEFAULTS from './spec/editor-defaults.gen'
 
 // ===============================
 // Key Version Registry
 // Tracks current versions for migration purposes
 // ===============================
 export const KEY_VERSIONS = {
-  tracks: 17,
-  assets: 14,
+  // tracks, assets, templates, selectedTemplate and templateSettings are named
+  // by editor-defaults.t27, not rebuilt here from a second version number.
   captions: 2,
   captionStyle: 3,
   project: 15,
   splitAvatarSettings: 2,
   fullscreenAvatarSettings: 2,
   myProfile: 1,
-  templateSettings: 1,
   voices: 1,
   generatedResults: 1,
   scriptData: 1,
@@ -104,13 +105,13 @@ export const STORAGE_KEYS = {
 
   // ============= Project & Tracks (Versioned) =============
   project: 'vibee-project-v15',
-  tracks: 'vibee-tracks-v17',
-  assets: 'vibee-assets-v14',
+  tracks: EDITOR_DEFAULTS.STORAGE_KEY_TRACKS,
+  assets: EDITOR_DEFAULTS.STORAGE_KEY_ASSETS,
 
   // ============= Templates =============
-  templates: 'vibee-templates',
-  selectedTemplate: 'vibee-selected-template',
-  templateSettings: 'vibee-template-settings-v1',
+  templates: EDITOR_DEFAULTS.STORAGE_KEY_TEMPLATES,
+  selectedTemplate: EDITOR_DEFAULTS.STORAGE_KEY_SELECTED_TEMPLATE,
+  templateSettings: EDITOR_DEFAULTS.STORAGE_KEY_TEMPLATE_SETTINGS,
 
   // ============= User & Auth =============
   user: 'vibee-user',
@@ -405,6 +406,11 @@ export function validateStorageKeys(): {
     duplicates,
   }
 }
+
+// Editor key upgrades run here, once, before any versioned storage atom is
+// created. Opening the editor is therefore the migration path; no reset
+// button or manual localStorage clearing is part of the user flow.
+runBrowserEditorStorageUpgrades()
 
 // Get all keys as array (useful for clearing storage)
 export function getAllStorageKeys(): StorageKeyValue[] {

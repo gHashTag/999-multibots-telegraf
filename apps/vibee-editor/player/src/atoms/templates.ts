@@ -7,6 +7,7 @@ import { atomWithStorage } from 'jotai/utils'
 import type {
   Asset,
   Track,
+  CaptionItem,
   CaptionStyle,
   AvatarAnimation,
   AvatarBorderEffect,
@@ -22,6 +23,11 @@ import {
   DEFAULT_CAPTIONS,
   DEFAULT_ASSETS,
   DEFAULT_TRACKS,
+  BACKGROUND_ASSET_URLS,
+  REAL_MUSIC_URL,
+  REAL_COVER_URL,
+  assetsAtom,
+  tracksAtom,
 } from '@vibee/atoms'
 import {
   // Media
@@ -55,6 +61,7 @@ import {
   avatarBorderWidthAtom,
   avatarBorderIntensityAtom,
   // Captions
+  captionsAtom,
   captionStyleAtom,
   showCaptionsAtom,
 } from './derived/templateProps'
@@ -94,6 +101,7 @@ export interface TemplateSettings {
   avatarBorderWidth?: number
   avatarBorderIntensity?: number
   // Captions
+  captions?: CaptionItem[]
   captionStyle?: CaptionStyle
   showCaptions?: boolean
 }
@@ -137,6 +145,7 @@ export function captureCurrentSettings(get: Getter): TemplateSettings {
     avatarBorderWidth: get(avatarBorderWidthAtom),
     avatarBorderIntensity: get(avatarBorderIntensityAtom),
     // Captions
+    captions: get(captionsAtom),
     captionStyle: get(captionStyleAtom),
     showCaptions: get(showCaptionsAtom),
   }
@@ -150,9 +159,12 @@ export function applySettings(set: Setter, settings: TemplateSettings): void {
   if (settings.lipSyncVideo !== undefined)
     set(lipSyncVideoAtom, settings.lipSyncVideo)
   if (settings.coverImage !== undefined)
-    set(coverImageAtom, settings.coverImage)
+    set(coverImageAtom, realCover(settings.coverImage) ?? settings.coverImage)
   if (settings.backgroundMusic !== undefined)
-    set(backgroundMusicAtom, settings.backgroundMusic)
+    set(
+      backgroundMusicAtom,
+      realMusic(settings.backgroundMusic) ?? settings.backgroundMusic
+    )
   if (settings.musicVolume !== undefined)
     set(musicVolumeAtom, settings.musicVolume)
   if (settings.coverDuration !== undefined)
@@ -204,6 +216,7 @@ export function applySettings(set: Setter, settings: TemplateSettings): void {
   if (settings.avatarBorderIntensity !== undefined)
     set(avatarBorderIntensityAtom, settings.avatarBorderIntensity)
   // Captions
+  if (settings.captions !== undefined) set(captionsAtom, settings.captions)
   if (settings.captionStyle !== undefined)
     set(captionStyleAtom, settings.captionStyle)
   if (settings.showCaptions !== undefined)
@@ -228,6 +241,15 @@ export interface Template {
   isUserCreated?: boolean
 }
 
+const BUILT_IN_BASE_TEMPLATE_ID = 'vibee-reel-1'
+
+/** Dead asset paths from older persisted state, repaired on apply. */
+const realMusic = (url?: string): string | undefined =>
+  url && url.startsWith('/music/') ? REAL_MUSIC_URL : url
+
+const realCover = (url?: string): string | undefined =>
+  url === '/covers/cover.jpeg' ? REAL_COVER_URL : url
+
 // Caption style used across templates
 const BASE_CAPTION_STYLE = {
   fontSize: 70,
@@ -247,10 +269,14 @@ const DEFAULT_TEMPLATES: Template[] = [
   {
     id: 'vibee-reel-1',
     name: 'Trinity S³AI Reel 1',
-    description: 'Split-screen talking head with B-roll',
+    description: 'Split-screen talking head with B-roll, lipsync and captions',
     compositionId: 'SplitTalkingHead',
     defaultProps: {
-      coverImage: '/covers/poster.jpeg',
+      lipSyncVideo: '/lipsync/lipsync.mp4',
+      coverImage: REAL_COVER_URL,
+      backgroundMusic: REAL_MUSIC_URL,
+      backgroundVideos: BACKGROUND_ASSET_URLS,
+      captions: DEFAULT_CAPTIONS,
       splitRatio: 0.5,
       musicVolume: DEFAULT_MUSIC_VOLUME,
       showCaptions: true,
@@ -265,6 +291,8 @@ const DEFAULT_TEMPLATES: Template[] = [
       avatarBorderWidth: DEFAULT_AVATAR_CONFIG.borderWidth,
       avatarBorderIntensity: DEFAULT_AVATAR_CONFIG.borderIntensity,
     },
+    assets: DEFAULT_ASSETS,
+    tracks: DEFAULT_TRACKS,
     isUserCreated: false,
   },
   {
@@ -273,15 +301,9 @@ const DEFAULT_TEMPLATES: Template[] = [
     compositionId: 'SplitTalkingHead',
     defaultProps: {
       lipSyncVideo: '/lipsync/lipsync.mp4',
-      coverImage: '/covers/poster.jpeg',
-      backgroundMusic: '/audio/music/bgmusic.mp3',
-      backgroundVideos: [
-        '/backgrounds/business/bg00.mp4',
-        '/backgrounds/business/bg01.mp4',
-        '/backgrounds/business/bg02.mp4',
-        '/backgrounds/business/bg03.mp4',
-        '/backgrounds/business/bg04.mp4',
-      ],
+      coverImage: REAL_COVER_URL,
+      backgroundMusic: REAL_MUSIC_URL,
+      backgroundVideos: BACKGROUND_ASSET_URLS,
       musicVolume: 0.06,
       coverDuration: 0.5,
       vignetteStrength: 0.7,
@@ -340,8 +362,8 @@ export const selectedTemplateIdAtom = atomWithStorage<string | null>(
 const DEFAULT_TEMPLATE_SETTINGS: Record<string, TemplateSettings> = {
   'vibee-reel-1': {
     lipSyncVideo: '/lipsync/lipsync.mp4',
-    coverImage: '/covers/poster.jpeg',
-    backgroundMusic: '/audio/music/bgmusic.mp3',
+    coverImage: REAL_COVER_URL,
+    backgroundMusic: REAL_MUSIC_URL,
     musicVolume: 0.06,
     coverDuration: 0.5,
     vignetteStrength: 0.7,
@@ -393,6 +415,7 @@ const DEFAULT_TEMPLATE_SETTINGS: Record<string, TemplateSettings> = {
       fontFamily: 'Montserrat',
     },
     showCaptions: true,
+    captions: DEFAULT_CAPTIONS,
   },
 }
 
@@ -436,6 +459,35 @@ export const selectTemplateAtom = atom(null, (get, set, templateId: string) => {
   } else if (template.defaultProps) {
     // Use default props for new template
     applySettings(set, template.defaultProps as TemplateSettings)
+  }
+
+  // A template is not only settings: its media and timeline are what make it
+  // visible in the editor. Without this, a canon card could look full while
+  // the canvas had no lipsync and the timeline had no tracks.
+  const isBuiltInBase = template.id === BUILT_IN_BASE_TEMPLATE_ID
+  const templateTracks =
+    template.tracks && template.tracks.length > 0
+      ? template.tracks
+      : isBuiltInBase
+        ? DEFAULT_TRACKS
+        : null
+  const templateAssets =
+    template.assets && template.assets.length > 0
+      ? template.assets
+      : isBuiltInBase
+        ? DEFAULT_ASSETS
+        : null
+
+  if (templateTracks) {
+    // A copy, not the stored constant: the editor owns its tracks from here on.
+    set(tracksAtom, JSON.parse(JSON.stringify(templateTracks)))
+    if (templateAssets) {
+      const byId = new Map(get(assetsAtom).map(a => [a.id, a]))
+      for (const asset of templateAssets) byId.set(asset.id, asset)
+      set(assetsAtom, [...byId.values()])
+    }
+  } else if (templateAssets) {
+    set(assetsAtom, templateAssets)
   }
 
   // 3. Set new template ID

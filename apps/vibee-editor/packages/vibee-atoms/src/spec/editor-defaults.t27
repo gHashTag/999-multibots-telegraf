@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/atoms/editor-defaults.t27 -- the editor's one source of default asset
+// paths, default asset ids, and the versioned keys of its persisted state.
+// Host: packages/vibee-atoms/src/defaults.ts (the asset catalogue a person can
+//       drag into the reel), packages/vibee-atoms/src/editorStorage.ts
+//       (old-key upgrades and dead path repair),
+//       packages/vibee-atoms/src/keys.ts (the current key names),
+//       player/src/atoms/templates.ts (the first template and its settings).
+// Bytes are not spec data: this spec names the public paths and ids the editor
+// uses; the render specs also name the same paths independently, so a byte
+// file can be replaced without touching either host.
+// Generated: `t27c gen-ts` of this file is vendored into the host as
+//       packages/vibee-atoms/src/spec/editor-defaults.gen.ts. Hosts import the
+//       names from there and never restate them; a host test runs this file's
+//       vectors against the host.
+// Claim status: v1 (2026-12-14). The paths are the real public files that exist
+// in apps/vibee-editor/player/public. The dead names (/music/*, /covers/cover)
+// are upgrade inputs only: the editor no longer offers them as defaults.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module atoms::editor_defaults {
+
+    pub const KIND : str = "atoms";
+    pub const ID : str = "editor-defaults";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- Public asset paths ----------------------------------------------------------------
+    pub const LIPSYNC_URL : str = "/lipsync/lipsync.mp4";
+    pub const CAPTIONS_URL : str = "/lipsync/captions.json";
+    pub const COVER_URL : str = "/covers/poster.jpeg";
+    pub const MUSIC_URL : str = "/audio/music/bgmusic.mp3";
+    pub const BACKGROUND_1_URL : str = "/backgrounds/business/bg00.mp4";
+    pub const BACKGROUND_2_URL : str = "/backgrounds/business/bg01.mp4";
+    pub const BACKGROUND_3_URL : str = "/backgrounds/business/bg02.mp4";
+    pub const BACKGROUND_4_URL : str = "/backgrounds/business/bg03.mp4";
+    pub const BACKGROUND_5_URL : str = "/backgrounds/business/bg04.mp4";
+
+    // ---- Default asset ids ----------------------------------------------------------------
+    pub const ASSET_LIPSYNC_ID : str = "asset-lipsync";
+    pub const ASSET_CAPTIONS_ID : str = "asset-captions";
+    pub const ASSET_COVER_ID : str = "asset-cover";
+    pub const ASSET_MUSIC_ID : str = "asset-music";
+    pub const ASSET_BACKGROUND_1_ID : str = "asset-background-1";
+    pub const ASSET_BACKGROUND_2_ID : str = "asset-background-2";
+    pub const ASSET_BACKGROUND_3_ID : str = "asset-background-3";
+    pub const ASSET_BACKGROUND_4_ID : str = "asset-background-4";
+    pub const ASSET_BACKGROUND_5_ID : str = "asset-background-5";
+
+    // ---- Current persisted keys -----------------------------------------------------------
+    // The migration copies v17 to v18 and v14 to v15; the old names are inputs
+    // only and are never offered as current keys.
+    pub const STORAGE_KEY_TRACKS : str = "vibee-tracks-v18";
+    pub const STORAGE_KEY_ASSETS : str = "vibee-assets-v15";
+    pub const STORAGE_KEY_TEMPLATES : str = "vibee-templates-v2";
+    pub const STORAGE_KEY_SELECTED_TEMPLATE : str = "vibee-selected-template-v2";
+    pub const STORAGE_KEY_TEMPLATE_SETTINGS : str = "vibee-template-settings-v2";
+
+    test "every default path is a public path with no /public prefix" {
+        assert(LIPSYNC_URL == "/lipsync/lipsync.mp4");
+        assert(CAPTIONS_URL == "/lipsync/captions.json");
+        assert(COVER_URL == "/covers/poster.jpeg");
+        assert(MUSIC_URL == "/audio/music/bgmusic.mp3");
+    }
+
+    test "the five background reels are named by number, not by name" {
+        assert(BACKGROUND_1_URL == "/backgrounds/business/bg00.mp4");
+        assert(BACKGROUND_5_URL == "/backgrounds/business/bg04.mp4");
+    }
+
+    test "the first template's assets keep stable ids" {
+        assert(ASSET_LIPSYNC_ID == "asset-lipsync");
+        assert(ASSET_MUSIC_ID == "asset-music");
+        assert(ASSET_BACKGROUND_1_ID == "asset-background-1");
+    }
+
+    test "the persisted keys are the ones the migration moves to" {
+        assert(STORAGE_KEY_TRACKS == "vibee-tracks-v18");
+        assert(STORAGE_KEY_ASSETS == "vibee-assets-v15");
+        assert(STORAGE_KEY_TEMPLATES == "vibee-templates-v2");
+        assert(STORAGE_KEY_SELECTED_TEMPLATE == "vibee-selected-template-v2");
+        assert(STORAGE_KEY_TEMPLATE_SETTINGS == "vibee-template-settings-v2");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

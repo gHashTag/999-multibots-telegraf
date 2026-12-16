@@ -469,3 +469,10 @@ apps/vibee-editor/render/node_modules
 tools/tts/.venv/
 tools/tts/*.wav
 apps/vibee-editor/render/out/
+
+# Local-only heavy render media. Do not send tens of MB through an ordinary
+# git commit; the existing player public media is tracked debt, and these
+# untracked render copies must not become a second copy of it.
+apps/vibee-editor/render/public/lipsync/
+apps/vibee-editor/render/public/b-rolls/
+apps/vibee-editor/render/public/canon-previews/
