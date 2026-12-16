@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SplitTalkingHeadSchema } from './compositions/SplitTalkingHead'
 import { NoirReelSchema } from './compositions/NoirReel'
-import { StoryReelSchema } from './compositions/StoryReel'
+import { FactoryTalkingHeadSchema } from './factory/TemplateFactory'
 
 /**
  * Compositions whose request is checked against a schema before rendering.
@@ -30,9 +30,8 @@ import { StoryReelSchema } from './compositions/StoryReel'
 export const CHECKED_COMPOSITIONS: Record<string, z.ZodType> = {
   SplitTalkingHead: SplitTalkingHeadSchema,
   NoirReel: NoirReelSchema,
-  // A story with no scenes, or a scene with no clip, is refused at the door
-  // for the same reason NoirReel is: it would crash inside Remotion minutes in.
-  StoryReel: StoryReelSchema,
+  // The factory is a prop surface, so its request is checked like a reel's.
+  ReelFactory: FactoryTalkingHeadSchema,
 }
 
 /**

@@ -30,6 +30,7 @@ import {
   planInfo,
   type LeelaLang,
 } from '../agent/leela-canon'
+import * as LEELA from '../spec/leela-canon.gen'
 
 /**
  * LeelaPlanReel -- one throw, one plan, one observation.
@@ -37,7 +38,7 @@ import {
  * The visual contract comes from the 3D board of t27.ai/leela (research brief
  * leela-visual.md, section 6), not from a mood board:
  *
- *   1. Background is pure #000000 with a sparse star field. No gradients, no
+ *   1. Background is pure black with a sparse star field. No gradients, no
  *      nebulae, no purple glow. The strongest colour on screen carries
  *      meaning (snake / arrow / 68 / CTA); everything else is near-monochrome.
  *   2. The board is a white silk web 9x8 with matte glass panes. NO filled
@@ -47,7 +48,7 @@ import {
  *      pulses; the throw is a 420 ms tumble to a six.
  *   4. Every word on screen is canon or a prop. The template never invents
  *      teaching, never praises, never hurries.
- *   5. Green #00ff88 appears only on the CTA pill; gold only on the title
+ *   5. Green appears only on the CTA pill; gold only on the title
  *      rule and on the card bar of plan 68.
  */
 
@@ -63,50 +64,50 @@ const { fontFamily: interFamily } = loadInter('normal', {
 })
 const FONT = `${outfitFamily}, ${interFamily}, system-ui, -apple-system, 'Segoe UI', sans-serif`
 
-// Palette (leela-visual section 1.1 / 6).
-const BG = '#000000'
-const SURFACE = '#0b0d0f'
-const TEXT = '#ffffff'
-const HINT = '#888888'
-const RULE = 'rgba(255,255,255,.08)'
-const GOLDEN = '#ffd700'
-const WIN = '#e0b544'
-const SNAKE_UI = '#f08a72'
-const ARROW_UI = '#5fc684'
-const ACCENT = '#00ff88'
-const SNAKE_SKIN = '#4c5240'
-const SNAKE_BLOTCH = '#7d3a2c'
-const SNAKE_INLAY = '#8c3a2a'
-const ARROW_INLAY = '#35624a'
-const ARROW_SHAFT = '#e9e3d6'
-const ARROW_STEEL = '#e4e9ee'
-const ARROW_FLETCH = '#f7f5f0'
-const LOTUS = '#2f5fd0'
-const LOTUS_HALO = '#f0c34a'
+// Palette (leela-canon.t27; TSX only draws).
+const BG = LEELA.COLOR_BG
+const SURFACE = LEELA.COLOR_SURFACE
+const TEXT = LEELA.COLOR_TEXT
+const HINT = LEELA.COLOR_HINT
+const RULE = LEELA.COLOR_RULE
+const GOLDEN = LEELA.COLOR_GOLDEN
+const WIN = LEELA.COLOR_WIN
+const SNAKE_UI = LEELA.COLOR_SNAKE_UI
+const ARROW_UI = LEELA.COLOR_ARROW_UI
+const ACCENT = LEELA.COLOR_ACCENT
+const SNAKE_SKIN = LEELA.COLOR_SNAKE_SKIN
+const SNAKE_BLOTCH = LEELA.COLOR_SNAKE_BLOTCH
+const SNAKE_INLAY = LEELA.COLOR_SNAKE_INLAY
+const ARROW_INLAY = LEELA.COLOR_ARROW_INLAY
+const ARROW_SHAFT = LEELA.COLOR_ARROW_SHAFT
+const ARROW_STEEL = LEELA.COLOR_ARROW_STEEL
+const ARROW_FLETCH = LEELA.COLOR_ARROW_FLETCH
+const LOTUS = LEELA.COLOR_LOTUS
+const LOTUS_HALO = LEELA.COLOR_LOTUS_HALO
 
-// Frame geometry: 1080x1920 with Reels/Stories safe areas.
-const W = 1080
-const SAFE_TOP = 250
-const SAFE_BOTTOM = 380
-const SAFE_RIGHT = 130
+// Frame geometry: the reel frame from the spec, safe areas derived once here.
+const W = LEELA.FRAME_WIDTH
+const SAFE_TOP = LEELA.SAFE_TOP
+const SAFE_BOTTOM = LEELA.SAFE_BOTTOM
+const SAFE_RIGHT = LEELA.SAFE_RIGHT
 // Content column: symmetric around x=540 and clear of the right-hand icons.
 const CONTENT_LEFT = SAFE_RIGHT
-const CONTENT_WIDTH = W - 2 * SAFE_RIGHT // 820
-const TITLE_BAND_TOP = 320
-const BOARD_CENTER_Y = 975
-const CELL = CONTENT_WIDTH / BOARD_COLUMNS // ~91 px
+const CONTENT_WIDTH = W - 2 * SAFE_RIGHT
+const TITLE_BAND_TOP = LEELA.TITLE_BAND_TOP
+const BOARD_CENTER_Y = LEELA.BOARD_CENTER_Y
+const CELL = CONTENT_WIDTH / BOARD_COLUMNS
 const BOARD_W = CONTENT_WIDTH
 const BOARD_H = CELL * BOARD_ROWS
 
-// Type scale phi: 40 / 51 / 65 / 82 / 105.
-const F0 = 40
-const F1 = 51
-const F2 = 65
-const F3 = 82
-const F4 = 105
+// Type scale phi: 40 / 51 / 65 / 82 / 105, from the spec.
+const F0 = LEELA.TYPE_F0
+const F1 = LEELA.TYPE_F1
+const F2 = LEELA.TYPE_F2
+const F3 = LEELA.TYPE_F3
+const F4 = LEELA.TYPE_F4
 
 /** The storyboard is written in seconds of a 12 s reel; other lengths scale. */
-const STORY_SECONDS = 12
+const STORY_SECONDS = LEELA.DURATION_SECONDS
 
 const UI = {
   ru: {
@@ -285,7 +286,10 @@ const FlowerOfLife: React.FC<{ cx: number; cy: number }> = ({ cx, cy }) => {
       const p1 = { x: Math.cos(a1) * r * ring, y: Math.sin(a1) * r * ring }
       for (let k = 0; k < ring; k++) {
         const f = k / ring
-        centers.push({ x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f })
+        centers.push({
+          x: p0.x + (p1.x - p0.x) * f,
+          y: p0.y + (p1.y - p0.y) * f,
+        })
       }
     }
   }
@@ -299,23 +303,31 @@ const FlowerOfLife: React.FC<{ cx: number; cy: number }> = ({ cx, cy }) => {
 }
 
 /** The piece: an eight-petal lotus silhouette with a thin halo. */
-const Lotus: React.FC<{ x: number; y: number; scale: number; opacity: number }> = ({
-  x,
-  y,
-  scale,
-  opacity,
-}) => {
+const Lotus: React.FC<{
+  x: number
+  y: number
+  scale: number
+  opacity: number
+}> = ({ x, y, scale, opacity }) => {
   const R = CELL * 0.34
   const r = R * 0.55
   const pts: string[] = []
   for (let i = 0; i < 16; i++) {
     const ang = (Math.PI / 8) * i - Math.PI / 2
     const rad = i % 2 === 0 ? R : r
-    pts.push(`${(Math.cos(ang) * rad).toFixed(2)},${(Math.sin(ang) * rad).toFixed(2)}`)
+    pts.push(
+      `${(Math.cos(ang) * rad).toFixed(2)},${(Math.sin(ang) * rad).toFixed(2)}`
+    )
   }
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`} opacity={opacity}>
-      <circle r={R * 1.18} fill="none" stroke={LOTUS_HALO} strokeWidth={2} opacity={0.85} />
+      <circle
+        r={R * 1.18}
+        fill="none"
+        stroke={LOTUS_HALO}
+        strokeWidth={2}
+        opacity={0.85}
+      />
       <polygon points={pts.join(' ')} fill={LOTUS} />
       <circle r={R * 0.22} fill={LOTUS_HALO} opacity={0.9} />
     </g>
@@ -361,7 +373,10 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
           fontFamily={FONT}
           fontWeight={300}
           fontSize={CELL * 0.5}
-          style={{ letterSpacing: '-0.025em', fontVariantNumeric: 'tabular-nums' }}
+          style={{
+            letterSpacing: '-0.025em',
+            fontVariantNumeric: 'tabular-nums',
+          }}
         >
           {p}
         </text>
@@ -402,7 +417,15 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
   const nodes: React.ReactNode[] = []
   for (let c = 0; c <= BOARD_COLUMNS; c++) {
     for (let r = 0; r <= BOARD_ROWS; r++) {
-      nodes.push(<circle key={`n${c}-${r}`} cx={c * CELL} cy={r * CELL} r={1.5} fill={TEXT} />)
+      nodes.push(
+        <circle
+          key={`n${c}-${r}`}
+          cx={c * CELL}
+          cy={r * CELL}
+          r={1.5}
+          fill={TEXT}
+        />
+      )
     }
   }
 
@@ -410,7 +433,11 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
   let path: React.ReactNode = null
   if (event === 'snake' && to) {
     const pts = snakePoints(plan, to)
-    const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+    const d = pts
+      .map(
+        (p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      )
+      .join(' ')
     const head = pts[0]
     path = (
       <g>
@@ -426,7 +453,15 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
         {pts
           .filter((_, i) => i % 3 === 1)
           .map((p, i) => (
-            <ellipse key={i} cx={p.x} cy={p.y} rx={4.5} ry={3} fill={SNAKE_BLOTCH} opacity={0.9} />
+            <ellipse
+              key={i}
+              cx={p.x}
+              cy={p.y}
+              rx={4.5}
+              ry={3}
+              fill={SNAKE_BLOTCH}
+              opacity={0.9}
+            />
           ))}
         <circle cx={head.x} cy={head.y} r={8} fill={SNAKE_SKIN} />
       </g>
@@ -465,7 +500,12 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
           fill={ARROW_STEEL}
         />
         <path
-          d={[fletch(10, 1), fletch(10, -1), fletch(20, 1), fletch(20, -1)].join(' ')}
+          d={[
+            fletch(10, 1),
+            fletch(10, -1),
+            fletch(20, 1),
+            fletch(20, -1),
+          ].join(' ')}
           stroke={ARROW_FLETCH}
           strokeWidth={2}
           fill="none"
@@ -477,7 +517,8 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
 
   // Start-cell inlay (2 px) and the highlight ring of the current plan.
   const cur = cellCenter(plan)
-  const inlayColor = event === 'snake' ? SNAKE_INLAY : event === 'arrow' ? ARROW_INLAY : null
+  const inlayColor =
+    event === 'snake' ? SNAKE_INLAY : event === 'arrow' ? ARROW_INLAY : null
 
   return (
     <svg
@@ -513,7 +554,14 @@ const Board: React.FC<BoardProps> = ({ plan, event, to, piece }) => {
         strokeWidth={2}
         opacity={0.9}
       />
-      {piece ? <Lotus x={piece.x} y={piece.y} scale={piece.scale} opacity={piece.opacity} /> : null}
+      {piece ? (
+        <Lotus
+          x={piece.x}
+          y={piece.y}
+          scale={piece.scale}
+          opacity={piece.opacity}
+        />
+      ) : null}
     </svg>
   )
 }
@@ -530,7 +578,14 @@ interface DieProps {
 }
 
 /** Flat UI die as in the 3D header: 2 px white border, 9-dot pip grid. */
-const Die: React.FC<DieProps> = ({ size, value, pulse, rotation, scale, opacity }) => {
+const Die: React.FC<DieProps> = ({
+  size,
+  value,
+  pulse,
+  rotation,
+  scale,
+  opacity,
+}) => {
   const ringW = pulse === null ? 0 : 6 * Math.sin(pulse * Math.PI)
   const pip = size * 0.12
   const pipGrid = [0, 1, 2].flatMap(r => [0, 1, 2].map(c => ({ r, c })))
@@ -543,7 +598,8 @@ const Die: React.FC<DieProps> = ({ size, value, pulse, rotation, scale, opacity 
         borderRadius: '27%',
         border: `2px solid ${TEXT}`,
         background: 'rgba(11,13,15,.6)',
-        boxShadow: pulse === null ? 'none' : `0 0 0 ${ringW}px rgba(255,255,255,.14)`,
+        boxShadow:
+          pulse === null ? 'none' : `0 0 0 ${ringW}px rgba(255,255,255,.14)`,
         transform: `rotate(${rotation}deg) scale(${scale})`,
         opacity,
         display: 'grid',
@@ -571,7 +627,10 @@ const Die: React.FC<DieProps> = ({ size, value, pulse, rotation, scale, opacity 
 }
 
 /** Sparse star field, deterministic per plan, 1-2 px white dots. */
-const Stars: React.FC<{ plan: number; opacity: number }> = ({ plan, opacity }) => {
+const Stars: React.FC<{ plan: number; opacity: number }> = ({
+  plan,
+  opacity,
+}) => {
   const { width, height } = useVideoConfig()
   const stars = React.useMemo(
     () =>
@@ -637,8 +696,9 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
   // --- Act 2: the throw (2.5-2.92 s) ----------------------------------------
   const tumble = tumbleEase(win(t, 2.5, 2.92))
   const dieValue: 0 | 6 = tumble > 0.5 ? 6 : 0
-  const dieScale = 1 + 0.06 * (tumble < 0.55 ? tumble / 0.55 : (1 - tumble) / 0.45)
-  const pulse = t < 2.5 ? ((t % 2.4) / 2.4) : null
+  const dieScale =
+    1 + 0.06 * (tumble < 0.55 ? tumble / 0.55 : (1 - tumble) / 0.45)
+  const pulse = t < 2.5 ? (t % 2.4) / 2.4 : null
   const dieOut = 1 - win(t, 3.0, 3.4)
 
   // --- Act 3: board tilts in (3-4.2 s) and the lotus moves (to 5 s) ---------
@@ -725,7 +785,9 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
         : ''
 
   return (
-    <AbsoluteFill style={{ backgroundColor: BG, fontFamily: FONT, color: TEXT }}>
+    <AbsoluteFill
+      style={{ backgroundColor: BG, fontFamily: FONT, color: TEXT }}
+    >
       <Stars plan={props.plan} opacity={starsK} />
 
       {/* Title band: Leela / gold rule / tagline, then the hook or question. */}
@@ -742,7 +804,14 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
             opacity: titleOut,
           }}
         >
-          <div style={{ ...rise(titleIn), fontSize: F4, fontWeight: 500, lineHeight: 1.1 }}>
+          <div
+            style={{
+              ...rise(titleIn),
+              fontSize: F4,
+              fontWeight: 500,
+              lineHeight: 1.1,
+            }}
+          >
             Leela
           </div>
           <div
@@ -859,7 +928,12 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
               transformStyle: 'preserve-3d',
             }}
           >
-            <Board plan={props.plan} event={props.event} to={props.to} piece={piece} />
+            <Board
+              plan={props.plan}
+              event={props.event}
+              to={props.to}
+              piece={piece}
+            />
           </div>
         </div>
       ) : null}
@@ -908,7 +982,9 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
             >
               {props.plan}
             </div>
-            <div style={{ fontSize: F0, fontWeight: 500, lineHeight: 1.2 }}>{props.title}</div>
+            <div style={{ fontSize: F0, fontWeight: 500, lineHeight: 1.2 }}>
+              {props.title}
+            </div>
           </div>
           <div
             style={{
@@ -925,7 +1001,14 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
             {ui.row} {props.rowIndex} · {props.chakra}
             {eventHint}
           </div>
-          <div style={{ height: 3, background: RULE, borderRadius: 2, marginTop: 4 }}>
+          <div
+            style={{
+              height: 3,
+              background: RULE,
+              borderRadius: 2,
+              marginTop: 4,
+            }}
+          >
             <div
               style={{
                 width: `${progress * 100}%`,
@@ -952,7 +1035,14 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
             opacity: endIn,
           }}
         >
-          <Die size={200} value={6} pulse={null} rotation={0} scale={1} opacity={1} />
+          <Die
+            size={200}
+            value={6}
+            pulse={null}
+            rotation={0}
+            scale={1}
+            opacity={1}
+          />
           <div
             style={{
               ...rise(endIn),
@@ -970,7 +1060,7 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
             style={{
               marginTop: 70,
               background: ACCENT,
-              color: '#000000',
+              color: LEELA.COLOR_ON_ACCENT,
               fontSize: 44,
               fontWeight: 500,
               lineHeight: 1,
@@ -996,7 +1086,9 @@ export const LeelaPlanReel: React.FC<LeelaPlanReelProps> = rawProps => {
         </div>
       ) : null}
 
-      {rawProps.music ? <Audio src={rawProps.music} volume={rawProps.musicVolume ?? 0.05} /> : null}
+      {rawProps.music ? (
+        <Audio src={rawProps.music} volume={rawProps.musicVolume ?? 0.05} />
+      ) : null}
     </AbsoluteFill>
   )
 }

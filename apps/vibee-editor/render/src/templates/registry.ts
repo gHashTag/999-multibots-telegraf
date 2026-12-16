@@ -1,6 +1,9 @@
 /**
  * Витрина шаблонов для мини-аппа.
  *
+ * ReelFactory card reads its axes and defaults from reel-factory.gen.ts, so
+ * the catalogue cannot list a value the spec does not own.
+ *
  * `GET /compositions` отвечает на вопрос «что вообще есть в бандле»: id,
  * размеры, длительность. Человеку в мини-аппе этого мало — ему нужно знать,
  * ЧТО это за шаблон, как он выглядит и какие поля заполнять. Эта витрина и
@@ -11,6 +14,8 @@
  * существовании шаблона — сервер пересекает её с реальным списком из бандла и
  * отдаёт только те записи, которые действительно можно отрендерить.
  */
+
+import * as FACTORY from '../spec/reel-factory.gen'
 
 export interface TemplateField {
   /** Путь в inputProps: `brand.name` — вложенное поле. */
@@ -56,16 +61,51 @@ export interface TemplateCard {
 // project was switched off on 2026-10-01 with every object path unchanged.
 const STORAGE =
   'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/images/relaunch'
+const CANON_PREVIEWS = '/canon-previews'
 
 export const TEMPLATE_CARDS: TemplateCard[] = [
+  {
+    id: 'RelaunchReel',
+    title: 'Рилсы в боте',
+    tagline: 'Процедурный T27-промо: без внешних медиа',
+    poster: '/covers/poster.jpeg',
+    sample: `${CANON_PREVIEWS}/RelaunchReel.mp4`,
+    about:
+      'Самодостаточный промо-рилс: типографика и процедурная графика без b-roll, липсинка и музыки. Рендерится локально, без сети. Чёрный фон, золото и зелёный акцент, белый текст.',
+    accent: '#FFD700',
+    fields: [
+      {
+        key: 'botHandle',
+        label: 'Бот',
+        kind: 'text',
+        required: true,
+        example: '@t27ai_bot',
+      },
+      {
+        key: 'ctaCommand',
+        label: 'Команда',
+        kind: 'text',
+        required: true,
+        example: '/start',
+      },
+      { key: 'accentA', label: 'Золото', kind: 'text', example: '#FFD700' },
+      { key: 'accentB', label: 'Зелёный', kind: 'text', example: '#00FF88' },
+      { key: 'accentC', label: 'Белый', kind: 'text', example: '#FFFFFF' },
+    ],
+    rules: [
+      'Никаких внешних медиа: шаблон обязан рендериться без сети.',
+      'Без цен, рекламных обещаний, сравнений с другими сервисами.',
+      'Акцент задаёт T27: золото #FFD700, зелёный #00FF88, белый #FFFFFF.',
+    ],
+  },
   {
     id: 'NoirReel',
     title: 'Нуар',
     tagline: 'Чёрно-белый смокинг, одно золотое пятно',
     about:
       'Строгий монохром: смокинг-тройка, бабочка, чёрные вайфареры. Единственный цвет в кадре — золотой значок на лацкане. Титры по одному слову, финальная карточка в дизайне главной t27.ai. Открывается крупным планом лица.',
-    poster: `${STORAGE}/noir-close.jpg`,
-    sample: `${STORAGE}/sample-noir.mp4`,
+    poster: '/brand/owner-noir-portrait.jpg',
+    sample: `${CANON_PREVIEWS}/NoirReel.mp4`,
     accent: '#FFD700',
     fields: [
       {
@@ -105,7 +145,8 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
     tagline: 'Биролл сверху, говорящая голова снизу',
     about:
       'Ритм коротких видео: экран делится пополам, сверху идёт перебивка, снизу автор. Жёлтые титры по одному слову на линии стыка, жёсткие склейки без переходов.',
-    poster: `${STORAGE}/hero-canon.jpg`,
+    poster: '/backgrounds/business/bg00_first.jpg',
+    sample: `${CANON_PREVIEWS}/SplitTalkingHead.mp4`,
     accent: '#FFFF00',
     fields: [
       { key: 'lipSyncVideo', label: 'Липсинк', kind: 'media', required: true },
@@ -154,6 +195,8 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
     id: 'TrinityBlogReel',
     title: 'Гравюра',
     tagline: 'Витрина измерений: барочная антиква, золото только заголовок',
+    poster: '/backgrounds/business/bg02_first.jpg',
+    sample: `${CANON_PREVIEWS}/TrinityBlogReel.mp4`,
     about:
       'Научная витрина блога. Матовый чёрный фон с зерном, кремово-серебряная гравюра, золотом — исключительно заголовок поста. Пять актов: шапка, заголовок, таблички с измеренными числами, вывод, колофон.',
     accent: '#C9A24B',
@@ -180,6 +223,8 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
     id: 'LeelaPlanReel',
     title: 'Лила · план',
     tagline: 'Один бросок, один план, одно наблюдение',
+    poster: '/covers/poster.jpeg',
+    sample: `${CANON_PREVIEWS}/LeelaPlanReel.mp4`,
     about:
       'Рил про один план доски Лилы: чёрный фон со звёздами, титр Leela с золотой линией, пустой кубик, бросок шестёрки точками, белая доска-паутина 9×8 под наклоном без заливок (68 — Цветок Жизни), лотос-фишка, карточка плана с каноническим текстом и хвост «Здесь нет правильного ответа». Всё, что на экране, берётся из канона или из полей — шаблон ничего не сочиняет.',
     accent: '#e0b544',
@@ -236,6 +281,166 @@ export const TEMPLATE_CARDS: TemplateCard[] = [
       'Без цен, отзывов, обещаний результата, слов давления (стоп-лист).',
       'Кубик точками, доска 9×8 без заливок, 68 без цифры — Цветок Жизни.',
       'Название клетки не приписывать человеку («вы — Эгоизм» нельзя).',
+    ],
+  },
+  {
+    id: 'ReelFactory',
+    title: 'Фабрика рилсов',
+    tagline:
+      'Один движок: соберите говорящую голову, бироллы, хуки и титры параметрами',
+    poster: '/backgrounds/business/bg01_first.jpg',
+    sample: `${CANON_PREVIEWS}/SplitTalkingHead.mp4`,
+    about:
+      'Не готовый сценарий, а фабрика talking-head. Одна композиция, в которую приходят параметры: липсинк, набор бироллов, место и размер аватара, паттерн перебивок, хук, титры, виньетка и коррекция. Тексты и цифры живут в пропах, а не внутри кода.',
+    accent: '#00FF88',
+    fields: [
+      {
+        key: 'lipSyncVideo',
+        label: 'Говорящая голова',
+        kind: 'media',
+        required: true,
+        hint: 'Единое видео, идущее сверху до конца',
+      },
+      {
+        key: 'backgroundVideos',
+        label: 'Бироллы',
+        kind: 'list',
+        shape: FACTORY.DEFAULT_BROLLS.join(', '),
+        example: FACTORY.DEFAULT_BROLLS.join(', '),
+      },
+      {
+        key: 'avatarPosition',
+        label: 'Позиция аватара',
+        kind: 'text',
+        required: true,
+        shape: FACTORY.AVATAR_POSITIONS.join(' | '),
+        example: FACTORY.DEFAULT_AVATAR_POSITION,
+      },
+      {
+        key: 'circleSizePercent',
+        label: 'Размер аватара, %',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_CIRCLE_SIZE_PCT),
+      },
+      {
+        key: 'circleBottomPercent',
+        label: 'Сдвиг вверх, %',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_CIRCLE_BOTTOM_PCT),
+      },
+      {
+        key: 'circleLeftPx',
+        label: 'Сдвиг вправо, px',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_CIRCLE_LEFT_PX),
+      },
+      {
+        key: 'bRollPattern',
+        label: 'Паттерн бироллов',
+        kind: 'text',
+        shape: FACTORY.BROLL_PATTERNS.join(' | '),
+        example: FACTORY.DEFAULT_BROLL_PATTERN,
+      },
+      {
+        key: 'bRollDuration',
+        label: 'Длительность биролла, сек',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_BROLL_DURATION_SEC),
+      },
+      {
+        key: 'bRollGapDuration',
+        label: 'Пауза между бироллами, сек',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_BROLL_GAP_SEC),
+      },
+      {
+        key: 'hookStyle',
+        label: 'Хук',
+        kind: 'text',
+        shape: FACTORY.HOOK_STYLES.join(' | '),
+        example: FACTORY.DEFAULT_HOOK_STYLE,
+      },
+      {
+        key: 'hookText',
+        label: 'Текст хука',
+        kind: 'text',
+        hint: 'Пусто — хук не рисуется',
+      },
+      {
+        key: 'hookDuration',
+        label: 'Длительность хука, сек',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_HOOK_DURATION_SEC),
+      },
+      {
+        key: 'captionStyle',
+        label: 'Стиль титров',
+        kind: 'text',
+        shape: FACTORY.CAPTION_STYLES.join(' | '),
+        example: FACTORY.DEFAULT_CAPTION_STYLE,
+      },
+      { key: 'captions', label: 'Титры пословно', kind: 'captions' },
+      {
+        key: 'captionPosition',
+        label: 'Расположение титров',
+        kind: 'text',
+        example: FACTORY.DEFAULT_CAPTION_POSITION,
+      },
+      {
+        key: 'captionFontSize',
+        label: 'Размер титров',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_CAPTION_FONT_SIZE),
+      },
+      {
+        key: 'captionFontColor',
+        label: 'Цвет титров',
+        kind: 'text',
+        example: FACTORY.DEFAULT_CAPTION_FONT_COLOR,
+      },
+      {
+        key: 'captionHighlightColor',
+        label: 'Цвет активного слова',
+        kind: 'text',
+        example: FACTORY.DEFAULT_CAPTION_HIGHLIGHT_COLOR,
+      },
+      { key: 'backgroundMusic', label: 'Музыка', kind: 'media' },
+      {
+        key: 'musicVolume',
+        label: 'Громкость музыки',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_MUSIC_VOLUME),
+      },
+      {
+        key: 'vignetteStrength',
+        label: 'Виньетка 0..1',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_VIGNETTE_STRENGTH),
+      },
+      {
+        key: 'colorCorrection',
+        label: 'Коррекция 0.5..2',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_COLOR_CORRECTION),
+      },
+      {
+        key: 'filmGrainOpacity',
+        label: 'Зерно 0..1',
+        kind: 'number',
+        example: String(FACTORY.DEFAULT_FILM_GRAIN_OPACITY),
+      },
+      {
+        key: 'glassMorphism',
+        label: 'Стекло за аватаром',
+        kind: 'text',
+        shape: 'true | false',
+        example: String(FACTORY.DEFAULT_GLASS_MORPHISM),
+      },
+    ],
+    rules: [
+      'Один источник текста — props. Не переписывайте подпись в коде.',
+      'Биролл и липсинк должны быть вертикальными 1080×1920, иначе аватар сместится.',
+      'Титры читаемо: не ближе ~15% к нижнему краю.',
     ],
   },
 ]

@@ -10,7 +10,7 @@
  * Segments only control the visual layout, not the video playback.
  *
  * Captions: Uses @remotion/captions with word-by-word highlighting,
- * Montserrat Bold font, and smooth animations.
+ * the RelaunchReel display face Unbounded, and smooth animations.
  */
 
 import React, { useEffect } from 'react'
@@ -1256,9 +1256,9 @@ export const SplitTalkingHead: React.FC<SplitTalkingHeadProps> = ({
           textColor={captionStyle?.textColor ?? CAPTION_DEFAULTS.textColor}
           topPercent={layoutDims?.captionTopPercent ?? 75}
           maxWords={CAPTION_DEFAULTS.maxWords}
-          fontFamily={captionStyle?.fontFamily || (captionStyle as any)?.fontId}
-          fontWeight={captionStyle?.fontWeight}
-          showShadow={captionStyle?.showShadow}
+          fontFamily={captionStyle?.fontFamily || 'Unbounded'}
+          fontWeight={captionStyle?.fontWeight ?? 900}
+          showShadow={captionStyle?.showShadow ?? true}
           animation={captionStyle?.animation ?? 'pop'}
         />
       )}

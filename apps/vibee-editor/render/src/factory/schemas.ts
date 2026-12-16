@@ -5,59 +5,21 @@
  */
 
 import { z } from 'zod'
+import * as FACTORY from '../spec/reel-factory.gen'
 
 // ============================================================
 // Enum Schemas
 // ============================================================
 
-export const AvatarPositionSchema = z.enum([
-  'circle-bottom-left',
-  'circle-bottom-right',
-  'circle-top-left',
-  'circle-top-right',
-  'side-left',
-  'side-right',
-  'fullscreen',
-  'split-horizontal',
-  'split-vertical',
-  'floating-center',
-])
+export const AvatarPositionSchema = z.enum([...FACTORY.AVATAR_POSITIONS])
 
-export const HookStyleSchema = z.enum([
-  'zoom-impact',
-  'slide-reveal',
-  'typewriter',
-  'glitch',
-  'pulse',
-  'question',
-  'counter',
-  'none',
-])
+export const HookStyleSchema = z.enum([...FACTORY.HOOK_STYLES])
 
-export const CaptionStyleSchema = z.enum([
-  'classic',
-  'modern',
-  'karaoke',
-  'typewriter',
-  'bounce',
-  'word-highlight',
-  'none',
-])
+export const CaptionStyleSchema = z.enum([...FACTORY.CAPTION_STYLES])
 
-export const BRollPatternSchema = z.enum([
-  'hook-content-cta',
-  'even-distribution',
-  'progressive',
-  'random-weighted',
-])
+export const BRollPatternSchema = z.enum([...FACTORY.BROLL_PATTERNS])
 
-export const BRollAnimationSchema = z.enum([
-  'zoom-in',
-  'zoom-out',
-  'pan-right',
-  'pan-left',
-  'rotate-zoom',
-])
+export const BRollAnimationSchema = z.enum([...FACTORY.BROLL_ANIMATIONS])
 
 // ============================================================
 // Component Schemas
@@ -132,37 +94,67 @@ export const TalkingHeadPropsSchema = z.object({
 
   // Avatar configuration
   avatarPosition: AvatarPositionSchema,
-  circleSizePercent: z.number().min(5).max(100),
-  circleBottomPercent: z.number().min(0).max(100),
-  circleLeftPx: z.number().min(0),
+  circleSizePercent: z
+    .number()
+    .min(FACTORY.CIRCLE_SIZE_MIN_PCT)
+    .max(FACTORY.CIRCLE_SIZE_MAX_PCT),
+  circleBottomPercent: z
+    .number()
+    .min(FACTORY.CIRCLE_BOTTOM_MIN_PCT)
+    .max(FACTORY.CIRCLE_BOTTOM_MAX_PCT),
+  circleLeftPx: z
+    .number()
+    .min(FACTORY.CIRCLE_LEFT_MIN_PX)
+    .max(FACTORY.CIRCLE_LEFT_MAX_PX),
 
   // Hook configuration
   hookStyle: HookStyleSchema,
   hookText: z.string().optional(),
-  hookDuration: z.number().min(0).max(10),
+  hookDuration: z
+    .number()
+    .min(FACTORY.HOOK_DURATION_MIN_SEC)
+    .max(FACTORY.HOOK_DURATION_MAX_SEC),
 
   // Caption configuration
   captionStyle: CaptionStyleSchema,
   captions: z.array(CaptionEntrySchema),
-  captionPosition: z.enum(['top', 'center', 'bottom']),
-  captionFontSize: z.number().min(12).max(120),
+  captionPosition: z.enum([...FACTORY.CAPTION_POSITIONS]),
+  captionFontSize: z
+    .number()
+    .min(FACTORY.CAPTION_FONT_MIN)
+    .max(FACTORY.CAPTION_FONT_MAX),
   captionFontColor: z.string(),
   captionHighlightColor: z.string(),
 
   // B-roll configuration
   bRollPattern: BRollPatternSchema,
-  bRollDuration: z.number().min(1).max(15),
-  bRollGapDuration: z.number().min(0).max(5),
+  bRollDuration: z
+    .number()
+    .min(FACTORY.BROLL_DURATION_MIN_SEC)
+    .max(FACTORY.BROLL_DURATION_MAX_SEC),
+  bRollGapDuration: z
+    .number()
+    .min(FACTORY.BROLL_GAP_MIN_SEC)
+    .max(FACTORY.BROLL_GAP_MAX_SEC),
 
   // Effects
-  vignetteStrength: z.number().min(0).max(1),
-  colorCorrection: z.number().min(0.5).max(2),
-  musicVolume: z.number().min(0).max(1),
-  filmGrainOpacity: z.number().min(0).max(1),
+  vignetteStrength: z
+    .number()
+    .min(FACTORY.VIGNETTE_MIN)
+    .max(FACTORY.VIGNETTE_MAX),
+  colorCorrection: z
+    .number()
+    .min(FACTORY.CORRECTION_MIN)
+    .max(FACTORY.CORRECTION_MAX),
+  musicVolume: z.number().min(FACTORY.MUSIC_MIN).max(FACTORY.MUSIC_MAX),
+  filmGrainOpacity: z.number().min(FACTORY.GRAIN_MIN).max(FACTORY.GRAIN_MAX),
   glassMorphism: z.boolean(),
 
   // Cover
-  coverDuration: z.number().min(0).max(5),
+  coverDuration: z
+    .number()
+    .min(FACTORY.COVER_MIN_SEC)
+    .max(FACTORY.COVER_MAX_SEC),
 })
 
 // ============================================================

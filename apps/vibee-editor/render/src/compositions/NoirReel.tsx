@@ -11,40 +11,43 @@ import {
   useVideoConfig,
 } from 'remotion'
 import { z } from 'zod'
-import { loadFont as loadOutfit } from '@remotion/google-fonts/Outfit'
-import { loadFont as loadJost } from '@remotion/google-fonts/Jost'
+import { resolveMediaPath } from '../shared/mediaPath'
+import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded'
+import { loadFont as loadManrope } from '@remotion/google-fonts/Manrope'
 
 /**
- * NoirReel — канонический шаблон рилса клуба «Золотая Литейная».
+ * NoirReel — the canonical reel template of the Golden Foundry club.
  *
- * Два источника канона, оба заданы владельцем 2026-08-22:
+ * Two canon sources, both set by the owner on 2026-08-22:
  *
- *   1. ФУТАЖ — строго чёрно-белый нуар с эталонного фото: смокинг-тройка,
- *      бабочка, классические чёрные вайфареры, белый платок. Единственный
- *      цвет в кадре — золотой треугольный значок на лацкане. Планы липсинка
- *      меняются на монтажных стыках (все дорожки синхронизированы одним
- *      аудио), рилс ОТКРЫВАЕТСЯ крупным лицом.
- *   2. ГРАФИКА — дизайн-система ГЛАВНОЙ t27.ai (apps/website/src/index.css):
- *      Outfit, чистый чёрный #000, белый текст, приглушённый #888, зелёный
- *      акцент #00FF88 (точечно), золото #FFD700 — ТОЛЬКО имя клуба и CTA.
+ *   1. FOOTAGE — strictly black-and-white noir from the reference photo:
+ *      tuxedo trio, bow tie, classic black wayfarers, white pocket square.
+ *      The only colour in frame is the gold triangular badge on the lapel.
+ *      LipSync shots change at the edit seams (all tracks share one audio),
+ *      and the reel OPENS on a large face.
+ *   2. GRAPHICS — the design system of the t27.ai home page
+ *      (apps/website/src/index.css): Unbounded for headings and Manrope for
+ *      body, pure black #000, white text, muted #888, green accent #00FF88
+ *      (sparingly), gold #FFD700 ONLY for the club name and CTA.
  *
- * Чем НЕ является: это не SplitTalkingHead (неон, жёлтые титры Montserrat,
- * сплит с биролами) и не TrinityBlogReel (барочная антиква, крем/золото
- * обложек #C9A24B). Третий контур: клубный нуар.
+ * What it is NOT: it is not SplitTalkingHead (neon, yellow Unbounded captions,
+ *      split with b-rolls) and not TrinityBlogReel (baroque antique, cream/gold
+ *      of covers #C9A24B). The third contour: club noir.
  */
 
-// У Outfit нет кириллицы (на сайте русский тоже падает в system-ui).
-// Jost — тот же геометрический гротеск, но с кириллицей: латиница рендерится
-// Outfit'ом, русские глифы по цепочке фолбэка уходят в Jost.
-const { fontFamily: outfitLatin } = loadOutfit('normal', {
-  weights: ['300', '500', '700', '800'],
-  subsets: ['latin'],
-})
-const { fontFamily: jost } = loadJost('normal', {
-  weights: ['300', '500', '700'],
+// The RelaunchReel pair, as the owner asked: Unbounded is the display face and
+// Manrope carries the body copy. Both are loaded with cyrillic, so RU text
+// does not fall back to a random system font.
+const { fontFamily: unbounded } = loadUnbounded('normal', {
+  weights: ['400', '500', '700', '800', '900'],
   subsets: ['cyrillic', 'latin'],
 })
-const outfit = `${outfitLatin}, ${jost}, sans-serif`
+const { fontFamily: manrope } = loadManrope('normal', {
+  weights: ['300', '500', '700', '800'],
+  subsets: ['cyrillic', 'latin'],
+})
+const displayFont = `${unbounded}, ${manrope}, sans-serif`
+const bodyFont = `${manrope}, sans-serif`
 
 // Токены главной t27.ai — не менять в отрыве от apps/website/src/index.css.
 const BG = '#000000'
@@ -189,7 +192,7 @@ const Masthead: React.FC<{ masthead: string; label: string }> = ({
     >
       <div
         style={{
-          fontFamily: outfit,
+          fontFamily: displayFont,
           fontWeight: 700,
           fontSize: 38,
           letterSpacing: 10,
@@ -209,7 +212,7 @@ const Masthead: React.FC<{ masthead: string; label: string }> = ({
         />
         <div
           style={{
-            fontFamily: outfit,
+            fontFamily: bodyFont,
             fontWeight: 500,
             fontSize: 24,
             letterSpacing: 6,
@@ -254,7 +257,7 @@ const Captions: React.FC<{ captions: Props['captions'] }> = ({ captions }) => {
     >
       <span
         style={{
-          fontFamily: outfit,
+          fontFamily: displayFont,
           fontWeight: 800,
           fontSize: isCta ? 76 : 92,
           letterSpacing: 2,
@@ -302,7 +305,7 @@ const EndCard: React.FC<{ brand: Props['brand'] }> = ({ brand }) => {
       <div
         style={{
           ...rise(frame, 10),
-          fontFamily: outfit,
+          fontFamily: bodyFont,
           fontWeight: 500,
           fontSize: 28,
           letterSpacing: 9,
@@ -315,7 +318,7 @@ const EndCard: React.FC<{ brand: Props['brand'] }> = ({ brand }) => {
       <div
         style={{
           ...rise(frame, 16),
-          fontFamily: outfit,
+          fontFamily: displayFont,
           fontWeight: 800,
           fontSize: 100,
           lineHeight: 1.06,
@@ -327,7 +330,7 @@ const EndCard: React.FC<{ brand: Props['brand'] }> = ({ brand }) => {
       <div
         style={{
           ...rise(frame, 24),
-          fontFamily: outfit,
+          fontFamily: displayFont,
           fontWeight: 700,
           fontSize: 42,
           color: BG,
@@ -342,7 +345,7 @@ const EndCard: React.FC<{ brand: Props['brand'] }> = ({ brand }) => {
       <div
         style={{
           ...rise(frame, 32),
-          fontFamily: outfit,
+          fontFamily: bodyFont,
           fontWeight: 300,
           fontSize: 26,
           letterSpacing: 2,
@@ -360,16 +363,21 @@ export const NoirReel: React.FC<Props> = props => {
   const lastWordEnd = props.captions.length
     ? Math.max(...props.captions.map(c => c.endMs))
     : 0
-  const endCardStart = Math.round(
-    (((props.endCardStartMs ?? lastWordEnd + 200) || 0) / 1000) * fps
-  )
+  // No last word does NOT mean "card now": a reel with no captions is a reel
+  // that still opens on the face. The card waits for the closing seconds then.
+  const endCardStartMs =
+    props.endCardStartMs ??
+    (lastWordEnd
+      ? lastWordEnd + 200
+      : Math.max(0, ((durationInFrames - 90) / fps) * 1000))
+  const endCardStart = Math.round((endCardStartMs / 1000) * fps)
   const endCardFrames = Math.max(0, durationInFrames - endCardStart)
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG }}>
       {/* Футаж уже ч/б — grayscale здесь не ставим, он убил бы золотой значок */}
       <OffthreadVideo
-        src={props.lipSyncVideo}
+        src={resolveMediaPath(props.lipSyncVideo)}
         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
       />
 
@@ -381,7 +389,7 @@ export const NoirReel: React.FC<Props> = props => {
           name={`Cutaway ${i}`}
         >
           <OffthreadVideo
-            src={c.src}
+            src={resolveMediaPath(c.src)}
             muted
             style={{
               width: '100%',
@@ -409,7 +417,7 @@ export const NoirReel: React.FC<Props> = props => {
       ) : null}
 
       {props.music ? (
-        <Audio src={props.music} volume={props.musicVolume} />
+        <Audio src={resolveMediaPath(props.music)} volume={props.musicVolume} />
       ) : null}
     </AbsoluteFill>
   )

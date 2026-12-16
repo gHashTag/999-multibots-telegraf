@@ -1,6 +1,7 @@
 import plansRu from '../assets/leela-plans.ru.json'
 import plansEn from '../assets/leela-plans.en.json'
 import * as DUET from '../spec/crm-duet.gen'
+import * as SPEC from '../spec/leela-canon.gen'
 
 /**
  * Leela (Leela Chakra) canon: board geometry, snakes, arrows, rows and the
@@ -24,39 +25,21 @@ import * as DUET from '../spec/crm-duet.gen'
  * 72 is the top-left corner; 68 is the centre of the top row (WIN_LOKA).
  */
 
-export const WIN_LOKA = 68
-export const START_LOKA = 6
-export const PLAN_COUNT = 72
-export const BOARD_COLUMNS = 9
-export const BOARD_ROWS = 8
+export const WIN_LOKA = SPEC.WIN_LOKA
+export const START_LOKA = SPEC.START_LOKA
+export const PLAN_COUNT = SPEC.PLAN_COUNT
+export const BOARD_COLUMNS = SPEC.BOARD_COLUMNS
+export const BOARD_ROWS = SPEC.BOARD_ROWS
 
 /** Snake head -> tail. A snake is checked before an arrow on the same cell. */
-export const SNAKES: Record<number, number> = {
-  12: 8,
-  16: 4,
-  24: 7,
-  29: 6,
-  44: 9,
-  52: 35,
-  55: 3,
-  61: 13,
-  63: 2,
-  72: 51,
-}
+export const SNAKES: Record<number, number> = Object.fromEntries(
+  SPEC.SNAKE_FROM.map((from, index) => [from, SPEC.SNAKE_TO[index]])
+)
 
 /** Arrow foot -> tip. */
-export const ARROWS: Record<number, number> = {
-  10: 23,
-  17: 69,
-  20: 32,
-  22: 60,
-  27: 41,
-  28: 50,
-  37: 66,
-  45: 67,
-  46: 62,
-  54: 68,
-}
+export const ARROWS: Record<number, number> = Object.fromEntries(
+  SPEC.ARROW_FROM.map((from, index) => [from, SPEC.ARROW_TO[index]])
+)
 
 export type LeelaLang = 'ru' | 'en'
 
@@ -75,66 +58,30 @@ export interface LeelaRow {
   inlay: string
 }
 
+/**
+ * Russian chakra names stay in the host: leela-canon.t27 is ASCII only. Every
+ * number, English chakra name and inlay beside them comes from the spec.
+ */
+const ROW_CHAKRA_RU = [
+  'Муладхара',
+  'Свадхистхана',
+  'Манипура',
+  'Анахата',
+  'Вишуддха',
+  'Аджна',
+  'Сахасрара',
+  'за пределами чакр',
+] as const
+
 /** Eight rows, bottom -> top. */
-export const ROWS: LeelaRow[] = [
-  {
-    index: 1,
-    plans: [1, 9],
-    chakraRu: 'Муладхара',
-    chakraEn: 'Muladhara',
-    inlay: '#8c3a2a',
-  },
-  {
-    index: 2,
-    plans: [10, 18],
-    chakraRu: 'Свадхистхана',
-    chakraEn: 'Svadhisthana',
-    inlay: '#b5612a',
-  },
-  {
-    index: 3,
-    plans: [19, 27],
-    chakraRu: 'Манипура',
-    chakraEn: 'Manipura',
-    inlay: '#b8912f',
-  },
-  {
-    index: 4,
-    plans: [28, 36],
-    chakraRu: 'Анахата',
-    chakraEn: 'Anahata',
-    inlay: '#35624a',
-  },
-  {
-    index: 5,
-    plans: [37, 45],
-    chakraRu: 'Вишуддха',
-    chakraEn: 'Vishuddha',
-    inlay: '#4a7a8c',
-  },
-  {
-    index: 6,
-    plans: [46, 54],
-    chakraRu: 'Аджна',
-    chakraEn: 'Ajna',
-    inlay: '#2f5fd0',
-  },
+export const ROWS: LeelaRow[] = SPEC.ROW_INDEX.map((index, i) => ({
+  index,
+  plans: [SPEC.ROW_FROM[i], SPEC.ROW_TO[i]],
+  chakraRu: ROW_CHAKRA_RU[i],
+  chakraEn: SPEC.ROW_CHAKRA_EN[i],
   // Rows 7-8: colours are an editorial inference, not canon (see LeelaRow.inlay).
-  {
-    index: 7,
-    plans: [55, 63],
-    chakraRu: 'Сахасрара',
-    chakraEn: 'Sahasrara',
-    inlay: '#6b4a8c',
-  },
-  {
-    index: 8,
-    plans: [64, 72],
-    chakraRu: 'за пределами чакр',
-    chakraEn: 'beyond the chakras',
-    inlay: '#e0b544',
-  },
-]
+  inlay: SPEC.ROW_INLAY[i],
+}))
 
 export interface BoardCell {
   /** 0 = leftmost column, 8 = rightmost. */
@@ -315,13 +262,16 @@ export function negatedBefore(text: string, index: number): boolean {
   return NEGATION_BEFORE.test(text.slice(Math.max(0, index - 60), index))
 }
 
+/**
+ * Russian and emoji copy stays in the host: leela-canon.t27 is ASCII only.
+ * English words, the URL and the bot come from the spec.
+ */
 export const LEELA_CTA_RU =
   'Здесь нет правильного ответа. Приходите на доску со своим вопросом.'
-export const LEELA_CTA_EN =
-  'There is no right answer. Bring your own question to the board.'
+export const LEELA_CTA_EN = SPEC.CTA_EN
 export const LEELA_PLAY_RU = '🎲 Играть в Лилу'
-export const LEELA_PLAY_EN = '🎲 Play Leela'
+export const LEELA_PLAY_EN = SPEC.PLAY_EN
 export const LEELA_TAGLINE_RU = 'Игра самопознания — 72 плана'
-export const LEELA_TAGLINE_EN = 'The game of self-knowledge — 72 plans'
-export const LEELA_URL = 't27.ai/leela'
-export const LEELA_BOT = '@leela_chakra_ai_bot'
+export const LEELA_TAGLINE_EN = SPEC.TAGLINE_EN
+export const LEELA_URL = SPEC.URL
+export const LEELA_BOT = SPEC.BOT

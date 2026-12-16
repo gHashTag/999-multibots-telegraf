@@ -16,17 +16,42 @@ import {
 } from './compositions/LeelaPlanReel'
 import { RelaunchReel, RelaunchReelSchema } from './compositions/RelaunchReel'
 import {
-  StoryReel,
-  StoryReelSchema,
-  sceneFramesOf,
-  storyDurationFrames,
-} from './compositions/StoryReel'
+  FactoryTalkingHead,
+  FactoryTalkingHeadSchema,
+} from './factory/TemplateFactory'
+import * as SPLIT from './spec/split-reel.gen'
+import * as LEELA from './spec/leela-canon.gen'
+import * as FACTORY from './spec/reel-factory.gen'
 import { resolveMediaPath } from './shared/mediaPath'
 import {
   CAPTION_DEFAULTS,
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_AVATAR_CONFIG,
 } from './constants/captions'
+
+/**
+ * The default segment table is split-reel's, made into props here: kind,
+ * cumulative start, duration, and the b-roll only where the spec names one.
+ */
+const DEFAULT_SPLIT_SEGMENTS = SPLIT.DEFAULT_SEGMENT_KINDS.map(
+  (type: string, index: number) => {
+    const bRollUrl = SPLIT.DEFAULT_SEGMENT_BROLLS[index]
+    return {
+      type: type as 'split' | 'fullscreen',
+      startFrame: SPLIT.DEFAULT_SEGMENT_FRAMES.slice(0, index).reduce(
+        (sum, frames) => sum + frames,
+        0
+      ),
+      durationFrames: SPLIT.DEFAULT_SEGMENT_FRAMES[index],
+      ...(bRollUrl ? { bRollUrl, bRollType: 'video' as const } : {}),
+      caption: '',
+    }
+  }
+)
+const DEFAULT_SPLIT_FRAMES = SPLIT.DEFAULT_SEGMENT_FRAMES.reduce(
+  (sum, frames) => sum + frames,
+  0
+)
 
 /**
  * Это ЕДИНСТВЕННЫЙ граф, который бандлит рендер-сервер (render-server.ts,
@@ -50,11 +75,65 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         schema={RelaunchReelSchema}
         defaultProps={{
-          botHandle: '@neuro_blogger_bot',
+          botHandle: '@t27ai_bot',
           ctaCommand: '/start',
-          accentA: '#7C3AED',
-          accentB: '#06B6D4',
-          accentC: '#F472B6',
+          accentA: '#FFD700',
+          accentB: '#00FF88',
+          accentC: '#FFFFFF',
+        }}
+      />
+
+      {/* ReelFactory: one configurable talking-head machine. Every knob below is
+          a prop; manual callers may set any of them without a code change. */}
+      <Composition
+        id="ReelFactory"
+        component={FactoryTalkingHead}
+        durationInFrames={FACTORY.FALLBACK_DURATION_SEC * FACTORY.FPS}
+        fps={FACTORY.FPS}
+        width={FACTORY.FRAME_WIDTH}
+        height={FACTORY.FRAME_HEIGHT}
+        schema={FactoryTalkingHeadSchema}
+        defaultProps={FactoryTalkingHeadSchema.parse({
+          lipSyncVideo: FACTORY.DEFAULT_LIPSYNC,
+          backgroundVideos: [...FACTORY.DEFAULT_BROLLS],
+          avatarPosition: FACTORY.DEFAULT_AVATAR_POSITION,
+          circleSizePercent: FACTORY.DEFAULT_CIRCLE_SIZE_PCT,
+          circleBottomPercent: FACTORY.DEFAULT_CIRCLE_BOTTOM_PCT,
+          circleLeftPx: FACTORY.DEFAULT_CIRCLE_LEFT_PX,
+          hookStyle: FACTORY.DEFAULT_HOOK_STYLE,
+          hookText: '',
+          hookDuration: FACTORY.DEFAULT_HOOK_DURATION_SEC,
+          captionStyle: FACTORY.DEFAULT_CAPTION_STYLE,
+          captions: [],
+          captionPosition: FACTORY.DEFAULT_CAPTION_POSITION,
+          captionFontSize: FACTORY.DEFAULT_CAPTION_FONT_SIZE,
+          captionFontColor: FACTORY.DEFAULT_CAPTION_FONT_COLOR,
+          captionHighlightColor: FACTORY.DEFAULT_CAPTION_HIGHLIGHT_COLOR,
+          bRollPattern: FACTORY.DEFAULT_BROLL_PATTERN,
+          bRollDuration: FACTORY.DEFAULT_BROLL_DURATION_SEC,
+          bRollGapDuration: FACTORY.DEFAULT_BROLL_GAP_SEC,
+          vignetteStrength: FACTORY.DEFAULT_VIGNETTE_STRENGTH,
+          colorCorrection: FACTORY.DEFAULT_COLOR_CORRECTION,
+          musicVolume: FACTORY.DEFAULT_MUSIC_VOLUME,
+          filmGrainOpacity: FACTORY.DEFAULT_FILM_GRAIN_OPACITY,
+          glassMorphism: FACTORY.DEFAULT_GLASS_MORPHISM,
+          coverDuration: FACTORY.DEFAULT_COVER_DURATION_SEC,
+        })}
+        calculateMetadata={async ({ props }) => {
+          const fps = FACTORY.FPS
+          let durationInFrames = FACTORY.FALLBACK_DURATION_SEC * FACTORY.FPS
+          try {
+            const metadata = await getVideoMetadata(
+              resolveMediaPath(props.lipSyncVideo)
+            )
+            durationInFrames = Math.round(metadata.durationInSeconds * fps)
+          } catch (e) {
+            console.warn(
+              'ReelFactory: lipsync not measured, using fallback duration:',
+              e
+            )
+          }
+          return { durationInFrames }
         }}
       />
 
@@ -62,75 +141,28 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SplitTalkingHead"
         component={SplitTalkingHead}
-        durationInFrames={1020}
-        fps={30}
+        durationInFrames={DEFAULT_SPLIT_FRAMES}
+        fps={SPLIT.FPS}
         width={1080}
         height={1920}
         schema={SplitTalkingHeadSchema}
         defaultProps={SplitTalkingHeadSchema.parse({
           lipSyncVideo: '/lipsync/lipsync.mp4',
           captionLanguage: 'ru',
-          captionColor: CAPTION_DEFAULTS.textColor,
-          splitRatio: 0.5,
+          captionColor: SPLIT.CAPTION_COLOR,
+          splitRatio: SPLIT.SPLIT_PCT / 100,
           backgroundMusic: '',
           musicVolume: DEFAULT_MUSIC_VOLUME,
-          segments: [
-            {
-              type: 'split' as const,
-              startFrame: 0,
-              durationFrames: 210,
-              bRollUrl: '/b-rolls/00.mp4',
-              bRollType: 'video' as const,
-              caption: '',
-            },
-            {
-              type: 'split' as const,
-              startFrame: 210,
-              durationFrames: 180,
-              bRollUrl: '/b-rolls/01.mp4',
-              bRollType: 'video' as const,
-              caption: '',
-            },
-            {
-              type: 'fullscreen' as const,
-              startFrame: 390,
-              durationFrames: 90,
-              caption: '',
-            },
-            {
-              type: 'split' as const,
-              startFrame: 480,
-              durationFrames: 180,
-              bRollUrl: '/b-rolls/02.mp4',
-              bRollType: 'video' as const,
-              caption: '',
-            },
-            {
-              type: 'fullscreen' as const,
-              startFrame: 660,
-              durationFrames: 90,
-              caption: '',
-            },
-            {
-              type: 'split' as const,
-              startFrame: 750,
-              durationFrames: 180,
-              bRollUrl: '/b-rolls/03.mp4',
-              bRollType: 'video' as const,
-              caption: '',
-            },
-            {
-              type: 'fullscreen' as const,
-              startFrame: 930,
-              durationFrames: 90,
-              caption: '',
-            },
-          ],
-          ctaText: 'COMMENT PERSONA',
+          segments: DEFAULT_SPLIT_SEGMENTS,
+          ctaText: SPLIT.OWNER_CTA,
+          ctaColor: SPLIT.HOUSE_CALL_COLOR,
           captions: [],
           showCaptions: true,
           captionStyle: {
             fontSize: 56,
+            fontFamily: 'Unbounded',
+            fontWeight: 900,
+            showShadow: true,
             highlightColor: CAPTION_DEFAULTS.highlightColor,
           },
           // Avatar settings
@@ -142,6 +174,13 @@ export const RemotionRoot: React.FC = () => {
           avatarBorderColor2: DEFAULT_AVATAR_CONFIG.borderColor2,
           avatarBorderWidth: 4,
           avatarBorderIntensity: 1.0,
+          // The face fills the split half and is framed for a talking head.
+          splitIsCircle: false,
+          splitCircleSize: SPLIT.SPLIT_PCT,
+          splitFacePosition: `${SPLIT.STUDIO_FACE_X_PCT}% ${SPLIT.STUDIO_FACE_Y_PCT}%`,
+          fullscreenFacePosition: `${SPLIT.STUDIO_FACE_X_PCT}% ${SPLIT.STUDIO_FACE_Y_PCT}%`,
+          // The call at the end, on the held last frame (split-reel.t27 v5).
+          pauseSec: SPLIT.CTA_PAUSE_SEC,
           // Image overlays
           imageOverlays: [],
         })}
@@ -190,7 +229,7 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         schema={NoirReelSchema}
         defaultProps={{
-          lipSyncVideo: '',
+          lipSyncVideo: '/lipsync/lipsync.mp4',
           captions: [],
           cutaways: [],
           music: '',
@@ -250,66 +289,18 @@ export const RemotionRoot: React.FC = () => {
         }}
       />
 
-      {/* StoryReel: the owner's mini-story -- one lip-synced scene per line,
-          each in its own setting, a call to action and a pause at the end.
-          Length comes from the clips, so every cut lands where a line ends. */}
-      <Composition
-        id="StoryReel"
-        component={StoryReel as never}
-        durationInFrames={450}
-        fps={30}
-        width={1080}
-        height={1920}
-        schema={StoryReelSchema}
-        defaultProps={{
-          scenes: [] as { video: string }[],
-          sceneFrames: [] as number[],
-          pauseSec: 3,
-          breathSec: 0.25,
-          cta: '',
-          musicVolume: 0.06,
-        }}
-        calculateMetadata={async ({ props }) => {
-          // A scene that cannot be measured stops the render here, loudly:
-          // the fallback length would stretch every cut to the wrong place.
-          const frames = await Promise.all(
-            (props.scenes ?? []).map(
-              async (scene: { video: string }, i: number) => {
-                try {
-                  const meta = await getVideoMetadata(
-                    resolveMediaPath(scene.video)
-                  )
-                  return sceneFramesOf(meta.durationInSeconds, 30)
-                } catch (e) {
-                  throw new Error(
-                    `StoryReel: scene ${i + 1} could not be measured (${String(e).slice(0, 160)})`
-                  )
-                }
-              }
-            )
-          )
-          if (!frames.length) return {}
-          const pause = Math.round((props.pauseSec ?? 3) * 30)
-          const breath = Math.round((props.breathSec ?? 0.25) * 30)
-          return {
-            durationInFrames: storyDurationFrames(frames, pause, breath),
-            props: { ...props, sceneFrames: frames },
-          }
-        }}
-      />
-
       {/* LeelaPlanReel: one throw, one plan, one observation; every word is canon */}
       <Composition
         id="LeelaPlanReel"
         component={LeelaPlanReel as never}
-        durationInFrames={360}
-        fps={30}
-        width={1080}
-        height={1920}
+        durationInFrames={LEELA.DURATION_SECONDS * LEELA.FPS}
+        fps={LEELA.FPS}
+        width={LEELA.FRAME_WIDTH}
+        height={LEELA.FRAME_HEIGHT}
         schema={LeelaPlanReelSchema}
         defaultProps={{
           lang: 'ru' as const,
-          plan: 6,
+          plan: LEELA.START_LOKA,
           showBoard: true,
           musicVolume: 0.05,
         }}

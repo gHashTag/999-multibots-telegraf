@@ -1,0 +1,338 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/reel-factory.t27 -- the reel factory: one talking-head engine,
+//       its knobs, its allowed values, its defaults and its fail-closed checks.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/factory/schemas.ts
+//       (props validation), src/factory/parts/AvatarLayouts.tsx (geometry),
+//       src/factory/parts/BRollPatterns.tsx (b-roll rhythm), src/factory/TemplateFactory.tsx
+//       (composition glue), src/Root.tsx (graph registration), src/templates/registry.ts
+//       (mini-app catalogue). The hosts draw and validate; every number and every
+//       allowed string is imported from the generated module, never restated.
+// v1 (2026-12-14): the factory stops being a hand-written template machine. The
+//       props remain manual, but their values, axes and constraints are the spec's.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::reel_factory {
+
+    pub const KIND : str = "automation";
+    pub const ID : str = "reel-factory";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- Where it is drawn ---------------------------------------------------------------
+    pub const COMPOSITION : str = "ReelFactory";
+    pub const FPS : u32 = 30;
+    pub const FRAME_WIDTH : u32 = 1080;
+    pub const FRAME_HEIGHT : u32 = 1920;
+    pub const FALLBACK_DURATION_SEC : u32 = 30;
+    pub const DURATION_MIN_SEC : u32 = 15;
+    pub const DURATION_MAX_SEC : u32 = 60;
+    pub const SAFE_TOP_PX : u32 = 250;
+    pub const SAFE_BOTTOM_PX : u32 = 320;
+    pub const SAFE_LEFT_PX : u32 = 40;
+    pub const SAFE_RIGHT_PX : u32 = 40;
+
+    // ---- The manual axes ----------------------------------------------------------------
+    pub const AVATAR_POSITIONS : [10]str = [
+        "circle-bottom-left",
+        "circle-bottom-right",
+        "circle-top-left",
+        "circle-top-right",
+        "side-left",
+        "side-right",
+        "fullscreen",
+        "split-horizontal",
+        "split-vertical",
+        "floating-center"
+    ];
+    pub const HOOK_STYLES : [8]str = [
+        "zoom-impact",
+        "slide-reveal",
+        "typewriter",
+        "glitch",
+        "pulse",
+        "question",
+        "counter",
+        "none"
+    ];
+    pub const CAPTION_STYLES : [7]str = [
+        "classic",
+        "modern",
+        "karaoke",
+        "typewriter",
+        "bounce",
+        "word-highlight",
+        "none"
+    ];
+    pub const BROLL_PATTERNS : [4]str = [
+        "hook-content-cta",
+        "even-distribution",
+        "progressive",
+        "random-weighted"
+    ];
+    pub const CAPTION_POSITIONS : [3]str = [
+        "top",
+        "center",
+        "bottom"
+    ];
+    pub const BROLL_ANIMATIONS : [5]str = [
+        "zoom-in",
+        "zoom-out",
+        "pan-right",
+        "pan-left",
+        "rotate-zoom"
+    ];
+
+    // ---- The default request ------------------------------------------------------------
+    // Local public assets, so the factory renders without secrets, network or a bucket.
+    pub const DEFAULT_LIPSYNC : str = "/public/lipsync/lipsync.mp4";
+    pub const DEFAULT_BROLLS : [4]str = [
+        "/public/b-rolls/00.mp4",
+        "/public/b-rolls/01.mp4",
+        "/public/b-rolls/02.mp4",
+        "/public/b-rolls/03.mp4"
+    ];
+    pub const DEFAULT_AVATAR_POSITION : str = "circle-bottom-left";
+    pub const DEFAULT_CIRCLE_SIZE_PCT : u32 = 25;
+    pub const DEFAULT_CIRCLE_BOTTOM_PCT : u32 = 15;
+    pub const DEFAULT_CIRCLE_LEFT_PX : u32 = 40;
+    pub const DEFAULT_HOOK_STYLE : str = "none";
+    pub const DEFAULT_HOOK_DURATION_SEC : u32 = 0;
+    pub const DEFAULT_CAPTION_STYLE : str = "none";
+    pub const DEFAULT_CAPTION_POSITION : str = "bottom";
+    pub const DEFAULT_CAPTION_FONT_SIZE : u32 = 48;
+    pub const DEFAULT_CAPTION_FONT_COLOR : str = "#ffffff";
+    pub const DEFAULT_CAPTION_HIGHLIGHT_COLOR : str = "#FFD700";
+    pub const DEFAULT_BROLL_PATTERN : str = "hook-content-cta";
+    pub const DEFAULT_BROLL_DURATION_SEC : u32 = 4;
+    pub const DEFAULT_BROLL_GAP_SEC : u32 = 2;
+    pub const DEFAULT_VIGNETTE_STRENGTH : u32 = 0;
+    pub const DEFAULT_COLOR_CORRECTION : u32 = 1;
+    pub const DEFAULT_MUSIC_VOLUME : u32 = 0;
+    pub const DEFAULT_FILM_GRAIN_OPACITY : u32 = 0;
+    pub const DEFAULT_GLASS_MORPHISM : bool = false;
+    pub const DEFAULT_COVER_DURATION_SEC : u32 = 0;
+
+    // ---- The prop bounds a request must satisfy ------------------------------------------
+    pub const CIRCLE_SIZE_MIN_PCT : u32 = 5;
+    pub const CIRCLE_SIZE_MAX_PCT : u32 = 100;
+    pub const CIRCLE_BOTTOM_MIN_PCT : u32 = 0;
+    pub const CIRCLE_BOTTOM_MAX_PCT : u32 = 100;
+    pub const CIRCLE_LEFT_MIN_PX : u32 = 0;
+    pub const CIRCLE_LEFT_MAX_PX : u32 = 1080;
+    pub const HOOK_DURATION_MIN_SEC : u32 = 0;
+    pub const HOOK_DURATION_MAX_SEC : u32 = 10;
+    pub const CAPTION_FONT_MIN : u32 = 12;
+    pub const CAPTION_FONT_MAX : u32 = 120;
+    pub const BROLL_DURATION_MIN_SEC : u32 = 1;
+    pub const BROLL_DURATION_MAX_SEC : u32 = 15;
+    pub const BROLL_GAP_MIN_SEC : u32 = 0;
+    pub const BROLL_GAP_MAX_SEC : u32 = 5;
+    pub const VIGNETTE_MIN : u32 = 0;
+    pub const VIGNETTE_MAX : u32 = 1;
+    pub const CORRECTION_MIN : u32 = 1;
+    pub const CORRECTION_MAX : u32 = 2;
+    pub const MUSIC_MIN : u32 = 0;
+    pub const MUSIC_MAX : u32 = 1;
+    pub const GRAIN_MIN : u32 = 0;
+    pub const GRAIN_MAX : u32 = 1;
+    pub const COVER_MIN_SEC : u32 = 0;
+    pub const COVER_MAX_SEC : u32 = 5;
+
+    // ---- The geometry the host imports --------------------------------------------------
+    pub const SPLIT_RATIO_PCT : u32 = 50;
+    pub const CIRCLE_BORDER_GAP_PCT : u32 = 2;
+    pub const SPLIT_BORDER_GAP_PCT : u32 = 2;
+    pub const PULL_UP_PCT : u32 = 12;
+    pub const HOOK_SECTION_SEC : u32 = 3;
+    pub const CTA_SECTION_SEC : u32 = 5;
+    pub const PROGRESSIVE_INITIAL_GAP_SEC : u32 = 6;
+    pub const PROGRESSIVE_MIN_GAP_SEC : u32 = 1;
+    pub const PROGRESSIVE_MAX_SEGMENTS : u32 = 8;
+    pub const BLEND_NORMAL_INDEX : u32 = 0;
+    pub const BLEND_SCREEN_INDEX : u32 = 3;
+
+    // ---- The laws -----------------------------------------------------------------------
+    fn in_range(value : u32, min : u32, max : u32) -> bool {
+        if value < min {
+            return false;
+        }
+        if value > max {
+            return false;
+        }
+        return true;
+    }
+
+    fn manual_avatar_size_ok(size_pct : u32, bottom_pct : u32, left_px : u32) -> bool {
+        if !in_range(size_pct, CIRCLE_SIZE_MIN_PCT, CIRCLE_SIZE_MAX_PCT) {
+            return false;
+        }
+        if !in_range(bottom_pct, CIRCLE_BOTTOM_MIN_PCT, CIRCLE_BOTTOM_MAX_PCT) {
+            return false;
+        }
+        return in_range(left_px, CIRCLE_LEFT_MIN_PX, CIRCLE_LEFT_MAX_PX);
+    }
+
+    fn manual_hook_ok(duration_sec : u32, has_text : bool) -> bool {
+        if !in_range(duration_sec, HOOK_DURATION_MIN_SEC, HOOK_DURATION_MAX_SEC) {
+            return false;
+        }
+        if duration_sec == 0 {
+            return true;
+        }
+        return has_text;
+    }
+
+    fn manual_caption_ok(font_size : u32, has_captions : bool) -> bool {
+        if !in_range(font_size, CAPTION_FONT_MIN, CAPTION_FONT_MAX) {
+            return false;
+        }
+        return has_captions;
+    }
+
+    fn manual_broll_ok(duration_sec : u32, gap_sec : u32, has_videos : bool) -> bool {
+        if !in_range(duration_sec, BROLL_DURATION_MIN_SEC, BROLL_DURATION_MAX_SEC) {
+            return false;
+        }
+        if !in_range(gap_sec, BROLL_GAP_MIN_SEC, BROLL_GAP_MAX_SEC) {
+            return false;
+        }
+        return has_videos;
+    }
+
+    fn manual_effects_ok(vignette : u32, correction : u32, music : u32, grain : u32, cover_sec : u32) -> bool {
+        if !in_range(vignette, VIGNETTE_MIN, VIGNETTE_MAX) {
+            return false;
+        }
+        if !in_range(correction, CORRECTION_MIN, CORRECTION_MAX) {
+            return false;
+        }
+        if !in_range(music, MUSIC_MIN, MUSIC_MAX) {
+            return false;
+        }
+        if !in_range(grain, GRAIN_MIN, GRAIN_MAX) {
+            return false;
+        }
+        return in_range(cover_sec, COVER_MIN_SEC, COVER_MAX_SEC);
+    }
+
+    // Fail-closed: an unknown axis value is a refusal, never a silent default.
+    fn manual_request_ok(
+        size_pct : u32,
+        bottom_pct : u32,
+        left_px : u32,
+        hook_sec : u32,
+        hook_text : bool,
+        font_size : u32,
+        captions : bool,
+        broll_sec : u32,
+        gap_sec : u32,
+        brolls : bool,
+        vignette : u32,
+        correction : u32,
+        music : u32,
+        grain : u32,
+        cover_sec : u32
+    ) -> bool {
+        if !manual_avatar_size_ok(size_pct, bottom_pct, left_px) {
+            return false;
+        }
+        if !manual_hook_ok(hook_sec, hook_text) {
+            return false;
+        }
+        if !manual_caption_ok(font_size, captions) {
+            return false;
+        }
+        if !manual_broll_ok(broll_sec, gap_sec, brolls) {
+            return false;
+        }
+        return manual_effects_ok(vignette, correction, music, grain, cover_sec);
+    }
+
+    test "the factory is one composition, and its frame is the reel frame" {
+        assert(COMPOSITION == "ReelFactory");
+        assert(ID == "reel-factory");
+        assert(FPS == 30);
+        assert(FRAME_WIDTH == 1080);
+        assert(FRAME_HEIGHT == 1920);
+    }
+
+    test "every factory axis is named, and none is invented by the host" {
+        assert(AVATAR_POSITIONS[0] == "circle-bottom-left");
+        assert(AVATAR_POSITIONS[6] == "fullscreen");
+        assert(HOOK_STYLES[0] == "zoom-impact");
+        assert(HOOK_STYLES[7] == "none");
+        assert(CAPTION_STYLES[2] == "karaoke");
+        assert(CAPTION_STYLES[6] == "none");
+        assert(BROLL_PATTERNS[0] == "hook-content-cta");
+        assert(BROLL_PATTERNS[3] == "random-weighted");
+        assert(BROLL_ANIMATIONS[0] == "zoom-in");
+        assert(BROLL_ANIMATIONS[4] == "rotate-zoom");
+        assert(CAPTION_POSITIONS[0] == "top");
+        assert(CAPTION_POSITIONS[2] == "bottom");
+    }
+
+    test "the default request renders from local assets without a secret" {
+        assert(DEFAULT_LIPSYNC == "/public/lipsync/lipsync.mp4");
+        assert(DEFAULT_BROLLS[0] == "/public/b-rolls/00.mp4");
+        assert(DEFAULT_BROLLS[3] == "/public/b-rolls/03.mp4");
+        assert(DEFAULT_AVATAR_POSITION == "circle-bottom-left");
+        assert(DEFAULT_CIRCLE_SIZE_PCT == 25);
+        assert(DEFAULT_BROLL_PATTERN == "hook-content-cta");
+        assert(DEFAULT_GLASS_MORPHISM == false);
+    }
+
+    test "a manual request is bounded on every axis" {
+        assert(manual_avatar_size_ok(25, 15, 40));
+        assert(!manual_avatar_size_ok(4, 15, 40));
+        assert(!manual_avatar_size_ok(101, 15, 40));
+        assert(!manual_avatar_size_ok(25, 101, 40));
+        assert(!manual_avatar_size_ok(25, 15, 1081));
+        assert(manual_hook_ok(0, false));
+        assert(manual_hook_ok(3, true));
+        assert(!manual_hook_ok(3, false));
+        assert(!manual_hook_ok(11, true));
+        assert(manual_caption_ok(48, true));
+        assert(!manual_caption_ok(11, true));
+        assert(!manual_caption_ok(121, true));
+        assert(manual_broll_ok(4, 0, true));
+        assert(!manual_broll_ok(0, 0, true));
+        assert(!manual_broll_ok(16, 0, true));
+        assert(!manual_broll_ok(4, 6, true));
+        assert(manual_effects_ok(0, 1, 0, 0, 5));
+        assert(!manual_effects_ok(2, 1, 0, 0, 0));
+        assert(!manual_effects_ok(0, 3, 0, 0, 0));
+        assert(!manual_effects_ok(0, 1, 2, 0, 0));
+        assert(!manual_effects_ok(0, 1, 0, 2, 0));
+        assert(!manual_effects_ok(0, 1, 0, 0, 6));
+    }
+
+    test "the whole request is refused unless every knob stays inside its bound" {
+        assert(manual_request_ok(25, 15, 40, 0, false, 48, true, 4, 2, true, 0, 1, 0, 0, 0));
+        assert(!manual_request_ok(4, 15, 40, 0, false, 48, true, 4, 2, true, 0, 1, 0, 0, 0));
+        assert(!manual_request_ok(25, 15, 40, 3, false, 48, true, 4, 2, true, 0, 1, 0, 0, 0));
+        assert(!manual_request_ok(25, 15, 40, 0, false, 48, false, 4, 2, true, 0, 1, 0, 0, 0));
+        assert(!manual_request_ok(25, 15, 40, 0, false, 48, true, 16, 2, true, 0, 1, 0, 0, 0));
+        assert(!manual_request_ok(25, 15, 40, 0, false, 48, true, 4, 6, false, 0, 1, 0, 0, 0));
+        assert(!manual_request_ok(25, 15, 40, 0, false, 48, true, 4, 2, true, 2, 1, 0, 0, 0));
+    }
+
+    test "the factory keeps the story safe split and the readable caption floor" {
+        assert(SPLIT_RATIO_PCT == 50);
+        assert(CAPTION_FONT_MIN == 12);
+        assert(CAPTION_FONT_MAX == 120);
+        assert(CTA_SECTION_SEC > 0);
+        assert(HOOK_SECTION_SEC > 0);
+        assert(PROGRESSIVE_MIN_GAP_SEC < PROGRESSIVE_INITIAL_GAP_SEC);
+        assert(PROGRESSIVE_MAX_SEGMENTS == 8);
+        assert(DURATION_MIN_SEC <= FALLBACK_DURATION_SEC);
+        assert(FALLBACK_DURATION_SEC <= DURATION_MAX_SEC);
+        assert(SAFE_TOP_PX + SAFE_BOTTOM_PX < FRAME_HEIGHT);
+        assert(SAFE_LEFT_PX + SAFE_RIGHT_PX < FRAME_WIDTH);
+    }
+
+    test "the version is the last dated note" {
+        assert(VERSION == 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

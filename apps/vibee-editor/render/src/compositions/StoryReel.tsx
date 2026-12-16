@@ -10,8 +10,8 @@ import {
   useVideoConfig,
 } from 'remotion'
 import { z } from 'zod'
-import { loadFont as loadOutfit } from '@remotion/google-fonts/Outfit'
-import { loadFont as loadJost } from '@remotion/google-fonts/Jost'
+import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded'
+import { loadFont as loadManrope } from '@remotion/google-fonts/Manrope'
 import * as REEL from '../spec/crm-story-reel.gen'
 import { Captions } from '../components/Captions'
 
@@ -39,15 +39,17 @@ import { Captions } from '../components/Captions'
  * calculateMetadata), so the cuts land exactly where each line ends.
  */
 
-const { fontFamily: outfitLatin } = loadOutfit('normal', {
-  weights: ['500', '700'],
-  subsets: ['latin'],
-})
-const { fontFamily: jost } = loadJost('normal', {
+// The SplitTalkingHead call and StoryReel's own overlay are drawn in the pair
+// RelaunchReel uses: Unbounded, then Manrope for body and fallback.
+const { fontFamily: unbounded } = loadUnbounded('normal', {
   weights: ['500', '700'],
   subsets: ['cyrillic', 'latin'],
 })
-const font = `${outfitLatin}, ${jost}, sans-serif`
+const { fontFamily: manrope } = loadManrope('normal', {
+  weights: ['500', '700'],
+  subsets: ['cyrillic', 'latin'],
+})
+const font = `${unbounded}, ${manrope}, sans-serif`
 
 // The t27.ai tokens NoirReel uses: black and white. The call's colour is
 // not one of them: its caller decides it (split-reel v10), so a client's
