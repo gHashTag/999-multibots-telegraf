@@ -5,7 +5,7 @@ import { supabase } from '@/core/supabase'
 import { inngest } from '@/inngest_app/client'
 import { telegramApiFor } from '@/services/telegramApi'
 
-const router = Router()
+const router: ReturnType<typeof Router> = Router()
 
 /**
  * 🧪 ТЕСТОВЫЙ РЕЖИМ - Бесплатная эмуляция тренировки модели

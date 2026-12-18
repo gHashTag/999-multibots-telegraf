@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { generateVoiceAvatar } from '@/services/generateVoiceAvatar'
 
-const router = Router()
+const router: ReturnType<typeof Router> = Router()
 
 router.post('/generate/voice-avatar', async (req, res) => {
   try {

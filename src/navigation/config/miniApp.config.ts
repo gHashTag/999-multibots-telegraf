@@ -9,12 +9,11 @@ import { Markup } from 'telegraf'
 import type { KeyboardButton } from 'telegraf/types'
 
 /**
- * URL мини-аппа. Переопределяется через VIBEE_EDITOR_URL,
- * чтобы можно было указать staging или кастомный домен без пересборки.
+ * Mini App URL. Taken from PUBLIC_BASE_URL (single source of addresses).
+ * No default host: validated at startup (startApplication); if missing,
+ * the app fails fast with a clear error before any web_app button is built.
  */
-export const MINI_APP_URL =
-  process.env.VIBEE_EDITOR_URL ||
-  'https://vibee-editor-production.up.railway.app'
+export const MINI_APP_URL: string = process.env.PUBLIC_BASE_URL as string
 
 export const MINI_APP_BUTTON = {
   id: 'videoEditor',

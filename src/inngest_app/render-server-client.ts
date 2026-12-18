@@ -25,12 +25,12 @@ logger.info('📦 [RENDER CLIENT] Module loaded, inngestProvider imported')
 // поломка: адресата не было. Отсюда и то, что рендер ни разу не доходил до
 // чата — работа отправлялась хосту, которого никогда не было.
 //
-// vibee-render-production рядом отвечает {"status":"ok","bundleReady":true}.
-// Переопределяется через VIBEE_RENDER_URL, чтобы следующий переезд не требовал
-// правки кода.
-const RENDER_SERVER_URL =
-  process.env.VIBEE_RENDER_URL ||
-  'https://vibee-render-production.up.railway.app'
+// vibee-render-production nearby responds {"status":"ok","bundleReady":true}.
+// Overridden via RENDER_BASE_URL (= ${PUBLIC_BASE_URL}/api),
+// so the next move does not require code changes.
+// No default host: validated at startup (startApplication); if missing,
+// the app fails fast with a clear error before any render request is sent.
+const RENDER_SERVER_URL = process.env.RENDER_BASE_URL as string
 
 /**
  * Создает подпись для Inngest запроса

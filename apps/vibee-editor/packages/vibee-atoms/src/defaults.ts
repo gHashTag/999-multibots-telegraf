@@ -1301,23 +1301,26 @@ export const CAPTION_STYLE_PRESETS = {
 // API URLs for external services
 // ===============================
 
-// Все прежние адреса на fly.io мертвы: у vibee-render-server, vibee-api-server
-// и vibee-telegram-bridge рушится TLS-handshake, у vibee-player нет даже DNS.
-// Рендер переехал в Railway-проект 999 (сервис vibee-render).
+// Old fly.io addresses are dead: vibee-render-server, vibee-api-server and
+// vibee-telegram-bridge fail TLS handshake; vibee-player has no DNS.
+// Render moved to Railway project 999 (service vibee-render).
 //
-// Это значения по умолчанию на случай, если VITE_* не заданы при сборке.
-// Указывать здесь мёртвый хост опасно: сборка без переменных выглядела бы
-// рабочей и молча ходила бы в никуда.
-export const SERVICE_ENDPOINTS = {
-  remotion: 'https://vibee-render-production.up.railway.app',
-  // mcp ходит в тот же сервер за запросами к базе
-  mcp: 'https://vibee-render-production.up.railway.app',
-  // Ниже — сервисы, замены которым пока нет. Оставлены как есть, чтобы
-  // не выдавать несуществующий адрес за рабочий.
-  zigApi: 'https://vibee-api-server.fly.dev',
-  bridge: 'https://vibee-telegram-bridge.fly.dev',
-  player: 'https://vibee-editor-production.up.railway.app',
-} as const
+// Addresses are read from environment only. No default host: validated at
+// startup (startApplication); if a required variable is missing, the app
+// fails fast with a clear error before any endpoint is used.
+const requiredEnv = (name: string): string => {
+  return process.env[name] as string
+}
+
+export const SERVICE_ENDPOINTS: Record<string, string> = {
+  remotion: requiredEnv('RENDER_BASE_URL'),
+  // mcp goes to the same server for database requests
+  mcp: requiredEnv('RENDER_BASE_URL'),
+  // Services without a direct replacement — taken from env, no default host.
+  zigApi: requiredEnv('ZIG_API_URL'),
+  bridge: requiredEnv('BRIDGE_URL'),
+  player: requiredEnv('PUBLIC_BASE_URL'),
+}
 
 // ===============================
 // WebSocket Endpoints (Single Source of Truth)

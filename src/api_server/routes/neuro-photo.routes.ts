@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { generateNeuroPhotoHybrid } from '@/services/generateNeuroPhotoHybrid'
 
-const router = Router()
+const router: ReturnType<typeof Router> = Router()
 
 router.post('/generate/neuro-photo-sync', async (req, res) => {
   try {
