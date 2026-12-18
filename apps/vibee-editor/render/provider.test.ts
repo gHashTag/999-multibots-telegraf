@@ -19,7 +19,6 @@ const ENV = [
   'ZAI_BASE_URL',
   'NVIDIA_BASE_URL',
   'OLLAMA_BASE_URL',
-  'RAILWAY_SERVICE_QUEEN_OLLAMA_URL',
   'OLLAMA_ENABLED',
   'OLLAMA_MODEL',
   'OLLAMA_CONTEXT_LENGTH',
@@ -50,16 +49,15 @@ describe('who is in the chain', () => {
     expect(() => m.resolveProvider()).toThrow('OLLAMA_BASE_URL')
   })
 
-  it('inside the project our model is the safety net: last, keyless, on the private domain', async () => {
+  it('ollama joins only where OLLAMA_BASE_URL says so: last, keyless', async () => {
     process.env.GLM_API_KEY = 'g' // secret-guard-ok: invented for this test
-    process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL =
-      'queen-ollama-production.up.railway.app'
+    process.env.OLLAMA_BASE_URL = 'http://ollama.internal.example:11434/v1'
     const m = await load()
     const ids = m.allProviders().map(p => p.id)
     expect(ids[0]).toBe('zai')
     expect(ids.at(-1)).toBe('ollama')
     const ours = m.allProviders().at(-1)!
-    expect(ours.base).toBe('http://queen-ollama.railway.internal:11434/v1')
+    expect(ours.base).toBe('http://ollama.internal.example:11434/v1')
     expect(ours.key).toBe('ollama')
     expect(ours.model).toBe('qwen3:1.7b')
     expect(ours.compact).toBe(true)
@@ -80,6 +78,7 @@ describe('who is in the chain', () => {
   it('AGENT_MODEL renames the paid model, never the Ollama tag; OLLAMA_MODEL does', async () => {
     process.env.GLM_API_KEY = 'g' // secret-guard-ok: invented for this test
     process.env.OLLAMA_ENABLED = '1'
+    process.env.OLLAMA_BASE_URL = 'http://ollama.internal.example:11434/v1'
     process.env.AGENT_MODEL = 'glm-4.7'
     process.env.OLLAMA_MODEL = 'qwen3:8b'
     process.env.AGENT_PROVIDER = 'ollama'
@@ -98,6 +97,7 @@ describe('who is in the chain', () => {
     process.env.GLM_API_KEY = 'g' // secret-guard-ok: invented for this test
     process.env.NVIDIA_API_KEY = 'n' // secret-guard-ok: invented for this test
     process.env.OLLAMA_ENABLED = '1'
+    process.env.OLLAMA_BASE_URL = 'http://ollama.internal.example:11434/v1'
     process.env.AGENT_PROVIDER = 'ollama'
     process.env.AGENT_MODEL = 'glm-5.3'
     const m = await load()
@@ -113,6 +113,7 @@ describe('who is in the chain', () => {
 
   it('a 16k window is still compact; a 32k one is not', async () => {
     process.env.OLLAMA_ENABLED = '1'
+    process.env.OLLAMA_BASE_URL = 'http://ollama.internal.example:11434/v1'
     process.env.OLLAMA_CONTEXT_LENGTH = '16384'
     let m = await load()
     expect(m.allProviders()[0]).toMatchObject({ context: 16384, compact: true })

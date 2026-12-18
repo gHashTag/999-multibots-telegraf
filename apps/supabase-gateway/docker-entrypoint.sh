@@ -4,7 +4,7 @@ set -eu
 export PORT="${PORT:-8080}"
 # Railway private networking. PostgREST is deliberately not public: the only
 # way in is through this gateway.
-export POSTGREST_HOST="${POSTGREST_HOST:-postgrest.railway.internal}"
+export POSTGREST_HOST="${POSTGREST_HOST:?POSTGREST_HOST is required}"
 export POSTGREST_PORT="${POSTGREST_PORT:-3000}"
 
 # Explicit variable list. Unfiltered, envsubst would eat nginx's own $host,

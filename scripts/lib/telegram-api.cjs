@@ -43,7 +43,7 @@ function originOf(name, raw) {
   } catch {
     throw new Error(
       `${name}=${shown(raw)} is not a URL. It must be the address of our ` +
-        'Bot API server, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'Set TELEGRAM_API_ROOT: the Bot API server base URL (no default in code).'
     )
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -55,7 +55,7 @@ function originOf(name, raw) {
   if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error(
       `${name}=${shown(raw)} must be a bare origin (scheme, host, port) with ` +
-        'no path, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'no path, just the base URL.'
     )
   }
   return parsed.origin
@@ -171,8 +171,8 @@ function assertBotApiConfig(env = process.env) {
 function assertBotApiListKnown(env = process.env) {
   const onRailway = Boolean(
     env.RAILWAY_SERVICE_NAME ||
-      env.RAILWAY_ENVIRONMENT_NAME ||
-      env.RAILWAY_ENVIRONMENT
+    env.RAILWAY_ENVIRONMENT_NAME ||
+    env.RAILWAY_ENVIRONMENT
   )
   if (env[BOTS_VAR] === undefined && !onRailway) {
     throw new Error(

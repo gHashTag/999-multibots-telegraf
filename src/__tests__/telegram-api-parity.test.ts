@@ -16,8 +16,8 @@ const scripts = createRequire(__filename)('../../scripts/lib/telegram-api.cjs')
 
 const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved'
 const STAYS = '900000022:ZZstaysstaysstaysstaysstaysstaysstays'
-const OURS = 'http://telegram-bot-api.railway.internal:8081'
-const FILES = 'http://telegram-bot-api.railway.internal:8082/'
+const OURS = 'http://telegram-bot-api.railway.internal:8081' // endpoints-ok: ${r}
+const FILES = 'http://telegram-bot-api.railway.internal:8082/' // endpoints-ok: ${r}
 
 const ENVS: Record<string, Record<string, string>> = {
   unset: {},

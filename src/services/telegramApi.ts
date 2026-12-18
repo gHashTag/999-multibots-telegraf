@@ -30,7 +30,7 @@
  *
  * ── THE THREE VARIABLES ───────────────────────────────────────────────────
  *
- *   TELEGRAM_API_ROOT        our server, e.g. http://telegram-bot-api.railway.internal:8081
+ *   TELEGRAM_API_ROOT        our server base URL (no default in code; specs/endpoints.t27)
  *   TELEGRAM_API_FILES_ROOT  its read-only file endpoint, e.g. ...railway.internal:8082
  *   BOT_API_LOCAL_BOTS       which bots it serves: ids, or `username=id`
  *
@@ -112,7 +112,7 @@ function originOf(name: string, raw: string): string {
   } catch {
     throw new Error(
       `${name}=${shown(raw)} is not a URL. It must be the address of our ` +
-        'Bot API server, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'Set TELEGRAM_API_ROOT: the Bot API server base URL (no default in code).'
     )
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -127,7 +127,7 @@ function originOf(name: string, raw: string): string {
   if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error(
       `${name}=${shown(raw)} must be a bare origin (scheme, host, port) with ` +
-        'no path, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'no path, just the base URL.'
     )
   }
   return parsed.origin
@@ -286,8 +286,8 @@ export function assertBotsStayOnCloud(
 export function assertBotApiListKnown(env: Env = process.env): BotApiConfig {
   const onRailway = Boolean(
     env.RAILWAY_SERVICE_NAME ||
-      env.RAILWAY_ENVIRONMENT_NAME ||
-      env.RAILWAY_ENVIRONMENT
+    env.RAILWAY_ENVIRONMENT_NAME ||
+    env.RAILWAY_ENVIRONMENT
   )
   if (env[BOTS_VAR] === undefined && !onRailway) {
     throw new Error(

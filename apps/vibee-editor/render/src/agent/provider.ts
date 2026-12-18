@@ -102,16 +102,11 @@ export const COMPACT_BELOW = 24_000
  * over Ollama's OpenAI-compatible /v1 -- no key, no bill. It is always in
  * the chain (last, the safety net when every paid provider is down) and
  * first when AGENT_PROVIDER=ollama. Present only where it is reachable:
- * OLLAMA_BASE_URL says so explicitly, and inside the Railway project the
- * reference variable to the service says so implicitly.
+ * OLLAMA_BASE_URL says so, explicitly; no default host lives in code
+ * (specs/endpoints.t27).
  */
-const OLLAMA_PRIVATE = 'http://queen-ollama.railway.internal:11434/v1'
 function ollamaEnabled(): boolean {
-  return Boolean(
-    process.env.OLLAMA_BASE_URL ||
-      process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
-      process.env.OLLAMA_ENABLED
-  )
+  return Boolean((process.env.OLLAMA_BASE_URL || '').trim())
 }
 function ollamaContext(): number {
   const n = Number(
@@ -261,7 +256,7 @@ const CATALOG: Record<
     context: 128_000,
   },
   ollama: {
-    base: endpointBase(process.env.OLLAMA_BASE_URL, OLLAMA_PRIVATE),
+    base: endpointBase(process.env.OLLAMA_BASE_URL, ''),
     env: '',
     model: process.env.OLLAMA_MODEL || 'qwen3:1.7b',
     thinking: false,

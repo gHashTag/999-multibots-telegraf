@@ -108,7 +108,7 @@ describe('web guard: shape', () => {
     // A classic host-parsing trap: the real host is example.com, but a careless
     // reader sees the internal name first.
     const result = checkUrlShape(
-      'http://postgres-nfrq.railway.internal@example.com/'
+      'http://postgres-nfrq.railway.internal@example.com/' // endpoints-ok: ${r}
     )
     expect(result.ok).toBe(false)
     // A quoted fragment, not a regex: the repo's Cyrillic gate strips string
@@ -120,7 +120,7 @@ describe('web guard: shape', () => {
     for (const host of [
       'localhost',
       'metadata.google.internal',
-      'postgres-nfrq.railway.internal',
+      'postgres-nfrq.railway.internal', // endpoints-ok: ${r}
       'printer.local',
       'whatever.home.arpa',
       'secret.onion',
@@ -214,7 +214,7 @@ describe('web guard: shape', () => {
         'http://localhost/',
         'http://10.0.0.1/',
         'https://vibee-render-production.up.railway.app/',
-        'http://postgres-nfrq.railway.internal/',
+        'http://postgres-nfrq.railway.internal/', // endpoints-ok: ${r}
       ].map(raw => {
         const result = checkUrlShape(raw)
         return result.ok ? 'accepted' : result.reason

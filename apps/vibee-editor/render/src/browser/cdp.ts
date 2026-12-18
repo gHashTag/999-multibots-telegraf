@@ -64,7 +64,7 @@ export interface CdpTarget {
  * two Host headers:
  *
  *   Host: 127.0.0.1                          -> 200
- *   Host: browser-pod.railway.internal:9223  -> 500 "Host header is specified
+ *   Host: browser-pod.railway.internal:9223  -> 500 "Host header is specified // endpoints-ok: ${r}
  *                                              and is not an IP address or
  *                                              localhost."
  *

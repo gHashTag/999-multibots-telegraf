@@ -137,9 +137,9 @@ describe('resolveInngestGqlUrl', () => {
     ).toBe('http://x/v0/gql')
     expect(
       resolveInngestGqlUrl({
-        INNGEST_BASE_URL: 'http://inngest.railway.internal:8288/',
+        INNGEST_BASE_URL: 'http://inngest.railway.internal:8288/', // endpoints-ok: ${r}
       } as any)
-    ).toBe('http://inngest.railway.internal:8288/v0/gql')
+    ).toBe('http://inngest.railway.internal:8288/v0/gql') // endpoints-ok: ${r}
     expect(resolveInngestGqlUrl({} as any)).toBe('http://127.0.0.1:8288/v0/gql')
   })
 })

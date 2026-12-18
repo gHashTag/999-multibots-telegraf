@@ -65,6 +65,11 @@ export default defineConfig({
       KIE_AI_API_KEY: process.env.KIE_AI_API_KEY ?? 'test_kie_key',
       ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY ?? 'test_eleven_key',
       PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL ?? 'https://app.t27.ai',
+      // bridge.cjs throws "RENDER_BASE_URL is required but not set" at module
+      // load when the var is absent, so pure unit tests of it fail for want of
+      // an env value rather than because of the code under test. Mirror the
+      // SUPABASE_URL/FAL_KEY defaults: non-working value, real env wins.
+      RENDER_BASE_URL: process.env.RENDER_BASE_URL ?? 'https://app.t27.ai',
     },
     setupFiles: [
       // Фиктивные env для юнит-тестов (FAL_KEY и пр.): сервисы проверяют
