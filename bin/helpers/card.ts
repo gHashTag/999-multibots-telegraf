@@ -16,7 +16,15 @@
  */
 import { proposalCard } from '../../src/services/telegramProposals'
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const RENDER_BASE_URL =
+  process.env.RENDER_BASE_URL ||
+  (() => {
+    throw new Error(
+      'RENDER_BASE_URL is required but not set (bin/helpers/card.ts). ' +
+        'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/api'
+    )
+  })()
+const BASE = RENDER_BASE_URL
 const OWNER = '144022504'
 
 async function leads(key: string): Promise<Array<Record<string, unknown>>> {

@@ -152,7 +152,9 @@ export function splitStartSource(payload: string | null | undefined): {
  */
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production.up.railway.app',
+  ...(process.env.PUBLIC_BASE_URL
+    ? [new URL(process.env.PUBLIC_BASE_URL).hostname]
+    : []),
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

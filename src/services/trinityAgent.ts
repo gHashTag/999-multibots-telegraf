@@ -31,7 +31,7 @@ import {
 
 /** Адрес прод-рендера литералом — как в postStarPaid: URL из ENV сканер
  *  считает потенциальным SSRF, а переопределения для этого вызова нет. */
-const БАЗА = 'https://vibee-render-production.up.railway.app'
+const БАЗА: string = process.env.RENDER_BASE_URL as string
 
 /**
  * TWO DEADLINES, BECAUSE A FLAT ONE MEASURED THE WRONG THING.

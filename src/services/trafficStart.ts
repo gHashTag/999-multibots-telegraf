@@ -12,9 +12,7 @@ import { logger } from '@/utils/logger'
  * NEVER THROWS, NEVER HOLDS THE GREETING. The count is a compass, not a
  * ledger: a render that is down costs one number, not a /start.
  */
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+const BASE: string = process.env.RENDER_BASE_URL as string
 const TIMEOUT_MS = 5_000
 
 export async function reportBotStart(

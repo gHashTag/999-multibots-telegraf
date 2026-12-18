@@ -29,13 +29,7 @@ import { logger } from '@/utils/logger'
  * the render composes in `uploadedAssetResult`. Overridable so a move of the
  * bucket does not silently turn the guard off.
  */
-export const ASSET_ORIGINS: string[] = (
-  process.env.ASSET_PUBLIC_BASES ||
-  [
-    'https://bucket-production-8259.up.railway.app/vibee-assets',
-    'https://vibee-render-production.up.railway.app/s3',
-  ].join(',')
-)
+export const ASSET_ORIGINS: string[] = (process.env.ASSET_PUBLIC_BASES || '')
   .split(',')
   .map(s => s.trim().replace(/\/+$/, ''))
   .filter(Boolean)

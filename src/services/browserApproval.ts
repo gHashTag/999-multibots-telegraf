@@ -14,9 +14,7 @@ import { logger } from '@/utils/logger'
  * a sentence for the person. It NEVER throws -- a render that is down must
  * leave the person with words, not with a button that did nothing.
  */
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+const BASE: string = process.env.RENDER_BASE_URL as string
 const TIMEOUT_MS = 10_000
 
 /** What the person is told when the render cannot be reached at all. */

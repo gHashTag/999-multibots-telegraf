@@ -41,8 +41,7 @@
 export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
 /** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
-export const RENDER_RAILWAY_DOMAIN =
-  'https://vibee-render-production.up.railway.app'
+export const RENDER_RAILWAY_DOMAIN = process.env.RENDER_RAILWAY_DOMAIN || ''
 
 /**
  * Scheme added, trailing slashes dropped. Railway puts a BARE host in
@@ -79,5 +78,5 @@ export function renderBaseUrl(): string {
   }
   const railway = normalized(process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL)
   if (!railway) return ''
-  return isSignInOnly(railway) ? RENDER_RAILWAY_DOMAIN : railway
+  return isSignInOnly(railway) ? '' : railway
 }

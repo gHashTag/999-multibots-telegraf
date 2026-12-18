@@ -1431,7 +1431,7 @@ export async function pushCard(
   await telegram.sendMessage(ownerId, closed + card.text, card.markup)
 }
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE: string = process.env.RENDER_BASE_URL as string
 
 /**
  * Is a card already waiting for this owner, and until when.
@@ -1903,9 +1903,7 @@ interface Scope {
   cursor: number
   inFlight: boolean
   waiting:
-    | null
-    | { kind: 'card'; id: string; since: number }
-    | { kind: 'foreign' }
+    null | { kind: 'card'; id: string; since: number } | { kind: 'foreign' }
   failedInARow: number
   busyAttempts: number
   tally: { card: number; idle: number; failed: number }

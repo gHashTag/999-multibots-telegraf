@@ -112,9 +112,15 @@ export const renderRiddleFunction = inngest.createFunction(
       // Смысл шага прежний и он важен: узнать «есть ли куда рендерить» ДО трат
       // на озвучку, аватар, транскрипцию и b-roll. Меняется только источник
       // ответа.
-      const base =
+      const base: string =
         process.env.VIBEE_RENDER_URL ||
-        'https://vibee-render-production.up.railway.app'
+        process.env.RENDER_BASE_URL ||
+        (() => {
+          throw new Error(
+            'VIBEE_RENDER_URL or RENDER_BASE_URL is required but not set (renderRiddle.ts). ' +
+              'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/api'
+          )
+        })()
       let ok = false
       let detail = ''
       try {

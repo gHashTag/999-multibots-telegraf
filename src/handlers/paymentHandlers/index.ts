@@ -49,15 +49,15 @@ export function assertPublicHttpUrl(raw: string): URL {
  * прод-деплоя: URL, собранный из ENV, сканер считает потенциальным SSRF,
  * а переопределения окружения для этого вызова не предусмотрено.
  */
+const RENDER_BASE_URL: string = process.env.RENDER_BASE_URL as string
+
 export async function postStarPaid(payload: string): Promise<{
   ok: boolean
   paid: boolean
   to_telegram_id?: string
   amount?: number
 }> {
-  const target = new URL(
-    'https://vibee-render-production.up.railway.app/api/star-paid'
-  )
+  const target = new URL(`${RENDER_BASE_URL}/api/star-paid`)
   const r = await fetch(target, {
     method: 'POST',
     headers: {
@@ -95,9 +95,7 @@ export async function postStarsCredit(payment: {
   telegramId: string
   amount: number
 }): Promise<{ ok: boolean; credited?: boolean; reason?: string }> {
-  const target = new URL(
-    'https://vibee-render-production.up.railway.app/api/stars/credit'
-  )
+  const target = new URL(`${RENDER_BASE_URL}/api/stars/credit`)
   const r = await fetch(target, {
     method: 'POST',
     headers: {
@@ -371,9 +369,8 @@ export async function handleSuccessfulPayment(ctx: MyContext) {
   }
 
   if (payload?.startsWith('foundry-')) {
-    const { parseFoundryPayload, replyClubWelcome } = await import(
-      '@/handlers/foundryClub'
-    )
+    const { parseFoundryPayload, replyClubWelcome } =
+      await import('@/handlers/foundryClub')
     const club = parseFoundryPayload(payload)
     try {
       if (!club) {
@@ -433,9 +430,8 @@ export async function handleSuccessfulPayment(ctx: MyContext) {
         },
       ])
 
-      const { getSubScribeChannel } = await import(
-        '@/handlers/getSubScribeChannel'
-      )
+      const { getSubScribeChannel } =
+        await import('@/handlers/getSubScribeChannel')
       const channelId = await getSubScribeChannel(ctx).catch(() => null)
       await replyClubWelcome(ctx, club.tier, channelId)
 
@@ -787,9 +783,8 @@ export async function handleSuccessfulPayment(ctx: MyContext) {
       )
 
       // Отправляем сообщение о вступлении в чат
-      const { getSubScribeChannel } = await import(
-        '@/handlers/getSubScribeChannel'
-      )
+      const { getSubScribeChannel } =
+        await import('@/handlers/getSubScribeChannel')
       const channelId = await getSubScribeChannel(ctx)
 
       if (channelId) {
