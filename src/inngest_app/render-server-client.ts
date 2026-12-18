@@ -1,9 +1,9 @@
 /**
  * Render Server Client
- * Клиент для взаимодействия с render-server на Railway
+ * Клиент для взаимодействия с render-server
  *
- * Server: https://vibee-render-production.up.railway.app
- * Inngest: https://vibee-render-production.up.railway.app/api/inngest
+ * Server: https://app.t27.ai (the owner's Caddy -> the render container on the VPS)
+ * Inngest: https://app.t27.ai/api/inngest
  * Functions: render, render-avatar-video, render-riddle
  *
  * Использует inngestProvider для управления RENDER инстансом
@@ -17,20 +17,19 @@ import { buildCallbackToken } from '@/utils/callbackToken'
 
 logger.info('📦 [RENDER CLIENT] Module loaded, inngestProvider imported')
 
-// render-v3-production.up.railway.app НЕ СУЩЕСТВУЕТ. Край Railway отвечает
-// {"status":"error","code":404,"message":"Application not found"} на каждый
-// путь, включая /health и /api/inngest — проверено запросами.
+// The first render host (PaaS #1) does not exist: its edge answered
+// {"status":"error","code":404,"message":"Application not found"} to every
+// path, including /health and /api/inngest — verified by requests. The second
+// PaaS host died after it (2026-12-18: 404 on every path).
 //
-// То есть AI Reels и все задачи рендера уходили в никуда. Это не недавняя
-// поломка: адресата не было. Отсюда и то, что рендер ни разу не доходил до
-// чата — работа отправлялась хосту, которого никогда не было.
+// So AI Reels and every render job went nowhere. This was not a recent
+// breakage: the addressee was never there. That is why the render never once
+// reached the chat — the work was sent to a host that never existed.
 //
-// vibee-render-production рядом отвечает {"status":"ok","bundleReady":true}.
-// Переопределяется через VIBEE_RENDER_URL, чтобы следующий переезд не требовал
-// правки кода.
-const RENDER_SERVER_URL =
-  process.env.VIBEE_RENDER_URL ||
-  'https://vibee-render-production.up.railway.app'
+// The live render answers at https://app.t27.ai — the owner's Caddy proxies
+// /api/* and /mcp to the render container. Override via VIBEE_RENDER_URL so
+// the next move needs no code change.
+const RENDER_SERVER_URL = process.env.VIBEE_RENDER_URL || 'https://app.t27.ai'
 
 /**
  * Создает подпись для Inngest запроса
@@ -130,18 +129,20 @@ export async function checkRenderServerAvailability(): Promise<boolean> {
 }
 
 /**
- * Отправляет событие НАПРЯМУЮ на render-server (Railway)
- * Обходит Inngest Cloud и идет прямо на Railway
+ * Sends the event DIRECTLY to the render-server, bypassing Inngest Cloud
  */
 export async function sendDirectToRenderServer(
   payload: RenderRiddlePayload
 ): Promise<{ eventId: string }> {
-  logger.info('🎬 [RENDER SERVER DIRECT] Sending direct request to Railway', {
-    jobId: payload.job_id,
-    hasHeygenSettings: payload.avatar_gen_service === 'heygen',
-    hasHedraSettings: payload.avatar_gen_service === 'hedra',
-    url: RENDER_SERVER_URL,
-  })
+  logger.info(
+    '🎬 [RENDER SERVER DIRECT] Sending direct request to render-server',
+    {
+      jobId: payload.job_id,
+      hasHeygenSettings: payload.avatar_gen_service === 'heygen',
+      hasHedraSettings: payload.avatar_gen_service === 'hedra',
+      url: RENDER_SERVER_URL,
+    }
+  )
 
   try {
     const timestamp = Date.now()

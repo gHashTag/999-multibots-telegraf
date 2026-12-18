@@ -1,8 +1,8 @@
 /**
  * 🎬 КОНФИГУРАЦИЯ TELEGRAM MINI APP (VIBEE видеоредактор)
  *
- * Мини-апп задеплоен как сервис `vibee-editor` в Railway-проекте 999.
- * Исходники: apps/vibee-editor.
+ * The mini app lives on the owner's VPS behind https://app.t27.ai
+ * (Caddy -> the t27ai-editor container). Sources: apps/vibee-editor.
  */
 
 import { Markup } from 'telegraf'
@@ -12,9 +12,7 @@ import type { KeyboardButton } from 'telegraf/types'
  * URL мини-аппа. Переопределяется через VIBEE_EDITOR_URL,
  * чтобы можно было указать staging или кастомный домен без пересборки.
  */
-export const MINI_APP_URL =
-  process.env.VIBEE_EDITOR_URL ||
-  'https://vibee-editor-production.up.railway.app'
+export const MINI_APP_URL = process.env.VIBEE_EDITOR_URL || 'https://app.t27.ai'
 
 export const MINI_APP_BUTTON = {
   id: 'videoEditor',
