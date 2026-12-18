@@ -67,6 +67,7 @@ module endpoints {
     pub const FORBIDDEN_DOMAINS : [str] = [
       "*.railway.app",
       "*.up.railway.app",
+      "*.railway.internal",
       "*.fly.dev",
     ];
 
@@ -207,6 +208,86 @@ module endpoints {
         desc: "Z.ai (GLM) API — free flash models",
         owner: "t27_dev",
         storage_ref: "INFISICAL_ZAI_API_KEY",
+    ];
+
+    // ----------------------------------------------------------------
+    // SERVICE HOSTS -- the Railway-off mapping. Owner decision 2026-12-18:
+    // every service is kept, none deleted. One env var per service and no
+    // default host in code: unset means fail fast with a clear error.
+    // Host class: vps = the owner's VPS, w3070 = the GPU host (heavy models
+    // never go on the small VPS). `was` records the Railway internal hostname
+    // this entry replaces, for the migration diff only.
+    // ----------------------------------------------------------------
+    pub const SERVICE_HOSTS : [str] = [
+      "TELEGRAM_API_ROOT",
+        proto: "http", port: "8081", host: "vps",
+        desc: "self-hosted telegram-bot-api, the write endpoint",
+        was: "telegram-bot-api.railway.internal:8081",
+
+      "TELEGRAM_API_FILES_ROOT",
+        proto: "http", port: "8082", host: "vps",
+        desc: "telegram-bot-api file endpoint, read-only",
+        was: "telegram-bot-api.railway.internal:8082",
+
+      "INNGEST_BASE_URL",
+        proto: "https", port: "443", host: "vps",
+        desc: "inngest server (drop entirely if queues stay unused)",
+        was: "inngestinngest.railway.internal:8288",
+
+      "RENDER_BASE_URL",
+        proto: "https", port: "443", host: "vps",
+        desc: "render service behind Caddy; derived from PUBLIC_BASE_URL as /api",
+        was: "vibee-render-production.up.railway.app",
+
+      "TOKENS_DATABASE_URL",
+        proto: "postgres", port: "5432", host: "vps",
+        desc: "postgres (t27ai-db); RENDER_DATABASE_URL is the render-side name of the same rule",
+        was: "postgres-nfrq.railway.internal:5432",
+
+      "BROWSER_CDP_URL",
+        proto: "ws", port: "9223", host: "vps",
+        desc: "remote Chrome CDP bridge (miniapp-chrome); port to verify on the host",
+        was: "browser-pod.railway.internal:9223",
+
+      "OLLAMA_BASE_URL",
+        proto: "http", port: "11434", host: "w3070",
+        desc: "queen ollama; the RAILWAY_SERVICE_QUEEN_OLLAMA_URL fallback in render provider.ts must go",
+        was: "queen-ollama.railway.internal:11434",
+
+      "GIGAAM_URL",
+        proto: "http", port: "8080", host: "w3070",
+        desc: "speech model; no code reference in this repo, the consumer is the deployed stack",
+        was: "gigaam.railway.internal:8080",
+
+      "PARAKEET_URL",
+        proto: "http", port: "8000", host: "w3070",
+        desc: "asr model; no code reference in this repo, the consumer is the deployed stack",
+        was: "parakeet.railway.internal:8000",
+
+      "TTS_URL",
+        proto: "http", port: "8000", host: "w3070",
+        desc: "tts model; no code reference in this repo, the consumer is the deployed stack",
+        was: "tts.railway.internal:8000",
+
+      "VOICE_CLONE_URL",
+        proto: "http", port: "8080", host: "w3070",
+        desc: "voice clone model; no code reference in this repo, the consumer is the deployed stack",
+        was: "voice-clone.railway.internal:8080",
+
+      "VISION_BASE_URL",
+        proto: "http", port: "8000", host: "w3070",
+        desc: "vision model, openai-compatible /v1, read by render media-vision",
+        was: "vision.railway.internal:8000",
+
+      "MOUTH_URL",
+        proto: "http", port: "8080", host: "w3070",
+        desc: "mouth model; no code reference in this repo, the consumer is the deployed stack",
+        was: "mouth.railway.internal:8080",
+
+      "CHECK_RUNNER_URL",
+        proto: "https", port: "443", host: "vps",
+        desc: "check runner service (deployment/check-runner), key via CHECK_RUNNER_KEY",
+        was: "check-runner.railway.internal:8080",
     ];
 
     // ----------------------------------------------------------------
