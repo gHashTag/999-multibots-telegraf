@@ -25,7 +25,12 @@ const APPLY = process.argv.includes('--apply')
 
 const MINIO_ENDPOINT =
   process.env.AWS_ENDPOINT_URL_S3 ||
-  'https://bucket-production-8259.up.railway.app'
+  (() => {
+    throw new Error(
+      'AWS_ENDPOINT_URL_S3 is required but not set (migrate-storage.cjs). ' +
+        'No default host is allowed.'
+    )
+  })()
 const MINIO_BUCKET = process.env.BUCKET_NAME || 'vibee-assets'
 
 const BUCKETS = [

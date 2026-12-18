@@ -4,7 +4,7 @@ set -euo pipefail
 FLY_APP="999-multibots-rust"
 FLY_TOML="fly.rust.toml"
 DOCKERFILE="Dockerfile.rust"
-HEALTH_URL="https://${FLY_APP}.fly.dev/health/simple"
+HEALTH_URL="${FLY_HEALTH_URL:?FLY_HEALTH_URL is required, e.g. https://<app>.fly.dev/health/simple}"
 
 echo "=== Rust Deployment for Fly.io ==="
 

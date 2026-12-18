@@ -6467,7 +6467,15 @@ const server = createServer(async (req, res) => {
     // из него не было видно, ни почему файла нет, ни куда идти.
     const MEDIA_HINT =
       process.env.MEDIA_ORIGIN ||
-      'https://vibee-editor-production.up.railway.app' // app-link-ok: a 404 hint for a developer, not a link to a person
+      (() => {
+        const base = process.env.PUBLIC_BASE_URL
+        if (!base)
+          throw new Error(
+            'PUBLIC_BASE_URL is required but not set (render-server.ts). ' +
+              'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai'
+          )
+        return base
+      })()
     console.log(
       `❌ Media requested from the render server: ${filePath}\n` +
         `   Этот сервер не хранит public/. Правильный адрес: ${MEDIA_HINT}${req.url}\n` +

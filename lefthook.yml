@@ -112,7 +112,7 @@ pre-commit:
     #    *.up.railway.app domain not in ALLOWED_DOMAINS, on secret names used as (endpoints-ok: the gate's own docs)
     #    bare values, and on any domain not listed in ALLOWED_DOMAINS.
     check-endpoints:
-      glob: '*.{ts,tsx,js,cjs,mjs,yml,yaml,json}'
+      glob: '**/*.{ts,tsx,js,cjs,mjs,sh,yml,yaml,json,swift}'
       run: node scripts/check-endpoints.mjs
       fail_text: 'Address or domain outside specs/endpoints.t27 registry.'
 

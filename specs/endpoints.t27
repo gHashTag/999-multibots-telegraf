@@ -44,7 +44,7 @@ module endpoints {
       "vibee-editor.up.railway.app",
       "trios-agent-server-production.up.railway.app",
       "bucket-production-8259.up.railway.app",
-      "browser-pod.railway.internal",
+      "browser-pod.railway.internal", // test fixture only (browser-cdp-host.test.ts); live CDP reads BROWSER_CDP_URL
       "vibee-ai-server.fly.dev",
       "vibee-api-server.fly.dev",
       "vibee-player-app.fly.dev",
