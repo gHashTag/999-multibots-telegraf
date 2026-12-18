@@ -12,7 +12,7 @@ import Foundation
  person's identity. The hive talks to two OTHER origins and carries no identity
  at all:
 
-   trios-agent-server-production.up.railway.app/queen/…   live swarm state
+   QUEEN_BASE_URL (set in Xcode build settings)   live swarm state
    t27.ai/queen/foundation.json, t27.ai/t27/manifest.json  generated corpora
 
  Routing them through `API` would mean either sending our credentials to
