@@ -164,7 +164,13 @@ describe('what the owner hears', () => {
   })
 })
 
+/*
+ * An answer that does EVERY canary's job (answer rules included). Adding a
+ * canary with an answer rule extends this string too: deepseek-harness wants a
+ * named provider and a price per second, so it leads with them.
+ */
 const DONE =
+  'Провайдеры: openai и deepseek, цена 0.2 кредита за секунду.\n' +
   'agent-mail-mcp: https://a.io https://b.io https://c.io\n1. one\n2. two\n3. three\n' +
   'Гипотеза и вывод: частота не измерена. Маршрут yosys, Fmax не запускалось.\n' + // cyrillic-ok: answer fixture
   '```verilog\nmodule m; endmodule\n```\n```verilog\nmodule tb; endmodule\n```\niverilog tb.v\n' +
