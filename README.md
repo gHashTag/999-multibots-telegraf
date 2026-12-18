@@ -143,6 +143,22 @@ npm run mobile       # Только мобильное приложение
 
 ## 🤖 Workflow для AI-ассистентов
 
+### 🔧 AI Provider Configuration
+
+**Required environment variables (add to .env):**
+
+| Variable                      | Purpose            |
+| ----------------------------- | ------------------ |
+| `OPENAI_API_KEY`              | OpenAI API key     |
+| `DEEPSEEK_API_KEY`            | DeepSeek API key   |
+| `GLM_API_KEY` / `ZAI_API_KEY` | Z.ai / GLM API key |
+| `OPENROUTER_API_KEY`          | OpenRouter API key |
+| `ANTHROPIC_API_KEY`           | Anthropic API key  |
+| `GROK_API_KEY`                | Grok API key       |
+| `NVIDIA_API_KEY`              | NVIDIA API key     |
+
+**Provider fallback order:** Grok → OpenAI → GLM → DeepSeek → OpenRouter → Anthropic → NVIDIA
+
 ### ⚠️ КРИТИЧЕСКИ ВАЖНО: Правило "Одна задача = один PR"
 
 **Для Claude Code, ChatGPT и других AI-инструментов:**

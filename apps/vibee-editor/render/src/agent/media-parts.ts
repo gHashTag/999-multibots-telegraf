@@ -171,9 +171,7 @@ const EXTENSIONS: Record<ShelfKind, string[]> = {
 const MAX_ATTACHMENTS = 4
 
 function shelfBase(): string {
-  return (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
-  ).replace(/\/+$/, '')
+  return (process.env.PUBLIC_URL || 'https://app.t27.ai').replace(/\/+$/, '')
 }
 
 /**

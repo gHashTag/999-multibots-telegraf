@@ -121,7 +121,7 @@ describe('routeOfAppUrl', () => {
 describe('rewriteAppUrls -- the safety net on model text', () => {
   it('turns every raw app URL into this bot’s in-Telegram link', () => {
     const text =
-      'Откройте https://app.t27.ai/hive. А браузер тут: https://vibee-editor-production.up.railway.app/browser!'
+      'Откройте https://app.t27.ai/hive. А браузер тут: https://app.t27.ai/browser!'
     expect(rewriteAppUrls(text, BOT)).toBe(
       'Откройте https://t.me/example_farm_bot?start=app_hive. А браузер тут: https://t.me/example_farm_bot?start=app_browser!'
     )
@@ -278,9 +278,8 @@ describe('sendAppDoor -- the answer to /start app_<route>', () => {
 
 describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
   it('rewrites raw app URLs into this bot’s link, and keeps the buttons', async () => {
-    const { buttonsForAnswer } = await import(
-      '@/navigation/helpers/actionButtons'
-    )
+    const { buttonsForAnswer } =
+      await import('@/navigation/helpers/actionButtons')
     const { text, markup } = buttonsForAnswer(
       'Ваш улей: https://app.t27.ai/hive [[Мой баланс|act:balance]]',
       true,
@@ -298,12 +297,10 @@ describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
    * rather than sent dead (appLinks.ts insideTelegram).
    */
   it('without the bot it falls back to the last one, and never leaves a raw link', async () => {
-    const { buttonsForAnswer } = await import(
-      '@/navigation/helpers/actionButtons'
-    )
-    const { forgetLastKnownBotForTests, rememberBotInfo } = await import(
-      '@/navigation/helpers/appLinks'
-    )
+    const { buttonsForAnswer } =
+      await import('@/navigation/helpers/actionButtons')
+    const { forgetLastKnownBotForTests, rememberBotInfo } =
+      await import('@/navigation/helpers/appLinks')
     forgetLastKnownBotForTests()
     expect(buttonsForAnswer('https://app.t27.ai/hive', true, {}).text).toBe('')
     rememberBotInfo({ username: BOT, has_main_web_app: false })
@@ -313,9 +310,8 @@ describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
   })
 
   it('a bot WITH a Main Mini App gets the one-tap link', async () => {
-    const { buttonsForAnswer } = await import(
-      '@/navigation/helpers/actionButtons'
-    )
+    const { buttonsForAnswer } =
+      await import('@/navigation/helpers/actionButtons')
     const { text } = buttonsForAnswer('https://app.t27.ai/chat', false, {
       bot: { username: BOT, has_main_web_app: true },
     })
@@ -325,9 +321,8 @@ describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
 
 describe('/browser in a group -- a door that opens inside Telegram', () => {
   it('a url button to the bot’s t.me link, never to the app host', async () => {
-    const { browserInviteKeyboard } = await import(
-      '@/navigation/helpers/browserInvite'
-    )
+    const { browserInviteKeyboard } =
+      await import('@/navigation/helpers/browserInvite')
     const rows = browserInviteKeyboard(false, {
       app: false,
       botUsername: BOT,

@@ -3,7 +3,7 @@ import { supabase } from '@/core/supabase'
 import { logger } from '@/utils/logger'
 import { inngest } from '@/inngest_app/client'
 
-const router: import('express-serve-static-core').Router = Router()
+const router: Router = Router()
 
 interface ReplicateWebhookPayload {
   id: string // training ID

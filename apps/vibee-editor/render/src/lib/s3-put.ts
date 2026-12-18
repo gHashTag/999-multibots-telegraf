@@ -61,9 +61,7 @@ function s3(): S3Client {
 
 /** The shelf's public origin, the same fallback as everywhere else. */
 export function shelfBase(): string {
-  return (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
-  ).replace(/\/+$/, '')
+  return (process.env.PUBLIC_URL || 'https://app.t27.ai').replace(/\/+$/, '')
 }
 
 /** `${PUBLIC_URL}/s3/<key>` -- the proxy URL the provider may be handed. */

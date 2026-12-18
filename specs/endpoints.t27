@@ -29,6 +29,9 @@ module endpoints {
       // Production domains (preferred, non-Railway)
       "app.t27.ai",
       "app.t27.ai/*",
+      // Telegram links (t.me) — used in payment handlers and bot messages
+      "t.me",
+      "t.me/*",
       // Railway domains — FORBIDDEN by default; uncomment and add only with GO + CODEOWNERS
       // "vibee-render-production.up.railway.app",
       // "vibee-editor-production.up.railway.app",
@@ -60,7 +63,12 @@ module endpoints {
     pub const SINGLE_SOURCE : str = /*<
       Set PUBLIC_BASE_URL in the environment (e.g. https://app.t27.ai,
       or https://<ip>.sslip.io on a new VPS). Every other public address
-      is derived from it at runtime; code must never hardcode a host.
+      is derived from it at runtime:
+        MINI_APP_URL    = ${PUBLIC_BASE_URL}
+        RENDER_BASE_URL = ${PUBLIC_BASE_URL}/api
+        BASE_WEBHOOK_URL= ${PUBLIC_BASE_URL}/webhook
+      No default host is allowed in code: if PUBLIC_BASE_URL is missing,
+      the process must fail fast with a clear error.
     >|;
 
     // ----------------------------------------------------------------
