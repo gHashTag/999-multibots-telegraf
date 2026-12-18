@@ -91,20 +91,29 @@ function checkFile(file, allowedDomains, secretNames) {
     const line = lines[i]
     const lineNo = i + 1
 
-    // A line carrying `endpoints-ok:` is a deliberate mention -- a blocklist
-    // pattern, the gate's own docs, a fake fixture. The reason must be on the
-    // line itself, next to the marker (same idiom as `cyrillic-ok`).
-    if (line.includes('endpoints-ok:')) continue
+    // A line carrying `endpoints-ok:` is a deliberate host mention -- a
+    // blocklist pattern, the gate's own docs, or a fake fixture. The reason
+    // must be on the line itself, next to the marker (same idiom as
+    // `cyrillic-ok`). The marker excuses the HOST check only; the secret-name
+    // check below still runs on marked lines. Live code that would actually
+    // connect to a host must NOT carry this marker -- replace the host with
+    // an env-driven value instead.
+    let hostChecked = true
+    if (line.includes('endpoints-ok:')) {
+      hostChecked = false
+    }
 
     // 1. Forbidden host domains not in ALLOWED_DOMAINS
-    const hostMatches = line.match(FORBIDDEN_HOST_RE)
-    if (hostMatches) {
-      for (const match of hostMatches) {
-        const hostname = match.replace(/^https?:\/\//i, '')
-        if (!isAllowed(hostname, allowedDomains)) {
-          violations.push(
-            `  ${file}:${lineNo}: forbidden host domain not in ALLOWED_DOMAINS: ${match}`
-          )
+    if (hostChecked) {
+      const hostMatches = line.match(FORBIDDEN_HOST_RE)
+      if (hostMatches) {
+        for (const match of hostMatches) {
+          const hostname = match.replace(/^https?:\/\//i, '')
+          if (!isAllowed(hostname, allowedDomains)) {
+            violations.push(
+              `  ${file}:${lineNo}: forbidden host domain not in ALLOWED_DOMAINS: ${match}`
+            )
+          }
         }
       }
     }
@@ -147,6 +156,7 @@ function main() {
         f.endsWith('.cjs') ||
         f.endsWith('.mjs') ||
         f.endsWith('.sh') ||
+        f.endsWith('.swift') ||
         f.endsWith('.yml') ||
         f.endsWith('.yaml') ||
         f.endsWith('.json')) &&
