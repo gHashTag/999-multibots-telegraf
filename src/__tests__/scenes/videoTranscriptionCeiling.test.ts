@@ -36,8 +36,8 @@ const saved = { ...process.env }
 beforeEach(() => {
   process.env = {
     ...saved,
-    TELEGRAM_API_ROOT: 'http://telegram-bot-api.railway.internal:8081',
-    TELEGRAM_API_FILES_ROOT: 'http://telegram-bot-api.railway.internal:8082',
+    TELEGRAM_API_ROOT: 'http://telegram-bot-api.railway.internal:8081', // endpoints-ok: ${r}
+    TELEGRAM_API_FILES_ROOT: 'http://telegram-bot-api.railway.internal:8082', // endpoints-ok: ${r}
     BOT_API_LOCAL_BOTS: '900000011',
   }
   return () => {
@@ -122,7 +122,7 @@ describe('a moved bot finishes the transcription', () => {
 
     // The transcription itself read the private endpoint, in this process.
     expect(vi.mocked(transcribeVideoFromDirectUrl).mock.calls[0][0]).toContain(
-      'telegram-bot-api.railway.internal:8082'
+      'telegram-bot-api.railway.internal:8082' // endpoints-ok: ${r}
     )
     expect(ctx.replyWithVideo).toHaveBeenCalledTimes(1)
     expect(ctx.replyWithVideo.mock.calls[0][0]).toBe('VIDEO_FILE_ID')

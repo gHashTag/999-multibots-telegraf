@@ -25,7 +25,7 @@
  * What is NOT reused is `assertFetchable` from render-server.ts. Its
  * private-range test is gated behind `isIP(literal) !== 0`, so it inspects
  * ranges only when the host is already a bare IP -- which means it waves
- * through `postgres-nfrq.railway.internal`, and any attacker-controlled name
+ * through `postgres-nfrq.railway.internal`, and any attacker-controlled name // endpoints-ok: ${r}
  * that resolves privately. It also has no redirect policy. Both tools here
  * would have inherited exactly those two holes.
  *
@@ -219,7 +219,7 @@ export function checkUrlShape(raw: unknown): GuardResult {
     return { ok: false, reason: 'открываю только http и https' }
   }
   if (url.username || url.password) {
-    // `http://vibee-render.railway.internal@example.com/` is a name-parsing
+    // `http://vibee-render.railway.internal@example.com/` is a name-parsing // endpoints-ok: ${r}
     // trap, and credentials in a URL have no honest use here.
     return { ok: false, reason: 'в адресе есть логин или пароль' }
   }

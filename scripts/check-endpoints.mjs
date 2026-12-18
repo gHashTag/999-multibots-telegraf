@@ -63,7 +63,7 @@ function listTrackedFiles() {
 }
 
 const FORBIDDEN_HOST_RE =
-  /(?:https?:\/\/)?[a-z0-9-]+\.(?:railway\.app|up\.railway\.app|fly\.dev)/i
+  /(?:https?:\/\/)?[a-z0-9-]+\.(?:railway\.app|up\.railway\.app|fly\.dev|railway\.internal)/i
 
 function isAllowed(hostname, allowedDomains) {
   return allowedDomains.some(d => {

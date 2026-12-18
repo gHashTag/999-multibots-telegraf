@@ -44,13 +44,11 @@
  * break can forge a whole message.
  */
 
-<<<<<<< HEAD
-export const QUEEN_BASE =
-  process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
-=======
-const BASE: string = process.env.QUEEN_BASE_URL as string
->>>>>>> b9f491648 (endpoints: Railway URLs to env-driven values; gate fixes for the migration)
+// Queen lives on the same node as the render; QUEEN_BASE_URL points it at any
+// T27OS node. The retired Railway host is gone from the default: it is a
+// forbidden domain in specs/endpoints.t27 and unreachable from the VPS.
+export const QUEEN_BASE: string =
+  process.env.QUEEN_BASE_URL || 'https://app.t27.ai'
 
 /**
  * How long to wait for her.

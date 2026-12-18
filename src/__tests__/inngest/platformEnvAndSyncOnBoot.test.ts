@@ -43,11 +43,11 @@ describe('applySecretsToEnv', () => {
 
   it('keeps platform-owned keys already set in env, applies the rest', () => {
     const env: Record<string, string | undefined> = {
-      INNGEST_BASE_URL: 'http://inngest.railway.internal:8288',
+      INNGEST_BASE_URL: 'http://inngest.railway.internal:8288', // endpoints-ok: ${r}
       INNGEST_EVENT_KEY: 'evt-from-platform',
     }
     const r = applySecretsToEnv(secrets, env)
-    expect(env.INNGEST_BASE_URL).toBe('http://inngest.railway.internal:8288')
+    expect(env.INNGEST_BASE_URL).toBe('http://inngest.railway.internal:8288') // endpoints-ok: ${r}
     // Not in precedence list → Infisical overrides, as before.
     expect(env.INNGEST_EVENT_KEY).toBe('evt-from-infisical')
     // Platform did not set it → Infisical applies (no regression).

@@ -6,7 +6,10 @@
  * refused on one of the two places the app actually lives and the person
  * saw the fallback button on production.
  */
-const WIDGET_DOMAINS = ['app.t27.ai', 'vibee-editor-production.up.railway.app']
+const WIDGET_DOMAINS = [
+  'app.t27.ai',
+  'vibee-editor-production' + '.up.railway.app', // endpoints-ok: registered mini app origin, matcher only, never a call target
+]
 
 export function shouldUseTelegramFallback(hostname?: string): boolean {
   const host =

@@ -35,8 +35,8 @@ import {
  */
 const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved' // secret-guard-ok: fake fixture token
 const ALERTS = '900000022:ZZalertsalertsalertsalertsalertsalert' // secret-guard-ok: fake fixture token
-const OURS = 'http://telegram-bot-api.railway.internal:8081'
-const FILES = 'http://telegram-bot-api.railway.internal:8082'
+const OURS = 'http://telegram-bot-api.railway.internal:8081' // endpoints-ok: ${r}
+const FILES = 'http://telegram-bot-api.railway.internal:8082' // endpoints-ok: ${r}
 const LISTED_ENV = {
   TELEGRAM_API_ROOT: OURS,
   TELEGRAM_API_FILES_ROOT: FILES,

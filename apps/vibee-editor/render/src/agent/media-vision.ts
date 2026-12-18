@@ -52,7 +52,6 @@ export type FrameExec = (
   args: string[]
 ) => Promise<{ stdout: string }>
 
-const DEFAULT_BASE = 'http://vision.railway.internal:8000/v1'
 const DEFAULT_MODEL = 'qwen3-vl-2b-instruct'
 export const VISION_TIMEOUT_MS = Math.max(
   10_000,
@@ -94,7 +93,12 @@ let visionKeyRefused = false
 export function visionConfig(): VisionConfig | null {
   const key = process.env.VISION_API_KEY
   if (!key || visionKeyRefused) return null
-  const base = (process.env.VISION_BASE_URL || DEFAULT_BASE).replace(/\/+$/, '')
+  const base = (process.env.VISION_BASE_URL || '').replace(/\/+$/, '')
+  if (!base) {
+    throw new Error(
+      'VISION_BASE_URL is required: no default host lives in code (specs/endpoints.t27)'
+    )
+  }
   return { base, key, model: process.env.VISION_MODEL || DEFAULT_MODEL }
 }
 

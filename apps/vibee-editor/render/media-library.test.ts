@@ -310,9 +310,8 @@ describe('forgetTranscripts', () => {
 
 describe('the token guard', () => {
   it('rememberMedia refuses a Telegram file link before touching the database', async () => {
-    const { rememberMedia, forgetMediaTableForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { rememberMedia, forgetMediaTableForTests } =
+      await import('./src/agent/media-library')
     forgetMediaTableForTests()
     const pool = fakePool()
     await expect(
@@ -369,9 +368,8 @@ describe('the token guard', () => {
 
 describe('idempotence', () => {
   it('the same file twice is one row; fresh only the first time; the caption fills in', async () => {
-    const { rememberMedia, listMedia, forgetMediaTableForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { rememberMedia, listMedia, forgetMediaTableForTests } =
+      await import('./src/agent/media-library')
     forgetMediaTableForTests()
     const pool = fakePool()
     const base = {
@@ -404,9 +402,8 @@ describe('idempotence', () => {
 
   it('the route stores the rows for the verified owner and reports fresh + ids', async () => {
     const { handleCrmMedia } = await import('./src/agent/media-library-route')
-    const { forgetMediaTableForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { forgetMediaTableForTests } =
+      await import('./src/agent/media-library')
     forgetMediaTableForTests()
     const pool = fakePool()
     // The background describe must not reach a provider in a test.
@@ -601,9 +598,8 @@ describe('describeMedia', () => {
         )
       })
     )
-    const { describeMedia, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(await describeMedia(SHELF, 'audio', 'audio/ogg', 'voice.ogg')).toBe(
       'слова из длинной записи'
@@ -634,9 +630,8 @@ describe('describeMedia', () => {
     delete process.env.WHISPER_MODEL
     delete process.env.OPENAI_BASE_URL
     process.env.WHISPER_API_KEY = 'gsk_test' // secret-guard-ok: invented for this test
-    const { whisperConfig, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { whisperConfig, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(whisperConfig()).toEqual({
       base: 'https://api.groq.com/openai/v1',
@@ -671,9 +666,8 @@ describe('describeMedia', () => {
         )
       })
     )
-    const { describeMedia, resetWhisperForTests, whisperConfig } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, resetWhisperForTests, whisperConfig } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(await describeMedia(SHELF, 'audio', 'audio/ogg', 'a.ogg')).toBe(
       'из чата'
@@ -719,9 +713,8 @@ describe('describeMedia', () => {
       'fetch',
       vi.fn(async () => new Response('404 page not found', { status: 404 }))
     )
-    const { describeMedia, DescribeFailed, transcribeAndMirror } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, DescribeFailed, transcribeAndMirror } =
+      await import('./src/agent/media-library')
     await expect(
       describeMedia(SHELF, 'audio', 'audio/ogg', 'voice.ogg')
     ).rejects.toBeInstanceOf(DescribeFailed)
@@ -833,9 +826,8 @@ describe('describeMedia: every file the sweep meets', () => {
     OBJECTS.set('assets/1-brief.pdf', Buffer.from('%PDF-1.4 bytes'))
     bucket()
     binaries({})
-    const { describeMedia, DescribeFailed } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, DescribeFailed } =
+      await import('./src/agent/media-library')
     await expect(
       describeMedia(
         SHELF.replace('voice.ogg', 'brief.pdf'),
@@ -918,9 +910,8 @@ describe('describeMedia: every file the sweep meets', () => {
         })
       })
     )
-    const { describeMedia, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(
       await describeMedia(
@@ -938,9 +929,8 @@ describe('describeMedia: every file the sweep meets', () => {
     OBJECTS.set('assets/1-note.mp4', Buffer.from('mp4 bytes'))
     bucket()
     const { promises: fs } = await import('node:fs')
-    const { setFrameExecForTests, resetVisionForTests } = await import(
-      './src/agent/media-vision'
-    )
+    const { setFrameExecForTests, resetVisionForTests } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
     const prev = setFrameExecForTests(async (bin, args) => {
       if (bin === 'ffprobe') return { stdout: '4.0\n' }
@@ -961,9 +951,8 @@ describe('describeMedia: every file the sweep meets', () => {
       })
     )
     try {
-      const { describeMedia, resetWhisperForTests } = await import(
-        './src/agent/media-library'
-      )
+      const { describeMedia, resetWhisperForTests } =
+        await import('./src/agent/media-library')
       resetWhisperForTests()
       expect(
         await describeMedia(
@@ -1013,14 +1002,13 @@ describe('describeMedia with a vision endpoint', () => {
 
   it('visionConfig: no key -> null; defaults to the Railway private host; explicit base and model win', async () => {
     delete process.env.VISION_API_KEY
-    const { visionConfig, resetVisionForTests } = await import(
-      './src/agent/media-vision'
-    )
+    const { visionConfig, resetVisionForTests } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
     expect(visionConfig()).toBeNull()
     process.env.VISION_API_KEY = 'v' // secret-guard-ok: invented for this test
     expect(visionConfig()).toEqual({
-      base: 'http://vision.railway.internal:8000/v1',
+      base: 'http://vision.railway.internal:8000/v1', // endpoints-ok: ${r}
       key: 'v',
       model: 'qwen3-vl-2b-instruct',
     })
@@ -1064,7 +1052,7 @@ describe('describeMedia with a vision endpoint', () => {
       'the plain attempt was made although the stream answered'
     ).toHaveLength(1)
     expect(posts[0].url).toBe(
-      'http://vision.railway.internal:8000/v1/chat/completions'
+      'http://vision.railway.internal:8000/v1/chat/completions' // endpoints-ok: ${r}
     )
     const parts = posts[0].body.messages[0].content
     expect(parts[0].type).toBe('text')
@@ -1182,13 +1170,11 @@ describe('describeMedia with a vision endpoint', () => {
         }
       )
     )
-    const { resetVisionForTests, askVision, visionConfig } = await import(
-      './src/agent/media-vision'
-    )
+    const { resetVisionForTests, askVision, visionConfig } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
-    const { describeMedia, DescribeFailed } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, DescribeFailed } =
+      await import('./src/agent/media-library')
     const sweep = describeMedia(
       shelfPhoto,
       'image',
@@ -1338,9 +1324,8 @@ describe('describeMedia with a vision endpoint', () => {
         )
       })
     )
-    const { resetVisionForTests, visionConfig } = await import(
-      './src/agent/media-vision'
-    )
+    const { resetVisionForTests, visionConfig } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
     const { describeMedia } = await import('./src/agent/media-library')
     expect(
@@ -1369,9 +1354,8 @@ describe('reopenUnread', () => {
     }
     delete process.env.VISION_API_KEY
     delete process.env.WHISPER_API_KEY
-    const { reopenUnread, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { reopenUnread, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     const { resetVisionForTests } = await import('./src/agent/media-vision')
     resetVisionForTests()
     resetWhisperForTests()
@@ -1394,9 +1378,8 @@ describe('reopenUnread', () => {
 describe('mirrorTranscript', () => {
   it('inserts a new crm_messages row for an unknown msg_id and appends once to a known one', async () => {
     const { mirrorTranscript } = await import('./src/agent/media-library')
-    const { forgetMemoryTableForTests } = await import(
-      './src/agent/chat-memory'
-    )
+    const { forgetMemoryTableForTests } =
+      await import('./src/agent/chat-memory')
     forgetMemoryTableForTests()
     const pool = fakePool()
     const row = {
@@ -1484,9 +1467,8 @@ describe('mtprotoMediaInfo', () => {
   })
 
   it('keeps only an extension it knows from the sender name, never the words', async () => {
-    const { mtprotoMediaInfo, isShelfFileName } = await import(
-      './src/agent/media-library'
-    )
+    const { mtprotoMediaInfo, isShelfFileName } =
+      await import('./src/agent/media-library')
     const named = (fileName: string, mimeType = 'application/octet-stream') =>
       mtprotoMediaInfo(
         {
@@ -1701,9 +1683,8 @@ describe('a transcript that arrives late still reaches Zep', () => {
 
   it('tells Zep the words when the row was already there', async () => {
     const { mirrorTranscript } = await import('./src/agent/media-library')
-    const { forgetMemoryTableForTests } = await import(
-      './src/agent/chat-memory'
-    )
+    const { forgetMemoryTableForTests } =
+      await import('./src/agent/chat-memory')
     forgetMemoryTableForTests()
     const pool = fakePool()
     const row = rowOf()

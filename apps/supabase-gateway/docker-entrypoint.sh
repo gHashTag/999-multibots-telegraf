@@ -4,7 +4,7 @@ set -eu
 export PORT="${PORT:-8080}"
 # Railway private networking. PostgREST is deliberately not public: the only
 # way in is through this gateway.
-export POSTGREST_HOST="${POSTGREST_HOST:-postgrest.railway.internal}"
+export POSTGREST_HOST="${POSTGREST_HOST:?POSTGREST_HOST is required}"
 export POSTGREST_PORT="${POSTGREST_PORT:-3000}"
 # supabase/storage-api, also private; reached only through /storage/v1/.
 export STORAGE_HOST="${STORAGE_HOST:-supabase-storage.railway.internal}"
