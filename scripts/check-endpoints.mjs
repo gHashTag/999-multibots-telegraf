@@ -133,9 +133,11 @@ function main() {
   const stagedFiles = listStagedFiles().filter(
     f =>
       (f.endsWith('.ts') ||
+        f.endsWith('.tsx') ||
         f.endsWith('.js') ||
         f.endsWith('.cjs') ||
         f.endsWith('.mjs') ||
+        f.endsWith('.sh') ||
         f.endsWith('.yml') ||
         f.endsWith('.yaml') ||
         f.endsWith('.json')) &&
