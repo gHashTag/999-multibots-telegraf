@@ -67,7 +67,14 @@ export type Fetcher = (
   init?: { method?: string; headers?: Record<string, string>; body?: string }
 ) => Promise<{ status: number; text(): Promise<string> }>
 
-const DEFAULT_BASE_URL = 'https://inngestinngest-production-c468.up.railway.app'
+const DEFAULT_BASE_URL: string =
+  process.env.INNGEST_BASE_URL ??
+  (() => {
+    throw new Error(
+      'INNGEST_BASE_URL is required but not set (mcp-rest-proxy.ts). ' +
+        'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/api'
+    )
+  })()
 
 /** `{run_id}` → `runId`, matching the tool's camelCase input schema. */
 export function pathParamToArg(param: string): string {
