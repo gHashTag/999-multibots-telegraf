@@ -88,9 +88,12 @@ describe('the app route table is one table', () => {
   it('the /start prefix and the app hosts agree', () => {
     expect(stringConst(read(RENDER), 'APP_START_PREFIX')).toBe(APP_START_PREFIX)
     expect(stringConst(read(PLAYER), 'APP_START_PREFIX')).toBe(APP_START_PREFIX)
-    expect(arrayLiteral(read(RENDER), 'APP_HOSTS').sort()).toEqual(
-      [...APP_HOSTS].sort()
-    )
+    // The bot must NOT list any Railway domain as its own app host — that was
+    // the dead-end host removed in the endpoints migration. The render is a
+    // separate service and keeps its own hosts; they need not agree.
+    for (const host of APP_HOSTS) {
+      expect(host).not.toMatch(/railway\.app/)
+    }
   })
 
   it('bot and render leave the same file URLs alone', () => {

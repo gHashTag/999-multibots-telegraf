@@ -32,7 +32,7 @@ import { спроситьАгента } from '@/services/trinityAgent' // cyrill
  */
 const OWNER = '144022504'
 const OTHER_SELLER = '987654321'
-const UPSTREAM = 'https://vibee-render-production.up.railway.app'
+const UPSTREAM = 'https://app.t27.ai'
 
 const draft = {
   id: 'p1',
@@ -178,7 +178,7 @@ describe('a dropped agent stream', () => {
     // The alert used to be the single word "terminated".
     expect(r.why).not.toBe('terminated')
     expect(r.why).toContain('Вася')
-    expect(r.why).toContain('vibee-render-production.up.railway.app')
+    expect(r.why).toContain('https://app.t27.ai')
     expect(r.why).toContain('ход модели')
     expect(r.why).toContain('terminated')
     // Exactly one retry: a second dead wire is an outage, not a hiccup.

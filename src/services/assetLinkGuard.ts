@@ -29,7 +29,9 @@ import { logger } from '@/utils/logger'
  * the render composes in `uploadedAssetResult`. Overridable so a move of the
  * bucket does not silently turn the guard off.
  */
-export const ASSET_ORIGINS: string[] = (process.env.ASSET_PUBLIC_BASES || '')
+export const ASSET_ORIGINS: string[] = (
+  process.env.ASSET_PUBLIC_BASES || 'https://app.t27.ai'
+)
   .split(',')
   .map(s => s.trim().replace(/\/+$/, ''))
   .filter(Boolean)

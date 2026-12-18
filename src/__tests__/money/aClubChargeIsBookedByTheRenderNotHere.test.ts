@@ -132,7 +132,7 @@ describe('a club charge', () => {
     expect(setPayments).not.toHaveBeenCalled()
     expect(wire).toEqual([
       {
-        url: `https://vibee-render-production.up.railway.app/api/club/verify?telegram_id=${PAYER}`,
+        url: `https://app.t27.ai/api/club/verify?telegram_id=${PAYER}`,
         method: 'POST',
         key: KEY,
       },

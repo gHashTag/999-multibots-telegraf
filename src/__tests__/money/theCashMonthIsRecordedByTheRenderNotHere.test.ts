@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { recordCashClubMonth, ClubUnavailableError } from '@/services/clubCash'
 
-const RENDER_ORIGIN = 'https://vibee-render-production.up.railway.app'
+const RENDER_ORIGIN = 'https://app.t27.ai'
 const KEY = 'shared-server-key-for-the-cash-month'
 const OWNER = '144022504'
 const MEMBER = '6716532024'

@@ -31,7 +31,7 @@ import {
 
 /** Адрес прод-рендера литералом — как в postStarPaid: URL из ENV сканер
  *  считает потенциальным SSRF, а переопределения для этого вызова нет. */
-const БАЗА: string = process.env.RENDER_BASE_URL as string
+const БАЗА: string = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 
 /**
  * TWO DEADLINES, BECAUSE A FLAT ONE MEASURED THE WRONG THING.

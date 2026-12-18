@@ -27,6 +27,8 @@
  * рабочей — она нужна для кнопки меню и ссылок.
  */
 
+process.env.PUBLIC_BASE_URL = 'https://app.t27.ai'
+
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createMainMenuKeyboard } from '@/navigation/helpers/menuKeyboard'
 import {

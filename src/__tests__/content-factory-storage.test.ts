@@ -56,9 +56,7 @@ describe('the shelf address', () => {
       'vibee-render-production.up.railway.app'
     const calls = captureFetch()
     await putBytes(Buffer.from([1]), 'a.jpg')
-    expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/upload'
-    )
+    expect(calls[0].url).toBe('https://app.t27.ai/upload')
     // The real proof: the URL parses at all.
     expect(() => new URL(calls[0].url)).not.toThrow()
   })
@@ -73,12 +71,8 @@ describe('the shelf address', () => {
     process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
     const calls = captureFetch()
     const artifact = await putBytes(Buffer.from([1]), 'a.jpg')
-    expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/upload'
-    )
-    expect(artifact.url).toBe(
-      'https://vibee-render-production.up.railway.app/s3/x'
-    )
+    expect(calls[0].url).toBe('https://app.t27.ai/upload')
+    expect(artifact.url).toBe('https://app.t27.ai/s3/x')
   })
 
   it('an address that already has a scheme is left alone', async () => {

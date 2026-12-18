@@ -304,9 +304,7 @@ async function tabsOf(
  * has to cross into the bot to be recorded.
  */
 const approvalBase = () =>
-  process.env.SELF_PUBLIC_URL ||
-  process.env.SELF_URL ||
-  'https://vibee-render-production.up.railway.app'
+  process.env.SELF_PUBLIC_URL || process.env.SELF_URL || 'https://app.t27.ai'
 
 /**
  * How long a single call waits for an answer.

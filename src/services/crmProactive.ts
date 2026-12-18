@@ -1431,7 +1431,7 @@ export async function pushCard(
   await telegram.sendMessage(ownerId, closed + card.text, card.markup)
 }
 
-const BASE: string = process.env.RENDER_BASE_URL as string
+const BASE: string = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 
 /**
  * Is a card already waiting for this owner, and until when.

@@ -28,9 +28,9 @@ logger.info('📦 [RENDER CLIENT] Module loaded, inngestProvider imported')
 // vibee-render-production nearby responds {"status":"ok","bundleReady":true}.
 // Overridden via RENDER_BASE_URL (= ${PUBLIC_BASE_URL}/api),
 // so the next move does not require code changes.
-// No default host: validated at startup (startApplication); if missing,
-// the app fails fast with a clear error before any render request is sent.
-const RENDER_SERVER_URL = process.env.RENDER_BASE_URL as string
+// No default host: validated at first use (sendDirectToRenderServer) and at
+// startup (startApplication); if missing, the app fails fast with a clear error.
+const RENDER_SERVER_URL: string = process.env.RENDER_BASE_URL as string
 
 /**
  * Создает подпись для Inngest запроса
@@ -136,6 +136,12 @@ export async function checkRenderServerAvailability(): Promise<boolean> {
 export async function sendDirectToRenderServer(
   payload: RenderRiddlePayload
 ): Promise<{ eventId: string }> {
+  if (!RENDER_SERVER_URL) {
+    throw new Error(
+      'RENDER_BASE_URL is required but not set (render-server-client.ts). ' +
+        'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/api'
+    )
+  }
   logger.info('🎬 [RENDER SERVER DIRECT] Sending direct request to Railway', {
     jobId: payload.job_id,
     hasHeygenSettings: payload.avatar_gen_service === 'heygen',

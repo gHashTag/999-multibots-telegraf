@@ -28,7 +28,7 @@ import type { AddressInfo } from 'node:net'
  */
 
 const OWNER = '144022504'
-const БАЗА = 'https://vibee-render-production.up.railway.app' // cyrillic-ok: mirrors the service constant
+const БАЗА = 'https://app.t27.ai' // cyrillic-ok: mirrors the service constant
 
 const event = (o: Record<string, unknown>) => JSON.stringify(o) + '\n'
 const TEXT = event({ ['тип']: 'текст', ['текст']: 'Подготовил письмо.' })

@@ -16,7 +16,7 @@
 import { logger } from '@/utils/logger'
 import type { AgentMessagePlan } from '@/services/agentAttachments'
 
-const BASE: string = process.env.RENDER_BASE_URL as string
+const BASE: string = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 const apiKey = () => process.env.RENDER_API_KEY || ''
 
 export type MediaSurface = 'bot' | 'business'

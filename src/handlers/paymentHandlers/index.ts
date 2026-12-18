@@ -49,7 +49,8 @@ export function assertPublicHttpUrl(raw: string): URL {
  * прод-деплоя: URL, собранный из ENV, сканер считает потенциальным SSRF,
  * а переопределения окружения для этого вызова не предусмотрено.
  */
-const RENDER_BASE_URL: string = process.env.RENDER_BASE_URL as string
+const RENDER_BASE_URL: string =
+  process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 
 export async function postStarPaid(payload: string): Promise<{
   ok: boolean

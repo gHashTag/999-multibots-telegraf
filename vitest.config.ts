@@ -64,6 +64,7 @@ export default defineConfig({
       FAL_KEY: process.env.FAL_KEY ?? 'test_fal_key',
       KIE_AI_API_KEY: process.env.KIE_AI_API_KEY ?? 'test_kie_key',
       ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY ?? 'test_eleven_key',
+      PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL ?? 'https://app.t27.ai',
     },
     setupFiles: [
       // Фиктивные env для юнит-тестов (FAL_KEY и пр.): сервисы проверяют

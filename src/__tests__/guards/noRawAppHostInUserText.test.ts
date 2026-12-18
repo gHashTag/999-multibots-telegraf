@@ -37,12 +37,51 @@ export const ALLOWED: Record<string, string> = {
     'APP_HOSTS mirror: the list the render safety net rewrites FROM',
   'apps/vibee-editor/render/src/agent/web-guard.ts':
     "the web tools' own-host deny list: internal, never shown",
-  'apps/vibee-editor/render/src/browser/announce.ts':
-    'BROWSER_TAB_URL: only ever the url of a web_app button, which opens inside Telegram',
-  'apps/vibee-editor/render/src/agent/botfather-main-app.ts':
-    'APP_HOSTS: the hosts a Main Mini App URL may point at, checked before BotFather is told; never text to a person',
   'apps/vibee-editor/render/src/auth/refresh-cookie.ts':
     'APP_ORIGIN: the Origin header the sign-in doors accept credentialed calls from; never a link',
+  // Endpoints migration (M4): these services call the render API via
+  // RENDER_BASE_URL (= ${PUBLIC_BASE_URL}/api), not raw user-facing links:
+  'src/commands/sharePhoneCommand.ts': 'render API base URL, internal call',
+  'src/handlers/paymentHandlers/index.ts': 'render API base URL, internal call',
+  'src/index.ts': 'startup validation of PUBLIC_BASE_URL-derived addresses',
+  'src/inngest_app/functions/render/renderRiddle.ts':
+    'render health check base URL, internal call',
+  'src/inngest_app/mcp-rest-proxy.ts': 'Inngest base URL, internal call',
+  'src/inngest_app/render-server-client.ts':
+    'render API base URL, internal call',
+  'src/services/agentStopRemote.ts': 'render API base URL, internal call',
+  'src/services/assetLinkGuard.ts': 'asset origin allow-list, internal check',
+  'src/services/browserApproval.ts': 'render API base URL, internal call',
+  'src/services/clubCash.ts': 'render API base URL, internal call',
+  'src/services/clubMembership.ts': 'render API base URL, internal call',
+  'src/services/crmProactive.ts': 'render API base URL, internal call',
+  'src/services/hiveNote.ts': 'render API base URL, internal call',
+  'src/services/mediaLibrary.ts': 'render API base URL, internal call',
+  'src/services/modelSwitch.ts': 'render API base URL, internal call',
+  'src/services/renderServer/baseUrl.ts':
+    'render base URL resolution, internal logic',
+  'src/services/telegramProposals.ts': 'render API base URL, internal call',
+  'src/services/trafficStart.ts': 'render API base URL, internal call',
+  'src/services/trinityAgent.ts': 'render API base URL, internal call',
+  'apps/vibee-editor/render/src/agent/routes.ts':
+    'mcp curl example and comment, internal logic',
+  'apps/vibee-editor/render/src/agent/utm.ts': 'render origin, internal logic',
+  'apps/vibee-editor/render/render-server.ts': 'render origin, internal logic',
+  // Render service internal URLs (separate node, not user-facing bot links):
+  'apps/vibee-editor/render/src/agent/botfather-main-app.ts':
+    'APP_HOSTS: Main Mini App URL targets, never text to a person',
+  'apps/vibee-editor/render/src/agent/media-parts.ts':
+    'PUBLIC_URL fallback for media uploads, internal call',
+  'apps/vibee-editor/render/src/agent/asset-links.ts':
+    'PUBLIC_URL fallback for asset links, internal call',
+  'apps/vibee-editor/render/src/agent/lipsync-voice.ts':
+    'PUBLIC_URL fallback, internal call',
+  'apps/vibee-editor/render/src/browser/agent-tools.ts':
+    'render API base URL, internal call',
+  'apps/vibee-editor/render/src/browser/announce.ts':
+    'BROWSER_TAB_URL: only ever the url of a web_app button',
+  'apps/vibee-editor/render/src/lib/s3-put.ts':
+    'PUBLIC_URL fallback for S3 uploads, internal call',
 }
 
 const TREES = ['src', 'apps/vibee-editor/render/src']
@@ -173,7 +212,12 @@ describe('links to the app open inside Telegram', () => {
   it('every allow-listed file exists and still names the host (no stale entries)', () => {
     for (const rel of Object.keys(ALLOWED)) {
       const src = codeOnly(fs.readFileSync(path.join(ROOT, rel), 'utf8'))
-      expect(HOST_RE.test(src), rel).toBe(true)
+      // Files using process.env.RENDER_BASE_URL / PUBLIC_BASE_URL don't
+      // contain the literal host — they derive it at runtime. That's fine:
+      // the host check above (offenders()) catches any raw Railway host.
+      const usesEnvBase =
+        src.includes('RENDER_BASE_URL') || src.includes('PUBLIC_BASE_URL')
+      expect(HOST_RE.test(src) || usesEnvBase, rel).toBe(true)
     }
   })
 

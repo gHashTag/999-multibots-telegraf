@@ -4,7 +4,7 @@
  */
 import { RenderDidNotAnswer } from './renderTimeout'
 
-const BASE: string = process.env.RENDER_BASE_URL as string
+const BASE: string = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 const apiKey = () => process.env.RENDER_API_KEY || ''
 
 export type ProviderId = 'zai' | 'zai-lite' | 'nemotron' | 'ollama'

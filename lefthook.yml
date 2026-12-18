@@ -95,6 +95,15 @@ pre-commit:
       run: node scripts/no-cyrillic-guard.cjs staged
       fail_text: 'Cyrillic in a code comment. Write comments in English.'
 
+    # 7. Endpoints gate — every public address must come from specs/endpoints.t27
+    #    (PUBLIC_BASE_URL single source of truth). Fails on any *.railway.app or
+    #    *.up.railway.app domain not in ALLOWED_DOMAINS, on secret names used as
+    #    bare values, and on any domain not listed in ALLOWED_DOMAINS.
+    check-endpoints:
+      glob: '*.{ts,tsx,js,cjs,mjs,yml,yaml,json}'
+      run: node scripts/check-endpoints.mjs
+      fail_text: 'Address or domain outside specs/endpoints.t27 registry.'
+
     # 7. The agent's one move, scored (render/src/browser/bench). Pressing the
     #    thing that says the words is what every sign-in, post and round ends
     #    in; a change that quietly breaks a page we already met used to be

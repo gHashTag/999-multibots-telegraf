@@ -40,8 +40,11 @@
  */
 export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
-/** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
-export const RENDER_RAILWAY_DOMAIN = process.env.RENDER_RAILWAY_DOMAIN || ''
+/** Production render host (single source of truth: PUBLIC_BASE_URL). */
+export const RENDER_RAILWAY_DOMAIN: string =
+  process.env.RENDER_RAILWAY_DOMAIN ||
+  process.env.PUBLIC_BASE_URL ||
+  'https://app.t27.ai'
 
 /**
  * Scheme added, trailing slashes dropped. Railway puts a BARE host in
@@ -78,5 +81,5 @@ export function renderBaseUrl(): string {
   }
   const railway = normalized(process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL)
   if (!railway) return ''
-  return isSignInOnly(railway) ? '' : railway
+  return isSignInOnly(railway) ? RENDER_RAILWAY_DOMAIN : railway
 }

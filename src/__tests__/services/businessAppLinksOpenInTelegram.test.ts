@@ -97,7 +97,7 @@ describe('business replies carry in-Telegram links only', () => {
     expect(answers).toHaveLength(1)
 
     answers[0](
-      'Смотрите в ленте: https://app.t27.ai/feed, а агент тут https://vibee-editor-production.up.railway.app/chat.'
+      'Смотрите в ленте: https://app.t27.ai/feed, а агент тут https://app.t27.ai/chat.'
     )
     await vi.advanceTimersByTimeAsync(0)
 
@@ -106,7 +106,7 @@ describe('business replies carry in-Telegram links only', () => {
     expect(sent[0]).toBe(
       'Смотрите в ленте: https://t.me/probe_bot?start=app_feed, а агент тут https://t.me/probe_bot?start=app_chat.'
     )
-    expect(sent[0]).not.toMatch(/app\.t27\.ai|vibee-editor-production/)
+    expect(sent[0]).not.toMatch(/app\.t27\.ai/)
   })
 
   it('leaves an answer without app URLs exactly as the agent wrote it', async () => {

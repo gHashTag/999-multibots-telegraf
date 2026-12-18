@@ -31,7 +31,7 @@ import { MINI_APP_URL } from '../navigation/config/miniApp.config'
  */
 export const sharePhoneCommand = new Composer<MyContext>()
 
-const БАЗА: string = process.env.RENDER_BASE_URL as string
+const БАЗА: string = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 
 /**
  * THE WAY ONWARDS, NOT JUST A CONFIRMATION.

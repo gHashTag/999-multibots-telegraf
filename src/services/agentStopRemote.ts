@@ -13,7 +13,7 @@
  * Never throws. The press already did something locally, and a render that
  * did not answer must not turn a working button into an error.
  */
-const BASE: string = process.env.RENDER_BASE_URL as string
+const BASE: string = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 
 export async function requestRemoteStop(
   owner: string,
