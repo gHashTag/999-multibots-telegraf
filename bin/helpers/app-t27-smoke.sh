@@ -147,7 +147,7 @@ rows "/pair framable by Telegram only, no-store" "$(awk -F'\t' '
 # policy, compared whole: frame-ancestors exactly https://t27.ai, never 'self'.
 # A missing location shows as the SPA fallback's CSP, and a script cached as
 # immutable would keep an old bridge alive for a year.
-BRIDGE_CSP="default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai"
+BRIDGE_CSP="default-src 'none'; script-src 'self'; connect-src ${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL}; style-src 'self'; frame-ancestors https://t27.ai"
 rows "/bridge and /bridge/bridge.js carry exactly the bridge policy, no-store" "$(awk -F'\t' -v csp="csp=$BRIDGE_CSP" '
   ($1 == "/bridge" && $6 !~ /^ct=text\/html/) ||
   ($1 == "/bridge/bridge.js" && $6 !~ /^ct=(application|text)\/javascript/) ||

@@ -22,7 +22,7 @@ if [ -z "$KEY" ]; then
          | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
 [ -n "$KEY" ] || { echo "no agent key: export AGENT_KEY or run 'railway login'"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:?RENDER_BASE is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $KEY" \
   -H 'Content-Type: application/json' \

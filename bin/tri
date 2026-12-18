@@ -628,7 +628,8 @@ case "${1:-}" in
     KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     if [ -z "$KEY" ]; then echo "нет RENDER_API_KEY в окружении сервиса"; exit 1; fi
-    curl -s -m 30 "https://vibee-render-production.up.railway.app/api/feed?limit=100" \
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
+    curl -s -m 30 "${BASE}/api/feed?limit=100" \
       -H "X-Api-Key: $KEY" | python3 "$ROOT/bin/helpers/feed.py" ;;
   blind)
     shift
@@ -639,7 +640,7 @@ case "${1:-}" in
   entry)
     # ДВЕРИ ВХОДА. Пять маршрутов, каждый обязан отказывать мусору внятно, а
     # pair/claim — ещё и тормозить: он не требует личности и не может.
-    B="https://vibee-render-production.up.railway.app"
+    B="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
     echo "— чем отвечают на мусор —"
     for P in /api/auth/telegram /api/auth/widget /api/auth/refresh /api/auth/pair/claim; do
       code=$(curl -s -o /tmp/tri-entry -w "%{http_code}" --max-time 25 -X POST "$B$P" -H "Content-Type: application/json" -d "{}")
@@ -679,7 +680,7 @@ case "${1:-}" in
     # Единственная проверка, которую нельзя сделать из кода: дюжина запросов с
     # одного адреса. 429 после десятого -- заголовок доходит, ключ клиента
     # живой. Сплошные 400 -- заголовка нет, работает только потолок канала.
-    B="https://vibee-render-production.up.railway.app"
+    B="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
     printf "  "
     for i in $(seq 1 12); do
       printf "%s " "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
@@ -781,8 +782,9 @@ case "${1:-}" in
     echo "— сервер —"
     grep -n "DIGITS:" "$R/session-store.ts" | sed 's|^|  |'
     echo "— что отвечает живой сервер на пустой код —"
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
     curl -s --max-time 25 -X POST \
-      "https://vibee-render-production.up.railway.app/api/auth/pair/claim" \
+      "${BASE}/api/auth/pair/claim" \
       -H "Content-Type: application/json" -d '{"code":""}' | head -c 120; echo
     echo "— копии длины у клиентов (их не должно быть) —"
     python3 "$ROOT/bin/helpers/code-length-copies.py" \
@@ -1057,7 +1059,7 @@ case "${1:-}" in
     KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     if [ -z "$KEY" ]; then echo "нет RENDER_API_KEY в окружении сервиса"; exit 1; fi
-    BASE="https://vibee-render-production.up.railway.app"
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
     # Владельца берём у самого поста, который оставляем: скрывать можно только
     # своё, и сервер это проверяет тем же UPDATE. Мы лишь не шлём заведомо
     # чужие запросы.
@@ -1135,7 +1137,8 @@ sys.stderr.write(str(len(ts)))
     [ -z "$KEY" ] && { echo "RENDER_API_KEY not readable"; exit 1; }
     # The answer travels in an env var, not on stdin: `python3 -` takes its
     # script from stdin, so a heredoc there would displace the pipe.
-    ANSWER=$(curl -s "https://vibee-render-production.up.railway.app/mcp?telegram_id=144022504" \
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
+    ANSWER=$(curl -s "${BASE}/mcp?telegram_id=144022504" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"crm_waiting","arguments":{}}}')
     ANSWER="$ANSWER" python3 - <<'PYEOF'
@@ -1271,8 +1274,9 @@ PYEOF
     KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: railway link в корне копии"; exit 69; }
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
     OUT=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-      "https://vibee-render-production.up.railway.app/api/agent/stop?telegram_id=$ID" \
+      "${BASE}/api/agent/stop?telegram_id=$ID" \
       -H "X-Api-Key: $KEY")
     if [ "$OUT" = "200" ]; then
       echo "записано: идущие ходы $ID прервутся на ближайшем шаге"
@@ -1298,7 +1302,8 @@ PYEOF
     KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: railway link в корне копии"; exit 69; }
-    curl -s "https://vibee-render-production.up.railway.app/mcp" \
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
+    curl -s "${BASE}/mcp" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"crm_leads\",\"arguments\":{\"limit\":15},\"telegram_id\":\"$ID\"}}" \
       | node -e '
@@ -1809,7 +1814,8 @@ RECIPE
     KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     [ -z "$KEY" ] && { echo "RENDER_API_KEY not readable"; exit 1; }
-    ANSWER=$(curl -s "https://vibee-render-production.up.railway.app/mcp?telegram_id=$ID" \
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
+    ANSWER=$(curl -s "${BASE}/mcp?telegram_id=$ID" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$TOOL\",\"arguments\":{\"limit\":3}}}")
     ANSWER="$ANSWER" TOOL="$TOOL" ID="$ID" python3 - <<'PYEOF'
@@ -1841,7 +1847,8 @@ PYEOF
     else
       TOOL=crm_leads; ARGS="{\"limit\":${2:-15}}"
     fi
-    ANSWER=$(curl -s --max-time 170 "https://vibee-render-production.up.railway.app/mcp?telegram_id=144022504" \
+    BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
+    ANSWER=$(curl -s --max-time 170 "${BASE}/mcp?telegram_id=144022504" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$TOOL\",\"arguments\":$ARGS}}")
     ANSWER="$ANSWER" TOOL="$TOOL" python3 - <<'PYEOF'

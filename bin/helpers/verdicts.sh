@@ -12,7 +12,7 @@
 set -u
 ROOT="${1:?repo root required}"
 shift
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:?RENDER_BASE is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
 
 RESP=$(curl -s --max-time 30 "$BASE/api/agents/acceptance")
 [ -n "$RESP" ] || { echo "the service did not answer -- no verdict"; exit 2; }

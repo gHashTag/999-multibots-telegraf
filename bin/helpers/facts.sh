@@ -17,7 +17,7 @@
 # Ничего не пишет и ничего не отправляет: только `crm_summary`, только цифры.
 set -u
 ROOT="${1:?нужен корень репозитория}"
-BASE="${2:-https://vibee-render-production.up.railway.app}"
+BASE="${2:?second argument required — pass the render base URL (e.g. https://app.t27.ai)}"
 
 # Ключ агента живёт в переменной и наружу не выходит (скилл mcp-owner-access).
 AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) |

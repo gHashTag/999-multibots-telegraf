@@ -46,7 +46,7 @@ if [ "$MODE" = "hive" ]; then
     echo "   (значение ключа не печатается никогда — только его наличие)"
     exit 2
   fi
-  BASE="${RENDER_BASE_URL:-https://vibee-render-production.up.railway.app}"
+  BASE="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
   RESP=$(curl -s --max-time 60 "$BASE/mcp" -H "X-Agent-Key: $AK" \
     -H 'Content-Type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hive_events","arguments":{"limit":200}}}')

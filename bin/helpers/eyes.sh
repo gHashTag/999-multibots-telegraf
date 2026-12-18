@@ -16,7 +16,7 @@
 # Exit 0 sees, 1 does not see (or no tabs), 2 could not check.
 set -uo pipefail
 ROOT="$1"
-B="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+B="${RENDER_BASE:?RENDER_BASE is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
 
 # Railway links a project to a DIRECTORY; a fresh worktree is not linked and
 # `railway variables` answers nothing there. Ask from the main checkout, and
