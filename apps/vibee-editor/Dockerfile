@@ -47,7 +47,7 @@ ARG VITE_ADMIN_IDS
 # outlives the tab (render src/auth/refresh-cookie.ts, player lib/appSession.ts).
 # The default is the value; a service variable only overrides it. Set it to
 # "off" (anything but an https origin) to go back to the tab's own store.
-ARG VITE_AUTH_ORIGIN=https://auth.t27.ai
+ARG VITE_AUTH_ORIGIN
 ENV VITE_ADMIN_IDS=$VITE_ADMIN_IDS \
     VITE_AUTH_ORIGIN=$VITE_AUTH_ORIGIN \
     VITE_API_URL=$VITE_API_URL \

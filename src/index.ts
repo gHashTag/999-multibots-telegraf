@@ -1123,13 +1123,11 @@ async function startApplication() {
         process.env.BASE_WEBHOOK_URL = httpsUrl
       }
 
-      // Warn if not set in production (no more hardcoded VPS fallback!)
+      // Fail fast in production if BASE_WEBHOOK_URL is missing (no hardcoded host!)
       if (!process.env.BASE_WEBHOOK_URL && env === 'prod') {
-        console.error(
-          '  ❌ BASE_WEBHOOK_URL NOT SET in production! Webhooks from Replicate/Kie.ai will fail!'
-        )
-        console.error(
-          '     Set BASE_WEBHOOK_URL=https://999-multibots-telegraf-production.up.railway.app in Infisical'
+        throw new Error(
+          'BASE_WEBHOOK_URL is required in production but not set. ' +
+            'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/webhook'
         )
       }
 

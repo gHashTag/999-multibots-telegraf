@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/endpoints.t27 — unified registry of all public URLs, allowed/forbidden domains,
+// secret names + storage location. Single source of truth: agents read only, changes via PR.
+// Auto-checked by check-endpoints.mjs in lefthook/CI: fails on URLs/domains outside registry,
+// especially *.railway.app and *.up.railway.app (forbidden without explicit allowance).
+//
+// WARNING: Railway URLs (*.railway.app, *.up.railway.app) are FORBIDDEN by default.
+// Any allowed Railway domain MUST be explicitly listed in ALLOWED_RAILWAY_DOMAINS with owner.
+//
+// Host: 999-multibots-telegraf
+// Owner: t27_dev (CODEOWNERS)
+// Value storage: Infisical secrets — VALUES must NOT appear in .env, .ts, .js, .yml, .yaml, .json files.
+
+module endpoints {
+
+    // ----------------------------------------------------------------
+    // KIND / ID / REPO / VERSION
+    // ----------------------------------------------------------------
+    pub const KIND : str = "endpoints";
+    pub const ID : str = "endpoints-registry";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ----------------------------------------------------------------
+    // ALLOWED DOMAINS — domains the bot/agents MAY use.
+    // Add new domains via PR with CODEOWNERS approval.
+    // ----------------------------------------------------------------
+    pub const ALLOWED_DOMAINS : [str] = [
+      // Production domains (preferred, non-Railway)
+      "app.t27.ai",
+      "app.t27.ai/*",
+      // Railway domains — FORBIDDEN by default; uncomment and add only with GO + CODEOWNERS
+      // "vibee-render-production.up.railway.app",
+      // "vibee-editor-production.up.railway.app",
+      // "*.up.railway.app",
+      // "*.railway.app",
+    ];
+
+    // ----------------------------------------------------------------
+    // FORBIDDEN DOMAINS — will cause check-endpoints.mjs to FAIL on commit/CI.
+    // Railway patterns are auto-forbidden unless explicitly allowed.
+    // ----------------------------------------------------------------
+    pub const FORBIDDEN_DOMAINS : [str] = [
+      "*.railway.app",
+      "*.up.railway.app",
+      // Explicit allow-lists for specific Railway domains (must also be in ALLOWED_DOMAINS):
+      // "vibee-render-production.up.railway.app",
+      // "vibee-editor-production.up.railway.app",
+    ];
+
+    // ----------------------------------------------------------------
+    // SINGLE SOURCE OF TRUTH FOR PUBLIC ADDRESSES
+    // All public addresses derive from PUBLIC_BASE_URL.
+    //   MINI_APP_URL          = ${PUBLIC_BASE_URL}
+    //   RENDER_BASE_URL       = ${PUBLIC_BASE_URL}/api
+    //   BASE_WEBHOOK_URL      = ${PUBLIC_BASE_URL}/webhook
+    // No default host is allowed in code: if PUBLIC_BASE_URL is missing,
+    // the process must fail fast with a clear error.
+    // ----------------------------------------------------------------
+    pub const SINGLE_SOURCE : str = /*<
+      Set PUBLIC_BASE_URL in the environment (e.g. https://app.t27.ai,
+      or https://<ip>.sslip.io on a new VPS). Every other public address
+      is derived from it at runtime; code must never hardcode a host.
+    >|;
+
+    // ----------------------------------------------------------------
+    // SECRET NAMES + STORAGE LOCATION
+    // Names listed here are the ONLY permitted secret references in code.
+    // Values MUST be stored in Infisical — never in .env, never in source files.
+    // ----------------------------------------------------------------
+    pub const SECRET_REGISTRY : [str] = [
+      "BOT_TOKEN_12",
+      "BOT_TOKEN_1",
+      "BOT_TOKEN_2",
+      "BOT_TOKEN_3",
+      "BOT_TOKEN_4",
+      "BOT_TOKEN_5",
+      "BOT_TOKEN_6",
+      "BOT_TOKEN_7",
+      "BOT_TOKEN_8",
+      "BOT_TOKEN_9",
+      "SUPABASE_URL",
+      "SUPABASE_SERVICE_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "INFISICAL_SECRET_KEY",
+      "ROBOKASSA_MERCHANT_LOGIN",
+      "ROBOKASSA_PASSWORD_1",
+      "ROBOKASSA_PASSWORD_2",
+      "WEBHOOK_SECRET",
+      "INNGEST_SIGNING_KEY",
+      "INNGEST_URL",
+    ];
+
+    // ----------------------------------------------------------------
+    // STORAGE RULES
+    // ----------------------------------------------------------------
+    pub const STORAGE_RULES : str = /*<
+      // ✅ Permitted: secret NAMES only in code (e.g. process.env.BOT_TOKEN_12)
+      // ❌ FORBIDDEN: secret VALUES in .env, .ts, .js, .yml, .yaml, .json files
+      // ✅ Permitted: Infisical integration — secrets loaded at runtime
+      // ❌ FORBIDDEN: git commits containing token values or full .env
+      // ✅ Permitted: .env file present on deployment host with 0600 perms
+      // ❌ FORBIDDEN: .env checked into repo, .env values in git history
+      // ✅ RECOMMENDED: all secrets loaded from Infisical at runtime
+      // ❌ PROHIBITED: any token value printed in chat, logs, or reports
+    />|;
+
+    // ----------------------------------------------------------------
+    // PUBLIC URL REGISTRY — the definitive list of all public-facing URLs.
+    // Each entry: domain, description, owner, storage_ref (points to Infisical secret name).
+    // ----------------------------------------------------------------
+    pub const PUBLIC_URL_REGISTRY : [str] = [
+      // Mini App / web_app URL — target of chat menu button and every web_app door
+      "https://app.t27.ai/",
+        desc: "Mini App served from owner's VPS; Caddy fronts the player SPA",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_EDITOR_URL",
+
+      // Menu button web_app URL — set via BotFather or setChatMenuButton
+        // (dynamically set from MINI_APP_URL at runtime; not hardcoded in code)
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_EDITOR_URL",
+
+      // Health check endpoint
+        "https://app.t27.ai/health",
+        desc: "Simple health check endpoint",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_EDITOR_URL",
+
+      // MCP server (inngest-dev)
+        // "https://inngestinngest-production-c468.up.railway.app/mcp",
+        desc: "Inngest MCP dev — RAILWAY FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_INNGEST_BASE_URL",
+        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
+
+      // MCP server (inngest-prod)
+        // "https://inngestinngest-production-c468.up.railway.app",
+        desc: "Inngest MCP prod — RAILWAY FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_INNGEST_BASE_URL",
+        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
+
+      // Vibee editor render service
+        "https://vibee-render-production.up.railway.app",
+        desc: "Railway domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_RENDER_URL",
+        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
+
+      // Vibee editor production
+        "https://vibee-editor-production.up.railway.app",
+        desc: "Railway domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_EDITOR_URL",
+        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
+    ];
+
+    // ----------------------------------------------------------------
+    // CI / LEFTHOOK PROTECTION RULES
+    // ----------------------------------------------------------------
+    pub const CI_RULES : str = /*<
+      // check-endpoints.mjs runs on every commit and CI:
+      //  1. Greps all .ts/.js/.yml/.yaml/.json files for:
+      //     - ANY *.railway.app or *.up.railway.app domain
+      //     - Any secret NAME from SECRET_REGISTRY used as a VALUE (not just reference)
+      //     - Any domain not in ALLOWED_DOMAINS
+      //  2. If any forbidden pattern found → commit CI FAILS
+      //  3. If allowed pattern found but not in ALLOWED_DOMAINS → commit CI FAILS
+      //  4. PR requires CODEOWNERS approval (t27_dev)
+      //  5. On successful CI + PR merge → `git pull` on w3070 deploys the bot
+      //>|*/
+
+    ;
+
+}
+
+// ── CI / LEFTHOOK hook ─────────────────────────────────────────────
+// This module is referenced by check-endpoints.mjs — do NOT move without
+// updating that script. The checker validates ALL code paths against the
+// rules above before any commit lands.
+
+// check-endpoints.mjs will:
+// 1. Read specs/endpoints.t27 for ALLOWED_DOMAINS, FORBIDDEN_DOMAINS, SECRET_REGISTRY
+// 2. Grep every .ts/.js/.yml/.yaml/.json in the repo (excluding node_modules)
+// 3. FAIL on:
+//    - Any *.railway.app or *.up.railway.app domain NOT in ALLOWED_DOMAINS
+//    - Any SECRET_REGISTRY name appearing as a VALUE (not just process.env.XXX reference)
+//    - Any domain not listed in ALLOWED_DOMAINS
+// 4. Print verbose diff of violations
+// 5. Exit 1 on any violation → block commit
+//

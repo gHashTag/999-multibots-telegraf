@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { logger } from '@/utils/logger'
 
-const router = Router()
+const router: ReturnType<typeof Router> = Router()
 
 /**
  * Мониторинг конкурентов.

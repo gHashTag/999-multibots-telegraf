@@ -39,7 +39,7 @@ import {
 import { Telegraf } from 'telegraf'
 import { MyContext } from '@/interfaces'
 
-const router = Router()
+const router: ReturnType<typeof Router> = Router()
 
 // Store bot instance for sending notifications
 let botInstance: Telegraf<MyContext> | null = null

@@ -100,7 +100,7 @@ export async function generateNanoBananaPro(
     const input = {
       prompt: request.prompt,
       num_images: request.numImages || 1,
-      aspect_ratio: aspectRatio,
+      aspect_ratio: aspectRatio as any,
       resolution: resolution,
       output_format: (request.outputFormat || 'png') as 'jpeg' | 'png' | 'webp',
     }

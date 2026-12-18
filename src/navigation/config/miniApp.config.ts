@@ -1,21 +1,19 @@
 /**
  * 🎬 КОНФИГУРАЦИЯ TELEGRAM MINI APP (VIBEE видеоредактор)
  *
- * The mini app is served from the owner's VPS: https://app.t27.ai/
- * (Caddy fronts the player SPA; deploy notes:
- * apps/vibee-editor/render/deploy/vps). Sources: apps/vibee-editor.
+ * Мини-апп задеплоен как сервис `vibee-editor` в Railway-проекте 999.
+ * Исходники: apps/vibee-editor.
  */
 
 import { Markup } from 'telegraf'
 import type { KeyboardButton } from 'telegraf/types'
 
 /**
- * The mini app URL: the target of the chat-menu button and every web_app
- * door. Overridable via VIBEE_EDITOR_URL to point at staging or another
- * domain without a rebuild.
+ * Mini App URL. Taken from PUBLIC_BASE_URL (single source of addresses).
+ * No default host: validated at startup (startApplication); if missing,
+ * the app fails fast with a clear error before any web_app button is built.
  */
-export const MINI_APP_URL =
-  process.env.VIBEE_EDITOR_URL || 'https://app.t27.ai/'
+export const MINI_APP_URL: string = process.env.PUBLIC_BASE_URL as string
 
 export const MINI_APP_BUTTON = {
   id: 'videoEditor',
@@ -32,17 +30,15 @@ export function canShowMiniAppButton(chatType?: string): boolean {
 }
 
 /**
- * The mini app opens on a start route and moves on to /feed by itself.
- * startParam must be a key of START_PARAM_ROUTES in
- * apps/vibee-editor/player/src/components/Telegram/TelegramProvider.tsx --
- * the table is the only list; an unknown value silently lands on the feed.
+ * Мини-апп открывается по стартовому маршруту и сам уводит на /feed.
+ * startParam соответствует таблице START_PARAM_ROUTES в
+ * apps/vibee-editor/player/src/components/Telegram/TelegramProvider.tsx —
+ * значения: feed, search, learn, editor, create, avatar, video, image,
+ * audio, profile, hive, chat, club, browser.
  */
 export function buildMiniAppUrl(startParam?: string): string {
-  // MINI_APP_URL may end with a slash (the production default does); strip
-  // trailing slashes before joining so the deeplink never carries '//?'.
   if (!startParam) return MINI_APP_URL
-  const base = MINI_APP_URL.replace(/\/+$/, '')
-  return `${base}/?tgWebAppStartParam=${encodeURIComponent(startParam)}`
+  return `${MINI_APP_URL}/?tgWebAppStartParam=${encodeURIComponent(startParam)}`
 }
 
 /**
