@@ -167,7 +167,7 @@ verify_fix() {
 
     echo ""
     echo "🔍 Проверяем endpoint..."
-    if curl -s https://three-head-dragon.shop/api/inngest | grep -q "true"; then
+    if curl -s "${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}/api/inngest" | grep -q "true"; then
         echo "✅ Endpoint /api/inngest отвечает!"
     else
         echo "⚠️  Endpoint может ещё не отвечать (попробуйте через минуту)"

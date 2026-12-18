@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 
-const PROD_API = 'https://vibee-ai-server.fly.dev'
+const PROD_API = process.env.DEPLOYED_AI_API_URL || 'https://app.t27.ai/api'
 
 test.describe('Deployed AI Server - Production Tests', () => {
-
   test('root endpoint returns API info', async ({ request }) => {
     const response = await request.get(`${PROD_API}/`)
     expect(response.ok()).toBe(true)

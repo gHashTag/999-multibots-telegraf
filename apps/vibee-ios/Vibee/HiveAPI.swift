@@ -34,7 +34,13 @@ import Foundation
  screen distinguishes the two and says which.
  */
 enum HiveAPI {
-  private static let queen = "https://trios-agent-server-production.up.railway.app"
+  private static let queen: URL = {
+    guard let urlString = ProcessInfo.processInfo.environment["QUEEN_BASE_URL"],
+          let url = URL(string: urlString) else {
+      fatalError("QUEEN_BASE_URL must be set in Xcode build settings")
+    }
+    return url
+  }()
   private static let t27 = "https://t27.ai"
 
   /**

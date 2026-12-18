@@ -114,7 +114,7 @@ echo ""
 echo "🌐 3. Проверка webhook endpoint"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-WEBHOOK_URL="https://three-head-dragon.shop/api/video-callback/test"
+WEBHOOK_URL="${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}/api/video-callback/test"
 HTTP_CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$WEBHOOK_URL" \
     -H 'Content-Type: application/json' \
     -d '{"test":"validation"}' \

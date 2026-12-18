@@ -18,7 +18,11 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = process.env.RENDER_BASE_URL
+if (!BASE)
+  throw new Error(
+    'RENDER_BASE_URL is required but not set (autopilot-state.cjs)'
+  )
 
 function agentKey() {
   /*

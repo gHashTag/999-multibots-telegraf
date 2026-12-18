@@ -1,12 +1,14 @@
 #!/bin/bash
 # Тест webhook в продакшене
 
+BASE_URL="${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required — set it to your deployment address (e.g. https://app.t27.ai)}"
+
 echo "🧪 Тестируем webhook в продакшене..."
-echo "URL: https://three-head-dragon.shop/api/video-callback/123456789"
+echo "URL: ${BASE_URL}/api/video-callback/123456789"
 echo ""
 
 echo "📤 Отправляем webhook с ошибкой контент-политики (successFlag=3)..."
-curl -X POST https://three-head-dragon.shop/api/video-callback/123456789 \
+curl -X POST "${BASE_URL}/api/video-callback/123456789" \
   -H "Content-Type: application/json" \
   -d '{
     "taskId": "prod-test-content-policy-123",
@@ -19,7 +21,7 @@ curl -X POST https://three-head-dragon.shop/api/video-callback/123456789 \
 
 echo ""
 echo "📤 Отправляем webhook с ошибкой генерации (successFlag=2)..."
-curl -X POST https://three-head-dragon.shop/api/video-callback/987654321 \
+curl -X POST ${BASE_URL}/api/video-callback/987654321 \
   -H "Content-Type: application/json" \
   -d '{
     "taskId": "prod-test-generation-error-456",

@@ -44,9 +44,11 @@ const {
   telegramApiFor,
 } = require('./lib/telegram-api.cjs')
 
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+const BASE = process.env.RENDER_BASE_URL
+if (!BASE)
+  throw new Error(
+    'RENDER_BASE_URL is required but not set (commands-answered.cjs)'
+  )
 /** Whose correspondence: the first admin, as every other owner-side tool. */
 const OWNER =
   process.env.OWNER_TELEGRAM_ID ||

@@ -44,9 +44,13 @@
  * break can forge a whole message.
  */
 
+<<<<<<< HEAD
 export const QUEEN_BASE =
   process.env.QUEEN_BASE_URL ||
   'https://trios-agent-server-production.up.railway.app'
+=======
+const BASE: string = process.env.QUEEN_BASE_URL as string
+>>>>>>> b9f491648 (endpoints: Railway URLs to env-driven values; gate fixes for the migration)
 
 /**
  * How long to wait for her.

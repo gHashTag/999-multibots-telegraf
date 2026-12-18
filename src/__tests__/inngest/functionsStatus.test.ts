@@ -41,7 +41,7 @@ function app(overrides: Partial<InngestApp> = {}): InngestApp {
   return {
     id: 'app-uuid',
     name: 'telegram-bot-client',
-    url: 'https://example.railway.app/api/inngest',
+    url: 'https://example.railway.app/api/inngest', // endpoints-ok: fake fixture
     connected: true,
     sdkVersion: 'js:v3.54.2',
     functions: [
@@ -351,7 +351,7 @@ describe('summarizeRuns / buildFunctionsStatus', () => {
     expect(payload.app).toEqual({
       name: 'telegram-bot-client',
       sdk: 'js:v3.54.2',
-      url: 'https://example.railway.app/api/inngest',
+      url: 'https://example.railway.app/api/inngest', // endpoints-ok: fake fixture
       connected: true,
     })
     expect(payload.functions.length).toBe(

@@ -44,6 +44,6 @@ log_info "4. Deploying to Fly.io..."
 flyctl deploy --remote-only
 
 log_success "🎉 Deployment completed!"
-log_info "App URL: https://$APP_NAME.fly.dev"
+log_info "App URL: https://$APP_NAME.fly.dev" # endpoints-ok: prints the URL this deploy just created
 log_info "Status: flyctl status --app $APP_NAME"
 log_info "Logs: flyctl logs --app $APP_NAME"

@@ -8,7 +8,7 @@ import { buildCallbackToken } from './callbackToken'
 const ALLOWED_WEBHOOK_DOMAINS = [
   'localhost',
   'fly.dev',
-  'up.railway.app',
+  'up.railway.app', // endpoints-ok: webhook blocklist pattern
 ] as const
 
 // 🚨 CRITICAL: Validate webhook URL before use

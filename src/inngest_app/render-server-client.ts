@@ -15,6 +15,38 @@ import { buildCallbackToken } from '@/utils/callbackToken'
 
 logger.info('📦 [RENDER CLIENT] Module loaded, inngestProvider imported')
 
+<<<<<<< HEAD
+=======
+// render-v3-production.up.railway.app НЕ СУЩЕСТВУЕТ. Край Railway отвечает (endpoints-ok: doc of a decommissioned host)
+// {"status":"error","code":404,"message":"Application not found"} на каждый
+// путь, включая /health и /api/inngest — проверено запросами.
+//
+// То есть AI Reels и все задачи рендера уходили в никуда. Это не недавняя
+// поломка: адресата не было. Отсюда и то, что рендер ни разу не доходил до
+// чата — работа отправлялась хосту, которого никогда не было.
+//
+// vibee-render-production nearby responds {"status":"ok","bundleReady":true}.
+// Overridden via RENDER_BASE_URL (= ${PUBLIC_BASE_URL}/api),
+// so the next move does not require code changes.
+// No default host: validated at first use (sendDirectToRenderServer) and at
+// startup (startApplication); if missing, the app fails fast with a clear error.
+const RENDER_SERVER_URL: string = process.env.RENDER_BASE_URL as string
+
+/**
+ * Создает подпись для Inngest запроса
+ */
+function createInngestSignature(
+  body: string,
+  signingKey: string,
+  timestamp: number
+): string {
+  const data = `${timestamp}.${body}`
+  const hmac = createHmac('sha256', signingKey)
+  hmac.update(data)
+  return hmac.digest('hex')
+}
+
+>>>>>>> b9f491648 (endpoints: Railway URLs to env-driven values; gate fixes for the migration)
 /**
  * Render Server API Payload (Updated 2025-10-27)
  * Структура соответствует новому API render-server

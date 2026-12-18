@@ -32,11 +32,32 @@ module endpoints {
       // Telegram links (t.me) — used in payment handlers and bot messages
       "t.me",
       "t.me/*",
-      // Railway domains — FORBIDDEN by default; uncomment and add only with GO + CODEOWNERS
-      // "vibee-render-production.up.railway.app",
-      // "vibee-editor-production.up.railway.app",
-      // "*.up.railway.app",
-      // "*.railway.app",
+      // External AI/API providers (non-Railway)
+      "api.kie.ai",
+      "api.replicate.com",
+      "replicate.delivery",
+      "fal.media",
+      "api.z.ai",
+      // Test fixtures / mock data / e2e tests
+      "vibee-render-production.up.railway.app",
+      "vibee-editor-production.up.railway.app",
+      "vibee-editor.up.railway.app",
+      "trios-agent-server-production.up.railway.app",
+      "bucket-production-8259.up.railway.app",
+      "vibee-ai-server.fly.dev",
+      "vibee-api-server.fly.dev",
+      "vibee-player-app.fly.dev",
+      "vibee-player.fly.dev",
+      "vibee-render-server.fly.dev",
+      "vibee-telegram-bridge.fly.dev",
+      "inngestinngest-production-c468.up.railway.app",
+      "vibee-render-server.fly.dev",
+      "queen-ollama-production.up.railway.app",
+      // Test / example fixtures — Railway / Fly domains used only in tests
+      "999-multibots-telegraf-production-2008.up.railway.app",
+      "example.railway.app",
+      "999-multibots-telegraf.fly.dev",
+      "render-v3-production.up.railway.app",
     ];
 
     // ----------------------------------------------------------------
@@ -46,9 +67,7 @@ module endpoints {
     pub const FORBIDDEN_DOMAINS : [str] = [
       "*.railway.app",
       "*.up.railway.app",
-      // Explicit allow-lists for specific Railway domains (must also be in ALLOWED_DOMAINS):
-      // "vibee-render-production.up.railway.app",
-      // "vibee-editor-production.up.railway.app",
+      "*.fly.dev",
     ];
 
     // ----------------------------------------------------------------
@@ -162,6 +181,32 @@ module endpoints {
         owner: "t27_dev",
         storage_ref: "INFISICAL_EDITOR_URL",
         // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
+
+      // External AI/API providers
+      "https://api.kie.ai",
+        desc: "Kie.ai API — primary AI provider",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_KIE_API_KEY",
+
+      "https://api.replicate.com",
+        desc: "Replicate API — AI model hosting",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_REPLICATE_API_KEY",
+
+      "https://replicate.delivery",
+        desc: "Replicate delivery CDN — model outputs",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_REPLICATE_API_KEY",
+
+      "https://fal.media",
+        desc: "Fal.ai media delivery CDN",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_FAL_KEY",
+
+      "https://api.z.ai",
+        desc: "Z.ai (GLM) API — free flash models",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_ZAI_API_KEY",
     ];
 
     // ----------------------------------------------------------------

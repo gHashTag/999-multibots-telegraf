@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 
-const ZIG_API = 'https://vibee-api-server.fly.dev'
+const ZIG_API = process.env.ZIG_API_URL || 'https://app.t27.ai/api'
 
 test.describe('Zig API Server - E2E Tests', () => {
-
   test('health check', async ({ request }) => {
     const response = await request.get(`${ZIG_API}/health`)
     console.log('Health status:', response.status())
@@ -45,7 +44,10 @@ test.describe('Zig API Server - E2E Tests', () => {
         expect(body.voices_response).toBeTruthy()
         console.log('✅ Voices endpoint passed')
       } else {
-        console.log('⚠️ Voices endpoint returned success:false - API key may not be configured:', body.error)
+        console.log(
+          '⚠️ Voices endpoint returned success:false - API key may not be configured:',
+          body.error
+        )
       }
     } else {
       console.log('⚠️ Voices endpoint failed (API key may not be configured)')
@@ -66,23 +68,34 @@ test.describe('Zig API Server - E2E Tests', () => {
       if (body.success) {
         console.log('✅ Script generation passed')
       } else {
-        console.log('⚠️ Script generation returned success:false:', body.error || 'API key may not be configured')
+        console.log(
+          '⚠️ Script generation returned success:false:',
+          body.error || 'API key may not be configured'
+        )
       }
     } else {
       const body = await response.json()
-      console.log('⚠️ Script generation failed:', body.error || 'API key may not be configured')
+      console.log(
+        '⚠️ Script generation failed:',
+        body.error || 'API key may not be configured'
+      )
     }
   })
 
   test('image proxy endpoint', async ({ request }) => {
     // Test with a sample image URL
     const testImageUrl = 'https://picsum.photos/200'
-    const response = await request.get(`${ZIG_API}/proxy/image?url=${encodeURIComponent(testImageUrl)}`)
+    const response = await request.get(
+      `${ZIG_API}/proxy/image?url=${encodeURIComponent(testImageUrl)}`
+    )
     console.log('Image proxy status:', response.status())
     expect(response.ok()).toBe(true)
 
     const text = await response.text()
-    console.log('Image proxy response (first 200 chars):', text.substring(0, 200))
+    console.log(
+      'Image proxy response (first 200 chars):',
+      text.substring(0, 200)
+    )
 
     // Image proxy returns JSON with base64 data
     const body = JSON.parse(text)
@@ -94,7 +107,10 @@ test.describe('Zig API Server - E2E Tests', () => {
       expect(body.data).toMatch(/^data:image\/(jpeg|png);base64,/)
       console.log('✅ Image proxy passed')
     } else {
-      console.log('⚠️ Image proxy returned error (redirects may not be supported):', body.error)
+      console.log(
+        '⚠️ Image proxy returned error (redirects may not be supported):',
+        body.error
+      )
     }
   })
 
@@ -121,11 +137,17 @@ test.describe('Zig API Server - E2E Tests', () => {
       if (body.success) {
         console.log('✅ S3 assets passed')
       } else {
-        console.log('⚠️ S3 assets returned success:false:', body.error || 'S3 may not be configured')
+        console.log(
+          '⚠️ S3 assets returned success:false:',
+          body.error || 'S3 may not be configured'
+        )
       }
     } else {
       const body = await response.json()
-      console.log('⚠️ S3 assets failed:', body.error || 'S3 may not be configured')
+      console.log(
+        '⚠️ S3 assets failed:',
+        body.error || 'S3 may not be configured'
+      )
     }
   })
 })

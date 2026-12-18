@@ -5,7 +5,10 @@
 
 set -e
 
-SERVER="188.137.250.69"
+SERVER="${RENDER_BASE_URL:?RENDER_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai)}"
+SERVER="${SERVER#https://}"
+SERVER="${SERVER#http://}"
+SERVER="${SERVER%/}"
 CONTAINER="999-multibots"
 SSH_HOST="prod999"
 
