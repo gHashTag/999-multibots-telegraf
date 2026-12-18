@@ -11,7 +11,14 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE =
+  process.env.RENDER_BASE_URL ||
+  (() => {
+    throw new Error(
+      'RENDER_BASE_URL is required but not set (outcomes-state.cjs). ' +
+        'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/api'
+    )
+  })()
 
 function agentKey() {
   const fromEnv = (

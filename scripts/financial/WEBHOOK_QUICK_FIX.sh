@@ -47,7 +47,7 @@ case $choice in
 
         # Проверка nginx
         echo "🌐 Nginx status:"
-        curl -I https://three-head-dragon.shop/api/video-callback 2>&1 | head -5
+        curl -I ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}/api/video-callback 2>&1 | head -5
         echo ""
 
         # Последние логи
@@ -92,7 +92,7 @@ case $choice in
           nginx:latest
 
         echo -e "${GREEN}✅ Восстановление завершено!${NC}"
-        echo "Проверьте: curl https://three-head-dragon.shop/api/video-callback"
+        echo "Проверьте: curl ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}/api/video-callback"
         ;;
 
     3)
@@ -123,7 +123,7 @@ case $choice in
         # Проверить
         if docker ps | grep -q bot-proxy; then
             echo -e "${GREEN}✅ Nginx запущен!${NC}"
-            curl -I https://three-head-dragon.shop/api/video-callback 2>&1 | head -3
+            curl -I ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}/api/video-callback 2>&1 | head -3
         else
             echo -e "${RED}❌ Nginx не запустился. Проверьте логи:${NC}"
             docker logs bot-proxy --tail 20

@@ -292,7 +292,7 @@ export const generateModelTrainingFunction = inngest.createFunction(
         if (!baseUrl) {
           throw new Error(
             'BASE_WEBHOOK_URL is not configured! Cannot register webhook with Replicate. ' +
-              'Set it in Infisical (e.g. https://999-multibots-telegraf-production.up.railway.app)'
+              'Set it in Infisical (the RENDER_BASE_URL value for this environment)'
           )
         }
         const webhookUrl = `${baseUrl}/api/webhooks/replicate`

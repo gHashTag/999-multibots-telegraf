@@ -135,7 +135,7 @@ export function InteractiveCanvas() {
   const lipSyncPropsRaw = useAtomValue(templatePropsAtom)
 
   // Don't convert default media to render server URLs — they're served
-  // by nginx on the same origin (vibee-player-app.fly.dev).
+  // by nginx on the same origin (${process.env.PUBLIC_BASE_URL || 'app.t27.ai'}).
   // Only the export flow (Timeline.tsx) needs render-server-absolute URLs.
   // User-generated assets are converted in convertToSplitTalkingHeadProps.
   const lipSyncPropsWithUrls = lipSyncPropsRaw

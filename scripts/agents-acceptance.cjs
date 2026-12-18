@@ -27,8 +27,11 @@
  */
 const { execFileSync } = require('node:child_process')
 
-const BASE =
-  process.env.RENDER_BASE || 'https://vibee-render-production.up.railway.app'
+const BASE = process.env.RENDER_BASE_URL
+if (!BASE)
+  throw new Error(
+    'RENDER_BASE_URL is required but not set (agents-acceptance.cjs)'
+  )
 
 /*
  * THE TABLE LIVES IN ONE PLACE: render/src/agent/acceptance-canaries.json.

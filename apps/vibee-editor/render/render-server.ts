@@ -725,7 +725,13 @@ const SERVICE_ENDPOINTS = {
   mcp: process.env.PUBLIC_URL || 'https://app.t27.ai',
   // dead-domain-ok: замены нет, отказ теперь виден в ответе публикации
   bridge:
-    process.env.TELEGRAM_BRIDGE_URL || 'https://vibee-telegram-bridge.fly.dev',
+    process.env.TELEGRAM_BRIDGE_URL ||
+    (() => {
+      throw new Error(
+        'TELEGRAM_BRIDGE_URL is required but not set (render-server.ts). ' +
+          'It derives from PUBLIC_BASE_URL, e.g. https://app.t27.ai/api'
+      )
+    })(),
   /*
    * `player` (PLAYER_URL || app.t27.ai) stood here, read by nothing. Removed
    * 2026-09-22: a link to the app for a person is the bot's t.me link
@@ -980,7 +986,7 @@ const S3_PUBLIC_URL = process.env.S3_PUBLIC_URL || `${S3_ENDPOINT}/${S3_BUCKET}`
 
 // MinIO (и большинство S3-совместимых хранилищ, кроме самого AWS) адресует
 // бакет путём, а не поддоменом. Без forcePathStyle SDK пойдёт на
-// https://<bucket>.bucket-production-8259.up.railway.app — такого хоста нет,
+// https://${process.env.S3_PUBLIC_ENDPOINT || 'bucket-production-8259.up.railway.app'} — такого хоста нет,
 // и загрузка падает на DNS, а не на правах доступа, что уводит диагностику
 // совсем не туда.
 //

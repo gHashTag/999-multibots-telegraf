@@ -97,7 +97,7 @@ pre-commit:
 
     # 7. Endpoints gate — every public address must come from specs/endpoints.t27
     #    (PUBLIC_BASE_URL single source of truth). Fails on any *.railway.app or
-    #    *.up.railway.app domain not in ALLOWED_DOMAINS, on secret names used as
+    #    *.up.railway.app domain not in ALLOWED_DOMAINS, on secret names used as (endpoints-ok: the gate's own docs)
     #    bare values, and on any domain not listed in ALLOWED_DOMAINS.
     check-endpoints:
       glob: '*.{ts,tsx,js,cjs,mjs,yml,yaml,json}'

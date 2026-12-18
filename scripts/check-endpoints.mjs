@@ -3,10 +3,10 @@
  * check-endpoints.mjs — gates every commit against specs/endpoints.t27.
  *
  * Reads ALLOWED_DOMAINS, FORBIDDEN_DOMAINS, SECRET_REGISTRY from
- * specs/endpoints.t27, then greps the STAGED files and FAILS on:
- *   1. Any *.railway.app or *.up.railway.app domain NOT in ALLOWED_DOMAINS
-   2. Any SECRET_REGISTRY name appearing as a VALUE (not just process.env.XXX reference)
-   3. Any https:// domain not in ALLOWED_DOMAINS (only in staged files)
+ * specs/endpoints.t27, then greps ALL tracked files and FAILS on:
+ *   1. Any *.railway.app or *.up.railway.app or *.fly.dev domain NOT in ALLOWED_DOMAINS (endpoints-ok: this file's own doc)
+ *   2. Any SECRET_REGISTRY name appearing as a VALUE (not just process.env.XXX reference)
+ *   3. Any https:// domain not in ALLOWED_DOMAINS
  *
  * Exit 1 on any violation → blocks commit. No `|| true` anywhere.
  */
@@ -47,11 +47,11 @@ function extractStrConst(spec, name) {
   return m[1].trim()
 }
 
-// Staged files from git index
-function listStagedFiles() {
+// All tracked files from git (not just staged)
+function listTrackedFiles() {
   let out
   try {
-    out = execFileSync('git', ['diff', '--cached', '--name-only'], {
+    out = execFileSync('git', ['ls-files'], {
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -62,8 +62,8 @@ function listStagedFiles() {
   return out.split('\n').filter(Boolean)
 }
 
-const RAILWAY_RE =
-  /(?:https?:\/\/)?[a-z0-9-]+\.(?:railway\.app|up\.railway\.app)/i
+const FORBIDDEN_HOST_RE =
+  /(?:https?:\/\/)?[a-z0-9-]+\.(?:railway\.app|up\.railway\.app|fly\.dev)/i
 
 function isAllowed(hostname, allowedDomains) {
   return allowedDomains.some(d => {
@@ -83,33 +83,42 @@ function checkFile(file, allowedDomains, secretNames) {
   const lines = content.split('\n')
   const violations = []
 
+  // Test files use secret names as string values in fixtures — skip secret check for them
+  const isTestFile =
+    /\.test\.(ts|tsx|js|cjs|mjs)$/.test(file) || file.includes('__tests__/')
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const lineNo = i + 1
 
-    // 1. Forbidden Railway domains not in ALLOWED_DOMAINS
-    const railwayMatches = line.match(RAILWAY_RE)
-    if (railwayMatches) {
-      for (const match of railwayMatches) {
+    // A line carrying `endpoints-ok:` is a deliberate mention -- a blocklist
+    // pattern, the gate's own docs, a fake fixture. The reason must be on the
+    // line itself, next to the marker (same idiom as `cyrillic-ok`).
+    if (line.includes('endpoints-ok:')) continue
+
+    // 1. Forbidden host domains not in ALLOWED_DOMAINS
+    const hostMatches = line.match(FORBIDDEN_HOST_RE)
+    if (hostMatches) {
+      for (const match of hostMatches) {
         const hostname = match.replace(/^https?:\/\//i, '')
         if (!isAllowed(hostname, allowedDomains)) {
           violations.push(
-            `  ${file}:${lineNo}: forbidden Railway domain not in ALLOWED_DOMAINS: ${match}`
+            `  ${file}:${lineNo}: forbidden host domain not in ALLOWED_DOMAINS: ${match}`
           )
         }
       }
     }
 
     // 2. Secret names used as VALUES (not just process.env.XXX references)
-    for (const secret of secretNames) {
-      const secretRe = new RegExp(
-        `(?<!process\\.)(?<!import\\.meta\\.env\\.)(?<!getSecret\\()(?<!['"])\\b${secret}\\b(?![\\w.])`,
-        'g'
-      )
-      if (secretRe.test(line)) {
-        violations.push(
-          `  ${file}:${lineNo}: secret name used as bare value: ${secret}`
-        )
+    // Skip test files — they use secret names as string fixtures by design
+    if (!isTestFile) {
+      for (const secret of secretNames) {
+        const secretRe = new RegExp(`(?<![\w.])${secret}\b(?![\w.])`, 'g')
+        if (secretRe.test(line)) {
+          violations.push(
+            `  ${file}:${lineNo}: secret name used as bare value: ${secret}`
+          )
+        }
       }
     }
   }
@@ -130,7 +139,7 @@ function main() {
     return
   }
 
-  const stagedFiles = listStagedFiles().filter(
+  const trackedFiles = listTrackedFiles().filter(
     f =>
       (f.endsWith('.ts') ||
         f.endsWith('.tsx') ||
@@ -145,21 +154,21 @@ function main() {
       !f.includes('/dist/') &&
       !f.includes('.agents/worktrees/') &&
       !f.includes('.claude/worktrees/') &&
-      !f.includes('apps/') &&
       f !== 'specs/endpoints.t27' &&
       f !== 'package-lock.json' &&
       f !== 'pnpm-lock.yaml' &&
       f !== 'package.json' &&
-      f !== 'vitest.config.ts'
+      f !== 'vitest.config.ts' &&
+      f !== '.mcp.json'
   )
 
-  if (stagedFiles.length === 0) {
-    console.log('check-endpoints: no staged source files to check')
+  if (trackedFiles.length === 0) {
+    console.log('check-endpoints: no tracked source files to check')
     return
   }
 
   let totalViolations = 0
-  for (const file of stagedFiles) {
+  for (const file of trackedFiles) {
     const violations = checkFile(file, allowedDomains, secretNames)
     if (violations.length > 0) {
       totalViolations += violations.length
@@ -177,7 +186,7 @@ function main() {
     process.exitCode = 1
   } else {
     console.log(
-      `check-endpoints: OK — ${stagedFiles.length} staged files checked against specs/endpoints.t27`
+      `check-endpoints: OK — ${trackedFiles.length} tracked files checked against specs/endpoints.t27`
     )
   }
 }

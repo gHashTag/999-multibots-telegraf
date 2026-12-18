@@ -62,8 +62,15 @@ try {
 const MOCK = {
   image: 'https://files.catbox.moe/941yaw.jpg',
   video:
-    'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787915527491-8326cd6d-ee77-4820-b1da-e4a2ff49a6bc.mp4',
-  reel: 'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787912936286-f1fbca0a-8bdb-4d85-ad84-dfdd70ce529d.mp4',
+    process.env.MOCK_VIDEO_URL ||
+    (() => {
+      throw new Error('MOCK_VIDEO_URL is required but not set (generateApi.ts)')
+    })(),
+  reel:
+    process.env.MOCK_REEL_URL ||
+    (() => {
+      throw new Error('MOCK_REEL_URL is required but not set (generateApi.ts)')
+    })(),
   audio: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
 }
 /** Образец по адресу эндпоинта: видео/аудио/картинка — по ключевым словам. */

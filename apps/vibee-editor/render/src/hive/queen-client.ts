@@ -44,9 +44,7 @@
  * break can forge a whole message.
  */
 
-const BASE =
-  process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
+const BASE: string = process.env.QUEEN_BASE_URL as string
 
 /**
  * How long to wait for her.

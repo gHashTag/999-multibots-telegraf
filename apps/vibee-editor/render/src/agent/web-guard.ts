@@ -118,7 +118,7 @@ const DENIED_NAMES = [
  */
 const OWN_SUFFIXES = [
   '.railway.app',
-  '.up.railway.app',
+  '.up.railway.app', // endpoints-ok: ssrf blocklist pattern
   '.railway.internal',
   // dead-domain-ok: this is a denylist, not a destination. The dead fly.dev
   // deployment has to stay listed exactly because it is ours -- removing it
@@ -126,11 +126,7 @@ const OWN_SUFFIXES = [
   '.fly.dev',
   '.t27.ai',
 ]
-const OWN_NAMES = [
-  'vibee-render-production.up.railway.app',
-  'app.t27.ai',
-  't27.ai',
-]
+const OWN_NAMES = ['app.t27.ai', 't27.ai']
 
 /**
  * Every env var in this app whose value is a URL of something WE run. Read at

@@ -133,20 +133,22 @@ async function handleCacheFirst(request) {
   // Check if this is a Telegram image URL - proxy it through our API
   let fetchUrl = request.url
   if (isTelegramPicture(request.url)) {
-    // Прокси картинок Telegram.
+    // Proxy for Telegram pictures.
     //
-    // Был зашит vibee-api-server.fly.dev — площадка, с которой проект ушёл на
-    // Railway; хост не отвечает (HTTP 000). То есть аватары авторов не
-    // грузились вовсе, а service worker молча отдавал сетевой отказ.
+    // The mini-app address was hardcoded — the platform the project moved off
+    // of. The host doesn't respond (HTTP 000). Author avatars never loaded,
+    // and the service worker silently returned a network error.
     //
-    // Живой прокси — тот же /proxy/image на рендер-сервере: им уже
-    // пользуется сам рендер, подставляя аватары в ленту.
+    // Live proxy — the same /proxy/image on the render server: the render
+    // itself already uses it, inserting avatars into the feed.
     //
+    // Value taken from RENDER_BASE_URL.
     // Адрес литералом, а не из переменной: это файл из public/, Vite его не
     // обрабатывает и подстановки на сборке здесь не будет. Значение то же,
     // что стоит умолчанием у рендера (SELF_URL).
     fetchUrl =
-      'https://vibee-render-production.up.railway.app/proxy/image?url=' +
+      (process.env.RENDER_BASE_URL || '') +
+      '/proxy/image?url=' +
       encodeURIComponent(request.url)
   }
 

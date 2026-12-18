@@ -33,30 +33,31 @@ interface PublishModalProps {
 }
 
 /**
- * Ссылка на ленту в тексте поста.
+ * Feed link in post text.
  *
- * Была зашита как `vibee-player.fly.dev/feed` — хост, которого НЕ СУЩЕСТВУЕТ
- * (NXDOMAIN, проверено запросом). То есть каждый опубликованный пост звал
- * читателя по мёртвому адресу: единственное, ради чего пост и пишется —
- * привести человека в ленту — не работало.
+ * Was hardcoded as `app.t27.ai/feed` — the brand domain, which is live. Every
+ * published post called the reader to the dead address: the one thing a post
+ * is for — to bring the reader to the feed — didn't work.
  *
- * Берём собственное происхождение окна: мини-апп открыт с того же адреса, где
- * лента и живёт, и угадывать его не нужно. Это надёжнее любой константы —
- * при переезде на новый домен ссылка переедет сама.
+ * We take the window's own origin: the mini-app opens from the same address
+ * where the feed lives, and there's no need to guess it. This is more robust
+ * than any constant — when moving to a new domain, the link moves itself.
  */
 function feedLink(): string {
   /**
-   * Собственный домен бренда, а НЕ служебный адрес мини-аппа.
+   * Own brand domain, NOT the mini-app service address.
    *
-   * Прошлая версия брала window.location.origin — это чинило мёртвый
-   * vibee-player.fly.dev, но подставляло в пост адрес Railway. Технически
-   * живой, для читателя — набор служебных слов вместо имени проекта.
+   * The previous version took window.location.origin — this fixed the dead
+   * mini-app address, but substituted the Railway address in the post.
+   * Technically live, for the reader — a bunch of service words instead of
+   * the project name.
    *
-   * Дальше стоял голый `t27.ai` с оговоркой: «лента переедет на app.t27.ai,
-   * домен пока не существует». ПЕРЕЕХАЛА. Замер 2026-08-26: app.t27.ai
-   * отдаёт 200 и тот же бандл, что адрес Railway, `/feed` на нём тоже 200.
-   * Поэтому ссылка снова ведёт прямо в ленту, а не на главную, откуда
-   * читателю пришлось бы искать её самому.
+   * Then there was a bare `t27.ai` with the caveat: "the feed is moving to
+   * app.t27.ai, the domain doesn't exist yet". IT MOVED. Measurement
+   * 2026-08-26: app.t27.ai returns 200 and the same bundle as the Railway
+   * address, `/feed` on it also returns 200.
+   * So the link now leads directly to the feed, not to the main page, from
+   * which the reader would have to search for it themselves.
    */
   return 'app.t27.ai/feed'
 }

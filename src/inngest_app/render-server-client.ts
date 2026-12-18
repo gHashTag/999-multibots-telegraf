@@ -17,7 +17,7 @@ import { buildCallbackToken } from '@/utils/callbackToken'
 
 logger.info('📦 [RENDER CLIENT] Module loaded, inngestProvider imported')
 
-// render-v3-production.up.railway.app НЕ СУЩЕСТВУЕТ. Край Railway отвечает
+// render-v3-production.up.railway.app НЕ СУЩЕСТВУЕТ. Край Railway отвечает (endpoints-ok: doc of a decommissioned host)
 // {"status":"error","code":404,"message":"Application not found"} на каждый
 // путь, включая /health и /api/inngest — проверено запросами.
 //

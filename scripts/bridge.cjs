@@ -49,9 +49,9 @@ const green = s => wrap(32, s)
 const yellow = s => wrap(33, s)
 const bold = s => wrap(1, s)
 
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+const BASE = process.env.RENDER_BASE_URL
+if (!BASE)
+  throw new Error('RENDER_BASE_URL is required but not set (bridge.cjs)')
 const MINI_APP = /t27\.ai|railway\.app/i
 
 /** How many checks run at once. Enough to be fast, few enough to be polite. */

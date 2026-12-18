@@ -27,7 +27,11 @@
 const fs = require('node:fs')
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = process.env.RENDER_BASE_URL
+if (!BASE)
+  throw new Error(
+    'RENDER_BASE_URL is required but not set (can-a-client-pay.cjs)'
+  )
 /*
  * COLOUR ONLY FOR A TERMINAL.
  *

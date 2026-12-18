@@ -156,7 +156,7 @@ describe('web guard: shape', () => {
     // fetcher at.
     for (const host of [
       'vibee-render-production.up.railway.app',
-      'anything.railway.app',
+      'anything.railway.app', // endpoints-ok: fake fixture for the blocklist test
       'app.t27.ai',
       // dead-domain-ok: the test asserts this host is REFUSED, so the mention
       // is the point.

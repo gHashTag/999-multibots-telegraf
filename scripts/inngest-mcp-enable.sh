@@ -24,7 +24,7 @@ _inngest_mcp_resolve() {
     return 1
   fi
   export INNGEST_SIGNING_KEY
-  export INNGEST_BASE_URL="${INNGEST_BASE_URL:-https://inngestinngest-production-c468.up.railway.app}"
+  export INNGEST_BASE_URL="${INNGEST_BASE_URL:?INNGEST_BASE_URL is required — set it to your PUBLIC_BASE_URL (e.g. https://app.t27.ai/api)}"
   local fp
   fp="$(printf '%s' "$INNGEST_SIGNING_KEY" | shasum -a 256 2>/dev/null | cut -c1-8)"
   echo "inngest-mcp-enable: key from ${src}, len=${#INNGEST_SIGNING_KEY}, sha256[0:8]=${fp}, base=${INNGEST_BASE_URL}"

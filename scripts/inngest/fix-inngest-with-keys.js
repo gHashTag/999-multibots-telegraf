@@ -264,13 +264,21 @@ async function verifyFix() {
   try {
     const result = await new Promise((resolve, reject) => {
       https
-        .get('https://three-head-dragon.shop/api/inngest', res => {
-          let data = ''
-          res.on('data', chunk => {
-            data += chunk
-          })
-          res.on('end', () => resolve({ statusCode: res.statusCode, data }))
-        })
+        .get(
+          process.env.BOT_INNGEST_BASE_URL ||
+            (() => {
+              throw new Error(
+                'BOT_INNGEST_BASE_URL is required but not set (fix-inngest-with-keys.js)'
+              )
+            })(),
+          res => {
+            let data = ''
+            res.on('data', chunk => {
+              data += chunk
+            })
+            res.on('end', () => resolve({ statusCode: res.statusCode, data }))
+          }
+        )
         .on('error', reject)
       res.setTimeout(5000)
     })
