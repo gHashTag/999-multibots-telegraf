@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "inngest-dev": {
+      "type": "http",
+      "url": "https://inngestinngest-production-c468.up.railway.app/mcp"
+    },
+    "inngest-prod": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["tsx", "src/inngest_app/mcp-rest-proxy.ts"],
+      "env": {
+        "INNGEST_SIGNING_KEY": "${INNGEST_SIGNING_KEY}",
+        "INNGEST_BASE_URL": "https://inngestinngest-production-c468.up.railway.app"
+      }
+    },
+    "vibee-render": {
+      "type": "http",
+      "url": "https://app.t27.ai/mcp",
+      "headers": {
+        "X-Agent-Key": "${VIBEE_AGENT_KEY:-}"
+      }
+    },
+    "reels": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["run", "src/reels-mcp/main.ts"],
+      "env": {
+        "REELS_RUN_DIR": "${REELS_RUN_DIR:-}"
+      }
+    }
+  }
+}
