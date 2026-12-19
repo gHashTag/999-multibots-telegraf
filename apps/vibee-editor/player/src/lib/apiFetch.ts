@@ -113,8 +113,8 @@ export function authHeaders(extra?: HeadersInit): Headers {
  * успеха молча уходила в else с общим сообщением. Теперь причина отказа
  * доезжает до вызывающего.
  *
- * Отдельно: statusText на HTTP/2 всегда пустой (Railway отдаёт только h2),
- * поэтому в сообщение идут код и тело, а не statusText.
+ * Separately: statusText is always empty over HTTP/2, so the message carries
+ * the status code and the response body instead of statusText.
  */
 export async function apiFetch<T = unknown>(
   url: string,

@@ -43,9 +43,12 @@
     "automation/inngest-functions-status",
     "automation/inngest-probe-suite",
     "automation/leela-agent-link",
+    "functions/broadcast-message-send",
+    "functions/content-scripts-generate",
     "functions/crm-proactive-sweep",
     "functions/morph-images-generate",
     "functions/payment-ai-server-process",
+    "functions/reels-loop-generate",
     "functions/render-job-run"
   ],
   "foreign": [
@@ -56,11 +59,7 @@
     "server/api",
     "t27mcp/service"
   ],
-  "citedMissing": [
-    "functions/broadcast-message-send",
-    "functions/content-scripts-generate",
-    "functions/reels-loop-generate"
-  ],
+  "citedMissing": [],
   "mirrored": [
     "apps/vibee-editor/packages/vibee-atoms/src/spec/token-wallet.t27",
     "apps/vibee-editor/player/src/spec/crm-first-screen.t27",
@@ -121,12 +120,6 @@
     "specs/functions/training-stuck-check.t27",
     "specs/functions/webhook-generation-validate.t27",
     "specs/functions/welcome-avatar-generate.t27",
-    "src/spec/bot-agent-memory.t27",
-    "src/spec/bot-agent-stream.t27",
-    "src/spec/bot-agent-team.t27",
-    "src/spec/bot-event-tabs.t27",
-    "src/spec/bot-menu-press.t27",
-    "src/spec/bot-topic-tabs.t27",
     "src/spec/999-multibots-telegraf-agent-autopilot-L1118.t27",
     "src/spec/999-multibots-telegraf-bot-owner-billing-L474.t27",
     "src/spec/999-multibots-telegraf-check-stuck-trainings.t27",
@@ -153,6 +146,12 @@
     "src/spec/999-multibots-telegraf-skill-detector.t27",
     "src/spec/999-multibots-telegraf-taskCache-L27.t27",
     "src/spec/999-multibots-telegraf-ton-pending-watch.t27",
-    "src/spec/999-multibots-telegraf-video-task-store-L156.t27"
+    "src/spec/999-multibots-telegraf-video-task-store-L156.t27",
+    "src/spec/bot-agent-memory.t27",
+    "src/spec/bot-agent-stream.t27",
+    "src/spec/bot-agent-team.t27",
+    "src/spec/bot-event-tabs.t27",
+    "src/spec/bot-menu-press.t27",
+    "src/spec/bot-topic-tabs.t27"
   ]
 }

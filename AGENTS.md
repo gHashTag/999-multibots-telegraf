@@ -35,7 +35,8 @@ engines — t27 (575), tri-net (113), trinity-fpga (64), tt-trinity-corona (5),
 trinity (3). Health: 522 ok, 235 warn, 3 fail.
 
 The Queen at `t27.ai/#/queen` judges the code and keeps the board. Her live data
-is at `trios-agent-server-production.up.railway.app/queen/*`.
+comes from the queen API; its address is not in the SERVICE_HOSTS registry yet
+(specs/endpoints.t27) -- do not invent one.
 
 ---
 
@@ -154,8 +155,8 @@ before editing any test. The short version:
 
 - **Never `git push --force`.** Pull requests only.
 - **Never put a secret in a tracked file.** A value that lands in one must be
-  **rotated**, not deleted. Read secrets from Railway (`railway variables --kv`)
-  or Infisical.
+  **rotated**, not deleted. Read secrets from Infisical or the VPS environment
+  (registry: specs/endpoints.t27, SERVICE_HOSTS).
 - **Clients must not know about other clients.** `users` is ONE table for the
   whole platform — 2380 people across sixteen bot owners — and the separation
   happens at read time. Ask `src/hive/roles.ts`; never re-derive the rule.

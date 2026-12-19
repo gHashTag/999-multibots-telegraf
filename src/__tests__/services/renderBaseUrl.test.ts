@@ -12,7 +12,7 @@ import path from 'node:path'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 
 import {
-  RENDER_RAILWAY_DOMAIN,
+  RENDER_FALLBACK_DOMAIN,
   SIGN_IN_ONLY_HOSTS,
   renderBaseUrl,
 } from '@/services/renderServer/baseUrl'
@@ -41,12 +41,12 @@ describe('renderBaseUrl', () => {
   it('the Railway variable naming the sign-in host is not the render API', () => {
     // Exactly what production held on 2026-09-23: a bare host, no scheme.
     process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
-    expect(renderBaseUrl()).toBe(RENDER_RAILWAY_DOMAIN)
+    expect(renderBaseUrl()).toBe(RENDER_FALLBACK_DOMAIN)
   })
 
   it('the sign-in host is recognised in any case and with a scheme', () => {
     process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'https://AUTH.t27.ai/'
-    expect(renderBaseUrl()).toBe(RENDER_RAILWAY_DOMAIN)
+    expect(renderBaseUrl()).toBe(RENDER_FALLBACK_DOMAIN)
   })
 
   it('any other host from Railway is used as given, scheme added', () => {

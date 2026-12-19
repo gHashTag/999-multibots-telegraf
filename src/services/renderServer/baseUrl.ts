@@ -1,5 +1,5 @@
 /**
- * WHERE THE BOT REACHES THE RENDER (vibee-render on Railway).
+ * WHERE THE BOT REACHES THE RENDER (vibee-render, now behind https://app.t27.ai).
  *
  * One answer for the shelf (`contentFactory/storage.ts`) and the remote render
  * client (`renderServer/client.ts`). They used to read the same variables in
@@ -23,13 +23,13 @@
  *
  * THE RULE
  *
- * A sign-in-only host is never the render's API, whoever named it. When the
- * Railway variable names one, the render service demonstrably exists in this
- * project, so its Railway-generated domain is used instead: the same address
- * the rest of the bot already calls (hiveNote, mediaLibrary, clubCash, the
- * payment handlers), and the one that answered 200 on /upload the same day.
- * With nothing configured at all the answer is still '' -- the callers refuse
- * honestly rather than guess a host.
+ * A sign-in-only host is never the render's API, whoever named it. When a
+ * variable of the old hosting platform names one, the render's public door is
+ * used instead: the address Caddy routes to the render, the same one the rest
+ * of the bot already calls. The platform's generated domains answer 404 since
+ * the project left (measured 2026-12-19), so the fallback names app.t27.ai and
+ * nothing else. With nothing configured at all the answer is still '' -- the
+ * callers refuse honestly rather than guess a host.
  */
 
 /**
@@ -40,13 +40,12 @@
  */
 export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
-/** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
-export const RENDER_RAILWAY_DOMAIN =
-  'https://app.t27.ai'
+/** The render's public door behind Caddy (app.t27.ai; /health 200, verified 2026-12-20). */
+export const RENDER_FALLBACK_DOMAIN = 'https://app.t27.ai'
 
 /**
- * Scheme added, trailing slashes dropped. Railway puts a BARE host in
- * RAILWAY_SERVICE_*_URL, and `fetch` cannot parse one.
+ * Scheme added, trailing slashes dropped. A platform can put a BARE host in a
+ * *_URL variable, and `fetch` cannot parse one.
  */
 function normalized(raw: string | undefined): string {
   const trimmed = String(raw ?? '')
@@ -69,7 +68,7 @@ function isSignInOnly(url: string): boolean {
  * nothing names it.
  *
  * Explicit settings first (RENDER_SERVER_URL, then VIBEE_RENDER_URL), then the
- * variable Railway fills in. A sign-in-only host is skipped wherever it comes
+ * platform-provided variable. A sign-in-only host is skipped wherever it comes
  * from.
  */
 export function renderBaseUrl(): string {
@@ -79,5 +78,5 @@ export function renderBaseUrl(): string {
   }
   const railway = normalized(process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL)
   if (!railway) return ''
-  return isSignInOnly(railway) ? RENDER_RAILWAY_DOMAIN : railway
+  return isSignInOnly(railway) ? RENDER_FALLBACK_DOMAIN : railway
 }
