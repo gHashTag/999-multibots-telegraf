@@ -190,7 +190,7 @@ before editing any test. The short version:
 
 Never delete a file or directory that cannot be restored without first moving it to fornex (`ssh symbiotic-team2`), folder `~/agent-files/<agent or repo name>/`. `w3070` is not accepting — its filesystem is read-only (under repair).
 
-- Archive with `tar -czf` (or rsync). Secrets and keys must NOT be copied to the server. A secret found in a file is a bug to fix, not something to archive — keys live only in Keychain / password manager.
+- Archive with `tar -czf` (or rsync). Secrets moved to the server only encrypted via `age`/`sops`, permissions `chmod 600`, not committed to Git in plaintext. Source of truth — Keychain / password manager. Own keys for each agent where possible, not one shared key for everyone.
 - On the server run `df -h` first; upload only if at least 10 GiB remains free after the copy. Total `~/agent-files/` on the server is capped at 100 GiB; archives older than 30 days are subject to cleanup.
 - Compute `shasum -a 256` (macOS) / `sha256sum` (Linux) locally and on the server after upload; delete the local copy only when the hashes match.
 - Do not archive rebuildable caches and builds (DerivedData, npm/pnpm/cargo caches). `node_modules` — do not move, delete from inactive checkouts in place only after verifying `git status` is clean and `git log origin/HEAD..HEAD` is empty (everything pushed).
