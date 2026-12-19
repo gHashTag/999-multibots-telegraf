@@ -53,7 +53,7 @@ describe('the shelf address', () => {
    */
   it('a bare Railway host still produces a usable URL', async () => {
     process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL =
-      'vibee-render-production.up.railway.app'
+      'vibee-render-production.up.railway.app' // endpoints-ok: fake fixture for bare-host test
     const calls = captureFetch()
     await putBytes(Buffer.from([1]), 'a.jpg')
     expect(calls[0].url).toBe(
