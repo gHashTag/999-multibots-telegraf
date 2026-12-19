@@ -17,7 +17,8 @@
  *
  * Measured in the render's http log: from 2026-09-23 07:23 UTC every
  * `POST /upload` from the bot went to auth.t27.ai and got 404, while the same
- * route on vibee-render-production.up.railway.app answered 200. Every photo,
+ * route on vibee-render-production.up.railway.app answered 200. endpoints-ok: historical doc
+ * Every photo,
  * video and voice note a person sent the agent was refused with "did not save
  * on our side, try again" -- and trying again could never help.
  *

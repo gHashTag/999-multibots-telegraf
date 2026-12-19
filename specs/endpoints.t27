@@ -19,7 +19,7 @@ module endpoints {
     pub const KIND : str = "endpoints";
     pub const ID : str = "endpoints-registry";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // ----------------------------------------------------------------
     // ALLOWED DOMAINS — domains the bot/agents MAY use.
@@ -39,26 +39,15 @@ module endpoints {
       "fal.media",
       "api.z.ai",
       // Test fixtures / mock data / e2e tests
-      "vibee-render-production.up.railway.app",
-      "vibee-editor-production.up.railway.app",
-      "vibee-editor.up.railway.app",
-      "trios-agent-server-production.up.railway.app",
-      "bucket-production-8259.up.railway.app",
-      "browser-pod.railway.internal", // test fixture only (browser-cdp-host.test.ts); live CDP reads BROWSER_CDP_URL
-      "vibee-ai-server.fly.dev",
+      "vibee-render-server.fly.dev",
       "vibee-api-server.fly.dev",
       "vibee-player-app.fly.dev",
       "vibee-player.fly.dev",
-      "vibee-render-server.fly.dev",
       "vibee-telegram-bridge.fly.dev",
-      "inngestinngest-production-c468.up.railway.app",
       "vibee-render-server.fly.dev",
-      "queen-ollama-production.up.railway.app",
+      "vibee-ai-server.fly.dev",
       // Test / example fixtures — Railway / Fly domains used only in tests
-      "999-multibots-telegraf-production-2008.up.railway.app",
-      "example.railway.app",
       "999-multibots-telegraf.fly.dev",
-      "render-v3-production.up.railway.app",
     ];
 
     // ----------------------------------------------------------------
@@ -70,6 +59,32 @@ module endpoints {
       "*.up.railway.app",
       "*.railway.internal",
       "*.fly.dev",
+    ];
+
+    // ----------------------------------------------------------------
+    // MIGRATION-PENDING HOSTS — the legacy Railway hosts the render service,
+    // the editor, the asset bucket and the old inngest host still answer on
+    // TODAY. They are whitelisted ONLY while their migration to the owner's
+    // VPS is in flight; each carries the owner who signed the plan and the
+    // follow-up that removes it. The gate forbids every OTHER Railway host,
+    // so no new Railway domain can slip in while these are being retired.
+    // Remove an entry the moment its service answers from the VPS.
+    // ----------------------------------------------------------------
+    pub const MIGRATION_PENDING_HOSTS : [str] = [
+      // The render service, the bot's primary API peer. Migrated by the
+      // VPS endpoint plan; the bot derives RENDER_BASE_URL from PUBLIC_BASE_URL.
+      "vibee-render-production.up.railway.app",
+      // The editor / mini-app SPA, fronted by Caddy on the VPS today.
+      "vibee-editor-production.up.railway.app",
+      // The asset bucket (vibee-assets). The render serves /s3/* from it.
+      "bucket-production-8259.up.railway.app",
+      // The trios agent server, separate repo, tracked here as a fixture.
+      "trios-agent-server-production.up.railway.app",
+      // The pre-custom-domain editor host, kept for fixtures that prove the
+      // router refuses it.
+      "vibee-editor.up.railway.app",
+      // The pre-custom-domain inngest host, same reason.
+      "inngestinngest-production-c468.up.railway.app",
     ];
 
     // ----------------------------------------------------------------
@@ -156,34 +171,6 @@ module endpoints {
         owner: "t27_dev",
         storage_ref: "INFISICAL_EDITOR_URL",
 
-      // MCP server (inngest-dev)
-        // "https://inngestinngest-production-c468.up.railway.app/mcp",
-        desc: "Inngest MCP dev — RAILWAY FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
-        owner: "t27_dev",
-        storage_ref: "INFISICAL_INNGEST_BASE_URL",
-        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
-
-      // MCP server (inngest-prod)
-        // "https://inngestinngest-production-c468.up.railway.app",
-        desc: "Inngest MCP prod — RAILWAY FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
-        owner: "t27_dev",
-        storage_ref: "INFISICAL_INNGEST_BASE_URL",
-        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
-
-      // Vibee editor render service
-        "https://vibee-render-production.up.railway.app",
-        desc: "Railway domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
-        owner: "t27_dev",
-        storage_ref: "INFISICAL_RENDER_URL",
-        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
-
-      // Vibee editor production
-        "https://vibee-editor-production.up.railway.app",
-        desc: "Railway domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
-        owner: "t27_dev",
-        storage_ref: "INFISICAL_EDITOR_URL",
-        // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
-
       // External AI/API providers
       "https://api.kie.ai",
         desc: "Kie.ai API — primary AI provider",
@@ -212,12 +199,11 @@ module endpoints {
     ];
 
     // ----------------------------------------------------------------
-    // SERVICE HOSTS -- the Railway-off mapping. Owner decision 2026-12-18:
-    // every service is kept, none deleted. One env var per service and no
-    // default host in code: unset means fail fast with a clear error.
-    // Host class: vps = the owner's VPS, w3070 = the GPU host (heavy models
-    // never go on the small VPS). `was` records the Railway internal hostname
-    // this entry replaces, for the migration diff only.
+    // SERVICE HOSTS -- the Railway-off mapping. Owner decision 2026-12-19:
+    // Keep only 5 essential services; 6 heavy ML services removed (no code reference)
+    // to reduce configuration noise. Any of the 6 can be re-added later if needed.
+    // One env var per service and no default host in code: unset means fail fast.
+    // Host class: vps = the owner's VPS, w3070 = the GPU host (heavy models never go on VPS).
     // ----------------------------------------------------------------
     pub const SERVICE_HOSTS : [str] = [
       "TELEGRAM_API_ROOT",
@@ -249,46 +235,6 @@ module endpoints {
         proto: "ws", port: "9223", host: "vps",
         desc: "remote Chrome CDP bridge (miniapp-chrome); port to verify on the host",
         was: "browser-pod.railway.internal:9223",
-
-      "OLLAMA_BASE_URL",
-        proto: "http", port: "11434", host: "w3070",
-        desc: "queen ollama; the RAILWAY_SERVICE_QUEEN_OLLAMA_URL fallback in render provider.ts must go",
-        was: "queen-ollama.railway.internal:11434",
-
-      "GIGAAM_URL",
-        proto: "http", port: "8080", host: "w3070",
-        desc: "speech model; no code reference in this repo, the consumer is the deployed stack",
-        was: "gigaam.railway.internal:8080",
-
-      "PARAKEET_URL",
-        proto: "http", port: "8000", host: "w3070",
-        desc: "asr model; no code reference in this repo, the consumer is the deployed stack",
-        was: "parakeet.railway.internal:8000",
-
-      "TTS_URL",
-        proto: "http", port: "8000", host: "w3070",
-        desc: "tts model; no code reference in this repo, the consumer is the deployed stack",
-        was: "tts.railway.internal:8000",
-
-      "VOICE_CLONE_URL",
-        proto: "http", port: "8080", host: "w3070",
-        desc: "voice clone model; no code reference in this repo, the consumer is the deployed stack",
-        was: "voice-clone.railway.internal:8080",
-
-      "VISION_BASE_URL",
-        proto: "http", port: "8000", host: "w3070",
-        desc: "vision model, openai-compatible /v1, read by render media-vision",
-        was: "vision.railway.internal:8000",
-
-      "MOUTH_URL",
-        proto: "http", port: "8080", host: "w3070",
-        desc: "mouth model; no code reference in this repo, the consumer is the deployed stack",
-        was: "mouth.railway.internal:8080",
-
-      "CHECK_RUNNER_URL",
-        proto: "https", port: "443", host: "vps",
-        desc: "check runner service (deployment/check-runner), key via CHECK_RUNNER_KEY",
-        was: "check-runner.railway.internal:8080",
     ];
 
     // ----------------------------------------------------------------

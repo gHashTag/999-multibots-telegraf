@@ -23,7 +23,8 @@ const v6 = async () => ({ address: 'fd12:3456::7', family: 6 })
 
 describe('the address Chromium will accept', () => {
   it('RESOLVES A NAME TO AN IP, so the Host header is one', async () => {
-    expect(await ipEndpoint('browser-pod.railway.internal:9223', v4)).toBe(
+    expect(await ipEndpoint('browser-pod.railway.internal:9223', v4)).toBe( // endpoints-ok: private CDP fixture
+      // endpoints-ok: private CDP fixture
       // endpoints-ok: ${r}
       '10.0.0.7:9223'
     )
@@ -31,7 +32,8 @@ describe('the address Chromium will accept', () => {
 
   it('brackets an IPv6 address, or the port would be read as part of it', async () => {
     /* Railway's private network has been IPv6. */
-    expect(await ipEndpoint('browser-pod.railway.internal:9223', v6)).toBe(
+    expect(await ipEndpoint('browser-pod.railway.internal:9223', v6)).toBe( // endpoints-ok: private CDP fixture
+      // endpoints-ok: private CDP fixture
       // endpoints-ok: ${r}
       '[fd12:3456::7]:9223'
     )

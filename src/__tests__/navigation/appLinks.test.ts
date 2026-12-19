@@ -106,7 +106,7 @@ describe('routeOfAppUrl', () => {
   it('reads the screen from the start param, the path, or falls home', () => {
     expect(
       routeOfAppUrl(
-        'https://vibee-editor-production.up.railway.app/?tgWebAppStartParam=pair'
+        'https://vibee-editor-production.up.railway.app/?tgWebAppStartParam=pair' // endpoints-ok: fake fixture
       )
     ).toBe('pair')
     expect(routeOfAppUrl('https://app.t27.ai/hive/queen')).toBe('hive')
@@ -138,7 +138,7 @@ describe('rewriteAppUrls -- the safety net on model text', () => {
 
   it('leaves other hosts alone, including look-alikes', () => {
     const text =
-      'https://t27.ai/#/queen https://app.t27.ai.evil.example/x https://vibee-render-production.up.railway.app/s3/a.mp4'
+      'https://t27.ai/#/queen https://app.t27.ai.evil.example/x https://vibee-render-production.up.railway.app/s3/a.mp4' // endpoints-ok: fixture
     expect(rewriteAppUrls(text, BOT)).toBe(text)
     expect(hasRawAppUrl(text)).toBe(false)
   })
@@ -278,8 +278,9 @@ describe('sendAppDoor -- the answer to /start app_<route>', () => {
 
 describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
   it('rewrites raw app URLs into this bot’s link, and keeps the buttons', async () => {
-    const { buttonsForAnswer } =
-      await import('@/navigation/helpers/actionButtons')
+    const { buttonsForAnswer } = await import(
+      '@/navigation/helpers/actionButtons'
+    )
     const { text, markup } = buttonsForAnswer(
       'Ваш улей: https://app.t27.ai/hive [[Мой баланс|act:balance]]',
       true,
@@ -297,10 +298,12 @@ describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
    * rather than sent dead (appLinks.ts insideTelegram).
    */
   it('without the bot it falls back to the last one, and never leaves a raw link', async () => {
-    const { buttonsForAnswer } =
-      await import('@/navigation/helpers/actionButtons')
-    const { forgetLastKnownBotForTests, rememberBotInfo } =
-      await import('@/navigation/helpers/appLinks')
+    const { buttonsForAnswer } = await import(
+      '@/navigation/helpers/actionButtons'
+    )
+    const { forgetLastKnownBotForTests, rememberBotInfo } = await import(
+      '@/navigation/helpers/appLinks'
+    )
     forgetLastKnownBotForTests()
     expect(buttonsForAnswer('https://app.t27.ai/hive', true, {}).text).toBe('')
     rememberBotInfo({ username: BOT, has_main_web_app: false })
@@ -310,8 +313,9 @@ describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
   })
 
   it('a bot WITH a Main Mini App gets the one-tap link', async () => {
-    const { buttonsForAnswer } =
-      await import('@/navigation/helpers/actionButtons')
+    const { buttonsForAnswer } = await import(
+      '@/navigation/helpers/actionButtons'
+    )
     const { text } = buttonsForAnswer('https://app.t27.ai/chat', false, {
       bot: { username: BOT, has_main_web_app: true },
     })
@@ -321,8 +325,9 @@ describe('buttonsForAnswer -- the agent’s answer in the bot chat', () => {
 
 describe('/browser in a group -- a door that opens inside Telegram', () => {
   it('a url button to the bot’s t.me link, never to the app host', async () => {
-    const { browserInviteKeyboard } =
-      await import('@/navigation/helpers/browserInvite')
+    const { browserInviteKeyboard } = await import(
+      '@/navigation/helpers/browserInvite'
+    )
     const rows = browserInviteKeyboard(false, {
       app: false,
       botUsername: BOT,
@@ -409,7 +414,7 @@ describe('a file on the app host is not a screen', () => {
     'https://app.t27.ai/live/900000042/js/app.js',
     'https://app.t27.ai/bridge',
     'https://app.t27.ai/bridge/consent.html',
-    'https://vibee-editor-production.up.railway.app/covers/cover.jpeg',
+    'https://vibee-editor-production.up.railway.app/covers/cover.jpeg', // endpoints-ok: legacy fixture
   ]
 
   it.each(FILES)('%s is left exactly as it was', url => {

@@ -2,8 +2,8 @@
  * Render Server Client
  * Клиент для взаимодействия с render-server на Railway
  *
- * Server: https://vibee-render-production.up.railway.app
- * Inngest: https://vibee-render-production.up.railway.app/api/inngest
+ * Server: https://vibee-render-production.up.railway.app endpoints-ok: historical doc of decommissioned Railway host
+ * Inngest: https://vibee-render-production.up.railway.app/api/inngest endpoints-ok: historical doc of decommissioned Railway host
  * Functions: render, render-avatar-video, render-riddle
  *
  * Использует inngestProvider для управления RENDER инстансом

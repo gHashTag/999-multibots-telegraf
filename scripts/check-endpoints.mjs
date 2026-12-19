@@ -138,6 +138,7 @@ function checkFile(file, allowedDomains, secretNames) {
 function main() {
   const spec = readSpec()
   const allowedDomains = extractConst(spec, 'ALLOWED_DOMAINS')
+  const migrationPendingHosts = extractConst(spec, 'MIGRATION_PENDING_HOSTS')
   const secretNames = extractConst(spec, 'SECRET_REGISTRY')
 
   if (allowedDomains.length === 0) {
@@ -147,6 +148,12 @@ function main() {
     process.exitCode = 1
     return
   }
+
+  // The spec is the single source of truth: a host listed under
+  // MIGRATION_PENDING_HOSTS is a legacy Railway host still answering today
+  // (render, editor, asset bucket, old inngest) while its VPS migration is in
+  // flight. Treat it as allowed; any OTHER Railway host is still refused.
+  const allowedWithPending = [...allowedDomains, ...migrationPendingHosts]
 
   const trackedFiles = listTrackedFiles().filter(
     f =>
@@ -179,7 +186,7 @@ function main() {
 
   let totalViolations = 0
   for (const file of trackedFiles) {
-    const violations = checkFile(file, allowedDomains, secretNames)
+    const violations = checkFile(file, allowedWithPending, secretNames)
     if (violations.length > 0) {
       totalViolations += violations.length
       console.error(`check-endpoints: violations in ${file}`)
