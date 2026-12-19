@@ -56,7 +56,11 @@
     "server/api",
     "t27mcp/service"
   ],
-  "citedMissing": [],
+  "citedMissing": [
+    "functions/broadcast-message-send",
+    "functions/content-scripts-generate",
+    "functions/reels-loop-generate"
+  ],
   "mirrored": [
     "apps/vibee-editor/packages/vibee-atoms/src/spec/token-wallet.t27",
     "apps/vibee-editor/player/src/spec/crm-first-screen.t27",
