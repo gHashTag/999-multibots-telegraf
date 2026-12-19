@@ -55,6 +55,13 @@ map $queen_hashed_name$queen_tagged_url $queen_asset_cache {
     default "public, max-age=31536000, immutable";
 }
 
+# Extracts the host from ${RENDER_BASE_URL} (e.g. https://vps.example.com -> vps.example.com)
+# for proxy_set_header Host in the /live/ block. Falls back to $host if unset.
+map ${RENDER_BASE_URL} $render_host {
+    default $host;
+    ~^https?://([^:/?#]+)(:([0-9]+))? $1;
+}
+
 server {
     # ${PORT} is substituted at container start by docker-entrypoint.sh.
     # Railway assigns PORT at RUNTIME and it is not always 8080 — a hardcoded
@@ -130,9 +137,9 @@ server {
     # pod's fonts, images and media would have gone the same way. /bridge/
     # and /queen/ already carry ^~ for exactly this reason.
     location ^~ /live/ {
-        proxy_pass https://vibee-render-production.up.railway.app;
+        proxy_pass ${RENDER_BASE_URL};
         proxy_http_version 1.1;
-        proxy_set_header Host vibee-render-production.up.railway.app;
+        proxy_set_header Host $render_host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         # The guard marks its cookie Secure from this; over Railway's TLS edge
         # the scheme nginx sees is http, so the header the edge sent wins.
@@ -172,7 +179,7 @@ server {
     #    .js location below and be cached as immutable for a year.
     # Exact and ^~ locations win over the regex locations below.
     location = /bridge {
-        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src ${RENDER_BASE_URL}; style-src 'self'; frame-ancestors https://t27.ai" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
         add_header Cache-Control "no-store" always;
@@ -192,7 +199,7 @@ server {
     }
 
     location ^~ /bridge/ {
-        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src ${RENDER_BASE_URL}; style-src 'self'; frame-ancestors https://t27.ai" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
         add_header Cache-Control "no-store" always;
