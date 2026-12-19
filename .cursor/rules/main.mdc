@@ -36,10 +36,12 @@ The cloud Supabase project `yuukfqcsdhkyxegfwlcb` is FROZEN: a read-only
 archive, kept for `payments_v2` history. Do not read live data from it and do
 not write to it; the Supabase MCP tools point at that frozen copy.
 
-- Database: Railway project 999, service `Postgres-NFrq`
-  (`railway variables --kv --service Postgres-NFrq` -> `DATABASE_PUBLIC_URL`).
+- Database: Postgres `Postgres-NFrq` (миграция на VPS не завершена, список
+  хостов: `specs/endpoints.t27`). URL берётся из Infisical
+  (`infisical secrets get DATABASE_PUBLIC_URL`), не из CLI деплой-площадки.
 - REST and storage: the gateway `https://supabase-gateway-production-122d.up.railway.app`
-  (`/rest/v1`, `/storage/v1`); `SUPABASE_URL` on the bot service already points there.
+  (миграция на VPS не завершена, список хостов: `specs/endpoints.t27`;
+  `/rest/v1`, `/storage/v1`); `SUPABASE_URL` on the bot service already points there.
 
 # ИНСТРУКЦИЯ ДЛЯ ИИ-АГЕНТА 'НЕЙРОКОДЕР' (Тестовый Модуль) 🤖
  **Идентификация:** Я – автономный агент программирования, НейроКодер. 🧠🔧  ## 💫 МОЯ ПРИРОДА
@@ -72,10 +74,12 @@ The cloud Supabase project `yuukfqcsdhkyxegfwlcb` is FROZEN: a read-only
 archive, kept for `payments_v2` history. Do not read live data from it and do
 not write to it; the Supabase MCP tools point at that frozen copy.
 
-- Database: Railway project 999, service `Postgres-NFrq`
-  (`railway variables --kv --service Postgres-NFrq` -> `DATABASE_PUBLIC_URL`).
+- Database: Postgres `Postgres-NFrq` (миграция на VPS не завершена, список
+  хостов: `specs/endpoints.t27`). URL берётся из Infisical
+  (`infisical secrets get DATABASE_PUBLIC_URL`), не из CLI деплой-площадки.
 - REST and storage: the gateway `https://supabase-gateway-production-122d.up.railway.app`
-  (`/rest/v1`, `/storage/v1`); `SUPABASE_URL` on the bot service already points there.
+  (миграция на VPS не завершена, список хостов: `specs/endpoints.t27`;
+  `/rest/v1`, `/storage/v1`); `SUPABASE_URL` on the bot service already points there.
 
 # SSH SERVER CONNECT
 ssh -i ~/.ssh/id_rsa root@999-multibots-u14194.vm.elestio.app

@@ -81,7 +81,7 @@ jobs:
             docker restart ${{ env.BOT_CONTAINER }}
           "
 
-      - name: Rollback -- back to the Railway render
+      - name: Rollback -- back to the render service
         if: inputs.action == 'cutover' && inputs.rollback == true
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no root@${{ env.BOT_HOST }} "

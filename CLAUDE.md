@@ -17,8 +17,9 @@ tri-net (113), trinity-fpga (64), tt-trinity-corona (5), trinity (3).
 Здоровье: 522 ok, 235 warn, 3 fail.
 
 Королева на `t27.ai/#/queen` судит код и держит доску; её живые данные —
-`trios-agent-server-production.up.railway.app/queen/*`. В приложении это
-вкладка «Улей» (`/hive/:tab`, шесть подвкладок).
+`trios-agent-server-production.up.railway.app/queen/*` (хост в списке
+миграции на VPS: `specs/endpoints.t27`, `MIGRATION_PENDING_HOSTS`).
+В приложении это вкладка «Улей» (`/hive/:tab`, шесть подвкладок).
 
 ## 📐 Спеки .t27 — стандарт по умолчанию
 
@@ -190,8 +191,8 @@ cookies входа (`auth_token` у X, `li_at` у LinkedIn…), значения
    действует как человек. Порт 9222 слушает только loopback внутри пода.
 6. **Закрыть ≠ забыть.** `DELETE /api/browser/session` гасит под и ОСТАВЛЯЕТ
    входы; `DELETE /api/browser/profile` стирает профиль. Схлопывать эти две
-   двери нельзя. Профиль лежит на томе Railway — без тома любой редеплой
-   пода стирал все входы.
+   двери нельзя. Профиль лежит на томе remote-browser pod (миграция на VPS)
+   — без тома любой редеплой пода стирал все входы.
 7. **Перенос входов скопом — две дороги, и разница в них главное.** Пароли —
    только через менеджер паролей ВНУТРИ пода (Bitwarden), который человек
    сам разблокирует в окне: мимо нас. Cookies — файлом выгрузки через
@@ -345,35 +346,22 @@ npm test -- neuroPhotoWizard.test.ts
 npm test -- --coverage
 ```
 
-### 3. Деплой (Railway)
+### 3. Деплой (VPS)
 
-```bash
-# Проект Railway: 999. Сервис бота: 999-multibots-telegraf.
-# Деплой идёт САМ при merge в main — руками ничего запускать не нужно.
+````bash
+# Продакшн записи — VPS (givel-vps / 130.17.9.230). Деплой идёт САМ
+# при merge в main через .github/workflows/vps-deploy.yml — руками
+# ничего запускать не нужно.
+#
+# bot    t27ai-bot.service   — монолит бота
+# editor t27ai-editor        — мини-апп player на app.t27.ai (8099)
 
-railway link                                  # один раз
-railway service 999-multibots-telegraf        # привязать сервис
+# Локальная проверка перед пушем:
+npm run typecheck && npm run build
 
-railway deployment list                       # состояние последних сборок
-railway logs                                  # логи сервиса
-railway variables --kv                        # имена и значения переменных
-railway variables --set KEY=VALUE             # задать переменную
-```
-
-**Про fly.io.** Раздел с командами `flyctl` и токеном жил здесь по инерции.
-Проверено 2026-08-23: `https://999-multibots-telegraf.fly.dev/health` не
-отвечает вовсе (код 000, соединение не устанавливается), а рабочие деплои
-идут в Railway. Инструкция вела на мёртвую площадку, поэтому убрана.
-
-**Токены в этом файле больше не хранятся.** Раньше здесь лежали открытым
-текстом `FLY_API_TOKEN`, `INNGEST_EVENT_KEY` и `INNGEST_SIGNING_KEY`. Файл
-отслеживается git и уходит в репозиторий вместе с кодом — значение в нём
-равносильно опубликованному. Секрет берётся из Railway или Infisical:
-
-```bash
-railway variables --kv | grep '^ИМЯ='         # значение из окружения сервиса
-infisical secrets get ИМЯ                     # значение из Infisical
-```
+# Логи на сервере:
+ssh root@130.17.9.230
+journalctl -u t27ai-bot.service --tail 100 --follow
 
 ### 4. Secret Management (Infisical)
 
@@ -382,9 +370,10 @@ infisical secrets get ИМЯ                     # значение из Infisic
 # All other secrets MUST be in Infisical
 
 # 🚨 ПРАВИЛО: значения ключей НЕ хранятся в документации и не вставляются
-# в файлы репозитория. Читать их из Railway (`railway variables --kv`)
-# или Infisical (`infisical secrets get ИМЯ`). Значение, попавшее в
-# отслеживаемый файл, придётся ОТЗЫВАТЬ, а не удалять.
+# в файлы репозитория. Читать их из Infisical (`infisical secrets get ИМЯ`)
+# или из окружения сервиса на VPS (`systemctl show -p Environment
+# t27ai-bot.service`). Значение, попавшее в отслеживаемый файл, придётся
+# ОТЗЫВАТЬ, а не удалять.
 
 # Local .env (5 variables only):
 INFISICAL_CLIENT_ID=xxx
@@ -413,7 +402,7 @@ NODE_ENV=production
 import { getInfisicalSecrets } from './services/infisical';
 const secrets = await getInfisicalSecrets();
 const botToken = secrets.TELEGRAM_BOT_TOKEN;
-```
+````
 
 ### 5. Database Operations
 
@@ -836,10 +825,13 @@ bun run verify        # все 16 проверок по КОДАМ ВОЗВРА�
                       # Chromium на 390 ru/en и 320 ru; «не измерено» = FAIL)
                       # Нужен, пока GitHub Actions не запускается (биллинг):
                       # последний успешный прогон — 2026-06-02.
-                      # С 09.10.2026 каждый PR проверяет Railway: сервис
-                      # ci-bridge шлёт его код в check-runner и ставит
-                      # статус railway/checks (deployment/ci-bridge).
-                      # Workflows GitHub ждут переменную CI_ENABLED=true.
+                      # С 09.10.2026 каждый PR проверял Railway: сервис
+                      # ci-bridge шлёт его код в check-runner и ставил
+                      # статус railway/checks. Railway выключен по решению
+                      # владельца 19.12.2026, конфиг сервиса удалён из
+                      # репозитория. До включения GitHub Actions
+                      # (`CI_ENABLED=true`) проверка — `bun run verify`
+                      # локально перед пушем.
 
 # Testing
 npm test              # Run tests

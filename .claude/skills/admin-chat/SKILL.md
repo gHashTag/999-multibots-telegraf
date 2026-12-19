@@ -24,7 +24,7 @@ description: 'Рабочий чат админов @t27_ai: здесь разр�
 ## Единственный путь: один резолвер
 
 Адрес канала админов — переменная **`ADMIN_CHAT_ID`** сервиса `999-multibots-telegraf`
-(Railway). Читает её ТОЛЬКО `resolveAdminChatId()` в `src/helpers/adminChatId.ts`
+(bot-сервис на VPS). Читает её ТОЛЬКО `resolveAdminChatId()` в `src/helpers/adminChatId.ts`
 (добавляет `@` к голому имени, убирает пробелы, `null` если не задано).
 
 | Откуда шлём                | Как                                                                |
@@ -49,17 +49,21 @@ description: 'Рабочий чат админов @t27_ai: здесь разр�
 ## Переключить канал на @t27_ai (шаг владельца)
 
 Код уже шлёт ВСЁ туда, куда указывает `ADMIN_CHAT_ID`. Чтобы это был `@t27_ai`, владелец
-задаёт переменную в Railway. **Сначала проверить адрес** — неверное значение молча глушит
+задаёт переменную в env сервиса на VPS (`/opt/t27ai-render/bot.env`).
+**Сначала проверить адрес** — неверное значение молча глушит
 ВСЕ уведомления админам (именно этот дефект резолвер и закрывает):
 
 ```bash
 # Хост Bot API — по токену: бот может жить на нашем сервере, а не в облаке
 # (services/telegramApi.ts). Значения токена не печатать.
-KV=$(railway variables --service 999-multibots-telegraf --kv)
+ssh root@130.17.9.230 'cat /opt/t27ai-render/bot.env' > /tmp/bot.env   # временный файл, не в репозиторий
+KV=$(cut -d= -f1 /tmp/bot.env | sed 's/$/=/' | head -0; cat /tmp/bot.env)
 TOKEN=$(printf '%s\n' "$KV" | grep '^BOT_TOKEN_1=' | cut -d= -f2-)
 ROOT=$(printf '%s\n' "$KV" | BOT_API_TOKEN="$TOKEN" node scripts/lib/telegram-api.cjs api-root --env-from-stdin)
 curl -s "$ROOT/bot$TOKEN/getChat?chat_id=@t27_ai" | head -c 200   # "ok":true → адрес верный
-railway variables --service 999-multibots-telegraf --set ADMIN_CHAT_ID=t27_ai   # резолвер сам добавит @
+ssh root@130.17.9.230 'sed -i "s/^ADMIN_CHAT_ID=.*/ADMIN_CHAT_ID=t27_ai/" /opt/t27ai-render/bot.env && systemctl restart t27ai-bot'   # резолвер сам добавит @
+# если строки нет — добавить: ssh root@130.17.9.230 'echo ADMIN_CHAT_ID=t27_ai >> /opt/t27ai-render/bot.env && systemctl restart t27ai-bot'
+rm -f /tmp/bot.env   # значения не остаются на диске
 ```
 
 Про id: `3854462316` положительный — так выглядит id пользователя/бота; id группы

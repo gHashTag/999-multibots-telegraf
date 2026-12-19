@@ -8,6 +8,7 @@
  * Использует inngestProvider для управления RENDER инстансом
  */
 
+import { createHmac } from 'node:crypto'
 import { logger } from '@/utils/logger'
 import { RenderRiddleEventDataSchema } from '@/inngest_app/functions/render/schemas'
 import { inngestProvider } from './inngest-provider'
@@ -15,10 +16,8 @@ import { buildCallbackToken } from '@/utils/callbackToken'
 
 logger.info('📦 [RENDER CLIENT] Module loaded, inngestProvider imported')
 
-<<<<<<< HEAD
-=======
 // render-v3-production.up.railway.app НЕ СУЩЕСТВУЕТ. Край Railway отвечает (endpoints-ok: doc of a decommissioned host)
-// {"status":"error","code":404,"message":"Application not found"} на каждый
+// {"status":"error","code":"404","message":"Application not found"} на каждый
 // путь, включая /health и /api/inngest — проверено запросами.
 //
 // То есть AI Reels и все задачи рендера уходили в никуда. Это не недавняя
@@ -46,7 +45,6 @@ function createInngestSignature(
   return hmac.digest('hex')
 }
 
->>>>>>> b9f491648 (endpoints: Railway URLs to env-driven values; gate fixes for the migration)
 /**
  * Render Server API Payload (Updated 2025-10-27)
  * Структура соответствует новому API render-server
