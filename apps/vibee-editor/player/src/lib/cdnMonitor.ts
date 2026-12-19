@@ -16,48 +16,51 @@
  */
 
 interface CDNEndpoint {
-  name: string;
-  baseUrl: string;
-  priority: number;
-  latency: number;
-  available: boolean;
-  lastCheck: number;
-  failCount: number;
+  name: string
+  baseUrl: string
+  priority: number
+  latency: number
+  available: boolean
+  lastCheck: number
+  failCount: number
 }
 
 interface CDNMonitorConfig {
-  endpoints: Omit<CDNEndpoint, 'latency' | 'available' | 'lastCheck' | 'failCount'>[];
-  healthCheckInterval?: number;
-  maxFailCount?: number;
-  timeout?: number;
+  endpoints: Omit<
+    CDNEndpoint,
+    'latency' | 'available' | 'lastCheck' | 'failCount'
+  >[]
+  healthCheckInterval?: number
+  maxFailCount?: number
+  timeout?: number
 }
 
 const DEFAULT_CONFIG: Required<Omit<CDNMonitorConfig, 'endpoints'>> = {
   healthCheckInterval: 30000, // 30 seconds
   maxFailCount: 3,
   timeout: 5000,
-};
+}
 
 class CDNMonitor {
-  private endpoints: CDNEndpoint[];
-  private config: Required<Omit<CDNMonitorConfig, 'endpoints'>>;
-  private healthCheckTimer: ReturnType<typeof setInterval> | null = null;
-  private currentEndpoint: CDNEndpoint | null = null;
+  private endpoints: CDNEndpoint[]
+  private config: Required<Omit<CDNMonitorConfig, 'endpoints'>>
+  private healthCheckTimer: ReturnType<typeof setInterval> | null = null
+  private currentEndpoint: CDNEndpoint | null = null
 
   constructor(config: CDNMonitorConfig) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
+    this.config = { ...DEFAULT_CONFIG, ...config }
 
     // Initialize endpoints
-    this.endpoints = config.endpoints.map((ep) => ({
+    this.endpoints = config.endpoints.map(ep => ({
       ...ep,
       latency: Infinity,
       available: true, // Assume available until proven otherwise
       lastCheck: 0,
       failCount: 0,
-    }));
+    }))
 
     // Sort by priority
-    this.endpoints.sort((a, b) => a.priority - b.priority);
+    this.endpoints.sort((a, b) => a.priority - b.priority)
   }
 
   /**
@@ -65,14 +68,14 @@ class CDNMonitor {
    */
   start(): void {
     // Initial health check
-    this.checkAllEndpoints();
+    this.checkAllEndpoints()
 
     // Periodic health checks
     this.healthCheckTimer = setInterval(() => {
-      this.checkAllEndpoints();
-    }, this.config.healthCheckInterval);
+      this.checkAllEndpoints()
+    }, this.config.healthCheckInterval)
 
-    console.log('[CDN] Started monitoring', this.endpoints.length, 'endpoints');
+    console.log('[CDN] Started monitoring', this.endpoints.length, 'endpoints')
   }
 
   /**
@@ -80,8 +83,8 @@ class CDNMonitor {
    */
   stop(): void {
     if (this.healthCheckTimer) {
-      clearInterval(this.healthCheckTimer);
-      this.healthCheckTimer = null;
+      clearInterval(this.healthCheckTimer)
+      this.healthCheckTimer = null
     }
   }
 
@@ -89,55 +92,60 @@ class CDNMonitor {
    * Check health of all endpoints
    */
   async checkAllEndpoints(): Promise<void> {
-    const checks = this.endpoints.map((ep) => this.checkEndpoint(ep));
-    await Promise.all(checks);
+    const checks = this.endpoints.map(ep => this.checkEndpoint(ep))
+    await Promise.all(checks)
 
     // Update current best endpoint
-    this.updateBestEndpoint();
+    this.updateBestEndpoint()
   }
 
   /**
    * Check health of a single endpoint
    */
   private async checkEndpoint(endpoint: CDNEndpoint): Promise<void> {
-    const start = performance.now();
+    const start = performance.now()
 
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+      const controller = new AbortController()
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        this.config.timeout
+      )
 
       const response = await fetch(`${endpoint.baseUrl}/health`, {
         method: 'HEAD',
         signal: controller.signal,
         cache: 'no-store',
-      });
+      })
 
-      clearTimeout(timeoutId);
+      clearTimeout(timeoutId)
 
       if (response.ok) {
-        endpoint.latency = performance.now() - start;
-        endpoint.available = true;
-        endpoint.failCount = 0;
+        endpoint.latency = performance.now() - start
+        endpoint.available = true
+        endpoint.failCount = 0
       } else {
-        this.handleEndpointFailure(endpoint);
+        this.handleEndpointFailure(endpoint)
       }
     } catch (error) {
-      this.handleEndpointFailure(endpoint);
+      this.handleEndpointFailure(endpoint)
     }
 
-    endpoint.lastCheck = Date.now();
+    endpoint.lastCheck = Date.now()
   }
 
   /**
    * Handle endpoint failure
    */
   private handleEndpointFailure(endpoint: CDNEndpoint): void {
-    endpoint.failCount++;
-    endpoint.latency = Infinity;
+    endpoint.failCount++
+    endpoint.latency = Infinity
 
     if (endpoint.failCount >= this.config.maxFailCount) {
-      endpoint.available = false;
-      console.warn(`[CDN] ${endpoint.name} marked unavailable after ${endpoint.failCount} failures`);
+      endpoint.available = false
+      console.warn(
+        `[CDN] ${endpoint.name} marked unavailable after ${endpoint.failCount} failures`
+      )
     }
   }
 
@@ -146,25 +154,27 @@ class CDNMonitor {
    */
   private updateBestEndpoint(): void {
     const available = this.endpoints
-      .filter((ep) => ep.available)
+      .filter(ep => ep.available)
       .sort((a, b) => {
         // First by priority, then by latency
         if (a.priority !== b.priority) {
-          return a.priority - b.priority;
+          return a.priority - b.priority
         }
-        return a.latency - b.latency;
-      });
+        return a.latency - b.latency
+      })
 
     if (available.length > 0) {
-      const best = available[0];
+      const best = available[0]
 
       if (this.currentEndpoint?.name !== best.name) {
-        console.log(`[CDN] Switching to ${best.name} (latency: ${best.latency.toFixed(0)}ms)`);
-        this.currentEndpoint = best;
+        console.log(
+          `[CDN] Switching to ${best.name} (latency: ${best.latency.toFixed(0)}ms)`
+        )
+        this.currentEndpoint = best
       }
     } else {
-      console.error('[CDN] All endpoints unavailable!');
-      this.currentEndpoint = null;
+      console.error('[CDN] All endpoints unavailable!')
+      this.currentEndpoint = null
     }
   }
 
@@ -172,84 +182,90 @@ class CDNMonitor {
    * Get the best available CDN endpoint
    */
   getBestEndpoint(): CDNEndpoint | null {
-    return this.currentEndpoint;
+    return this.currentEndpoint
   }
 
   /**
    * Get all endpoints with status
    */
   getAllEndpoints(): CDNEndpoint[] {
-    return [...this.endpoints];
+    return [...this.endpoints]
   }
 
   /**
    * Fetch with automatic failover
    */
-  async fetchWithFailover(path: string, options?: RequestInit): Promise<Response> {
+  async fetchWithFailover(
+    path: string,
+    options?: RequestInit
+  ): Promise<Response> {
     // Get endpoints sorted by preference
     const endpoints = this.endpoints
-      .filter((ep) => ep.available)
+      .filter(ep => ep.available)
       .sort((a, b) => {
-        if (a.priority !== b.priority) return a.priority - b.priority;
-        return a.latency - b.latency;
-      });
+        if (a.priority !== b.priority) return a.priority - b.priority
+        return a.latency - b.latency
+      })
 
     if (endpoints.length === 0) {
-      throw new Error('All CDN endpoints unavailable');
+      throw new Error('All CDN endpoints unavailable')
     }
 
-    let lastError: Error | null = null;
+    let lastError: Error | null = null
 
     for (const endpoint of endpoints) {
       try {
-        const url = `${endpoint.baseUrl}${path}`;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+        const url = `${endpoint.baseUrl}${path}`
+        const controller = new AbortController()
+        const timeoutId = setTimeout(
+          () => controller.abort(),
+          this.config.timeout
+        )
 
         const response = await fetch(url, {
           ...options,
           signal: controller.signal,
-        });
+        })
 
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutId)
 
         if (response.ok) {
           // Reset fail count on success
-          endpoint.failCount = 0;
-          return response;
+          endpoint.failCount = 0
+          return response
         }
 
         // Non-OK response, try next
-        this.handleEndpointFailure(endpoint);
+        this.handleEndpointFailure(endpoint)
       } catch (error) {
-        lastError = error as Error;
-        console.log(`[CDN] ${endpoint.name} failed, trying next...`);
-        this.handleEndpointFailure(endpoint);
+        lastError = error as Error
+        console.log(`[CDN] ${endpoint.name} failed, trying next...`)
+        this.handleEndpointFailure(endpoint)
       }
     }
 
-    throw lastError || new Error('All CDN endpoints failed');
+    throw lastError || new Error('All CDN endpoints failed')
   }
 
   /**
    * Get URL for best endpoint
    */
   getUrl(path: string): string {
-    const endpoint = this.getBestEndpoint();
+    const endpoint = this.getBestEndpoint()
     if (!endpoint) {
-      throw new Error('No CDN endpoint available');
+      throw new Error('No CDN endpoint available')
     }
-    return `${endpoint.baseUrl}${path}`;
+    return `${endpoint.baseUrl}${path}`
   }
 
   /**
    * Report manual failure (e.g., from video load error)
    */
   reportFailure(endpointName: string): void {
-    const endpoint = this.endpoints.find((ep) => ep.name === endpointName);
+    const endpoint = this.endpoints.find(ep => ep.name === endpointName)
     if (endpoint) {
-      this.handleEndpointFailure(endpoint);
-      this.updateBestEndpoint();
+      this.handleEndpointFailure(endpoint)
+      this.updateBestEndpoint()
     }
   }
 
@@ -257,78 +273,74 @@ class CDNMonitor {
    * Get monitoring stats
    */
   getStats(): {
-    totalEndpoints: number;
-    availableEndpoints: number;
-    currentEndpoint: string | null;
-    avgLatency: number;
+    totalEndpoints: number
+    availableEndpoints: number
+    currentEndpoint: string | null
+    avgLatency: number
   } {
-    const available = this.endpoints.filter((ep) => ep.available);
-    const avgLatency = available.length > 0
-      ? available.reduce((sum, ep) => sum + ep.latency, 0) / available.length
-      : Infinity;
+    const available = this.endpoints.filter(ep => ep.available)
+    const avgLatency =
+      available.length > 0
+        ? available.reduce((sum, ep) => sum + ep.latency, 0) / available.length
+        : Infinity
 
     return {
       totalEndpoints: this.endpoints.length,
       availableEndpoints: available.length,
       currentEndpoint: this.currentEndpoint?.name || null,
       avgLatency,
-    };
+    }
   }
 }
 
 /**
  * Default CDN configuration for VIBEE
  */
-const DEFAULT_CDN_ENDPOINTS: CDNEndpoint[] = [
-  {
-    name: 'fly-primary',
-    baseUrl: 'https://vibee-player-app.fly.dev',
-    priority: 1,
-    latency: 0,
-    available: true,
-    lastCheck: 0,
-    failCount: 0,
-  },
-];
+const DEFAULT_CDN_ENDPOINTS: CDNEndpoint[] = []
 
 // Singleton instance
-let cdnMonitorInstance: CDNMonitor | null = null;
+let cdnMonitorInstance: CDNMonitor | null = null
 
 /**
  * Initialize CDN monitor
  */
 export function initCDNMonitor(config?: Partial<CDNMonitorConfig>): CDNMonitor {
   if (cdnMonitorInstance) {
-    return cdnMonitorInstance;
+    return cdnMonitorInstance
   }
 
   cdnMonitorInstance = new CDNMonitor({
-    endpoints: config?.endpoints || DEFAULT_CDN_ENDPOINTS.map(({ name, baseUrl, priority }) => ({
-      name,
-      baseUrl,
-      priority,
-    })),
+    endpoints:
+      config?.endpoints ||
+      DEFAULT_CDN_ENDPOINTS.map(({ name, baseUrl, priority }) => ({
+        name,
+        baseUrl,
+        priority,
+      })),
     ...config,
-  });
+  })
 
-  cdnMonitorInstance.start();
-  return cdnMonitorInstance;
+  cdnMonitorInstance.start()
+  return cdnMonitorInstance
 }
 
 /**
  * Get CDN monitor instance
  */
 export function getCDNMonitor(): CDNMonitor | null {
-  return cdnMonitorInstance;
+  return cdnMonitorInstance
 }
 
 /**
  * Fetch with CDN failover (convenience function)
  */
-export async function fetchWithCDNFailover(path: string, options?: RequestInit): Promise<Response> {
-  const monitor = initCDNMonitor();
-  return monitor.fetchWithFailover(path, options);
+export async function fetchWithCDNFailover(
+  path: string,
+  options?: RequestInit
+): Promise<Response> {
+  const monitor = initCDNMonitor()
+  return monitor.fetchWithFailover(path, options)
 }
 
-export { CDNMonitor };
-export default initCDNMonitor;
+export { CDNMonitor }
+export default initCDNMonitor

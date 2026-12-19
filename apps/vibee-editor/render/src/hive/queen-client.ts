@@ -46,7 +46,12 @@
 
 const BASE =
   process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
+  (() => {
+    throw new Error(
+      'QUEEN_BASE_URL is required but not set (queen-client.ts). ' +
+        'No Railway default host is allowed.'
+    )
+  })()
 
 /**
  * How long to wait for her.

@@ -1,8 +1,15 @@
 import Foundation
 
 enum API {
-  /// Тот же сервер, в который ходит веб-клиент. Ничего не форкаем.
-  static let base = URL(string: "https://vibee-render-production.up.railway.app")!
+  /// The same server the web client uses. Nothing is forked.
+  /// Set via API_BASE_URL in Xcode build settings (fail-fast, no Railway default).
+  static let base: URL = {
+    guard let raw = ProcessInfo.processInfo.environment["API_BASE_URL"],
+          let url = URL(string: raw) else {
+      fatalError("API_BASE_URL must be set in Xcode build settings")
+    }
+    return url
+  }()
 
   /// Поля названы ровно так, как их отдаёт сервер — проверено живым запросом,
   /// а не выведено из типов веб-клиента. Необязательные поля действительно

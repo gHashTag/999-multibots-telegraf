@@ -501,16 +501,14 @@ async function initializeBots() {
       console.log('✅ API сервер запущен с bot instance для webhooks')
 
       // ✅ Запускаем мониторинг провайдеров (проверка каждые 5 минут)
-      const { startProviderMonitor } = await import(
-        './services/provider-health-monitor'
-      )
+      const { startProviderMonitor } =
+        await import('./services/provider-health-monitor')
       startProviderMonitor()
       console.log('✅ Provider health monitor запущен')
 
       // ✅ Запускаем мониторинг биллинга владельцев ботов (проверка раз в 24ч)
-      const { startBillingMonitor } = await import(
-        './services/bot-owner-billing'
-      )
+      const { startBillingMonitor } =
+        await import('./services/bot-owner-billing')
       startBillingMonitor()
       console.log('✅ Bot owner billing monitor запущен')
     }
@@ -1105,9 +1103,8 @@ async function startApplication() {
       // ✅ КРИТИЧЕСКИ ВАЖНО: Reinitialize Inngest client AFTER secrets loaded
       // The client may have been initialized before Infisical secrets were loaded,
       // so we need to reset the cached client to pick up INNGEST_EVENT_KEY
-      const { reinitializeInngestClient, isInngestConfigured } = await import(
-        './inngest_app/client'
-      )
+      const { reinitializeInngestClient, isInngestConfigured } =
+        await import('./inngest_app/client')
       reinitializeInngestClient()
       const inngestReady = isInngestConfigured()
       console.log(
