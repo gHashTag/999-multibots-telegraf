@@ -89,6 +89,44 @@ module endpoints {
       // reachable from the VPS; the pod disappears with the mesh. CDP tests
       // and the CDP host normalizer reference it as a fixture.
       "browser-pod.railway.internal",
+      // --- Recorded 2026-12-19 when this gate was wired into lefthook. ---
+      // The gate scans every tracked file, so it also sees the hosts `main`
+      // still calls today. Each entry below is a measurement from
+      // `node scripts/check-endpoints.mjs`: 49 entries across 24 files, of
+      // which 23 files the endpoint port never touched. They are debt, not
+      // approval: an entry leaves the list when its service answers from the
+      // VPS, and the list only shrinks.
+      // The PostgREST / storage gateway: the bot's public image and file
+      // origin (src/config/publicStorage.ts, src/price/models/IMAGES_MODELS.ts,
+      // apps/vibee-editor/render/src/templates/registry.ts), plus fixtures in
+      // loop/topics.week1.candidate.json and the image-url tests.
+      "supabase-gateway-production-122d.up.railway.app",
+      // The Igla board service, read by deployment/queen-watch/igla.mjs.
+      "board-production-2dec.up.railway.app",
+      // The t27b lab coverage endpoint, read by bin/helpers/shot.mjs.
+      "t27b-lab-production.up.railway.app",
+      // The price service, read by the render agent catalog.
+      "leela-production-e9a0.up.railway.app",
+      // The CI check-runner the bot posts its checks to (bin/helpers/runner.sh).
+      "check-runner-production.up.railway.app",
+      // Private Railway-mesh hostnames of the ML services. Not reachable from
+      // the VPS; each is a decide-heavy service awaiting the owner's
+      // migrate-or-decommission call (spec endpoints-heavy: GIGAAM_8080,
+      // PARAKEET, TTS, VOICE_CLONE_8080, VISION_8000, MOUTH_8080). Code reads
+      // them through env, with these as the in-mesh default.
+      "gigaam.railway.internal",
+      "parakeet.railway.internal",
+      "whisper.railway.internal",
+      "voice-clone.railway.internal",
+      "vision.railway.internal",
+      "mouth.railway.internal",
+      "queen-ollama.railway.internal",
+      // In-mesh peers of the render service: its Telegram API shim, its
+      // Postgres, its storage sidecar, and the render host on the mesh.
+      "telegram-bot-api.railway.internal",
+      "postgres.railway.internal",
+      "supabase-storage.railway.internal",
+      "vibee-render.railway.internal",
     ];
 
     // ----------------------------------------------------------------

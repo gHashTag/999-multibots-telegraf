@@ -164,7 +164,7 @@ export const APP_HOSTS: readonly string[] = [
   // old outbound links are still recognized and rewritten in-Telegram. It
   // is a MATCHER, never a call target, and is kept split so the url-gate
   // dead-host scan (call targets only) does not count this definition.
-  'vibee-editor-production' + '.up.railway.app',
+  'vibee-editor-production' + '.up.railway.app', // endpoints-ok: retired-host matcher, never a call target
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

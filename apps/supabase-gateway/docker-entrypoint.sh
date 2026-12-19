@@ -7,7 +7,7 @@ export PORT="${PORT:-8080}"
 export POSTGREST_HOST="${POSTGREST_HOST:?POSTGREST_HOST is required}"
 export POSTGREST_PORT="${POSTGREST_PORT:-3000}"
 # supabase/storage-api, also private; reached only through /storage/v1/.
-export STORAGE_HOST="${STORAGE_HOST:-supabase-storage.railway.internal}"
+export STORAGE_HOST="${STORAGE_HOST:-supabase-storage.railway.internal}"  # endpoints-ok: shell default, not a live call target
 export STORAGE_PORT="${STORAGE_PORT:-5000}"
 
 # Explicit variable list. Unfiltered, envsubst would eat nginx's own $host,

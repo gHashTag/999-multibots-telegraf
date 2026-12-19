@@ -79,8 +79,8 @@ describe('host binding: both deploy scripts call the url gate', () => {
   const runner = host('deployment/ci-bridge/url-gate.mjs')
 
   // as written in the scripts' grep patterns: dots escaped, the bucket
-  // host by its numbered shape (bucket-production-<n>.up.railway.app)
-  const BLOCKLIST = [
+  // host by its numbered shape (bucket-production-<n>.up.railway.app) // endpoints-ok: blocklist pattern doc, not a call target
+  const BLOCKLIST = [ // endpoints-ok: blocklist patterns, not call targets
     'vibee-render-production\\.up\\.railway\\.app',
     'vibee-api-server\\.fly\\.dev',
     'vibee-telegram-bridge\\.fly\\.dev',
