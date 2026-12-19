@@ -85,6 +85,10 @@ module endpoints {
       "vibee-editor.up.railway.app",
       // The pre-custom-domain inngest host, same reason.
       "inngestinngest-production-c468.up.railway.app",
+      // The browser pod's private CDP hostname on the Railway mesh. Not
+      // reachable from the VPS; the pod disappears with the mesh. CDP tests
+      // and the CDP host normalizer reference it as a fixture.
+      "browser-pod.railway.internal",
     ];
 
     // ----------------------------------------------------------------
