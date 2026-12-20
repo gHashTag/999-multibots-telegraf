@@ -17,7 +17,7 @@ import './AgentConnect.css'
  * чтобы агент не тратил витки на выяснение перебором.
  */
 
-const MCP_URL = 'https://vibee-render-production/mcp'
+const MCP_URL = 'https://vibee-render-production.up.railway.app/mcp'
 
 const AGENT_BRIEF = `Ты подключаешься к Trinity S³AI — сервису создания рилсов — по MCP.
 
@@ -95,7 +95,7 @@ export function AgentConnect() {
               {'Выпустить личный ключ'}
             </Link>
             <Link to="/agents" className="agent-connect__try">
-              {'Биржа агентов'}
+              {'Рынок агентов'}
             </Link>
           </div>
         </div>

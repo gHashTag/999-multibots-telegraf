@@ -57,7 +57,7 @@ map $queen_hashed_name$queen_tagged_url $queen_asset_cache {
 
 server {
     # ${PORT} is substituted at container start by docker-entrypoint.sh.
-    # external-hosting assigns PORT at RUNTIME and it is not always 8080 — a hardcoded
+    # Railway assigns PORT at RUNTIME and it is not always 8080 — a hardcoded
     # port produces a successful build followed by a healthcheck timeout.
     listen ${PORT};
     root /usr/share/nginx/html;
@@ -65,7 +65,7 @@ server {
 
     # Directory redirects (/lipsync -> /lipsync/) must be relative. nginx builds
     # them from the scheme it sees and the port it listens on, and behind
-    # external-hosting's TLS edge that is http:// and ${PORT}: measured 2026-09-14,
+    # Railway's TLS edge that is http:// and ${PORT}: measured 2026-09-14,
     # https://app.t27.ai/lipsync, /assets, /icons and /backgrounds all answered
     # 301 -> http://app.t27.ai:8080/..., which times out. A relative Location
     # keeps the browser on https://app.t27.ai.
@@ -130,11 +130,11 @@ server {
     # pod's fonts, images and media would have gone the same way. /bridge/
     # and /queen/ already carry ^~ for exactly this reason.
     location ^~ /live/ {
-        proxy_pass https://vibee-render-production;
+        proxy_pass https://vibee-render-production.up.railway.app;
         proxy_http_version 1.1;
-        proxy_set_header Host vibee-render-production;
+        proxy_set_header Host vibee-render-production.up.railway.app;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        # The guard marks its cookie Secure from this; over external-hosting's TLS edge
+        # The guard marks its cookie Secure from this; over Railway's TLS edge
         # the scheme nginx sees is http, so the header the edge sent wins.
         proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
 
@@ -172,7 +172,7 @@ server {
     #    .js location below and be cached as immutable for a year.
     # Exact and ^~ locations win over the regex locations below.
     location = /bridge {
-        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production; style-src 'self'; frame-ancestors https://t27.ai" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
         add_header Cache-Control "no-store" always;
@@ -192,7 +192,7 @@ server {
     }
 
     location ^~ /bridge/ {
-        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production; style-src 'self'; frame-ancestors https://t27.ai" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
         add_header Cache-Control "no-store" always;
@@ -252,7 +252,34 @@ server {
     # The fallback is /queen/index.html and NOT /index.html: the board is a hash
     # router, but a hard reload of a deep path must land in the board rather
     # than in VIBEE.
+    # THE BOARD LIVES INSIDE THE APP (owner, 2026-09-26: "embed the Queen's
+    # board into the app"; and "why does the address say queen twice"). The
+    # address a person sees is /game (it was /queen until 2026-10-01; the app
+    # sends /queen on to /game) -- the app, which frames /queen/ in its Hive tab. Without this block /queen fell into `location /`, whose
+    # `$uri/` found the board's directory and served the BOARD's index.html at
+    # a path where its relative assets resolve to VIBEE's root.
+    location = /queen {
+        add_header Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://t27.ai;" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        add_header Pragma "no-cache" always;
+        try_files /index.html =404;
+    }
+
     location ^~ /queen/ {
+        # A person opening the board itself (a bookmark of
+        # app.t27.ai/queen/#/queen?tab=tri) is sent to the app's /game. The
+        # browser keeps the #fragment across the redirect, and the Hive page
+        # hands it to the frame, so the same view opens -- inside the app --
+        # and writes it into the address as /game/tri. /game itself needs no
+        # block: no directory of that name exists, so `location /` serves the
+        # app's index.html.
+        # Only a top-level document: the Hive's own frame asks with
+        # Sec-Fetch-Dest: iframe, and assets with script/style/image.
+        if ($http_sec_fetch_dest = "document") {
+            return 302 /game;
+        }
         try_files $uri $uri/ /queen/index.html;
 
         location ~* ^/queen/.+\.(json|txt|xml|webmanifest)$ {
@@ -310,6 +337,17 @@ server {
             add_header Cache-Control "no-cache, no-store, must-revalidate" always;
             add_header Pragma "no-cache" always;
         }
+    }
+
+    # The TON Connect manifest (player/public/tonconnect-manifest.json). A
+    # wallet fetches it to show who is asking for a proof, and a browser-
+    # extension wallet fetches it cross-origin, so it carries an open CORS
+    # header. It is public by design: a name, an address and an icon.
+    location = /tonconnect-manifest.json {
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "public, max-age=300" always;
+        try_files $uri =404;
     }
 
     # Данные — до SPA-fallback. Иначе отсутствующий manifest.json отдавался

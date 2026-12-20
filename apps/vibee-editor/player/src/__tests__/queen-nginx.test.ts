@@ -451,7 +451,7 @@ describe('nginx serves the Queen board under /queen/ on this origin', () => {
  *
  * Pinned to a commit id and never a branch: a branch makes the image
  * unreproducible and lets a merge in ANOTHER repository silently change what
- * this origin serves. external-hosting's watchPatterns cannot see that repository
+ * this origin serves. Railway's watchPatterns cannot see that repository
  * either, so bumping the pin here IS the commit that ships a new board.
  */
 describe('the Dockerfile builds the board from its own repository, pinned', () => {
@@ -476,5 +476,66 @@ describe('the Dockerfile builds the board from its own repository, pinned', () =
     )
     expect(player).toBeGreaterThan(-1)
     expect(queen).toBeGreaterThan(player)
+  })
+})
+
+/**
+ * THE BOARD INSIDE THE APP, AT ONE ADDRESS (owner, 2026-09-26: "embed the
+ * Queen's board into the app", "why does the address say queen twice").
+ *
+ * /queen is the APP (its Hive tab frames /queen/), and a person who opens the
+ * board page itself is sent to the app's /game (owner, 2026-10-01: "rename
+ * the main page to /game"); the app sends /queen on to /game as well. Pinned because both halves fail silently:
+ * without `location = /queen` the path fell into `location /`, whose `$uri/`
+ * served the BOARD's index.html at a path where its relative assets break; and
+ * a redirect that also caught the frame would loop the tab forever.
+ */
+describe('/queen is the app, and a top-level /queen/ is sent to /game', () => {
+  const conf = fs.readFileSync(TEMPLATE, 'utf8')
+
+  function appQueen(c: string): string[] {
+    const out: string[] = []
+    const app = block(c, '= /queen')
+    if (!app) return ['no location = /queen']
+    if (!/try_files\s+\/index\.html\s+=404;/.test(app))
+      out.push('/queen does not serve the app index')
+    if (!/no-cache, no-store, must-revalidate/.test(app))
+      out.push('/queen is cacheable')
+    const board = block(c, '^~ /queen/') ?? ''
+    const redirect = board.match(
+      /if \(\$http_sec_fetch_dest = "document"\) \{\s*return 302 \/game;\s*\}/
+    )
+    if (!redirect) out.push('no top-level redirect from /queen/ to /game')
+    return out
+  }
+
+  it('both halves are there', () => {
+    expect(appQueen(conf)).toEqual([])
+  })
+
+  it('negative control: a redirect that ignores the fetch destination is caught', () => {
+    // It would redirect the Hive's own frame too: the tab would load itself.
+    const bad = conf.replace(
+      /if \(\$http_sec_fetch_dest = "document"\) \{\s*return 302 \/game;\s*\}/,
+      'return 302 /game;'
+    )
+    expect(appQueen(bad)).toContain(
+      'no top-level redirect from /queen/ to /game'
+    )
+  })
+
+  it('/game is served by the SPA fallback: nothing in public/ is named game', () => {
+    // The trap /queen fell into: `location /` tries `$uri/` first, so a
+    // directory called game would be served instead of the app.
+    const pub = path.join(path.dirname(TEMPLATE), '../player/public')
+    expect(fs.existsSync(path.join(pub, 'game'))).toBe(false)
+  })
+
+  it('negative control: /queen serving the board directory is caught', () => {
+    const bad = conf.replace(
+      /(location = \/queen \{[\s\S]*?)try_files \/index\.html =404;/,
+      '$1try_files $uri $uri/ =404;'
+    )
+    expect(appQueen(bad)).toContain('/queen does not serve the app index')
   })
 })

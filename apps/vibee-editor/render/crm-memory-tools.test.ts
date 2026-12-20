@@ -365,7 +365,7 @@ describe('crm_ingest_chats', () => {
     // the shelf's, never Telegram's.
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/1-${name}`,
-      url: `https://vibee-render-production/s3/assets/1-${name}`,
+      url: `https://vibee-render-production.up.railway.app/s3/assets/1-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     // No provider must be reached from a test: the background describe sees
@@ -436,7 +436,7 @@ describe('crm_ingest_chats', () => {
     // synthetic file names. The memory now says what the person saw sent.
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/3-${name}`,
-      url: `https://vibee-render-production/s3/assets/3-${name}`,
+      url: `https://vibee-render-production.up.railway.app/s3/assets/3-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     vi.stubGlobal(
@@ -486,7 +486,7 @@ describe('crm_ingest_chats', () => {
     // sender said may be seen once. The memory still knows one was sent.
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/4-${name}`,
-      url: `https://vibee-render-production/s3/assets/4-${name}`,
+      url: `https://vibee-render-production.up.railway.app/s3/assets/4-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     vi.stubGlobal(
@@ -533,7 +533,7 @@ describe('crm_ingest_chats', () => {
   it('a file whose message is already on the shelf is not downloaded again on the next pass', async () => {
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/2-${name}`,
-      url: `https://vibee-render-production/s3/assets/2-${name}`,
+      url: `https://vibee-render-production.up.railway.app/s3/assets/2-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     vi.stubGlobal(
@@ -810,6 +810,56 @@ describe('crm_ingest_contacts', () => {
     expect(f.calls.at(-1)).toBe('disconnect')
   })
 
+  it('reads the bios of the people it filed, and of nobody else', async () => {
+    const f = fakeClient()
+    const asked: unknown[] = []
+    const client = {
+      ...f.client,
+      async invoke(req: { className?: string; id?: unknown }) {
+        f.calls.push(`invoke:${req?.className}`)
+        if (req?.className === 'users.GetFullUser') {
+          asked.push(req.id)
+          return {
+            fullUser: { about: 'Go developer, github.com/c', phone: '+1' },
+          }
+        }
+        return {
+          users: [
+            user('900000010', { firstName: 'Contact', accessHash: 7 }),
+            user('900000011', { firstName: 'Bot', bot: true }),
+            user('900000014', { firstName: 'No', lastName: 'Dialog' }),
+          ],
+        }
+      },
+    }
+    // The tool first: book() mocks the session, then the module is shared.
+    const tool = await book(client)
+    const { setBioSleepForTests } = await import('./src/agent/crm-memory-tools')
+    setBioSleepForTests(async () => {})
+    try {
+      const pool = fakePool()
+      const r: any = await tool.handler({}, ctxFor(OWNER, pool))
+      expect(r.people).toBe(2)
+      expect(r.bios_read).toBe(2)
+      expect(r.bios_with_text).toBe(2)
+      expect(
+        f.calls.filter(c => c === 'invoke:users.GetFullUser')
+      ).toHaveLength(2)
+      const bios = pool.queries.filter(q =>
+        q.sql.startsWith('UPDATE crm_people SET about = $3')
+      )
+      expect(bios.map(q => q.params)).toEqual([
+        [OWNER, '900000010', 'Go developer, github.com/c'],
+        [OWNER, '900000014', 'Go developer, github.com/c'],
+      ])
+      // The bot was never described.
+      expect(String((asked[0] as any)?.userId)).toBe('900000010')
+      expect(f.calls.at(-1)).toBe('disconnect')
+    } finally {
+      setBioSleepForTests(null)
+    }
+  })
+
   it('a FLOOD_WAIT files nothing, says where it stopped, and hangs up', async () => {
     const { f, client } = bookClient({ flood: true })
     const pool = fakePool()
@@ -826,9 +876,8 @@ describe('crm_ingest_contacts', () => {
 
 describe('one person rule for dialogs and contacts', () => {
   it('leadIdOf refuses exactly what the ingest always refused', async () => {
-    const { leadIdOf, contactAsDialog } = await import(
-      './src/agent/crm-memory-tools'
-    )
+    const { leadIdOf, contactAsDialog } =
+      await import('./src/agent/crm-memory-tools')
     const id = (s: string) => ({ toString: () => s })
     expect(leadIdOf({ id: id('900000020'), isUser: true, entity: {} })).toBe(
       '900000020'

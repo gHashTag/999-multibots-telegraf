@@ -20,13 +20,7 @@
  * person who already did a step is not asked to do it twice.
  */
 export type WelcomeStep =
-  | 'value'
-  | 'how'
-  | 'club'
-  | 'connect'
-  | 'soul'
-  | 'voice'
-  | 'done'
+  'value' | 'how' | 'club' | 'connect' | 'soul' | 'voice' | 'done'
 
 export const WELCOME_STEPS: readonly WelcomeStep[] = [
   'value',
@@ -188,4 +182,4 @@ export function soulSeed(user: SoulSeedSource | null | undefined): {
 }
 
 /** Where the last card of the road sends a person: the game. */
-export const WELCOME_EXIT_ROUTE = '/hive'
+export const WELCOME_EXIT_ROUTE = '/game'

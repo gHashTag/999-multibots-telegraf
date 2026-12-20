@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { stageOf, waitingOn } from './src/agent/crm-stages'
+import { stageOf, waitingOn, WINBACK_QUIET_DAYS } from './src/agent/crm-stages'
+import { segmentOf } from './src/agent/crm-segments'
 import type { TouchKind } from './src/agent/crm-touches'
 
 /**
@@ -79,7 +80,9 @@ describe('the ordinary path', () => {
   })
 
   it('never touched, never paid is new', () => {
-    expect(stageOf({ paid: false, touches: [], quietDays: 1 }).stage).toBe('new')
+    expect(stageOf({ paid: false, touches: [], quietDays: 1 }).stage).toBe(
+      'new'
+    )
   })
 
   it('"bought" without a payment row is NOT a client', () => {
@@ -145,11 +148,20 @@ describe('who is waiting on whom', () => {
 
   it('"later" comes back when later has arrived, not before', () => {
     expect(
-      waitingOn({ ...base, paid: false, touches: [t('later', 3)], quietDays: 3 })
+      waitingOn({
+        ...base,
+        paid: false,
+        touches: [t('later', 3)],
+        quietDays: 3,
+      })
     ).toBeNull()
     expect(
-      waitingOn({ ...base, paid: false, touches: [t('later', 20)], quietDays: 20 })
-        ?.waiting
+      waitingOn({
+        ...base,
+        paid: false,
+        touches: [t('later', 20)],
+        quietDays: 20,
+      })?.waiting
     ).toBe('due')
   })
 
@@ -168,7 +180,12 @@ describe('who is waiting on whom', () => {
 
   it('a client is served, not chased', () => {
     expect(
-      waitingOn({ ...base, paid: true, touches: [t('replied', 9)], quietDays: 1 })
+      waitingOn({
+        ...base,
+        paid: true,
+        touches: [t('replied', 9)],
+        quietDays: 1,
+      })
     ).toBeNull()
   })
 
@@ -177,5 +194,174 @@ describe('who is waiting on whom', () => {
     expect(
       waitingOn({ ...base, paid: false, touches: [], quietDays: 1 })
     ).toBeNull()
+  })
+})
+
+describe('we spoke last and it went quiet (2026-09-27)', () => {
+  const base = {
+    paid: false,
+    touches: [],
+    quietDays: null,
+    noAnswerAfterDays: 3,
+    laterAfterDays: 14,
+    now: NOW,
+  }
+  const w = (
+    inDays: number,
+    outDays: number,
+    sent = 1
+  ): ReturnType<typeof waitingOn> =>
+    waitingOn({
+      ...base,
+      lastInboundAt: ago(inDays),
+      lastOutboundAt: ago(outDays),
+      outboundSinceInbound: sent,
+    })
+
+  it('a live talk silent for 2..14 days after our word is a follow-up', () => {
+    expect(w(5, 3)?.waiting).toBe('theirs')
+    expect(w(5, 3)?.days).toBe(3)
+    expect(w(20, 14)?.waiting).toBe('theirs')
+  })
+
+  it('not the next morning, and not a month later -- that is winback', () => {
+    expect(w(3, 1)).toBeNull()
+    expect(w(40, 20)).toBeNull()
+  })
+
+  it('a word to somebody who last wrote long before is not a hanging talk', () => {
+    // e.g. a delivery months after their only message
+    expect(w(90, 3)).toBeNull()
+  })
+
+  it('stops after two reminders, counted from the correspondence', () => {
+    expect(w(10, 3, 3)?.waiting).toBe('theirs')
+    expect(w(10, 3, 4)).toBeNull()
+  })
+
+  it('they spoke last: still ours, as before', () => {
+    expect(w(1, 3)?.waiting).toBe('ours')
+  })
+})
+
+/*
+ * THE CARD AND THE LIST AGREE ON WIN-BACK (CRM audit 2026-09-27).
+ *
+ * The card (stageOf) once kept a paying customer at `client` until sixty days
+ * of silence, while the list (segmentOf) already flagged them `winback` after
+ * a month. The same person read as two stages depending on where you looked.
+ * One shared constant, WINBACK_QUIET_DAYS, now decides both, so this pins the
+ * boundary and the agreement rather than a literal day count.
+ */
+describe('a paid quiet client is win-back on the card and the list alike', () => {
+  const seg = (days: number) =>
+    segmentOf({
+      unanswered: false,
+      next: 'wait',
+      signals: [],
+      daysSinceInbound: days,
+      daysSinceOut: days + 1,
+      lastTouch: null,
+      paid: true,
+      now: NOW,
+    })
+
+  it('at the threshold, both call it winback', () => {
+    expect(
+      stageOf({ paid: true, touches: [], quietDays: WINBACK_QUIET_DAYS }).stage
+    ).toBe('winback')
+    expect(seg(WINBACK_QUIET_DAYS)).toBe('winback')
+  })
+
+  it('one day short, both call it a client, not winback', () => {
+    expect(
+      stageOf({ paid: true, touches: [], quietDays: WINBACK_QUIET_DAYS - 1 })
+        .stage
+    ).toBe('client')
+    expect(seg(WINBACK_QUIET_DAYS - 1)).not.toBe('winback')
+  })
+})
+
+describe('the reason travels as a code as well as words', () => {
+  /*
+   * `because` is Russian prose for the agent and a Russian chat; a screen in
+   * English printed it verbatim (loop tick 12). Each branch now also names
+   * its reason as a code the player translates. Pinned: every branch has
+   * one, and one code never stands for two different sentences.
+   */
+  const base = { noAnswerAfterDays: 3, laterAfterDays: 14, now: NOW }
+  const cases = [
+    {
+      want: 'we_wrote_last',
+      r: waitingOn({
+        ...base,
+        paid: false,
+        touches: [],
+        quietDays: 5,
+        lastInboundAt: ago(6),
+        lastOutboundAt: ago(5),
+      }),
+    },
+    {
+      want: 'they_wrote',
+      r: waitingOn({
+        ...base,
+        paid: false,
+        touches: [],
+        quietDays: 2,
+        lastInboundAt: ago(2),
+      }),
+    },
+    {
+      want: 'they_replied',
+      r: waitingOn({
+        ...base,
+        paid: false,
+        touches: [t('written', 4)],
+        quietDays: 1,
+        lastInboundAt: ago(1),
+      }),
+    },
+    {
+      want: 'they_replied',
+      r: waitingOn({
+        ...base,
+        paid: false,
+        touches: [t('replied', 0)],
+        quietDays: 1,
+      }),
+    },
+    {
+      want: 'later_due',
+      r: waitingOn({
+        ...base,
+        paid: false,
+        touches: [t('later', 20)],
+        quietDays: 20,
+      }),
+    },
+    {
+      want: 'we_wrote',
+      r: waitingOn({
+        ...base,
+        paid: false,
+        touches: [t('written', 5)],
+        quietDays: 5,
+      }),
+    },
+  ]
+
+  it.each(cases.map(c => [c.want, c.r] as const))('%s', (want, r) => {
+    expect(r?.why).toBe(want)
+  })
+
+  it('one code, one sentence', () => {
+    const said = new Map<string, Set<string>>()
+    for (const { r } of cases) {
+      if (!r) continue
+      said.set(r.why, (said.get(r.why) ?? new Set()).add(r.because))
+    }
+    for (const [code, lines] of said)
+      expect([code, lines.size]).toEqual([code, 1])
   })
 })

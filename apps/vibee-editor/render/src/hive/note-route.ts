@@ -4,8 +4,8 @@
  * Owner, 2026-09-11: "write every sweep of the seller into the hive journal."
  * The seller lives in the bot service; the journal lives here. Until now the
  * bot could only shout (logger.error -> Telegram) or stay silent (info ->
- * external-hosting log nobody reads). Quiet sweeps were invisible unless somebody had
- * the owner's laptop open on external-hosting.
+ * Railway log nobody reads). Quiet sweeps were invisible unless somebody had
+ * the owner's laptop open on Railway.
  *
  * Server to server only: the caller must hold RENDER_API_KEY. A Mini App user
  * cannot write history about themselves or anybody else through this door.
@@ -23,6 +23,8 @@ export const NOTABLE_KINDS: ReadonlySet<EventKind> = new Set<EventKind>([
   'sweep-idle',
   'sweep-card',
   'sweep-failed',
+  // A busy provider: the client was deferred to the next tick (2026-10-05).
+  'sweep-deferred',
   // Alive while deliberately idle: the heartbeat that turns silence from an
   // ambiguity into evidence. Rate-limited by the bot, not here.
   'sweep-held',

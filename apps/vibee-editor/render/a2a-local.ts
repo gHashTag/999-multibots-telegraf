@@ -11,7 +11,7 @@ const getPool = () => {
   if (!pool) {
     const cs = process.env.DATABASE_URL
     if (!cs) throw new Error('DATABASE_URL not set')
-    const ssl = /localhost|127\.0\.0\.1|external-hosting\.internal/.test(cs)
+    const ssl = /localhost|127\.0\.0\.1|railway\.internal/.test(cs)
       ? false
       : { rejectUnauthorized: false }
     pool = new Pool({ connectionString: cs, ssl })

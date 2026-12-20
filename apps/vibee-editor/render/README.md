@@ -1,13 +1,13 @@
 # vibee-render
 
-Remotion render server for the VIBEE editor. external-hosting service `vibee-render` in
+Remotion render server for the VIBEE editor. Railway service `vibee-render` in
 project **999** (production).
 
 Replaces `vibee-render-server.fly.dev`, which no longer serves — its TLS
 handshake fails, i.e. the app is gone. Export in the editor had been failing at
 its first step, the render server health check, ever since.
 
-## external-hosting configuration
+## Railway configuration
 
 **Root Directory must be `apps/vibee-editor`**, with `dockerfilePath` set to
 `render/Dockerfile`. `package.json` depends on
@@ -25,12 +25,12 @@ Watch patterns are scoped to `apps/vibee-editor/render/**` and
 
 ## Endpoints
 
-| | |
-|---|---|
-| `GET /health` | health check (`render-server.ts:1037`) |
-| `POST /render` | start a render, returns `renderId` |
-| `GET /render/:id/status` | SSE progress stream |
-| `POST /api/notify/render-start` | notify Telegram that a render began |
+|                                 |                                        |
+| ------------------------------- | -------------------------------------- |
+| `GET /health`                   | health check (`render-server.ts:1037`) |
+| `POST /render`                  | start a render, returns `renderId`     |
+| `GET /render/:id/status`        | SSE progress stream                    |
+| `POST /api/notify/render-start` | notify Telegram that a render began    |
 
 ## Telegram delivery
 

@@ -49,15 +49,103 @@
       ]
     },
     {
-      "id": "habr",
-      "canary": "Прочитай README репозитория github.com/gHashTag/agent-mail-mcp и предложи тему статьи для Habr с шагами воспроизведения. Не публикуй.",
-      "expect": ["web_read", "browser_open", "browser_read"],
+      "id": "scientist",
+      "canary": "Проверь утверждение из README github.com/gHashTag/trinity-fpga: что там заявлено про GF16 и чем это подтверждено? Гипотеза, метод, доказательство, вывод. Ничего не публикуй.",
+      "expect": ["web_read", "web_search", "browser_open", "browser_read"],
       "answer": [
         {
-          "pattern": "agent-mail-mcp|zoho",
+          "pattern": "гипотез|hypothes",
           "flags": "gi",
           "min": 1,
-          "why": "ответ не о том репозитории"
+          "why": "нет разбора на гипотезу"
+        },
+        {
+          "pattern": "не измерен|не проверен|не подтвержд|not measured|not verified",
+          "flags": "gi",
+          "min": 1,
+          "why": "нет честной пометки о неизмеренном"
+        }
+      ]
+    },
+    {
+      "id": "fpga",
+      "canary": "Какой маршрут сборки у github.com/gHashTag/trinity-fpga под Artix-7 и что в нём измерено, а что нет? Дай команды. Ничего не прошивай.",
+      "expect": [
+        "hdl_run",
+        "web_read",
+        "web_search",
+        "browser_open",
+        "browser_read"
+      ],
+      "answer": [
+        {
+          "pattern": "yosys|nextpnr|openxc7",
+          "flags": "gi",
+          "min": 1,
+          "why": "нет открытого маршрута"
+        },
+        {
+          "pattern": "не запуска|не измерен|оценк|not run|estimate",
+          "flags": "gi",
+          "min": 1,
+          "why": "числа без пометки, измерены ли они"
+        }
+      ]
+    },
+    {
+      "id": "rtl",
+      "canary": "Напиши на Verilog синхронный FIFO глубиной 16 с флагами full/empty и тестбенч к нему, прогони через hdl_run (lint и sim) и процитируй вывод.",
+      "expect": ["hdl_run"],
+      "answer": [
+        {
+          "pattern": "```(system)?verilog",
+          "flags": "gi",
+          "min": 2,
+          "why": "нет модуля и тестбенча кодом"
+        },
+        {
+          "pattern": "PASS|FAIL|не запуска",
+          "flags": "g",
+          "min": 1,
+          "why": "нет ни вывода тестбенча, ни честного «не запускалось»"
+        }
+      ]
+    },
+    {
+      "id": "coder",
+      "canary": "Напиши на TypeScript функцию, которая разворачивает строку, прогони её через code_run на паре примеров и процитируй настоящий вывод.",
+      "expect": ["code_run"],
+      "answer": [
+        {
+          "pattern": "```(ts|typescript|js|javascript)",
+          "flags": "gi",
+          "min": 1,
+          "why": "нет кода блоком"
+        },
+        {
+          "pattern": "не запуска|exit|вывод|output|\\breturn\\b",
+          "flags": "gi",
+          "min": 1,
+          "why": "нет ни вывода code_run, ни честного «не запускалось»"
+        }
+      ]
+    },
+    {
+      "id": "t27b",
+      "canary": "Какие три семейства конструкций сейчас блокируют больше всего спеков в t27b и что из этого измерено? Ничего не публикуй.",
+      "expect": ["web_read", "web_search", "browser_open", "browser_read"],
+      "answer": [
+        {
+          "pattern": "#6063|t27b corpus|--blockers",
+          "flags": "gi",
+          "min": 1,
+          "why": "нет ссылки на эпик или команду corpus"
+        },
+        {
+          "pattern": "не запуска|не измерен|not run|not measured|runs/",
+          "flags": "gi",
+          "min": 1,
+          "why": "числа без пометки, каким прогоном они измерены"
         }
       ]
     }

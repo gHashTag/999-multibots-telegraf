@@ -69,7 +69,6 @@ function leelaBot() {
   }
   const clientFor = (by: string) => ({
     connect: async () => {},
-    checkAuthorization: async () => true,
     disconnect: async () => {},
     destroy: async () => {},
     sendMessage: async (_t: string, o: { message: string }) => {
@@ -99,7 +98,8 @@ async function mockTelegram(bot: ReturnType<typeof leelaBot>, order: string[]) {
     TelegramClient: class {
       private who = order[n++] ?? OWNER
       connect = async () => {}
-      checkAuthorization = async () => true
+      // The login probe client() runs (updates.GetState) answers fine.
+      invoke = async () => ({})
       disconnect = async () => {}
       destroy = async () => {}
       sendMessage = (t: string, o: { message: string }) =>
@@ -107,6 +107,7 @@ async function mockTelegram(bot: ReturnType<typeof leelaBot>, order: string[]) {
       getMessages = (c: string, o: { limit: number }) =>
         bot.clientFor(this.who).getMessages(c, o)
     },
+    Api: { updates: { GetState: class {} } },
   }))
   vi.doMock('telegram/sessions', () => ({
     StringSession: class {
@@ -162,9 +163,8 @@ describe('ask', () => {
 
 describe('claimIdOf / linkedFromStatus', () => {
   it("parses Leela's claim reply and status line", async () => {
-    const { claimIdOf, linkedFromStatus } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { claimIdOf, linkedFromStatus } =
+      await import('./src/agent/crm-agent-link-tool')
     expect(claimIdOf(`Заявка ${CLAIM}\nTelegram ID: ${CLAIMANT}`)).toBe(CLAIM)
     expect(claimIdOf('Ожидающих заявок нет.')).toBeNull()
     expect(
@@ -182,9 +182,8 @@ describe('crm_agent_link', () => {
   it('runs the four steps through the two sessions and reports linked', async () => {
     const bot = leelaBot()
     await mockTelegram(bot, [CLAIMANT, OWNER, CLAIMANT])
-    const { CRM_AGENT_LINK_TOOLS } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { CRM_AGENT_LINK_TOOLS } =
+      await import('./src/agent/crm-agent-link-tool')
     const tool = CRM_AGENT_LINK_TOOLS[0]
     expect(tool.name).toBe('crm_agent_link')
     const out: any = await tool.handler({ claimant: CLAIMANT, wait_ms: 1000 }, {
@@ -207,9 +206,8 @@ describe('crm_agent_link', () => {
   }, 15_000)
 
   it("is the owner's tool: a seller cannot link another seller", async () => {
-    const { CRM_AGENT_LINK_TOOLS } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { CRM_AGENT_LINK_TOOLS } =
+      await import('./src/agent/crm-agent-link-tool')
     await expect(
       CRM_AGENT_LINK_TOOLS[0].handler({ claimant: OWNER }, {
         telegramId: CLAIMANT,
@@ -221,9 +219,8 @@ describe('crm_agent_link', () => {
   it('refuses a claimant who never connected her account, before touching Telegram', async () => {
     const bot = leelaBot()
     await mockTelegram(bot, [])
-    const { CRM_AGENT_LINK_TOOLS } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { CRM_AGENT_LINK_TOOLS } =
+      await import('./src/agent/crm-agent-link-tool')
     await expect(
       CRM_AGENT_LINK_TOOLS[0].handler({ claimant: STRANGER }, {
         telegramId: OWNER,
@@ -241,9 +238,8 @@ describe('crm_agent_link', () => {
   it('refuses a call that names no claimant, before touching a session', async () => {
     const bot = leelaBot()
     await mockTelegram(bot, [CLAIMANT])
-    const { CRM_AGENT_LINK_TOOLS, NO_CLAIMANT_REASON } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { CRM_AGENT_LINK_TOOLS, NO_CLAIMANT_REASON } =
+      await import('./src/agent/crm-agent-link-tool')
     const reads: unknown[] = []
     const pool = sessionsPool([OWNER, CLAIMANT])
     const counting = {
@@ -268,9 +264,8 @@ describe('crm_agent_link', () => {
   })
 
   it('refuses the owner as his own claimant', async () => {
-    const { CRM_AGENT_LINK_TOOLS } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { CRM_AGENT_LINK_TOOLS } =
+      await import('./src/agent/crm-agent-link-tool')
     await expect(
       CRM_AGENT_LINK_TOOLS[0].handler({ claimant: OWNER }, {
         telegramId: OWNER,
@@ -296,9 +291,8 @@ describe('crm_agent_link', () => {
       },
     }
     await mockTelegram(silent as never, [CLAIMANT])
-    const { CRM_AGENT_LINK_TOOLS } = await import(
-      './src/agent/crm-agent-link-tool'
-    )
+    const { CRM_AGENT_LINK_TOOLS } =
+      await import('./src/agent/crm-agent-link-tool')
     const out: any = await CRM_AGENT_LINK_TOOLS[0].handler(
       { claimant: CLAIMANT, wait_ms: 1000 },
       {

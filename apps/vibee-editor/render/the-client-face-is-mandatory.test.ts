@@ -26,6 +26,7 @@
  *
  * Ids are synthetic (9000000xx).
  */
+import { LEAD_MAGNET_MODEL } from './src/kie-image'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { owedDouble } from './crm-owed-double'
 import {
@@ -531,7 +532,8 @@ describe('image_edit for a client draws GPT Image 2.5, 9:16, identity first', ()
     expect(t.book.moves).toEqual([{ tid: OWNER, delta: -12, kind: 'spend' }])
   })
 
-  it('for the owner himself nothing changes: his model, his words', async () => {
+  it('for the owner himself: GPT Image 2.5 by default, his words, a named model kept', async () => {
+    // Owner, 2026-10-09: "by default use gpt 2.5 and 9:16" (agent-neuro-kie.t27).
     const t = await realTools({})
     await t
       .byName('image_edit')
@@ -539,8 +541,17 @@ describe('image_edit for a client draws GPT Image 2.5, 9:16, identity first', ()
         telegramId: OWNER,
         pool: toolPool([]),
       } as never)
-    expect(t.edits[0].model).toBe('google/nano-banana-edit')
+    expect(t.edits[0].model).toBe(LEAD_MAGNET_MODEL)
     expect(t.edits[0].prompt).toBe('me as a captain')
+    await t.byName('image_edit').handler(
+      {
+        prompt: 'me as a captain',
+        image_url: SELFIE,
+        model: 'google/nano-banana-edit',
+      },
+      { telegramId: OWNER, pool: toolPool([]) } as never
+    )
+    expect(t.edits[1].model).toBe('google/nano-banana-edit')
   })
 
   /*
@@ -712,9 +723,8 @@ describe('the briefs: the portrait first, from the face, package or not', () => 
   })
 
   it('the duet brief offers her portrait before her reel, and image_edit is no longer off-brand', async () => {
-    const { sellerBrief, OFF_BRAND_FOR_CLIENT } = await import(
-      './src/agent/crm-duet-tool'
-    )
+    const { sellerBrief, OFF_BRAND_FOR_CLIENT } =
+      await import('./src/agent/crm-duet-tool')
     const b = sellerBrief(LEAD, { reel_template: { composition: 'TestReel' } })
     const portrait = b.indexOf('Первый подарок — её портрет 9:16 из ЕЁ лица') // cyrillic-ok: the brief under test
     const reel = b.indexOf('Рилс — после портрета') // cyrillic-ok: the brief under test
@@ -801,7 +811,7 @@ describe('the briefs: the portrait first, from the face, package or not', () => 
           return {
             rows:
               gift && p[2] === SELLER_NOTE_PREFIXES.gift + '%'
-                ? [{ x: 1 }]
+                ? [{ portrait: true, reel: false }]
                 : [],
           }
         return { rows: [] }
@@ -813,6 +823,12 @@ describe('the briefs: the portrait first, from the face, package or not', () => 
     expect(at).toBeGreaterThanOrEqual(0)
     expect(at).toBeLessThan(due.indexOf('ПРОФИЛЬ КЛИЕНТА')) // cyrillic-ok: the brief under test
     expect(due).toContain('сначала портрет из его лица') // cyrillic-ok: the brief under test
+    // Spec v8: the reel route is said before the package that names its own
+    // reel template, as the gift is.
+    const { reelRouteLine } = await import('./src/agent/chat')
+    const route = due.indexOf(reelRouteLine())
+    expect(route).toBeGreaterThan(at)
+    expect(route).toBeLessThan(due.indexOf('ПРОФИЛЬ КЛИЕНТА')) // cyrillic-ok: the brief under test
     gift = true
     const given = (await clientBriefBlock(ctx, OWNER, LEAD)).text
     expect(given).toContain('портрет уже подарен') // cyrillic-ok: the brief under test
@@ -823,21 +839,29 @@ describe('the briefs: the portrait first, from the face, package or not', () => 
     const { SELLER_NOTE_PREFIXES } = await import('./src/agent/crm-notes')
     const { forgetOwedTableForTests } = await import('./src/agent/crm-owed')
     const owed = owedDouble()
-    const gifts = new Set<string>()
+    // Per (owner|lead): the media kinds of the gifts sent.
+    const gifts = new Map<string, string[]>()
     const pool = {
       query: async (sql: string, p: unknown[] = []) => {
         const flat = sql.replace(/\s+/g, ' ').trim()
         if (/\bcrm_owed\b/.test(flat)) return owed.query(sql, p)
         if (
-          /^SELECT 1 FROM crm_touches WHERE owner_id = \$1 AND lead_id = \$2 AND note LIKE \$3 LIMIT 1$/.test(
+          /^SELECT bool_or\(note NOT LIKE \$4\) AS portrait, bool_or\(note LIKE \$4\) AS reel FROM crm_touches WHERE owner_id = \$1 AND lead_id = \$2 AND note LIKE \$3$/.test(
             flat
           )
         ) {
           // The note prefix is what makes a touch a gift; any other note is not.
-          const isGift = p[2] === SELLER_NOTE_PREFIXES.gift + '%'
+          const isGift =
+            p[2] === SELLER_NOTE_PREFIXES.gift + '%' &&
+            p[3] === SELLER_NOTE_PREFIXES.gift + 'video:%'
+          const notes = isGift ? (gifts.get(`${p[0]}|${p[1]}`) ?? []) : []
           return {
-            rows:
-              isGift && gifts.has(`${p[0]}|${p[1]}`) ? [{ '?column?': 1 }] : [],
+            rows: [
+              {
+                portrait: notes.length ? notes.some(k => k !== 'video') : null,
+                reel: notes.length ? notes.includes('video') : null,
+              },
+            ],
           }
         }
         throw new Error(`profile pool: ${flat}`)
@@ -847,10 +871,22 @@ describe('the briefs: the portrait first, from the face, package or not', () => 
     const due = await portraitOf(pool, OWNER, LEAD)
     expect(due.given).toBe(false)
     expect(due.first).toMatch(/^сначала портрет из его лица/) // cyrillic-ok: the answer under test
-    gifts.add(`${OWNER}|${LEAD}`)
+    // A reel gift alone is not the portrait: it must not cancel it.
+    gifts.set(`${OWNER}|${LEAD}`, ['video'])
+    const reelOnly = await portraitOf(pool, OWNER, LEAD)
+    expect(reelOnly.given).toBe(false)
+    expect(reelOnly.reelGiven).toBe(true)
+    gifts.set(`${OWNER}|${LEAD}`, ['photo'])
     const done = await portraitOf(pool, OWNER, LEAD)
     expect(done.given).toBe(true)
+    expect(done.reelGiven).toBe(false)
     expect(done.first).toMatch(/^портрет уже подарен/) // cyrillic-ok: the answer under test
+    expect(done.first).toMatch(/РИЛС-ПОДАРОК/) // cyrillic-ok: the second gift is named next
+    gifts.set(`${OWNER}|${LEAD}`, ['photo', 'video'])
+    const both = await portraitOf(pool, OWNER, LEAD)
+    // Spec v8: after both gifts the next reel is still the story reel.
+    expect(both.first).toMatch(/рилс-история уже подарены/) // cyrillic-ok: the answer under test
+    expect(both.first).toMatch(/следующие рилсы тоже crm_story_reel/) // cyrillic-ok: the answer under test
     // Another owner's gift to the same person is not this owner's.
     expect((await portraitOf(pool, '900000299', LEAD)).given).toBe(false)
   })

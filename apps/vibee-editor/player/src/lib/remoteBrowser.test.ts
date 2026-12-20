@@ -19,7 +19,7 @@ beforeEach(() => {
  *
  * Two properties here are not cosmetic:
  *
- * - "unavailable" must arrive as a STATE. external-hosting runs the broker and cannot
+ * - "unavailable" must arrive as a STATE. Railway runs the broker and cannot
  *   run pods, so 503 is the designed answer there; showing it as a failure
  *   sends people to support over a deployment fact.
  * - `canEmbed` must be FALSE across origins. The session cookie is
@@ -151,6 +151,15 @@ describe('where the browser may be shown', () => {
       `${window.location.origin}/live/s1?t=x`
     )
     expect(absoluteViewUrl('/live/s1?t=x')).not.toContain('render.example.com')
+  })
+
+  it('carries the APP language to the window, and nothing else', async () => {
+    const { absoluteViewUrl } = await load()
+    expect(absoluteViewUrl('/live/s1?t=x', 'ru')).toBe(
+      `${window.location.origin}/live/s1?t=x&lang=ru`
+    )
+    expect(absoluteViewUrl('/live/s1?t=x', 'en')).toContain('lang=en')
+    expect(absoluteViewUrl('/live/s1?t=x')).not.toContain('lang=')
   })
 
   it('embeds its own origin', async () => {

@@ -120,12 +120,13 @@ describe('route memory', () => {
   })
 
   // REMEMBERED is read once at module load, so these import a fresh copy.
+  // A returning person: already greeted, so the welcome screen stays out.
   const launch = async () => {
     localStorage.setItem('vibee-last-route', '/chat')
+    localStorage.setItem('vibee-welcome-seen', '1')
     vi.resetModules()
-    const { LaunchRedirect } = await import(
-      '@/components/Navigation/RouteMemory'
-    )
+    const { LaunchRedirect } =
+      await import('@/components/Navigation/RouteMemory')
     mount(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -152,7 +153,11 @@ describe('route memory', () => {
 describe('the hive page', () => {
   it('in embed shows a notice and never frames the game inside the game', () => {
     embed.on = true
-    mount(<HivePage />)
+    mount(
+      <MemoryRouter initialEntries={['/game']}>
+        <HivePage />
+      </MemoryRouter>
+    )
     expect(host.querySelector('iframe')).toBeNull()
     const notice = host.querySelector('.hive-inside-game')
     expect(notice).not.toBeNull()
@@ -161,9 +166,13 @@ describe('the hive page', () => {
   })
 
   it('outside embed frames the game (control)', () => {
-    mount(<HivePage />)
+    mount(
+      <MemoryRouter initialEntries={['/game']}>
+        <HivePage />
+      </MemoryRouter>
+    )
     expect(host.querySelector('iframe')?.getAttribute('src')).toMatch(
-      /^https:\/\/t27\.ai\/\?lang=(en|ru)#\/queen$/
+      /^\/queen\/\?lang=(en|ru)#\/queen$/
     )
     expect(host.querySelector('.hive-inside-game')).toBeNull()
   })

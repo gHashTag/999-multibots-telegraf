@@ -28,7 +28,7 @@
  *                                        the database, not from a file.
  * The per-run cap alone is not a cap: the daemon ticks every 30 minutes, so
  * "1 per run" is 48 a day into a channel with 19 subscribers. And the daily
- * count cannot live in loop/state.json -- this external-hosting project has no volumes,
+ * count cannot live in loop/state.json -- this Railway project has no volumes,
  * so every merge wipes the file and the counter resets several times a day
  * (the same reason the autopilot's post cap is counted from the feed). Hence a
  * COUNT over the ledger. The day quota defaults to 0, i.e. the drain is OFF

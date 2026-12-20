@@ -59,7 +59,7 @@
     : 'en'
   var CONSENT_URL = APP_ORIGIN + '/bridge/consent.html?lang=' + LANG
   var MINT_URL =
-    'https://vibee-render-production/api/auth/game-token'
+    'https://vibee-render-production.up.railway.app/api/auth/game-token'
   var ACCESS_KEY = 'trinity.app.session.access'
   var EXPIRES_KEY = 'trinity.app.session.expires-at'
   var CONSENT_KEY = 'trinity.bridge.consent'

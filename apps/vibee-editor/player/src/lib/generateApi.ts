@@ -9,6 +9,7 @@ import { isTelegram } from './telegram'
 import { isAdmin } from '../config/admin'
 import { toAbsoluteUrl } from './mediaUrl'
 import { authHeaders as sharedAuthHeaders } from './apiFetch'
+import { readRefusal } from './generationRefusal'
 
 // Use Vibee MCP for AI generations (not render server)
 const API_URL = API_BASE
@@ -62,8 +63,8 @@ try {
 const MOCK = {
   image: 'https://files.catbox.moe/941yaw.jpg',
   video:
-    'https://bucket-production-8259/vibee-assets/renders/1787915527491-8326cd6d-ee77-4820-b1da-e4a2ff49a6bc.mp4',
-  reel: 'https://bucket-production-8259/vibee-assets/renders/1787912936286-f1fbca0a-8bdb-4d85-ad84-dfdd70ce529d.mp4',
+    'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787915527491-8326cd6d-ee77-4820-b1da-e4a2ff49a6bc.mp4',
+  reel: 'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787912936286-f1fbca0a-8bdb-4d85-ad84-dfdd70ce529d.mp4',
   audio: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
 }
 /** Образец по адресу эндпоинта: видео/аудио/картинка — по ключевым словам. */
@@ -170,6 +171,8 @@ export interface GenerateResult {
    * and no way to buy more. That is the most engaged person in the product.
    */
   insufficientTokens?: boolean
+  /** The failure's name from the server; `error` is then its detail. */
+  code?: string
   /** Actual media alignment; absent when the provider cannot supply timing. */
   timed_captions?: unknown
 }
@@ -208,13 +211,16 @@ export async function generateImage(
   })
 
   if (!response.ok) {
-    const text = await response.text()
+    // The server's words and its `code`, not the raw body: the panel used
+    // to show the JSON braces and all (lib/generationRefusal.ts).
+    const refusal = readRefusal(await response.text())
     return {
       // 402 is this server's "not enough tokens"; every other status is a
       // failure a top-up would not fix.
       insufficientTokens: response.status === 402,
       success: false,
-      error: text || 'Image generation failed',
+      code: refusal.code,
+      error: refusal.detail,
     }
   }
 
@@ -336,13 +342,16 @@ export async function generateVideo(
   })
 
   if (!response.ok) {
-    const text = await response.text()
+    // The server's words and its `code`, not the raw body: the panel used
+    // to show the JSON braces and all (lib/generationRefusal.ts).
+    const refusal = readRefusal(await response.text())
     return {
       // 402 is this server's "not enough tokens"; every other status is a
       // failure a top-up would not fix.
       insufficientTokens: response.status === 402,
       success: false,
-      error: text || 'Video generation failed',
+      code: refusal.code,
+      error: refusal.detail,
     }
   }
 
@@ -368,13 +377,16 @@ export async function generateAudio(
   })
 
   if (!response.ok) {
-    const text = await response.text()
+    // The server's words and its `code`, not the raw body: the panel used
+    // to show the JSON braces and all (lib/generationRefusal.ts).
+    const refusal = readRefusal(await response.text())
     return {
       // 402 is this server's "not enough tokens"; every other status is a
       // failure a top-up would not fix.
       insufficientTokens: response.status === 402,
       success: false,
-      error: text || 'Audio generation failed',
+      code: refusal.code,
+      error: refusal.detail,
     }
   }
 
@@ -400,13 +412,16 @@ export async function generateLipsync(
   })
 
   if (!response.ok) {
-    const text = await response.text()
+    // The server's words and its `code`, not the raw body: the panel used
+    // to show the JSON braces and all (lib/generationRefusal.ts).
+    const refusal = readRefusal(await response.text())
     return {
       // 402 is this server's "not enough tokens"; every other status is a
       // failure a top-up would not fix.
       insufficientTokens: response.status === 402,
       success: false,
-      error: text || 'Lipsync generation failed',
+      code: refusal.code,
+      error: refusal.detail,
     }
   }
 

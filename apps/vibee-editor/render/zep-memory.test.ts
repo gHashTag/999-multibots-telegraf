@@ -9,6 +9,7 @@ import {
   ZEP_BATCH,
   zepFlavor,
   mintZepToken,
+  alreadyThere,
 } from './src/agent/zep-memory'
 import { createHmac } from 'node:crypto'
 
@@ -102,6 +103,56 @@ describe('what is sent', () => {
     expect(await zepEnsureUser(LEAD, null, said)).toBe(true)
   })
 
+  it('a repeated create (400 "already exists") is not logged, and does not use up the line a real refusal needs', async () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      process.env.ZEP_FLAVOR = 'ce'
+      const { f: user } = fakeFetch(() => ({
+        status: 400,
+        body: { message: 'user already exists' },
+      }))
+      const { f: session } = fakeFetch(() => ({
+        status: 400,
+        body: { message: 'session already exists' },
+      }))
+      const { f: conflict } = fakeFetch(() => ({ status: 409 }))
+      expect(await zepEnsureUser(LEAD, null, user)).toBe(true)
+      expect(await zepEnsureThread(OWNER, LEAD, session)).toBe(true)
+      expect(await zepEnsureThread(OWNER, LEAD, conflict)).toBe(true)
+      expect(spy).not.toHaveBeenCalled()
+      expect(err).not.toHaveBeenCalled()
+      // The same path refusing for real afterwards is still logged.
+      const { f: denied } = fakeFetch(() => ({
+        status: 400,
+        body: { message: 'user does not exist' },
+      }))
+      expect(await zepEnsureThread(OWNER, LEAD, denied)).toBe(false)
+      const lines = spy.mock.calls.map(c => c.map(String).join(' '))
+      expect(
+        lines.some(
+          l => l.includes('POST /api/v1/sessions') && l.includes('400')
+        )
+      ).toBe(true)
+    } finally {
+      spy.mockRestore()
+      err.mockRestore()
+    }
+  })
+
+  it('"does not exist" is a failure, not "already exists"', () => {
+    expect(
+      alreadyThere({ status: 400, body: { message: 'user does not exist' } })
+    ).toBe(false)
+    expect(
+      alreadyThere({ status: 400, body: { message: 'session already exists' } })
+    ).toBe(true)
+    expect(alreadyThere({ status: 400, body: 'user already exists' })).toBe(
+      true
+    )
+    expect(alreadyThere({ status: 500, body: 'already exists' })).toBe(false)
+  })
+
   it('a plain 400 is our mistake, not "exists", and a refusal is logged once', async () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
@@ -162,12 +213,12 @@ describe('what is sent', () => {
   })
 
   it('a self-hosted base URL is honoured, trailing slash and all', async () => {
-    process.env.ZEP_API_URL = 'http://zep:8000/'
+    process.env.ZEP_API_URL = 'http://zep.railway.internal:8000/'
     // The graph is a cloud feature; this case is about the address only.
     process.env.ZEP_FLAVOR = 'cloud'
     const { calls, f } = fakeFetch()
     await zepGraphAdd(LEAD, { bought: 'photo' }, f)
-    expect(calls[0].url).toBe('http://zep:8000/api/v2/graph')
+    expect(calls[0].url).toBe('http://zep.railway.internal:8000/api/v2/graph')
     expect(JSON.parse(calls[0].body.data)).toEqual({ bought: 'photo' })
   })
 
@@ -188,7 +239,7 @@ describe('what is sent', () => {
 describe('the self-hosted dialect (Zep community server)', () => {
   const selfHosted = () => {
     delete process.env.ZEP_API_KEY
-    process.env.ZEP_API_URL = 'http://zep:8000'
+    process.env.ZEP_API_URL = 'http://zep.railway.internal:8000'
     process.env.ZEP_AUTH_SECRET = 's3cret-for-tests' // secret-guard-ok: invented for this test
   }
 
@@ -207,7 +258,7 @@ describe('the self-hosted dialect (Zep community server)', () => {
     selfHosted()
     const { calls, f } = fakeFetch()
     expect(await zepEnsureUser(LEAD, 'Оля', f)).toBe(true)
-    expect(calls[0].url).toBe('http://zep:8000/api/v1/user')
+    expect(calls[0].url).toBe('http://zep.railway.internal:8000/api/v1/user')
     const auth = calls[0].headers.Authorization
     expect(auth.startsWith('Bearer ')).toBe(true)
     const [h, b, sig] = auth.slice(7).split('.')
@@ -227,7 +278,7 @@ describe('the self-hosted dialect (Zep community server)', () => {
     await zepEnsureThread(OWNER, LEAD, f)
     expect(calls[0].headers.Authorization).toBe('Bearer aaa.bbb.ccc')
     expect(calls[0].url).toBe(
-      'http://zep:8000/api/v1/sessions'
+      'http://zep.railway.internal:8000/api/v1/sessions'
     )
     expect(calls[0].body.session_id).toBe('tg-144022504-555')
     expect(calls[0].body.user_id).toBe('tg-555')
@@ -238,7 +289,7 @@ describe('the self-hosted dialect (Zep community server)', () => {
     const { calls, f } = fakeFetch()
     expect(await zepAddMessages(OWNER, LEAD, [msg(2, true), msg(1)], f)).toBe(2)
     expect(calls[0].url).toBe(
-      'http://zep:8000/api/v1/sessions/tg-144022504-555/memory'
+      'http://zep.railway.internal:8000/api/v1/sessions/tg-144022504-555/memory'
     )
     expect(calls[0].body.messages[0]).toMatchObject({
       role: 'person',

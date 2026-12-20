@@ -3,7 +3,7 @@
  *
  * ЦЕНА ОШИБКИ, ИЗМЕРЕННАЯ. Ссылка в подписи — единственное, по чему человек
  * из канала попадает в приложение. За время проекта она успела побывать:
- * мёртвым `vibee-player.fly.dev` (никуда), служебным адресом external-hosting
+ * мёртвым `vibee-player.fly.dev` (никуда), служебным адресом Railway
  * (работает, читается как мусор) и голым `t27.ai` (главная сайта, ленту надо
  * искать самому). Каждый раз это замечали не сразу — подпись никто не
  * проверял, потому что она «просто строка».
@@ -19,7 +19,7 @@ describe('подпись поста в канал', () => {
   it('ведёт на собственный домен, а не на служебный адрес хостинга', () => {
     const c = caption()
     expect(c).toContain('app.t27.ai')
-    expect(c).not.toMatch(/external-hosting\.app|fly\.dev|localhost/)
+    expect(c).not.toMatch(/railway\.app|fly\.dev|localhost/)
   })
 
   it('ведёт прямо в ленту, а не на главную', () => {
@@ -40,7 +40,11 @@ describe('подпись поста в канал', () => {
   it('вмещается в ограничение Telegram на подпись', () => {
     // sendVideo режет caption на 1024 символах — обрезанная ссылка не
     // открывается вовсе.
-    const long = generateDefaultCaption('Я'.repeat(300), 'О'.repeat(600), 'А'.repeat(100))
+    const long = generateDefaultCaption(
+      'Я'.repeat(300),
+      'О'.repeat(600),
+      'А'.repeat(100)
+    )
     expect(long.length).toBeLessThanOrEqual(1024)
   })
 })

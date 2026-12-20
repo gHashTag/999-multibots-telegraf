@@ -172,7 +172,7 @@ const MAX_ATTACHMENTS = 4
 
 function shelfBase(): string {
   return (
-    process.env.PUBLIC_URL || ''
+    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
   ).replace(/\/+$/, '')
 }
 

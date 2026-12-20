@@ -40,6 +40,7 @@ export const APP_ROUTES = [
   'browser',
   'club',
   'pair',
+  'story',
 ] as const
 
 export type AppRoute = (typeof APP_ROUTES)[number]
@@ -62,7 +63,7 @@ export const APP_START_PREFIX = 'app_'
 
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production',
+  'vibee-editor-production.up.railway.app',
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

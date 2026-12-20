@@ -34,6 +34,9 @@ describe('the wiring actually moves the screen', () => {
     /* No second copy of the rules hiding in the effect. */
     expect(hook).not.toMatch(/state === 'live'/)
     expect(hook).not.toMatch(/startsWith\('\/browser'\)/)
+    /* The throne routes are the rule's business, not the wiring's. */
+    expect(hook).not.toContain('/queen')
+    expect(hook).not.toContain('/hive')
   })
 
   it('remembers the session BEFORE navigating, or it would loop', () => {
@@ -56,7 +59,7 @@ describe('the wiring actually moves the screen', () => {
 describe('it gives up where pods cannot run', () => {
   it('latches "unavailable" instead of asking forever', () => {
     /*
-     * external-hosting answers 503 by design. Without the latch this is one request
+     * Railway answers 503 by design. Without the latch this is one request
      * per person every ten seconds, forever, for a feature that cannot work
      * there -- found before shipping, not after.
      */

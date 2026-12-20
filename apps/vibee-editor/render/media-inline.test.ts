@@ -28,7 +28,7 @@ import { docxOf, pdfOf, zipOf } from './test-support/files'
  * provider takes.
  */
 
-const SHELF = ''
+const SHELF = 'https://vibee-render-production.up.railway.app'
 const DOC = `${SHELF}/s3/assets/1788-plan.txt`
 const PDF = `${SHELF}/s3/assets/1788-report.pdf`
 const DOCX = `${SHELF}/s3/assets/1788-deck.docx`
@@ -831,9 +831,8 @@ describe('the live turn hears what the sweep hears', () => {
         )
       })
     )
-    const { transcribeShelfAudioNow, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { transcribeShelfAudioNow, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     /*
      * A `.mp4` on our own shelf: the sweep reads it and the live turn used to
@@ -842,7 +841,7 @@ describe('the live turn hears what the sweep hears', () => {
      * happily while this function still asks the other gate, and one did.
      */
     const heard = await transcribeShelfAudioNow(
-      'https://vibee-render-production/s3/assets/r.mp4',
+      'https://vibee-render-production.up.railway.app/s3/assets/r.mp4',
       'r.mp4',
       20_000
     )

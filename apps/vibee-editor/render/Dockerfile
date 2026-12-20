@@ -3,7 +3,7 @@
 # Build context is apps/vibee-editor (the same Root Directory as the editor
 # service), because package.json depends on "@vibee/atoms":
 # "file:../packages/vibee-atoms" and Docker cannot COPY above its context root.
-# external-hosting points this service at render/Dockerfile via dockerfilePath.
+# Railway points this service at render/Dockerfile via dockerfilePath.
 #
 # Debian, not Alpine: Remotion renders in headless Chrome, which needs glibc.
 
@@ -18,13 +18,40 @@ FROM node:20-bookworm-slim
 # poppler-utils for `pdftotext` (a PDF used to reach the model as a filename),
 # libarchive-tools for `bsdtar -t` (a rar/7z/tar is LISTED, never unpacked).
 # dockerfile-has-the-readers.test.ts fails if a reader's package goes missing.
+#
+# The RTL and FPGA engineers' hands (src/agent/hdl-run.ts, hdl_run):
+# verilator (lint), iverilog + vvp (simulate a testbench), yosys
+# (synth_xilinx; stat). Without them the tool says "not installed" and the
+# agent must answer "не запускалось" -- hdl-run-in-the-image.test.ts.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates fonts-liberation fonts-noto-color-emoji fonts-dejavu-core \
     libasound2 libatk-bridge2.0-0 libatk1.0-0 libatspi2.0-0 libcairo2 libcups2 \
     libdbus-1-3 libdrm2 libgbm1 libglib2.0-0 libnspr4 libnss3 libpango-1.0-0 \
     libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 \
-    libxrandr2 xdg-utils wget ffmpeg poppler-utils libarchive-tools \
+    libxrandr2 xdg-utils wget ffmpeg poppler-utils libarchive-tools unzip \
+    iverilog verilator yosys \
+    python3 util-linux build-essential \
   && rm -rf /var/lib/apt/lists/*
+# build-essential: on arm64 some packages (utf-8-validate) ship no prebuild
+# and node-gyp compiles them from source; amd64 never reaches gyp.
+
+# The coding scientist's hands (src/agent/code-run.ts, code_run): Deno runs
+# TS/JS in a sandbox with every permission denied; python3 runs boxed by
+# unshare -rn (no network) + prlimit (util-linux), as nobody. Without them the
+# tool says "not installed" and the agent must answer "не запускалось" --
+# code-run-in-the-image.test.ts. Deno is pinned and installed to a dir on PATH.
+ENV DENO_VERSION=v2.9.6 DENO_INSTALL=/usr/local
+# TARGETARCH is amd64 on Railway and arm64 on the Apple-Silicon T27OS nodes
+# (the owner's 2026-10-26 order: the render runs on our own machines, which
+# are arm64). Deno ships both; the map is Docker's arch -> Deno's spelling.
+ARG TARGETARCH
+RUN DENO_ARCH=$([ "$TARGETARCH" = "arm64" ] && echo aarch64 || echo x86_64) && \
+    wget -qO /tmp/deno.zip \
+      "https://github.com/denoland/deno/releases/download/${DENO_VERSION}/deno-${DENO_ARCH}-unknown-linux-gnu.zip" \
+  && unzip -o /tmp/deno.zip -d /usr/local/bin \
+  && rm /tmp/deno.zip \
+  && chmod +x /usr/local/bin/deno \
+  && deno --version
 
 WORKDIR /workspace
 
@@ -94,7 +121,7 @@ RUN npx remotion browser ensure
 # prompt was quietly taught to stop pointing at a section that was not there.
 #
 # It sits in `render/` rather than one level up on purpose: this line already
-# carries that folder, and external-hosting rebuilds this service when it changes, so a
+# carries that folder, and Railway rebuilds this service when it changes, so a
 # rewritten voice reaches production the way every other change does.
 COPY render/ ./
 
@@ -103,7 +130,7 @@ ENV NODE_ENV=production \
     REMOTION_DISABLE_HEADFUL_WARNING=1
 RUN mkdir -p /workspace/render/out
 
-# external-hosting assigns PORT at runtime; render-server.ts reads process.env.PORT.
+# Railway assigns PORT at runtime; render-server.ts reads process.env.PORT.
 EXPOSE 3333
 
 CMD ["npm", "run", "start"]

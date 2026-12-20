@@ -1,0 +1,152 @@
+[
+  {
+    "name": "negation window 3 words instead of 2",
+    "file": "src/agent/leela-canon.ts",
+    "from": "const WORDS_BETWEEN = DUET.NEGATION_WINDOW_WORDS - 1",
+    "to": "const WORDS_BETWEEN = DUET.NEGATION_WINDOW_WORDS"
+  },
+  {
+    "name": "done after half the lines",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "return errored || lines < turns * 2 ? SPEC.ABORTED_RUN_STATE : 'done'",
+    "to": "return errored || lines < turns ? SPEC.ABORTED_RUN_STATE : 'done'"
+  },
+  {
+    "name": "retry after a paid call",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "    isLimitError(error) &&\n    !results.some(callIsPaid)",
+    "to": "    isLimitError(error)"
+  },
+  {
+    "name": "discovery one turn longer",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "if (sellerTurn < DISCOVERY_SELLER_TURNS) return duetGates().denied",
+    "to": "if (sellerTurn <= DISCOVERY_SELLER_TURNS) return duetGates().denied"
+  },
+  {
+    "name": "brief loses the per-reply cap",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": ", не больше одной за реплику,",
+    "to": ","
+  },
+  {
+    "name": "owner may be the buyer",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "      if (buyer === owner)\n",
+    "to": "      if (buyer === owner + 'x')\n"
+  },
+  {
+    "name": "turn limit restated",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "export const TURNS_MAX = SPEC.TURNS_MAX",
+    "to": "export const TURNS_MAX = 6"
+  },
+  {
+    "name": "story read counted as paid",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "if (r.name === REEL_TOOL) return r.args?.start === true",
+    "to": "if (r.name === REEL_TOOL) return true"
+  },
+  {
+    "name": "a dry run offers paid tools again",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "  if (dryRun) return duetGates().denied\n",
+    "to": ""
+  },
+  {
+    "name": "a dry run refuses without saying why",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "      ...[...paid].map(t => [t, DRY_RUN_PAID_REASON] as const),\n",
+    "to": ""
+  },
+  {
+    "name": "a dry run's brief does not say it is free",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "(run.dry_run ? `\\n\\n${DRY_RUN_BRIEF_NOTE}` : '')",
+    "to": "''"
+  },
+  {
+    "name": "a dry-run refusal reported as discovery",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "} else if (refused && run.dry_run) {",
+    "to": "} else if (refused && false) {"
+  },
+  {
+    "name": "promise resent despite a started story",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "if (media.length === 0 && !story && promisesFile(text))",
+    "to": "if (media.length === 0 && promisesFile(text))"
+  },
+  {
+    "name": "her own card takes the reel",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "WHERE telegram_id = $1 AND template_id IS NOT NULL",
+    "to": "WHERE telegram_id = $1"
+  },
+  {
+    "name": "the model picks where the card goes",
+    "file": "src/agent/crm-story-tool.ts",
+    "from": "String(ctx.storyTo ?? args.to ?? '')",
+    "to": "String(args.to ?? ctx.storyTo ?? '')"
+  },
+  {
+    "name": "the duet leaves the card to the model",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "    storyTo: SPEC.STORY_CARD_TO,\n",
+    "to": ""
+  },
+  {
+    "name": "lookup over her words",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "  if (own !== null) return own\n  const distinct = [...new Set(lookedUp)]\n  return distinct.length === 1 ? distinct[0] : null",
+    "to": "  const distinct = [...new Set(lookedUp)]\n  if (distinct.length === 1) return distinct[0]\n  return own"
+  },
+  {
+    "name": "no topic still takes a plan",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "  if (!topic.trim()) return null\n",
+    "to": ""
+  },
+  {
+    "name": "no topic still links",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "  if (!topic.trim()) return { plan: null, url: '', job, result: 'by_template' }\n",
+    "to": ""
+  },
+  {
+    "name": "a started story is not work",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "      ? storyJobOf(r) !== null\n",
+    "to": "      ? false\n"
+  },
+  {
+    "name": "the seller is not told the reel is being made",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "          planNote = storyNoteForSeller(entry.plan_item)",
+    "to": "          planNote = planNoteForSeller(entry.plan_item)"
+  },
+  {
+    "name": "brief keeps the old template",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "Беззвучный ролик с субтитрами, TrinityBlogReel",
+    "to": "Только LeelaPlanReel, не TrinityBlogReel"
+  },
+  {
+    "name": "crm_voice_clone looks free (one of the four through a dry run)",
+    "file": "src/agent/crm-voice-clone-tool.ts",
+    "from": "    charges: ['voice_clone'],\n",
+    "to": ""
+  },
+  {
+    "name": "a dry run lets lipsync_generate through",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "  const denied: ReadonlySet<string> = new Set([...paid, ...DUET_NEVER])",
+    "to": "  const denied: ReadonlySet<string> = new Set(\n    [...paid, ...DUET_NEVER].filter(t => t !== 'lipsync_generate')\n  )"
+  },
+  {
+    "name": "the paid set is a hand list again",
+    "file": "src/agent/crm-duet-tool.ts",
+    "from": "  return chargingTools()\n",
+    "to": "  return new Set(['image_generate', 'image_edit', 'audio_generate', 'video_generate', 'reel_render', REEL_TOOL])\n"
+  }
+]

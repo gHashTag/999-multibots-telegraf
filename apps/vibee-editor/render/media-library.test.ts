@@ -23,7 +23,7 @@ process.env.MEDIA_DESCRIBE_PAUSE_MS = '0'
 const OWNER = '144022504'
 const LEAD = '900000001'
 const SHELF =
-  'https://vibee-render-production/s3/assets/1-voice.ogg'
+  'https://vibee-render-production.up.railway.app/s3/assets/1-voice.ogg'
 
 interface Row {
   id: number
@@ -211,19 +211,56 @@ function fakePool() {
  */
 vi.setConfig({ testTimeout: 20_000 })
 
+/*
+ * ONE zep-memory mock for the whole file, switched by this state.
+ *
+ * A describe below used to register its own `vi.doMock` of the same module
+ * after this one. vitest resolves a doMock's path asynchronously, and under a
+ * full parallel run the two resolutions could land out of order: the later
+ * test then imported the file-level mock (`zepConfigured: false`) and saw no
+ * call at all -- red in about two of five full runs, never alone. A describe
+ * now flips `zep.on` and `zep.add` instead of mocking twice.
+ */
+const zep = {
+  on: false,
+  add: async (_owner: string, _lead: string, _msgs: Array<{ text: string }>) =>
+    0,
+}
+
+/*
+ * Provider keys come from the test, never from the shell. An OPENAI_API_KEY
+ * exported in the developer's shell switched the transcriber on, and the
+ * "route stores the rows" case then sent its video to the shelf through the
+ * S3 client -- real network that the fetch stub does not catch. Under load
+ * that took more than waitFor's 1 s and the case failed (#3720).
+ */
+const PROVIDER_KEYS = ['OPENAI_API_KEY', 'WHISPER_API_KEY', 'VISION_API_KEY']
+const shellKeys = new Map(PROVIDER_KEYS.map(k => [k, process.env[k]]))
+
 beforeEach(() => {
+  for (const k of PROVIDER_KEYS) delete process.env[k]
+  zep.on = false
+  zep.add = async () => 0
   vi.resetModules()
   vi.doMock('./src/agent/zep-memory', () => ({
-    zepConfigured: () => false,
+    zepConfigured: () => zep.on,
     zepEnsureUser: async () => undefined,
     zepEnsureThread: async () => undefined,
-    zepAddMessages: async () => 0,
+    zepAddMessages: (
+      owner: string,
+      lead: string,
+      msgs: Array<{ text: string }>
+    ) => zep.add(owner, lead, msgs),
     zepContext: async () => null,
   }))
 })
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  for (const [k, v] of shellKeys) {
+    if (v === undefined) delete process.env[k]
+    else process.env[k] = v
+  }
 })
 
 describe('user_media table', () => {
@@ -273,9 +310,8 @@ describe('forgetTranscripts', () => {
 
 describe('the token guard', () => {
   it('rememberMedia refuses a Telegram file link before touching the database', async () => {
-    const { rememberMedia, forgetMediaTableForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { rememberMedia, forgetMediaTableForTests } =
+      await import('./src/agent/media-library')
     forgetMediaTableForTests()
     const pool = fakePool()
     await expect(
@@ -332,9 +368,8 @@ describe('the token guard', () => {
 
 describe('idempotence', () => {
   it('the same file twice is one row; fresh only the first time; the caption fills in', async () => {
-    const { rememberMedia, listMedia, forgetMediaTableForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { rememberMedia, listMedia, forgetMediaTableForTests } =
+      await import('./src/agent/media-library')
     forgetMediaTableForTests()
     const pool = fakePool()
     const base = {
@@ -367,9 +402,8 @@ describe('idempotence', () => {
 
   it('the route stores the rows for the verified owner and reports fresh + ids', async () => {
     const { handleCrmMedia } = await import('./src/agent/media-library-route')
-    const { forgetMediaTableForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { forgetMediaTableForTests } =
+      await import('./src/agent/media-library')
     forgetMediaTableForTests()
     const pool = fakePool()
     // The background describe must not reach a provider in a test.
@@ -403,10 +437,15 @@ describe('idempotence', () => {
       lead_id: LEAD,
       kind: 'video',
     })
-    // Let the fire-and-forget describe run: a video is marked attempted, no fetch.
-    await new Promise(r => setTimeout(r, 10))
+    // Let the fire-and-forget describe run: a video is marked attempted, no
+    // fetch. `transcribeAndMirror` is an un-awaited promise, and the old
+    // `setTimeout(10)` nap assumed its UPDATE lands within one scheduler
+    // tick -- a coin flip on a busy runner (flake seen in the 2026-09-28h
+    // render baseline). waitFor polls the actual condition instead.
+    await vi.waitFor(() => {
+      expect(pool.rows[0].transcribed_at).not.toBeNull()
+    })
     expect(fetchSpy).not.toHaveBeenCalled()
-    expect(pool.rows[0].transcribed_at).not.toBeNull()
     expect(pool.rows[0].transcript).toBeNull()
   })
 
@@ -559,9 +598,8 @@ describe('describeMedia', () => {
         )
       })
     )
-    const { describeMedia, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(await describeMedia(SHELF, 'audio', 'audio/ogg', 'voice.ogg')).toBe(
       'слова из длинной записи'
@@ -592,9 +630,8 @@ describe('describeMedia', () => {
     delete process.env.WHISPER_MODEL
     delete process.env.OPENAI_BASE_URL
     process.env.WHISPER_API_KEY = 'gsk_test' // secret-guard-ok: invented for this test
-    const { whisperConfig, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { whisperConfig, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(whisperConfig()).toEqual({
       base: 'https://api.groq.com/openai/v1',
@@ -629,9 +666,8 @@ describe('describeMedia', () => {
         )
       })
     )
-    const { describeMedia, resetWhisperForTests, whisperConfig } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, resetWhisperForTests, whisperConfig } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(await describeMedia(SHELF, 'audio', 'audio/ogg', 'a.ogg')).toBe(
       'из чата'
@@ -677,9 +713,8 @@ describe('describeMedia', () => {
       'fetch',
       vi.fn(async () => new Response('404 page not found', { status: 404 }))
     )
-    const { describeMedia, DescribeFailed, transcribeAndMirror } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, DescribeFailed, transcribeAndMirror } =
+      await import('./src/agent/media-library')
     await expect(
       describeMedia(SHELF, 'audio', 'audio/ogg', 'voice.ogg')
     ).rejects.toBeInstanceOf(DescribeFailed)
@@ -791,9 +826,8 @@ describe('describeMedia: every file the sweep meets', () => {
     OBJECTS.set('assets/1-brief.pdf', Buffer.from('%PDF-1.4 bytes'))
     bucket()
     binaries({})
-    const { describeMedia, DescribeFailed } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, DescribeFailed } =
+      await import('./src/agent/media-library')
     await expect(
       describeMedia(
         SHELF.replace('voice.ogg', 'brief.pdf'),
@@ -876,9 +910,8 @@ describe('describeMedia: every file the sweep meets', () => {
         })
       })
     )
-    const { describeMedia, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     expect(
       await describeMedia(
@@ -896,9 +929,8 @@ describe('describeMedia: every file the sweep meets', () => {
     OBJECTS.set('assets/1-note.mp4', Buffer.from('mp4 bytes'))
     bucket()
     const { promises: fs } = await import('node:fs')
-    const { setFrameExecForTests, resetVisionForTests } = await import(
-      './src/agent/media-vision'
-    )
+    const { setFrameExecForTests, resetVisionForTests } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
     const prev = setFrameExecForTests(async (bin, args) => {
       if (bin === 'ffprobe') return { stdout: '4.0\n' }
@@ -919,9 +951,8 @@ describe('describeMedia: every file the sweep meets', () => {
       })
     )
     try {
-      const { describeMedia, resetWhisperForTests } = await import(
-        './src/agent/media-library'
-      )
+      const { describeMedia, resetWhisperForTests } =
+        await import('./src/agent/media-library')
       resetWhisperForTests()
       expect(
         await describeMedia(
@@ -969,16 +1000,15 @@ describe('describeMedia with a vision endpoint', () => {
     delete process.env.VISION_MODEL
   })
 
-  it('visionConfig: no key -> null; defaults to the external-hosting private host; explicit base and model win', async () => {
+  it('visionConfig: no key -> null; defaults to the Railway private host; explicit base and model win', async () => {
     delete process.env.VISION_API_KEY
-    const { visionConfig, resetVisionForTests } = await import(
-      './src/agent/media-vision'
-    )
+    const { visionConfig, resetVisionForTests } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
     expect(visionConfig()).toBeNull()
     process.env.VISION_API_KEY = 'v' // secret-guard-ok: invented for this test
     expect(visionConfig()).toEqual({
-      base: 'http://vision:8000/v1',
+      base: 'http://vision.railway.internal:8000/v1',
       key: 'v',
       model: 'qwen3-vl-2b-instruct',
     })
@@ -1022,7 +1052,7 @@ describe('describeMedia with a vision endpoint', () => {
       'the plain attempt was made although the stream answered'
     ).toHaveLength(1)
     expect(posts[0].url).toBe(
-      'http://vision:8000/v1/chat/completions'
+      'http://vision.railway.internal:8000/v1/chat/completions'
     )
     const parts = posts[0].body.messages[0].content
     expect(parts[0].type).toBe('text')
@@ -1120,7 +1150,7 @@ describe('describeMedia with a vision endpoint', () => {
               headers: { 'content-type': 'image/jpeg' },
             })
           if (
-            /vision\.external-hosting\.internal/.test(u) &&
+            /vision\.railway\.internal/.test(u) &&
             !String(init?.body).includes('LIVE-SCREEN')
           )
             // The background ask hangs until it is cut off, like a busy slot.
@@ -1140,13 +1170,11 @@ describe('describeMedia with a vision endpoint', () => {
         }
       )
     )
-    const { resetVisionForTests, askVision, visionConfig } = await import(
-      './src/agent/media-vision'
-    )
+    const { resetVisionForTests, askVision, visionConfig } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
-    const { describeMedia, DescribeFailed } = await import(
-      './src/agent/media-library'
-    )
+    const { describeMedia, DescribeFailed } =
+      await import('./src/agent/media-library')
     const sweep = describeMedia(
       shelfPhoto,
       'image',
@@ -1166,8 +1194,111 @@ describe('describeMedia with a vision endpoint', () => {
     expect(await sweep).toBeInstanceOf(DescribeFailed)
     // Only the shelf, the cut-off vision ask and the live ask: no chat provider.
     expect(
-      urls.filter(u => !u.includes('vision.external-hosting') && u !== shelfPhoto)
+      urls.filter(u => !u.includes('vision.railway') && u !== shelfPhoto)
     ).toEqual([])
+  })
+
+  it('giving way to a live request is logged as info (stdout), never on stderr, which Railway files as error', async () => {
+    process.env.VISION_API_KEY = 'v' // secret-guard-ok: invented for this test
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string, init?: { signal?: AbortSignal; body?: string }) => {
+          const u = String(url)
+          if (u === shelfPhoto)
+            return new Response(Buffer.from('JPEG bytes'), {
+              status: 200,
+              headers: { 'content-type': 'image/jpeg' },
+            })
+          if (!String(init?.body).includes('LIVE-SCREEN'))
+            return new Promise<Response>((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new Error('aborted'))
+              )
+            })
+          return new Response(
+            JSON.stringify({ choices: [{ message: { content: 'ok' } }] }),
+            { status: 200 }
+          )
+        }
+      )
+    )
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const { resetVisionForTests, askVision, visionConfig } =
+        await import('./src/agent/media-vision')
+      resetVisionForTests()
+      const { describeMedia, DescribeFailed } =
+        await import('./src/agent/media-library')
+      const sweep = describeMedia(
+        shelfPhoto,
+        'image',
+        'image/jpeg',
+        'photo.jpg'
+      ).catch(e => e)
+      await new Promise(r => setTimeout(r, 30))
+      await askVision(
+        visionConfig()!,
+        'LIVE-SCREEN',
+        ['x'],
+        5000,
+        undefined,
+        'live'
+      )
+      // Still pending: the row is retried, nothing is lost by the quieter line.
+      expect(await sweep).toBeInstanceOf(DescribeFailed)
+      const said = (spy: typeof log) =>
+        spy.mock.calls.map(c => c.map(String).join(' '))
+      expect(
+        said(log).some(l => l.includes('gave way to a live request'))
+      ).toBe(true)
+      expect(
+        [...said(warn), ...said(error)].some(l => l.includes('gave way'))
+      ).toBe(false)
+    } finally {
+      log.mockRestore()
+      warn.mockRestore()
+      error.mockRestore()
+    }
+  })
+
+  it('a real vision failure while describing is still a warning on stderr', async () => {
+    process.env.VISION_API_KEY = 'v' // secret-guard-ok: invented for this test
+    const shelfClip2 = SHELF.replace('voice.ogg', 'broken.mp4')
+    const { setFrameExecForTests, resetVisionForTests } =
+      await import('./src/agent/media-vision')
+    resetVisionForTests()
+    const prev = setFrameExecForTests(async () => {
+      throw new Error('ffprobe exploded')
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(Buffer.from('MP4 bytes'), {
+            status: 200,
+            headers: { 'content-type': 'video/mp4' },
+          })
+      )
+    )
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const { describeMedia } = await import('./src/agent/media-library')
+      await describeMedia(shelfClip2, 'video', 'video/mp4', 'broken.mp4').catch(
+        e => e
+      )
+      const warned = warn.mock.calls.map(c => c.map(String).join(' '))
+      expect(
+        warned.some(l => l.includes('[media-library] could not describe video'))
+      ).toBe(true)
+    } finally {
+      setFrameExecForTests(prev)
+      log.mockRestore()
+      warn.mockRestore()
+    }
   })
 
   it('a refused vision key falls back to the chat provider for photos and is not asked again', async () => {
@@ -1182,7 +1313,7 @@ describe('describeMedia with a vision endpoint', () => {
             status: 200,
             headers: { 'content-type': 'image/jpeg' },
           })
-        if (/vision\.external-hosting\.internal/.test(String(url)))
+        if (/vision\.railway\.internal/.test(String(url)))
           return new Response('no', { status: 401 })
         return new Response(
           JSON.stringify({ choices: [{ message: { content: 'кот' } }] }),
@@ -1190,18 +1321,17 @@ describe('describeMedia with a vision endpoint', () => {
         )
       })
     )
-    const { resetVisionForTests, visionConfig } = await import(
-      './src/agent/media-vision'
-    )
+    const { resetVisionForTests, visionConfig } =
+      await import('./src/agent/media-vision')
     resetVisionForTests()
     const { describeMedia } = await import('./src/agent/media-library')
     expect(
       await describeMedia(shelfPhoto, 'image', 'image/jpeg', 'photo.jpg')
     ).toBe('кот')
-    expect(urls.filter(u => /vision\.external-hosting/.test(u))).toHaveLength(1)
+    expect(urls.filter(u => /vision\.railway/.test(u))).toHaveLength(1)
     expect(visionConfig()).toBeNull()
     await describeMedia(shelfPhoto, 'image', 'image/jpeg', 'photo.jpg')
-    expect(urls.filter(u => /vision\.external-hosting/.test(u))).toHaveLength(1)
+    expect(urls.filter(u => /vision\.railway/.test(u))).toHaveLength(1)
   })
 })
 
@@ -1221,9 +1351,8 @@ describe('reopenUnread', () => {
     }
     delete process.env.VISION_API_KEY
     delete process.env.WHISPER_API_KEY
-    const { reopenUnread, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { reopenUnread, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     const { resetVisionForTests } = await import('./src/agent/media-vision')
     resetVisionForTests()
     resetWhisperForTests()
@@ -1246,9 +1375,8 @@ describe('reopenUnread', () => {
 describe('mirrorTranscript', () => {
   it('inserts a new crm_messages row for an unknown msg_id and appends once to a known one', async () => {
     const { mirrorTranscript } = await import('./src/agent/media-library')
-    const { forgetMemoryTableForTests } = await import(
-      './src/agent/chat-memory'
-    )
+    const { forgetMemoryTableForTests } =
+      await import('./src/agent/chat-memory')
     forgetMemoryTableForTests()
     const pool = fakePool()
     const row = {
@@ -1336,9 +1464,8 @@ describe('mtprotoMediaInfo', () => {
   })
 
   it('keeps only an extension it knows from the sender name, never the words', async () => {
-    const { mtprotoMediaInfo, isShelfFileName } = await import(
-      './src/agent/media-library'
-    )
+    const { mtprotoMediaInfo, isShelfFileName } =
+      await import('./src/agent/media-library')
     const named = (fileName: string, mimeType = 'application/octet-stream') =>
       mtprotoMediaInfo(
         {
@@ -1531,21 +1658,13 @@ describe('a transcript that arrives late still reaches Zep', () => {
 
   beforeEach(() => {
     zepCalls.length = 0
-    vi.resetModules()
-    vi.doMock('./src/agent/zep-memory', () => ({
-      zepConfigured: () => true,
-      zepEnsureUser: async () => undefined,
-      zepEnsureThread: async () => undefined,
-      zepAddMessages: async (
-        _owner: string,
-        lead: string,
-        msgs: Array<{ text: string }>
-      ) => {
-        zepCalls.push({ lead, texts: msgs.map(m => m.text) })
-        return msgs.length
-      },
-      zepContext: async () => null,
-    }))
+    // The file's one mock, switched on (see `zep` at the top): a second
+    // doMock of the same module here raced the first under load.
+    zep.on = true
+    zep.add = async (_owner, lead, msgs) => {
+      zepCalls.push({ lead, texts: msgs.map(m => m.text) })
+      return msgs.length
+    }
   })
 
   const rowOf = () => ({
@@ -1561,9 +1680,8 @@ describe('a transcript that arrives late still reaches Zep', () => {
 
   it('tells Zep the words when the row was already there', async () => {
     const { mirrorTranscript } = await import('./src/agent/media-library')
-    const { forgetMemoryTableForTests } = await import(
-      './src/agent/chat-memory'
-    )
+    const { forgetMemoryTableForTests } =
+      await import('./src/agent/chat-memory')
     forgetMemoryTableForTests()
     const pool = fakePool()
     const row = rowOf()
@@ -1678,7 +1796,7 @@ describe('reading a streamed transcription', () => {
  * audio". `.oga` matters for a plainer reason -- it is what Telegram calls a
  * voice note on some paths, which is exactly the thing this feature is for.
  */
-const SHELF_ORIGIN = ''
+const SHELF_ORIGIN = 'https://vibee-render-production.up.railway.app'
 
 describe('what may be handed to a transcriber', () => {
   it('takes every container ffmpeg opens, not just the four a chat model takes', async () => {
