@@ -713,6 +713,7 @@ async function handleVideoReady(
  * Handler для обновления статуса через callback button
  */
 export async function handleVideoStatusUpdate(ctx: MyContext): Promise<void> {
+  await ctx.answerCbQuery()
   const is_ru = isRussianFromState(ctx)
   const telegram_id = ctx.from?.id.toString() || ''
 

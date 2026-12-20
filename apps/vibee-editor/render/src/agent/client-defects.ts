@@ -44,6 +44,8 @@ export const DEFECT_SUMMARY_MAX = 300
 export const OPEN_PER_LEAD_MAX = 5
 /** A fixed defect stays in the client's prompt this long, so they are told. */
 export const FIXED_SHOWN_DAYS = 14
+export const DEFECT_KIND = 'client-defect'
+export const DEFECT_FIXED_KIND = 'defect-fixed'
 
 let ready = false
 /** Test seam. */
@@ -136,7 +138,7 @@ export async function openDefect(
   )
   const id = Number(r.rows[0].id)
   await record(pool as never, {
-    kind: 'client-defect',
+    kind: DEFECT_KIND,
     who: d.owner,
     lead: d.lead,
     bot: product,
@@ -199,7 +201,7 @@ export async function closeDefect(
   const row = (r.rows[0] as Defect | undefined) ?? null
   if (row) {
     await record(pool as never, {
-      kind: 'defect-fixed',
+      kind: DEFECT_FIXED_KIND,
       who: owner,
       lead: row.lead_id,
       bot: row.product,

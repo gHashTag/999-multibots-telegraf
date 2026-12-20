@@ -35,6 +35,7 @@ const copy = {
     connectBody:
       'Issue a personal T27 key and connect Claude, Codex or your own MCP client. The harness acts only as you and can reach your connected Telegram tools.',
     connectCta: 'Connect a harness',
+    openInterface: 'Open interface',
     economyTitle: 'A fair contract, before token payouts go live',
     economyBody:
       'The proposed split is published now; settlement remains off until escrow, acceptance receipts and disputes are implemented end to end.',
@@ -72,6 +73,7 @@ const copy = {
     connectBody:
       'Выпустите личный ключ T27 и подключите Claude, Codex или свой MCP-клиент. Харнес действует только от вашего имени и получает доступ к вашим подключённым инструментам Telegram.',
     connectCta: 'Подключить харнес',
+    openInterface: 'Открыть интерфейс',
     economyTitle: 'Честный контракт до запуска выплат',
     economyBody:
       'Схема разделения опубликована уже сейчас; расчёты выключены, пока escrow, приёмка результата и споры не работают сквозным контуром.',
@@ -259,6 +261,17 @@ export function AgentsPage() {
                     {text.wait}
                   </span>
                 )}
+                {agent.openUrl ? (
+                  <a
+                    className="agent-card__cta agent-card__cta--open"
+                    href={agent.openUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid={`agent-open-url-${agent.id}`}
+                  >
+                    {text.openInterface} →
+                  </a>
+                ) : null}
               </article>
             )
           })}

@@ -21,6 +21,12 @@ export interface MarketplaceAgentListing {
    */
   skillPrefixes: readonly string[]
   /**
+   * Адрес защищённого интерфейса агента, открываемый по нажатию на карточку.
+   * Если не задан — карточка ведёт на обычный поток найма/превью.
+   * Открывается только через шлюз DSH с проверкой initData бота @dsh_t27_bot.
+   */
+  openUrl?: string
+  /**
    * THE PROFESSION'S BENCH, shown on the dashboard as a panel of its own
    * (owner, 2026-09-26: "a professional dashboard by theme for each agent").
    * `tool` is the signature tool the daily check must exercise -- the
@@ -429,6 +435,29 @@ export const MARKETPLACE_AGENTS: readonly MarketplaceAgentListing[] = [
         ru: 'прогонов корпуса процитировано',
       },
     },
+  },
+  {
+    id: 'deepseek-harness',
+    skillPrefixes: ['deepseek', 'dsh'],
+    icon: '◈',
+    name: { en: 'DeepSeek Harness', ru: 'DeepSeek Harness' },
+    role: {
+      en: 'Execution harness',
+      ru: 'Исполнительный слой',
+    },
+    promise: {
+      en: 'Runs tools, checks and tests through a personal T27 key, bound to your Telegram identity. Opens from the agent catalogue.',
+      ru: 'Запускает инструменты, проверки и тесты через личный ключ T27, привязанный к вашей личности в Telegram. Открывается из каталога агентов.',
+    },
+    status: 'beta',
+    creator: 'T27',
+    skills: [
+      { en: 'tool execution', ru: 'выполнение инструментов' },
+      { en: 'checks and tests', ru: 'проверки и тесты' },
+      { en: 'personal T27 key', ru: 'личный ключ T27' },
+      { en: 'Telegram identity binding', ru: 'привязка к личности в Telegram' },
+    ],
+    evidence: [],
   },
 ] as const
 
