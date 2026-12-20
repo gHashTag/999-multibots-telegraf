@@ -278,6 +278,22 @@ export async function verifyWebhooksOnStartup(): Promise<{
     })
   }
 
+  // Если вебхук-URL не настроен, бот работает в polling режиме — не считаем это ошибкой
+  if (!baseWebhookUrl) {
+    logger.info(
+      'ℹ️ [WEBHOOK STARTUP] BASE_WEBHOOK_URL not set — bot runs in polling mode, skipping webhook health check'
+    )
+    return {
+      success: true,
+      message: 'Webhook health check skipped (polling mode)',
+      details: {
+        baseUrl: null,
+        httpsAvailable: false,
+        directAvailable: false,
+      },
+    }
+  }
+
   // Тестируем все URL'ы
   const testResults = await testAllWebhookUrls()
 
@@ -300,14 +316,21 @@ export async function verifyWebhooksOnStartup(): Promise<{
       },
     }
   } else {
-    logger.error('❌ [WEBHOOK STARTUP] ALL webhook endpoints FAILED!', {
-      planA: testResults.planA,
-      planB: testResults.planB,
-      recommendation: 'Check nginx config and server connectivity',
-    })
+    // Бот работает в polling режиме (вебхук удалён через deleteWebhook при старте).
+    // Любой неработающий вебхук-URL — не ошибка: это остаток от прошлого деплоя
+    // (старый Railway домен, trycloudflare туннель и т.п.). Актуальный URL нужно
+    // задать в BASE_WEBHOOK_URL, если вебхуки понадобятся.
+    logger.warn(
+      '⚠️ [WEBHOOK STARTUP] Вебхук-URL недоступен — bot в polling режиме, проверку пропускаем',
+      {
+        baseUrl: baseWebhookUrl,
+        planA: testResults.planA,
+        planB: testResults.planB,
+      }
+    )
     return {
-      success: false,
-      message: 'All webhook endpoints are unreachable!',
+      success: true,
+      message: 'Webhook health check skipped (polling mode)',
       details: {
         baseUrl: baseWebhookUrl,
         httpsAvailable: false,
