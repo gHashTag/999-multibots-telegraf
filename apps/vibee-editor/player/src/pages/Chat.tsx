@@ -1,10 +1,18 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { useAtom, useAtomValue } from 'jotai'
-import { agentMessagesAtomFor, agentDraftAtom } from '@/atoms/agentChat'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
+import { useAtom, useAtomValue, useStore } from 'jotai'
+import { agentMessagesAtomFor, agentDraftAtomFor } from '@/atoms/agentChat'
+import { clientWidgetsAtom } from '@/atoms/clientWidgets'
+import { widgetContext } from '@/lib/clientWidgets'
 import {
   sendOrQueue,
-  agentBusyAtom,
+  agentBusyThreadsAtom,
   agentQueueAtom,
   isAgentBusy,
   removeQueued,
@@ -23,6 +31,7 @@ import type {
 import { useLanguage } from '@/hooks/useLanguage'
 import { ClientAside } from '@/components/Crm/ClientAside'
 import { AutoChip } from '@/components/Crm/AutoChip'
+import { QueenPanel } from '@/components/Crm/QueenPanel'
 import { useTokenTopUp } from '@/hooks/useTokenTopUp'
 import { Header } from '@/components/Header'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
@@ -33,12 +42,34 @@ import { toAbsoluteUrl } from '@/lib/mediaUrl'
 import { parseCards, cardStates, answerFor } from '@/lib/agentCards'
 import { AgentCards } from '@/components/Chat/AgentCards'
 import { ChatThreads } from '@/components/Chat/ChatThreads'
+import { TeamRow } from '@/components/Chat/TeamRow'
 import { SendCardView } from '@/components/Chat/SendCardView'
 import { marketplaceAgentById } from '../../../packages/vibee-atoms/src/agent-marketplace'
 import { useIsKeeper } from '@/hooks/useIsKeeper'
 import { useEarnedAgent } from '@/hooks/useAgentAcceptance'
 import { AgentSkillsPanel } from '@/components/Chat/AgentSkillsPanel'
-import { AGENT_SUGGESTIONS, agentGate } from './agentSuggestions'
+import { MyStoryWidget } from '@/components/Story/MyStoryWidget'
+import { AgentTemplates } from '@/components/Chat/AgentTemplates'
+import { AgentAside } from '@/components/Chat/AgentAside'
+import { ClientHelperPicker } from '@/components/Chat/ClientHelperPicker'
+import { PhotoActionChips } from '@/components/Chat/PhotoActionChips'
+import { lastPicture, photoRowShown } from '@/lib/photoActions'
+import { ConversationRail } from '@/components/Chat/ConversationRail'
+import { stopAgent, threadKeyOf } from '@/lib/agentStream'
+import {
+  createChatVoiceSession,
+  voiceSeparateAtom,
+} from '@/lib/voice/chatVoice'
+import type { VoiceSession } from '@/lib/voice/session'
+import { VoiceOverlay } from '@/components/Voice/VoiceOverlay'
+import { VoiceDock } from '@/components/Voice/VoiceDock'
+import { isConversationId, newConversationId } from '@/lib/conversations'
+import { useBackTo } from '@/lib/backTo'
+import {
+  AGENT_SUGGESTIONS,
+  AGENT_TEMPLATES,
+  agentGate,
+} from './agentSuggestions'
 import './Chat.css'
 
 /**
@@ -179,10 +210,60 @@ function ChatPage() {
   const marketplaceAgent = gate === 'market' ? null : gate
   if (agentId && !marketplaceAgent) return <Navigate to="/agents" replace />
   return (
+    <ChatWithConversation client={client} marketplaceAgent={marketplaceAgent} />
+  )
+}
+
+/**
+ * WHICH OF SEVERAL CONVERSATIONS IS OPEN (owner, 2026-09-26).
+ *
+ * The own thread and a specialist's split into conversations, named by `?c=`
+ * in the URL so a chat can be linked and the back button moves between them.
+ * A client's thread does not split -- it is one conversation about one
+ * person -- so no `?c=` is read there. The conversation id keys the inner
+ * component so switching remounts it: the history fetch and greeting run for
+ * the conversation now open.
+ */
+function ChatWithConversation({
+  client,
+  marketplaceAgent,
+}: {
+  client: string | null
+  marketplaceAgent: string | null
+}) {
+  const [params, setParams] = useSearchParams()
+  const splits = !client
+  const raw = params.get('c')
+  const conversation = splits && isConversationId(raw) ? raw : null
+
+  const openConversation = useCallback(
+    (next: string | null) => {
+      setParams(
+        prev => {
+          const p = new URLSearchParams(prev)
+          if (next) p.set('c', next)
+          else p.delete('c')
+          return p
+        },
+        { replace: false }
+      )
+    },
+    [setParams]
+  )
+  const startNew = useCallback(
+    () => openConversation(newConversationId()),
+    [openConversation]
+  )
+
+  return (
     <ChatThread
-      key={client ?? marketplaceAgent ?? 'self'}
+      key={client ?? `${marketplaceAgent ?? 'self'}~${conversation ?? 'base'}`}
       client={client}
       marketplaceAgent={marketplaceAgent}
+      conversation={conversation}
+      splits={splits}
+      onOpenConversation={openConversation}
+      onNewConversation={startNew}
     />
   )
 }
@@ -191,31 +272,64 @@ function ChatPage() {
 const threadQuery = (
   client: string | null,
   marketplaceAgent: string | null,
+  conversation: string | null,
   first: boolean
 ) => {
-  const key = client ? 'client' : marketplaceAgent ? 'agent' : null
-  const value = client || marketplaceAgent
-  return key && value
-    ? `${first ? '?' : '&'}${key}=${encodeURIComponent(value)}`
-    : ''
+  const parts: string[] = []
+  if (client) parts.push(`client=${encodeURIComponent(client)}`)
+  else if (marketplaceAgent)
+    parts.push(`agent=${encodeURIComponent(marketplaceAgent)}`)
+  if (conversation)
+    parts.push(`conversation=${encodeURIComponent(conversation)}`)
+  return parts.length ? `${first ? '?' : '&'}${parts.join('&')}` : ''
 }
 
 function ChatThread({
   client,
   marketplaceAgent,
+  conversation,
+  splits,
+  onOpenConversation,
+  onNewConversation,
 }: {
   client: string | null
   marketplaceAgent: string | null
+  conversation: string | null
+  splits: boolean
+  onOpenConversation: (conversation: string | null) => void
+  onNewConversation: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
+  const [railOpen, setRailOpen] = useState(false)
+  // The stream key of this exact conversation: Stop and "is this one busy"
+  // read it, so one chat answering never speaks for another.
+  const threadKey = threadKeyOf({
+    client,
+    agent: marketplaceAgent,
+    conversation,
+  })
   // Переписка и черновик — в атомах с хранилищем, а не в useState: страница
   // размонтируется при переключении вкладки, и разговор пропадал вместе с ней.
   const messagesAtom = useMemo(
-    () => agentMessagesAtomFor(client, marketplaceAgent),
-    [client, marketplaceAgent]
+    () => agentMessagesAtomFor(client, marketplaceAgent, conversation),
+    [client, marketplaceAgent, conversation]
   )
   const [messages, setMessages] = useAtom(messagesAtom)
-  const [input, setInput] = useAtom(agentDraftAtom)
+  const specialist = marketplaceAgent
+    ? marketplaceAgentById(marketplaceAgent)
+    : null
+  /*
+   * The specialist called into this client's conversation, if any. A link
+   * from an agent's dashboard (`?helper=rtl`) arrives with it chosen; the
+   * server's gate still decides whether this person may call it.
+   */
+  const [params] = useSearchParams()
+  const [helper, setHelper] = useState<string | null>(() => {
+    const h = params.get('helper')
+    return client && h && marketplaceAgentById(h) ? h : null
+  })
+  const draftAtom = useMemo(() => agentDraftAtomFor(threadKey), [threadKey])
+  const [input, setInput] = useAtom(draftAtom)
   // The greeting of a client thread is short and names the client: the long
   // self greeting sells the agent, which the owner has already bought.
   const welcome: Message = useMemo(
@@ -231,18 +345,49 @@ function ChatThread({
           : WELCOME,
     [client, marketplaceAgent, t]
   )
-  // Занятость — в атоме: она принадлежит разговору, а не странице.
-  const busy = useAtomValue(agentBusyAtom)
+  // Busy lives in an atom, not the page. Read the busy state of THIS
+  // conversation only: several chats answer at once, and one chat's typing
+  // indicator must not light up in another.
+  const busy = useAtomValue(agentBusyThreadsAtom).includes(threadKey)
   // Only this thread's queued lines: a queue item remembers its thread.
   const queued = useAtomValue(agentQueueAtom).filter(
     q =>
       (q.options.client ?? null) === client &&
-      (q.options.agent ?? null) === marketplaceAgent
+      // A client's line belongs here whichever specialist it was sent to.
+      (client !== null ||
+        ((q.options.agent ?? null) === marketplaceAgent &&
+          (q.options.conversation ?? null) === conversation))
   )
   const [openThinking, setOpenThinking] = useState<Record<string, boolean>>({})
   const [topUp, setTopUp] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
   // Narrow mode: the client's card as a sheet over the conversation.
   const [asideOpen, setAsideOpen] = useState(false)
+  const [agentAsideOpen, setAgentAsideOpen] = useState(false)
+  // The Queen's panel: a column on a wide screen, a sheet otherwise.
+  const [queenOpen, setQueenOpen] = useState(false)
+  // "To the client" steps back to the card it came from, or takes the
+  // chat's place in history -- never pushes a card whose Back returns here.
+  const backToClient = useBackTo(client ? `/crm/${client}` : '/crm')
+  // The client's name, as the card beside the conversation reads it. Kept
+  // with its id: a name must not outlive a switch to another client.
+  const [named, setNamed] = useState<{ id: string; name: string } | null>(null)
+  const onClientName = useCallback(
+    (name: string) => {
+      if (client) setNamed({ id: client, name })
+    },
+    [client]
+  )
+  // The card page hands the name over with the link (tick 7), so the row
+  // names the client before the card beside it has read anything. The state
+  // belongs to this entry, whose address holds this client.
+  const handed = (useLocation().state as { name?: unknown } | null)?.name
+  const clientName =
+    named?.id === client
+      ? named.name
+      : typeof handed === 'string' && handed
+        ? handed
+        : null
   /*
    * The balance and the buy flow moved to useTokenTopUp so the PROFILE can use
    * the same one. A second copy is how one of the two quietly stops verifying.
@@ -295,7 +440,7 @@ function ChatThread({
         return
       }
       fetch(
-        `${API_BASE}/api/agent/history?limit=100${threadQuery(client, marketplaceAgent, false)}`,
+        `${API_BASE}/api/agent/history?limit=100${threadQuery(client, marketplaceAgent, conversation, false)}`,
         {
           headers: authHeaders(),
         }
@@ -366,27 +511,138 @@ function ChatThread({
    * шёл посмотреть ленту и возвращался к оборванному ответу, даже когда
    * сервер честно досчитал. Теперь страница только зовёт и читает стор.
    */
+  // Voice mode (below): declared first because the box hands it typed lines.
+  const [voice, setVoice] = useState<VoiceSession | null>(null)
+  const voiceRef = useRef<VoiceSession | null>(null)
+  const [voiceSeparate, setVoiceSeparate] = useAtom(voiceSeparateAtom)
+
+  /*
+   * WHAT THE OWNER SEES ON THE CLIENT'S CARD, read at the moment of sending
+   * (owner, 2026-10-03: "the agent must know the widgets' context, or it
+   * does complete nonsense"). Read from the store, not subscribed: the reel
+   * panel's every keystroke would otherwise re-render the whole chat. The
+   * shown widgets are computed from the specialist chosen NOW, so nothing a
+   * switch hid is ever reported (lib/clientWidgets.ts).
+   */
+  const store = useStore()
+  const widgetsNow = useCallback(() => {
+    if (!client) return undefined
+    const seen = store.get(clientWidgetsAtom)[client]
+    return widgetContext({
+      chosen: helper,
+      open: seen?.open ?? null,
+      content: seen?.content ?? null,
+      templates: (helper ? (AGENT_TEMPLATES[helper] ?? []) : []).map(tp =>
+        t(tp.labelKey)
+      ),
+      templateAgents: Object.keys(AGENT_TEMPLATES),
+    })
+  }, [client, helper, store, t])
+
+  const imageAttached = attachments.some(a => a.kind === 'image')
+  const lastPic = useMemo(() => lastPicture(messages), [messages])
+
   const send = useCallback(
     (text: string) => {
       if ((!text.trim() && attachments.length === 0) || uploading) return
+      // Voice mode on: a typed line is a question in the same conversation,
+      // and its answer is spoken (VoiceDock). A file still goes the usual way.
+      if (voiceRef.current && attachments.length === 0) {
+        voiceRef.current.type(text)
+        setInput('')
+        return
+      }
       // Busy is not a reason to refuse: the line waits in the queue and
       // leaves when the answer in progress has ended (lib/agentStream.ts).
       sendOrQueue(text, attachments, {
         client,
-        agent: marketplaceAgent,
+        // In a client's thread the agent is the specialist called in to
+        // help (ClientHelperPicker); elsewhere it is the thread's own agent.
+        agent: client ? helper : marketplaceAgent,
+        // One of several conversations, when this thread splits into them.
+        conversation,
+        widgets: widgetsNow(),
       })
       setInput('')
       setAttachments([])
       setAttachmentError(null)
     },
-    [attachments, client, marketplaceAgent, setInput, uploading]
+    [
+      attachments,
+      client,
+      conversation,
+      helper,
+      marketplaceAgent,
+      setInput,
+      uploading,
+      widgetsNow,
+    ]
   )
+
+  /*
+   * VOICE MODE. The session is created and started inside the tap itself:
+   * iOS opens the microphone and audio output only in direct response to a
+   * gesture, and a session started from an effect would stay silent there.
+   * It is bound to this conversation, so leaving the conversation ends it.
+   * Stopped explicitly rather than from an effect cleanup on `voice`, which
+   * StrictMode would run at once and cut the session it just opened.
+   *
+   * It is drawn INSIDE the chat (VoiceDock), the conversation in view; the
+   * full screen is a choice the person makes and the app remembers.
+   */
+  const langRef = useRef(lang)
+  langRef.current = lang
+  const openVoice = () => {
+    voiceRef.current?.stop()
+    const session = createChatVoiceSession(
+      messagesAtom,
+      { client, agent: client ? helper : marketplaceAgent, conversation },
+      () => langRef.current
+    )
+    void session.start()
+    voiceRef.current = session
+    setVoice(session)
+  }
+  const closeVoice = useCallback(() => {
+    voiceRef.current?.stop()
+    voiceRef.current = null
+    setVoice(null)
+  }, [])
+  useEffect(() => closeVoice, [threadKey, closeVoice])
 
   /*
    * THE AGENT'S PROPOSALS AS CARDS (lib/agentCards.ts). Only the latest
    * answer's cards can be pressed, and not while the agent is still
    * answering; a press is sent as the person's own message.
    */
+  const copyText = useCallback(async (text: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(id)
+      window.setTimeout(() => setCopied(c => (c === id ? null : c)), 1500)
+    } catch {
+      // No clipboard (an old WebView, denied permission): nothing to do but
+      // leave the text selectable, which it already is.
+    }
+  }, [])
+
+  /*
+   * RETRY: send the question above this answer again. The last user message
+   * before the answer is resent, which starts a fresh answer after it -- the
+   * transcript keeps the first answer, so a retry never erases what came
+   * before it.
+   */
+  const retryFrom = useCallback(
+    (answerIdx: number) => {
+      for (let i = answerIdx - 1; i >= 0; i -= 1)
+        if (messages[i].role === 'user') {
+          send(messages[i].text)
+          return
+        }
+    },
+    [messages, send]
+  )
+
   let lastAnswer = -1
   messages.forEach((m, i) => {
     if (m.role === 'assistant') lastAnswer = i
@@ -467,6 +723,9 @@ function ChatThread({
     <div className={`chat-page${client ? ' chat-page--client' : ''}`}>
       <Header />
       <ChatThreads current={client} />
+      {/* The person's team of agents, the same as the bot's tabs
+          (bot-agent-team.t27): each member's chat is its tab's conversation. */}
+      {splits && !marketplaceAgent ? <TeamRow current={conversation} /> : null}
       {/*
         THE CONVERSATION AND, FOR A CLIENT THREAD, THE CLIENT'S CARD BESIDE IT.
 
@@ -476,114 +735,205 @@ function ChatThread({
         2026-09-24). In a row it starts where the conversation starts.
       */}
       <div className="chat-body">
+        {/*
+          SEVERAL CHATS (owner, 2026-09-26). The own thread and a specialist's
+          split into conversations; a client's thread does not, so the rail is
+          shown only where `splits` is true. It is a column on a wide screen
+          and a sheet on a phone (ConversationRail.css).
+        */}
+        {splits ? (
+          <ConversationRail
+            agent={marketplaceAgent}
+            current={conversation}
+            open={railOpen}
+            onClose={() => setRailOpen(false)}
+            onOpen={onOpenConversation}
+            onNew={onNewConversation}
+          />
+        ) : null}
         <div className="chat-main">
           {/* Бренд (знак + Trinity S³AI) уже стоит в Header выше — здесь его
           не повторяем, иначе название дублируется на экране дважды. */}
           {/* The greeting lives in the list as the agent's first message and
           scrolls away with it; the toolbar keeps only the two controls. */}
-          {client ? (
-            <nav
-              className="chat-client"
-              aria-label={t('crm.client.chat.title', { id: client })}
-            >
-              <Link to={`/crm/${client}`} className="chat-client__back">
-                ← {t('crm.client.chat.back')}
-              </Link>
-              <span className="chat-client__title">
-                {t('crm.client.chat.title', { id: client })}
-              </span>
-              {/* Narrow screens: the card opens as a sheet. Hidden in wide mode,
-              where it is always beside the conversation. */}
-              <button
-                type="button"
-                className="chat-client__card"
-                aria-expanded={asideOpen}
-                onClick={() => setAsideOpen(v => !v)}
+          {/*
+            ONE TOP ROW (owner, 2026-09-24: "too much empty space at the top").
+            The way back, the title and the controls used to be two rows with
+            their own paddings; they share one now.
+          */}
+          <div className="chat-topbar">
+            {client ? (
+              <nav
+                className="chat-client"
+                aria-label={t('crm.client.chat.title', { id: client })}
               >
-                {t('crm.aside.cardButton')}
-              </button>
-            </nav>
-          ) : null}
-          {marketplaceAgent ? (
-            <nav className="chat-specialist" aria-label="Блогер T27">
-              <Link to="/agents" className="chat-specialist__back">
-                {'← Биржа агентов'}
-              </Link>
-              <span>
-                <i /> {'Блогер · работает'}
-              </span>
-            </nav>
-          ) : null}
-          <div className="chat-toolbar">
-            {/* Переписка теперь переживает уход со страницы — значит нужен и
+                <Link
+                  to={`/crm/${client}`}
+                  className="chat-client__back"
+                  aria-label={t('crm.client.chat.back')}
+                  onClick={backToClient}
+                >
+                  ←{' '}
+                  <span className="chat-client__back-text">
+                    {t('crm.client.chat.back')}
+                  </span>
+                </Link>
+                <span className="chat-client__title">
+                  {clientName ?? t('crm.client.chat.title', { id: client })}
+                </span>
+                {/* Narrow screens: the card opens as a sheet. Hidden in wide mode,
+              where it is always beside the conversation. */}
+                <button
+                  type="button"
+                  className="chat-client__card"
+                  aria-expanded={asideOpen}
+                  onClick={() => setAsideOpen(v => !v)}
+                >
+                  {t('crm.aside.cardButton')}
+                </button>
+                <button
+                  type="button"
+                  className="chat-client__card chat-client__queen"
+                  aria-expanded={queenOpen}
+                  onClick={() => setQueenOpen(v => !v)}
+                >
+                  ♛ {t('queen.button')}
+                </button>
+              </nav>
+            ) : null}
+            {specialist ? (
+              /*
+               * WHOSE CHAT THIS IS. Until 2026-09-26 every agent's header said
+               * "Блогер · работает" -- the RTL engineer's chat included.
+               */
+              <nav
+                className="chat-specialist"
+                aria-label={specialist.name[lang === 'ru' ? 'ru' : 'en']}
+                data-testid="chat-specialist"
+              >
+                <Link to="/agents" className="chat-specialist__back">
+                  ← {t('agents.dash.market')}
+                </Link>
+                <span>
+                  <i /> {specialist.icon}{' '}
+                  {specialist.name[lang === 'ru' ? 'ru' : 'en']} ·{' '}
+                  {t(`agents.dash.status.${specialist.status}`)}
+                </span>
+                <button
+                  type="button"
+                  className="chat-specialist__panel"
+                  aria-expanded={agentAsideOpen}
+                  data-testid="chat-specialist-panel"
+                  onClick={() => setAgentAsideOpen(v => !v)}
+                >
+                  {t('chat.agentAside.open')}
+                </button>
+                <Link
+                  to={`/agents/${specialist.id}`}
+                  className="chat-specialist__back"
+                  data-testid="chat-specialist-dash"
+                >
+                  {t('chat.specialist.dashboard')} →
+                </Link>
+              </nav>
+            ) : null}
+            <div className="chat-toolbar">
+              {/* SEVERAL CHATS: open the list, and start a new one. Shown only
+              where the thread splits into conversations (not a client thread). */}
+              {splits ? (
+                <>
+                  <button
+                    type="button"
+                    className="chat-conv-btn chat-conv-toggle"
+                    aria-expanded={railOpen}
+                    data-testid="conv-toggle"
+                    onClick={() => setRailOpen(v => !v)}
+                  >
+                    ☰ {t('chat.conv.open')}
+                  </button>
+                  <button
+                    type="button"
+                    className="chat-conv-btn"
+                    data-testid="conv-new-top"
+                    onClick={onNewConversation}
+                  >
+                    + {t('chat.conv.new')}
+                  </button>
+                </>
+              ) : null}
+              {/* Переписка теперь переживает уход со страницы — значит нужен и
           способ её закончить. Без этой кнопки старый разговор оставался
           бы на экране навсегда. */}
-            {messages.length > 1 && (
-              <button
-                className="chat-reset"
-                onClick={() => {
-                  /*
-                   * «Начать заново» ТЕПЕРЬ ЧИСТИТ И СЕРВЕР.
-                   *
-                   * Раньше кнопка стирала только память браузера, а общий
-                   * разговор оставался на сервере — человек нажимал «новый», а
-                   * агент продолжал помнить всё прошлое. Обещание, которого
-                   * интерфейс не выполнял; с появлением общей памяти оно стало
-                   * ещё заметнее: разговор возвращался при следующем открытии.
-                   *
-                   * Экран очищаем СРАЗУ, не дожидаясь сети: нажатие должно
-                   * ощущаться мгновенно. Отказ сервера при этом не молчаливый —
-                   * он виден в консоли, а следующий заход покажет, что история
-                   * вернулась, и это честнее, чем ложное «очищено».
-                   */
-                  // In a client thread this clears THAT thread only: the
-                  // `?client=` names it, and the server never touches the self
-                  // thread on a scoped delete.
-                  // The queued lines belonged to the conversation being ended.
-                  queued.forEach(q => removeQueued(q.id))
-                  setMessages([welcome])
-                  setInput('')
-                  setAttachments([])
-                  fetch(
-                    `${API_BASE}/api/agent/history${threadQuery(client, marketplaceAgent, true)}`,
-                    {
-                      method: 'DELETE',
-                      headers: authHeaders(),
-                    }
-                  ).catch(e => console.error('[chat] очистка на сервере:', e))
-                }}
-              >
-                Новый разговор
-              </button>
-            )}
-            {/* AUTO, beside the conversation that prepares the cards: the agent
+              {messages.length > 1 && (
+                <button
+                  className="chat-reset"
+                  onClick={() => {
+                    /*
+                     * «Начать заново» ТЕПЕРЬ ЧИСТИТ И СЕРВЕР.
+                     *
+                     * Раньше кнопка стирала только память браузера, а общий
+                     * разговор оставался на сервере — человек нажимал «новый», а
+                     * агент продолжал помнить всё прошлое. Обещание, которого
+                     * интерфейс не выполнял; с появлением общей памяти оно стало
+                     * ещё заметнее: разговор возвращался при следующем открытии.
+                     *
+                     * Экран очищаем СРАЗУ, не дожидаясь сети: нажатие должно
+                     * ощущаться мгновенно. Отказ сервера при этом не молчаливый —
+                     * он виден в консоли, а следующий заход покажет, что история
+                     * вернулась, и это честнее, чем ложное «очищено».
+                     */
+                    // In a client thread this clears THAT thread only: the
+                    // `?client=` names it, and the server never touches the self
+                    // thread on a scoped delete.
+                    // The queued lines belonged to the conversation being ended.
+                    queued.forEach(q => removeQueued(q.id))
+                    setMessages([welcome])
+                    setInput('')
+                    setAttachments([])
+                    fetch(
+                      `${API_BASE}/api/agent/history${threadQuery(client, marketplaceAgent, conversation, true)}`,
+                      {
+                        method: 'DELETE',
+                        headers: authHeaders(),
+                      }
+                    ).catch(e => console.error('[chat] очистка на сервере:', e))
+                  }}
+                >
+                  Новый разговор
+                </button>
+              )}
+              {/* AUTO, beside the conversation that prepares the cards: the agent
                 may not flip it, so the owner's button is here, not a screen away. */}
-            <AutoChip />
-            {tokens !== null && (
-              <button className="chat-tokens" onClick={() => setTopUp(v => !v)}>
-                💰 {tokens} токенов · пополнить
-              </button>
-            )}
-            {topUp && (
-              <div className="chat-topup">
-                {/* Якорная психология (2026): большой пакет первым — средний
+              <AutoChip />
+              {tokens !== null && (
+                <button
+                  className="chat-tokens"
+                  onClick={() => setTopUp(v => !v)}
+                >
+                  💰 {tokens} токенов · пополнить
+                </button>
+              )}
+              {topUp && (
+                <div className="chat-topup">
+                  {/* Якорная психология (2026): большой пакет первым — средний
               на его фоне выглядит выгодным. 150: 1.17⭐/ток против 1.5
               у десятки — честный «выгоднее всех», не маркетинговый. */}
-                {[150, 50, 10].map(p => (
-                  <button
-                    key={p}
-                    className="chat-topup__pack"
-                    onClick={() => buy(String(p))}
-                  >
-                    {p} токенов{p === 150 ? ' · выгоднее всех' : ''}
-                    <span>
-                      {p === 10 ? '15 ⭐' : p === 50 ? '65 ⭐' : '175 ⭐'}
-                    </span>
-                  </button>
-                ))}
-                {topUpNote && <p className="chat-topup__note">{topUpNote}</p>}
-              </div>
-            )}
+                  {[150, 50, 10].map(p => (
+                    <button
+                      key={p}
+                      className="chat-topup__pack"
+                      onClick={() => buy(String(p))}
+                    >
+                      {p} токенов{p === 150 ? ' · выгоднее всех' : ''}
+                      <span>
+                        {p === 10 ? '15 ⭐' : p === 50 ? '65 ⭐' : '175 ⭐'}
+                      </span>
+                    </button>
+                  ))}
+                  {topUpNote && <p className="chat-topup__note">{topUpNote}</p>}
+                </div>
+              )}
+            </div>
           </div>
           <div className="chat-container" ref={scrollRef}>
             <div className="chat-messages">
@@ -680,6 +1030,29 @@ function ChatThread({
                       <div className="typing-dot" />
                     </div>
                   ) : null}
+                  {/* COPY, and RETRY on the last answer -- the two actions a
+                  chat is expected to have. Retry resends the question above
+                  this answer; shown only when nothing is being written. */}
+                  {m.text && !(m.role === 'assistant' && !m.text) ? (
+                    <div className="message-actions">
+                      <button
+                        type="button"
+                        className="message-action"
+                        onClick={() => void copyText(m.text, m.id)}
+                      >
+                        {copied === m.id ? t('chat.copied') : t('chat.copy')}
+                      </button>
+                      {m.role === 'assistant' && idx === lastAnswer && !busy ? (
+                        <button
+                          type="button"
+                          className="message-action"
+                          onClick={() => retryFrom(idx)}
+                        >
+                          ↻ {t('chat.retry')}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ))}
 
@@ -690,6 +1063,28 @@ function ChatThread({
                   to add one for this agent right here.
                 */
                 <AgentSkillsPanel agentId={marketplaceAgent} />
+              ) : null}
+              {/*
+                HER REELS, HERE (owner, 2026-10-02): the same widget as her
+                /story page, so a person talking to the agent sees it without
+                hunting for the door. Nothing is drawn unless her seller's
+                template is ready for her; open at the start, folded once the
+                conversation is under way.
+              */}
+              <MyStoryWidget onlyReady foldedIn={messages.length > 1} />
+              {/*
+                THE AGENT'S OWN REPEAT BUTTONS (owner, 2026-09-29): the
+                configured reel, the neuro-photo, the client gift -- here the
+                moment the agent is chosen, and in the agent panel for the
+                rest of the conversation. A press sends a READING prompt; the
+                agent proposes the run as a card (agentSuggestions' rule).
+              */}
+              {messages.length <= 1 && marketplaceAgent ? (
+                <AgentTemplates
+                  agentId={marketplaceAgent}
+                  onSend={send}
+                  disabled={busy || uploading}
+                />
               ) : null}
               {messages.length <= 1 ? (
                 <div className="suggestions">
@@ -713,6 +1108,13 @@ function ChatThread({
           </div>
 
           <div className="chat-input-area">
+            {client ? (
+              /*
+               * SPECIALISTS FOR THIS CLIENT (owner, 2026-09-26): call an
+               * agent into the conversation; the memory stays the client's.
+               */
+              <ClientHelperPicker value={helper} onChange={setHelper} />
+            ) : null}
             {attachments.length > 0 || attachmentError ? (
               <div className="chat-attachment-tray">
                 {attachments.map(attachment => (
@@ -766,6 +1168,30 @@ function ChatThread({
                 <li className="chat-queue__hint">{t('chat.queue.hint')}</li>
               </ol>
             ) : null}
+            {voice && !voiceSeparate ? (
+              <VoiceDock
+                session={voice}
+                onClose={closeVoice}
+                onExpand={() => setVoiceSeparate(true)}
+              />
+            ) : null}
+            {photoRowShown(
+              client ? helper : marketplaceAgent,
+              imageAttached,
+              lastPic
+            ) ? (
+              /*
+               * ONE-TAP PHOTO ACTIONS FOR THE BLOGGER (photo-actions.t27):
+               * a poster without people, a studio frame, a video -- the whole
+               * ask and its photo in one press, right above the input.
+               */
+              <PhotoActionChips
+                imageAttached={imageAttached}
+                last={lastPic}
+                onSend={send}
+                disabled={uploading}
+              />
+            ) : null}
             <div className="chat-input-container">
               {/*
                * ANY FILE, NOT ONLY MEDIA (2026-09-22). The picker used to accept
@@ -793,14 +1219,30 @@ function ChatThread({
               >
                 {uploading ? '…' : '+'}
               </button>
-              <input
-                type="text"
-                className="chat-input"
+              {/*
+               * A TEXTAREA, NOT A ONE-LINE INPUT. A task to the agent is a
+               * paragraph, and a single line hid all but its end. Enter sends,
+               * Shift+Enter is a new line -- the convention people already
+               * know from every chat; the hint under the field says so.
+               */}
+              <textarea
+                className="chat-input chat-input--area"
                 data-ai="off"
+                rows={1}
                 placeholder={t('chat.messagePlaceholder')}
                 value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && send(input)}
+                onChange={e => {
+                  setInput(e.target.value)
+                  // Grow with the text, up to the CSS max-height.
+                  e.target.style.height = 'auto'
+                  e.target.style.height = `${e.target.scrollHeight}px`
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    send(input)
+                  }
+                }}
                 onFocus={() => {
                   // The keyboard shrinks the list; keep the latest message in view.
                   window.setTimeout(() => {
@@ -811,15 +1253,56 @@ function ChatThread({
                 }}
               />
               <button
-                className="send-btn"
-                onClick={() => send(input)}
-                disabled={
-                  uploading || (!input.trim() && attachments.length === 0)
-                }
+                type="button"
+                className="voice-btn"
+                data-testid="chat-voice"
+                aria-label={t('voice.open')}
+                title={t('voice.open')}
+                onClick={openVoice}
               >
-                {busy ? t('chat.queue.add') : t('chat.send')}
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"
+                  />
+                </svg>
               </button>
+              {/* While THIS conversation is answering, the send button becomes
+              Stop: it cuts this stream only (agentStream.stopAgent). */}
+              {busy ? (
+                <button
+                  type="button"
+                  className="send-btn send-btn--stop"
+                  data-testid="chat-stop"
+                  onClick={() => stopAgent(threadKey)}
+                >
+                  ⏹ {t('chat.stop')}
+                </button>
+              ) : (
+                <button
+                  className="send-btn"
+                  onClick={() => send(input)}
+                  disabled={
+                    uploading || (!input.trim() && attachments.length === 0)
+                  }
+                >
+                  {t('chat.send')}
+                </button>
+              )}
             </div>
+            <p className="chat-composer-hint">{t('chat.composer.hint')}</p>
+            {voice && voiceSeparate ? (
+              <VoiceOverlay
+                session={voice}
+                onClose={closeVoice}
+                onDock={() => setVoiceSeparate(false)}
+              />
+            ) : null}
           </div>
         </div>
         {/*
@@ -829,6 +1312,33 @@ function ChatThread({
         under the page. A move pressed on the card becomes a question in THIS
         conversation: the agent proposes, the owner confirms.
       */}
+        {!client && specialist ? (
+          <>
+            {agentAsideOpen ? (
+              <div
+                className="chat-aside-backdrop"
+                aria-hidden="true"
+                onClick={() => setAgentAsideOpen(false)}
+              />
+            ) : null}
+            {/*
+              THE AGENT'S OWN PANEL (owner, 2026-09-29): its repeat buttons,
+              its clients, the door to its dashboard -- the client card's
+              counterpart for the agent's thread. A template pressed becomes
+              a message in THIS conversation.
+            */}
+            <AgentAside
+              agentId={specialist.id}
+              onAsk={prompt => {
+                setAgentAsideOpen(false)
+                send(prompt)
+              }}
+              askDisabled={busy || uploading}
+              open={agentAsideOpen}
+              onClose={() => setAgentAsideOpen(false)}
+            />
+          </>
+        ) : null}
         {client ? (
           <>
             {asideOpen ? (
@@ -847,6 +1357,25 @@ function ChatThread({
               askDisabled={busy || uploading}
               open={asideOpen}
               onClose={() => setAsideOpen(false)}
+              onName={onClientName}
+              agent={helper}
+            />
+            {queenOpen ? (
+              <div
+                className="chat-aside-backdrop chat-queen-backdrop"
+                aria-hidden="true"
+                onClick={() => setQueenOpen(false)}
+              />
+            ) : null}
+            {/* The Queen supervises this client beside the agent
+                (QueenPanel.tsx); her tasks land in the queue of the
+                specialist chosen here, not the plain assistant's. */}
+            <QueenPanel
+              key={`queen-${client}`}
+              client={client}
+              agent={helper}
+              open={queenOpen}
+              onClose={() => setQueenOpen(false)}
             />
           </>
         ) : null}

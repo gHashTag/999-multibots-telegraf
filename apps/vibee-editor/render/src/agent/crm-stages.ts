@@ -63,7 +63,27 @@ export interface StageInput {
    */
   lastInboundAt?: string | null
   lastOutboundAt?: string | null
+  /**
+   * Our messages since their last word (chat-memory `outSinceIn`). Lets the
+   * cascade stop when the owner writes from Telegram, where no touch is
+   * recorded.
+   */
+  outboundSinceInbound?: number
 }
+
+/**
+ * A PAID CLIENT WHO HAS BEEN QUIET THIS MANY DAYS IS A WIN-BACK.
+ *
+ * One number, one home. The segment classifier (`crm-segments.ts`) already
+ * flagged a paying customer as `winback` after a month of silence, but the
+ * card kept them at `client` until sixty days -- so the same person read as
+ * two different stages on the list and on their card (CRM audit 2026-09-27,
+ * the winback-threshold split). The list is the source of truth and its
+ * threshold is the documented one ("quiet a month or more"), so the card
+ * bends to it. Both sides import this constant; neither hard-codes a day
+ * count again.
+ */
+export const WINBACK_QUIET_DAYS = 30
 
 /**
  * The stage, and the fact it rests on.
@@ -83,7 +103,7 @@ export function stageOf(input: StageInput): { stage: Stage; because: string } {
    */
   if (paid) {
     const quiet = input.quietDays
-    if (quiet !== null && quiet > 60) {
+    if (quiet !== null && quiet >= WINBACK_QUIET_DAYS) {
       return { stage: 'winback', because: `платил, молчит ${quiet} дней` }
     }
     return { stage: 'client', because: 'есть завершённый платёж' }
@@ -175,6 +195,12 @@ export interface WaitingInput extends StageInput {
   now?: number
 }
 
+/** Follow-up window after OUR last word, when no touch was recorded. */
+export const THEIR_SILENCE_MIN_DAYS = 2
+export const THEIR_SILENCE_MAX_DAYS = 14
+/** They must have written this recently before our word: a live talk. */
+export const LIVE_CONVERSATION_DAYS = 30
+
 /** Touch kinds that are the PERSON acting, not us. */
 const THEIR_KINDS: TouchKind[] = ['replied', 'later', 'refused', 'bought']
 
@@ -239,10 +265,27 @@ const daysBetween = (iso: string, now: number): number | null => {
  *
  * A "waiting" list that includes everybody is a list nobody opens twice.
  */
+/**
+ * The same reason as `because`, as a code a screen can translate.
+ *
+ * `because` stays Russian prose: the agent reads it and so does the owner in
+ * a Russian chat. A screen in English showed that prose verbatim (loop tick
+ * 12), so the reason now travels twice -- words for a reader, a code for a
+ * translator. A new reason needs a new code AND its line in the player's
+ * `crm.why.*` dictionary; the player falls back to `because` until then.
+ */
+export type WaitWhy =
+  | 'we_wrote_last'
+  | 'they_wrote'
+  | 'they_replied'
+  | 'later_due'
+  | 'we_wrote'
+
 export function waitingOn(input: WaitingInput): {
   waiting: Waiting
   days: number
   because: string
+  why: WaitWhy
 } | null {
   const now = input.now ?? Date.now()
   const latest = input.touches[0]
@@ -269,10 +312,52 @@ export function waitingOn(input: WaitingInput): {
     const inb = input.lastInboundAt ? Date.parse(input.lastInboundAt) : NaN
     if (Number.isNaN(inb)) return null
     const outb = input.lastOutboundAt ? Date.parse(input.lastOutboundAt) : NaN
-    if (!Number.isNaN(outb) && outb >= inb) return null
+    if (!Number.isNaN(outb) && outb >= inb) {
+      /*
+       * WE SPOKE LAST AND THE CONVERSATION WENT QUIET (owner, 2026-09-27:
+       * the follow-up competitors sell first -- Kommo, SaleBot, Pipedrive's
+       * rotting deals).
+       *
+       * Withheld above for a reason that still holds: an outbound message is
+       * often the delivery of what was asked, not a question left hanging. So
+       * this is narrow on purpose, and every edge is a number:
+       *   - a LIVE conversation: they wrote within 30 days before our word;
+       *   - the playbook's cascade: 2 days of silence first, 14 at most --
+       *     older is winback, not follow-up;
+       *   - at most two reminders after our first message, counted from the
+       *     correspondence itself, since the owner writing from Telegram
+       *     records no touch.
+       * The row is a suggestion; a message still goes out only on a press.
+       */
+      const days = daysBetween(input.lastOutboundAt as string, now)
+      const cap = Number.isFinite(input.maxNudges as number)
+        ? Number(input.maxNudges)
+        : 2
+      const sent = input.outboundSinceInbound ?? 1
+      if (
+        days !== null &&
+        days >= THEIR_SILENCE_MIN_DAYS &&
+        days <= THEIR_SILENCE_MAX_DAYS &&
+        outb - inb <= LIVE_CONVERSATION_DAYS * 86_400_000 &&
+        sent <= cap + 1
+      ) {
+        return {
+          waiting: 'theirs',
+          days,
+          because: 'мы написали последними, ответа нет', // cyrillic-ok: shown to the owner as is
+          why: 'we_wrote_last',
+        }
+      }
+      return null
+    }
     const d = daysBetween(input.lastInboundAt as string, now)
     if (d === null) return null
-    return { waiting: 'ours', days: d, because: 'написал, а ответа не было' }
+    return {
+      waiting: 'ours',
+      days: d,
+      because: 'написал, а ответа не было',
+      why: 'they_wrote',
+    }
   }
 
   const age = daysBetween(latest.at, now)
@@ -290,7 +375,12 @@ export function waitingOn(input: WaitingInput): {
   if (!Number.isNaN(inbound) && inbound > Date.parse(latest.at)) {
     const d = daysBetween(input.lastInboundAt as string, now)
     if (d !== null) {
-      return { waiting: 'ours', days: d, because: 'ответил, а мы молчим' }
+      return {
+        waiting: 'ours',
+        days: d,
+        because: 'ответил, а мы молчим',
+        why: 'they_replied',
+      }
     }
   }
 
@@ -300,13 +390,19 @@ export function waitingOn(input: WaitingInput): {
      * is a day the person is deciding we are not interested, and it is the one
      * kind of silence that costs a deal already in motion.
      */
-    return { waiting: 'ours', days: age, because: 'ответил, а мы молчим' }
+    return {
+      waiting: 'ours',
+      days: age,
+      because: 'ответил, а мы молчим',
+      why: 'they_replied',
+    }
   }
   if (latest.kind === 'later' && age >= input.laterAfterDays) {
     return {
       waiting: 'due',
       days: age,
       because: 'просил позже — позже настало',
+      why: 'later_due',
     }
   }
   if (latest.kind === 'written' && age >= input.noAnswerAfterDays) {
@@ -325,7 +421,12 @@ export function waitingOn(input: WaitingInput): {
       ? Number(input.maxNudges)
       : 2
     if (nudgesSince(input) > cap) return null
-    return { waiting: 'theirs', days: age, because: 'написали, ответа нет' }
+    return {
+      waiting: 'theirs',
+      days: age,
+      because: 'написали, ответа нет',
+      why: 'we_wrote',
+    }
   }
   return null
 }

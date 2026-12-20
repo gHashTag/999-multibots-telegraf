@@ -3,7 +3,7 @@
 //
 // Importable from Jotai atoms, plain modules and tests. Every function is a
 // no-op outside Telegram, because this same bundle is also served on the open
-// web (vibee-editor and the marketing landing).
+// web (vibee-editor.up.railway.app and the marketing landing).
 // ===============================
 
 import { sessionTrustedIn, type FramedWindow } from './framedSession'
@@ -122,6 +122,42 @@ export function isVersionAtLeast(version: string): boolean {
     return wa.isVersionAtLeast(version)
   } catch {
     return false
+  }
+}
+
+/**
+ * Telegram's per-user CloudStorage (Bot API 6.9+): the one store that follows
+ * a person from the phone to the desktop. Never throws, never hangs: a client
+ * without it, or one that does not answer in 3 s, reads as "nothing stored".
+ */
+export function cloudGet(
+  key: string,
+  timeoutMs = 3000
+): Promise<string | null> {
+  const store = getWebApp()?.CloudStorage
+  if (!store || !isVersionAtLeast('6.9')) return Promise.resolve(null)
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), timeoutMs)
+    try {
+      store.getItem(key, (error, value) => {
+        clearTimeout(timer)
+        resolve(error || !value ? null : value)
+      })
+    } catch {
+      clearTimeout(timer)
+      resolve(null)
+    }
+  })
+}
+
+/** Fire-and-forget write to CloudStorage; a failure costs only the sync. */
+export function cloudSet(key: string, value: string): void {
+  const store = getWebApp()?.CloudStorage
+  if (!store || !isVersionAtLeast('6.9')) return
+  try {
+    store.setItem(key, value)
+  } catch {
+    // Too long, bad key, or an old client: the local memory still holds.
   }
 }
 
@@ -250,4 +286,23 @@ export function openInvoice(
       resolve('failed')
     }
   })
+}
+
+/**
+ * Open a t.me link through Telegram's own opener, when there is a Telegram to
+ * ask. Returns false outside one, and the caller's own `<a target="_blank">`
+ * does the job.
+ *
+ * Keyed on isTelegram(), not on the method existing: index.html loads
+ * telegram-web-app.js everywhere, so openTelegramLink is a function in a
+ * plain browser too -- where it replaces the whole app with t.me in the same
+ * tab, and inside the game's TRI frame it posts a message nobody handles, so
+ * the press does nothing at all.
+ */
+export function openTelegramLink(url: string): boolean {
+  if (!isTelegram()) return false
+  const webApp = getWebApp()
+  if (typeof webApp?.openTelegramLink !== 'function') return false
+  webApp.openTelegramLink(url)
+  return true
 }

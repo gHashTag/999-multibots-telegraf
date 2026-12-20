@@ -36,6 +36,8 @@
  * this person sent to this owner AND its description shows one adult face.
  * A sent file nobody has looked at yet (no description) is not a face.
  */
+// The story frame's safe zone is the spec's: gHashTag/t27 specs/automation/crm-lead-magnet.t27.
+import * as LM from '../spec/crm-lead-magnet.gen'
 
 export interface SentPhoto {
   /** Our own storage URL (media-library never stores a Telegram file link). */
@@ -107,13 +109,17 @@ export const PORTRAIT_IDENTITY_PREFIX =
   'nose, jawline, lips, skin tone and hairstyle; change only the scene, outfit, ' +
   'light and mood. '
 /**
- * The 1080x1920 story frame is covered by app UI at the top (~14%) and the
- * bottom (~35%), so the face lives in the central band and nothing is
- * written into the picture: the caption carries the words.
+ * The story frame is covered by app UI at the top and the bottom, so the face
+ * lives in the central band and nothing is written into the picture: the
+ * caption carries the words. The bands are the spec's (crm-lead-magnet.t27
+ * SAFE_ZONE_*): until v2 they lived only in this comment, and the model was
+ * told "the top or bottom band" with no size at all.
  */
 export const PORTRAIT_FRAMING_SUFFIX =
-  ' Vertical 9:16 story portrait, the face in the central third of the frame, ' +
-  'nothing important in the top or bottom band, no text, no watermark, no logo.'
+  ` Vertical ${LM.ASPECT_RATIO} story portrait, the face in the central third of the frame; ` +
+  `keep the face and anything important out of the top ${LM.SAFE_ZONE_TOP_PCT}%, ` +
+  `the bottom ${LM.SAFE_ZONE_BOTTOM_PCT}% and ${LM.SAFE_ZONE_SIDE_PCT}% at each side; ` +
+  'no text, no watermark, no logo.'
 
 /** Does what the vision model saw in this photo include a face? */
 export function showsAFace(transcript: unknown): boolean {
@@ -154,6 +160,31 @@ export function askForPhotoLine(firstName: string | null | undefined): string {
  * the choice falls through to the rules above -- the model does not get to
  * pick whose face this is.
  */
+/**
+ * The client's @username from the CRM row, or null. The @name, not the bare
+ * id, is what a fresh owner session can always resolve: a bare id is found
+ * only among the owner's last 200 dialogs (tg-proposals resolvingPeer), and
+ * 2026-10-09 a client outside them "had no avatar" until the owner insisted.
+ * Never from the model, never throws.
+ */
+export async function leadUsername(
+  ctx: {
+    telegramId: string
+    pool?: { query: (q: string, p?: unknown[]) => Promise<{ rows: any[] }> }
+  },
+  lead: string
+): Promise<string | null> {
+  try {
+    const r = await ctx.pool!.query(
+      `SELECT username FROM crm_people WHERE owner_id = $1 AND lead_id = $2`,
+      [String(ctx.telegramId), lead]
+    )
+    return String(r.rows?.[0]?.username ?? '').trim() || null
+  } catch {
+    return null
+  }
+}
+
 export async function clientFace(
   ctx: any,
   lead: { id: string; username?: string | null },

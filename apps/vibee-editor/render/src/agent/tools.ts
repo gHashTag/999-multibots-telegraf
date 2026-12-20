@@ -26,18 +26,60 @@
  */
 
 import { createHash } from 'node:crypto'
+import * as REEL from '../spec/crm-story-reel.gen'
 import { telegramApiFor, telegramFileUrlFor } from '../telegram-api'
 import { planTools } from './plan-tools'
 import { INNGEST_TOOLS } from './inngest-tools'
 import { WEB_TOOLS, webTaintRefusal } from './web-tools'
+import { SPEC_BANK_TOOLS } from './spec-bank-tools'
+import {
+  T27_TOOLS,
+  T27_TURN_TOOLS,
+  admit,
+  homeOf,
+  A_MOUNT,
+  ADMIT_TEXT,
+  H_T27,
+  H_TRI_CLAW,
+} from './t27-tools'
+import { makeAppTabsTool } from './app-tabs-tool'
 import { JOB_TOOLS } from './job-tools'
+import { COURSE_OUTREACH_TOOLS } from './course-outreach-tool'
 import { MAIL_TOOLS } from './mail-tools'
+import { SOCIAL_TOOLS } from './social-tools'
+import { MAIL_PUSH_TOOLS } from './mail-push'
+import { BALL_BOARD_TOOLS } from './ball-board'
+import { MEETING_TOOLS } from './meetings'
+import { BALL_GRANT_TOOLS } from './ball-grants'
 import { TRAFFIC_TOOLS } from './traffic'
+import { AVATAR_TOOLS } from './agent-avatars'
+import { AGENT_CLIENT_TOOLS } from './agent-clients'
+import { HDL_TOOLS } from './hdl-run'
+import { CODE_TOOLS } from './code-run'
 import { moveTokens, grantWelcomeIfNew } from '../token-ledger'
 import { pricingSummary, providerSetup } from './pricing'
 import { clubOfferLine } from './club-membership'
-import { FAL_IMAGE_MODELS, imageChainShortNote } from '../image-chain'
-import { imageModelRefusal, videoModelRefusal } from './flat-price-model'
+import {
+  FAL_IMAGE_MODELS,
+  imageChainShortNote,
+  watermarkOf,
+} from '../image-chain'
+import { imageModelRefusal } from './flat-price-model'
+import * as MEDIA from '../spec/agent-media-kie.gen'
+import * as NEURO from '../spec/agent-neuro-kie.gen'
+import { realPrompt, videoOrder } from './agent-media'
+import { createSong, songState } from '../kie-music'
+import {
+  musicKeepsWaiting,
+  ttsModelApplies,
+  ttsNamedOk,
+} from '../spec/agent-neuro-kie.logic'
+import {
+  editUsesGpt25,
+  kieImageOrder,
+  SOURCE_TOOLS,
+  sourceRefusal,
+} from './agent-neuro'
 import {
   LEELA_CTA_EN,
   LEELA_CTA_RU,
@@ -55,16 +97,54 @@ import {
   LEAD_MAGNET_MODEL,
   isGptImage25Edit,
 } from '../kie-image'
-import { watchLate } from './late-picture'
+import {
+  isWatching,
+  lateRefundRef,
+  lookOnce,
+  watchLate,
+  type LateOutcome,
+} from './late-picture'
 import { resolvingPeer } from './tg-proposals'
 import {
+  noteVoiceFailed,
+  noteVoiceWorked,
+  voiceLooksDown,
+} from './image-health'
+import {
   clientFace,
+  leadUsername,
   sentPhotosFromLibrary,
   NO_PERSON_PREFIX,
   PORTRAIT_IDENTITY_PREFIX,
   PORTRAIT_FRAMING_SUFFIX,
 } from './client-face'
 import { makeClientFaceTool } from './client-face-tool'
+import { isClientFacing } from './client-facing'
+
+/**
+ * The agent gets a URL, not the picture. Measured 2026-10-05: it described
+ * "your photo, the date, the venue in gold" on a stamped picture of a
+ * stranger with no text at all. Said in every image result.
+ */
+const UNSEEN_PICTURE_HINT =
+  'Ты картинку не видел: не описывай, что на ней, — отдай ссылку как есть или сначала посмотри её' // cyrillic-ok: the tools’ answer text
+import { LIVE_NOTES, makeLeadVoiceTool } from './crm-voice-clone-tool'
+import { makeStoryReelTool, reelIsOwn, type StillTask } from './story-reel-tool'
+import { makeSplitReelTool, SERVER_SENSES } from './split-reel-tool'
+import { stillShowsAFace } from './still-face'
+import { lookAtOwnPicture, missingFactsNote } from './look-at-own-picture'
+import { HOUSE_TELEGRAM_IDS, isHouse } from '../house-ids'
+import {
+  agentSuppliedHouseName,
+  houseNameAllowed,
+  houseOwnTurn,
+  ownerVoiceAllowed,
+  voiceRefused,
+} from '../split-reel-plan'
+import { makeCrmStoryTool, makeMyStoryTool } from './crm-story-tool'
+import { makeStoryDeps } from './story-deps'
+import { cloneFor, cloneOnReplicate, joinVoiceNotes } from './lead-voice'
+import { s3PutBytes } from '../lib/s3-put'
 import { ROOM_PEOPLE_TOOLS } from './room-people'
 
 import { BROWSER_TOOLS } from '../browser/agent-tools'
@@ -72,7 +152,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join as joinPath } from 'node:path'
 import { withShelfFile } from './media-extract'
+import { OWNER_MINIMAX_CLONE, spokenBrand } from './minimax-voices'
+import { CLONE_NEEDS_REPLICATE, replicateLive } from '../replicate-off'
+import { Agent as UndiciAgent } from 'undici'
 import {
+  LIPSYNC_DEFAULT_MODEL,
   LIPSYNC_MODELS,
   LIPSYNC_TOOL_MAX_SECONDS,
   LIPSYNC_UPLOAD_RETRY_MS,
@@ -81,7 +165,9 @@ import {
   cutPart,
   joinParts,
   leadSilenceOf,
+  lipsyncWaitMs,
   maxSecondsOf,
+  partTargetSecondsFor,
   probeSeconds,
   probeSize,
   proxyShelfUrl,
@@ -117,10 +203,17 @@ export interface ToolContext {
   surface?: string
   /**
    * The caller declared this call a health probe (MCP `params._meta.probe`),
-   * e.g. `tri eyes`. The browser journal keeps probes apart so a person's
+   * e.g. `tri journal --probes`. The browser journal keeps probes apart so a person's
    * view of what the agent did is not filled with checks nobody asked for.
    */
   probe?: boolean
+  /**
+   * The chat lane this turn runs in (browser/lanes.ts): a lane other than
+   * main works in a window of its own in the person's one browser. Absent is
+   * main. Set only by code -- the chat route, after checking its shape and the
+   * cap -- never from tool arguments.
+   */
+  lane?: string
   /**
    * The caller will charge somebody ELSE for this work at a later, confirmed
    * moment (a service delivered in a DM: the recipient pays at the owner's
@@ -143,6 +236,14 @@ export interface ToolContext {
    */
   imageWaitMs?: number
   /**
+   * The conversation thread this turn writes its answer to, and whether the
+   * turn is kept at all. Set only by the chat route. A picture that finishes
+   * after the answer is posted there (agent-claims-honest.t27 v2,
+   * late_file_posted) -- never into a turn nobody keeps.
+   */
+  thread?: string
+  ephemeral?: boolean
+  /**
    * THE CLIENT THIS TURN MAKES PICTURES FOR (a duet's buyer, a client
    * thread's client). Set only by code. While it is set, a picture of a
    * person is drawn from THAT person's face (client-face.ts) -- never from
@@ -150,12 +251,45 @@ export interface ToolContext {
    */
   faceOf?: string
   /**
+   * WHERE A STORY REEL STARTED IN THIS TURN IS OFFERED (crm_story_reel `to`).
+   * Set only by code: a duet sets "dm" (crm-duet.t27 v3, STORY_CARD_TO), so the
+   * finished reel comes to the owner as a card for her DM. While it is set the
+   * model's `to` is ignored -- a model's chat id would bind a group of hers.
+   */
+  storyTo?: string
+  /**
+   * Told the stills and clips of a story reel as they are made (story_reel).
+   * Set only by code: the one-tap story job (story-next.ts) writes them to
+   * its row, so a render redeployed mid-reel resumes from them instead of
+   * drawing and paying for them again.
+   */
+  storyProgress?: (p: {
+    stills: string[]
+    clips: string[]
+    stillTasks?: (StillTask | null)[]
+  }) => Promise<unknown>
+  /**
+   * The stills a story job ordered and is still waiting for, one per scene
+   * (story_reel). Set only by code, from the job's row -- never from a
+   * model's arguments: a task named here can give a charge back.
+   */
+  storyStillTasks?: (StillTask | null)[]
+  /**
+   * Her own voice, one recorded piece per scene (story-voice-notes.ts), for
+   * a reel with no clone. Set only by code, from her own voice notes -- never
+   * from a model's arguments: a voice here is somebody's real voice.
+   */
+  storyVoices?: string[]
+  /**
    * Told the provider's task id the moment an image edit is accepted, BEFORE
    * the wait (kie-image.ts runKieJob). Set only by code: crm_deliver_photo
    * puts the id on the person's debt at once, so a second request inside the
    * wait, or a render killed during it, does not pay for the portrait again.
    */
-  onImageTask?: (taskId: string) => unknown
+  onImageTask?: (
+    taskId: string,
+    paid?: { charged: number; op: string }
+  ) => unknown
   /**
    * A turn of the unattended seller (the timer's sweep, /sweep, the owner's
    * "prepare" press -- all `tools_only`). Every picture in it is for a lead,
@@ -170,6 +304,20 @@ export interface ToolContext {
    * is how a draft proves they are his rather than the model's.
    */
   ownerSaid?: string
+  /**
+   * The seller whose business DM this turn answers in: the server-keyed
+   * seller_id (routes.ts), copied here by clientTurnContext on the business
+   * surface only. Never from a model argument. Read by report_defect, which
+   * files the client's fault under this owner.
+   */
+  dmSeller?: string
+  /**
+   * What a picture may print (printed-facts.ts, #3661): the person's own
+   * words in this conversation, plus the agent's last answer if they said yes
+   * to it. Set by the chat route from the request's history; absent for
+   * sweeps and MCP calls, which then print without the check.
+   */
+  heard?: string
 }
 
 export interface AgentTool {
@@ -178,6 +326,13 @@ export interface AgentTool {
   /** JSON Schema аргументов — её же отдаём наружу по MCP tools/list. */
   parameters: Record<string, unknown>
   handler: (args: Record<string, any>, ctx: ToolContext) => Promise<unknown>
+  /**
+   * What this tool can spend through when its own name is not a priced op:
+   * a TOKEN_PRICES op under another name, or a priced tool it borrows from
+   * this registry. Its price is the highest of those (tool-charges.ts); a
+   * price > 0 makes it a paid tool, which a dry run never offers.
+   */
+  charges?: readonly string[]
 }
 
 const noArgs = { type: 'object', properties: {}, additionalProperties: false }
@@ -189,6 +344,20 @@ const noArgs = { type: 'object', properties: {}, additionalProperties: false }
  */
 const selfBase = () =>
   process.env.SELF_URL || 'http://127.0.0.1:' + (process.env.PORT || '3000')
+
+/**
+ * THIS PROCESS, NOT ITS PUBLIC ADDRESS -- for a self-call that may take
+ * longer than five minutes.
+ *
+ * SELF_URL is the render's public host, so a self-call through selfBase()
+ * crosses Railway's edge, which closes a request after five minutes with no
+ * data sent. Measured 2026-09-26: the owner's 23-second Kling reel, one call
+ * of /api/generate/lipsync, was cut at exactly 300 013 ms (Railway's HTTP log:
+ * host vibee-render-production.up.railway.app, 499 upstream, 502 to us) while
+ * KIE was still drawing. The route lives in this very process; the loopback
+ * has no edge to cut it. The port is the one render-server.ts listens on.
+ */
+const loopbackBase = () => 'http://127.0.0.1:' + (process.env.PORT || '3333')
 
 /**
  * Self-call инструментов. На проде гвард в режиме enforce: вызов самого
@@ -311,6 +480,41 @@ export async function profilePhotoViaSession(
   )
 }
 
+/**
+ * EVERY profile photo of a person, newest first, up to `limit` (crm-story-reel
+ * v31): Telegram keeps the history, and a story reel takes one per scene.
+ * photos.GetUserPhotos through the same session and the same resolve-retry
+ * as the single photo above; [] when the session cannot see any.
+ */
+export async function profilePhotosViaSession(
+  c: any,
+  lead: { id: string; username?: string | null },
+  limit: number
+): Promise<Buffer[]> {
+  if (!c?.invoke || !c?.downloadMedia) return []
+  const target = lead.username
+    ? `@${String(lead.username).replace(/^@/, '')}`
+    : String(lead.id)
+  const { Api } = await import('telegram')
+  return resolvingPeer(c, target, async () => {
+    const userId = await c.getInputEntity(target)
+    const r = await c.invoke(
+      new Api.photos.GetUserPhotos({
+        userId,
+        offset: 0,
+        maxId: BigInt(0) as never,
+        limit,
+      })
+    )
+    const out: Buffer[] = []
+    for (const photo of (r?.photos ?? []).slice(0, limit)) {
+      const bytes = await c.downloadMedia(photo, {}).catch(() => undefined)
+      if (Buffer.isBuffer(bytes) && bytes.length > 0) out.push(bytes)
+    }
+    return out
+  })
+}
+
 export async function leadAvatarUrl(
   ctx: any,
   lead: { id: string; username?: string | null }
@@ -353,10 +557,23 @@ function selfFetch(url: string, init: RequestInit = {}): Promise<Response> {
  * picture must be stored exactly the way an on-time one is: one copy of the
  * steps, not two that drift.
  */
+/** What kind of file is kept: a picture by default, a song for music. */
+export interface KeptKind {
+  type: string
+  ext: string
+  mime: string
+}
+const PICTURE: KeptKind = {
+  type: 'generated_image',
+  ext: 'png',
+  mime: 'image/png',
+}
+
 export async function keepGeneratedImage(
   ctx: ToolContext,
   providerUrl: string,
-  note: string
+  note: string,
+  kind: KeptKind = PICTURE
 ): Promise<
   | {
       ok: true
@@ -380,8 +597,8 @@ export async function keepGeneratedImage(
     const up = await selfFetch(`${selfBase()}/upload`, {
       method: 'POST',
       headers: {
-        'Content-Type': got.headers.get('content-type') || 'image/png',
-        'X-Filename': `agent-edit-${Date.now()}.png`,
+        'Content-Type': got.headers.get('content-type') || kind.mime,
+        'X-Filename': `agent-edit-${Date.now()}.${kind.ext}`,
       },
       body: new Uint8Array(bytes),
     })
@@ -408,9 +625,14 @@ export async function keepGeneratedImage(
     try {
       const row = await ctx.pool.query(
         `INSERT INTO assets (type, trigger_word, telegram_id, storage_path, public_url, text, bot_name)
-         VALUES ('generated_image', '', $1, '', $2, $3, 'agent')
+         VALUES ($4, '', $1, '', $2, $3, 'agent')
          RETURNING id`,
-        [ctx.telegramId, upData.directUrl, String(note).slice(0, 500)]
+        [
+          ctx.telegramId,
+          upData.directUrl,
+          String(note).slice(0, 500),
+          kind.type,
+        ]
       )
       assetId = row.rows[0]?.id ?? null
     } catch (e) {
@@ -432,7 +654,7 @@ export async function keepGeneratedImage(
  * честнее счётчика в памяти: переживает рестарт и виден человеку в файлах.
  */
 const DAILY_GENERATION_CAP = 60
-async function generationsLeftToday(ctx: ToolContext): Promise<number> {
+export async function generationsLeftToday(ctx: ToolContext): Promise<number> {
   const r = await ctx.pool.query(
     `SELECT COUNT(*)::int AS n FROM assets
      WHERE telegram_id = $1 AND bot_name = 'agent'
@@ -472,17 +694,17 @@ export {
   COST_PER_TOKEN_USD,
   OPERATION_COST_USD,
 } from './billing-shared'
+import { START_TOKENS } from '../../../packages/vibee-atoms/src/token-wallet'
 import {
   TOKEN_PRICES,
   COST_PER_TOKEN_USD,
   OPERATION_COST_USD,
   priceForModel,
-  replicateVideoSeconds,
-  replicateClipModel,
-  replicateClipTokens,
+  тысячиЗнаковКОплате, // cyrillic-ok: existing export
 } from './billing-shared'
 
-const TOKEN_START = 20
+// The start gift: specs/automation/token-wallet.t27 START_TOKENS.
+const TOKEN_START = START_TOKENS
 
 /**
  * Wallets that belong to the HOUSE, not to a customer: the autopilot and any
@@ -491,13 +713,10 @@ const TOKEN_START = 20
  * metering them against a customer wallet only stops our own factory -- which
  * is exactly what happened on 2026-08-27, for 51 hours.
  *
- * Set HOUSE_TELEGRAM_IDS="<owner id>,..." on the render service. Empty by
- * default: nobody is exempt unless deployment says so.
+ * The list itself lives in ../house-ids (HOUSE_TELEGRAM_IDS on the render
+ * service): the render server reads it too, to send a finished reel from the
+ * bot the owner talks to.
  */
-const HOUSE_TELEGRAM_IDS = (process.env.HOUSE_TELEGRAM_IDS || '')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean)
 
 /**
  * ИНВАРИАНТЫ ЦЕНЫ (PRICING.md, I1–I3). Вызов при загрузке модуля:
@@ -819,6 +1038,7 @@ async function spendTokens(
     const balance = r.balance
     return {
       ok: false,
+      // cyrillic-ok: the tools’ answer fields
       причина:
         `не хватает токенов: нужно ${price}, есть ${balance}. ` +
         'Пополняется звёздами Telegram — скажи человеку и предложи бесплатные действия (лента, SOUL, ремикс из готовых файлов)',
@@ -848,6 +1068,68 @@ async function spendTokens(
   return { ok: true, потрачено: price, осталось: r.balance }
 }
 
+/** Our voice-clone service's queue: one line at a time, as it speaks. */
+let ourCloneQueue: Promise<unknown> = Promise.resolve()
+
+/**
+ * The owner's line spoken by our own voice-clone service (voice-clone-speak.ts),
+ * found in the registry at call time: the tool is pushed after TOOLS is
+ * declared. Cloning is locked to the owner and keepers, and checked here
+ * BEFORE the line joins the queue; the tool's own gates still apply on top
+ * (the owner's sample is spoken for the owner alone, so a keeper is refused
+ * there). The language is read off the line itself.
+ */
+async function ownerVoiceViaOurClone(
+  text: string,
+  ctx: ToolContext
+): Promise<
+  | { done: true; url: string; seconds: number | null }
+  | { done: false; reason: string }
+> {
+  if (!isOwnerOrKeeper(String(ctx?.telegramId ?? '')))
+    return { done: false, reason: VOICE_CLONE_LOCKED_REASON }
+  const tool = TOOLS.find(t => t.name === 'voice_clone_speak')
+  if (!tool)
+    return { done: false, reason: 'voice_clone_speak is not registered' }
+  const lang = /[\u0400-\u04FF]/.test(text) ? 'ru' : 'en'
+  /*
+   * ONE AT A TIME. The service synthesises one line at a time on CPU and
+   * answers 503 at once to the next; story_reel voices every scene at once
+   * (Promise.all), so all but one scene used to fail. The lines queue here,
+   * and a line that still meets "busy" (another caller) backs off -- the
+   * longer of its own step and the service's Retry-After -- until one
+   * overall deadline (speakWithBusyRetry, OUR_CLONE_BUSY_RETRY).
+   */
+  const turn = ourCloneQueue.then(() =>
+    speakWithBusyRetry(() => tool.handler({ text, lang }, ctx), {
+      ...OUR_CLONE_BUSY_RETRY,
+      sleep: ms => new Promise(r => setTimeout(r, ms)),
+      now: () => Date.now(),
+    })
+  )
+  ourCloneQueue = turn.catch(() => undefined)
+  const out: any = await turn
+  if (out?.done && out.url)
+    return { done: true, url: String(out.url), seconds: out.seconds ?? null }
+  return { done: false, reason: String(out?.reason || 'no audio') }
+}
+
+/**
+ * What a failed lipsync tells the person about the money, and only what is
+ * true: "returned" when the refund went through, "nothing was charged" when
+ * nothing was (the house, a delivery paid later), and the failure of the
+ * refund when it failed -- the line used to say "returned" in all three.
+ */
+export function lipsyncRefundWords(
+  charged: number | undefined,
+  refunded: boolean
+): string {
+  if (!charged) return 'Ничего не списано.'
+  return refunded
+    ? `Токены возвращены (${charged}).`
+    : `Возврат ${charged} ток. не прошёл — это видно в журнале, его вернут вручную.`
+}
+
 /**
  * ВОЗВРАТ токенов, если работа не сделана.
  *
@@ -874,8 +1156,15 @@ async function refundTokens(
    * already went wrong in the sibling implementation: 540 charged, 60 given
    * back. One number cannot drift from itself.
    */
-  exact?: number
-): Promise<void> {
+  exact?: number,
+  /**
+   * Give back AT MOST ONCE under this reference (token_ledger's unique
+   * (kind, ref)). A late picture has two paths that can notice it never
+   * came -- image_edit's own watch, and a story job resuming after a
+   * redeploy killed that watch -- and only one of them may pay.
+   */
+  ref?: string
+): Promise<boolean> {
   const price =
     typeof exact === 'number' && exact > 0 ? exact : TOKEN_PRICES[tool]
   if (!price) {
@@ -885,7 +1174,7 @@ async function refundTokens(
     console.error(
       `[токены] ВОЗВРАТ НЕВОЗМОЖЕН: нет суммы для «${tool}» (${why})` // cyrillic-ok: existing log text
     )
-    return
+    return false
   }
 
   /**
@@ -905,7 +1194,7 @@ async function refundTokens(
     console.log(
       `[токены] дом не возвращает себе: «${tool}» для ${ctx.telegramId}` // cyrillic-ok: log text
     )
-    return
+    return false
   }
   /*
    * NOTHING TAKEN, NOTHING GIVEN BACK -- the same mirror, for chargeLater.
@@ -921,17 +1210,25 @@ async function refundTokens(
     console.log(
       `[токены] списано не было, возвращать нечего: «${tool}» для ${ctx.telegramId}` // cyrillic-ok: log text
     )
-    return
+    return false
   }
 
   try {
-    await moveTokens(ctx.pool, {
+    const moved = await moveTokens(ctx.pool, {
       telegramId: ctx.telegramId,
       delta: price,
       kind: 'refund',
       reason: `refund: ${tool} (${why})`,
       meta: { tool, why },
+      ...(ref ? { ref, once: true } : {}),
     })
+    if (!moved.ok) {
+      // The other path already gave it back: that is the guard working.
+      console.log(
+        `[токены] возврат не повторён (${moved.reason}): «${tool}» ${ref ?? ''}`
+      ) // cyrillic-ok: log text
+      return false
+    }
     console.log(`[токены] возврат ${price} за «${tool}»: ${why}`)
     /*
      * A refund is ATTENTION, not an ordinary event.
@@ -950,6 +1247,7 @@ async function refundTokens(
       what: `${tool}: ${why}`,
       severity: 'attention',
     })
+    return true
   } catch (e) {
     console.error(`[токены] ВОЗВРАТ НЕ ВЫПОЛНЕН ${price} за «${tool}»`, e)
     /*
@@ -965,7 +1263,59 @@ async function refundTokens(
       what: `refund for "${tool}" did not go through`,
       severity: 'alarm',
     })
+    return false
   }
+}
+
+/**
+ * GIVE BACK THE CHARGE OF A PICTURE THAT NEVER CAME -- at most once per task.
+ *
+ * For a caller that kept the task and what its charge took (a story job,
+ * story-template.ts): the same refund, under the same ledger reference, as
+ * image_edit's own watch gives. Whichever of the two notices first pays;
+ * the other finds the reference taken. An unknown charge gives nothing back:
+ * a refund is never re-derived from a price table.
+ */
+export async function refundLateImage(
+  ctx: ToolContext,
+  t: { task: string; op?: string; charged?: number },
+  why: string
+): Promise<void> {
+  await refundTokens(
+    ctx,
+    t.op || 'image_edit',
+    why,
+    t.charged ?? 0,
+    lateRefundRef(t.task)
+  )
+}
+
+/**
+ * GIVE BACK A VOICE SPLIT_REEL PAID FOR AND THEN REFUSED FOR ITS LENGTH --
+ * at most once per voice (split-reel.t27 v8, REFUND_TOO_LONG_VOICE).
+ *
+ * split_reel estimates a voice from its text before paying for it, at the
+ * pace of the one voice the repo has measured. A slower voice passes that
+ * estimate and is measured past the ceiling only once it exists: the one
+ * refusal after the charge. The sum goes back exactly as audio_generate's
+ * receipt named it, under the voice's own ledger reference; a charge of
+ * nothing (the house, chargeLater) gives nothing back. True only when the
+ * tokens moved, so the answer never says "given back" for a refund that
+ * the ledger refused or the database dropped.
+ */
+export async function refundTooLongVoice(
+  ctx: ToolContext,
+  voice: { url: string; charged: number },
+  why: string
+): Promise<boolean> {
+  if (!(voice.charged > 0)) return false
+  return refundTokens(
+    ctx,
+    'audio_generate',
+    why,
+    voice.charged,
+    `split-reel-too-long:${voice.url}`
+  )
 }
 
 /** Допишет стоимость к результату инструмента, если она есть. */
@@ -990,13 +1340,31 @@ import { ценаТокенов } from './token-packs'
 import { CRM_TOOLS } from './crm-tools'
 import { CRM_AGENT_LINK_TOOLS } from './crm-agent-link-tool'
 import { CRM_DUET_TOOLS } from './crm-duet-tool'
+import { registerChargingTools } from './tool-charges'
 import { CRM_CLIENT_TOOLS } from './crm-client-setup-tool'
+import { CRM_ONBOARD_TOOLS } from './crm-client-onboard'
 import { CRM_CLIENT_WORKSPACE_TOOLS } from './crm-client-workspace-tools'
 import { CRM_AVATAR_TOOLS } from './crm-avatars'
+import { CRM_MOVE_STATS_TOOLS } from './crm-move-stats'
+import { CRM_MAP_TOOLS } from './crm-map'
+import { CRM_CLIENT_GROUP_TOOLS } from './crm-client-group'
+import { OFFICE_CRM_TOOLS } from './office-crm'
+import { CRM_CLIENT_TIMELINE_TOOLS } from './crm-client-timeline'
+import { CRM_REVENUE_TOOLS } from './crm-revenue-tool'
 import { CRM_TOUCH_TOOLS } from './crm-touch-tools'
+import { DEFECT_TOOLS } from './client-defects'
 import { CRM_OFFER_TOOLS } from './crm-offer-tool'
 import { CLUB_INVOICE_TOOLS } from './club-invoice-tool'
 import { makeCrmDeliverTools } from './crm-deliver-tool'
+import { REEL_ANALYZE_TOOLS } from './reel-analyze'
+import {
+  LIVE_VOICE_SAMPLE,
+  OUR_CLONE_BUSY_RETRY,
+  VOICE_CLONE_LOCKED_REASON,
+  makeVoiceCloneSpeakTool,
+  speakWithBusyRetry,
+  voiceCloneEnv,
+} from './voice-clone-speak'
 import { CRM_MEMORY_TOOLS } from './crm-memory-tools'
 import { CRM_GROUP_TOOLS } from './crm-group-tools'
 import { AUTOPILOT_TOOLS } from './autopilot-tools'
@@ -1005,9 +1373,12 @@ import { CRM_DROP_TOOLS } from './crm-drop-tool'
 import { CRM_SUMMARY_TOOLS } from './crm-summary-tool'
 import { CRM_SELLERS_TOOLS } from './crm-sellers-tool'
 import { HIVE_TOOLS, botsOwnedBy } from './hive-tools'
+import { QUEEN_GROWTH_TOOLS } from './queen-growth'
 import { HIVE_BOARD_TOOLS } from './hive-board-tool'
 import { CLUB_CASH_TOOLS } from './club-cash'
 import { BOTFATHER_TOOLS } from './botfather-main-app'
+import { BOT_CREATE_TOOLS } from './managed-bot-create'
+import { TABS_TOOLS } from './topic-tabs-tools'
 import { visibilityOf, keepers } from '../hive/roles'
 import { record } from '../hive/journal'
 import {
@@ -1015,9 +1386,89 @@ import {
   withClient,
   COMPACT_HIDDEN,
   OWNER_TELEGRAM_ID,
+  isOwnerOrKeeper,
+  isPlatformOwner,
 } from './telegram-tools'
 import { countInitDataBot } from '../auth/initdata-bot-counts'
 import { PROJECT_TOOLS } from './project-tools'
+import { onLateOutcome } from './late-file'
+import { confirmFirst, factsIn, unconfirmedFacts } from './printed-facts'
+import {
+  backgroundPrompt,
+  overlayFactsOnPicture,
+  overlayRefusedHint,
+} from './poster-facts-draw'
+import {
+  backgroundFor,
+  keepBackground,
+  sizeKey,
+  type Background,
+} from './poster-backgrounds'
+
+/** Whose background it is: the person, the client this turn draws for, the surface. */
+const backgroundOwner = (ctx: ToolContext): string =>
+  [
+    ctx.telegramId,
+    ctx.faceOf ?? '',
+    ctx.sellerSweep ? 'sweep' : '',
+    ctx.surface ?? '',
+  ].join('\n')
+
+/**
+ * The title drawn on a background already paid for (#3733): no provider
+ * call, no charge, nothing spent from the daily cap.
+ */
+async function redrawOnKeptBackground(
+  args: Record<string, any>,
+  ctx: ToolContext,
+  kept: Background,
+  title: string
+): Promise<unknown> {
+  const prompt = String(args.prompt ?? '')
+  const drawn = await overlayFactsOnPicture(
+    factsIn(prompt),
+    kept.bytes,
+    kept.contentType,
+    { title }
+  )
+  const ext = drawn.contentType.includes('png')
+    ? 'png'
+    : drawn.contentType.includes('webp')
+      ? 'webp'
+      : 'jpg'
+  const up = await selfFetch(`${selfBase()}/upload`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': drawn.contentType,
+      'X-Filename': `agent-image-${Date.now()}.${ext}`,
+    },
+    body: new Uint8Array(drawn.bytes),
+  })
+  const upData: any = await up.json().catch(() => null)
+  if (!up.ok || !upData?.directUrl)
+    return {
+      сделано: false, // cyrillic-ok: the tools’ answer fields
+      причина: `S3 не принял файл: HTTP ${up.status}`, // cyrillic-ok: the tools’ answer fields
+    }
+  const r = await ctx.pool.query(
+    `INSERT INTO assets (type, trigger_word, telegram_id, storage_path, public_url, text, bot_name)
+     VALUES ('generated_image', '', $1, '', $2, $3, 'agent')
+     RETURNING id, created_at::text`,
+    [ctx.telegramId, upData.directUrl, prompt]
+  )
+  const unprinted = overlayRefusedHint(drawn.note)
+  return {
+    сделано: true, // cyrillic-ok: the tools’ answer fields
+    url: upData.directUrl,
+    id: r.rows[0]?.id,
+    provider: kept.provider,
+    watermark: null,
+    tried: [],
+    redrawn: true,
+    ...(drawn.note ? { factsOverlay: drawn.note } : {}),
+    подсказка: `Название дорисовано на прежний фон: новой генерации и списания не было. ${unprinted ? unprinted + ' ' : ''}ссылка готова: отдай её в reel_render как слой или в feed_publish. ${UNSEEN_PICTURE_HINT}`, // cyrillic-ok: the tools’ answer fields
+  }
+}
 
 export const TOOLS: AgentTool[] = [
   {
@@ -1218,8 +1669,9 @@ export const TOOLS: AgentTool[] = [
     name: 'leela_plan',
     description:
       'Канонический текст плана Лилы по номеру (1..72): название, описание, ряд и чакра, змея или ' +
-      'стрела с клеткой назначения, готовый крючок и готовые props для шаблона LeelaPlanReel. ' +
-      'Бесплатно. Текст — из канона игры, не пересказ: в рил он идёт как есть.',
+      `стрела с клеткой назначения, готовый крючок и props беззвучного шаблона ${REEL.OLD_PLAN_REEL}. ` + // cyrillic-ok: tool description
+      'Бесплатно. Текст — из канона игры, не пересказ. Рилс клиенту CRM по этому плану — ' +
+      `${REEL.SELLER_TOOL} с темой плана; ${REEL.OLD_PLAN_REEL} — только если владелец назвал его сам.`, // cyrillic-ok: tool description
     parameters: {
       type: 'object',
       properties: {
@@ -1252,7 +1704,7 @@ export const TOOLS: AgentTool[] = [
       return {
         ...info,
         reel_props: {
-          compositionId: 'LeelaPlanReel',
+          compositionId: 'LeelaPlanReel', // stale-route-ok: the old template's own props; the hint below names the story reel first
           props: { lang, plan, hook, quote, cta },
         },
         voice_check: hits.length
@@ -1260,7 +1712,10 @@ export const TOOLS: AgentTool[] = [
           : 'чисто: без слов давления, цен и обещаний',
         // cyrillic-ok: existing field name
         подсказка:
-          'Рендер — reel_render с compositionId LeelaPlanReel и этими props. ' +
+          // Spec v8, REEL_TOOL_IN_PLAN_HINT: this hint alone sent client
+          // reels to the silent template.
+          `Рилс клиенту CRM — ${REEL.SELLER_TOOL} {lead, start: true, topic: «план ${plan} …»}: три кадра, его лицо и голос. ` + // cyrillic-ok: tool hint
+          `Беззвучный reel_render с compositionId ${REEL.OLD_PLAN_REEL} и этими props — только если владелец прямо назвал этот шаблон. ` + // cyrillic-ok: tool hint
           'Название клетки человеку не приписывать; змея — не наказание, стрела — не награда.',
       }
     },
@@ -1334,6 +1789,7 @@ export const TOOLS: AgentTool[] = [
       if (!/#\w/.test(String(args.description || ''))) {
         return {
           опубликовано: false,
+          // cyrillic-ok: the tools’ answer fields
           причина:
             'в тексте поста нет ни одного хештега. По канону проекта к видео всегда идёт текст ' +
             'для инстаграма с хештегами — добавь их и повтори.',
@@ -1530,7 +1986,7 @@ export const TOOLS: AgentTool[] = [
     name: 'image_edit',
     description:
       'ПЕРЕРИСОВАТЬ ФОТО по описанию (img2img). Без image_url — аватарка ВЫЗЫВАЮЩЕГО ' +
-      '(«историю про меня»); это владелец, не клиент: портрет клиента — crm_deliver_photo ' +
+      '(«историю про меня», афиша или обложка «с моим фото»); это владелец, не клиент: портрет клиента — crm_deliver_photo ' +
       '(в диалоге о клиенте лицо клиента берётся само). Лицо сохраняется. Файл — в S3 ' +
       'и «мои файлы», годится для reel_render и ленты.',
     parameters: {
@@ -1552,7 +2008,7 @@ export const TOOLS: AgentTool[] = [
         model: {
           type: 'string',
           description:
-            `не задан — ${EDIT_MODEL} (сохраняет лицо, цена image_generate). ` +
+            `не задан — ${EDIT_MODEL} (сохраняет лицо, цена image_edit). ` +
             `${GPT_IMAGE_25_EDIT_MODELS.join(' | ')} — GPT Image 2.5 через Kie, ` +
             'цена gpt_image_edit; другие имена отклоняются до списания',
         },
@@ -1574,7 +2030,16 @@ export const TOOLS: AgentTool[] = [
       const named = args.model ? String(args.model) : ''
       // The model decides the tariff, so it is settled BEFORE any charge. An
       // unknown name is refused here rather than paid for and refused by Kie.
-      const model = forClient
+      // For anybody else GPT Image 2.5 too, unless another model was named
+      // (agent-neuro-kie.t27 edit_uses_gpt25; owner, 2026-10-09: "by
+      // default use gpt 2.5 and 9:16").
+      const gpt25 =
+        forClient ||
+        editUsesGpt25(
+          isGptImage25Edit(named),
+          !!named && !isGptImage25Edit(named)
+        )
+      const model = gpt25
         ? isGptImage25Edit(named)
           ? named
           : LEAD_MAGNET_MODEL
@@ -1586,7 +2051,12 @@ export const TOOLS: AgentTool[] = [
             `модель ${model} не допущена к img2img: ${EDIT_MODEL} или ` +
             GPT_IMAGE_25_EDIT_MODELS.join(' | '),
         }
-      const op = isGptImage25Edit(model) ? 'gpt_image_edit' : 'image_generate'
+      // Each img2img model is sold at its own cost x markup: nano-banana-edit
+      // is `image_edit` (billing-shared), no longer the text-to-image price.
+      const op = isGptImage25Edit(model) ? 'gpt_image_edit' : 'image_edit'
+      // A date, time or price nobody confirmed is not printed (#3661).
+      const unsaid = unconfirmedFacts(String(args.prompt ?? ''), ctx.heard)
+      if (unsaid.length) return { done: false, reason: confirmFirst(unsaid) }
       if ((await generationsLeftToday(ctx)) <= 0) {
         return {
           done: false,
@@ -1622,9 +2092,14 @@ export const TOOLS: AgentTool[] = [
         ? 'указанный файл'
         : 'аватарка из Telegram'
       if (ctx.faceOf) {
+        // The username too: a bare id is found only among the owner's last
+        // 200 dialogs (tg-proposals resolvingPeer); @username always is.
         const face = await clientFace(
           ctx,
-          { id: String(ctx.faceOf) },
+          {
+            id: String(ctx.faceOf),
+            username: await leadUsername(ctx, String(ctx.faceOf)),
+          },
           { avatar: leadAvatarUrl, sentPhotos: sentPhotosFromLibrary },
           { photoUrl: args.image_url ? String(args.image_url) : null }
         )
@@ -1668,7 +2143,9 @@ export const TOOLS: AgentTool[] = [
         // The charge helper reports its refusal under a Russian key; this is
         // the file's long-standing convention and not worth churning here.
         return { done: false, reason: charge['причина'] } // cyrillic-ok
-      const aspectRatio = args.aspect_ratio ? String(args.aspect_ratio) : '9:16'
+      const aspectRatio = args.aspect_ratio
+        ? String(args.aspect_ratio)
+        : NEURO.EDIT_DEFAULT_ASPECT
       const scene = String(args.prompt)
       const prompt =
         forClient && !scene.startsWith(PORTRAIT_IDENTITY_PREFIX)
@@ -1683,7 +2160,12 @@ export const TOOLS: AgentTool[] = [
         aspectRatio,
         model,
         timeoutMs: ctx.imageWaitMs,
-        onCreated: ctx.onImageTask,
+        // The id leaves with what its charge took, so a caller that keeps it
+        // (a story job) can give exactly that back if the picture never comes.
+        onCreated: ctx.onImageTask
+          ? id =>
+              ctx.onImageTask!(id, { charged: charge['потрачено'] ?? 0, op }) // cyrillic-ok: the charge helper's own answer key
+          : undefined,
       })
       if (!edited.ok && edited.pending && edited.taskId) {
         /*
@@ -1705,17 +2187,21 @@ export const TOOLS: AgentTool[] = [
             return kept.ok ? kept.url : ''
           },
         })
-          .then(async out => {
-            if (out.state === 'ready') return
-            await refundTokens(
-              ctx,
-              op,
-              out.state === 'failed'
-                ? 'провайдер отказал после хода'
-                : 'провайдер не закончил за время наблюдения',
-              charge['потрачено']
-            )
-          })
+          .then(out =>
+            onLateOutcome(ctx, out, async () => {
+              // Keyed by the task: a story job that notices the same picture
+              // never came, after a redeploy, gives nothing back a second time.
+              await refundTokens(
+                ctx,
+                op,
+                out.state === 'failed'
+                  ? 'провайдер отказал после хода'
+                  : 'провайдер не закончил за время наблюдения',
+                charge['потрачено'],
+                lateRefundRef(taskId)
+              )
+            })
+          )
           .catch(() => undefined)
         return {
           done: false,
@@ -1758,6 +2244,7 @@ export const TOOLS: AgentTool[] = [
         // Named so a caller can tell "the file is in the shop window" from
         // "the file exists but nobody can find it".
         inGallery: kept.assetId != null,
+        hint: UNSEEN_PICTURE_HINT,
         ...(kept.assetError ? { galleryError: kept.assetError } : {}),
         source: sourceNote,
         model,
@@ -1770,11 +2257,10 @@ export const TOOLS: AgentTool[] = [
   {
     name: 'image_generate',
     description:
-      'Сгенерировать картинку по описанию. ' +
+      'Картинка по описанию; с фото человека — image_edit. ' +
       imageChainShortNote() +
-      ' В ответе «провайдер» — кто нарисовал, «отказы» — кто не смог или пропущен и почему. ' +
-      'Файл сохраняется в S3 и появляется в «моих файлах», отдаёт прямую ссылку — ' +
-      'её можно сразу отдавать в reel_render или публиковать в ленту.',
+      ' В ответе provider — кто нарисовал, tried — кто не смог и почему. ' +
+      'Файл — в «мои файлы»; ссылку отдавай в reel_render или в ленту.',
     parameters: {
       type: 'object',
       properties: {
@@ -1801,6 +2287,11 @@ export const TOOLS: AgentTool[] = [
         },
         width: { type: 'integer', description: 'ширина, по умолчанию 1024' },
         height: { type: 'integer', description: 'высота, по умолчанию 1024' },
+        title: {
+          type: 'string',
+          description:
+            'название афиши; при дате/цене — сразу, его печатает код',
+        },
       },
       required: ['prompt'],
       additionalProperties: false,
@@ -1809,17 +2300,49 @@ export const TOOLS: AgentTool[] = [
       // The model is settled BEFORE the charge: this tool is sold at one
       // price, and the route sends a `kie/...` name to a provider that price
       // does not cover (src/agent/flat-price-model.ts).
-      const refused = imageModelRefusal(args.model)
+      // A Kie picture model by name is sold at ITS price, named before the
+      // press (agent-neuro-kie.t27 may_order_image); any other name is
+      // settled by the flat price's own list.
+      const kie = kieImageOrder(args.model)
+      if (kie && 'refused' in kie)
+        return { сделано: false, причина: kie.refused } // cyrillic-ok: the tool's own response fields
+      const refused = kie ? null : imageModelRefusal(args.model)
       if (refused) return { сделано: false, причина: refused } // cyrillic-ok: the tool's own response fields
+      // A date, time or price nobody confirmed is not printed (#3661) --
+      // in the drawn title either (#3729).
+      const title = typeof args.title === 'string' ? args.title : ''
+      const unsaid = unconfirmedFacts(
+        `${String(args.prompt ?? '')}\n${title}`,
+        ctx.heard
+      )
+      if (unsaid.length)
+        return {
+          сделано: false, // cyrillic-ok: the tool's own response fields
+          причина: confirmFirst(unsaid), // cyrillic-ok: the tool's own response fields
+        }
+      // A title for a background paid for a moment ago only redraws the
+      // overlay: no new generation, no charge (#3733).
+      const who = backgroundOwner(ctx)
+      // Another size is another picture, never the old one returned (#3736).
+      const size = sizeKey(args.width, args.height)
+      const keptBg = title
+        ? backgroundFor(who, String(args.prompt ?? ''), size)
+        : null
+      if (keptBg) return redrawOnKeptBackground(args, ctx, keptBg, title)
       if ((await generationsLeftToday(ctx)) <= 0) {
         return {
-          сделано: false,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
+          // cyrillic-ok: the tools’ answer fields
           причина:
             `суточный лимит генераций (${DAILY_GENERATION_CAP}) исчерпан — защита баланса владельца. ` +
             'Скажи человеку честно и предложи собрать ролик из уже готовых файлов (my_assets).',
         }
       }
-      const charge = await spendTokens(ctx, 'image_generate')
+      const charge = await spendTokens(
+        ctx,
+        'image_generate',
+        kie ? kie.model : undefined
+      )
       if (!charge.ok) return { сделано: false, причина: charge.причина }
       /*
        * FOR A CLIENT, TEXT-TO-IMAGE HAS NOBODY IN IT (client-face.ts).
@@ -1831,13 +2354,16 @@ export const TOOLS: AgentTool[] = [
        * unattended sweep, which works for leads only.
        */
       const clientPrompt = ctx.faceOf || ctx.sellerSweep ? NO_PERSON_PREFIX : ''
+      // The confirmed date, time and price are drawn by code, so the
+      // background is asked for no text at all (#3717).
+      const printed = factsIn(String(args.prompt ?? ''))
       const base = selfBase()
       const gen = await selfFetch(`${base}/api/generate/image`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: clientPrompt + String(args.prompt),
-          model: args.model,
+          prompt: clientPrompt + backgroundPrompt(String(args.prompt), printed),
+          model: kie ? kie.model : args.model,
           width: args.width,
           height: args.height,
         }),
@@ -1856,6 +2382,7 @@ export const TOOLS: AgentTool[] = [
        */
       const servedBy: string | null =
         typeof genData?.provider === 'string' ? genData.provider : null
+      const watermark = watermarkOf(servedBy)
       const refusals: { provider: string; error: string }[] = Array.isArray(
         genData?.tried
       )
@@ -1869,10 +2396,11 @@ export const TOOLS: AgentTool[] = [
           charge['потрачено']
         )
         return {
-          сделано: false,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
           // Quoted, so the repository's Cyrillic guard reads this as the string
           // it is -- the tool's own response field -- rather than as a Russian
           // identifier newly added to code.
+          // cyrillic-ok: the tools’ answer fields
           причина:
             `генерация не удалась: HTTP ${gen.status} ${String(genData?.error || '')}`.slice(
               0,
@@ -1883,6 +2411,37 @@ export const TOOLS: AgentTool[] = [
           // through the tool to the feed row, so a grep for `provider` finds
           // the whole path instead of three translations of it.
           provider: servedBy,
+          tried: refusals,
+        }
+      }
+      /*
+       * A STAMPED PICTURE IS NEVER HANDED OUT (bee review of #3414; owner,
+       * 2026-10-05).
+       *
+       * On the business surface every word the agent writes goes to the
+       * client in the owner's name, so a URL in this result is a URL the
+       * client sees -- and the free leg prints "pollinations.ai" on whatever
+       * it draws. The owner's own chat used to get it "as a draft": asked for
+       * a poster with his photo, the agent sent a stamped stranger and
+       * described a poster it never looked at. The owner called it garbage.
+       * So every surface is refunded and gets no URL; the owner's surface is
+       * pointed at image_edit, which draws on Kie from his own photo.
+       */
+      if (watermark) {
+        const forClient = isClientFacing(ctx.surface)
+        await refundTokens(
+          ctx,
+          'image_generate',
+          'картинка со знаком бесплатного провайдера',
+          charge['потрачено']
+        )
+        return {
+          сделано: false, // cyrillic-ok: the tools’ answer fields
+          причина: forClient // cyrillic-ok: the tools’ answer fields
+            ? `сейчас картинку рисует только бесплатный провайдер, и на ней знак ${watermark} — клиенту такое не отдаём; деньги возвращены. Скажи клиенту честно, что картинку по описанию сейчас не сделать; его собственную можно сделать по его фото через image_edit. Ничего от имени владельца не обещай: ему об этом никто не сообщит` // cyrillic-ok: the tools’ answer fields
+            : `сейчас картинку по описанию рисует только бесплатный провайдер, и на ней знак ${watermark} — такое не отдаём; деньги возвращены. Если на картинке должен быть сам человек (его фото, афиша, обложка) — image_edit без image_url, по его аватарке. Иначе скажи честно, что картинку сейчас не сделать, и не описывай картинку, которой нет`, // cyrillic-ok: the tools’ answer fields
+          provider: servedBy,
+          watermark,
           tried: refusals,
         }
       }
@@ -1898,19 +2457,36 @@ export const TOOLS: AgentTool[] = [
           charge['потрачено']
         )
         return {
-          сделано: false,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
           причина: `картинка сгенерирована, но не скачалась: HTTP ${img.status}`,
           provider: servedBy,
           tried: refusals,
           sourceUrl: genData.url,
         }
       }
-      const bytes = Buffer.from(await img.arrayBuffer())
+      // The facts are drawn onto the picture before it is stored; a fact
+      // that does not fit is refused and named, never cut (#3717).
+      const background = Buffer.from(await img.arrayBuffer())
+      const backgroundType = img.headers.get('content-type') || 'image/jpeg'
+      const drawn = await overlayFactsOnPicture(
+        printed,
+        background,
+        backgroundType,
+        { title }
+      )
+      // A textless background is kept, so a title added next costs nothing.
+      if (printed.length)
+        keepBackground(who, String(args.prompt ?? ''), size, {
+          bytes: background,
+          contentType: backgroundType,
+          provider: servedBy,
+        })
+      const bytes = drawn.bytes
       // The extension follows the bytes. It used to be hard-coded .jpg while
       // Kie hands back image/png (measured), so every Kie poster was stored
       // under a name that lied about its own format -- harmless until something
       // downstream trusts the extension instead of the header.
-      const contentType = img.headers.get('content-type') || 'image/jpeg'
+      const contentType = drawn.contentType
       const ext = contentType.includes('png')
         ? 'png'
         : contentType.includes('webp')
@@ -1933,7 +2509,7 @@ export const TOOLS: AgentTool[] = [
           charge['потрачено']
         )
         return {
-          сделано: false,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
           причина: `S3 не принял файл: HTTP ${up.status}`,
           provider: servedBy,
           tried: refusals,
@@ -1946,6 +2522,11 @@ export const TOOLS: AgentTool[] = [
          RETURNING id, created_at::text`,
         [ctx.telegramId, upData.directUrl, String(args.prompt)]
       )
+      // The facts in the prompt are read back off the picture (#3660);
+      // a slow or absent vision adds nothing and delays nothing past 20 s.
+      const look = await lookAtOwnPicture(String(args.prompt), bytes)
+      const unseenFacts = missingFactsNote(look)
+      const unprinted = overlayRefusedHint(drawn.note)
       return withTokens(ctx, 'image_generate', {
         сделано: true,
         url: upData.directUrl,
@@ -1955,9 +2536,13 @@ export const TOOLS: AgentTool[] = [
         // talking heads spend from at 18 credits a second; a caller that
         // cannot tell that from a free-ish Replicate hit cannot budget.
         provider: servedBy,
+        // Always null here: a stamped picture was refused above. Kept so the
+        // answer has one shape on every path.
+        watermark,
         tried: refusals,
-        подсказка:
-          'ссылка готова: отдай её в reel_render как слой или в feed_publish',
+        ...(look.missing.length ? { notOnPicture: look.missing } : {}),
+        ...(drawn.note ? { factsOverlay: drawn.note } : {}),
+        подсказка: `${unseenFacts ? unseenFacts + ' ' : ''}${unprinted ? unprinted + ' ' : ''}ссылка готова: отдай её в reel_render как слой или в feed_publish. ${UNSEEN_PICTURE_HINT}`, // cyrillic-ok: the tools’ answer fields
       })
     },
   },
@@ -1965,60 +2550,253 @@ export const TOOLS: AgentTool[] = [
   {
     name: 'audio_generate',
     description:
-      'Озвучить текст голосом (ElevenLabs). Без voice_id берётся КЛОН ВЛАДЕЛЬЦА, ' +
-      'а если своего клона в аккаунте нет — библиотечный, и это будет сказано в ответе. ' +
-      'Работает ТОЛЬКО при валидном ключе аккаунта: если вернулась ' +
-      'ошибка про голоса — озвучка не настроена, честно скажи это и собери рилс без звука. ' +
-      'Если voice_id не знаешь — не указывай, возьмётся первый доступный голос.',
+      'Озвучить текст. for_lead — голосом клиента (его клон из crm_voice_clone), только для материалов ' +
+      'ему же: это MiniMax на Replicate, ключ ElevenLabs ему НЕ нужен. В разговоре с клиентом без for_lead ' +
+      'и voice_id — тоже его голос, клон владельца там не звучит. Без for_lead и voice_id клон ' +
+      'владельца звучит только в рилсе самого владельца; у остальных — отказ до списания: нужен ' +
+      'voice_id или свой клон (crm_voice_clone, потом for_lead со своим id), чужим голосом не ' +
+      'озвучиваем. Ошибка — скажи честно, что именно, и собери рилс без звука.',
     parameters: {
       type: 'object',
       properties: {
         text: { type: 'string', description: 'текст для озвучки' },
         voice_id: {
           type: 'string',
-          description: 'идентификатор голоса ElevenLabs, необязателен',
+          description:
+            'идентификатор голоса Kie (список /api/voices), необязателен',
         },
+        for_lead: {
+          type: 'string',
+          description:
+            'id или @username клиента, чей клон сделан crm_voice_clone: говорить ЕГО голосом',
+        },
+        model: { type: 'string', description: NEURO.TTS_MODEL_HELP },
       },
       required: ['text'],
       additionalProperties: false,
     },
     async handler(args, ctx) {
-      const charge = await spendTokens(ctx, 'audio_generate')
-      if (!charge.ok) return { сделано: false, причина: charge.причина }
-      const base = selfBase()
-      /**
-       * Голос по умолчанию — КЛОН ВЛАДЕЛЬЦА, а не первый попавшийся.
-       *
-       * Было `voices[0].voice_id`: первый в ответе ElevenLabs — это, как
-       * правило, готовый голос из библиотеки. Владелец спросил напрямую:
-       * «в рилсах клон голоса мой где?» — нигде. Понятия «мой голос» в коде
-       * не существовало вовсе, и рилсы озвучивались чужим тембром.
-       *
-       * ElevenLabs помечает происхождение голоса полем `category`:
-       * `premade` — библиотечный, `cloned`/`professional`/`generated` — свой.
-       * Берём первый НЕ библиотечный; если своих нет — библиотечный, но об
-       * этом честно сообщаем в ответе, чтобы агент мог предложить записать
-       * клон.
-       *
-       * Поле `id`, а не `voice_id`: /api/voices переименовывает его при
-       * упрощении ответа, и обращение к `voice_id` давало undefined —
-       * то есть запасной путь молча не срабатывал.
+      /*
+       * EVERY REFUSAL HERE COMES BEFORE THE CHARGE (split-reel v7,
+       * REFUSED_BEFORE_SPEND). Whose voice it is, and whether that voice
+       * exists, is read first -- from code-set fields and our own tables,
+       * nothing paid -- and only a voice that will be tried is charged. Both
+       * refusals below used to follow the charge with a refund: for the house
+       * that refund was 0 (the house is never charged), and a caller who pays
+       * was charged and refunded for a voice that never existed.
+       */
+      /*
+       * NO STRANGER'S VOICE (split-reel v8, voice_refused). The default voice
+       * is never the first one some account lists: an ordinary caller who
+       * names no voice and has no clone is refused before the charge, and
+       * the house speaks with the owner's clone. The ElevenLabs lookup that
+       * used to fill the gap (`/api/voices`, first custom voice else the
+       * first library one) ran after the charge and is gone (#3561).
        */
       let voiceId = args.voice_id ? String(args.voice_id) : ''
       let голосВладельца = false
-      if (!voiceId) {
-        const v = await selfFetch(`${base}/api/voices`)
-        const vData: any = await v.json().catch(() => null)
-        const list: any[] = Array.isArray(vData?.voices) ? vData.voices : []
-        const свой = list.find(
-          x => String(x?.category || '').toLowerCase() !== 'premade'
+      /*
+       * A CLONE IS CHOSEN HERE, FROM WHO IS ASKING -- never from the model's
+       * words. It travels to the route as `clone_voice`, which the route
+       * honours only from the service itself (minimax-voices.ts).
+       */
+      let cloneVoice = ''
+      let голосКлиента = false // cyrillic-ok: local flag next to голосВладельца
+      /*
+       * WHOSE VOICE (split-reel v7): the owner's clone is the house's own
+       * reel's alone. On a turn for a client (faceOf, set by code) with no
+       * voice named, the voice is HERS -- her clone, or a refusal before the
+       * charge -- never the owner's.
+       */
+      const forLead = args.for_lead
+        ? String(args.for_lead)
+        : !args.voice_id && ctx.faceOf
+          ? String(ctx.faceOf)
+          : ''
+      const houseReel = houseOwnTurn(
+        {
+          house: isHouse(ctx.telegramId),
+          faceOf: ctx.faceOf,
+          sellerSweep: ctx.sellerSweep,
+        },
+        forLead
+      )
+      /*
+       * A house name the agent put into a voice the house did not order
+       * (split-reel v7 house_name_allowed; her own words judged line by line
+       * by house-names.ts): refused before the charge. A line she typed
+       * herself this turn stands.
+       */
+      /*
+       * A reel whose client is the caller himself is his own (crm-story-reel
+       * v26, reel_is_own): the job of his own crm_story_reel names him as
+       * for_lead, and his own lines naming the house were refused. Only the
+       * name check reads it; the owner's clone stays the house's own turn's.
+       */
+      const ownReel = reelIsOwn(
+        houseReel,
+        !!forLead && forLead === String(ctx.telegramId ?? '')
+      )
+      if (
+        !houseNameAllowed(
+          ownReel,
+          agentSuppliedHouseName(String(args.text ?? ''), ctx.ownerSaid)
         )
-        voiceId = String(
-          (свой ?? list[0])?.id || (свой ?? list[0])?.voice_id || ''
-        )
-        голосВладельца = !!свой
+      ) {
+        const why =
+          'голос не для владельца не называет ни Тринити, ни бота владельца, если человек сам этого не написал: убери их из text'
+        return { сделано: false, причина: why } // cyrillic-ok: the tools’ answer fields
       }
-      if (!voiceId) {
+      const ownerVoiceMay = ownerVoiceAllowed(houseReel)
+      if (forLead) {
+        // Her own voice for her own reel; anybody else's only by its owner.
+        // split_reel resolves the same clone through the same rule (v9).
+        const theirs = await cloneFor(
+          ctx.pool,
+          String(ctx.telegramId),
+          forLead
+        ).catch(() => null)
+        if (!theirs) {
+          const why =
+            'клона его голоса ещё нет: сначала crm_voice_clone {chat} из его голосовых в личке'
+          return { сделано: false, причина: why } // cyrillic-ok: the tools’ answer fields
+        }
+        cloneVoice = theirs.voiceId
+        голосКлиента = true // cyrillic-ok: local flag
+        voiceId = ''
+      }
+      /*
+       * A sweep for leads that names no lead and no voice (split-reel v7):
+       * the house asks no library, so only the owner's voice could speak
+       * it, and that voice is not lent -- refused before the charge, never
+       * a stranger's voice.
+       */
+      if (
+        isHouse(ctx.telegramId) &&
+        !voiceId &&
+        !cloneVoice &&
+        !ownerVoiceMay
+      ) {
+        const why =
+          'рилс для клиента говорит его голосом, не голосом владельца: укажи for_lead (id клиента)'
+        return { сделано: false, причина: why } // cyrillic-ok: the tools’ answer fields
+      }
+      /*
+       * An ordinary caller with no voice of her own (split-reel v8
+       * voice_refused): no voice_id, no clone chosen above. There is no
+       * stock voice to give her -- a voice found in some account is not
+       * hers -- so she is refused before the charge, and told how to get
+       * her own. The house keeps its own path below (crm-story-reel v19).
+       */
+      if (voiceRefused(isHouse(ctx.telegramId), !!voiceId, !!cloneVoice)) {
+        const why =
+          'своего голоса нет: укажи voice_id или сначала сделай свой клон (crm_voice_clone) и передай for_lead со своим id — чужим голосом не озвучиваю'
+        return { сделано: false, причина: why } // cyrillic-ok: the tools’ answer fields
+      }
+      /*
+       * A KIE VOICE MODEL BY NAME (agent-neuro-kie v2): a name that is not
+       * one of the spec's rows is refused before the charge.
+       */
+      const namedTts = typeof args.model === 'string' ? args.model.trim() : ''
+      if (
+        !ttsNamedOk(
+          namedTts !== '',
+          (NEURO.TTS_MODELS as readonly string[]).includes(namedTts)
+        )
+      ) {
+        const why = `модель голоса ${namedTts.slice(0, 80)} не из списка: ${NEURO.TTS_MODELS.join(', ')}. Ничего не списано.` // cyrillic-ok: the tool's answer
+        return { сделано: false, причина: why } // cyrillic-ok: the tools’ answer fields
+      }
+      /*
+       * THE OWNER SPEAKS WITH THE OWNER'S VOICE even while ElevenLabs is
+       * down (its env var holds the key's identifier, not the key): the
+       * MiniMax clone on Replicate, the one the content factory uses. Only
+       * for the house -- the owner's own voice is not a library voice to
+       * lend -- and only when no clone of the owner came back above. Decided
+       * before the charge: whether a clone speaks decides what is charged.
+       */
+      if (
+        !args.voice_id &&
+        !cloneVoice &&
+        !голосВладельца && // cyrillic-ok: existing local
+        ownerVoiceMay &&
+        HOUSE_TELEGRAM_IDS.includes(ctx.telegramId)
+      ) {
+        cloneVoice = OWNER_MINIMAX_CLONE
+        голосВладельца = true // cyrillic-ok: existing local
+      }
+      /*
+       * A preset voice speaks on the named Kie model, else the spec's
+       * default; a clone takes no Kie model (Kie has no cloning) and is
+       * charged the tool's own price. Either way per started 1000
+       * characters, as the app's route charges (speech_units).
+       */
+      const ttsModel = ttsModelApplies(!!cloneVoice)
+        ? namedTts || NEURO.TTS_DEFAULT_MODEL
+        : undefined
+      const charge = await spendTokens(
+        ctx,
+        'audio_generate',
+        ttsModel,
+        тысячиЗнаковКОплате(args.text) // cyrillic-ok: existing export
+      )
+      if (!charge.ok) return { сделано: false, причина: charge.причина } // cyrillic-ok: the tools’ answer fields
+      const base = selfBase()
+      /*
+       * THE OWNER'S REEL SPEAKS IN THE OWNER'S VOICE (owner, 2026-10-03:
+       * "why doesn't the reel the bot sends me use my voice?"). The clone
+       * above lives on MiniMax-on-Replicate, and Replicate is switched off
+       * (replicate-off.ts), so every reel line failed or fell to a library
+       * voice. Our own voice-clone service speaks the same text from the
+       * owner's live sample, free -- so the charge goes back.
+       */
+      if (cloneVoice === OWNER_MINIMAX_CLONE && !replicateLive()) {
+        const ours = await ownerVoiceViaOurClone(
+          spokenBrand(String(args.text)),
+          ctx
+        )
+        if (!ours.done) {
+          await refundTokens(
+            ctx,
+            'audio_generate',
+            'провайдер не выполнил работу',
+            charge['потрачено']
+          )
+          noteVoiceFailed(ours.reason)
+          return {
+            сделано: false, // cyrillic-ok: the tools’ answer fields
+            причина: `голос владельца (наш сервис voice-clone): ${ours.reason}`,
+          }
+        }
+        noteVoiceWorked()
+        await refundTokens(
+          ctx,
+          'audio_generate',
+          'голос владельца озвучен нашим сервисом бесплатно',
+          charge['потрачено']
+        )
+        const r = await ctx.pool.query(
+          `INSERT INTO assets (type, trigger_word, telegram_id, storage_path, public_url, text, bot_name)
+           VALUES ('voiceover', '', $1, '', $2, $3, 'agent')
+           RETURNING id, created_at::text`,
+          [ctx.telegramId, ours.url, String(args.text).slice(0, 500)]
+        )
+        // Spent 0: the charge went back above, so the answer must not
+        // carry a receipt for the table price (withTokens' default).
+        return withTokens(
+          ctx,
+          'audio_generate',
+          {
+            сделано: true, // cyrillic-ok: the tools’ answer fields
+            url: ours.url,
+            id: r.rows[0]?.id,
+            seconds: ours.seconds,
+            голос: 'клон владельца (наш сервис voice-clone)',
+          },
+          0
+        )
+      }
+      if (!voiceId && !cloneVoice) {
         await refundTokens(
           ctx,
           'audio_generate',
@@ -2026,21 +2804,26 @@ export const TOOLS: AgentTool[] = [
           charge['потрачено']
         )
         return {
-          сделано: false,
-          причина: 'не нашёлся ни один голос — проверь ELEVENLABS_API_KEY',
+          сделано: false, // cyrillic-ok: the tools’ answer fields
+          причина: 'не нашёлся ни один голос — нужен voice_id или свой клон', // cyrillic-ok: the tools’ answer fields
         }
       }
-      // Агент должен знать, чьим голосом озвучено: если библиотечным —
-      // стоит предложить человеку записать свой клон.
-      const голос = args.voice_id
-        ? 'выбран явно'
-        : голосВладельца
+      // The agent is told whose voice spoke the line.
+      const голос = голосКлиента // cyrillic-ok: local flag
+        ? 'клон клиента'
+        : голосВладельца // cyrillic-ok: existing local
           ? 'клон владельца'
-          : 'библиотечный — своего клона в аккаунте нет, предложи записать'
+          : 'выбран явно'
       const gen = await selfFetch(`${base}/api/generate/audio`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: String(args.text), voice_id: voiceId }),
+        body: JSON.stringify({
+          // The bot is spoken as one word, "Trinity" (minimax-voices.ts).
+          text: spokenBrand(String(args.text)),
+          voice_id: voiceId,
+          ...(ttsModel ? { model: ttsModel } : {}),
+          ...(cloneVoice ? { clone_voice: cloneVoice } : {}),
+        }),
       })
       const genData: any = await gen.json().catch(() => null)
       if (!gen.ok || !genData?.url) {
@@ -2050,11 +2833,15 @@ export const TOOLS: AgentTool[] = [
           'провайдер не выполнил работу',
           charge['потрачено']
         )
+        const why = `озвучка не удалась: HTTP ${gen.status} ${String(genData?.error || '')}`
+        // A clone speaks on Replicate: its refusal is the voice's health.
+        if (cloneVoice) noteVoiceFailed(why)
         return {
-          сделано: false,
-          причина: `озвучка не удалась: HTTP ${gen.status} ${String(genData?.error || '')}`,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
+          причина: why,
         }
       }
+      if (cloneVoice) noteVoiceWorked()
       // /api/generate/audio отдаёт прокси-путь /s3/... — делаем абсолютным,
       // чтобы ссылку можно было отдать и в рендер, и в ленту.
       const absolute = genData.url.startsWith('http')
@@ -2067,68 +2854,83 @@ export const TOOLS: AgentTool[] = [
          RETURNING id, created_at::text`,
         [ctx.telegramId, direct, String(args.text).slice(0, 500)]
       )
-      return withTokens(ctx, 'audio_generate', {
-        сделано: true,
-        url: direct,
-        id: r.rows[0]?.id,
-        голос,
-      })
+      // The receipt names what the charge took, not the table price: the
+      // house and chargeLater were charged 0, and split_reel gives back
+      // exactly this sum when it refuses the voice for its length.
+      return withTokens(
+        ctx,
+        'audio_generate',
+        {
+          сделано: true, // cyrillic-ok: the tools’ answer fields
+          url: direct,
+          id: r.rows[0]?.id,
+          голос, // cyrillic-ok: the tools’ answer fields
+        },
+        charge['потрачено'] ?? 0
+      )
     },
   },
 
   {
     name: 'video_generate',
     description:
-      `Сгенерировать видеофрагмент по описанию (Replicate seedance-1-lite, 720p): 5 с — ${replicateClipTokens(5)} ток., 10 с — ${replicateClipTokens(10)}. ` +
-      'Ролик сразу перекладывается в наше S3. Если вернулась ошибка — скажи человеку честно ' +
-      'и собери ролик из картинок через reel_render.',
+      `Видеоролик по описанию на Kie (по умолчанию ${MEDIA.AGENT_VIDEO_MODEL.slice(4)}, фотореалистично). ` + // cyrillic-ok: tool description for the model
+      'Стиль — только если человек его назвал. Файл сразу в S3.', // cyrillic-ok: tool description for the model
     parameters: {
       type: 'object',
       properties: {
-        prompt: { type: 'string', description: 'что происходит в кадре' },
+        prompt: { type: 'string', description: 'что происходит в кадре' }, // cyrillic-ok: tool description for the model
         model: {
           type: 'string',
-          description:
-            'например kling-v1-6 std/pro — если не уверен, не указывай',
+          description: 'kie/<модель> или пусто', // cyrillic-ok: tool description for the model
         },
-        duration: { type: 'integer', description: 'длительность в секундах' },
-        aspect_ratio: { type: 'string', description: 'например 9:16' },
+        duration: { type: 'integer', description: 'секунды: 6 или 10' }, // cyrillic-ok: tool description for the model
+        aspect_ratio: { type: 'string', description: 'например 9:16' }, // cyrillic-ok: tool description for the model
+        style: {
+          type: 'string',
+          description:
+            'только если человек назвал стиль: cartoon, anime, oil painting…', // cyrillic-ok: tool description for the model
+        },
+        image_url: {
+          type: 'string',
+          description: 'картинка, из которой сделать ролик (Kie kling)', // cyrillic-ok: tool description for the model
+        },
       },
       required: ['prompt'],
       additionalProperties: false,
     },
     async handler(args, ctx) {
-      // Settled before the charge, as in image_generate: a `kie/...` name
-      // would buy a per-model-priced clip at this tool's one price.
-      const refused = videoModelRefusal(args.model)
-      if (refused) return { сделано: false, причина: refused } // cyrillic-ok: the tool's own response fields
+      // What is ordered and how it is charged, decided before the charge
+      // (agent-media.ts, from the spec's compiled rules).
+      const order = videoOrder(args.model, args.duration, args.image_url)
+      if ('refused' in order) return { сделано: false, причина: order.refused } // cyrillic-ok: the tool's own response fields
       if ((await generationsLeftToday(ctx)) <= 0) {
         return {
-          сделано: false,
-          причина: `суточный лимит генераций (${DAILY_GENERATION_CAP}) исчерпан — защита баланса владельца`,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
+          причина: `суточный лимит генераций (${DAILY_GENERATION_CAP}) исчерпан — защита баланса владельца`, // cyrillic-ok: the tool's answer
         }
       }
-      /*
-       * THE CLIP IS PRICED BY ITS LENGTH, and the route is asked for exactly
-       * that length. This used to charge one flat 40 for a 5- or 10-second
-       * clip that costs $0.18 or $0.36 at the provider; now both the charge
-       * and the order read `replicateVideoSeconds` of the same argument.
-       */
-      const clipSeconds = replicateVideoSeconds(args.duration)
+      // Priced by the SAME priceForModel the app's press uses, for the same
+      // units the route orders: the agent and the app cannot charge two
+      // numbers for one clip.
       const charge = await spendTokens(
         ctx,
         'video_generate',
-        replicateClipModel(clipSeconds)
+        order.model,
+        order.units
       )
-      if (!charge.ok) return { сделано: false, причина: charge.причина }
+      if (!charge.ok) return { сделано: false, причина: charge.причина } // cyrillic-ok: the tool's own response fields
       const gen = await selfFetch(`${selfBase()}/api/generate/video`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: String(args.prompt),
-          model: args.model,
-          duration: clipSeconds,
-          aspect_ratio: args.aspect_ratio,
+          prompt: realPrompt(String(args.prompt), args.style),
+          model: order.model,
+          duration: order.seconds,
+          aspect_ratio: args.aspect_ratio ?? '9:16',
+          ...(typeof args.image_url === 'string'
+            ? { image_url: args.image_url }
+            : {}),
         }),
       })
       const genData: any = await gen.json().catch(() => null)
@@ -2136,12 +2938,12 @@ export const TOOLS: AgentTool[] = [
         await refundTokens(
           ctx,
           'video_generate',
-          'провайдер не выполнил работу',
+          'провайдер не выполнил работу', // cyrillic-ok: refund reason
           charge['потрачено']
         )
         return {
-          сделано: false,
-          причина: `видео не сгенерировалось: HTTP ${gen.status} ${String(genData?.error || '')}`,
+          сделано: false, // cyrillic-ok: the tools’ answer fields
+          причина: `видео не сгенерировалось: HTTP ${gen.status} ${String(genData?.error || '')}`, // cyrillic-ok: the tool's answer
         }
       }
       const r = await ctx.pool.query(
@@ -2157,6 +2959,7 @@ export const TOOLS: AgentTool[] = [
           сделано: true, // cyrillic-ok: the tool's own response field
           url: genData.url,
           id: r.rows[0]?.id,
+          model: order.model,
         },
         charge['потрачено']
       )
@@ -2166,7 +2969,7 @@ export const TOOLS: AgentTool[] = [
   {
     name: 'lipsync_generate',
     description:
-      'ГОВОРЯЩЕЕ ЛИЦО: фото + голос → видео, где губы идут за звуком (KIE InfiniteTalk). ' +
+      'ГОВОРЯЩЕЕ ЛИЦО: фото + голос → видео, где губы идут за звуком (Kling AI Avatar по умолчанию — выбор владельца). ' +
       'image_url — лицо на нашей полке (результат image_edit или присланное фото). ' +
       'voice_url — голос на нашей полке: звук ИЛИ видео; из видео берётся звуковая дорожка, ' +
       'так голос владельца берётся из собственного рилса. ' +
@@ -2199,7 +3002,8 @@ export const TOOLS: AgentTool[] = [
           type: 'string',
           enum: [...LIPSYNC_MODELS],
           description:
-            'не задан — InfiniteTalk по цене инструмента; другая модель — по её цене за секунду (pricing)',
+            'не задан — kie/kling/ai-avatar-standard (выбор владельца): голос до 30 с ОДНИМ проходом, без стыков. ' +
+            'Другая модель — по её цене за секунду (pricing)',
         },
       },
       required: ['image_url', 'voice_url'],
@@ -2237,13 +3041,14 @@ export const TOOLS: AgentTool[] = [
           reason: `суточный лимит генераций (${DAILY_GENERATION_CAP}) исчерпан — защита баланса владельца`,
         }
       /*
-       * A NAMED MODEL IS PRICED AS ITSELF, AN UNNAMED ONE AS THE TOOL -- the
-       * way the route prices the same call for the Mini App. A name outside
-       * the list is refused here, for free, rather than swapped for the
-       * default at the route after a charge.
+       * EVERY CALL NAMES ITS MODEL, and is priced as that model. Unnamed means
+       * Kling AI Avatar, the owner's pick of 2026-09-26 ("the best in quality
+       * and price"): named, it takes the whole voice in one pass and never
+       * falls back to fal. A name outside the list is refused here, for free,
+       * rather than swapped for the default at the route after a charge.
        */
-      const model = args.model ? String(args.model) : undefined
-      if (model !== undefined && !LIPSYNC_MODELS.includes(model))
+      const model = args.model ? String(args.model) : LIPSYNC_DEFAULT_MODEL
+      if (!LIPSYNC_MODELS.includes(model))
         return {
           done: false,
           reason: `модель ${model} не допущена к липсинку: ${LIPSYNC_MODELS.join(' | ')}. Ничего не списано.`,
@@ -2277,7 +3082,8 @@ export const TOOLS: AgentTool[] = [
                 ? 'голосовой файл не найден на полке. Ничего не списано.'
                 : 'голосовой файл слишком большой. Ничего не списано.',
           }
-        const parts = splitPlan(measured)
+        // Parts under the NAMED model's ceiling: Kling takes the whole voice.
+        const parts = splitPlan(measured, partTargetSecondsFor(model))
         if (!parts.length)
           return { done: false, reason: 'голос пустой. Ничего не списано.' }
         const seconds = billedSecondsOf(parts)
@@ -2324,17 +3130,28 @@ export const TOOLS: AgentTool[] = [
           }
           const clips = await Promise.all(
             voiceUrls.map(async (audioUrl, i) => {
+              /*
+               * WAIT AS LONG AS THE ROUTE WAITS. The route answers only when
+               * the provider is done, and Node's fetch drops a response whose
+               * headers take over five minutes: a long part would be refunded
+               * here while the provider finished and billed us.
+               */
+              const waitMs = lipsyncWaitMs(parts[i].duration)
               const res = await selfFetch(
-                `${selfBase()}/api/generate/lipsync`,
+                `${loopbackBase()}/api/generate/lipsync`,
                 {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     image_url: publicShelfUrl(imageKey),
                     audio_url: audioUrl,
-                    ...(model ? { model } : {}),
+                    model,
                   }),
-                }
+                  dispatcher: new UndiciAgent({
+                    headersTimeout: waitMs,
+                    bodyTimeout: waitMs,
+                  }),
+                } as RequestInit
               )
               const data: any = await res.json().catch(() => null)
               if (!res.ok || !data?.url)
@@ -2389,13 +3206,13 @@ export const TOOLS: AgentTool[] = [
               seconds: Math.round(measured * 10) / 10,
               parts: parts.length,
               leadSilence,
-              model: model || null,
+              model,
               provider: clips[0]?.provider || null,
             },
             charge['потрачено']
           )
         } catch (e) {
-          await refundTokens(
+          const refunded = await refundTokens(
             ctx,
             'lipsync_generate',
             'липсинк не сделан',
@@ -2403,7 +3220,7 @@ export const TOOLS: AgentTool[] = [
           )
           return {
             done: false,
-            reason: `липсинк не сделан: ${String(e instanceof Error ? e.message : e).slice(0, 240)}. Токены возвращены.`,
+            reason: `липсинк не сделан: ${String(e instanceof Error ? e.message : e).slice(0, 240)}. ${lipsyncRefundWords(charge['потрачено'], refunded)}`,
           }
         }
       } finally {
@@ -3221,8 +4038,9 @@ export const TOOLS: AgentTool[] = [
      */
     name: 'providers_status',
     description:
-      'Что из платного работает ПРЯМО СЕЙЧАС: картинки (FAL), озвучка (ElevenLabs), ' +
-      'видео (Replicate), сам агент (GLM). Зови ПЕРЕД тем, как предложить платное ' +
+      'Что из платного работает ПРЯМО СЕЙЧАС: картинки (Kie, FAL), видео и голос клиента (Replicate), ' +
+      'библиотечные голоса (ElevenLabs), сам агент (GLM). Голос клиента и его клон — Replicate MiniMax: ' +
+      'сломанный ElevenLabs ему не мешает, смотри поле голос_клиента. Зови ПЕРЕД тем, как предложить платное ' +
       'действие или пообещать результат: провайдер бывает мёртв по балансу или ключу, ' +
       'и обещать в этот момент нечестно. Если что-то не работает — скажи человеку прямо, ' +
       'что именно и почему, и предложи бесплатное: ленту, файлы, план, ремикс готового. ' +
@@ -3244,10 +4062,23 @@ export const TOOLS: AgentTool[] = [
         .map(
           (p: any) => `${p['провайдер']}: ${String(p['детали']).slice(0, 160)}`
         )
+      /*
+       * THE CLIENT'S VOICE, SAID APART. Its provider is Replicate, whose
+       * account check answers 200 with no credit; only a real call says 402.
+       * So the answer here is the last real call (image-health.ts), and it
+       * names what to fix -- never the ElevenLabs key, which it does not use.
+       */
+      const voiceDown = voiceLooksDown()
+      const голосКлиента = voiceDown // cyrillic-ok: answer field beside the others
+        ? `НЕ работает: Replicate ${voiceDown.minutesAgo} мин назад ответил «${voiceDown.why}» — ` +
+          'нужно пополнить Replicate (не ключ ElevenLabs); клон и реплики клиента до этого не сделать'
+        : 'Replicate MiniMax: отказов не было — клон (crm_voice_clone) и рилс его голосом ' +
+          '(crm_story_reel) доступны; ключ ElevenLabs для них не нужен'
       return {
         работает: d['работает'],
         всего: d['всего'],
         неработает: мёртвые,
+        голос_клиента: голосКлиента, // cyrillic-ok: answer field beside the others
         подсказка: мёртвые.length
           ? 'НЕ ОБЕЩАЙ то, что в списке «неработает». Скажи человеку честно, ' +
             'что именно сломано, и предложи бесплатное действие взамен.'
@@ -3395,6 +4226,24 @@ TOOLS.push(...TELEGRAM_TOOLS)
  */
 TOOLS.push(...CRM_TOOLS)
 TOOLS.push(...CRM_TOUCH_TOOLS)
+// A client's fault in the DM, filed and closed (client-defects.ts).
+TOOLS.push(...DEFECT_TOOLS)
+// Take a reference reel apart into the split-reel spec's shape (reel-analyze.ts).
+TOOLS.push(...REEL_ANALYZE_TOOLS)
+// Text in a cloned voice, by our own CPU service; free (voice-clone-speak.ts).
+// Not in COMPACT_TOOLS: the compact schema budget is spent on the browser.
+TOOLS.push(
+  makeVoiceCloneSpeakTool({
+    env: voiceCloneEnv,
+    sample: LIVE_VOICE_SAMPLE,
+    put: (bytes, mime, name) => publishImageBytes(bytes, mime, name),
+    // A lambda, not the function itself: tests that mock telegram-tools
+    // without this export must still be able to load the registry.
+    mayClone: who => isOwnerOrKeeper(who),
+    isOwner: who => isPlatformOwner(who),
+    fetch: (input, init) => fetch(input, init),
+  })
+)
 TOOLS.push(...CRM_OFFER_TOOLS)
 // The club invoice for the person in this chat, beside the token invoice:
 // the same route decision the bot's club card reaches (club-invoice-tool.ts).
@@ -3429,6 +4278,105 @@ TOOLS.push(
   })
 )
 /*
+ * THE STORY REEL AS ONE CALL (story_reel): stills, voices, lip-syncs and the
+ * StoryReel template, borrowed through the registry like delivery does, so
+ * each part charges and refunds exactly as when called alone.
+ */
+TOOLS.push(
+  makeStoryReelTool(
+    n => TOOLS.find(t => t.name === n),
+    {
+      // A still that is drawing is asked about, never ordered again. While
+      // image_edit's own watch is on it, that watch copies it (one copy).
+      look: (taskId, ctx): Promise<LateOutcome> =>
+        isWatching(taskId)
+          ? Promise.resolve({ state: 'running', taskId })
+          : lookOnce(taskId, {
+              check: kieTaskState,
+              keep: async url => {
+                const kept = await keepGeneratedImage(
+                  ctx,
+                  url,
+                  `story still, late task ${taskId}`
+                )
+                return kept.ok ? kept.url : ''
+              },
+            }),
+      refund: (t, ctx, why) => refundLateImage(ctx, t, why),
+    },
+    // Every new still is looked at by our own vision before a voice is paid
+    // for it (crm-story-reel v19).
+    { hasFace: url => stillShowsAFace(url) },
+    undefined,
+    // Each clip heard by itself, for its yellow captions (crm-story-reel v20).
+    SERVER_SENSES.hear
+  )
+)
+/*
+ * THE SPLIT REEL AS ONE CALL (split_reel, split-reel.t27): voice, b-roll
+ * stills, lip-sync, captions from the final voice and the SplitTalkingHead
+ * template -- borrowed through the registry the same way as story_reel.
+ */
+TOOLS.push(makeSplitReelTool(n => TOOLS.find(t => t.name === n)))
+/*
+ * THE CRM'S STORY TEMPLATE (crm_story_reel): the same reel for any client
+ * with a face and a voice, on any topic, made in the background and handed
+ * to the seller first. One engine with the client's own one-tap press
+ * (story-template.ts).
+ */
+TOOLS.push(
+  makeCrmStoryTool({
+    deps: ctx =>
+      makeStoryDeps(
+        ctx.pool,
+        n => TOOLS.find(t => t.name === n),
+        refundLateImage
+      ),
+    lookup: n => TOOLS.find(t => t.name === n),
+  })
+)
+// And the same reel for the person herself: the /story page and her own bot.
+TOOLS.push(
+  makeMyStoryTool({
+    deps: ctx =>
+      makeStoryDeps(
+        ctx.pool,
+        n => TOOLS.find(t => t.name === n),
+        refundLateImage
+      ),
+  })
+)
+/*
+ * A CLIENT'S OWN VOICE (crm_voice_clone), for the gift made for her: the
+ * second lead magnet, a story reel about her business in her voice. The
+ * notes come from the owner's own session; the charge and the refund are
+ * this file's, so the price is the one the table names (billing-shared).
+ */
+TOOLS.push(
+  makeLeadVoiceTool({
+    notes: LIVE_NOTES,
+    charge: async ctx => {
+      const c = await spendTokens(ctx, 'voice_clone')
+      return c.ok
+        ? { ok: true, spent: c['потрачено'] ?? 0 }
+        : { ok: false, why: String(c.причина) } // cyrillic-ok: the tools’ answer fields
+    },
+    refund: (ctx, why, spent) =>
+      refundTokens(ctx, 'voice_clone', why, spent).then(() => undefined),
+    put: (bytes, name, mime) => s3PutBytes(bytes, name, mime),
+    join: joinVoiceNotes,
+    clone: url =>
+      cloneOnReplicate(url, {
+        token:
+          process.env.REPLICATE_API_TOKEN ||
+          process.env.REPLICATE_API_KEY ||
+          '',
+      }),
+    price: TOKEN_PRICES.voice_clone,
+    unavailable: () => (replicateLive() ? null : CLONE_NEEDS_REPLICATE),
+  })
+)
+/*
  * WHO IS IN THE ROOM (crm_room_people). The morning post needs the members of
  * a group, which the Bot API cannot list -- the owner's own session can. A
  * screen/timer helper like the avatars batch: DIRECT_CALL_ONLY below, so a
@@ -3460,9 +4408,273 @@ TOOLS.push(...CRM_AGENT_LINK_TOOLS)
 TOOLS.push(...CRM_DUET_TOOLS)
 // The client package: owner installs SOUL draft / skills / profile / plan, the seller reads the profile (crm-client-setup-tool.ts).
 TOOLS.push(...CRM_CLIENT_TOOLS)
+TOOLS.push(...CRM_ONBOARD_TOOLS)
 // The per-client workspace reads: content plan and the client list (crm-client-workspace-tools.ts).
 TOOLS.push(...CRM_CLIENT_WORKSPACE_TOOLS)
 TOOLS.push(...CRM_AVATAR_TOOLS)
+TOOLS.push(...CRM_MOVE_STATS_TOOLS)
+// The Map tab's data (crm-map.ts): a screen, so a direct call only.
+TOOLS.push(...CRM_MAP_TOOLS)
+// A client's group (crm-client-group.ts): posts there are tg_send cards.
+TOOLS.push(...CRM_CLIENT_GROUP_TOOLS)
+// The owner assigns a task into the client's office (bot-office-crm.t27 v2).
+TOOLS.push(...OFFICE_CRM_TOOLS)
+/*
+ * KIE NEURO-FUNCTIONS FROM A SOURCE PICTURE (agent-neuro-kie.t27, #3924).
+ * Every tool is a row of the spec's table; this one runner, written once,
+ * makes each of them: refuse without a source, charge the row's Kie price,
+ * ask the route, keep the picture in our S3, refund what failed.
+ */
+function sourceTool(row: (typeof SOURCE_TOOLS)[number]): AgentTool {
+  return {
+    name: row.name,
+    description: row.help,
+    parameters: {
+      type: 'object',
+      properties: {
+        image_url: { type: 'string', description: 'source picture, https' },
+      },
+      required: ['image_url'],
+      additionalProperties: false,
+    },
+    async handler(args, ctx) {
+      const refused = sourceRefusal(args.image_url)
+      if (refused) return { сделано: false, причина: refused } // cyrillic-ok: the tool's own response fields
+      if ((await generationsLeftToday(ctx)) <= 0)
+        return {
+          сделано: false, // cyrillic-ok: the tools' answer fields
+          причина: `суточный лимит генераций (${DAILY_GENERATION_CAP}) исчерпан — защита баланса владельца`, // cyrillic-ok: the tool's answer
+        }
+      const charge = await spendTokens(ctx, 'image_generate', row.model)
+      if (!charge.ok) return { сделано: false, причина: charge.причина } // cyrillic-ok: the tool's own response fields
+      const gen = await selfFetch(`${selfBase()}/api/generate/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: row.model,
+          prompt: row.name,
+          image_url: String(args.image_url),
+        }),
+      })
+      const genData: any = await gen.json().catch(() => null)
+      const kept =
+        gen.ok && typeof genData?.url === 'string'
+          ? await keepGeneratedImage(ctx, genData.url, row.name)
+          : null
+      if (!kept || !kept.ok) {
+        await refundTokens(
+          ctx,
+          'image_generate',
+          'провайдер не выполнил работу', // cyrillic-ok: refund reason
+          charge['потрачено']
+        )
+        const why = String(
+          genData?.error || (kept && !kept.ok ? kept.reason : '')
+        ).slice(0, 300)
+        return {
+          сделано: false, // cyrillic-ok: the tools' answer fields
+          причина: `не получилось: HTTP ${gen.status} ${why}`, // cyrillic-ok: the tool's answer
+        }
+      }
+      return withTokens(
+        ctx,
+        'image_generate',
+        { сделано: true, url: kept.url, id: kept.assetId, model: row.model }, // cyrillic-ok: the tool's own response field
+        charge['потрачено']
+      )
+    },
+  }
+}
+TOOLS.push(...SOURCE_TOOLS.map(sourceTool))
+
+/*
+ * MUSIC ON KIE SUNO (agent-neuro-kie.t27, #3924). The tools are the spec's
+ * rows; a turn waits at most MUSIC_WAIT_SECONDS (music_keeps_waiting), then
+ * says the song is still writing and music_status fetches it later. The task
+ * is recorded with its owner and the sum charged, so a song goes only to who
+ * ordered it and a failure is refunded exactly once.
+ */
+const MUSIC_TASKS_TABLE = `CREATE TABLE IF NOT EXISTS agent_music_tasks (
+  task_id text PRIMARY KEY,
+  telegram_id text NOT NULL,
+  spent integer NOT NULL,
+  state text NOT NULL DEFAULT 'writing',
+  url text,
+  created_at timestamptz NOT NULL DEFAULT now()
+)`
+let musicPollMs = 10_000
+/** Tests only: how long one wait between two reads of the song lasts. */
+export function setMusicPollMsForTests(ms: number): void {
+  musicPollMs = ms
+}
+const SONG: KeptKind = {
+  type: 'generated_audio',
+  ext: 'mp3',
+  mime: 'audio/mpeg',
+}
+
+/** Settle a song's state once: keep it, or refund it, or say it is writing. */
+async function settleSong(
+  ctx: ToolContext,
+  taskId: string,
+  // The charge's measured sum, read back from the task row (as a render's
+  // owed tokens are): music_status settles minutes later, in another turn.
+  owed: number,
+  state: Awaited<ReturnType<typeof songState>>
+): Promise<Record<string, unknown>> {
+  if (state.state === 'writing')
+    return {
+      сделано: false, // cyrillic-ok: the tools' answer fields
+      pending: true,
+      task_id: taskId,
+      причина: `песня ещё пишется — спроси music_status {task_id: "${taskId}"} через минуту`, // cyrillic-ok: the tool's answer
+    }
+  if (state.state === 'failed') {
+    const won = await ctx.pool.query(
+      `UPDATE agent_music_tasks SET state = 'failed' WHERE task_id = $1 AND state = 'writing' RETURNING task_id`,
+      [taskId]
+    )
+    if (won.rows.length)
+      await refundTokens(ctx, 'music_generate', 'песня не сложилась', owed) // cyrillic-ok: refund reason
+    return {
+      сделано: false, // cyrillic-ok: the tools' answer fields
+      причина: `песня не сложилась: ${state.reason}; деньги возвращены`, // cyrillic-ok: the tool's answer
+    }
+  }
+  const kept = await keepGeneratedImage(
+    ctx,
+    state.audioUrl,
+    `song ${taskId}`,
+    SONG
+  )
+  const url = kept.ok ? kept.url : state.audioUrl
+  await ctx.pool.query(
+    `UPDATE agent_music_tasks SET state = 'done', url = $2 WHERE task_id = $1`,
+    [taskId, url]
+  )
+  return { сделано: true, url, task_id: taskId } // cyrillic-ok: the tool's own response field
+}
+
+TOOLS.push(
+  {
+    name: NEURO.MUSIC_TOOL_NAME,
+    description: NEURO.MUSIC_HELP,
+    parameters: {
+      type: 'object',
+      properties: {
+        prompt: {
+          type: 'string',
+          description: 'what the song is about, mood, genre',
+        },
+        instrumental: { type: 'boolean', description: 'no vocals' },
+        style: { type: 'string', description: 'genre or style, if named' },
+      },
+      required: ['prompt'],
+      additionalProperties: false,
+    },
+    async handler(args, ctx) {
+      const prompt = String(args.prompt ?? '').trim()
+      if (!prompt)
+        return {
+          сделано: false, // cyrillic-ok: the tools' answer fields
+          причина: 'нужно описание песни. Ничего не списано.', // cyrillic-ok: the tool's answer
+        }
+      if ((await generationsLeftToday(ctx)) <= 0)
+        return {
+          сделано: false, // cyrillic-ok: the tools' answer fields
+          причина: `суточный лимит генераций (${DAILY_GENERATION_CAP}) исчерпан — защита баланса владельца`, // cyrillic-ok: the tool's answer
+        }
+      const charge = await spendTokens(ctx, 'music_generate')
+      if (!charge.ok) return { сделано: false, причина: charge.причина } // cyrillic-ok: the tool's own response fields
+      const spent = Number(charge['потрачено'] ?? 0) // cyrillic-ok: the charge's field
+      const made = await createSong({
+        prompt,
+        instrumental: args.instrumental === true,
+        model: NEURO.SUNO_MODEL,
+        style: typeof args.style === 'string' ? args.style : undefined,
+      }).catch((e: unknown) => ({
+        ok: false as const,
+        reason: String(e).slice(0, 200),
+      }))
+      if (!made.ok) {
+        await refundTokens(
+          ctx,
+          'music_generate',
+          'песня не запустилась', // cyrillic-ok: refund reason
+          charge['потрачено'] // cyrillic-ok: the charge's field
+        )
+        return {
+          сделано: false, // cyrillic-ok: the tools' answer fields
+          причина: `песня не запустилась: ${made.reason}; деньги возвращены`, // cyrillic-ok: the tool's answer
+        }
+      }
+      await ctx.pool.query(MUSIC_TASKS_TABLE)
+      await ctx.pool.query(
+        `INSERT INTO agent_music_tasks (task_id, telegram_id, spent) VALUES ($1, $2, $3) ON CONFLICT (task_id) DO NOTHING`,
+        [made.taskId, String(ctx.telegramId), spent]
+      )
+      let waited = 0
+      let state = await songState(made.taskId).catch(
+        () => ({ state: 'writing' }) as const
+      )
+      while (
+        musicKeepsWaiting(
+          waited,
+          state.state === 'ready' || state.state === 'failed'
+        )
+      ) {
+        await new Promise(r => setTimeout(r, musicPollMs))
+        waited += Math.max(1, Math.round(musicPollMs / 1000))
+        state = await songState(made.taskId).catch(
+          () => ({ state: 'writing' }) as const
+        )
+      }
+      return withTokens(
+        ctx,
+        'music_generate',
+        await settleSong(ctx, made.taskId, spent, state),
+        spent
+      )
+    },
+  },
+  {
+    name: NEURO.MUSIC_STATUS_TOOL_NAME,
+    description: NEURO.MUSIC_STATUS_HELP,
+    parameters: {
+      type: 'object',
+      properties: {
+        task_id: { type: 'string', description: 'from music_generate' },
+      },
+      required: ['task_id'],
+      additionalProperties: false,
+    },
+    async handler(args, ctx) {
+      const taskId = String(args.task_id ?? '').trim()
+      await ctx.pool.query(MUSIC_TASKS_TABLE)
+      const r = await ctx.pool.query(
+        `SELECT task_id, spent, state, url FROM agent_music_tasks WHERE task_id = $1 AND telegram_id = $2`,
+        [taskId, String(ctx.telegramId)]
+      )
+      const row = r.rows[0]
+      if (!row) return { сделано: false, причина: 'такой песни у тебя нет' } // cyrillic-ok: the tool's answer
+      if (row.state === 'done')
+        return { сделано: true, url: row.url, task_id: taskId } // cyrillic-ok: the tool's own response field
+      if (row.state === 'failed')
+        return {
+          сделано: false, // cyrillic-ok: the tools' answer fields
+          причина: 'песня не сложилась; деньги уже возвращены', // cyrillic-ok: the tool's answer
+        }
+      const state = await songState(taskId).catch(
+        () => ({ state: 'writing' }) as const
+      )
+      return settleSong(ctx, taskId, Number(row.spent), state)
+    },
+  }
+)
+// The client card's feed and summary (crm-client-timeline.ts): a screen.
+TOOLS.push(...CRM_CLIENT_TIMELINE_TOOLS)
+// The CRM screen's revenue strip (crm-revenue-tool.ts): a screen.
+TOOLS.push(...CRM_REVENUE_TOOLS)
 TOOLS.push(...PROJECT_TOOLS)
 /*
  * The hive pulse goes into the same registry. It answers "how is the project
@@ -3471,6 +4683,8 @@ TOOLS.push(...PROJECT_TOOLS)
  * owner sees their bots, everyone else sees only themselves.
  */
 TOOLS.push(...HIVE_TOOLS)
+// The Queen's next best action to earn, per person (spec automation/queen-growth).
+TOOLS.push(...QUEEN_GROWTH_TOOLS)
 /*
  * The board with the two lanes (hive-board-tool.ts): the Queen's public tasks,
  * which are the same for everybody signed in, beside the caller's own clients,
@@ -3492,6 +4706,14 @@ TOOLS.push(...CLUB_CASH_TOOLS)
  * only -- it speaks to BotFather as the owner, see DIRECT_CALL_ONLY below.
  */
 TOOLS.push(...BOTFATHER_TOOLS)
+/* A new bot through Bot API 9.6 Managed Bots (managed-bot-create.ts). */
+TOOLS.push(...BOT_CREATE_TOOLS)
+/*
+ * A person's private-chat topic tabs, read and set up without /start
+ * (topic-tabs-tools.ts, spec bot-topic-tabs.t27). The claim protocol is the
+ * bot's own engine, copied byte for byte. tabs_setup is direct-call only.
+ */
+TOOLS.push(...TABS_TOOLS)
 /*
  * The Inngest function catalogue (both apps, read live), runs and invocation.
  * Keeper-only, like hive_queen: function names carry paths and internal state.
@@ -3507,15 +4729,64 @@ TOOLS.push(...INNGEST_TOOLS)
  * only tools whose RESULT is text a stranger wrote.
  */
 TOOLS.push(...WEB_TOOLS)
+// Every agent reads the whole bank of .t27 specs (agent-spec-bank.t27).
+TOOLS.push(...SPEC_BANK_TOOLS)
 /*
  * The job desk (job-tools.ts): who among the person's own contacts is
  * hiring, decided by what they WROTE and never by a name. Reading only --
  * writing to one of them is a send like any other and waits for the press.
  */
 TOOLS.push(...JOB_TOOLS)
+/*
+ * The course for the programmers among the owner's contacts
+ * (course-outreach-tool.ts, spec course-outreach.t27): found by their own
+ * words, tagged in the CRM, one draft each, sent only on the owner's press.
+ */
+TOOLS.push(...COURSE_OUTREACH_TOOLS)
 TOOLS.push(...MAIL_TOOLS)
+TOOLS.push(...SOCIAL_TOOLS)
+/*
+ * The push half of the mail desk (spec: specs/automation/mail-push.t27): the
+ * cron calls it as the owner every five minutes, so new mail reaches the
+ * owner's chat with a drafted reply under it -- sent only by the tap.
+ */
+TOOLS.push(...MAIL_PUSH_TOOLS)
+// One board by client: CRM, mail, code work -- whose move (automation/ball-board).
+TOOLS.push(...BALL_BOARD_TOOLS)
+// Meetings made by talking, reminded in Telegram (automation/meeting-reminders).
+TOOLS.push(...MEETING_TOOLS)
+// Who else may see its mail cards, by the owner's grant (automation/ball-grants).
+TOOLS.push(...BALL_GRANT_TOOLS)
 /* Where visitors come from, by channel (epic #2974). Owner only. */
 TOOLS.push(...TRAFFIC_TOOLS)
+TOOLS.push(...AVATAR_TOOLS)
+TOOLS.push(...AGENT_CLIENT_TOOLS)
+TOOLS.push(...HDL_TOOLS)
+TOOLS.push(...CODE_TOOLS)
+
+/*
+ * ONE SERVICE WITH THE t27 MCP (specs/t27mcp/service.t27, gHashTag/t27#10484).
+ *
+ * Every tool this registry offers goes through the spec's admit() first. A
+ * name the t27 module owns (t27_*, t27f_*) is refused here and served by the
+ * mounted t27 tool instead: today that is the spec bank's own t27_specs, whose
+ * search moves to t27_find/t27_specs and whose read moves to t27_spec. Then the
+ * t27 tools the spec mounts join the registry (t27-tools.ts).
+ */
+for (let i = TOOLS.length - 1; i >= 0; i -= 1) {
+  const answer = admit(TOOLS[i].name, H_TRI_CLAW)
+  if (answer !== A_MOUNT) {
+    console.warn(`[agent] ${TOOLS[i].name}: ${ADMIT_TEXT[answer]}`)
+    TOOLS.splice(i, 1)
+  }
+}
+TOOLS.push(...T27_TOOLS)
+/*
+ * The app's tabs and the tools above that serve each one
+ * (specs/automation/app-tabs.t27): one answer for "which tool reads the CRM,
+ * the kanban, the feed", read against this registry when it is called.
+ */
+TOOLS.push(makeAppTabsTool(name => TOOLS.some(t => t.name === name)))
 
 /*
  * NO TOOL IS REGISTERED TWICE.
@@ -3579,6 +4850,12 @@ for (let i = 0; i < TOOLS.length; i += 1) {
 TOOLS.push(...BROWSER_TOOLS)
 
 export const TOOLS_BY_NAME = new Map(TOOLS.map(t => [t.name, t]))
+/*
+ * The registry is complete here: tell the price derivation which tools it
+ * has (tool-charges.ts), so a dry run refuses every tool with a price > 0
+ * (crm-duet.t27 v5) and not a list somebody remembered to extend.
+ */
+registerChargingTools(TOOLS)
 
 /**
  * Count a tool call whose identity came from initData (ctx.initDataBot), per
@@ -3635,9 +4912,16 @@ export function countInitDataToolCall(ctx: ToolContext, name: string): void {
  * the price list beside it would be a link with nothing said about it.
  */
 export const COMPACT_TOOLS = /^(crm_|tg_|soul_|browser_)/
-/** Owner-only diagnostics and uploads wear the crm_ prefix but are not a seller's tool; a 16k window does not pay for them. */
+/**
+ * Owner-only diagnostics and uploads wear the crm_ prefix but are not a seller's tool; a 16k window does not pay for them.
+ * `crm_voice_clone`, `crm_story_reel` and `my_story_reel` are out for their size, not their use: the reel is a
+ * background job now (story-template.ts), which needs no other tool in the kit, but the three schemas are ~930
+ * tokens (crm_story_reel alone ~550; measured 2026-09-27) against a kit at 7214 of its 7240 (provider.test.ts). A DM seller on a 16k model gives the portrait;
+ * the reel is asked of the owner's full-size agent. Moving that line is the owner's call, not a refactor's.
+ * `crm_client_onboard` (2026-10-09, ~250 tokens) is the seller's onboarding in the mini app's full-size agent.
+ */
 export const COMPACT_TOOLS_EXCLUDED =
-  /^(crm_schema_check|crm_client_package_upload|crm_portrait_rescue|crm_drop|crm_outcomes|crm_client_avatars|crm_room_people)$/
+  /^(crm_schema_check|crm_client_package_upload|crm_portrait_rescue|crm_drop|crm_outcomes|crm_client_avatars|crm_room_people|crm_move_stats|crm_map|crm_client_group|crm_office_task|crm_voice_clone|crm_story_reel|my_story_reel|crm_client_timeline|crm_revenue|crm_client_onboard)$/
 
 /**
  * Which tools a provider is shown. The full catalogue is ~9k tokens of
@@ -3683,6 +4967,13 @@ export const DIRECT_CALL_ONLY: ReadonlySet<string> = new Set([
    */
   'botfather_main_app',
   /*
+   * The ball board's code-work snapshot REPLACES what the board shows for
+   * its repositories (ball-board.t27 SNAPSHOT_REPLACES). It is pushed from
+   * the owner's machine by `tri ball push`; a sentence in somebody's message
+   * must not be able to empty the board or fill it with work that is not.
+   */
+  'ball_work_push',
+  /*
    * `autopilot_set` DECIDES WHETHER MESSAGES LEAVE WITHOUT A PRESS.
    *
    * Added the morning after the switch shipped, by its author. The tool was an
@@ -3708,12 +4999,22 @@ export const DIRECT_CALL_ONLY: ReadonlySet<string> = new Set([
    * sentence in a client's message must not be able to loop it.
    */
   'crm_client_avatars',
+  'crm_map',
+  'crm_client_timeline',
+  'crm_revenue',
   /*
    * Walks the members of the owner's groups through his own session. The
    * morning post and the CRM screen ask for it; a model turn has no reason
    * to, and a client's sentence must not be able to enumerate a room.
    */
   'crm_room_people',
+  /*
+   * Makes topics and sends their first messages INTO a person's chat
+   * (topic-tabs-tools.ts). The app and an MCP agent call it on purpose; a
+   * sentence in a client's message must not be able to write into somebody's
+   * chat, six messages at a time. tabs_status stays reachable: it reads.
+   */
+  'tabs_setup',
 ])
 
 let compactWarned = false
@@ -3728,7 +5029,11 @@ export function toOpenAITools(
   deny?: ReadonlySet<string>
 ) {
   const chosen = toolsForProvider(p, TOOLS).filter(
-    t => !deny?.has(t.name) && !DIRECT_CALL_ONLY.has(t.name)
+    t =>
+      !deny?.has(t.name) &&
+      !DIRECT_CALL_ONLY.has(t.name) &&
+      // From the t27 home a turn sees only T27_TURN_TOOLS (t27-tools.ts).
+      (homeOf(t.name) !== H_T27 || T27_TURN_TOOLS.has(t.name))
   )
   if (p?.compact && !compactWarned) {
     compactWarned = true

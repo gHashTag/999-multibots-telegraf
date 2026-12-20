@@ -49,6 +49,31 @@ describe('a finger is 44px wherever it is attached', () => {
     expect(blocks.some(b => b.includes(TARGET))).toBe(true)
   })
 
+  it('the folded AUTO line is one touch target, at any pointer', () => {
+    // P31: off on a phone, the panel IS this button; it opens the switch.
+    const blocks = ruleFor(crm, '.crm-auto__fold')
+    expect(blocks.length, 'the selector must exist').toBeGreaterThan(0)
+    expect(blocks.some(b => b.includes(TARGET))).toBe(true)
+  })
+
+  it("the AUTO line's own Turn off is one touch target, at any pointer", () => {
+    // v2: on a phone the line holds the stop while AUTO writes to people; a
+    // mis-tap here fails to stop it, so no media query either.
+    const blocks = ruleFor(crm, '.crm-auto__stop')
+    expect(blocks.length, 'the selector must exist').toBeGreaterThan(0)
+    expect(blocks.some(b => b.includes(TARGET))).toBe(true)
+  })
+
+  it("the AUTO line's word wraps under the name, never under the stop", () => {
+    // design-system.css gives every button `white-space: nowrap`: inside the
+    // fold that ran "until 21:30 . 7/30 left" past the button's edge and
+    // under Turn off (tri shot crm-auto-on, 2026-10-08).
+    const word = ruleFor(crm, '.crm-auto__word')
+    expect(word.some(b => /white-space:\s*normal/.test(b))).toBe(true)
+    const fold = ruleFor(crm, '.crm-auto__line .crm-auto__fold')
+    expect(fold.some(b => /flex-wrap:\s*wrap/.test(b))).toBe(true)
+  })
+
   it('the chips and "a new conversation" carry it where the pointer is coarse', () => {
     for (const [css, sel] of [
       [crm, '.crm__chip'],
@@ -119,6 +144,38 @@ describe('a finger is 44px wherever it is attached', () => {
     )
   })
 
+  it('a slider is dragged, and a delete must be seen before it is hit', () => {
+    /*
+     * The last two screens on the route list, and the two worst shapes on
+     * it:
+     *
+     *  - the editor's volume control is a 4px track. It is DRAGGED, which is
+     *    harder than tapping, and it was the thinnest target in the app;
+     *  - the template card's delete is 18x18 AND `opacity: 0` until hover --
+     *    and a phone has no hover. An invisible corner that removes things:
+     *    it asks first, which is the only reason this was a defect rather
+     *    than an accident, but a control nobody can see is one nobody can
+     *    use on purpose either.
+     */
+    const timeline = read('components/Timeline/Timeline.css')
+    const templates = read('components/Panels/TemplatesPanel.css')
+
+    const sliderRule = ruleFor(timeline, '.volume-slider').at(-1)!
+    expect(sliderRule, 'the volume slider must be grabbable').toContain(
+      'height: var(--touch-target'
+    )
+    expect(
+      timeline,
+      'and the thin LOOK moves to the track, so nothing changes visually'
+    ).toContain('::-webkit-slider-runnable-track')
+
+    const del = ruleFor(templates, '.template-card-delete').at(-1)!
+    expect(del, 'a delete must be finger-sized').toContain(
+      'width: var(--touch-target'
+    )
+    expect(del, 'and visible where there is no hover').toContain('opacity: 1')
+  })
+
   it('THE TRAP: the LAST rule for the selector is the one with the target', () => {
     /*
      * Same specificity, so the later declaration wins. Written above the base
@@ -130,16 +187,22 @@ describe('a finger is 44px wherever it is attached', () => {
      * indexOf(target) and PASSED the mutation that moves the block back above
      * -- because the selector then appears first INSIDE the media query, so
      * "the target comes later" was true of the wrong rule. Ask the property
-     * that actually decides instead: of all the blocks for this selector, the
-     * LAST one is what the browser applies, and that is the one that must
-     * carry the target.
+     * that actually decides instead: of all the blocks for this selector that
+     * set min-height, the LAST one is what the browser applies, and that is
+     * the one that must carry the target. A later block that only narrows the
+     * padding (the 320px chips) decides nothing about the height, so it is
+     * not the one asked.
      */
     for (const [css, sel] of [
       [crm, '.crm__chip'],
       [chat, '.chat-reset'],
     ] as const) {
-      const blocks = ruleFor(css, sel)
-      expect(blocks.length, `${sel} must have rules`).toBeGreaterThan(1)
+      expect(
+        ruleFor(css, sel).length,
+        `${sel} must have rules`
+      ).toBeGreaterThan(1)
+      const blocks = ruleFor(css, sel).filter(b => /\bmin-height\s*:/.test(b))
+      expect(blocks.length, `${sel} must set a height`).toBeGreaterThan(0)
       expect(
         blocks[blocks.length - 1]!.includes(TARGET),
         `the LAST rule for ${sel} decides, and it must be the one with the target`

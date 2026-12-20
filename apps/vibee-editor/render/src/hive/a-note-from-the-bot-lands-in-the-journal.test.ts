@@ -64,6 +64,9 @@ describe('a note from the bot lands in the journal', () => {
       'sweep-idle',
       'sweep-card',
       'sweep-failed',
+      // A busy provider defers the client to the next tick (2026-10-05):
+      // neither a failure nor silence.
+      'sweep-deferred',
       'sweep-held',
       'card-pressed',
       /*
@@ -85,7 +88,7 @@ describe('a note from the bot lands in the journal', () => {
       /*
        * Added 2026-09-20, on the owner's word that every bot error must reach
        * the board with the highest priority. Before it, an error went to a
-       * external-hosting log nobody reads and -- if it survived the alert throttle --
+       * Railway log nobody reads and -- if it survived the alert throttle --
        * to a push. Neither is a record, so "what has been breaking this week"
        * had no answer anywhere. Rolled up by the bot into one line per ten
        * minutes, because one note per error turns an outage into a wall that

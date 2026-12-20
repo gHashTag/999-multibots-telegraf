@@ -35,13 +35,18 @@ const HomePage = lazy(() => import('@/pages/Home'))
 const EditorPage = lazy(() => import('@/pages/Editor'))
 const ChatPage = lazy(() => import('@/pages/Chat'))
 const AgentsPage = lazy(() => import('@/pages/Agents'))
+const WelcomePage = lazy(() => import('@/pages/Welcome'))
 const AgentHarnessPage = lazy(() => import('@/pages/AgentHarness'))
+const AgentDashboardPage = lazy(() => import('@/pages/AgentDashboard'))
 const ProfilePage = lazy(() => import('@/pages/Profile'))
 const FeedPage = lazy(() => import('@/pages/Feed'))
 const BlogPage = lazy(() => import('@/pages/Blog'))
 const GeneratePage = lazy(() => import('@/pages/Generate'))
 const HivePage = lazy(() => import('@/pages/Hive'))
+const HiveAccount = lazy(() => import('@/pages/HiveAccount'))
+import { GAME_PATH, gamePathFor } from '@/lib/hive'
 const BrowserPage = lazy(() => import('@/pages/Browser'))
+const StoryPage = lazy(() => import('@/pages/Story'))
 import { useBrowserWatch } from '@/hooks/useBrowserWatch'
 import { BrandLoader } from '@/components/BrandLoader/BrandLoader'
 import { isBrowserPath, keepMounted, KEEP_BROWSER_MS } from '@/lib/keptBrowser'
@@ -55,6 +60,7 @@ const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicy'))
 const TermsServicePage = lazy(() => import('@/pages/TermsService'))
 const LearnPage = lazy(() => import('@/pages/Learn'))
 const PairPage = lazy(() => import('@/pages/Pair'))
+const TriBindPage = lazy(() => import('@/pages/TriBind'))
 
 // Redirect /profile to /:username for current user
 // Экспортируется РАДИ ПРОВЕРОК: три ветки этой функции (имя есть / имя знает
@@ -282,6 +288,16 @@ export function AppRoutes() {
 }
 
 /**
+ * The board's former addresses -- /queen and /hive -- open it at /game, on the
+ * view their hash named: /queen#/queen?tab=kanban is /game/kanban. A hash
+ * that names no view of hers opens the board's front page.
+ */
+function ToGame() {
+  const { hash } = useLocation()
+  return <Navigate to={gamePathFor(hash) ?? GAME_PATH} replace />
+}
+
+/**
  * The Browser tab, kept alive and hidden for a while after the person leaves
  * it, so coming back is instant instead of a full reconnect. The rule is in
  * lib/keptBrowser.ts; this only applies it.
@@ -356,14 +372,23 @@ function RouteTable() {
       <Route path="/generate/script" element={<ScriptPage />} />
       <Route path="/generate/editor" element={<EditorPage />} />
       <Route path="/generate/:tab" element={<GeneratePage />} />
-      <Route path="/hive" element={<HivePage />} />
-      {/* The former sub-tab addresses still land on the hive. */}
-      <Route path="/hive/*" element={<Navigate to="/hive" replace />} />
+      {/* The Queen's board inside the app: /game, and /game/<view> for each
+          of her views (owner, 2026-10-01). One route, so moving between views
+          never remounts the frame. nginx sends a top-level /queen/ here. */}
+      <Route path="/game/account" element={<HiveAccount />} />
+      <Route path="/game/*" element={<HivePage />} />
+      {/* Its former addresses, with the view their hash named. */}
+      <Route path="/queen" element={<ToGame />} />
+      <Route path="/hive" element={<ToGame />} />
+      <Route path="/hive/*" element={<Navigate to="/game" replace />} />
       {/* The person's own remote browser: one pod, one profile, started on
           demand. See docs/architecture/remote-browser-per-user.md. */}
       {/* Rendered by KeptBrowser below, which outlives a visit to another
           tab; the route stays so nothing else claims the address. */}
       <Route path="/browser" element={null} />
+      {/* The person's own story reels: her face, her voice, any topic, one
+          press. Her bot opens it with ?start=app_story. */}
+      <Route path="/story" element={<StoryPage />} />
       <Route path="/crm" element={<CrmPage />} />
       {/* One client's workspace and the thread about them. Declared before
           `/:username`, and tested to resolve here rather than to a profile
@@ -373,9 +398,12 @@ function RouteTable() {
       {/* One group, read-only: what was said and who said it (#2950). */}
       <Route path="/crm/g/:chatId/chat" element={<CrmGroupPage />} />
       <Route path="/templates" element={<TemplatesPage />} />
+      <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/agents" element={<AgentsPage />} />
       <Route path="/agents/connect" element={<AgentHarnessPage />} />
       <Route path="/agents/:agentId/work" element={<ChatPage />} />
+      {/* Every agent's own dashboard (owner, 2026-09-26). */}
+      <Route path="/agents/:agentId" element={<AgentDashboardPage />} />
       <Route path="/chat" element={<ChatPage />} />
       <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -389,6 +417,9 @@ function RouteTable() {
           answering with a bill. Declared before `/:username`, like /crm above,
           or a profile named "pair" would swallow it. */}
       <Route path="/pair" element={<PairPage />} />
+      {/* The TRI wallet from a wallet app's own browser: no person needed,
+          it only proposes (pages/TriBind.tsx). */}
+      <Route path="/tri/bind" element={<TriBindPage />} />
       <Route path="/:username" element={<ProfilePage />} />
     </Routes>
   )

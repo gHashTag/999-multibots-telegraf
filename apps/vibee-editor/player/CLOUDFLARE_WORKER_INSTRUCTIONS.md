@@ -21,8 +21,8 @@ Add → тип **Secret**, имя `XAI_API_KEY`, значение — насто
 wrangler secret put XAI_API_KEY   # значение вводится интерактивно, в репозиторий не попадает
 ```
 
-**Где взять настоящее значение:** `external-hosting variables --kv | grep XAI_API_KEY`
-(сервис vibee, `apps/vibee-editor/external-hosting.toml`), либо выпустить новый ключ на
+**Где взять настоящее значение:** `railway variables --kv | grep XAI_API_KEY`
+(сервис vibee, `apps/vibee-editor/railway.toml`), либо выпустить новый ключ на
 https://console.x.ai/ → API Keys.
 
 Плейсхолдер для локальной проверки — `XAI_API_KEY=<xai-...-ваш-ключ>`; ключ
@@ -56,7 +56,7 @@ export default {
     const XAI_API_KEY = env?.XAI_API_KEY
     if (!XAI_API_KEY) {
       console.error(
-        'XAI_API_KEY не задан. Задать: wrangler secret put XAI_API_KEY. Значение: external-hosting variables --kv | grep XAI_API_KEY'
+        'XAI_API_KEY не задан. Задать: wrangler secret put XAI_API_KEY. Значение: railway variables --kv | grep XAI_API_KEY'
       )
       return Response.json(
         {

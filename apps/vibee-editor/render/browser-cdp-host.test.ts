@@ -10,9 +10,9 @@ import {
  *
  * Measured against the pod, the same request with two Host headers:
  *   Host: 127.0.0.1                         -> 200
- *   Host: browser-pod:9223 -> 500 "Host header is
+ *   Host: browser-pod.railway.internal:9223 -> 500 "Host header is
  *     specified and is not an IP address or localhost."
- * Locally the broker used 127.0.0.1 and everything worked; on external-hosting it
+ * Locally the broker used 127.0.0.1 and everything worked; on Railway it
  * uses the private DNS name, and every CDP call came back 500.
  */
 
@@ -23,14 +23,14 @@ const v6 = async () => ({ address: 'fd12:3456::7', family: 6 })
 
 describe('the address Chromium will accept', () => {
   it('RESOLVES A NAME TO AN IP, so the Host header is one', async () => {
-    expect(await ipEndpoint('browser-pod:9223', v4)).toBe(
+    expect(await ipEndpoint('browser-pod.railway.internal:9223', v4)).toBe(
       '10.0.0.7:9223'
     )
   })
 
   it('brackets an IPv6 address, or the port would be read as part of it', async () => {
-    /* external-hosting's private network has been IPv6. */
-    expect(await ipEndpoint('browser-pod:9223', v6)).toBe(
+    /* Railway's private network has been IPv6. */
+    expect(await ipEndpoint('browser-pod.railway.internal:9223', v6)).toBe(
       '[fd12:3456::7]:9223'
     )
   })
@@ -49,7 +49,7 @@ describe('the address Chromium will accept', () => {
 
   it('accepts the http:// form the drivers sometimes store', async () => {
     expect(
-      await ipEndpoint('http://browser-pod:9223/', v4)
+      await ipEndpoint('http://browser-pod.railway.internal:9223/', v4)
     ).toBe('10.0.0.7:9223')
   })
 
@@ -59,8 +59,8 @@ describe('the address Chromium will accept', () => {
       asked++
       return { address: '10.0.0.7', family: 4 }
     }
-    await ipEndpoint('browser-pod:9223', count)
-    await ipEndpoint('browser-pod:9223', count)
+    await ipEndpoint('browser-pod.railway.internal:9223', count)
+    await ipEndpoint('browser-pod.railway.internal:9223', count)
     expect(asked).toBe(1)
   })
 })
@@ -139,5 +139,52 @@ describe('the window is fitted to the screen', () => {
       await fitWindowToScreen('p', { width: 400, height: 800 }, w.io)
     ).toBe(0)
     expect(w.calls).toEqual([])
+  })
+})
+
+describe('a hung pod is not a hung agent', () => {
+  /*
+   * 2026-10-02, live: opening LinkedIn's share page never answered and the
+   * call hung until the MCP request gave up at 170 s. Every plain-HTTP call
+   * to the pod now carries a clock.
+   */
+  it('every call to the pod carries a timeout signal', async () => {
+    const { listTargets, newPage, closePage, activatePage } = await import(
+      './src/browser/cdp'
+    )
+    const seen: string[] = []
+    const real = globalThis.fetch
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      seen.push(
+        `${String(url).split('/json/')[1]?.split(/[/?]/)[0]}:${init?.signal ? 'clock' : 'none'}`
+      )
+      return new Response(
+        String(url).includes('/json/list')
+          ? '[]'
+          : JSON.stringify({ id: 'p', url: 'about:blank', type: 'page' })
+      )
+    }) as typeof fetch
+    try {
+      await listTargets('127.0.0.1:9223')
+      await newPage('127.0.0.1:9223', 'about:blank')
+      await activatePage('127.0.0.1:9223', 'p')
+      await closePage('127.0.0.1:9223', 'p')
+    } finally {
+      globalThis.fetch = real
+    }
+    expect(seen).toEqual([
+      'list:clock',
+      'new:clock',
+      'activate:clock',
+      'close:clock',
+    ])
+  })
+
+  it('a new tab is given longer than a list, but not forever', async () => {
+    const { LIST_TIMEOUT_MS, NEW_PAGE_TIMEOUT_MS } = await import(
+      './src/browser/cdp'
+    )
+    expect(NEW_PAGE_TIMEOUT_MS).toBeGreaterThan(LIST_TIMEOUT_MS)
+    expect(NEW_PAGE_TIMEOUT_MS).toBeLessThanOrEqual(90_000)
   })
 })

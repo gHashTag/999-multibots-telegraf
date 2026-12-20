@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { TOKEN_PRICES } from './src/agent/billing-shared'
+import { TOKEN_PRICES, priceForModel } from './src/agent/billing-shared'
+import * as MEDIA_SPEC from './src/spec/agent-media-kie.gen'
 import { pricingSummary } from './src/agent/pricing'
 
 /**
@@ -14,8 +15,12 @@ import { pricingSummary } from './src/agent/pricing'
  *    tokens -- and the SAME FILE listed reel_render under PAID. The price
  *    list contradicted itself, and nothing noticed.
  *  - "img2img-сцены из фото — Pollinations FLUX — keyless, $0" was false in
- *    both halves: pollinations.ai is called by no runtime code at all, and
+ *    both halves: pollinations.ai was called by no runtime code at all, and
  *    the img2img that exists runs on Kie and charges through image_generate.
+ *    (Resolved 2026-09-29, in the direction the guard demanded: the provider
+ *    became a real call -- the free t2i leg of the image chain -- not a
+ *    reworded claim. It is still NOT in the free list: the person pays the
+ *    same tokens whichever leg draws.)
  *
  * Both are structural mistakes, not typos, so the guards below are
  * structural: what CHARGES must be quoted, and a provider named in the free
@@ -49,9 +54,13 @@ describe('what charges is quoted', () => {
     const listed = new Map(paid().map(r => [r.функция, r.токенов])) // cyrillic-ok: field names
     for (const op of new Set(charged)) {
       expect(listed.has(op), `${op}: charged and not quoted`).toBe(true)
-      expect(listed.get(op), `${op}: quoted at the wrong price`).toBe(
-        TOKEN_PRICES[op]
-      )
+      // A video is charged priceForModel of the agent's Kie clip
+      // (agent-media-kie.t27), not the old flat price.
+      const price =
+        op === 'video_generate'
+          ? priceForModel(op, MEDIA_SPEC.AGENT_VIDEO_MODEL)
+          : TOKEN_PRICES[op]
+      expect(listed.get(op), `${op}: quoted at the wrong price`).toBe(price)
     }
   })
 })
@@ -128,9 +137,15 @@ describe('a free entry names no imaginary provider', () => {
     expect(RUNTIME_TEXT.length).toBeGreaterThan(100_000)
     // A provider the code demonstrably calls: its host is there.
     expect(RUNTIME_TEXT).toContain('replicate.com')
-    // And the one the free list claimed: named in prose, never called.
-    expect(RUNTIME_TEXT).toContain('pollinations')
-    expect(RUNTIME_TEXT).not.toContain('pollinations.ai')
+    // And the one this guard was written for: on 2026-09-22 its host was in
+    // NO runtime file -- a name in prose, never a call -- which is how the
+    // free list could claim it. On 2026-09-29 the host arrived in
+    // src/pollinations-image.ts, the free leg of the image chain, and the
+    // claim it backs moved to the provider reference. This is a control,
+    // not a demand: it pins that the host arrives from the call and not
+    // from prose, and goes red again the day the call is deleted while the
+    // claims about the provider stay.
+    expect(RUNTIME_TEXT).toContain('pollinations.ai')
   })
 
   it('every provider a free entry names is one the code calls', () => {

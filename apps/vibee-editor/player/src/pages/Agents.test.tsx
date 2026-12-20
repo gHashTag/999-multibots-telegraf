@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/components/Header', () => ({ Header: () => null }))
+vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
 /* Keeper or not is the server's answer (#2957); the test sets it. */
 let keeperAnswer: boolean | null = false
 vi.mock('@/hooks/useIsKeeper', () => ({ useIsKeeper: () => keeperAnswer }))
@@ -36,6 +37,15 @@ let root: Root
 beforeEach(() => {
   keeperAnswer = false
   verdictsAnswer = null
+  // The page asks the production render for the person's packages
+  // (/api/agents/packages/status): here the server is out of reach, as it
+  // always was in the cloud (apps/vibee-editor/packages/test-guard/no-network.mjs).
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new TypeError('fetch failed')
+    })
+  )
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -44,6 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
+  vi.unstubAllGlobals()
 })
 
 describe('agent labour market', () => {
@@ -140,6 +151,24 @@ describe('what was measured, next to what is promised', () => {
     expect(pass?.textContent).toContain('Checked on a real account')
     expect(pass?.textContent).toContain('24 Sep')
     expect(fail?.textContent).toContain('Last check failed')
+  })
+
+  it('a check that is no longer current is not drawn as a pass', () => {
+    verdictsAnswer = {
+      blogger: {
+        agent: 'blogger',
+        pass: true,
+        at: '2026-09-24T07:14:00Z',
+        tools: [],
+        codes: [],
+        fresh: false,
+      },
+    }
+    draw()
+    const line = host.querySelector('.agent-card__checked')
+    expect(line?.getAttribute('data-tone')).toBe('stale')
+    expect(line?.textContent).toContain('Last check')
+    expect(line?.textContent).not.toContain('Checked on a real account')
   })
 
   it('no answer from the server draws no line, never "unchecked"', () => {

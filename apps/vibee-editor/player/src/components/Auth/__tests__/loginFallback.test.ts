@@ -17,7 +17,7 @@ import { shouldUseTelegramFallback } from '@/lib/telegramWidget'
 describe('когда показывать запасную кнопку входа', () => {
   it('на домене, где виджет проверен, — нативный виджет', () => {
     expect(
-      shouldUseTelegramFallback('vibee-editor-production')
+      shouldUseTelegramFallback('vibee-editor-production.up.railway.app')
     ).toBe(false)
   })
 

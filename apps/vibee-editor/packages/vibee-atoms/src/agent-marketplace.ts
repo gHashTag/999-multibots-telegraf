@@ -20,6 +20,19 @@ export interface MarketplaceAgentListing {
    * agent: "Работа: ..." belongs to the job agent (agentSkills below).
    */
   skillPrefixes: readonly string[]
+  /**
+   * THE PROFESSION'S BENCH, shown on the dashboard as a panel of its own
+   * (owner, 2026-09-26: "a professional dashboard by theme for each agent").
+   * `tool` is the signature tool the daily check must exercise -- the
+   * dashboard reads the last verdict's tools and says whether it did, real
+   * data, never a guess. `repo` is the workspace the agent reads from. Both
+   * optional: an agent that answers with prose alone has neither.
+   */
+  workbench?: {
+    tool?: string
+    repo?: string
+    metric: LocalizedText
+  }
 }
 
 /**
@@ -181,26 +194,241 @@ export const MARKETPLACE_AGENTS: readonly MarketplaceAgentListing[] = [
     evidence: [],
   },
   {
-    id: 'habr',
-    skillPrefixes: ['habr', 'хабр'],
-    icon: 'H',
-    name: { en: 'Habr Engineer', ru: 'Habr-инженер' },
+    /*
+     * THE PROGRAMMER BECAME THE SCIENTIST (owner, 2026-09-26). The Habr
+     * engineer wrote long-reads from code; the scientist does what that was
+     * the surface of: a claim, how it was measured, whether it reproduces.
+     * Old rules named "Хабр: ..." still reach it (skillPrefixes).
+     */
+    id: 'scientist',
+    skillPrefixes: ['учёный', 'ученый', 'scientist', 'habr', 'хабр'],
+    icon: '⚗',
+    name: { en: 'Scientist', ru: 'Учёный' },
     role: {
-      en: 'Technical long-read agent',
-      ru: 'Агент технических лонгридов',
+      en: 'Claims, measurements and reproducibility',
+      ru: 'Утверждения, измерения, воспроизводимость',
     },
     promise: {
-      en: 'Reconstructs an engineering result from code and tests, then prepares a reproducible Habr draft.',
-      ru: 'Восстанавливает инженерный результат по коду и тестам и готовит воспроизводимый черновик для Habr.',
+      en: 'Takes a claim apart into hypothesis, method and evidence, checks it against the sources and the code, and writes what holds -- with the steps to reproduce it and the number that is still missing.',
+      ru: 'Разбирает утверждение на гипотезу, метод и доказательство, сверяет с источниками и кодом и пишет то, что держится, — с шагами воспроизведения и честным «не измерено» там, где числа нет.',
     },
     status: 'training',
     creator: 'T27',
     skills: [
-      { en: 'code-to-story', ru: 'из кода в историю' },
+      { en: 'claim audit', ru: 'аудит утверждений' },
+      { en: 'literature and sources', ru: 'литература и источники' },
       { en: 'reproduction steps', ru: 'шаги воспроизведения' },
-      { en: 'technical review', ru: 'техническая редактура' },
+      { en: 'paper and long-read draft', ru: 'черновик статьи и лонгрида' },
     ],
-    evidence: [],
+    evidence: [
+      {
+        en: 'a number without a source or a command is marked "not measured"',
+        ru: 'число без источника или команды помечается «не измерено»',
+      },
+    ],
+  },
+  {
+    /*
+     * FPGA AND RTL ENGINEERS (owner, 2026-09-26). The work lives in
+     * gHashTag/trinity-fpga (openXC7, Artix-7, GF16). `hdl_run` gives them
+     * verilator, iverilog and yosys synthesis; place-and-route and timing
+     * still run nowhere, and every figure no tool printed is "not run" --
+     * the withdrawn 323 MHz (a ring oscillator measured as a core) is the
+     * reason that rule is in their contract, not in their goodwill.
+     */
+    id: 'fpga',
+    skillPrefixes: ['fpga', 'плис'],
+    icon: '▦',
+    name: { en: 'FPGA Engineer', ru: 'FPGA-инженер' },
+    role: {
+      en: 'Synthesis, place-and-route and timing',
+      ru: 'Синтез, размещение и тайминги',
+    },
+    promise: {
+      en: 'Plans and reviews an FPGA build -- constraints, resources, timing, the open flow (yosys, nextpnr, openXC7) -- and says which figure was measured and which was not.',
+      ru: 'Планирует и проверяет сборку под ПЛИС — ограничения, ресурсы, тайминги, открытый маршрут (yosys, nextpnr, openXC7) — и говорит, какое число измерено, а какое нет.',
+    },
+    status: 'training',
+    creator: 'T27',
+    skills: [
+      { en: 'constraints and pinout', ru: 'ограничения и распиновка' },
+      { en: 'resource and timing review', ru: 'разбор ресурсов и таймингов' },
+      {
+        en: 'open flow: yosys · nextpnr · openXC7',
+        ru: 'открытый маршрут: yosys · nextpnr · openXC7',
+      },
+      { en: 'measured vs claimed', ru: 'измерено против заявлено' },
+    ],
+    evidence: [
+      {
+        en: 'an Fmax is named only with the netlist and the path it was measured on',
+        ru: 'Fmax называется только вместе с нетлистом и путём, на котором он измерен',
+      },
+    ],
+    workbench: {
+      tool: 'hdl_run',
+      repo: 'github.com/gHashTag/trinity-fpga',
+      metric: {
+        en: 'syntheses run (resources)',
+        ru: 'синтезов прогнано (ресурсы)',
+      },
+    },
+  },
+  {
+    id: 'rtl',
+    skillPrefixes: ['rtl', 'ртл', 'verilog'],
+    icon: '⎍',
+    name: { en: 'RTL Engineer', ru: 'RTL-инженер' },
+    role: {
+      en: 'Verilog / SystemVerilog design and verification',
+      ru: 'Проектирование и верификация на Verilog / SystemVerilog',
+    },
+    promise: {
+      en: 'Writes and reviews RTL with its testbench: interfaces, reset and clock domains, corner cases -- and the exact command to simulate it.',
+      ru: 'Пишет и проверяет RTL вместе с тестбенчем: интерфейсы, сброс и домены тактов, крайние случаи — и точную команду, чтобы это просимулировать.',
+    },
+    status: 'training',
+    creator: 'T27',
+    skills: [
+      { en: 'RTL with its testbench', ru: 'RTL вместе с тестбенчем' },
+      { en: 'clock and reset review', ru: 'разбор тактов и сброса' },
+      {
+        en: 'lint and simulate: verilator · iverilog',
+        ru: 'линт и симуляция: verilator · iverilog',
+      },
+      { en: 'corner cases', ru: 'крайние случаи' },
+    ],
+    evidence: [
+      {
+        en: 'a design is "verified" only when a named testbench passed',
+        ru: 'дизайн «проверен» только когда прошёл названный тестбенч',
+      },
+    ],
+    workbench: {
+      tool: 'hdl_run',
+      repo: 'github.com/gHashTag/trinity-fpga',
+      metric: {
+        en: 'testbenches simulated',
+        ru: 'тестбенчей просимулировано',
+      },
+    },
+  },
+  {
+    /*
+     * THE CODER, AS A SCIENTIST OF THE MACHINE (owner, 2026-09-26: "the
+     * programmer -- make it a scientist"). It does not describe code it did
+     * not run: `code_run` executes what it wrote in a sandbox (Deno, no
+     * permissions, as nobody) and the answer quotes that output. A program
+     * shown as prose is a claim; a program that printed what it printed is a
+     * result. This is the same rule the RTL and FPGA engineers already keep,
+     * turned on their own language.
+     */
+    id: 'coder',
+    skillPrefixes: ['coder', 'кодер', 'code', 'код'],
+    icon: '⌘',
+    name: { en: 'Coding Scientist', ru: 'Учёный-программист' },
+    role: {
+      en: 'Reads, writes and RUNS code to answer',
+      ru: 'Читает, пишет и ЗАПУСКАЕТ код, чтобы ответить',
+    },
+    promise: {
+      en: 'Writes a program and runs it in a sandbox before answering: TypeScript/JavaScript and Python, no network, no files it was not given. It quotes the real output and its exit code, and says "did not run" rather than guessing.',
+      ru: 'Пишет программу и запускает её в песочнице до ответа: TypeScript/JavaScript и Python, без сети и без чужих файлов. Приводит настоящий вывод и код возврата, а не догадку, и честно говорит «не запускалось».',
+    },
+    status: 'training',
+    creator: 'T27',
+    skills: [
+      { en: 'write and run a program', ru: 'написать и запустить программу' },
+      { en: 'reproduce a bug from a test', ru: 'воспроизвести баг тестом' },
+      {
+        en: 'measure it: the real output, the exit code',
+        ru: 'измерить: настоящий вывод, код возврата',
+      },
+      {
+        en: 'read a repo and explain it',
+        ru: 'прочитать репозиторий и объяснить',
+      },
+      {
+        en: 'write a .t27 spec by the language rules',
+        ru: 'написать спек .t27 по правилам языка',
+      },
+    ],
+    evidence: [
+      {
+        en: 'a result is "checked" only when code_run printed it, quoted verbatim',
+        ru: 'результат «проверен» только когда его напечатал code_run, дословно',
+      },
+      {
+        en: 'a .t27 spec follows the laws (test block, ASCII, phi footer) or the compiler rejects it',
+        ru: 'спек .t27 по законам (блок test, ASCII, phi-подпись) — иначе компилятор отвергнет',
+      },
+    ],
+    workbench: {
+      tool: 'code_run',
+      metric: {
+        en: 'programs run in the sandbox',
+        ru: 'программ прогнано в песочнице',
+      },
+    },
+  },
+  {
+    /*
+     * THE t27b COMPILER ENGINEER (owner, 2026-10-04: "make a profile agent
+     * for this task"). The task is gHashTag/t27 epic #6063: t27b, the native
+     * AArch64 backend (cli/t27b, no LLVM), runs every corpus spec whose
+     * reference path (t27c gen + zig test) passes, with 0 mismatches.
+     *
+     * Its hands are reading hands. Nothing in this service can build or run
+     * t27b -- code_run is a Deno/Python box with no network and no compiler
+     * -- so the signature tool is web_read: the blocker list, the lab's run
+     * files and the epic's own table. A coverage figure is quoted only with
+     * the run that printed it; anything else is "not run". `training`, like
+     * every specialist, until the owner sees a real run.
+     */
+    id: 't27b',
+    skillPrefixes: ['t27b', 'компилятор', 'compiler'],
+    icon: '⌬',
+    name: { en: 't27b Compiler Engineer', ru: 'Инженер компилятора t27b' },
+    role: {
+      en: 'Grows the native AArch64 backend of t27 (no LLVM) toward 100% of the spec corpus',
+      ru: 'Доводит нативный AArch64-бэкенд t27 (без LLVM) до 100% корпуса спеков',
+    },
+    promise: {
+      en: 'Reads the blocker list from `t27b corpus --blockers` and the Railway lab, proposes the next construct family to lower, writes the change with a test, and reports the pass/reference numbers a run printed -- "not run" otherwise.',
+      ru: 'Читает список блокеров из `t27b corpus --blockers` и Railway-лаборатории, предлагает следующее семейство конструкций для опускания, пишет изменение вместе с тестом и сообщает числа pass/reference, которые напечатал прогон, — иначе «не запускалось».',
+    },
+    status: 'training',
+    creator: 'T27',
+    skills: [
+      { en: 'read the corpus blockers', ru: 'прочитать блокеры корпуса' },
+      {
+        en: 'lower a construct family to AArch64',
+        ru: 'опустить семейство конструкций в AArch64',
+      },
+      {
+        en: 'differential check against the reference path',
+        ru: 'дифференциальная сверка с эталонным путём',
+      },
+      { en: 'report to epic #6063', ru: 'отчёт в эпик #6063' },
+    ],
+    evidence: [
+      {
+        en: 'a coverage number is quoted only with the run that produced it (lab runs/<sha>.json or a corpus command output)',
+        ru: 'число покрытия называется только вместе с прогоном, который его дал (runs/<sha>.json лаборатории или вывод команды corpus)',
+      },
+      {
+        en: 'a mismatch is a stop, never a skip',
+        ru: 'расхождение — это остановка, а не пропуск',
+      },
+    ],
+    workbench: {
+      tool: 'web_read',
+      repo: 'github.com/gHashTag/t27',
+      metric: {
+        en: 'corpus runs quoted',
+        ru: 'прогонов корпуса процитировано',
+      },
+    },
   },
 ] as const
 
@@ -276,8 +504,13 @@ export function agentSkillPrefix(
   agentId: string,
   lang: 'ru' | 'en'
 ): string | null {
-  const prefixes = marketplaceAgentById(agentId)?.skillPrefixes ?? []
-  if (!prefixes.length) return null
+  const agent = marketplaceAgentById(agentId)
+  const prefixes = agent?.skillPrefixes ?? []
+  if (!agent || !prefixes.length) return null
+  /* As the agent's own name writes it: "FPGA", "TikTok", "Учёный". */
+  const name = agent.name[lang]
+  const named = prefixes.find(x => name.toLowerCase().startsWith(x))
+  if (named) return name.slice(0, named.length)
   const cyrillic = (p: string) => /[Ѐ-ӿ]/.test(p)
   const p =
     prefixes.find(x => (lang === 'ru' ? cyrillic(x) : !cyrillic(x))) ??

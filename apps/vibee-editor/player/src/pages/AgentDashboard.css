@@ -1,0 +1,211 @@
+/* One agent's own dashboard (AgentDashboard). */
+.agent-dash {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 96px;
+  color: var(--t27-text);
+  background: var(--t27-bg);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.agent-dash__back,
+.agent-dash__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--t27-muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+/* SWITCHING THE AGENT SWITCHES THE DASHBOARD (owner, 2026-09-29): a row of
+ * the openable agents' faces above the head; the current one is ringed and
+ * is not a link -- it says where you already are. */
+.agent-dash__switch {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.agent-dash__switch-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  color: var(--t27-text);
+  text-decoration: none;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.agent-dash__switch-face i {
+  font-style: normal;
+}
+
+.agent-dash__switch-face.is-current {
+  border-color: rgba(0, 255, 136, 0.6);
+  color: var(--t27-accent, #00ff88);
+  cursor: default;
+}
+
+.agent-dash__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.agent-dash__icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  border: 1px solid var(--t27-border);
+}
+
+.agent-dash__name {
+  margin: 0;
+  font-size: 22px;
+}
+
+.agent-dash__role {
+  margin: 2px 0 0;
+  color: var(--t27-muted);
+  font-size: 14px;
+}
+
+.agent-dash__status {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--t27-border);
+  color: var(--t27-muted);
+}
+
+.agent-dash__status--live {
+  border-color: var(--t27-accent);
+  color: var(--t27-accent);
+}
+
+.agent-dash__promise {
+  margin: 12px 0 16px;
+  line-height: 1.5;
+}
+
+.agent-dash__card {
+  border: 1px solid var(--t27-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: var(--t27-surface);
+}
+
+.agent-dash__card h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.agent-dash__verdict {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.agent-dash__verdict--pass {
+  color: var(--t27-accent);
+}
+
+.agent-dash__streak {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--t27-border);
+  overflow: hidden;
+}
+
+.agent-dash__streak span {
+  display: block;
+  height: 100%;
+  background: var(--t27-accent);
+}
+
+.agent-dash__muted {
+  margin: 6px 0 0;
+  color: var(--t27-muted);
+  font-size: 13px;
+}
+
+.agent-dash__recent,
+.agent-dash__evidence {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.agent-dash__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.agent-dash__cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--t27-accent);
+  color: var(--t27-bg);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.agent-dash__cta--disabled {
+  background: transparent;
+  border: 1px solid var(--t27-border);
+  color: var(--t27-muted);
+}
+
+.agent-dash__face {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.agent-dash__face button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  font: inherit;
+}
+
+/* The profession's workbench panel (owner, 2026-09-26). */
+.agent-dash__bench-tool {
+  font-weight: 600;
+}
+.agent-dash__bench-ran--yes {
+  color: var(--ok, #48c774);
+  font-weight: 400;
+}
+.agent-dash__bench-ran--no {
+  color: var(--text-muted, #9aa);
+  font-weight: 400;
+}

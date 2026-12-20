@@ -18,13 +18,28 @@
  * is used by the Hive page for the same reason.
  */
 import { API_BASE } from '../config'
+import { END_CARD_COLOURS, type StoryEndCard } from './storyPalette'
+import type { MoveExperience, MoveStat } from './clientStrategy'
+import type { MapEdgeData, MapNodeData } from './crmMap'
 import { authHeaders } from '@/lib/apiFetch'
 import { markEmbedSignInNeeded } from '@/lib/embedGuest'
 
 export interface Reached<T> {
   reachable: boolean
   data: T | null
+  /**
+   * What failed, as it came: the server's refusal text (Russian -- it is
+   * written for a model), `HTTP <status>`, or the browser's own message. For
+   * comparing failures, not for showing: the screen words it with
+   * `crmErrorText` (lib/crmErrorText.ts) from `code`.
+   */
   error?: string
+  /**
+   * Why it failed, by name: `http_<status>`, `empty`, `network`, `bad_reply`
+   * from `callTool` itself, or the server's `error.data.code` (`refused` when
+   * the server named nothing). Set exactly when `error` is.
+   */
+  code?: string
   /**
    * The tool itself said no (a JSON-RPC error: "only the owner may..."), as
    * opposed to a server that could not be reached. A panel that is not for
@@ -41,8 +56,16 @@ async function callTool<T>(
   name: string,
   args: Record<string, unknown> = {}
 ): Promise<Reached<T>> {
+  const failed = (code: string, error: string): Reached<T> => ({
+    reachable: false,
+    data: null,
+    error,
+    code,
+  })
+  const said = (e: unknown) => (e instanceof Error ? e.message : String(e))
+  let r: Response
   try {
-    const r = await fetch(`${API_BASE}/mcp`, {
+    r = await fetch(`${API_BASE}/mcp`, {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify({
@@ -52,22 +75,26 @@ async function callTool<T>(
         params: { name, arguments: args },
       }),
     })
-    if (!r.ok) {
-      // In the game's TRI frame a refused credential means "sign in", and the
-      // route gate swaps the CRM for the sign-in panel (lib/embedGuest.ts).
-      if (r.status === 401) markEmbedSignInNeeded()
-      return {
-        reachable: false,
-        data: null,
-        error: `сервер ответил ${r.status}`,
-      }
-    }
+  } catch (e) {
+    return failed('network', said(e))
+  }
+  if (!r.ok) {
+    // In the game's TRI frame a refused credential means "sign in", and the
+    // route gate swaps the CRM for the sign-in panel (lib/embedGuest.ts).
+    if (r.status === 401) markEmbedSignInNeeded()
+    // `HTTP 401` keeps the status in the text: refusalRules.isSignInReason
+    // reads it there.
+    return failed(`http_${r.status}`, `HTTP ${r.status}`)
+  }
+  try {
     const body = await r.json()
     if (body?.error) {
+      const code = body.error.data?.code
       return {
-        reachable: false,
-        data: null,
-        error: String(body.error.message ?? 'отказ'),
+        ...failed(
+          typeof code === 'string' && code ? code : 'refused',
+          String(body.error.message ?? 'refused')
+        ),
         refused: true,
       }
     }
@@ -82,13 +109,9 @@ async function callTool<T>(
     if (typeof text === 'string') {
       return { reachable: true, data: JSON.parse(text) as T }
     }
-    return { reachable: false, data: null, error: 'пустой ответ' }
+    return failed('empty', 'empty answer')
   } catch (e) {
-    return {
-      reachable: false,
-      data: null,
-      error: e instanceof Error ? e.message : String(e),
-    }
+    return failed('bad_reply', said(e))
   }
 }
 
@@ -130,6 +153,23 @@ export interface WaitingRow {
   days: number
   stage: string
   because: string
+  /**
+   * The server's advice (crm_waiting): what to do about it and why that and
+   * not something else. Dropped here until 2026-09-27, so the list said who
+   * waits but never what to do (CRM audit #6). Empty when an older server
+   * does not send it.
+   */
+  nextWhy: string
+  /**
+   * The same two reasons as codes (`because_code`, `next_why_code`), for the
+   * screen's own language: the words above are Russian, and an English
+   * screen printed them as they came (loop tick 12). Null from an older
+   * server, and then the words are shown. See `reasonLine`.
+   */
+  becauseCode: string | null
+  nextWhyCode: string | null
+  nextWhyVars: Record<string, string | number> | null
+  urgency: string | null
 }
 
 export interface WaitingList {
@@ -176,8 +216,14 @@ function toLeads(r: RawLeads): HotLeads {
 
 const map = <A, B>(r: Reached<A>, f: (a: A) => B): Reached<B> =>
   r.data === null
-    ? { reachable: r.reachable, data: null, error: r.error, refused: r.refused }
-    : { reachable: r.reachable, data: f(r.data), error: r.error }
+    ? {
+        reachable: r.reachable,
+        data: null,
+        error: r.error,
+        code: r.code,
+        refused: r.refused,
+      }
+    : { reachable: r.reachable, data: f(r.data), error: r.error, code: r.code }
 
 export const loadOverview = async () =>
   map(await callTool<RawOverview>('crm_overview'), toOverview)
@@ -246,7 +292,7 @@ export const loadTraffic = async (days: number) =>
  * match the component instead of the server, which is the fake agreeing with
  * the code rather than with the world.
  */
-function toWaiting(r: Record<string, unknown>): WaitingList {
+export function toWaiting(r: Record<string, unknown>): WaitingList {
   const rows = Array.isArray(r['waiting'])
     ? (r['waiting'] as Array<Record<string, unknown>>)
     : []
@@ -264,9 +310,143 @@ function toWaiting(r: Record<string, unknown>): WaitingList {
       days: num(x['days']) ?? 0,
       stage: String(x['stage'] ?? 'new'),
       because: String(x['because'] ?? ''),
+      nextWhy: String(x['next_why'] ?? ''),
+      becauseCode: str(x['because_code']),
+      nextWhyCode: str(x['next_why_code']),
+      nextWhyVars: reasonVars(x['next_why_vars']),
+      urgency: str(x['urgency']),
     })),
   }
 }
+
+/*
+ * A REASON IN THE SCREEN'S LANGUAGE, OR THE SERVER'S WORDS.
+ *
+ * The server sends each reason twice: Russian words for the agent, and a
+ * code. A code the dictionary knows becomes `crm.why.<code>` with its
+ * numbers; a code it does not know (a server newer than this screen), or no
+ * code at all (a server older than it), shows the words, which are at least
+ * true. Never the bare key: `t` returns the key for a missing line, and
+ * "crm.why.promise_late" on a phone says nothing to anybody.
+ */
+export function reasonLine(
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  code: string | null,
+  vars: Record<string, string | number> | null,
+  words: string
+): string {
+  if (!code) return words
+  const key = `crm.why.${code}`
+  const line = t(key, vars ?? undefined)
+  return line === key ? words : line
+}
+
+function reasonVars(v: unknown): Record<string, string | number> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const out: Record<string, string | number> = {}
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof x === 'string' || typeof x === 'number') out[k] = x
+  }
+  return out
+}
+
+/*
+ * WHAT THE OWNER'S CLIENTS HAVE BROUGHT (render crm-revenue-tool.ts
+ * `crm_revenue`): stars from the live wallet. Every number may be null --
+ * unknown, which the panel shows as a dash and never as zero.
+ */
+export interface RevenueClient {
+  telegramId: string
+  name: string | null
+  stars: number
+}
+export interface Revenue {
+  total: number | null
+  last30: number | null
+  paying: number | null
+  ltv: number | null
+  top: RevenueClient[]
+}
+
+export function toRevenue(r: Record<string, unknown>): Revenue {
+  const top = Array.isArray(r['top'])
+    ? (r['top'] as Array<Record<string, unknown>>)
+    : []
+  return {
+    total: num(r['total']),
+    last30: num(r['last_30d']),
+    paying: num(r['paying_clients']),
+    ltv: num(r['ltv']),
+    top: top
+      .map(x => ({
+        telegramId: String(x['id'] ?? ''),
+        name: typeof x['name'] === 'string' ? x['name'] : null,
+        stars: num(x['stars']) ?? 0,
+      }))
+      .filter(x => x.telegramId),
+  }
+}
+
+export const loadRevenue = async () =>
+  map(await callTool<Record<string, unknown>>('crm_revenue', {}), toRevenue)
+
+/**
+ * THE OWNER'S NETWORKS (tool `social_status`, render social-tools.ts): which
+ * of Threads, Facebook, LinkedIn and X his agent can post to, and where to
+ * connect the rest. The tool is the owner's only; anyone else is refused.
+ */
+export const SOCIAL_NETWORKS = ['threads', 'facebook', 'linkedin', 'x'] as const
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number]
+/** connected: posts go out; expired: reconnect; noApp: our side is missing
+ * the app keys; off: never connected. */
+export type SocialState = 'connected' | 'expired' | 'noApp' | 'off'
+
+export interface SocialRow {
+  network: SocialNetwork
+  state: SocialState
+  account: string | null
+  instagram: string | null
+  daysLeft: number | null
+}
+
+export interface Social {
+  rows: SocialRow[]
+  connect: string | null
+}
+
+const textOf = (v: unknown): string | null =>
+  typeof v === 'string' && v ? v : null
+
+export function toSocial(r: Record<string, unknown>): Social {
+  const apps = (r['apps'] ?? {}) as Record<string, unknown>
+  const held = Array.isArray(r['networks'])
+    ? (r['networks'] as Array<Record<string, unknown>>)
+    : []
+  const connect = textOf(r['connect'])
+  return {
+    connect: connect && connect.startsWith('https://') ? connect : null,
+    rows: SOCIAL_NETWORKS.map(network => {
+      const t = held.find(x => x['network'] === network)
+      const state: SocialState = t
+        ? t['usable'] === true
+          ? 'connected'
+          : 'expired'
+        : apps[network] === false
+          ? 'noApp'
+          : 'off'
+      return {
+        network,
+        state,
+        account: t ? textOf(t['account']) : null,
+        instagram: t ? textOf(t['instagram']) : null,
+        daysLeft: t ? num(t['daysLeft']) : null,
+      }
+    }),
+  }
+}
+
+export const loadSocial = async () =>
+  map(await callTool<Record<string, unknown>>('social_status', {}), toSocial)
 
 export const loadWaiting = async () =>
   map(await callTool<Record<string, unknown>>('crm_waiting'), toWaiting)
@@ -280,6 +460,64 @@ export const recordTouch = (telegramId: string, kind: string, note?: string) =>
     kind,
     ...(note ? { note } : {}),
   })
+
+/**
+ * What this owner's clients did after each move pressed on a card (tool
+ * `crm_move_stats`, render crm-move-stats.ts). The card ranks its allowed
+ * moves by it; a failed read is `null` and the card keeps its rule order.
+ */
+export async function loadMoveStats(): Promise<MoveExperience | null> {
+  const r = await callTool<{ moves?: Record<string, Partial<MoveStat>> }>(
+    'crm_move_stats',
+    {}
+  )
+  if (!r.reachable || !r.data?.moves) return null
+  const out: MoveExperience = {}
+  for (const [id, m] of Object.entries(r.data.moves)) {
+    const n = (v: unknown) =>
+      typeof v === 'number' && Number.isFinite(v) ? v : 0
+    out[id] = {
+      used: n(m.used),
+      replied: n(m.replied),
+      bought: n(m.bought),
+      refused: n(m.refused),
+      score: n(m.score),
+    }
+  }
+  return out
+}
+
+/**
+ * The owner's people as a map (tool `crm_map`, render crm-map.ts): a sphere
+ * per person from their own words, and links between people who wrote in
+ * the same group. Keys become camelCase here, once.
+ */
+export async function loadCrmMap(): Promise<
+  Reached<{ nodes: MapNodeData[]; edges: MapEdgeData[] }>
+> {
+  return map(
+    await callTool<Record<string, unknown>>('crm_map', {}),
+    (r: Record<string, unknown>) => ({
+      nodes: rows(r['nodes']).map(n => ({
+        id: String(n['id'] ?? ''),
+        name: str(n['name']),
+        username: str(n['username']),
+        avatarUrl: str(n['avatar_url']),
+        sphere: str(n['sphere']) ?? 'other',
+        talk: typeof n['talk'] === 'number' ? (n['talk'] as number) : 0,
+      })),
+      edges: rows(r['edges']).map(e => ({
+        a: String(e['a'] ?? ''),
+        b: String(e['b'] ?? ''),
+        shared: typeof e['shared'] === 'number' ? (e['shared'] as number) : 1,
+      })),
+    })
+  )
+}
+
+/** A move pressed on a card, remembered so its outcome can be measured. */
+export const recordMoveUse = (telegramId: string, move: string) =>
+  recordTouch(telegramId, 'note', `move:${move}`)
 
 /* ───────────────────────────────────────────────────────────────────────────
  * ONE CLIENT, ON A SCREEN. Loaders for `/crm/:clientId`.
@@ -310,6 +548,12 @@ export interface ClientRow {
   duets: number
   /** The picture the rail draws; null means initials (ChatThreads.tsx). */
   avatarUrl: string | null
+  /** The bots this person owns on the platform; only the keeper is sent any. */
+  bots: string[]
+  /** Content-plan cards, of them done, and faults still open. */
+  tasksTotal: number
+  tasksDone: number
+  faultsOpen: number
 }
 
 /**
@@ -328,6 +572,18 @@ export interface ClientsList {
   nextOffset: number | null
 }
 
+/** An older server sends no `tasks`: zero work recorded, not an error. */
+function tasksOf(
+  t: unknown
+): Pick<ClientRow, 'tasksTotal' | 'tasksDone' | 'faultsOpen'> {
+  const o = t && typeof t === 'object' ? (t as Record<string, unknown>) : {}
+  return {
+    tasksTotal: num(o['total']) ?? 0,
+    tasksDone: num(o['done']) ?? 0,
+    faultsOpen: num(o['faults_open']) ?? 0,
+  }
+}
+
 function toClients(r: Record<string, unknown>): ClientsList {
   return {
     clients: rows(r['clients']).map(c => ({
@@ -343,6 +599,12 @@ function toClients(r: Record<string, unknown>): ClientsList {
       lastSeen: str(c['last_seen']),
       duets: num(c['duets']) ?? 0,
       avatarUrl: str(c['avatar_url']),
+      bots: Array.isArray(c['bots'])
+        ? (c['bots'] as unknown[]).filter(
+            (b): b is string => typeof b === 'string' && b !== ''
+          )
+        : [],
+      ...tasksOf(c['tasks']),
     })),
     // An older server that does not send the flag is treated as knowing:
     // the note is for a server that SAID it could not read payments.
@@ -351,11 +613,65 @@ function toClients(r: Record<string, unknown>): ClientsList {
   }
 }
 
+/**
+ * What a typed search looks for, the same for every list on the page.
+ *
+ * A leading @ is how Telegram shows a username, so it is how people type
+ * one. The server's clientQuery drops it; the player did not, and "@lapin"
+ * hid the very person the server had just found (CRM mobile loop, tick 2).
+ */
+export const searchNeedle = (q: string) =>
+  q.trim().replace(/^@/, '').toLowerCase()
+
 /** One search for every list of people: name, @username, package, id. */
 export const matches = (x: ClientRow, q: string) => {
-  const needle = q.trim().toLowerCase()
+  const needle = searchNeedle(q)
   if (!needle) return true
-  return [x.name, x.username, x.client, x.telegramId]
+  return [x.name, x.username, x.client, x.telegramId, ...x.bots]
+    .filter(Boolean)
+    .some(v => String(v).toLowerCase().includes(needle))
+}
+
+/**
+ * A text cut where the search found it, so a row can show WHY it is among
+ * the results (Telegram and iOS Contacts mark the typed letters). Only the
+ * first place: a name is short, and one mark is where the eye goes.
+ *
+ * Lowercasing can change a string's length (Turkish dotted I); then an
+ * index into the lowercase copy is not an index into the text, so nothing
+ * is marked rather than the wrong letters.
+ *
+ * `keepBefore`: a found part far into a long text would sit past the
+ * line's ellipsis; the text before it is then cut to that many letters
+ * after a "…", the way Telegram's search shows a hit inside a message.
+ */
+export function splitByNeedle(
+  text: string,
+  q: string,
+  keepBefore?: number
+): Array<{ text: string; hit: boolean }> {
+  const needle = searchNeedle(q)
+  const low = text.toLowerCase()
+  const at = needle && low.length === text.length ? low.indexOf(needle) : -1
+  if (at < 0) return [{ text, hit: false }]
+  const end = at + needle.length
+  const from =
+    keepBefore !== undefined && at > keepBefore + 1 ? at - keepBefore : 0
+  return [
+    { text: (from > 0 ? '…' : '') + text.slice(from, at), hit: false },
+    { text: text.slice(at, end), hit: true },
+    { text: text.slice(end), hit: false },
+  ].filter(p => p.text !== '')
+}
+
+/**
+ * Found by the id alone. A row shows no id, so such a row sits in the
+ * results with nothing on it that was typed; the row then names the id.
+ */
+export const foundOnlyById = (x: ClientRow, q: string) => {
+  const needle = searchNeedle(q)
+  if (!needle || !x.telegramId.toLowerCase().includes(needle)) return false
+  return ![x.name, x.username, x.client]
     .filter(Boolean)
     .some(v => String(v).toLowerCase().includes(needle))
 }
@@ -386,6 +702,31 @@ export function appendClients(
 ): ClientRow[] {
   const have = new Set(list.map(r => r.telegramId))
   return [...list, ...more.filter(r => !have.has(r.telegramId))]
+}
+
+/*
+ * THE ALL-CLIENTS PICKER'S RULES (components/Chat/ClientPicker.tsx), here so
+ * the component file exports components only.
+ */
+export type PickerFilter = 'all' | 'paid' | 'leads'
+
+/** One page of people; the next arrives on "more". */
+export const PICKER_PAGE = 100
+
+export function pickClients(
+  rows: ClientRow[],
+  q: string,
+  filter: PickerFilter
+): ClientRow[] {
+  const recency = (r: ClientRow) =>
+    r.lastSeen ? Date.parse(r.lastSeen) || 0 : 0
+  return rows
+    .filter(r => /^\d{5,15}$/.test(r.telegramId))
+    .filter(r =>
+      filter === 'paid' ? r.paid : filter === 'leads' ? !r.paid : true
+    )
+    .filter(r => matches(r, q))
+    .sort((a, b) => recency(b) - recency(a))
 }
 
 export const loadClients = async (limit?: number) =>
@@ -444,6 +785,383 @@ export const startDuet = async (
       dry_run: dryRun,
     }),
     toDuetStart
+  )
+
+/**
+ * THE STORY-REEL TEMPLATE OF ONE CLIENT (tool `crm_story_reel`): whether they
+ * have a face and a voice, their last reels, and the start of a new one on
+ * any topic. The reel is made in the background and comes to the seller in
+ * the bot first; nothing reaches the client from this screen.
+ */
+export interface StoryJob {
+  id: number
+  topic: string
+  status: string
+  url: string | null
+  /** Its poster, drawn by the server (plan-reel v3); absent: the frame. */
+  poster?: string
+  error: string | null
+  createdAt: string
+}
+
+export interface StoryReady {
+  ready: boolean
+  why: string | null
+  face: string | null
+  /** The seller's own photo stands over her avatar. */
+  faceCustom: boolean
+  /** Her avatar: the default face to go back to. */
+  avatar: string | null
+  /** All her profile photos, newest first (crm-story-reel v31). */
+  avatars: string[]
+  /** The photo of each scene, up to the most a reel takes (v31). */
+  sceneFaces: string[]
+  /** Whether the seller picked that scene's photo herself. */
+  scenePicked: boolean[]
+  voice: boolean
+  vip: boolean
+  link: string | null
+  jobs: StoryJob[]
+  /** Her own page only (my_story_reel): the plan's next topic. */
+  nextTopic: string | null
+  /** What one reel costs her, in tokens; null when it is a gift. */
+  priceTokens: number | null
+  /** Her seller pays for her reels (a VIP profile). */
+  gift: boolean
+  /**
+   * The card the next reel ends on (crm-story-reel v11), as the server
+   * merged it; null -- no end card, the reel ends on its last frame.
+   */
+  endCard: StoryEndCard | null
+  /** The palette kept for her by this seller (v10), or null. */
+  endCardKept: StoryEndCard | null
+  /** What does not read on that card, in the server's words; null when all does. */
+  endCardWhy: string | null
+  /**
+   * The shade of her colour that reads, for each field that does not
+   * (crm-story-reel v12, end_card_fix); null when all reads.
+   */
+  endCardFix: StoryEndCard | null
+  /** Her own card colour that reads there (v13, end_card_fix_palette). */
+  endCardFixPalette: StoryEndCard | null
+  /** Her background, shaded until every line reads (v13, end_card_fix_bg). */
+  endCardFixBg: StoryEndCard | null
+  /**
+   * How many scenes a reel may have and what each count costs (the server
+   * reads both from crm-story-reel.t27); null from an older server.
+   */
+  scenes: StoryScenes | null
+  /** The look and the call the next reel uses when nothing is typed. */
+  style: string | null
+  cta: string | null
+  /**
+   * Finished scripts the seller can press for her (crm-story-reel v20,
+   * TEMPLATES_FROM_SERVER): the gallery draws exactly these; [] from an
+   * older server.
+   */
+  templates: StoryTemplate[]
+}
+
+/** One template of the gallery, as the server lists it. */
+export interface StoryTemplate {
+  id: string
+  language: 'ru' | 'en'
+  /** Spoken lines, one per studio shot, the hook first. */
+  lines: string[]
+  /** The call on the end card. */
+  call: string
+  /** The end card's button. */
+  button: string
+  scenes: number
+  /** The longest the reel can run, seconds. */
+  maxSeconds: number
+}
+
+/** One template's identity in the gallery: the same id comes in two languages. */
+export const templateKey = (t: Pick<StoryTemplate, 'id' | 'language'>) =>
+  `${t.id}:${t.language}`
+
+const toStoryTemplates = (v: unknown): StoryTemplate[] =>
+  (Array.isArray(v) ? v : [])
+    .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object')
+    .map(t => ({
+      id: str(t['id']) ?? '',
+      language: (t['language'] === 'en' ? 'en' : 'ru') as 'ru' | 'en',
+      lines: (Array.isArray(t['lines']) ? t['lines'] : [])
+        .map(l => (typeof l === 'string' ? l : ''))
+        .filter(Boolean),
+      call: str(t['call']) ?? '',
+      button: str(t['button']) ?? '',
+      scenes: num(t['scenes']) ?? 0,
+      maxSeconds: num(t['max_seconds']) ?? 0,
+    }))
+    .filter(t => t.id && t.lines.length)
+
+export interface StoryScenes {
+  default: number
+  min: number
+  max: number
+  /** Tokens by scene count; a count the server did not price is absent. */
+  priceTokens: Record<number, number>
+}
+
+/** Optional overrides of one press: the count of scenes, the look, the call. */
+export interface StoryStartOptions {
+  sceneCount?: number
+  style?: string
+  cta?: string
+  /** Send the finished reel to her DM as a gift (the tool's `to: "dm"`). */
+  toDm?: boolean
+  /** A template from the gallery, with the seller's edits (v20). */
+  template?: {
+    id: string
+    language: 'ru' | 'en'
+    lines: string[]
+    button?: string
+  }
+}
+
+const toStoryScenes = (v: unknown): StoryScenes | null => {
+  if (!v || typeof v !== 'object') return null
+  const o = v as Record<string, unknown>
+  const d = num(o['default'])
+  const min = num(o['min'])
+  const max = num(o['max'])
+  if (d == null || min == null || max == null || min > max) return null
+  const prices: Record<number, number> = {}
+  const raw = o['price_tokens']
+  if (raw && typeof raw === 'object')
+    for (const [k, p] of Object.entries(raw as Record<string, unknown>)) {
+      const n = Number(k)
+      const t = num(p)
+      if (Number.isInteger(n) && t != null) prices[n] = t
+    }
+  return { default: d, min, max, priceTokens: prices }
+}
+
+export interface StoryStart {
+  started: boolean
+  topic: string | null
+  why: string | null
+}
+
+/** An end card from the server's answer: its string fields, nothing else. */
+export function toEndCard(v: unknown): StoryEndCard | null {
+  if (!v || typeof v !== 'object') return null
+  const raw = v as Record<string, unknown>
+  const out: StoryEndCard = {}
+  for (const k of [...END_CARD_COLOURS, 'button'] as const) {
+    const x = str(raw[k])
+    if (x) out[k] = x
+  }
+  return Object.keys(out).length ? out : null
+}
+
+const strList = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? v.filter((u): u is string => typeof u === 'string' && u.length > 0)
+    : []
+
+export function toStoryReady(r: Record<string, unknown>): StoryReady {
+  const jobs = Array.isArray(r['jobs']) ? (r['jobs'] as unknown[]) : []
+  return {
+    ready: bool(r['ready']) ?? false,
+    why: str(r['why']),
+    face: str(r['face']),
+    faceCustom: bool(r['face_custom']) ?? false,
+    avatar: str(r['avatar']),
+    avatars: strList(r['avatars']),
+    sceneFaces: strList(r['scene_faces']),
+    scenePicked: Array.isArray(r['scene_picked'])
+      ? (r['scene_picked'] as unknown[]).map(v => v === true)
+      : [],
+    voice: bool(r['voice']) ?? false,
+    vip: bool(r['vip']) ?? false,
+    link: str(r['one_tap_link']),
+    nextTopic: str(r['next_topic']),
+    priceTokens: num(r['price_tokens']),
+    gift: bool(r['gift']) ?? false,
+    endCard: toEndCard(r['end_card']),
+    endCardKept: toEndCard(r['end_card_kept']),
+    endCardWhy: str(r['end_card_why']),
+    endCardFix: toEndCard(r['end_card_fix']),
+    endCardFixPalette: toEndCard(r['end_card_fix_palette']),
+    endCardFixBg: toEndCard(r['end_card_fix_bg']),
+    scenes: toStoryScenes(r['scenes']),
+    style: str(r['style']),
+    cta: str(r['cta']),
+    templates: toStoryTemplates(r['templates']),
+    jobs: jobs
+      .filter((j): j is Record<string, unknown> => !!j && typeof j === 'object')
+      .map(j => ({
+        id: num(j['id']) ?? 0,
+        topic: str(j['topic']) ?? '',
+        status: str(j['status']) ?? '',
+        url: str(j['url']),
+        ...(str(j['poster']) ? { poster: str(j['poster']) as string } : {}),
+        error: str(j['error']),
+        createdAt: str(j['created_at']) ?? '',
+      })),
+  }
+}
+
+export const loadStoryReel = async (lead: string) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', { lead }),
+    toStoryReady
+  )
+
+/**
+ * The seller's own photo for her reels instead of her avatar; '' puts the
+ * avatar back. The answer is the panel's new state.
+ */
+/**
+ * The seller's photo for each scene (crm-story-reel v31): a list by scene,
+ * '' -- as by default. The answer is the panel's new state.
+ */
+export const saveStoryScenes = async (lead: string, faces: string[]) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', {
+      lead,
+      scene_faces: faces,
+    }),
+    toStoryReady
+  )
+
+export const saveStoryFace = async (lead: string, url: string) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', {
+      lead,
+      face_url: url,
+    }),
+    toStoryReady
+  )
+
+/**
+ * The same template for the person HERSELF (tool `my_story_reel`): the /story
+ * page. No lead argument -- the server reads who is asking from the session.
+ */
+export const loadMyStory = async () =>
+  map(
+    await callTool<Record<string, unknown>>('my_story_reel', {}),
+    toStoryReady
+  )
+
+/** Her own photo for her reels instead of her avatar; '' puts it back. */
+export const saveMyStoryFace = async (url: string) =>
+  map(
+    await callTool<Record<string, unknown>>('my_story_reel', { face_url: url }),
+    toStoryReady
+  )
+
+export const startMyStory = async (topic: string) =>
+  map(
+    await callTool<Record<string, unknown>>('my_story_reel', {
+      start: true,
+      ...(topic.trim() ? { topic: topic.trim() } : {}),
+    }),
+    (r): StoryStart => ({
+      started: bool(r['started']) ?? false,
+      topic: str(r['topic']),
+      why: str(r['why']),
+    })
+  )
+
+/**
+ * A CHECK OF A PALETTE IS A READ (crm-story-reel v11, PANEL_CHECK_IS_READ):
+ * the tool without `start` answers what the reel would end on with this card
+ * and what does not read on it. Nothing is spent, nothing is kept.
+ */
+export const checkStoryPalette = async (lead: string, card: StoryEndCard) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', {
+      lead,
+      end_card: card,
+    }),
+    toStoryReady
+  )
+
+export interface StoryPaletteSaved {
+  /** The server kept (or took off) the palette. */
+  saved: boolean
+  kept: StoryEndCard | null
+  /** The server's note on what it did, or why it did nothing. */
+  note: string | null
+}
+
+/**
+ * Keep this card for her, or -- with null -- take the kept one off (v10,
+ * save_end_card). The server checks the card again before keeping it; a
+ * refusal comes back in its words and nothing is kept. Never `start`.
+ */
+export const keepStoryPalette = async (
+  lead: string,
+  card: StoryEndCard | null
+) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', {
+      lead,
+      end_card: card ?? {},
+      save_end_card: true,
+    }),
+    (r): StoryPaletteSaved => {
+      const note = str(r['end_card_saved'])
+      return {
+        saved: r['kept'] !== false && note !== null,
+        kept: toEndCard(r['end_card_kept']),
+        note: note ?? str(r['why']),
+      }
+    }
+  )
+
+/**
+ * Topic ideas for her next reel, written from what the seller and she
+ * agreed on and her SOUL (`ideas: true`). Nothing is spent but one short
+ * model call; an empty list when there is nothing to go on.
+ */
+export const loadStoryIdeas = async (lead: string) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', {
+      lead,
+      ideas: true,
+    }),
+    (r): string[] =>
+      Array.isArray(r['ideas'])
+        ? (r['ideas'] as unknown[]).map(String).filter(Boolean)
+        : []
+  )
+
+export const startStoryReel = async (
+  lead: string,
+  topic: string,
+  opts: StoryStartOptions = {}
+) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_story_reel', {
+      lead,
+      start: true,
+      ...(topic.trim() ? { topic: topic.trim() } : {}),
+      ...(opts.template
+        ? {
+            template: opts.template.id,
+            language: opts.template.language,
+            scenes: opts.template.lines.map(line => ({ line: line.trim() })),
+            ...(opts.template.button?.trim()
+              ? { end_card: { button: opts.template.button.trim() } }
+              : {}),
+          }
+        : opts.sceneCount != null
+          ? { scene_count: opts.sceneCount }
+          : {}),
+      ...(opts.style?.trim() ? { style: opts.style.trim() } : {}),
+      ...(opts.cta?.trim() ? { cta: opts.cta.trim() } : {}),
+      ...(opts.toDm ? { to: 'dm' } : {}),
+    }),
+    (r): StoryStart => ({
+      started: bool(r['started']) ?? false,
+      topic: str(r['topic']),
+      why: str(r['why']),
+    })
   )
 
 /** Profile, SOUL and skills of one client (tool `crm_client_profile`). */
@@ -1145,3 +1863,207 @@ export const loadGroupContext = async (chat: string) =>
       }
     }
   )
+
+/* ── A client's group (tool `crm_client_group`, render crm-client-group.ts) ── */
+
+/** The group bound to one client: where the agent may post beside the DM. */
+export interface ClientGroupLink {
+  chatId: string
+  title: string | null
+  membersCount: number | null
+}
+
+const toClientGroup = (g: unknown): ClientGroupLink | null => {
+  if (!g || typeof g !== 'object') return null
+  const x = g as Record<string, unknown>
+  const chatId = String(x['chat_id'] ?? '')
+  return GROUP_CHAT_ID.test(chatId)
+    ? { chatId, title: str(x['title']), membersCount: num(x['members_count']) }
+    : null
+}
+
+export const loadClientGroup = async (client: string) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_client_group', { client }),
+    r => toClientGroup(r['group'])
+  )
+
+/** Bind a group to the client, or unbind with `null`. Sends nothing. */
+export const setClientGroup = async (client: string, chat: string | null) =>
+  map(
+    await callTool<Record<string, unknown>>(
+      'crm_client_group',
+      chat ? { client, chat } : { client, unbind: true }
+    ),
+    r => toClientGroup(r['group'])
+  )
+
+/* ── One client's feed and summary (tool `crm_client_timeline`) ── */
+
+export interface TimelineEvent {
+  at: string
+  kind: 'in' | 'out' | 'group' | 'touch'
+  text: string
+  touch: string | null
+  chat: string | null
+  chatTitle: string | null
+}
+
+export interface ClientTimeline {
+  stats: {
+    inbound: number
+    outbound: number
+    groupPosts: number
+    touches: number
+    firstAt: string | null
+    lastInAt: string | null
+    lastOutAt: string | null
+    /** null: payments could not be read -- unknown, not "never". */
+    paid: boolean | null
+    /** Stars paid into the live wallet; null when it could not be read. */
+    revenue: number | null
+    lastPaidAt: string | null
+  }
+  events: TimelineEvent[]
+}
+
+/**
+ * The server frames a client's own words as foreign content for the model;
+ * on the owner's screen they are just the words.
+ */
+export function stripForeign(text: string): string {
+  return text
+    .replace(/\[FOREIGN CONTENT[^\]]*\]\s*/g, '')
+    .replace(/\s*\[END FOREIGN CONTENT\]/g, '')
+    .trim()
+}
+
+export const loadClientTimeline = async (client: string) =>
+  map(
+    await callTool<Record<string, unknown>>('crm_client_timeline', {
+      client,
+      limit: 80,
+    }),
+    (r): ClientTimeline => {
+      const s = (r['stats'] ?? {}) as Record<string, unknown>
+      const kinds = new Set(['in', 'out', 'group', 'touch'])
+      return {
+        stats: {
+          inbound: num(s['inbound']) ?? 0,
+          outbound: num(s['outbound']) ?? 0,
+          groupPosts: num(s['group_posts']) ?? 0,
+          touches: num(s['touches']) ?? 0,
+          firstAt: str(s['first_at']),
+          lastInAt: str(s['last_in_at']),
+          lastOutAt: str(s['last_out_at']),
+          paid: typeof s['paid'] === 'boolean' ? (s['paid'] as boolean) : null,
+          revenue: num(s['revenue']) ?? null,
+          lastPaidAt: str(s['last_paid_at']),
+        },
+        events: rows(r['events'])
+          .filter(e => kinds.has(String(e['kind'])))
+          .map(e => ({
+            at: String(e['at'] ?? ''),
+            kind: e['kind'] as TimelineEvent['kind'],
+            text: stripForeign(String(e['text'] ?? '')),
+            touch: str(e['touch']),
+            chat: str(e['chat']),
+            chatTitle: str(e['chat_title']),
+          })),
+      }
+    }
+  )
+
+/*
+ * THE FUNNEL BY STAGE (`crm_summary`, render crm-summary-tool.ts).
+ *
+ * The tool counts everybody the memory knows into `by_stage`, with the same
+ * `stageOf` the list uses. The screen only puts those counts in funnel order;
+ * it never invents a stage the server does not send.
+ */
+export interface FunnelStage {
+  stage: string
+  count: number
+}
+export interface Funnel {
+  /** People with messages; null when the server did not say. */
+  people: number | null
+  /** In funnel order; empty when the answer carried no `by_stage`. */
+  stages: FunnelStage[]
+}
+
+/** The order a person moves through. Stages not listed go last, as sent. */
+export const FUNNEL_ORDER = [
+  'new',
+  'written',
+  'talking',
+  'client',
+  'winback',
+  'later',
+  'refused',
+] as const
+
+export function toFunnel(r: Record<string, unknown>): Funnel {
+  const raw = r['by_stage']
+  const byStage =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {}
+  const known: readonly string[] = FUNNEL_ORDER
+  const keys = [
+    ...known.filter(k => k in byStage),
+    ...Object.keys(byStage).filter(k => !known.includes(k)),
+  ]
+  const stages: FunnelStage[] = []
+  for (const stage of keys) {
+    const count = num(byStage[stage])
+    if (count !== null) stages.push({ stage, count })
+  }
+  return { people: num(r['people_with_messages']), stages }
+}
+
+export const loadFunnel = async () =>
+  map(await callTool<Record<string, unknown>>('crm_summary'), toFunnel)
+
+/*
+ * WHOM TO WIN BACK (`crm_winback`, render crm-tools.ts): people who PAID
+ * before and went quiet, longest silence first. Every row the tool returns
+ * is a former buyer -- that is its filter -- so `bought` is always true
+ * here; it is kept on the row so the screen does not have to know that.
+ */
+export interface WinbackRow {
+  telegramId: string
+  name: string | null
+  link: string | null
+  bot: string | null
+  daysQuiet: number | null
+  bought: boolean
+}
+export interface WinbackList {
+  thresholdDays: number | null
+  found: number
+  shown: number
+  rows: WinbackRow[]
+}
+
+export function toWinback(r: Record<string, unknown>): WinbackList {
+  const people = rows(r['люди']) // cyrillic-ok: server keys
+  return {
+    thresholdDays: num(r['порог_дней']), // cyrillic-ok: server keys
+    found: num(r['найдено']) ?? 0, // cyrillic-ok: server keys
+    shown: num(r['показано']) ?? people.length, // cyrillic-ok: server keys
+    rows: people
+      .map(p => ({
+        telegramId: String(p['telegram_id'] ?? ''),
+        name: str(p['имя']), // cyrillic-ok: server keys
+        link: str(p['ссылка']), // cyrillic-ok: server keys
+        bot: str(p['бот']), // cyrillic-ok: server keys
+        daysQuiet: num(p['молчит_дней']), // cyrillic-ok: server keys
+        bought: true,
+      }))
+      .filter(p => p.telegramId !== ''),
+  }
+}
+
+export const loadWinback = async () =>
+  map(await callTool<Record<string, unknown>>('crm_winback'), toWinback)

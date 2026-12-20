@@ -1,0 +1,74 @@
+/* THE FUNNEL STRIP: stage chips, count under name.
+
+   THEY WRAP, THEY DO NOT SCROLL. One sideways row was 478px of a 390px phone
+   (tri shot crm, 2026-10-02): the fifth stage sat past the edge behind a
+   fade, and a number the owner has to swipe to find is a number not read.
+   Five chips on two lines cost one line; each line is filled edge to edge. */
+.crm-funnel {
+  margin: 0 0 16px;
+}
+
+.crm-funnel__stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-funnel__chip {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 72px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+}
+
+.crm-funnel__name {
+  font-size: 12px;
+  color: var(--text-muted, #888);
+  white-space: nowrap;
+}
+
+.crm-funnel__count {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary, #fff);
+}
+
+.crm-funnel__chip--client .crm-funnel__count {
+  color: var(--vibee-green, #00ff88);
+}
+
+.crm-funnel__people {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted, #888);
+}
+
+/* ON A PHONE A CHIP IS ONE LINE: the stage, then its count beside it.
+   Stacked, two rows of chips stood 126 px above the first person waiting
+   for an answer, who began below the first screen (P31, `tri shot crm`,
+   07.10.2026). Side by side the same five numbers take two 36 px rows --
+   the counts Pipedrive's Focus and HubSpot's Today put above the day's
+   work are pills of this size. Not below 360 px: there the five pills
+   wrap to three rows, as tall as two stacked ones (measured at 320). */
+@media (min-width: 360px) and (max-width: 480px) {
+  .crm-funnel__chip {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px;
+  }
+
+  .crm-funnel__count {
+    font-size: 16px;
+  }
+}

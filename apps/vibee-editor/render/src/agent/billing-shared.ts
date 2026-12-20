@@ -1,11 +1,25 @@
+import * as MEDIA from '../spec/agent-media-kie.gen'
+import * as NEURO from '../spec/agent-neuro-kie.gen'
+import { speechUnits } from '../spec/agent-neuro-kie.logic'
 import { СЕБЕСТОИМОСТЬ_USD, ЕДИНИЦА_ЦЕНЫ } from './kie-prices.generated'
 import { DEAREST_VARIANT_USD } from './kie-prices.generated'
 // Контракты моделей: `needs` решает, задаём ли длину МЫ. Модуль без импортов,
 // цикла не создаёт.
 import { KIE_MODELS } from './kie-models'
+// The img2img model's id, for the image_edit cost below. A module without
+// imports as well: reading it from kie-image.ts would close a cycle.
+import { EDIT_MODEL } from './kie-edit-model'
+// The lead magnet's model is the spec's (crm-lead-magnet.t27 MODEL).
+import { MODEL as LEAD_MAGNET_MODEL } from '../spec/crm-lead-magnet.gen'
 // Which models the route sells as VIDEO. A module without imports, like the two above.
 import { ВИДИМЫЕ_ИМЕНА } from './kie-display-names' // cyrillic-ok: existing export name
 import { moveTokens, grantWelcomeIfNew } from '../token-ledger'
+// The rate, the markup and the start gift: specs/automation/token-wallet.t27.
+import {
+  MARKUP,
+  START_TOKENS,
+  TOKEN_USD,
+} from '../../../packages/vibee-atoms/src/token-wallet'
 
 /**
  * THE REPLICATE LEG OF /api/generate/video, AND WHAT ONE SECOND OF IT COSTS.
@@ -74,10 +88,13 @@ export function replicateClipModel(seconds: ReplicateVideoLength): string {
  * он уже оплачен на слое инструментов.
  */
 
-export const COST_PER_TOKEN_USD = 0.005
+export const COST_PER_TOKEN_USD = TOKEN_USD
 /** Себестоимость операций, $ (оценки Replicate/рынка — см. PRICING.md). */
 export const OPERATION_COST_USD: Record<string, number> = {
-  image_generate: 0.003,
+  // Kie draws first, so the price covers Kie (agent-media-kie.t27).
+  image_generate: MEDIA.IMAGE_GENERATE_COST_MICRO_USD / 1_000_000,
+  // One Suno request on Kie (agent-neuro-kie.t27, unmeasured: see the spec).
+  music_generate: NEURO.MUSIC_COST_MICRO_USD / 1_000_000,
   /**
    * GPT Image 2.5 image-to-image at 1K on Kie: 6 credits = $0.03 per image.
    * Read 2026-09-13 from the Kie price list (POST
@@ -85,8 +102,27 @@ export const OPERATION_COST_USD: Record<string, number> = {
    * image-to-image, 1K" and the sunburst twin -- same price). This is the
    * model the CRM lead magnet is drawn with (kie-image.ts LEAD_MAGNET_MODEL);
    * the flat `image_generate` rate would sell it below cost.
+   *
+   * READ from the generated Kie price list like image_edit below, no longer
+   * typed: the spec (crm-lead-magnet.t27 COST_USD) and a test hold it to the
+   * list, so the day Kie moves the price the test names the spec to update.
    */
-  gpt_image_edit: 0.03,
+  ...(СЕБЕСТОИМОСТЬ_USD[LEAD_MAGNET_MODEL] != null // cyrillic-ok: generated table name
+    ? { gpt_image_edit: СЕБЕСТОИМОСТЬ_USD[LEAD_MAGNET_MODEL] as number } // cyrillic-ok: generated table name
+    : {}),
+  /**
+   * The agent's img2img (image_edit) on Kie google/nano-banana-edit -- the
+   * stills of every story reel. It was charged as `image_generate`, a price
+   * set for Replicate flux-schnell at $0.003, while Kie bills this model $0.02
+   * a picture: 2 tokens for a still the formula prices at 8, sold below cost
+   * on every call (found 2026-09-26 costing the story reel). The cost is READ
+   * from the generated Kie price list, not typed: the day Kie moves the price,
+   * this row moves with it. A list without the model leaves the row out, and
+   * a missing row is a refused charge, never a free one.
+   */
+  ...(СЕБЕСТОИМОСТЬ_USD[EDIT_MODEL] != null // cyrillic-ok: generated table name
+    ? { image_edit: СЕБЕСТОИМОСТЬ_USD[EDIT_MODEL] as number } // cyrillic-ok: generated table name
+    : {}),
   /**
    * The DEFAULT clip of the Replicate leg: 5 seconds at 720p. It read 0.1, an
    * estimate nobody had checked against the provider's page; the measured
@@ -109,9 +145,22 @@ export const OPERATION_COST_USD: Record<string, number> = {
    * said "3 instead of 18" -- the same arithmetic WITHOUT the markup that the
    * skill page carried. The comment outlived the constant's arrival while
    * standing two lines away from it.
+   *
+   * NOW 0.04: Kling AI Avatar, $0.04 a second on KIE's price list, the
+   * default model since the owner chose it on 2026-09-26 ("the best in
+   * quality and in price"). The route's first model and the agent tool's
+   * default are Kling, so the operation's price follows it: 16 tokens a
+   * second, the same as Kling named.
    */
-  lipsync_generate: 0.015,
+  lipsync_generate: 0.04,
   reel_render: 0.005,
+  /**
+   * A client's voice cloned from the voice notes she sent the owner
+   * (crm_voice_clone): Replicate minimax/voice-cloning, $3 a clone -- read
+   * 2026-09-26 from the model page ("around 33 outputs for $100"). Once per
+   * person: a clone already made is not charged again.
+   */
+  voice_clone: 3,
 }
 /**
  * НАЦЕНКА. Цена продажи = себестоимость × 2 (200% от себестоимости).
@@ -120,7 +169,7 @@ export const OPERATION_COST_USD: Record<string, number> = {
  * таблице готовых чисел, не пересчитывается при смене прайса провайдера и
  * тихо превращается в убыток.
  */
-export const НАЦЕНКА = 2.0
+export const НАЦЕНКА = MARKUP // cyrillic-ok: existing markup constant
 
 /**
  * COSTS THE KIE PRICE LIST DOES NOT NAME, EACH WITH WHO NAMED IT AND WHEN.
@@ -170,9 +219,28 @@ export function kieCostUsd(modelId: string): number | null {
  * допускаем совсем: назвать сумму до нажатия мы не можем, а брать неизвестно
  * сколько нельзя.
  */
+/**
+ * MODELS SOLD AT THEIR DEAREST VARIANT (owner, 2026-09-26: "raise only qwen3
+ * to 10").
+ *
+ * `qwen3/text-to-image` -- "Qwen image 3.0" on the Kie price list -- matches
+ * rows from $0.0025 to $0.024 a picture, and the request does not pick one,
+ * so which of them Kie bills is its choice. Priced at the cheapest it sold
+ * for 1 token, a loss whenever the dearest is billed (`tri margin`: LOSS AT
+ * DEAREST, the only one in the report). Priced at the dearest it is 10.
+ *
+ * Only this model. The seven others the report flags UNDER FLOOR AT DEAREST
+ * keep their cheapest price by the owner's decision: none of them is a loss,
+ * they only keep less than the full markup when the dearest row is billed.
+ */
+export const PRICED_AT_DEAREST: readonly string[] = ['qwen3/text-to-image']
+
 export function priceForKieModel(modelId: string): number | null {
-  const cost = kieCostUsd(modelId)
-  if (cost == null) return null
+  const cheapest = kieCostUsd(modelId)
+  if (cheapest == null) return null
+  const cost = PRICED_AT_DEAREST.includes(modelId)
+    ? Math.max(cheapest, DEAREST_VARIANT_USD[modelId] ?? cheapest)
+    : cheapest
   // A video whose bill cannot be named before the press has no price either,
   // for the same reason as the line above (see `kieVideoSale`). Every list
   // that admits a model by its price -- the catalogue, /api/balance -- drops
@@ -320,7 +388,8 @@ export function познаковыеМодели(): string[] {
  */
 export function тысячиЗнаковКОплате(text: unknown): number {
   const длина = typeof text === 'string' ? text.length : 0
-  return Math.min(Math.max(1, Math.ceil(длина / 1000)), 3600)
+  // The rule is the spec's compiled body (agent-neuro-kie.t27 speech_units).
+  return speechUnits(длина) // cyrillic-ok: existing local
 }
 
 /**
@@ -444,10 +513,13 @@ export function секундыКОплате(duration: unknown): number {
 }
 
 export const TOKEN_PRICES: Record<string, number> = {
-  image_generate: priceFor('image_generate'), // 2
+  image_generate: priceFor('image_generate'), // 8: Kie nano-banana at $0.02
+  music_generate: priceFor('music_generate'), // 24: one Suno request on Kie at $0.06
   gpt_image_edit: priceFor('gpt_image_edit'), // 12
+  image_edit: priceFor('image_edit'), // 8: Kie nano-banana-edit at $0.02
   audio_generate: priceFor('audio_generate'), // 12
-  lipsync_generate: priceFor('lipsync_generate'), // 6 per audio second
+  lipsync_generate: priceFor('lipsync_generate'), // 16 per audio second: Kie Kling $0.04
+  voice_clone: priceFor('voice_clone'), // 1200
   reel_render: priceFor('reel_render'), // 2
   video_generate: priceFor('video_generate'), // 72: the default 5-second clip
 }
@@ -804,7 +876,7 @@ type Pool = {
 
 async function ensureRow(pool: Pool, tid: string): Promise<void> {
   // The welcome grant is a movement too: recorded once, as 'grant'.
-  await grantWelcomeIfNew(pool, tid, 20)
+  await grantWelcomeIfNew(pool, tid, START_TOKENS)
 }
 
 /**

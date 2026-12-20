@@ -1,0 +1,236 @@
+[
+  {
+    "name": "keep without a check",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return checked && !editedSinceCheck && verdictClean",
+    "to": "  return !editedSinceCheck && verdictClean"
+  },
+  {
+    "name": "keep after an edit",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return checked && !editedSinceCheck && verdictClean",
+    "to": "  return checked && verdictClean"
+  },
+  {
+    "name": "keep over the server's words",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return checked && !editedSinceCheck && verdictClean",
+    "to": "  return checked && !editedSinceCheck"
+  },
+  {
+    "name": "profile over the kept palette",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  if (kept?.[field]) return 'kept'\n  if (card?.[field]) return 'profile'",
+    "to": "  if (card?.[field]) return 'profile'\n  if (kept?.[field]) return 'kept'"
+  },
+  {
+    "name": "a check starts a reel",
+    "file": "src/lib/crm.ts",
+    "from": "      lead,\n      end_card: card,\n    }),\n    toStoryReady",
+    "to": "      lead,\n      end_card: card,\n      start: true,\n    }),\n    toStoryReady"
+  },
+  {
+    "name": "keep without the save flag",
+    "file": "src/lib/crm.ts",
+    "from": "      end_card: card ?? {},\n      save_end_card: true,",
+    "to": "      end_card: card ?? {},"
+  },
+  {
+    "name": "clear sends no card",
+    "file": "src/lib/crm.ts",
+    "from": "      end_card: card ?? {},",
+    "to": "      end_card: card,"
+  },
+  {
+    "name": "the answer's card is dropped",
+    "file": "src/lib/crm.ts",
+    "from": "    endCard: toEndCard(r['end_card']),",
+    "to": "    endCard: null,"
+  },
+  {
+    "name": "the kept card is dropped",
+    "file": "src/lib/crm.ts",
+    "from": "    endCardKept: toEndCard(r['end_card_kept']),",
+    "to": "    endCardKept: null,"
+  },
+  {
+    "name": "keep ignores the rule",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "disabled={busy || !offered}",
+    "to": "disabled={busy}"
+  },
+  {
+    "name": "a stale verdict after an edit",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "{checked && !edited ? (",
+    "to": "{checked ? ("
+  },
+  {
+    "name": "the panel is not drawn",
+    "file": "src/components/Crm/StoryReelPanel.tsx",
+    "from": "          <StoryPalette\n",
+    "to": "          <StoryPaletteX\n"
+  },
+  {
+    "name": "v12: take beside a stale verdict",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return checked && !editedSinceCheck && hasFix\n",
+    "to": "  return checked && hasFix\n"
+  },
+  {
+    "name": "v12: the button line's shade is not taken",
+    "file": "src/lib/storyPalette.ts",
+    "from": "    ...(fix.accent ? { accent: fix.accent } : {}),\n",
+    "to": ""
+  },
+  {
+    "name": "v12: taking takes every field",
+    "file": "src/lib/storyPalette.ts",
+    "from": "    ...card,\n    ...(fix.title",
+    "to": "    ...card,\n    ...fix,\n    ...(fix.title"
+  },
+  {
+    "name": "v12: taking does not check again",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "    await onCheck(next)\n",
+    "to": ""
+  },
+  {
+    "name": "v12: taking keeps",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "    await onCheck(next)\n",
+    "to": "    await keepStoryPalette(clientId, next)\n"
+  },
+  {
+    "name": "v12: the load's shade stays with the editor open",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "{panelTakeOffered(true, open, loadOptions.length > 0)",
+    "to": "{panelTakeOffered(true, false, loadOptions.length > 0)"
+  },
+  {
+    "name": "v12: the editor's shade survives an edit",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "panelTakeOffered(true, edited, checked.options.length > 0)",
+    "to": "panelTakeOffered(true, false, checked.options.length > 0)"
+  },
+  {
+    "name": "v12: the check is keyed to the old draft",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "      key: cardKey(next),\n",
+    "to": "      key: cardKey(draft),\n"
+  },
+  {
+    "name": "v12: the answer's shade is dropped",
+    "file": "src/lib/crm.ts",
+    "from": "    endCardFix: toEndCard(r['end_card_fix']),\n",
+    "to": "    endCardFix: null,\n"
+  },
+  {
+    "name": "v13: the ground takes the call too",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return { ...card, ...(fix.bg ? { bg: fix.bg } : {}) }\n",
+    "to": "  return { ...card, ...fix }\n"
+  },
+  {
+    "name": "v13: the ground taken as a shade",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "      option.kind === 'bg'\n",
+    "to": "      option.kind === 'shade'\n"
+  },
+  {
+    "name": "v13: her colour is not offered",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "      ['palette', palette],\n",
+    "to": ""
+  },
+  {
+    "name": "v13: the ground is not offered",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "      ['bg', bg],\n",
+    "to": ""
+  },
+  {
+    "name": "v13: the answer's own colour is dropped",
+    "file": "src/lib/crm.ts",
+    "from": "    endCardFixPalette: toEndCard(r['end_card_fix_palette']),\n",
+    "to": "    endCardFixPalette: null,\n"
+  },
+  {
+    "name": "v13: the answer's ground is dropped",
+    "file": "src/lib/crm.ts",
+    "from": "    endCardFixBg: toEndCard(r['end_card_fix_bg']),\n",
+    "to": "    endCardFixBg: null,\n"
+  },
+  {
+    "name": "the load's reason beside the verdict",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return !editorOpen || !checkedSinceOpen",
+    "to": "  return true"
+  },
+  {
+    "name": "the load's reason gone as soon as the editor opens",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return !editorOpen || !checkedSinceOpen",
+    "to": "  return !editorOpen"
+  },
+  {
+    "name": "the load's reason gone after a keep",
+    "file": "src/lib/storyPalette.ts",
+    "from": "  return !editorOpen || !checkedSinceOpen",
+    "to": "  return !checkedSinceOpen"
+  },
+  {
+    "name": "the card ignores the one-reason rule",
+    "file": "src/components/Crm/StoryPalette.tsx",
+    "from": "{ready.endCardWhy && panelWhyShown(open, checked !== null) ? (",
+    "to": "{ready.endCardWhy ? ("
+  },
+  {
+    "name": "the options wrap again: take loses its column",
+    "file": "src/pages/CrmClient.css",
+    "from": "  grid-column: 2;\n  grid-row: 1 / span 2;",
+    "to": "  grid-column: auto;\n  grid-row: auto;"
+  },
+  {
+    "name": "take back at 32 px on a phone",
+    "file": "src/pages/CrmClient.css",
+    "from": "  .crm-client__palette-go,\n  .crm-client__duet-go,",
+    "to": "  .crm-client__duet-go,"
+  },
+  {
+    "name": "colour fields back at 24 px on a phone",
+    "file": "src/pages/CrmClient.css",
+    "from": "  .crm-client__palette-edit input[type='color'] {\n    width: var(--touch-target, 44px);\n    height: var(--touch-target, 44px);",
+    "to": "  .crm-client__palette-edit input[type='color'] {\n    width: 36px;\n    height: 24px;"
+  },
+  {
+    "name": "watch narrow in English",
+    "file": "src/pages/CrmClient.css",
+    "from": "  .crm-client__watch {\n    min-width: var(--touch-target, 44px);",
+    "to": "  .crm-client__watch {\n    min-width: 0;"
+  },
+  {
+    "name": "v16: her price gone from above the button",
+    "file": "src/pages/Story.tsx",
+    "from": "t('story.price', { n: s.priceTokens })",
+    "to": "null"
+  },
+  {
+    "name": "v16: the seller presses blind",
+    "file": "src/components/Crm/StoryReelPanel.tsx",
+    "from": "{s.ready && s.priceTokens != null ? (",
+    "to": "{false ? ("
+  },
+  {
+    "name": "her watch link back to 17 px",
+    "file": "src/pages/Story.tsx",
+    "from": "className=\"crm-client__watch\"",
+    "to": "className=\"\""
+  },
+  {
+    "name": "the seller's watch link back to 17 px",
+    "file": "src/components/Crm/StoryReelPanel.tsx",
+    "from": "className=\"crm-client__watch\"",
+    "to": "className=\"\""
+  }
+]

@@ -20,6 +20,22 @@
   white-space: nowrap;
 }
 
+/*
+ * WHO THIS IS, IN FULL, ON A PHONE (tri shot crm-client, turn 14).
+ *
+ * One line with an ellipsis is right on a desktop. At 390 px, beside
+ * "refresh", it left 235 px: "Клиент Анна Вет…" -- the seller could not see
+ * whose card this is, nor the @username to write to. Narrow screens wrap
+ * the name instead; a long @username breaks anywhere rather than run off.
+ */
+@media (max-width: 480px) {
+  .crm-client__head h2 {
+    font-size: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .crm-client__crumb {
   font-size: 13px;
   color: var(--text-muted, #888);
@@ -48,7 +64,18 @@
 
 /* THE PRIMARY ACTION. The only full-width green thing on the page: talking
    about this client is what the page is for. */
+/* Sticky at the bottom, above the app's tab bar when it is drawn (the shell
+   sets --app-tabbar-total to 0 when it is not) and the home indicator. The
+   shadow separates it from the text it passes over. */
 .crm-client__chat {
+  position: sticky;
+  bottom: calc(
+    max(var(--app-tabbar-total, 0px), var(--app-safe-bottom, 0px)) + 12px
+  );
+  z-index: 2;
+  box-shadow:
+    0 0 0 6px var(--t27-bg, #000),
+    0 -8px 24px rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,11 +95,13 @@
 
 /* Profile / SOUL / skills: a mark, not a number, because "has a SOUL" is a
    yes or a no. The tick is green, the dash is quiet. */
-.crm-client__marks dd[data-mark='yes'] {
+.crm-client__marks dd[data-mark='yes'],
+.crm-client__story-marks dd[data-mark='yes'] {
   color: var(--vibee-green, #00ff88);
 }
 
-.crm-client__marks dd[data-mark='no'] {
+.crm-client__marks dd[data-mark='no'],
+.crm-client__story-marks dd[data-mark='no'] {
   color: var(--text-muted, #888);
 }
 
@@ -297,4 +326,156 @@
 
 .crm-client__duet-result--no {
   color: var(--vibee-gold, #ffd700);
+}
+
+/* Her palette on the card (crm-story-reel v11): the end card, field by field. */
+.crm-client__story-palette {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.crm-client__swatches {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crm-client__swatches li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.crm-client__swatches small {
+  opacity: 0.6;
+}
+.crm-client__swatches li[data-from='kept'] small {
+  opacity: 1;
+  font-weight: 600;
+}
+.crm-client__swatch {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(127, 127, 127, 0.5);
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 3px,
+    rgba(127, 127, 127, 0.35) 3px 6px
+  );
+}
+.crm-client__palette-edit {
+  display: grid;
+  gap: 6px;
+}
+/* Its own buttons: the duet's class is how the page finds the duet's
+   start, and a palette button borrowing it stood in its place (turn 8). */
+.crm-client__palette-go {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #fff);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.crm-client__palette-go:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.crm-client__palette-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/*
+ * The options named on a refusal (v12, v13), one row each: what it is and
+ * its colours on the left, its "take" on the right across both lines. As a
+ * wrapping line, a phone put the colours under the label and "take" beside
+ * the button's colour -- which "take" was whose could not be seen (tri shot,
+ * 390 px, turn 12).
+ */
+.crm-client__palette-fix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(127, 127, 127, 0.25);
+  font-size: 13px;
+}
+.crm-client__palette-fix-colours {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.crm-client__palette-fix-colours > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.crm-client__palette-fix > .crm-client__palette-go {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.crm-client__palette-edit label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.crm-client__palette-edit input[type='color'] {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+/*
+ * FINGER-SIZED WHERE THE POINTER IS A FINGER (tri shot story-palette).
+ *
+ * Measured at 390 px with a coarse pointer, 27.09.2026: not one control of
+ * the story panel reached the page's own --touch-target -- "take" 32 px,
+ * the colour fields 24, the topic 24, "watch" 17 -- while the crumb and the
+ * chat button above it already did. Four turns built this panel and checked
+ * it in jsdom, which has no layout. The topic row is also the client's own
+ * page (/story), where she makes her reel with her thumb.
+ *
+ * AFTER the base rules, as in Crm.css: same specificity, the later wins.
+ * Coarse pointers only: on a desktop the panel stays as compact as it reads.
+ */
+@media (pointer: coarse) {
+  .crm-client__palette-go,
+  .crm-client__duet-go,
+  .crm-client__duet-start select,
+  .crm-client__duet-start input[type='text'],
+  .crm-client__palette-edit input[type='text'] {
+    min-height: var(--touch-target, 44px);
+  }
+  .crm-client__duet-start input[type='text'] {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  .crm-client__palette-edit input[type='color'] {
+    width: var(--touch-target, 44px);
+    height: var(--touch-target, 44px);
+  }
+  .crm-client__duet-start label,
+  .crm-client__watch,
+  .crm-client__file {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target, 44px);
+  }
+  /* "watch" is 42 px of text in English: a short word is a narrow target. */
+  .crm-client__watch {
+    min-width: var(--touch-target, 44px);
+  }
 }

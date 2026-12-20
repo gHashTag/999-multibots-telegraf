@@ -1,5 +1,5 @@
 # Build context is apps/vibee-editor. This file, NOT the repo-root
-# .dockerignore, is what Docker uses once external-hosting's Root Directory points here.
+# .dockerignore, is what Docker uses once Railway's Root Directory points here.
 #
 # public/ is deliberately NOT excluded: the app loads /lipsync/lipsync.mp4,
 # /audio/music/bgmusic.mp3 and /backgrounds/business/bg*.{mp4,av1.mp4,webm}

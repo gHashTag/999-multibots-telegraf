@@ -22,8 +22,19 @@ import { ensurePlanTables, ensureProfileTable } from './crm-client-setup-tool'
 import { stageOf, type Stage } from './crm-stages'
 import { visibleScope, whoPaid } from './crm-tools'
 import { touchesByLead, type TouchKind } from './crm-touches'
+import { botsByOwner } from './hive-tools'
+import { searchTelegram, syncPeopleOnce } from './crm-people-sync'
+import * as REEL from '../spec/crm-story-reel.gen'
 
 const ID_RE = /^\d{5,15}$/
+
+/** Where the keeper's list learns who owns which bot. Test seam. */
+let ownersSource: () => Promise<Map<string, string[]>> = botsByOwner
+export function setBotOwnersSource(
+  fn: (() => Promise<Map<string, string[]>>) | null
+): void {
+  ownersSource = fn ?? botsByOwner
+}
 
 export interface PlanGoalRow {
   id: number
@@ -96,6 +107,22 @@ export interface ClientRow {
   last_seen: string | null
   duets: number
   /**
+   * The bots this person OWNS on our platform. Owner, 2026-10-01: "the client
+   * table has no information and no tasks -- sync the account and the work
+   * with the clients who own our bots". A bot owner is the platform's own
+   * client; before this they reached the keeper's list only if they happened
+   * to have written to the keeper. Filled for the keeper's list alone:
+   * nobody else may be told who owns what. Empty for everybody else.
+   */
+  bots: string[]
+  /**
+   * The work on this person: their content plan (done of total) and the
+   * faults still open -- reported by them in the caller's DM, and, on a bot
+   * owner's row in the keeper's list, reported by THEIR clients
+   * (client-defects.ts), which the platform is the one to fix.
+   */
+  tasks: { total: number; done: number; faults_open: number }
+  /**
    * The picture the app draws the person with. Owner, 2026-09-23: show people
    * as circles with their avatar and their name under it. Null when we have
    * never stored one -- the app then draws initials rather than a grey hole,
@@ -115,7 +142,7 @@ export async function paidSetFor(
 ): Promise<{ paid: Set<string>; known: boolean }> {
   try {
     const scope = await visibleScope(ctx)
-    return { paid: await whoPaid(scope), known: true }
+    return { paid: await whoPaid(scope, ctx.pool as never), known: true }
   } catch {
     return { paid: new Set<string>(), known: false }
   }
@@ -129,6 +156,24 @@ const later = (a: string | null, b: string | null): string | null => {
 
 /** Pure: one row per person, profile and ingest merged, newest first. */
 /** A search for the clients list: an exact id, or a name / @username. */
+/*
+ * THE LIST IS IN THE ORDER OF THE CONVERSATION (owner, 2026-10-09: "the
+ * list should show the most recent from the conversation first"). A person
+ * is dated by the last message with them in crm_messages; somebody never
+ * talked to (a contact-book name) comes after everybody talked to, by when
+ * they were filed. seen_at alone dated a person by when an ingest last ran
+ * over them, so a sweep reshuffled the list.
+ */
+const PEOPLE_BY_LAST_TALK = `SELECT p.lead_id, p.first_name, p.last_name, p.username,
+       coalesce(m.last_at, p.seen_at)::text AS seen_at
+  FROM crm_people p
+  LEFT JOIN LATERAL (
+    SELECT max(c.at) AS last_at FROM crm_messages c
+     WHERE c.owner_id = p.owner_id AND c.lead_id = p.lead_id
+  ) m ON true`
+const PEOPLE_ORDER = `ORDER BY m.last_at DESC NULLS LAST, p.seen_at DESC, p.lead_id
+ LIMIT $2 OFFSET $3`
+
 export function clientQuery(
   raw: unknown
 ): { id: string; like: string; text: string } | null {
@@ -162,6 +207,10 @@ export function mergeClients(input: {
   avatars?: Map<string, string>
   touches: Map<string, Array<{ kind: TouchKind; at: string }>>
   paid?: Set<string>
+  /** Bot owner -> their bots. The keeper's list only; see ClientRow.bots. */
+  owners?: Map<string, string[]>
+  plans?: Map<string, { total: number; done: number }>
+  faults?: Map<string, number>
   now?: number
 }): ClientRow[] {
   const now = input.now ?? Date.now()
@@ -178,8 +227,19 @@ export function mergeClients(input: {
     paid: input.paid?.has(id) ?? false,
     last_seen: null,
     duets: input.duets.get(id) ?? 0,
+    bots: [],
+    tasks: {
+      total: input.plans?.get(id)?.total ?? 0,
+      done: input.plans?.get(id)?.done ?? 0,
+      faults_open: input.faults?.get(id) ?? 0,
+    },
     avatar_url: input.avatars?.get(id) ?? null,
   })
+  for (const [id, bots] of input.owners ?? []) {
+    const r = rows.get(id) ?? blank(id)
+    r.bots = [...bots]
+    rows.set(id, r)
+  }
   for (const p of input.people) {
     const id = String(p.lead_id)
     const r = rows.get(id) ?? blank(id)
@@ -205,10 +265,13 @@ export function mergeClients(input: {
     // if the last touch says 'refused'.
     r.stage = stageOf({ paid: r.paid, touches, quietDays }).stage
   }
+  // Bot owners first: in the keeper's list they are the platform's clients,
+  // and a quiet one must not sink under a hundred people who wrote yesterday.
   return [...rows.values()].sort(
     (a, b) =>
+      Number(b.bots.length > 0) - Number(a.bots.length > 0) ||
       (b.last_seen ? Date.parse(b.last_seen) : 0) -
-      (a.last_seen ? Date.parse(a.last_seen) : 0)
+        (a.last_seen ? Date.parse(a.last_seen) : 0)
   )
 }
 
@@ -223,6 +286,14 @@ async function tryQuery<T = any>(
   } catch {
     return []
   }
+}
+
+/** How a reel is made from a plan item, said where the plan is read. */
+export function planReelRoute(): string {
+  return (
+    `рилс по пункту плана — ${REEL.SELLER_TOOL} {lead, start: true, topic: название пункта}: три кадра, лицо и голос клиента; ` + // cyrillic-ok: tool result copy
+    `template_id пункта (${REEL.OLD_PLAN_REEL}) — старый беззвучный шаблон, только если владелец назвал его сам` // cyrillic-ok: tool result copy
+  )
 }
 
 export const CRM_CLIENT_WORKSPACE_TOOLS: AgentTool[] = [
@@ -272,7 +343,17 @@ export const CRM_CLIENT_WORKSPACE_TOOLS: AgentTool[] = [
            FROM content_plan_items WHERE telegram_id = $1 ORDER BY goal_id, id`,
         [telegramId]
       )
-      return { telegram_id: telegramId, ...aggregatePlan(goals, items) }
+      return {
+        telegram_id: telegramId,
+        ...aggregatePlan(goals, items),
+        /*
+         * THE ROUTE BESIDE THE ITEMS (crm-story-reel v9, REEL_TOOL_IN_PLAN_READ).
+         * One client's twelve items carry template_id LeelaPlanReel; read with
+         * nothing beside them, "D5, template LeelaPlanReel" was a reason to
+         * render the silent reel the owner had moved away from.
+         */
+        ...(items.length ? { reel_route: planReelRoute() } : {}),
+      }
     },
   },
   {
@@ -313,23 +394,37 @@ export const CRM_CLIENT_WORKSPACE_TOOLS: AgentTool[] = [
       } catch {
         // No profiles table: the list is built from the ingest alone.
       }
-      const people = await tryQuery<PersonRow>(
-        ctx!,
-        query
-          ? `SELECT lead_id, first_name, last_name, username, seen_at::text AS seen_at
-               FROM crm_people
-              WHERE owner_id = $1
-                AND (lead_id = $4
-                     OR coalesce(first_name, '') || ' ' || coalesce(last_name, '') ILIKE $5
-                     OR username ILIKE $5)
-              ORDER BY seen_at DESC, lead_id LIMIT $2 OFFSET $3`
-          : `SELECT lead_id, first_name, last_name, username, seen_at::text AS seen_at
-               FROM crm_people WHERE owner_id = $1
-              ORDER BY seen_at DESC, lead_id LIMIT $2 OFFSET $3`,
-        query
-          ? [owner, limit, offset, query.id, query.like]
-          : [owner, limit, offset]
-      )
+      /*
+       * EVERY PERSON OF THE ACCOUNT (crm-people-sync.ts). The first open of
+       * the list files the contact book and the people of every dialog in
+       * the background; a search the table cannot answer asks the account
+       * itself and files who it found.
+       */
+      if (!query && offset === 0) syncPeopleOnce(ctx!)
+      const readPeople = () =>
+        tryQuery<PersonRow>(
+          ctx!,
+          query
+            ? `${PEOPLE_BY_LAST_TALK}
+              WHERE p.owner_id = $1
+                AND (p.lead_id = $4
+                     OR coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '') ILIKE $5
+                     OR p.username ILIKE $5)
+              ${PEOPLE_ORDER}`
+            : `${PEOPLE_BY_LAST_TALK}
+              WHERE p.owner_id = $1
+              ${PEOPLE_ORDER}`,
+          query
+            ? [owner, limit, offset, query.id, query.like]
+            : [owner, limit, offset]
+        )
+      let people = await readPeople()
+      if (query && people.length === 0 && offset === 0) {
+        const found = await searchTelegram(ctx!, query.id, limit).catch(
+          () => [] as string[]
+        )
+        if (found.length) people = await readPeople()
+      }
       // Our own profiles and the legacy rows nobody has claimed yet. In page
       // mode they come with the first page only, so a later page is people.
       const profiles =
@@ -345,12 +440,84 @@ export const CRM_CLIENT_WORKSPACE_TOOLS: AgentTool[] = [
                 [limit, owner]
               )
             ).filter(p => !query || profileMatches(p, query))
+      /*
+       * THE PEOPLE WHO OWN OUR BOTS, IN THE KEEPER'S LIST ONLY.
+       *
+       * Asked of the one authority (`visibleScope`: null means keeper) before
+       * the owners are read, and a failed check is "not a keeper" -- the list
+       * of who owns which bot is exactly what nobody else may learn. A dead
+       * Supabase costs these rows, not the answer. First page only, like the
+       * profiles.
+       */
+      const keeper =
+        (await visibleScope(ctx).catch(() => [] as string[])) === null
+      const owners = new Map<string, string[]>()
+      if (keeper && !(paged && offset > 0)) {
+        for (const [id, bots] of await ownersSource().catch(
+          () => new Map<string, string[]>()
+        )) {
+          if (
+            query &&
+            id !== query.id &&
+            !bots.some(b => b.toLowerCase().includes(query.text))
+          )
+            continue
+          owners.set(id, bots)
+        }
+      }
       const ids = [
         ...new Set([
           ...people.map(p => String(p.lead_id)),
           ...profiles.map(p => String(p.telegram_id)),
+          ...owners.keys(),
         ]),
       ]
+      /*
+       * THE WORK ON EACH PERSON. A content plan belongs to the person, not to
+       * a seller, so its counts go only where `crm_client_plan` would open it
+       * (crm-reach.ownsLead): the keeper's whole list, or the caller's own
+       * people. Faults are read by owner_id = caller, plus -- keeper only --
+       * those filed under a bot owner by that owner's clients.
+       */
+      const planIds = keeper ? ids : people.map(p => String(p.lead_id))
+      const plans = new Map<string, { total: number; done: number }>()
+      for (const r of await tryQuery<{
+        telegram_id: string
+        total: number
+        done: number
+      }>(
+        ctx!,
+        `SELECT telegram_id, count(*)::int AS total,
+                count(*) FILTER (WHERE status = 'done')::int AS done
+           FROM content_plan_items WHERE telegram_id = ANY($1)
+          GROUP BY telegram_id`,
+        [planIds]
+      ))
+        plans.set(String(r.telegram_id), {
+          total: Number(r.total),
+          done: Number(r.done),
+        })
+      const faults = new Map<string, number>()
+      const addFaults = (id: string, n: number) =>
+        faults.set(id, (faults.get(id) ?? 0) + n)
+      for (const r of await tryQuery<{ lead_id: string; n: number }>(
+        ctx!,
+        `SELECT lead_id, count(*)::int AS n FROM client_defects
+          WHERE owner_id = $1 AND status = 'open' AND lead_id = ANY($2)
+          GROUP BY lead_id`,
+        [owner, ids]
+      ))
+        addFaults(String(r.lead_id), Number(r.n))
+      if (owners.size) {
+        for (const r of await tryQuery<{ owner_id: string; n: number }>(
+          ctx!,
+          `SELECT owner_id, count(*)::int AS n FROM client_defects
+            WHERE status = 'open' AND owner_id = ANY($1)
+            GROUP BY owner_id`,
+          [[...owners.keys()]]
+        ))
+          addFaults(String(r.owner_id), Number(r.n))
+      }
       const souls = new Set(
         (
           await tryQuery<{ telegram_id: string }>(
@@ -419,6 +586,9 @@ export const CRM_CLIENT_WORKSPACE_TOOLS: AgentTool[] = [
         touches,
         avatars,
         paid: money.paid,
+        owners,
+        plans,
+        faults,
       })
       if (!paged) {
         return { clients: clients.slice(0, limit), paid_known: money.known }

@@ -229,19 +229,51 @@ export const CRM_TOUCH_TOOLS: AgentTool[] = [
       let paid = false
       let paidKnown = true
       try {
-        paid = (await visibleScope(ctx).then(whoPaid)).has(leadId)
+        paid = (
+          await visibleScope(ctx).then(s => whoPaid(s, ctx!.pool as never))
+        ).has(leadId)
       } catch {
         paidKnown = false
       }
-      const st = stageOf({
+      /*
+       * THE SAME FACTS AS THE LIST (CRM audit 2026-09-27, #7). The list
+       * (crm_waiting, crm_summary) derives the stage from touches AND the
+       * correspondence; this read passed touches alone, so a person who is
+       * "talking" in the list showed as "new" on their own card -- and the
+       * card's moves were chosen for a stranger. A missing table is the
+       * touch-only answer this tool gave before.
+       */
+      let lastInboundAt: string | null = null
+      let lastOutboundAt: string | null = null
+      try {
+        const r = await (
+          ctx.pool as never as {
+            query: (s: string, p: unknown[]) => Promise<{ rows: any[] }>
+          }
+        ).query(
+          `SELECT max(at) FILTER (WHERE NOT "out") AS last_in,
+                  max(at) FILTER (WHERE "out") AS last_out
+             FROM crm_messages WHERE owner_id = $1 AND lead_id = $2`,
+          [String(ctx.telegramId), leadId]
+        )
+        const row = r.rows?.[0] ?? {}
+        const iso = (v: unknown) =>
+          v ? new Date(v as string).toISOString() : null
+        lastInboundAt = iso(row.last_in)
+        lastOutboundAt = iso(row.last_out)
+      } catch {
+        // No correspondence read for this owner yet.
+      }
+      const facts = {
         paid,
         touches: past as never,
         quietDays: null,
-      })
+        lastInboundAt,
+        lastOutboundAt,
+      }
+      const st = stageOf(facts)
       const w = waitingOn({
-        paid,
-        touches: past as never,
-        quietDays: null,
+        ...facts,
         noAnswerAfterDays: 3,
         laterAfterDays: 14,
       })
@@ -324,7 +356,7 @@ export const CRM_TOUCH_TOOLS: AgentTool[] = [
        */
       const [people, paid, touches, owed] = await Promise.all([
         audienceOf(scope),
-        whoPaid(scope),
+        whoPaid(scope, ctx.pool as never),
         touchesByLead(ctx.pool as never, String(ctx.telegramId)),
         openDebts(ctx.pool as never, String(ctx.telegramId)).catch(
           () => new Map()
@@ -351,7 +383,12 @@ export const CRM_TOUCH_TOOLS: AgentTool[] = [
        */
       let fromMessages = new Map<
         string,
-        { lastIn: string | null; unanswered: boolean }
+        {
+          lastIn: string | null
+          lastOut: string | null
+          outSinceIn: number
+          unanswered: boolean
+        }
       >()
       try {
         const cands = await leadCandidates(
@@ -364,6 +401,8 @@ export const CRM_TOUCH_TOOLS: AgentTool[] = [
             String(c.lead),
             {
               lastIn: c.lastInboundAt ? c.lastInboundAt.toISOString() : null,
+              lastOut: c.lastOutboundAt ? c.lastOutboundAt.toISOString() : null,
+              outSinceIn: c.outSinceIn,
               /*
                * `unanswered` is taken as the boolean it is, not rebuilt from
                * `daysSinceOut`. That field is a whole number of days, so a
@@ -410,11 +449,15 @@ export const CRM_TOUCH_TOOLS: AgentTool[] = [
           laterAfterDays,
           lastInboundAt: msg?.lastIn ?? null,
           /*
-           * "Answered" is expressed as an outbound at the same moment as
-           * their message, which is exactly what `unanswered: false` means
-           * and all this function needs to know: whose turn it is.
+           * The REAL time of our last word (2026-09-27). It used to be made
+           * up -- "answered" written as an outbound at the very moment of
+           * their message -- which answered whose turn it is and nothing
+           * else, so "we spoke last and they went quiet" could never be
+           * seen. `unanswered` stays the tie-breaker for equal timestamps.
            */
-          lastOutboundAt: msg && !msg.unanswered ? msg.lastIn : null,
+          lastOutboundAt:
+            msg && !msg.unanswered ? (msg.lastOut ?? msg.lastIn) : null,
+          outboundSinceInbound: msg?.outSinceIn,
         })
         if (!w) continue
         // NOT SILENTLY DROPPED. Somebody who wrote in March and never got an
@@ -459,10 +502,15 @@ export const CRM_TOUCH_TOOLS: AgentTool[] = [
           days: w.days,
           stage: st.stage,
           because: w.because,
+          because_code: w.why,
           // What to do about it, and why that and not something else.
           move: step.move,
           urgency: step.urgency,
           next_why: step.why,
+          // The two reasons again as codes, so a screen in another language
+          // does not print the Russian lines above (loop tick 12).
+          next_why_code: step.whyCode,
+          next_why_vars: step.whyVars ?? null,
           intent: step.intent ?? null,
           nudges: nudgesSince({ touches: list, lastInboundAt: msg?.lastIn }),
           from: list.length > 0 ? 'touches' : 'messages',

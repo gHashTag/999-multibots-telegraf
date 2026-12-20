@@ -27,12 +27,12 @@
  *   Max-Age            The refresh token's own remaining life.
  *
  * WHY A HOST OF ITS OWN. The player's other API calls go to
- * vibee-render-production, and external-hosting.app is on the Public
+ * vibee-render-production.up.railway.app, and railway.app is on the Public
  * Suffix List: from app.t27.ai that host is ANOTHER SITE, so a cookie it set
  * would be third-party, and Safari -- the Telegram WebView on iOS -- drops
  * those without a word. auth.t27.ai is a custom domain of the same render, on
  * the same site as the app, so its cookie is first-party. The browser reaches
- * it through one external-hosting edge, so the sign-in brake sees the person's own
+ * it through one Railway edge, so the sign-in brake sees the person's own
  * address; a proxy hop through app.t27.ai would cross the edge twice, and the
  * edge replaces X-Forwarded-For (measured), putting every person in one bucket.
  *
@@ -55,7 +55,7 @@ export const SESSION_TRANSPORT_COOKIE = 'cookie'
  * __Host-, on a host of its own.
  *
  * The first version put the cookie on app.t27.ai behind an nginx hop, named
- * plainly. Two reviews broke that. external-hosting's edge REPLACES X-Forwarded-For
+ * plainly. Two reviews broke that. Railway's edge REPLACES X-Forwarded-For
  * with whoever connects to it (measured), so the hop put every web sign-in in
  * one bucket of the ten-a-minute brake -- a platform-wide lockout. And a plain
  * name can be shadowed: any page on t27.ai may set a cookie with
@@ -93,7 +93,7 @@ export function wantsCookieTransport(req: HasHeaders): boolean {
 }
 
 /**
- * TLS as the edge saw it. external-hosting ends TLS at its edge, so the scheme this
+ * TLS as the edge saw it. Railway ends TLS at its edge, so the scheme this
  * process sees is http and X-Forwarded-Proto is the truth. Kept for callers;
  * the cookie itself is always Secure (__Host-).
  */

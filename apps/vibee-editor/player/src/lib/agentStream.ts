@@ -21,7 +21,7 @@
  */
 import { atom } from 'jotai'
 import { editorStore } from '@/atoms/Provider'
-import { agentMessagesAtomFor } from '@/atoms/agentChat'
+import { agentMessagesAtomFor, taskMessagesAtomFor } from '@/atoms/agentChat'
 import type {
   AgentAttachment,
   Message,
@@ -32,12 +32,37 @@ import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
 import { reportClientError } from '@/lib/clientErrorBeacon'
 import { markEmbedSignInNeeded } from '@/lib/embedGuest'
+import { IS_EMBED } from '@/lib/embed'
+import { languageAtom } from '@/atoms/language'
+import { agentChatText, type AgentChatEvent } from '@/lib/agentChatText'
+import { openLoginAtom } from '@/atoms/user'
+import type { WidgetContext } from '@/lib/clientWidgets'
 
-/** Идёт ли ответ прямо сейчас. В атоме, а не в useState: переживает уход. */
-export const agentBusyAtom = atom(false)
+/**
+ * WHICH CONVERSATIONS ARE ANSWERING RIGHT NOW (owner, 2026-09-26: "so I can
+ * keep several chats going").
+ *
+ * This used to be one boolean for the whole app: while the RTL engineer
+ * answered, a question to the blogger waited in the queue behind it. Each
+ * conversation now has its own stream, its own queue and its own stop; the
+ * server already ran turns side by side. In an atom, not useState: it
+ * outlives the page.
+ */
+export const agentBusyThreadsAtom = atom<string[]>([])
 
-/** Не даём запустить второй поток поверх первого. */
-let inFlight = false
+/** Anything answering anywhere -- for places that only need "is it busy". */
+export const agentBusyAtom = atom(get => get(agentBusyThreadsAtom).length > 0)
+
+/** One stream per conversation, and the handle that stops it. */
+const inFlight = new Map<string, AbortController>()
+
+/** A sentence about the turn, in the reader's language at the moment it is said. */
+const say = (e: AgentChatEvent): string =>
+  agentChatText(e, editorStore.get(languageAtom))
+
+function publishBusy(): void {
+  editorStore.set(agentBusyThreadsAtom, [...inFlight.keys()])
+}
 
 function patchIn(
   thread: MessagesAtom,
@@ -130,10 +155,47 @@ export interface SendOptions {
   client?: string | null
   /** A live specialist from the labour market. */
   agent?: string | null
+  /** One of several conversations with self or a specialist (never a client). */
+  conversation?: string | null
+  /** A kanban card, "gHashTag/t27#5382": its own conversation (never a client). */
+  task?: string | null
+  /**
+   * What the owner sees on the client's card when the line is sent
+   * (lib/clientWidgets.ts `widgetContext`). Sent only with a client: the
+   * server reads it in a client's thread and nowhere else.
+   */
+  widgets?: WidgetContext
 }
 
-export function isAgentBusy(): boolean {
-  return inFlight
+/**
+ * The conversation a send belongs to, as one key: the same names as the
+ * server's threads (render conversation.ts), so the two are read alike. A
+ * client's thread is the client's whoever helps in it, and it does not split.
+ */
+export function threadKeyOf(options: SendOptions = {}): string {
+  if (options.task && !options.client) return `task:${options.task}`
+  if (options.client) return `client:${options.client}`
+  const base = options.agent ? `agent:${options.agent}` : 'self'
+  return options.conversation ? `${base}~${options.conversation}` : base
+}
+
+/** Is this conversation answering -- or, with no key, any conversation. */
+export function isAgentBusy(threadKey?: string): boolean {
+  return threadKey === undefined ? inFlight.size > 0 : inFlight.has(threadKey)
+}
+
+/**
+ * STOP. The person pressed Stop: the stream is cut, the server sees the
+ * socket close and starts nothing new (routes.ts `gone`), and what was
+ * already written stays on screen with a note. The lines queued behind it
+ * are dropped too -- "stop" that let the next queued task start at once
+ * would not be a stop.
+ */
+export function stopAgent(threadKey: string): void {
+  editorStore.set(agentQueueAtom, q =>
+    q.filter(m => threadKeyOf(m.options) !== threadKey)
+  )
+  inFlight.get(threadKey)?.abort()
 }
 
 /**
@@ -168,7 +230,11 @@ export function sendOrQueue(
   options: SendOptions = {}
 ): 'sent' | 'queued' | 'empty' {
   if (!text.trim() && attachments.length === 0) return 'empty'
-  if (!inFlight && editorStore.get(agentQueueAtom).length === 0) {
+  const key = threadKeyOf(options)
+  const waiting = editorStore
+    .get(agentQueueAtom)
+    .some(q => threadKeyOf(q.options) === key)
+  if (!inFlight.has(key) && !waiting) {
     void sendToAgent(text, attachments, options)
     return 'sent'
   }
@@ -176,9 +242,9 @@ export function sendOrQueue(
     ...q,
     { id: `q${Date.now()}-${++queueSeq}`, text, attachments, options },
   ])
-  // A queue with a free agent (e.g. the page came back after the answer
-  // ended) must not sit waiting for an answer that will never come.
-  if (!inFlight) drainQueue()
+  // A queue with a free conversation (e.g. the page came back after the
+  // answer ended) must not sit waiting for an answer that will never come.
+  if (!inFlight.has(key)) drainQueue(key)
   return 'queued'
 }
 
@@ -186,19 +252,31 @@ export function removeQueued(id: string): void {
   editorStore.set(agentQueueAtom, q => q.filter(m => m.id !== id))
 }
 
-/** Take the first queued message and send it, if the agent is free. */
-export function drainQueue(): void {
-  if (inFlight) return
-  const [next, ...rest] = editorStore.get(agentQueueAtom)
-  if (!next) return
-  editorStore.set(agentQueueAtom, rest)
-  void sendToAgent(next.text, next.attachments, next.options)
+/**
+ * Send the first queued line of a conversation, if that conversation is
+ * free. With no key, every conversation with something waiting gets its turn.
+ */
+export function drainQueue(threadKey?: string): void {
+  const queue = editorStore.get(agentQueueAtom)
+  const keys =
+    threadKey === undefined
+      ? [...new Set(queue.map(q => threadKeyOf(q.options)))]
+      : [threadKey]
+  for (const key of keys) {
+    if (inFlight.has(key)) continue
+    const next = editorStore
+      .get(agentQueueAtom)
+      .find(q => threadKeyOf(q.options) === key)
+    if (!next) continue
+    editorStore.set(agentQueueAtom, q => q.filter(m => m.id !== next.id))
+    void sendToAgent(next.text, next.attachments, next.options)
+  }
 }
 
 export function messageContentForAgent(message: Message): string {
   const oneLine = (value: string, limit: number) =>
     value
-      .replace(/[\r\n\[\]]+/g, ' ')
+      .replace(/[\r\n[\]]+/g, ' ')
       .trim()
       .slice(0, limit)
   const attachmentLines = (message.attachments ?? []).map(
@@ -218,12 +296,18 @@ export async function sendToAgent(
   options: SendOptions = {}
 ): Promise<void> {
   const trimmed = text.trim()
-  if ((!trimmed && attachments.length === 0) || inFlight) return
-  inFlight = true
-  editorStore.set(agentBusyAtom, true)
+  const key = threadKeyOf(options)
+  if ((!trimmed && attachments.length === 0) || inFlight.has(key)) return
+  const stop = new AbortController()
+  inFlight.set(key, stop)
+  publishBusy()
   const client = options.client || null
   const marketplaceAgent = options.agent || null
-  const thread = agentMessagesAtomFor(client, marketplaceAgent)
+  const task = client ? null : options.task || null
+  const conversation = client || task ? null : options.conversation || null
+  const thread = task
+    ? taskMessagesAtomFor(task)
+    : agentMessagesAtomFor(client, marketplaceAgent, conversation)
   const patch = (agentId: string, fn: (m: Message) => Message) =>
     patchIn(thread, agentId, fn)
 
@@ -285,6 +369,7 @@ export async function sendToAgent(
     const res = await fetch(`${API_BASE}/api/agent/chat`, {
       method: 'POST',
       headers,
+      signal: stop.signal,
       body: JSON.stringify({
         messages: history,
         /*
@@ -294,22 +379,55 @@ export async function sendToAgent(
          * сверяется сервером со списком известных — своему клиенту тут тоже
          * не верим на слово.
          */
-        surface: 'miniapp',
+        surface: task ? 'kanban' : 'miniapp',
         // Only when talking about a client: the key is absent otherwise, so
         // the self thread's request body is byte-for-byte what it was.
         ...(client ? { client } : {}),
+        // The widgets on the client's card, so the agent acts on what the
+        // owner is looking at (owner, 2026-10-03) -- never outside a client.
+        ...(client && options.widgets ? { widgets: options.widgets } : {}),
         ...(marketplaceAgent ? { agent: marketplaceAgent } : {}),
+        ...(conversation ? { conversation } : {}),
+        ...(task ? { task } : {}),
       }),
     })
     if (!res.ok || !res.body) {
       // In the game's TRI frame a refused credential means "sign in", and the
       // route gate swaps the chat for the sign-in panel (lib/embedGuest.ts).
       if (res.status === 401) markEmbedSignInNeeded()
-      // Код И тело: тело — единственное место, где сервер объясняет причину.
-      const body = await res.text().catch(() => '')
+      /*
+       * Outside that frame a 401 is a browser with no session -- the person
+       * who pressed "Try it first" on the welcome screen outside Telegram.
+       * They were shown the server's raw JSON and no way in. The one sign-in
+       * card opens instead, and the bubble says the same thing in words.
+       */
+      if (res.status === 401 && !IS_EMBED) {
+        editorStore.set(openLoginAtom, 'chat')
+        patch(agentId, m => ({
+          ...m,
+          text: say({ kind: 'refused', status: 401, code: 'sign_in' }),
+        }))
+        return
+      }
+      // The body is the only place the server says why: its `code` picks the
+      // sentence (agentChatText.ts), its words are the fallback.
+      const raw = await res.text().catch(() => '')
+      let body: Record<string, unknown> = {}
+      try {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object') body = parsed
+      } catch {
+        // Not JSON: an HTML 502 page from the edge, a proxy's plain text.
+        // Neither is a reason a person can act on; the status sentence is.
+      }
       patch(agentId, m => ({
         ...m,
-        text: `Не получилось: ${res.status}. ${body.slice(0, 200)}`,
+        text: say({
+          kind: 'refused',
+          status: res.status,
+          code: body.code,
+          error: body.error ?? body.detail,
+        }),
       }))
       return
     }
@@ -392,9 +510,14 @@ export async function sendToAgent(
           }))
         } else if (kind === 'ошибка') {
           былаОшибка = true
+          const failure = say({
+            kind: 'failed',
+            code: ev['code'],
+            text: ev['текст'],
+          })
           patch(agentId, m => ({
             ...m,
-            text: m.text + `\n\n⚠️ ${String(ev['текст'] || '')}`,
+            text: m.text + `\n\n⚠️ ${failure}`,
           }))
         } else if (kind === 'proposal') {
           // A message prepared for somebody else, waiting for the press:
@@ -405,7 +528,13 @@ export async function sendToAgent(
           // Сервер шлёт «готово» всегда; при достижении предела витков в нём
           // есть «обрыв» с причиной. Раньше этой ветки не было — и причина
           // обрыва молча терялась, а человек видел, будто агент просто замолк.
-          if (ev['обрыв']) текстОбрыва = String(ev['обрыв'])
+          if (ev['обрыв'] || ev['code'] === 'step_limit')
+            текстОбрыва = say({
+              kind: 'stepLimit',
+              code: ev['code'],
+              steps: ev['витков'],
+              text: ev['обрыв'],
+            })
         }
       }
     }
@@ -414,9 +543,7 @@ export async function sendToAgent(
     // ответом и не сообщил об ошибке — это не «успех с пустым пузырём», а
     // молчание. Объясняем его явно, а не оставляем пустоту.
     if (!былТекст && !былаОшибка) {
-      const сообщение = текстОбрыва
-        ? `Не уложился в шаги: ${текстОбрыва}. Попробуй задачу поменьше.`
-        : 'Агент не сформулировал ответ. Повтори вопрос или уточни его.'
+      const сообщение = текстОбрыва || say({ kind: 'silent' })
       patch(agentId, m => ({ ...m, text: m.text || сообщение }))
     } else if (текстОбрыва) {
       // Текст был, но ответ оборван на пределе — дописываем причину, чтобы
@@ -430,11 +557,11 @@ export async function sendToAgent(
         await attempt()
         break
       } catch (e) {
-        const networkDrop = e instanceof TypeError
+        const networkDrop = e instanceof TypeError && !stop.signal.aborted
         if (networkDrop && !receivedText && n < MAX_ATTEMPTS) {
           patch(agentId, m => ({
             ...m,
-            text: 'Соединение прервалось (сеть или обновление сервера), повторяю…',
+            text: say({ kind: 'retrying' }),
           }))
           await new Promise(r => setTimeout(r, 2500))
           continue
@@ -443,12 +570,24 @@ export async function sendToAgent(
       }
     }
   } catch (e) {
+    if (stop.signal.aborted) {
+      // The person's own Stop is not a failure: nothing to report, and what
+      // had arrived stays, marked as cut short.
+      patch(agentId, m => ({
+        ...m,
+        text: m.text
+          ? `${m.text}\n\n${say({ kind: 'stopped' })}`
+          : say({ kind: 'stopped' }),
+        stopped: true,
+      }))
+      return
+    }
     const detail = String(e).slice(0, 160)
     patch(agentId, m => ({
       ...m,
       text:
         (receivedText && m.text ? `${m.text}\n\n` : '') +
-        `Не удалось связаться с сервером: ${detail}. Нажмите «Повтори» через минуту.`,
+        say({ kind: 'unreachable', detail }),
     }))
     reportClientError({
       kind: 'agent_stream_failed',
@@ -456,9 +595,9 @@ export async function sendToAgent(
       context: `elapsedMs=${Date.now() - startedAt} receivedText=${receivedText} turn=${turnId ?? 'none'}`,
     })
   } finally {
-    inFlight = false
-    editorStore.set(agentBusyAtom, false)
-    // The next message written while this one was answered, if any.
-    queueMicrotask(drainQueue)
+    inFlight.delete(key)
+    publishBusy()
+    // The next message written in this conversation meanwhile, if any.
+    queueMicrotask(() => drainQueue(key))
   }
 }

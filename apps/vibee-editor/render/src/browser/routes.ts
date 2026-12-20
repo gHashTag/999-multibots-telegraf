@@ -27,8 +27,14 @@
  *   and the order is deliberate: the address of a signed-in browser should
  *   not become reachable before the thing guarding it is written.
  * - Idle pods are not stopped. A pod lives until it is stopped here.
- * - The profile is not persisted between sessions: stopping loses the logins.
  * - The agent's side (the MCP facade over CDP) is not exposed at all.
+ *
+ * THE PROFILE IS PERSISTED, and this file used to say the opposite. It is on a
+ * volume mounted at the pod's profile path (pod-driver.ts PROFILE_PATH), so
+ * stopping, starting and restarting all keep the person's logins; only DELETE
+ * /api/browser/profile wipes them. The stale line mattered: it made a restart
+ * look like something that costs the person their accounts, which is the
+ * opposite of true and is why the one cure for a broken pod was avoided.
  */
 
 import {
@@ -38,6 +44,7 @@ import {
   sitesOf,
   type CookieParam,
 } from './cookie-import'
+import { readLogins, loginsOfPerson, type NetworkLogin } from './logins'
 import {
   ensureBrowserSessions,
   readSession,
@@ -58,9 +65,14 @@ import {
 } from './profiles'
 import { fitDesktop, isVisibleBox, wantedScreen } from './screen'
 import { handMouseToPerson } from './mouse'
-import { readJournal } from './journal'
+import { lastAnnouncedDeskStart, readJournal, recordStep } from './journal'
 import type { PodDriver } from './pod-driver'
-import { announceBrowserStarted, type Actor, type Announcer } from './announce'
+import {
+  announceBrowserStarted,
+  deskStartMayAnnounce,
+  type Actor,
+  type Announcer,
+} from './announce'
 import {
   cdpTypeIo,
   canTypeInto,
@@ -79,7 +91,9 @@ import {
   ensureApprovals,
   pendingApprovalFor,
   decideAsPerson,
+  allowedActHost,
 } from './approvals'
+import { handleStrip, type StripIo } from './tab-strip'
 
 export const BROWSER_PATHS = [
   '/api/browser/session',
@@ -97,6 +111,13 @@ export const BROWSER_PATHS = [
   '/api/browser/desks',
   '/api/browser/scenarios',
   '/api/browser/reach',
+  '/api/browser/tabs',
+  '/api/browser/strip',
+  '/api/browser/watch',
+  '/api/browser/heal',
+  '/api/browser/logins',
+  '/api/browser/sites',
+  '/api/browser/watch-links',
 ] as const
 
 export function isBrowserPath(path: string): boolean {
@@ -107,7 +128,7 @@ export interface BrowserDeps {
   getPool: () => Promise<Queryable>
   identity: (req: { url?: string; method?: string }) => string | null
   /**
-   * Null where this deployment cannot run pods -- external-hosting, for one. A missing
+   * Null where this deployment cannot run pods -- Railway, for one. A missing
    * driver is answered as "not configured" rather than left to fail deeper
    * and look to the person like a browser that is broken.
    */
@@ -134,8 +155,33 @@ export interface BrowserDeps {
   ) => Promise<string>
   /** Injected for tests; defaults to writing into the pod over CDP. */
   importCookies?: (cdpEndpoint: string, cookies: CookieParam[]) => Promise<void>
+  /**
+   * Injected for tests; defaults to reading the pod's cookies over CDP
+   * (logins.ts). Used to answer "which networks are now signed in" right
+   * after an import, so the person sees proof of the work, not just of the
+   * import having run.
+   */
+  readLogins?: (cdpEndpoint: string) => Promise<NetworkLogin[]>
+  /**
+   * Injected for tests; defaults to logins.ts. Answers the read-only
+   * GET /api/browser/logins -- which networks the clone is signed into RIGHT
+   * NOW, without importing anything. Returns null when no browser is running,
+   * and null is a THIRD outcome: "nobody to ask", never "signed out of all".
+   */
+  personLogins?: (
+    q: Queryable,
+    telegramId: string
+  ) => Promise<NetworkLogin[] | null>
   /** Injected for tests; defaults to the pod over CDP (person-type.ts). */
   typeIo?: TypeIo
+  /** Injected for tests; defaults to the pod over CDP (tab-strip.ts). */
+  stripIo?: StripIo
+  /**
+   * Is the browser still a browser (health.ts). Injected so the one route that
+   * asks before restarting anything can be tested without a pod, and so "it
+   * answers" is a decision made from a probe rather than from a stored row.
+   */
+  probeBrowser?: (cdpEndpoint: string) => Promise<boolean>
 }
 
 /**
@@ -266,25 +312,33 @@ export async function handleBrowser(
    * WHO HOLDS THE WHEEL (sessions.ts setWheel). The person's door only: the
    * person takes it by touching the picture and hands it back by a press;
    * an agent key may not take it from them, or give itself the wheel back.
+   *
+   * LETTING GO IS NOT TAKING. That rule was written about an agent GAINING
+   * control and refused both directions, so an agent that opened the browser
+   * itself (POST /api/browser/session starts with the agent holding the wheel)
+   * could never put it down -- measured 2026-09-27, a probe left the wheel in
+   * the agent's hands with nobody driving. Handing the wheel to the PERSON only
+   * ever reduces what the agent may do, so it is allowed from either door; the
+   * agent still cannot give itself the wheel.
    */
   if (path === '/api/browser/wheel') {
     if (method !== 'POST') {
       return { status: 405, body: { ok: false, error: 'POST only' } }
-    }
-    if (deps.actor(req) !== 'person') {
-      return {
-        status: 403,
-        body: {
-          ok: false,
-          error: "the wheel is the person's to take and give",
-        },
-      }
     }
     const holder = new URLSearchParams((req.url || '').split('?')[1] || '').get(
       'holder'
     )
     if (holder !== 'person' && holder !== 'agent') {
       return { status: 400, body: { ok: false, error: 'holder=person|agent' } }
+    }
+    if (deps.actor(req) !== 'person' && holder !== 'person') {
+      return {
+        status: 403,
+        body: {
+          ok: false,
+          error: "the wheel is the person's to take; an agent may only give it",
+        },
+      }
     }
     await setWheel(pool, who, holder)
     /*
@@ -346,6 +400,36 @@ export async function handleBrowser(
    * presses found, newest first. Readable by the person and by their agent
    * -- it is a list of words on buttons, nothing private.
    */
+  /*
+   * HOW MANY TABS ARE OPEN, AND HOW CLOSE THAT IS TO THE CEILING.
+   *
+   * The 27-tab wedge was invisible from outside: the pod answered HTTP 200
+   * with a browser that could no longer fork. Read-only -- it lists targets
+   * and prints the plan the sweep WOULD run, closing nothing. Addresses and
+   * page titles are not returned, only counts and the doomed tabs' own urls,
+   * which the sweep already writes into the log.
+   */
+  if (path === '/api/browser/tabs') {
+    if (method !== 'GET') {
+      return { status: 405, body: { ok: false, error: 'GET only' } }
+    }
+    const { listTargets, evaluateOn } = await import('./cdp')
+    const { viewEveryPodTabs, TAB_CAP } = await import('./tab-sweep')
+    /*
+     * The probe is the whole point of this route now. Asking only `/json/list`
+     * told us the pod was fine on 2026-09-27 while nothing on it could act, so
+     * one real page is asked to add one and one.
+     */
+    const pods = await viewEveryPodTabs(
+      pool,
+      listTargets,
+      process.env.BROWSER_POD_CDP,
+      TAB_CAP,
+      (cdp, id) => evaluateOn(cdp, id, '1 + 1')
+    )
+    return { status: 200, body: { ok: true, pods } }
+  }
+
   if (path === '/api/browser/learned') {
     if (method !== 'GET') {
       return { status: 405, body: { ok: false, error: 'GET only' } }
@@ -519,10 +603,252 @@ export async function handleBrowser(
       pool,
       who,
       Number(q.get('limit')) || undefined,
-      // Probes (tri eyes) stay out of the person's view unless asked for.
+      // Probes (tri journal --probes) stay out of the person's view unless asked for.
       { probes: q.get('probes') === '1' }
     )
+    /*
+     * errors=1 asks the focused question instead of the whole log: for each
+     * failed step, what did the agent actually look at just before it (saw.ts).
+     * A derived view over the same rows -- no second read, no second table.
+     */
+    if (q.get('errors') === '1') {
+      const { sawAtErrors } = await import('./saw')
+      return { status: 200, body: { ok: true, errors: sawAtErrors(steps) } }
+    }
     return { status: 200, body: { ok: true, steps } }
+  }
+
+  /*
+   * WHICH NETWORKS THE CLONE IS SIGNED INTO, READ-ONLY (logins.ts). The only
+   * way to see this before was to IMPORT cookies (a write) and read the
+   * `signedIn` it echoes back, or to call the browser_logins agent tool. This
+   * asks the same question without touching anything: no page opens, no cookie
+   * is written, so it runs even while the person drives.
+   *
+   * `running: false` is the third outcome, kept apart on purpose: no browser is
+   * running, so nobody was asked -- NOT "signed out of everything", which is
+   * what an empty list would have read as. Only when a pod answers do we report
+   * per-network state, and even `signed_in` means the browser HOLDS a login,
+   * not that the site still honours it (logins.ts). Never a cookie value.
+   */
+  if (path === '/api/browser/logins') {
+    if (method !== 'GET') {
+      return { status: 405, body: { ok: false, error: 'GET only' } }
+    }
+    const read = deps.personLogins ?? loginsOfPerson
+    const networks = await read(pool, who)
+    if (networks === null) {
+      return { status: 200, body: { ok: true, running: false } }
+    }
+    return { status: 200, body: { ok: true, running: true, networks } }
+  }
+
+  /*
+   * THE PERSON'S OWN SITE LIST (site-rules.ts). Anyone signed in as this
+   * person reads it; the agent key may only tighten it (a new site, or ask
+   * -> block); removing a rule or loosening block -> ask is the person's door.
+   */
+  if (path === '/api/browser/sites') {
+    const { siteRulesOf, setSiteRule, removeSiteRule } = await import(
+      './site-rules'
+    )
+    const by = deps.actor(req) === 'person' ? 'person' : 'agent'
+    if (method === 'GET') {
+      const sites = await siteRulesOf(pool, who)
+      if (sites === null) {
+        return {
+          status: 503,
+          body: { ok: false, error: 'the site list could not be read' },
+        }
+      }
+      return { status: 200, body: { ok: true, sites } }
+    }
+    if (method === 'DELETE') {
+      if (by !== 'person') {
+        return {
+          status: 403,
+          body: { ok: false, error: "removing a site is the person's to do" },
+        }
+      }
+      const site = new URLSearchParams((req.url || '').split('?')[1] || '').get(
+        'site'
+      )
+      const removed = await removeSiteRule(pool, who, site)
+      return { status: 200, body: { ok: true, removed } }
+    }
+    if (method !== 'POST') {
+      return { status: 405, body: { ok: false, error: 'GET, POST or DELETE' } }
+    }
+    if (!deps.readBody) {
+      return { status: 501, body: { ok: false, error: 'not wired' } }
+    }
+    let want: { site?: unknown; rule?: unknown }
+    try {
+      want = JSON.parse((await deps.readBody(req, 4096)) || '{}') ?? {}
+    } catch {
+      return { status: 400, body: { ok: false, error: 'the body is not JSON' } }
+    }
+    const r = await setSiteRule(pool, who, want.site, want.rule, by)
+    if (!r.ok) return { status: r.status, body: { ok: false, error: r.error } }
+    return { status: 200, body: r }
+  }
+
+  /*
+   * LINKS TO WATCH THE BROWSER WITHOUT THE WHEEL (watch-link.ts). Every
+   * method is the person's door: an agent that could mint a link could
+   * publish its owner's screen, which is the invisible mode turned outward.
+   * The token is in the answer to POST only, once; the list shows ids.
+   */
+  if (path === '/api/browser/watch-links') {
+    if (deps.actor(req) !== 'person') {
+      return {
+        status: 403,
+        body: { ok: false, error: "a watch link is the person's to make" },
+      }
+    }
+    const wl = await import('./watch-link')
+    if (method === 'GET') {
+      return {
+        status: 200,
+        body: { ok: true, links: await wl.listWatchLinks(pool, who) },
+      }
+    }
+    if (method === 'DELETE') {
+      const id = new URLSearchParams((req.url || '').split('?')[1] || '').get(
+        'id'
+      )
+      const revoked = await wl.revokeWatchLink(pool, who, id)
+      return { status: revoked ? 200 : 404, body: { ok: revoked, revoked } }
+    }
+    if (method !== 'POST') {
+      return { status: 405, body: { ok: false, error: 'GET, POST or DELETE' } }
+    }
+    if (!deps.readBody) {
+      return { status: 501, body: { ok: false, error: 'not wired' } }
+    }
+    let want: { hours?: unknown; label?: unknown }
+    try {
+      want = JSON.parse((await deps.readBody(req, 2048)) || '{}') ?? {}
+    } catch {
+      return { status: 400, body: { ok: false, error: 'the body is not JSON' } }
+    }
+    const r = await wl.createWatchLink(pool, who, want)
+    if (!r.ok) return { status: r.status, body: { ok: false, error: r.error } }
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        id: r.id,
+        url: wl.watchUrl(r.token, deps.env ?? process.env),
+        expiresAt: r.expiresAt,
+      },
+    }
+  }
+
+  /*
+   * SINCE WHEN IS THE BROWSER NOT A BROWSER (watch.ts). Read-only, and it
+   * probes nothing itself: the clock in render-server.ts writes the row, this
+   * only reads it. The pod was unreadable for three days in September and the
+   * one number nobody had was how long -- that number is here now.
+   */
+  if (path === '/api/browser/watch') {
+    if (method !== 'GET') {
+      return { status: 405, body: { ok: false, error: 'GET only' } }
+    }
+    const { readWatch, describeWatch } = await import('./watch')
+    const state = await readWatch(pool)
+    return {
+      status: 200,
+      body: { ok: true, watch: state, said: describeWatch(state, Date.now()) },
+    }
+  }
+
+  /*
+   * THE ONE REPAIR AN AGENT MAY MAKE ITSELF, AND ONLY ON A BROWSER THAT IS
+   * DEMONSTRABLY BROKEN.
+   *
+   * Until now the watch recorded and nothing healed: `/api/browser/round`
+   * refuses an agent key on purpose (a round opens pages in somebody's
+   * browser), and the round is the only caller of `restartBrowserAsAgent`. So
+   * the PID-ceiling wedge -- the one failure that a restart cures and only a
+   * restart cures (health.ts) -- waited for a person to notice, which in
+   * September meant three days.
+   *
+   * WHY IT IS SAFE TO LET AN AGENT DO THIS, AND WHERE THE LINE IS. A restart
+   * that lands while the person is working in their own browser is worse than
+   * a wedge they can see, so the gate is not "who asked" but "is it actually
+   * broken": this probes the pod at the moment of the request and refuses
+   * while it answers. The stored watch row is not consulted for the decision
+   * -- it is up to five minutes old, and a stale row is exactly how a healthy
+   * browser gets restarted.
+   *
+   * That is not hypothetical. On 2026-09-27 I read `running: false` from
+   * `browser_status` (which was reading a deleted session row, not the
+   * browser), concluded the pod was wedged, and restarted a browser that the
+   * watch had as "answering for 16m" with eleven live pages on it. This route
+   * is built so that mistake cannot be made through it: one probe, and a
+   * refusal in plain words if the browser is well.
+   */
+  if (path === '/api/browser/heal') {
+    if (method !== 'POST') {
+      return { status: 405, body: { ok: false, error: 'POST only' } }
+    }
+    const session = await readSession(pool, who)
+    const { unclaimedPodOf, ensurePodTenants } = await import('./pod-tenant')
+    await ensurePodTenants(pool)
+    const cdp =
+      (session?.state === 'live' && session.cdpEndpoint) ||
+      (await unclaimedPodOf(pool, who))
+    if (!cdp) {
+      return {
+        status: 409,
+        body: {
+          ok: false,
+          error:
+            'no browser of this person is configured, so none can be healed',
+        },
+      }
+    }
+    const { browserBootId } = await import('./boot')
+    const probe =
+      deps.probeBrowser ??
+      (async (endpoint: string) => {
+        const { browserAnswers, cdpHealthIo } = await import('./health')
+        return browserAnswers(endpoint, await cdpHealthIo())
+      })
+    const answers = await probe(cdp)
+    if (answers) {
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          healed: false,
+          /* Refusing is the useful answer here, so it is not an error. */
+          why: 'the browser answers: a restart would take a working browser away from the person',
+        },
+      }
+    }
+    const bootBefore = await browserBootId(cdp)
+    console.log('[browser:heal]', who, 'not answering, restarting')
+    const back = await restartBrowserAsAgent(who, 'heal')
+    const bootAfter = await browserBootId(cdp)
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        healed: back,
+        /*
+         * The boot identity is the only witness that the pod really went down
+         * (boot.ts). Same identity and still silent means Chromium was never
+         * restarted, and waiting longer will not help -- said plainly, because
+         * the remedies differ.
+         */
+        rebooted: !!bootAfter && !!bootBefore && bootAfter !== bootBefore,
+        why: back
+          ? 'the browser was not answering and answers again'
+          : 'restarted and it still does not answer: Chromium has to be restarted inside the pod',
+      },
+    }
   }
 
   if (path === '/api/browser/profile') {
@@ -568,6 +894,39 @@ export async function handleBrowser(
       return { status: 405, body: { ok: false, error: 'GET or POST' } }
     }
     return await personTypes(pool, deps, who, req, method === 'POST')
+  }
+
+  /*
+   * THE TAB STRIP (tab-strip.ts, spec browser-tab-strip.t27). GET: every page
+   * in the person's browser as id, clipped title, host and active. POST
+   * {action, id?}: switch, open or close. The person's door only; the
+   * diagnostic GET /api/browser/tabs above is a different door and stays.
+   */
+  if (path === '/api/browser/strip') {
+    if (deps.actor(req) !== 'person') {
+      return {
+        status: 403,
+        body: {
+          ok: false,
+          error: 'вкладками управляет только сам человек', // cyrillic-ok: user-facing error
+        },
+      }
+    }
+    if (method === 'GET')
+      return await handleStrip(pool, who, null, deps.stripIo)
+    if (method !== 'POST') {
+      return { status: 405, body: { ok: false, error: 'GET or POST' } }
+    }
+    if (!deps.readBody) {
+      return { status: 501, body: { ok: false, error: 'tabs are not wired' } }
+    }
+    let raw: string
+    try {
+      raw = await deps.readBody(req, 1024)
+    } catch {
+      return { status: 400, body: { ok: false, error: 'bad body' } }
+    }
+    return await handleStrip(pool, who, raw, deps.stripIo)
   }
 
   /*
@@ -622,9 +981,10 @@ export async function handleBrowser(
       }
     }
     /* A yes opens the guarded door for a few minutes (guard.ts), and hands
-       the agent the wheel it needs to act on it. */
+       the agent the wheel it needs to act on it. Only a question about
+       acting on a page opens it, and only for that page's host. */
     if (state === 'allowed') {
-      await markAllowed(pool, who)
+      await markAllowed(pool, who, await allowedActHost(pool, answer.id, who))
       await setWheel(pool, who, 'agent').catch(() => {})
     }
     return { status: 200, body: { ok: true, state } }
@@ -675,9 +1035,10 @@ export async function handleBrowser(
      * a guarded page; the person pressed Save. Asking a second time for
      * permission to press Save is the double question that left the agent
      * standing on the Google page (owner, 2026-09-22). A choice opens the
-     * guard's few minutes; Done / Cannot (an action) opens nothing.
+     * guard's few minutes on the host it was asked on; Done / Cannot (an
+     * action) opens nothing.
      */
-    if (asked?.kind === 'choice') await markAllowed(pool, who)
+    if (asked?.kind === 'choice') await markAllowed(pool, who, asked.host)
     /*
      * ANSWERING THE AGENT HANDS IT THE WHEEL. The person just told the agent
      * what to do; a touch near the card had taken the wheel, and the agent
@@ -760,29 +1121,170 @@ export function configureAgentStart(deps: () => BrowserDeps): void {
  * restart, and a restart keeps the person's logins: the profile is on a
  * volume, and only DELETE /api/browser/profile ever wipes it.
  *
+ * WHY THIS IS NOT stop-then-start ANY MORE. On the `fixed` driver -- what
+ * production runs -- `stop` is a documented no-op, so stopping and starting
+ * dropped the row, wrote a new one, and handed back THE SAME broken Chromium
+ * while this function returned true. Measured: the browser was unreadable from
+ * 2026-09-24, every round "restarted" it, and the pod had not actually
+ * restarted since 2026-09-23T11:21:26Z -- three days in which the person could
+ * not sign in to anything and nothing said why. So the driver is asked for a
+ * real restart, and the browser must ANSWER before this reports one
+ * (health.ts): HTTP liveness is what lied.
+ *
  * The person is told, because it is their browser and they may be watching
  * it at that moment.
  */
-export async function restartBrowserAsAgent(who: string): Promise<boolean> {
+export async function restartBrowserAsAgent(
+  who: string,
+  by?: string
+): Promise<boolean> {
   const deps = agentStartDeps?.()
   if (!deps?.driver) return false
-  const pool = await deps.getPool()
-  await ensureBrowserSessions(pool)
-  await ensureBrowserProfiles(pool)
-  await close(pool, deps.driver, who).catch(() => undefined)
-  const out = await open(pool, deps, deps.driver, who, 'agent')
-  console.log('[browser:restart]', who, out.status)
-  return out.status < 300
+  /*
+   * A restart takes the person's browser away for a moment, so it is
+   * journaled like a desk's start (#3450): the panel and `tri journal` say who
+   * did it and whether it came back. Without `by` nothing is written -- same
+   * rule as `startBrowserAsAgent`.
+   */
+  const t0 = Date.now()
+  const { ok, why } = await restartInside(who, deps)
+  if (by) {
+    /* The journal never stands between the restart and its answer. */
+    const pool = await deps.getPool().catch(() => null)
+    if (pool)
+      await recordStep(pool, who, {
+        tool: 'browser_restart',
+        ok,
+        ms: Date.now() - t0,
+        detail: ok ? { by } : { by, error: why },
+      })
+  }
+  return ok
 }
 
-export async function startBrowserAsAgent(who: string): Promise<boolean> {
+/*
+ * Each way a restart can fail says which one it was, because the remedies
+ * differ: a pod the driver cannot restart needs a person at Railway, one that
+ * did not come back needs another start, and one that came back silent with
+ * the same boot identity was never restarted at all (boot.ts).
+ */
+async function restartInside(
+  who: string,
+  deps: BrowserDeps
+): Promise<{ ok: boolean; why: string }> {
+  if (!deps.driver) return { ok: false, why: 'no driver' }
+  const driver = deps.driver
+  const pool = await deps.getPool()
+  await ensureBrowserSessions(pool)
+  await ensureBrowserProfiles(pool)
+
+  /*
+   * Read the boot identity FIRST, while the old browser is still up: it is the
+   * only thing that can later say whether the pod really went down (boot.ts).
+   * A pod that will not answer this simply leaves the verdict unknown.
+   */
+  const { browserBootId, bootVerdict } = await import('./boot')
+  const before = await readSession(pool, who)
+  const bootBefore = before?.cdpEndpoint
+    ? await browserBootId(before.cdpEndpoint)
+    : ''
+
+  if (driver.restart) {
+    const existing = await readSession(pool, who)
+    const went = await driver
+      .restart(existing?.podId ?? '')
+      .catch((e: unknown) => {
+        console.warn('[browser:restart]', who, String(e).slice(0, 200))
+        return false
+      })
+    if (!went) {
+      console.log(
+        '[browser:restart]',
+        who,
+        'the driver cannot restart this pod'
+      )
+      return { ok: false, why: 'the driver cannot restart this pod' }
+    }
+    /* The pod it pointed at is going down: the row must not outlive it. */
+    await dropSession(pool, who)
+  } else {
+    await close(pool, driver, who).catch(() => undefined)
+  }
+
+  const out = await open(pool, deps, driver, who, 'agent')
+  if (out.status >= 300) {
+    console.log('[browser:restart]', who, out.status, 'did not come back')
+    return { ok: false, why: `did not come back (status ${out.status})` }
+  }
+  const back = await readSession(pool, who)
+  if (!back?.cdpEndpoint) {
+    /* No CDP means no agent can drive it; the person still has the wheel. */
+    console.log('[browser:restart]', who, out.status, 'no cdp')
+    return { ok: true, why: '' }
+  }
+  const { waitForBrowser, cdpHealthIo } = await import('./health')
+  const answers = await waitForBrowser(back.cdpEndpoint, await cdpHealthIo())
+  /*
+   * Say which of the two things happened, because the remedies differ. A
+   * browser that does not answer and kept its boot identity was never
+   * restarted -- waiting longer will not help, Chromium has to be restarted
+   * inside the pod. Reported, not acted on: this function only restarts the way
+   * the driver allows.
+   */
+  const verdict = bootVerdict(bootBefore, await browserBootId(back.cdpEndpoint))
+  console.log(
+    '[browser:restart]',
+    who,
+    out.status,
+    answers ? 'answers' : 'still not answering',
+    verdict
+  )
+  return answers
+    ? { ok: true, why: '' }
+    : { ok: false, why: `came back but does not answer (${verdict})` }
+}
+
+/*
+ * A DESK THAT STARTS THE BROWSER SAYS SO IN THE JOURNAL.
+ *
+ * The agent's tools journal every call, so a visit they open is explained by
+ * the step that follows it. The desks (Reddit, engage, blog-share, rounds,
+ * scenarios) drive the page over CDP and journal nothing, so a visit one of
+ * them opened was a row with no step behind it: measured 2026-10-03, the
+ * Reddit desk's hourly tick at 00:11:11 opened the owner's visit at 00:11:12,
+ * and `tri browser doctor` showed "visit on record" while the newest journal
+ * step was 22:47 the day before. Nobody could say who had opened it. `by`
+ * names the desk; the tools leave it out and keep journaling their own steps.
+ */
+export async function startBrowserAsAgent(
+  who: string,
+  by?: string
+): Promise<boolean> {
   const deps = agentStartDeps?.()
   if (!deps?.driver) return false
   const pool = await deps.getPool()
   await ensureBrowserSessions(pool)
   await ensureBrowserProfiles(pool)
-  const out = await open(pool, deps, deps.driver, who, 'agent')
-  return out.status < 300
+  const t0 = Date.now()
+  /* A desk tells the person once per quiet window (announce.ts). */
+  const quiet = by
+    ? !deskStartMayAnnounce(await lastAnnouncedDeskStart(pool, who), t0)
+    : false
+  const out = await open(pool, deps, deps.driver, who, 'agent', {
+    by,
+    quiet,
+  })
+  const ok = out.status < 300
+  if (by)
+    await recordStep(pool, who, {
+      tool: 'browser_start',
+      ok,
+      ms: Date.now() - t0,
+      detail: ok
+        ? { by, ...(out.announced ? { announced: true } : {}) }
+        : { by, error: `status ${out.status}` },
+    })
+  return ok
 }
 
 async function open(
@@ -790,8 +1292,10 @@ async function open(
   deps: BrowserDeps,
   driver: PodDriver,
   who: string,
-  actor: Actor
-): Promise<RouteResult> {
+  actor: Actor,
+  /** Who started it, and whether to keep quiet about it (desk starts). */
+  start: { by?: string; quiet?: boolean } = {}
+): Promise<RouteResult & { announced?: boolean }> {
   const existing = await readSession(pool, who)
   if (existing?.podId && (await driver.alive(existing.podId))) {
     await touchSession(pool, who)
@@ -837,13 +1341,27 @@ async function open(
     }
     await writeSession(pool, live)
     /*
+     * Remembered separately from the visit, because the visit's row is deleted
+     * on purpose while the pod keeps running with this person's accounts in it
+     * (pod-tenant.ts). Without this, "which of my networks are connected?"
+     * answers "none" ten idle minutes later.
+     */
+    if (live.cdpEndpoint) {
+      const { ensurePodTenants, rememberPodTenant } = await import(
+        './pod-tenant'
+      )
+      await ensurePodTenants(pool)
+      await rememberPodTenant(pool, live.cdpEndpoint, who)
+    }
+    /*
      * Announced AFTER the pod is up, so the button in Telegram leads to a
      * browser that exists. Announced before would race the person opening it.
      */
-    if (deps.announcer) {
-      await announceBrowserStarted(deps.announcer, who, actor)
-    }
-    return { status: 201, body: publicView(live) }
+    const announced =
+      !!deps.announcer &&
+      !start.quiet &&
+      (await announceBrowserStarted(deps.announcer, who, actor, start.by))
+    return { status: 201, body: publicView(live), announced }
   } catch (err) {
     await dropSession(pool, who)
     return {
@@ -1092,6 +1610,25 @@ async function bringLogins(
       body: { ok: false, error: 'the browser did not take them' },
     }
   }
+  /*
+   * PROOF OF THE WORK, NOT JUST OF THE IMPORT. `imported` says the browser
+   * took the cookies -- the process half, the same claim `reachable` makes on
+   * /api/browser/tabs (#3152). It does not say a single network is actually
+   * signed in. So read the pod's cookies back and report which networks the
+   * import lit up. Never throws: the import already succeeded, and a login
+   * cookie proves the browser HOLDS a login, not that the site still honours
+   * it (logins.ts) -- so a read that fails leaves `signedIn` ABSENT, never a
+   * false empty list that would read as "nothing worked".
+   */
+  let signedIn: string[] | undefined
+  try {
+    const read =
+      deps.readLogins ?? ((cdp: string) => readLogins(cdp, Date.now()))
+    const logins = await read(session.cdpEndpoint)
+    signedIn = logins.filter(n => n.state === 'signed_in').map(n => n.name)
+  } catch {
+    signedIn = undefined
+  }
   /* Counts and site names. Never a value. */
   return {
     status: 200,
@@ -1100,6 +1637,7 @@ async function bringLogins(
       imported: parsed.cookies.length,
       skipped: parsed.skipped,
       sites: sitesOf(parsed.cookies),
+      ...(signedIn !== undefined ? { signedIn } : {}),
     },
   }
 }

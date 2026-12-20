@@ -8,6 +8,16 @@ import {
   vi,
 } from 'vitest'
 
+// The root vitest config sets KIE_AI_API_KEY for every test, which would put
+// the Kie model leg (agent-provider-chain v3) into each chain below. These
+// chains are the ones without it; kie has its own tests.
+beforeEach(() => {
+  vi.stubEnv('KIE_AI_API_KEY', '')
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 /**
  * OUR OWN MODEL in the chain: last by default, first on request, and shown a
  * tool kit it can actually hold. The catalogue reads the environment at
@@ -53,28 +63,31 @@ describe('who is in the chain', () => {
   it('inside the project our model is the safety net: last, keyless, on the private domain', async () => {
     process.env.GLM_API_KEY = 'g' // secret-guard-ok: invented for this test
     process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL =
-      'queen-ollama-production'
+      'queen-ollama-production.up.railway.app'
     const m = await load()
     const ids = m.allProviders().map(p => p.id)
     expect(ids[0]).toBe('zai')
     expect(ids.at(-1)).toBe('ollama')
     const ours = m.allProviders().at(-1)!
-    expect(ours.base).toBe('http://queen-ollama:11434/v1')
+    expect(ours.base).toBe('http://queen-ollama.railway.internal:11434/v1')
     expect(ours.key).toBe('ollama')
     expect(ours.model).toBe('qwen3:1.7b')
     expect(ours.compact).toBe(true)
     expect(ours.context).toBe(4096)
   })
 
-  it('AGENT_PROVIDER=ollama puts our model first, with the paid one still behind it', async () => {
+  it('AGENT_PROVIDER=ollama orders our model first; without tools it answers behind the paid one (#3659)', async () => {
     process.env.GLM_API_KEY = 'g' // secret-guard-ok: invented for this test
     process.env.OLLAMA_BASE_URL = 'http://ollama.local:11434/v1/'
     process.env.AGENT_PROVIDER = 'ollama'
     const m = await load()
+    expect(m.providerOrder()[0]).toBe('ollama')
     const ids = m.allProviders().map(p => p.id)
-    expect(ids.slice(0, 2)).toEqual(['ollama', 'zai'])
-    expect(m.resolveProvider().id).toBe('ollama')
-    expect(m.resolveProvider().base).toBe('http://ollama.local:11434/v1')
+    expect(ids.slice(0, 2)).toEqual(['zai', 'ollama'])
+    expect(m.resolveProvider().id).toBe('zai')
+    expect(m.allProviders().find(p => p.id === 'ollama')?.base).toBe(
+      'http://ollama.local:11434/v1'
+    )
   })
 
   it('AGENT_MODEL renames the paid model, never the Ollama tag; OLLAMA_MODEL does', async () => {
@@ -84,10 +97,12 @@ describe('who is in the chain', () => {
     process.env.OLLAMA_MODEL = 'qwen3:8b'
     process.env.AGENT_PROVIDER = 'ollama'
     let m = await load()
-    expect(m.allProviders()[0]).toMatchObject({
-      id: 'ollama',
+    expect(m.allProviders().find(p => p.id === 'ollama')).toMatchObject({
       model: 'qwen3:8b',
     })
+    expect(m.allProviders().find(p => p.id === 'zai')?.model).not.toBe(
+      'qwen3:8b'
+    )
     vi.resetModules()
     process.env.AGENT_PROVIDER = 'zai'
     m = await load()
@@ -99,7 +114,7 @@ describe('who is in the chain', () => {
     process.env.NVIDIA_API_KEY = 'n' // secret-guard-ok: invented for this test
     process.env.OLLAMA_ENABLED = '1'
     process.env.AGENT_PROVIDER = 'ollama'
-    process.env.AGENT_MODEL = 'glm-5.3'
+    process.env.AGENT_MODEL = 'glm-4.7-flash'
     const m = await load()
     const choice = await import('./src/agent/provider-choice')
     choice.forgetProviderChoiceForTests()
@@ -107,7 +122,9 @@ describe('who is in the chain', () => {
     const first = m.allProviders()[0]
     expect(first.id).toBe('nemotron')
     expect(first.model).toBe('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning')
-    expect(m.allProviders().find(p => p.id === 'zai')?.model).toBe('glm-5.3')
+    expect(m.allProviders().find(p => p.id === 'zai')?.model).toBe(
+      'glm-4.7-flash'
+    )
     choice.forgetProviderChoiceForTests()
   })
 
@@ -203,8 +220,30 @@ describe('what a small model is shown', () => {
      * prose went first, then the @name parameter, which the CRM row already
      * holds. The ceiling keeps only 56 tokens of headroom on purpose -- the
      * next tool must earn its place the same way.
+     *
+     * 7150 -> 7240 on 2026-09-26, for browser_sign_in (132 tokens), which
+     * earned its place exactly that way: most of its cost was paid out of
+     * prose rather than out of this ceiling. browser_ask_permission had the
+     * longest description in the kit and gave up its list of irreversible
+     * acts for three examples, and browser_sign_in's own description and
+     * parameter text were cut twice before this number moved. What it buys:
+     * from 2026-09-24 to 2026-09-26 nobody could be signed into any network
+     * through the agent, and one of the two reasons was that no procedure
+     * existed -- LOGINS_NOTE pointed at a "sign-in playbook" that appeared
+     * nowhere else in the codebase, so every attempt started from nothing.
+     * A DM seller on a 16k model that cannot sign its person in has no
+     * accounts to sell from. Headroom stays thin on purpose.
+     *
+     * 7240 -> 7300 on 2026-09-27, for browser_focus_tab (#3143, 78 tokens
+     * now). It came into the kit through the `browser_` prefix without this
+     * test being run, and main stood red at 7325; the pre-push gate then
+     * refused every push that touched the render agent. Its prose was cut
+     * first -- three sentences to one, 33 tokens -- and only the rest moved
+     * this number. What it buys: going back to an open tab costs an id, not
+     * a second tab of the same site, which at the tab cap was paid for with
+     * the token-bearing page of a sign-in in progress (#3143's own account).
      */
-    expect(chars / 3.2).toBeLessThan(7150)
+    expect(chars / 3.2).toBeLessThan(7300)
     expect(kit.some(t => t.name === 'crm_offer')).toBe(true)
     expect(kit.some(t => t.name === 'tg_send')).toBe(true)
     // The conversational core stays; the deep reads do not.

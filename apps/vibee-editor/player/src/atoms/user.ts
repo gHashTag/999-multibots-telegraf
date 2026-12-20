@@ -105,7 +105,7 @@ export const showLoginModalAtom = atom<boolean>(false)
  * is the honest general case -- the header's own Login button has no ulterior
  * purpose, and inventing one would be the same lie in a new coat.
  */
-export type LoginReason = 'export' | 'generate' | 'follow' | 'board'
+export type LoginReason = 'export' | 'generate' | 'follow' | 'board' | 'chat'
 
 export const loginReasonAtom = atom<LoginReason | null>(null)
 
@@ -143,7 +143,7 @@ export const fetchQuotaAtom = atom(null, async (get, set) => {
   set(quotaLoadingAtom, true)
   try {
     // Signed: /api/render-quota is not on any PUBLIC list and the render
-    // server runs in enforce mode on external-hosting, so an unsigned request 401s --
+    // server runs in enforce mode on Railway, so an unsigned request 401s --
     // which is why the quota chip never appeared in production.
     const response = await fetch(`${API_BASE}/api/render-quota`, {
       headers: authHeaders(),

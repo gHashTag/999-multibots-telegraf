@@ -89,7 +89,7 @@ describe('what /cdn/upload may fetch over http', () => {
   it('accepts a video on our own shelf', () => {
     expect(
       usableMediaUrl(
-        'https://vibee-render-production/s3/assets/reel.mp4',
+        'https://vibee-render-production.up.railway.app/s3/assets/reel.mp4',
         'video'
       )
     ).toBeTruthy()

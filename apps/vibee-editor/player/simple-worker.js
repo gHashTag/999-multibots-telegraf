@@ -21,7 +21,7 @@ export default {
     if (!KEY) {
       console.error(
         'XAI_API_KEY не задан в секретах воркера. Задать: wrangler secret put XAI_API_KEY ' +
-          '(config: wrangler.script.toml). Значение взять: external-hosting variables --kv | grep XAI_API_KEY ' +
+          '(config: wrangler.script.toml). Значение взять: railway variables --kv | grep XAI_API_KEY ' +
           'или выпустить новый ключ на https://console.x.ai/'
       )
       return Response.json(
