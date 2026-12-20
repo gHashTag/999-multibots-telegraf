@@ -318,7 +318,7 @@ const CARD = () => {
       шаг2: 'Шлите POST на этот же адрес с заголовком X-Agent-Key: <ключ>.',
       шаг3: 'Начните с {"jsonrpc":"2.0","id":1,"method":"tools/list"}.',
       пример:
-        'curl -s https://vibee-render-production.up.railway.app/mcp ' +
+        'curl -s https://vibee-render-production/mcp ' +
         "-H 'X-Agent-Key: КЛЮЧ' -H 'Content-Type: application/json' " +
         '-d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'',
     },
@@ -780,7 +780,7 @@ export async function handleAgentChat(
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson; charset=utf-8',
     'Cache-Control': 'no-cache, no-store',
-    // Без этого nginx и прокси Railway копят ответ целиком, и поток
+    // Без этого nginx и прокси external-hosting копят ответ целиком, и поток
     // превращается в один пакет в конце — то есть в отсутствие потока.
     'X-Accel-Buffering': 'no',
   })

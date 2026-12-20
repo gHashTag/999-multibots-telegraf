@@ -30,8 +30,8 @@
  *
  * ── THE THREE VARIABLES ───────────────────────────────────────────────────
  *
- *   TELEGRAM_API_ROOT        our server, e.g. http://telegram-bot-api.railway.internal:8081
- *   TELEGRAM_API_FILES_ROOT  its read-only file endpoint, e.g. ...railway.internal:8082
+ *   TELEGRAM_API_ROOT        our server, e.g. http://bot-api.service.internal:8081
+ *   TELEGRAM_API_FILES_ROOT  its read-only file endpoint, e.g. ...service.internal:8082
  *   BOT_API_LOCAL_BOTS       which bots it serves: ids, or `username=id`
  *
  * A bot NOT listed stays on the cloud exactly as before, whatever the other two
@@ -112,7 +112,7 @@ function originOf(name: string, raw: string): string {
   } catch {
     throw new Error(
       `${name}=${shown(raw)} is not a URL. It must be the address of our ` +
-        'Bot API server, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'Bot API server, e.g. http://bot-api.service.internal:8081.'
     )
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -127,7 +127,7 @@ function originOf(name: string, raw: string): string {
   if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error(
       `${name}=${shown(raw)} must be a bare origin (scheme, host, port) with ` +
-        'no path, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'no path, e.g. http://bot-api.service.internal:8081.'
     )
   }
   return parsed.origin
@@ -279,22 +279,21 @@ export function assertBotsStayOnCloud(
  *
  * So a script that holds real tokens calls this first. It passes when the
  * variable is set (even empty: somebody decided), or when the process runs
- * with a Railway service's variables (`railway run -s 999-multibots-telegraf`,
- * or inside the service), where an absent variable is that service's answer.
+ * with external hosting service variables, where an absent variable is that
+ * service's answer.
  * Otherwise it throws, and the script calls nobody.
  */
 export function assertBotApiListKnown(env: Env = process.env): BotApiConfig {
-  const onRailway = Boolean(
-    env.RAILWAY_SERVICE_NAME ||
-      env.RAILWAY_ENVIRONMENT_NAME ||
-      env.RAILWAY_ENVIRONMENT
+  const onExternalHosting = Boolean(
+    env.RENDER_BASE_URL ||
+      env.INNGEST_BASE_URL ||
+      env.PUBLIC_BASE_URL
   )
-  if (env[BOTS_VAR] === undefined && !onRailway) {
+  if (env[BOTS_VAR] === undefined && !onExternalHosting) {
     throw new Error(
       `${BOTS_VAR} is not set here, so this script cannot tell which bots live on ` +
         'our own Bot API server -- and a cloud request for one of those logs it back ' +
-        'into the cloud. Run it with the service variables: ' +
-        '`railway run -s 999-multibots-telegraf <command>`.'
+        'into the cloud. Run it with the service variables.'
     )
   }
   return readBotApiConfig(env)

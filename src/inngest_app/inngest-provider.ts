@@ -4,7 +4,7 @@
  *
  * Управляет несколькими Inngest endpoint'ами:
  * - BOT: основной бот (наш сервер)
- * - RENDER: render-server на Railway
+ * - RENDER: render-server на external-hosting
  */
 
 import { logger } from '@/utils/logger'
@@ -95,7 +95,7 @@ class InngestProvider {
       )
     }
 
-    // RENDER инстанс (Inngest Cloud → Railway render-server)
+    // RENDER инстанс (Inngest Cloud → external-hosting render-server)
     // ✅ Используем единый клиент из client.ts
     const renderEventKey = process.env.RENDER_INNGEST_EVENT_KEY
     const renderSigningKey = process.env.RENDER_INNGEST_SIGNING_KEY
@@ -214,7 +214,7 @@ class InngestProvider {
       logger.info(`🔴 [INNGEST PROVIDER] About to call config.client.send()`)
 
       // ✅ Отправляем событие в Inngest Cloud
-      // Inngest Cloud вызовет функцию на Railway render-server
+      // Inngest Cloud вызовет функцию на external-hosting render-server
       await config.client.send({
         name: eventName,
         data,

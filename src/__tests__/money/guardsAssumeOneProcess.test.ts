@@ -4,7 +4,7 @@ import path from 'node:path'
 
 /**
  * Ratchet: every double-charge guard in this repository is PER-PROCESS, and the
- * thing that makes that safe is `numReplicas = 1` in railway.toml.
+ * thing that makes that safe is `numReplicas = 1` in external-hosting.toml.
  *
  * The three mechanisms have all been censused now, and each census answers
  * "is the guard present?". None of them answers "does the guard survive a
@@ -21,7 +21,7 @@ import path from 'node:path'
  * a double tap routed to different instances passes both checks and charges
  * twice.
  *
- * railway.toml says numReplicas = 1, so today this is sound. But nothing
+ * external-hosting.toml says numReplicas = 1, so today this is sound. But nothing
  * connected that number to the money: someone raising it to handle load would
  * be making a routine scaling change that silently invalidates twenty-one
  * guards, with no test anywhere to say so.
@@ -47,7 +47,7 @@ describe('the money guards assume exactly one process', () => {
    * WHAT THIS TEST CAN AND CANNOT SEE, 2026-09-19.
    *
    * It reads the DECLARED number. The effective one lives in the deployment
-   * Railway ran and can be set from Railway's own UI -- the same class of gap
+   * external-hosting ran and can be set from external-hosting's own UI -- the same class of gap
    * that let the mini app read the bot's config for nine days while the
    * repository looked correct. `tri replicas` reads that side (and adds
    * multiRegionConfig up: one replica in each of two regions is two processes
@@ -55,13 +55,13 @@ describe('the money guards assume exactly one process', () => {
    * one region.
    *
    * It is a command and not an assertion here on purpose -- a test that needs
-   * Railway fails on an aeroplane, and a money guard that cannot run offline is
+   * external-hosting fails on an aeroplane, and a money guard that cannot run offline is
    * a money guard that gets skipped.
    */
-  it('railway.toml still pins a single replica', () => {
-    const cfg = read('railway.toml')
+  it('external-hosting.toml still pins a single replica', () => {
+    const cfg = read('external-hosting.toml')
     const m = cfg.match(/numReplicas\s*=\s*(\d+)/)
-    expect(m, 'railway.toml must state numReplicas explicitly').toBeTruthy()
+    expect(m, 'external-hosting.toml must state numReplicas explicitly').toBeTruthy()
     expect(
       Number((m as RegExpMatchArray)[1]),
       `Raising the replica count breaks every per-process guard at once: 18 ` +

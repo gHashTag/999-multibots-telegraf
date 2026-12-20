@@ -421,7 +421,7 @@ router.get('/diagnostic/training-config', async (_req: any, res: any) => {
         // dead-domain-ok: the warning has to name the host or it is useless.
         // The marker sits INSIDE the call: outside it, prettier pushes it
         // away from the line by wrapping the argument.
-        'CRITICAL: Webhook URL points at three-head-dragon.shop — the decommissioned VPS (188.137.250.69), not the Railway app. Replicate webhooks will be lost.'
+        'CRITICAL: Webhook URL points at three-head-dragon.shop — the decommissioned VPS (188.137.250.69), not the external-hosting app. Replicate webhooks will be lost.'
       )
     }
     if (!process.env.INNGEST_EVENT_KEY) {

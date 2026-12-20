@@ -3,7 +3,7 @@
  * IGLA -- the rescue needle. "Игла" is Russian for needle; the project has a
  * sibling named for the same idea.
  *
- * Re-does the Supabase -> Railway transfer from nothing, as many times as you
+ * Re-does the Supabase -> external-hosting transfer from nothing, as many times as you
  * like. Written on 2026-09-03 after the transfer was done by hand and the
  * knowledge of HOW lived only in a chat transcript.
  *
@@ -30,7 +30,7 @@
  *     and guessing the body of something like `get_user_balance` -- a function
  *     that decides how much money a person has -- is not a thing a script
  *     should do quietly. They are listed in the report as work for a human.
- *   - It does not switch any writer over. Pointing the bot at Railway is a
+ *   - It does not switch any writer over. Pointing the bot at external-hosting is a
  *     separate, reversible act performed in Infisical, and mixing it into a
  *     copy would make a half-finished copy indistinguishable from a cutover.
  *   - It does not touch storage objects. That half lives in
@@ -42,11 +42,11 @@
  *   node scripts/supabase-exit/igla.mjs --apply      # copy what is missing
  *   node scripts/supabase-exit/igla.mjs --table users --apply
  *
- * CREDENTIALS are read from the environment first, and pulled from the Railway
+ * CREDENTIALS are read from the environment first, and pulled from the external-hosting
  * CLI only if the environment is silent:
  *
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   -- the source
- *   RAILWAY_PG_URL                            -- the destination
+ *   external-hosting_PG_URL                            -- the destination
  *
  * NOTE ON THE SERVICE KEY. `SUPABASE_SERVICE_KEY` is MISNAMED in this project:
  * its JWT decodes to `role=anon`. The one that can read everything is
@@ -82,7 +82,7 @@ const TABLES = [
 
 /**
  * Functions the bot calls through `.rpc(...)`. They exist in the cloud and not
- * in Railway; PostgREST will not hand over their source, so this script cannot
+ * in external-hosting; PostgREST will not hand over their source, so this script cannot
  * move them. Listed so the report never claims a transfer is complete while
  * the bot would still break on a cutover.
  */
@@ -98,10 +98,10 @@ const ONLY = (() => {
   return i >= 0 ? process.argv[i + 1] : null
 })()
 
-function railwayVar(service, name) {
+function external-hostingVar(service, name) {
   try {
     const out = execFileSync(
-      'railway',
+      'external-hosting',
       ['variables', '--service', service, '--kv'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
     )
@@ -114,22 +114,22 @@ function railwayVar(service, name) {
 
 const SRC_URL = (
   process.env.SUPABASE_URL ||
-  railwayVar('999-multibots-telegraf', 'SUPABASE_URL') ||
+  external-hostingVar('999-multibots-telegraf', 'SUPABASE_URL') ||
   ''
 ).replace(/\/$/, '')
 const SRC_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  railwayVar('999-multibots-telegraf', 'SUPABASE_SERVICE_ROLE_KEY') ||
+  external-hostingVar('999-multibots-telegraf', 'SUPABASE_SERVICE_ROLE_KEY') ||
   ''
 const DST_URL =
-  process.env.RAILWAY_PG_URL ||
-  railwayVar('Postgres-NFrq', 'DATABASE_PUBLIC_URL') ||
+  process.env.external-hosting_PG_URL ||
+  external-hostingVar('Postgres-NFrq', 'DATABASE_PUBLIC_URL') ||
   ''
 
 if (!SRC_URL || !SRC_KEY || !DST_URL) {
   console.error(
     'Не хватает доступов. Нужны SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY и\n' +
-      'RAILWAY_PG_URL — в окружении или через залогиненный railway CLI.'
+      'external-hosting_PG_URL — в окружении или через залогиненный external-hosting CLI.'
   )
   process.exit(2)
 }
@@ -304,7 +304,7 @@ async function main() {
       `⛔  В приёмнике НЕТ функций, которые зовёт бот: ${missingFns.join(', ')}.\n` +
         '   Игла их не переносит: PostgREST не отдаёт исходник, а угадывать тело\n' +
         '   функции, считающей чужой баланс, нельзя. Пока их нет — переключать\n' +
-        '   бота на Railway рано, сколько бы строк ни было скопировано.'
+        '   бота на external-hosting рано, сколько бы строк ни было скопировано.'
     )
   }
 

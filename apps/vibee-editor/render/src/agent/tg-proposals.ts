@@ -983,7 +983,7 @@ export function claim(
  * existed (16:10:34, "restored 1"); traffic moved over, and the press at
  * 16:11:31 reached the new process, whose Map had never heard of the id. The
  * owner read "this action is already confirmed or expired" about a card
- * that was sixty seconds old. Railway keeps both containers alive for about
+ * that was sixty seconds old. external-hosting keeps both containers alive for about
  * a minute on every deploy, and this repository deploys several times a day,
  * so any card minted in that minute was unpressable.
  *

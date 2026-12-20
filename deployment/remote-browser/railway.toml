@@ -1,6 +1,6 @@
-# The per-client browser pod as a Railway service.
+# The per-client browser pod as a external-hosting service.
 #
-# Railway is this project's hosting and it runs containers happily. What it
+# external-hosting is this project's hosting and it runs containers happily. What it
 # has no API for is starting a machine per visit and stopping it after, so
 # here a pod is a service somebody provisioned once and the broker hands that
 # one out (`fixed` driver, src/browser/pod-driver.ts). The cost of that is
@@ -14,10 +14,10 @@ dockerfilePath = "Dockerfile"
 restartPolicyType = "ALWAYS"
 numReplicas = 1
 
-# NO [service] SECTION. It is not a Railway config-as-code key, and it cost
-# every deploy of this pod: Railway rejected the whole file before building,
+# NO [service] SECTION. It is not a external-hosting config-as-code key, and it cost
+# every deploy of this pod: external-hosting rejected the whole file before building,
 # instantly and with no log -- "scheduling build on Metal builder", then
 # "Deploy failed", four times over two days. Found by bisection on
 # 2026-09-21: the bare upstream image built, our full Dockerfile with ONLY
 # [build] built, and this file with [service] did not. The service name is
-# chosen on the command line (`railway up --service browser-pod`), not here.
+# chosen on the command line (`external-hosting up --service browser-pod`), not here.

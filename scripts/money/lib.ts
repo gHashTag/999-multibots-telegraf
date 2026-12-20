@@ -32,7 +32,7 @@ export async function paged<T>(
 /**
  * Refuse to run under the anon key.
  *
- * `SUPABASE_SERVICE_KEY` holds a role=anon token on Railway, while
+ * `SUPABASE_SERVICE_KEY` holds a role=anon token on external-hosting, while
  * `SUPABASE_SERVICE_ROLE_KEY` holds the real one. Reads succeed under anon, so
  * a dry run looks perfect and the write then dies on RLS — or worse, an empty
  * result reads as "nobody qualifies". Decode the claim instead of trusting the
@@ -67,7 +67,7 @@ export function walletEnv(): {
   // it up reconciles against an empty database and reports that all is well.
   // The live wallet gets its own name, and a local host is refused outright.
   //
-  // The value is the public proxy from Railway's Postgres service
+  // The value is the public proxy from external-hosting's Postgres service
   // (`DATABASE_PUBLIC_URL`); vibee-render's own `DATABASE_URL` is the internal
   // host and fails with ENOTFOUND from a laptop.
   const renderDb = process.env.RENDER_DATABASE_URL ?? ''

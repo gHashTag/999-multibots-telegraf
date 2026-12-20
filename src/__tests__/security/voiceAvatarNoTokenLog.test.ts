@@ -6,7 +6,7 @@
  * (a full-control credential) plus an unauthenticated link to the user's voice
  * recording (biometric PII). console.log bypasses the winston redactBotToken
  * redaction (which only runs inside the winston printf), so logging fileUrl
- * puts the verbatim token on stdout/Railway. This pins the fix: no console.*
+ * puts the verbatim token on stdout/external-hosting. This pins the fix: no console.*
  * call in this file may reference the fileUrl identifier.
  *
  * loop-fable iter195 (found by the bug-hunt-fresh-lenses workflow, PII lens).

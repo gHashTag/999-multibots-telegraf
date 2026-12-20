@@ -114,7 +114,7 @@ export const renderRiddleFunction = inngest.createFunction(
       // ответа.
       const base =
         process.env.VIBEE_RENDER_URL ||
-        'https://vibee-render-production.up.railway.app'
+        'https://vibee-render-production'
       let ok = false
       let detail = ''
       try {

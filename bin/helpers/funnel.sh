@@ -20,13 +20,13 @@ set -u
 ROOT="${1:?нужен корень репозитория}"
 cd "$ROOT" || exit 1
 
-AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) |
+AK=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) |
       grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 if [ -z "$AK" ]; then
   echo "🛑 нет ключа агента — воронка не прочитана. Это НЕ пустая воронка."
   exit 2
 fi
-BASE="${RENDER_BASE_URL:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE_URL:-https://vibee-render-production}"
 call() {
   curl -s --max-time 60 "$BASE/mcp" -H "X-Agent-Key: $AK" \
     -H 'Content-Type: application/json' \

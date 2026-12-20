@@ -247,7 +247,7 @@ pre-push:
     # The production bundle must get past its own imports. On 2026-09-22 a
     # static import closed a cycle in the bundle's init order (#2741); every
     # unit test stayed green because none loads the bundle the way production
-    # does, and Railway failed the healthcheck 11 times and kept the old build
+    # does, and external-hosting failed the healthcheck 11 times and kept the old build
     # (fixed in #2748). This builds the bundle exactly as the Dockerfile does
     # and runs it with an empty environment, ~3 s. Only when bot source moved.
     bundle-boots:

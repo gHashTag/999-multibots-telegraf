@@ -7,7 +7,7 @@
 #   scripts/inngest-mcp-enable.sh --check           # only report where the key was found
 #
 # Lookup order: process env -> ./.env (restored by the owner from Infisical).
-# No CLI or API is called to fetch the key: Railway is the owner's surface only.
+# No CLI or API is called to fetch the key: external-hosting is the owner's surface only.
 # The value is never echoed; only its source, length and sha256 prefix are.
 
 _inngest_mcp_resolve() {
@@ -20,11 +20,11 @@ _inngest_mcp_resolve() {
   fi
   if [ -z "${INNGEST_SIGNING_KEY:-}" ]; then
     echo "inngest-mcp-enable: INNGEST_SIGNING_KEY not found (env, .env)." >&2
-    echo "  Ask the owner to export it (Railway -> service inngest/inngest -> Variables) or to restore .env; do not fetch it yourself." >&2
+    echo "  Ask the owner to export it (external-hosting -> service inngest/inngest -> Variables) or to restore .env; do not fetch it yourself." >&2
     return 1
   fi
   export INNGEST_SIGNING_KEY
-  export INNGEST_BASE_URL="${INNGEST_BASE_URL:-https://inngestinngest-production-c468.up.railway.app}"
+  export INNGEST_BASE_URL="${INNGEST_BASE_URL:-https://inngestinngest-production-c468}"
   local fp
   fp="$(printf '%s' "$INNGEST_SIGNING_KEY" | shasum -a 256 2>/dev/null | cut -c1-8)"
   echo "inngest-mcp-enable: key from ${src}, len=${#INNGEST_SIGNING_KEY}, sha256[0:8]=${fp}, base=${INNGEST_BASE_URL}"

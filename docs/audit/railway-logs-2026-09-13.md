@@ -1,6 +1,6 @@
-# Аудит логов Railway — 13.09.2026 (00:24–02:48 UTC)
+# Аудит логов external-hosting — 13.09.2026 (00:24–02:48 UTC)
 
-Источник: `deploymentLogs` / `buildLogs` через Railway GraphQL из браузера владельца.
+Источник: `deploymentLogs` / `buildLogs` через external-hosting GraphQL из браузера владельца.
 Сервисы: `999-multibots-telegraf` (бот), `vibee-render`, `inngest/inngest`.
 Статус-теги: [измерено] — видно в логах или в коде; [решение] — что сделано; [вопрос] — не доказано.
 
@@ -37,9 +37,9 @@ gramjs 2.26: `_updateLoop` крутится `while (!client._destroyed)`; `disco
 - Ключи бота и сервера совпадают: `INNGEST_EVENT_KEY` и `INNGEST_SIGNING_KEY` у `999-multibots-telegraf` и у
   `inngest/inngest` имеют одинаковые SHA-256 (сравнивались хэши, значения не выводились). Основной клиент бота
   (`src/inngest_app/client.ts`, `INNGEST_EVENT_KEY`) — не источник отказов.
-- В HTTP-логах публичного домена Inngest запросов `/e/…` нет → отправитель ходит по приватной сети Railway
+- В HTTP-логах публичного домена Inngest запросов `/e/…` нет → отправитель ходит по приватной сети external-hosting
   (или логи edge не сохраняются).
-- Прочих сервисов с переменными `INNGEST_*` в окружении нет (у всех только `RAILWAY_SERVICE_INNGEST_INNGEST_URL`).
+- Прочих сервисов с переменными `INNGEST_*` в окружении нет (у всех только `external-hosting_SERVICE_INNGEST_INNGEST_URL`).
 - У бота есть второй ключ `RENDER_INNGEST_EVENT_KEY` (другой хэш, 86 символов, «для Inngest Cloud»), а также
   `BOT_INNGEST_BASE_URL`/`BOT_INNGEST_SIGNING_KEY` без `BOT_INNGEST_EVENT_KEY`; клиенты
   `generateAdvancedLoopingVideoFunction.ts` (`eventKey: BOT_INNGEST_EVENT_KEY` = undefined) и `inngest-provider.ts`

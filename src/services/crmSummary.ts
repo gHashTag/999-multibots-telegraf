@@ -33,7 +33,7 @@ export async function fetchSummary(
  * exactly where this week's number lives.
  *
  * The counts come from the hive journal, which keeps sweeps forever, unlike
- * the Railway log that starts at the last deploy.
+ * the external-hosting log that starts at the last deploy.
  */
 export interface CardFlow {
   prepared: number

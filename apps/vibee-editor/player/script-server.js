@@ -1,4 +1,4 @@
-// Simple Node.js server for script generation - запуск на VPS/Render/Railway
+// Simple Node.js server for script generation - запуск на VPS/Render/external-hosting
 const http = require('http')
 
 const XAI_API_KEY = process.env.XAI_API_KEY
@@ -7,8 +7,8 @@ const PORT = process.env.PORT || 3001
 // Падаем на старте, а не на третьем вызове с невнятным 401 от api.x.ai.
 if (!XAI_API_KEY) {
   console.error(
-    'XAI_API_KEY не задан. Взять: railway variables --kv | grep XAI_API_KEY ' +
-      '(сервис vibee, apps/vibee-editor/railway.toml), либо выпустить новый ключ на https://console.x.ai/. ' +
+    'XAI_API_KEY не задан. Взять: external-hosting variables --kv | grep XAI_API_KEY ' +
+      '(сервис vibee, apps/vibee-editor/external-hosting.toml), либо выпустить новый ключ на https://console.x.ai/. ' +
       'Локально: export XAI_API_KEY=<значение>'
   )
   process.exit(1)

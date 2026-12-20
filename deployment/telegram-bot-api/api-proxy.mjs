@@ -4,7 +4,7 @@
  * `telegram-bot-api` itself listens on loopback only (start.mjs forces it);
  * what the private network reaches on 8081 is this proxy. It exists because
  * "private network only" is not a boundary in this project: the per-person
- * browser pod is a Railway service on the same network, its Chromium has no
+ * browser pod is a external-hosting service on the same network, its Chromium has no
  * egress filter, a person drives it from the mini app and an agent can open
  * any http(s) address in it. Two things are refused before a request reaches
  * the server:

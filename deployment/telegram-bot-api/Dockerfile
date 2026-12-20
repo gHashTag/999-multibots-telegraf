@@ -18,13 +18,13 @@ FROM aiogram/telegram-bot-api:10.3@sha256:83ec3f119aa68db1602c0cd3634a42f4a39905
 RUN apk add --no-cache nodejs
 
 # --local: getFile hands over up to 2000 MB, as an absolute path on this disk.
-# The working directory is the Railway VOLUME (mounted at this path): the
+# The working directory is the external-hosting VOLUME (mounted at this path): the
 # bot sessions live there too, and without the volume every redeploy would
 # log every moved bot out of this server.
 #
 # The server itself listens on loopback (8083); start.mjs forces that. What
 # the private network reaches is the proxy on 8081 (only allow-listed bots,
-# no `file:/` values) and the file endpoint on 8082. `::` on both: Railway's
+# no `file:/` values) and the file endpoint on 8082. `::` on both: external-hosting's
 # private network between services has been IPv6
 # (deployment/remote-browser/cdp-bridge.conf measured the same trap).
 ENV TELEGRAM_LOCAL=1 \

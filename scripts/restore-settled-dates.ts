@@ -27,8 +27,8 @@
  * balance -- moving a date does not move money, because the balance is a sum
  * over COMPLETED rows and does not read the date at all.
  *
- *   railway run -s 999-multibots-telegraf npx tsx scripts/restore-settled-dates.ts
- *   railway run -s 999-multibots-telegraf npx tsx scripts/restore-settled-dates.ts --commit
+ *   external-hosting run -s 999-multibots-telegraf npx tsx scripts/restore-settled-dates.ts
+ *   external-hosting run -s 999-multibots-telegraf npx tsx scripts/restore-settled-dates.ts --commit
  */
 import { supabaseAdmin } from '@/core/supabase/client'
 import { opStateSignature } from '@/core/robokassa/opState'

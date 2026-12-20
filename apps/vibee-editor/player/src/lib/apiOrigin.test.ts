@@ -56,11 +56,11 @@ describe('the host has one home', () => {
   const HTML = readFileSync(join(__dirname, '..', '..', 'index.html'), 'utf8')
 
   it('is not typed into index.html', () => {
-    // It used to be: a hand-written dns-prefetch for the render's Railway host
+    // It used to be: a hand-written dns-prefetch for the render's external-hosting host
     // sat there while VITE_API_URL decided where the app actually calls. Two
     // homes for one value, and the copy cannot be wrong loudly.
     expect(HTML).not.toContain('vibee-render')
-    expect(HTML).not.toMatch(/dns-prefetch[^>]*railway/)
+    expect(HTML).not.toMatch(/dns-prefetch[^>]*external-hosting/)
   })
 
   it('and the build still preconnects to the fonts it does hardcode', () => {

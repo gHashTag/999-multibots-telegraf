@@ -4,7 +4,7 @@
 //
 // WHY THIS EXISTS. Several RPCs the code depends on have no CREATE FUNCTION in
 // sql/ or migrations/ -- they were created directly in the Supabase dashboard.
-// getUserBalance.ts documents the danger: on the Railway DB migration, get_user_balance
+// getUserBalance.ts documents the danger: on the external-hosting DB migration, get_user_balance
 // did not exist there, so the RPC errored for EVERYONE, and a naive `return 0` would
 // have shown every paying user "insufficient funds" (indistinguishable from theft).
 // Undefined increment RPCs also silently fall back to app-side code -- and that

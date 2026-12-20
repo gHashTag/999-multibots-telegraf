@@ -10,7 +10,7 @@
   Взять его так:
 
   ```bash
-  railway variables --kv | grep AGENT_TELEGRAM_BOT
+  external-hosting variables --kv | grep AGENT_TELEGRAM_BOT
   # либо: Infisical Dashboard → project 999-agents-telegraf → AGENT_TELEGRAM_BOT
   ```
 
@@ -338,7 +338,7 @@ grep -c '^INFISICAL_PROJECT_ID=' .env
 # Каждая команда должна вернуть 1
 
 # Если чего-то нет — взять настоящие значения:
-#   railway variables --kv | grep INFISICAL_
+#   external-hosting variables --kv | grep INFISICAL_
 #   либо Infisical Dashboard → https://app.infisical.com → project "999"
 #        → Access Control → Machine Identities → Client ID / Client Secret
 #

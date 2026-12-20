@@ -1,14 +1,14 @@
 ---
 name: check
-description: Quick health check of Railway production deployment
+description: Quick health check of external-hosting production deployment
 ---
 
-## Railway Production Health Check
+## external-hosting Production Health Check
 
 ### 1. Health Endpoints
 
 ```bash
-BASE="https://999-multibots-telegraf-production-2008.up.railway.app"
+BASE="https://999-multibots-telegraf-production-2008"
 curl -s "$BASE/health"
 curl -s "$BASE/api/health"
 ```
@@ -21,7 +21,7 @@ the host comes from the bot service's own variables, per token, and such a bot
 is skipped (deployment/telegram-bot-api/README.md):
 
 ```bash
-KV=$(railway variables --service 999-multibots-telegraf --kv 2>/dev/null)
+KV=$(external-hosting variables --service 999-multibots-telegraf --kv 2>/dev/null)
 CLOUD=$(node -p 'require("./scripts/lib/telegram-api.cjs").CLOUD_API_ROOT')
 for i in $(seq 1 20); do
   TOKEN=$(printf '%s\n' "$KV" | grep "^BOT_TOKEN_${i}=" | cut -d= -f2-)
@@ -41,10 +41,10 @@ done
 curl -s "$BASE/api/providers"
 ```
 
-### 4. Railway Logs (errors only)
+### 4. external-hosting Logs (errors only)
 
 ```bash
-railway logs -n 100 2>&1 | grep -iE "error|CRITICAL|fail" | grep -v "Supabase.*успешно|уведомлений" | tail -10
+external-hosting logs -n 100 2>&1 | grep -iE "error|CRITICAL|fail" | grep -v "Supabase.*успешно|уведомлений" | tail -10
 ```
 
 ### 5. Billing Status
@@ -63,15 +63,15 @@ curl -s "$BASE/api/payment-success"
 
 ### CRITICAL:
 
-- Health returns non-200 → Railway container crashed
-- Bot token INVALID → Token expired, update in Railway vars
+- Health returns non-200 → external-hosting container crashed
+- Bot token INVALID → Token expired, update in external-hosting vars
 - Provider DOWN → Check balance, notify admin
 
 ### WARNING:
 
 - Debt > 500⭐ → Owner needs to pay
 - Fal.ai exhausted → Need to top up fal.ai balance
-- railway logs errors → Investigate
+- external-hosting logs errors → Investigate
 
 ### OK:
 
@@ -79,8 +79,8 @@ curl -s "$BASE/api/payment-success"
 
 ## Deployment Info
 
-- **Platform:** Railway (railway.com)
-- **App URL:** https://999-multibots-telegraf-production-2008.up.railway.app
+- **Platform:** external-hosting (external-hosting.com)
+- **App URL:** https://999-multibots-telegraf-production-2008
 - **Project:** aware-art (564d9ebd-7aa8-44fe-93ec-e0b03c87158d)
 - **Deploy:** Push to `main` branch → auto-deploy
-- **Logs:** `railway logs -n 100`
+- **Logs:** `external-hosting logs -n 100`

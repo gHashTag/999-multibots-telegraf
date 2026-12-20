@@ -70,10 +70,10 @@ else
 fi
 
 echo "— пользуются ли (счёт по базе) —"
-if ! railway service postgres-nfrq >/dev/null 2>&1; then
+if ! external-hosting service postgres-nfrq >/dev/null 2>&1; then
   echo "  нет доступа к базе -- проверка НЕ выполнена"; exit 0
 fi
-URL=$(railway variables --kv 2>/dev/null | grep -E "^DATABASE_PUBLIC_URL=" | head -1 | cut -d= -f2-)
+URL=$(external-hosting variables --kv 2>/dev/null | grep -E "^DATABASE_PUBLIC_URL=" | head -1 | cut -d= -f2-)
 if [ -z "$URL" ]; then echo "  нет DATABASE_PUBLIC_URL -- проверка НЕ выполнена"; exit 0; fi
 cat > "$TMP/c.mjs" <<'JS'
 import pg from 'pg'

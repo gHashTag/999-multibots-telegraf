@@ -2,10 +2,10 @@
 // specs/endpoints.t27 — unified registry of all public URLs, allowed/forbidden domains,
 // secret names + storage location. Single source of truth: agents read only, changes via PR.
 // Auto-checked by check-endpoints.mjs in lefthook/CI: fails on URLs/domains outside registry,
-// especially *.railway.app and *.up.railway.app (forbidden without explicit allowance).
+// especially * and * (forbidden without explicit allowance).
 //
-// WARNING: Railway URLs (*.railway.app, *.up.railway.app) are FORBIDDEN by default.
-// Any allowed Railway domain MUST be explicitly listed in ALLOWED_RAILWAY_DOMAINS with owner.
+// WARNING: external-hosting URLs (*, *) are FORBIDDEN by default.
+// Any allowed external-hosting domain MUST be explicitly listed in ALLOWED_external-hosting_DOMAINS with owner.
 //
 // Host: 999-multibots-telegraf
 // Owner: t27_dev (CODEOWNERS)
@@ -26,49 +26,49 @@ module endpoints {
     // Add new domains via PR with CODEOWNERS approval.
     // ----------------------------------------------------------------
     pub const ALLOWED_DOMAINS : [str] = [
-      // Production domains (preferred, non-Railway)
+      // Production domains (preferred, non-external-hosting)
       "app.t27.ai",
       "app.t27.ai/*",
       // Telegram links (t.me) — used in payment handlers and bot messages
       "t.me",
       "t.me/*",
-      // External AI/API providers (non-Railway)
+      // External AI/API providers (non-external-hosting)
       "api.kie.ai",
       "api.replicate.com",
       "replicate.delivery",
       "fal.media",
       "api.z.ai",
       // Test fixtures / mock data / e2e tests
-      "vibee-render-production.up.railway.app",
-      "vibee-editor-production.up.railway.app",
-      "vibee-editor.up.railway.app",
-      "trios-agent-server-production.up.railway.app",
-      "bucket-production-8259.up.railway.app",
-      "browser-pod.railway.internal", // test fixture only (browser-cdp-host.test.ts); live CDP reads BROWSER_CDP_URL
+      "vibee-render-production",
+      "vibee-editor-production",
+      "vibee-editor",
+      "trios-agent-server-production",
+      "bucket-production-8259",
+      "browser-pod", // test fixture only (browser-cdp-host.test.ts); live CDP reads BROWSER_CDP_URL
       "vibee-ai-server.fly.dev",
       "vibee-api-server.fly.dev",
       "vibee-player-app.fly.dev",
       "vibee-player.fly.dev",
       "vibee-render-server.fly.dev",
       "vibee-telegram-bridge.fly.dev",
-      "inngestinngest-production-c468.up.railway.app",
+      "inngestinngest-production-c468",
       "vibee-render-server.fly.dev",
-      "queen-ollama-production.up.railway.app",
-      // Test / example fixtures — Railway / Fly domains used only in tests
-      "999-multibots-telegraf-production-2008.up.railway.app",
-      "example.railway.app",
+      "queen-ollama-production",
+      // Test / example fixtures — external-hosting / Fly domains used only in tests
+      "999-multibots-telegraf-production-2008",
+      "example",
       "999-multibots-telegraf.fly.dev",
-      "render-v3-production.up.railway.app",
+      "render-v3-production",
     ];
 
     // ----------------------------------------------------------------
     // FORBIDDEN DOMAINS — will cause check-endpoints.mjs to FAIL on commit/CI.
-    // Railway patterns are auto-forbidden unless explicitly allowed.
+    // external-hosting patterns are auto-forbidden unless explicitly allowed.
     // ----------------------------------------------------------------
     pub const FORBIDDEN_DOMAINS : [str] = [
-      "*.railway.app",
-      "*.up.railway.app",
-      "*.railway.internal",
+      "*",
+      "*",
+      "*",
       "*.fly.dev",
     ];
 
@@ -157,29 +157,29 @@ module endpoints {
         storage_ref: "INFISICAL_EDITOR_URL",
 
       // MCP server (inngest-dev)
-        // "https://inngestinngest-production-c468.up.railway.app/mcp",
-        desc: "Inngest MCP dev — RAILWAY FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
+        // "https://inngestinngest-production-c468/mcp",
+        desc: "Inngest MCP dev — external-hosting FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
         owner: "t27_dev",
         storage_ref: "INFISICAL_INNGEST_BASE_URL",
         // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
 
       // MCP server (inngest-prod)
-        // "https://inngestinngest-production-c468.up.railway.app",
-        desc: "Inngest MCP prod — RAILWAY FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
+        // "https://inngestinngest-production-c468",
+        desc: "Inngest MCP prod — external-hosting FORBIDDEN by default; uncomment ALLOWED_DOMAINS entry + GO",
         owner: "t27_dev",
         storage_ref: "INFISICAL_INNGEST_BASE_URL",
         // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
 
       // Vibee editor render service
-        "https://vibee-render-production.up.railway.app",
-        desc: "Railway domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
+        "https://vibee-render-production",
+        desc: "external-hosting domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
         owner: "t27_dev",
         storage_ref: "INFISICAL_RENDER_URL",
         // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
 
       // Vibee editor production
-        "https://vibee-editor-production.up.railway.app",
-        desc: "Railway domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
+        "https://vibee-editor-production",
+        desc: "external-hosting domain — FORBIDDEN by default; add to ALLOWED_DOMAINS with GO + CODEOWNERS",
         owner: "t27_dev",
         storage_ref: "INFISICAL_EDITOR_URL",
         // forbid: true,  // uncomment to explicitly allow (must also be in ALLOWED_DOMAINS)
@@ -212,83 +212,83 @@ module endpoints {
     ];
 
     // ----------------------------------------------------------------
-    // SERVICE HOSTS -- the Railway-off mapping. Owner decision 2026-12-18:
+    // SERVICE HOSTS -- the external-hosting-off mapping. Owner decision 2026-12-18:
     // every service is kept, none deleted. One env var per service and no
     // default host in code: unset means fail fast with a clear error.
     // Host class: vps = the owner's VPS, w3070 = the GPU host (heavy models
-    // never go on the small VPS). `was` records the Railway internal hostname
+    // never go on the small VPS). `was` records the external-hosting internal hostname
     // this entry replaces, for the migration diff only.
     // ----------------------------------------------------------------
     pub const SERVICE_HOSTS : [str] = [
       "TELEGRAM_API_ROOT",
         proto: "http", port: "8081", host: "vps",
         desc: "self-hosted telegram-bot-api, the write endpoint. VERIFIED 2026-12-19: deployed and listening; binds *:8081 but ufw default-DROP blocks external access (probe from outside timed out) — NEVER run `ufw allow 8081`",
-        was: "telegram-bot-api.railway.internal:8081",
+        was: "telegram-bot-api:8081",
 
       "TELEGRAM_API_FILES_ROOT",
         proto: "http", port: "8082", host: "vps",
         desc: "telegram-bot-api file endpoint, read-only. VERIFIED 2026-12-19: bound to 127.0.0.1:8082 only",
-        was: "telegram-bot-api.railway.internal:8082",
+        was: "telegram-bot-api:8082",
 
       "INNGEST_BASE_URL",
         proto: "https", port: "443", host: "vps",
         desc: "inngest server (drop entirely if queues stay unused)",
-        was: "inngestinngest.railway.internal:8288",
+        was: "inngestinngest:8288",
 
       "RENDER_BASE_URL",
         proto: "https", port: "443", host: "vps",
         desc: "render service behind Caddy; derived from PUBLIC_BASE_URL as /api",
-        was: "vibee-render-production.up.railway.app",
+        was: "vibee-render-production",
 
       "TOKENS_DATABASE_URL",
         proto: "postgres", port: "5432", host: "vps",
         desc: "postgres (t27ai-db); RENDER_DATABASE_URL is the render-side name of the same rule",
-        was: "postgres-nfrq.railway.internal:5432",
+        was: "postgres-nfrq:5432",
 
       "BROWSER_CDP_URL",
         proto: "ws", port: "9222", host: "vps",
         desc: "remote Chrome CDP bridge (miniapp-chrome); verified 2026-12-19: listens on 127.0.0.1:9222 only (docker port 127.0.0.1:9222->9222) — NEVER expose it",
-        was: "browser-pod.railway.internal:9223",
+        was: "browser-pod:9223",
 
       "OLLAMA_BASE_URL",
         proto: "http", port: "11434", host: "w3070",
-        desc: "queen ollama; the RAILWAY_SERVICE_QUEEN_OLLAMA_URL fallback in render provider.ts must go",
-        was: "queen-ollama.railway.internal:11434",
+        desc: "queen ollama; the external-hosting_SERVICE_QUEEN_OLLAMA_URL fallback in render provider.ts must go",
+        was: "queen-ollama:11434",
 
       "GIGAAM_URL",
         proto: "http", port: "8080", host: "unknown",
         desc: "speech model; LOCATION UNKNOWN, service unavailable (2026-12-19: not found on vps or w3070; vps:8080 is a different service 'beadmin'). Do not invent an address — deploy first, then register",
-        was: "gigaam.railway.internal:8080",
+        was: "gigaam:8080",
 
       "PARAKEET_URL",
         proto: "http", port: "8000", host: "w3070",
         desc: "asr model; no code reference in this repo, the consumer is the deployed stack",
-        was: "parakeet.railway.internal:8000",
+        was: "parakeet:8000",
 
       "TTS_URL",
         proto: "http", port: "8000", host: "w3070",
         desc: "tts model; no code reference in this repo, the consumer is the deployed stack",
-        was: "tts.railway.internal:8000",
+        was: "tts:8000",
 
       "VOICE_CLONE_URL",
         proto: "http", port: "8080", host: "w3070",
         desc: "voice clone model; no code reference in this repo, the consumer is the deployed stack",
-        was: "voice-clone.railway.internal:8080",
+        was: "voice-clone:8080",
 
       "VISION_BASE_URL",
         proto: "http", port: "8000", host: "w3070",
         desc: "vision model, openai-compatible /v1, read by render media-vision",
-        was: "vision.railway.internal:8000",
+        was: "vision:8000",
 
       "MOUTH_URL",
         proto: "http", port: "8080", host: "w3070",
         desc: "mouth model; no code reference in this repo, the consumer is the deployed stack",
-        was: "mouth.railway.internal:8080",
+        was: "mouth:8080",
 
       "CHECK_RUNNER_URL",
         proto: "https", port: "443", host: "vps",
         desc: "check runner service (deployment/check-runner), key via CHECK_RUNNER_KEY",
-        was: "check-runner.railway.internal:8080",
+        was: "check-runner:8080",
     ];
 
     // ----------------------------------------------------------------
@@ -297,7 +297,7 @@ module endpoints {
     pub const CI_RULES : str = /*<
       // check-endpoints.mjs runs on every commit and CI:
       //  1. Greps all .ts/.js/.yml/.yaml/.json files for:
-      //     - ANY *.railway.app or *.up.railway.app domain
+      //     - ANY * or * domain
       //     - Any secret NAME from SECRET_REGISTRY used as a VALUE (not just reference)
       //     - Any domain not in ALLOWED_DOMAINS
       //  2. If any forbidden pattern found → commit CI FAILS
@@ -319,7 +319,7 @@ module endpoints {
 // 1. Read specs/endpoints.t27 for ALLOWED_DOMAINS, FORBIDDEN_DOMAINS, SECRET_REGISTRY
 // 2. Grep every .ts/.js/.yml/.yaml/.json in the repo (excluding node_modules)
 // 3. FAIL on:
-//    - Any *.railway.app or *.up.railway.app domain NOT in ALLOWED_DOMAINS
+//    - Any * or * domain NOT in ALLOWED_DOMAINS
 //    - Any SECRET_REGISTRY name appearing as a VALUE (not just process.env.XXX reference)
 //    - Any domain not listed in ALLOWED_DOMAINS
 // 4. Print verbose diff of violations

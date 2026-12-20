@@ -1,13 +1,13 @@
 # vibee-render
 
-Remotion render server for the VIBEE editor. Railway service `vibee-render` in
+Remotion render server for the VIBEE editor. external-hosting service `vibee-render` in
 project **999** (production).
 
 Replaces `vibee-render-server.fly.dev`, which no longer serves — its TLS
 handshake fails, i.e. the app is gone. Export in the editor had been failing at
 its first step, the render server health check, ever since.
 
-## Railway configuration
+## external-hosting configuration
 
 **Root Directory must be `apps/vibee-editor`**, with `dockerfilePath` set to
 `render/Dockerfile`. `package.json` depends on

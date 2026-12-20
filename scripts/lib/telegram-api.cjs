@@ -43,7 +43,7 @@ function originOf(name, raw) {
   } catch {
     throw new Error(
       `${name}=${shown(raw)} is not a URL. It must be the address of our ` +
-        'Bot API server, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'Bot API server, e.g. http://telegram-bot-api:8081.'
     )
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -55,7 +55,7 @@ function originOf(name, raw) {
   if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error(
       `${name}=${shown(raw)} must be a bare origin (scheme, host, port) with ` +
-        'no path, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'no path, e.g. http://telegram-bot-api:8081.'
     )
   }
   return parsed.origin
@@ -169,17 +169,17 @@ function assertBotApiConfig(env = process.env) {
  * "every bot on the cloud" sends a moved bot's call to the cloud.
  */
 function assertBotApiListKnown(env = process.env) {
-  const onRailway = Boolean(
-    env.RAILWAY_SERVICE_NAME ||
-      env.RAILWAY_ENVIRONMENT_NAME ||
-      env.RAILWAY_ENVIRONMENT
+  const onexternal-hosting = Boolean(
+    env.external-hosting_SERVICE_NAME ||
+      env.external-hosting_ENVIRONMENT_NAME ||
+      env.external-hosting_ENVIRONMENT
   )
-  if (env[BOTS_VAR] === undefined && !onRailway) {
+  if (env[BOTS_VAR] === undefined && !onexternal-hosting) {
     throw new Error(
       `${BOTS_VAR} is not set here, so this script cannot tell which bots live on ` +
         'our own Bot API server -- and a cloud request for one of those logs it back ' +
         'into the cloud. Run it with the service variables: ' +
-        '`railway run -s 999-multibots-telegraf <command>`.'
+        '`external-hosting run -s 999-multibots-telegraf <command>`.'
     )
   }
   return readBotApiConfig(env)
@@ -247,11 +247,11 @@ module.exports = {
 }
 
 /**
- * `KEY=VALUE` lines (the shape `railway variables --kv` prints) -> the three
+ * `KEY=VALUE` lines (the shape `external-hosting variables --kv` prints) -> the three
  * variables this file reads, and nothing else: a script on a laptop has to
  * decide with the SERVICE's configuration, not with its own empty one.
  *
- * Empty input is an error, not "no bot moved": it is what a `railway` call
+ * Empty input is an error, not "no bot moved": it is what a `external-hosting` call
  * that failed (not linked, not logged in) hands on, and reading it as "every
  * bot on the cloud" is the failure this file exists to prevent. Variables
  * that were read but do not include BOT_API_LOCAL_BOTS ARE the service's
@@ -272,7 +272,7 @@ function envFromKv(text) {
   if (lines === 0) {
     throw new Error(
       "no KEY=VALUE lines on stdin: the service's variables could not be read " +
-        '(is `railway` linked and logged in?). Refusing to guess.'
+        '(is `external-hosting` linked and logged in?). Refusing to guess.'
     )
   }
   if (env[BOTS_VAR] === undefined) env[BOTS_VAR] = ''

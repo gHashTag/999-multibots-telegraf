@@ -108,7 +108,7 @@ describe('web guard: shape', () => {
     // A classic host-parsing trap: the real host is example.com, but a careless
     // reader sees the internal name first.
     const result = checkUrlShape(
-      'http://postgres-nfrq.railway.internal@example.com/'
+      'http://postgres-nfrq@example.com/'
     )
     expect(result.ok).toBe(false)
     // A quoted fragment, not a regex: the repo's Cyrillic gate strips string
@@ -120,7 +120,7 @@ describe('web guard: shape', () => {
     for (const host of [
       'localhost',
       'metadata.google.internal',
-      'postgres-nfrq.railway.internal',
+      'postgres-nfrq',
       'printer.local',
       'whatever.home.arpa',
       'secret.onion',
@@ -151,12 +151,12 @@ describe('web guard: shape', () => {
   })
 
   it('refuses our own infrastructure even though it is publicly routable', () => {
-    // "Public" is not "not ours". Every sibling service in the Railway project
+    // "Public" is not "not ours". Every sibling service in the external-hosting project
     // has a public edge hostname, and our own API is a fine thing to aim a
     // fetcher at.
     for (const host of [
-      'vibee-render-production.up.railway.app',
-      'anything.railway.app',
+      'vibee-render-production',
+      'anything',
       'app.t27.ai',
       // dead-domain-ok: the test asserts this host is REFUSED, so the mention
       // is the point.
@@ -175,7 +175,7 @@ describe('web guard: shape', () => {
     delete process.env.PUBLIC_URL
     try {
       const result = checkUrlShape(
-        'https://vibee-render-production.up.railway.app/health'
+        'https://vibee-render-production/health'
       )
       expect(result.ok).toBe(false)
     } finally {
@@ -213,8 +213,8 @@ describe('web guard: shape', () => {
       [
         'http://localhost/',
         'http://10.0.0.1/',
-        'https://vibee-render-production.up.railway.app/',
-        'http://postgres-nfrq.railway.internal/',
+        'https://vibee-render-production/',
+        'http://postgres-nfrq/',
       ].map(raw => {
         const result = checkUrlShape(raw)
         return result.ok ? 'accepted' : result.reason

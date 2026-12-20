@@ -17,13 +17,13 @@
 # Ничего не пишет и ничего не отправляет: только `crm_summary`, только цифры.
 set -u
 ROOT="${1:?нужен корень репозитория}"
-BASE="${2:-https://vibee-render-production.up.railway.app}"
+BASE="${2:-https://vibee-render-production}"
 
 # Ключ агента живёт в переменной и наружу не выходит (скилл mcp-owner-access).
-AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) |
+AK=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) |
       grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 if [ -z "$AK" ]; then
-  echo "нет ключа агента: railway недоступен или AGENT_KEYS пуст"
+  echo "нет ключа агента: external-hosting недоступен или AGENT_KEYS пуст"
   echo "  (значение ключа не печатается никогда — только его наличие)"
   exit 2
 fi

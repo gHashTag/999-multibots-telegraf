@@ -18,7 +18,7 @@ no value of `SUPABASE_URL` removes it. PostgREST serves tables at the root, so
 The trailing slash on `proxy_pass` is what strips the prefix. That single
 character is the whole reason this service exists.
 
-## Railway services
+## external-hosting services
 
 | service | public | role |
 |---|---|---|
@@ -33,7 +33,7 @@ value; PostgREST reads `Authorization` and ignores `apikey`. Both are forwarded
 unchanged so nothing depends on which one is honoured.
 
 Tokens are minted by `scripts/postgrest-mint-keys.cjs` in Supabase's own shape
-(HS256, `{role, iss, iat, exp}`) and written straight into Railway — only
+(HS256, `{role, iss, iat, exp}`) and written straight into external-hosting — only
 fingerprints are ever printed. The secret lives on the `postgrest` service as
 `PGRST_JWT_SECRET`; the tokens the bot will need are alongside it as
 `SUPABASE_ANON_KEY_NEW` and `SUPABASE_SERVICE_ROLE_KEY_NEW`.
@@ -46,13 +46,13 @@ A 404 there would look like a routing bug; the 501 says what is actually going o
 
 ## Cutover, when it happens
 
-**Not a Railway variable change.** `src/core/infisical/index.ts:172` overwrites
+**Not a external-hosting variable change.** `src/core/infisical/index.ts:172` overwrites
 `process.env` with every Infisical secret at boot, exempting only
-`INNGEST_SERVE_ORIGIN` and `BASE_WEBHOOK_URL`. So `SUPABASE_URL` set in Railway
+`INNGEST_SERVE_ORIGIN` and `BASE_WEBHOOK_URL`. So `SUPABASE_URL` set in external-hosting
 is clobbered on startup. The switch — and the rollback — happen in **Infisical**:
 
 ```
-SUPABASE_URL              -> https://<gateway>.up.railway.app
+SUPABASE_URL              -> https://<gateway>
 SUPABASE_SERVICE_KEY      -> the value of SUPABASE_SERVICE_ROLE_KEY_NEW
 SUPABASE_SERVICE_ROLE_KEY -> the value of SUPABASE_SERVICE_ROLE_KEY_NEW
 ```
@@ -62,4 +62,4 @@ Both key names must be set, because `getSupabaseKey()` returns
 using the old Supabase anon key against the new host.
 
 Rollback is putting the three old values back — free until the new stack has
-accepted writes, at which point those writes exist only on Railway.
+accepted writes, at which point those writes exist only on external-hosting.

@@ -32,8 +32,8 @@ import { logger } from '@/utils/logger'
 export const ASSET_ORIGINS: string[] = (
   process.env.ASSET_PUBLIC_BASES ||
   [
-    'https://bucket-production-8259.up.railway.app/vibee-assets',
-    'https://vibee-render-production.up.railway.app/s3',
+    'https://bucket-production-8259/vibee-assets',
+    'https://vibee-render-production/s3',
   ].join(',')
 )
   .split(',')

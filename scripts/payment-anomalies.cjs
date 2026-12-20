@@ -19,7 +19,7 @@
  * pending Stars row cannot be verified against anybody -- unlike Robokassa,
  * where the provider remembers. That limit is printed, not hidden.
  *
- *   railway run -s 999-multibots-telegraf node scripts/payment-anomalies.cjs
+ *   external-hosting run -s 999-multibots-telegraf node scripts/payment-anomalies.cjs
  *
  * Exit: 0 nothing needs a person, 1 something does, 2 the table is unreadable.
  */
@@ -59,7 +59,7 @@ async function main() {
   if (!url || !key) {
     console.error(
       'Needs SUPABASE_URL and SUPABASE_SERVICE_KEY. Run it as\n' +
-        '  railway run -s 999-multibots-telegraf node scripts/payment-anomalies.cjs'
+        '  external-hosting run -s 999-multibots-telegraf node scripts/payment-anomalies.cjs'
     )
     process.exitCode = 2
     return

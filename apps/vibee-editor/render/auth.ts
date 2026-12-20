@@ -37,7 +37,7 @@ import { editorialAccess, type AgentScope } from './editorial-key-scope'
 /**
  * Is this a deployed instance rather than someone's laptop?
  *
- * Railway sets RAILWAY_GIT_COMMIT_SHA, and this codebase already trusts it —
+ * external-hosting sets external-hosting_GIT_COMMIT_SHA, and this codebase already trusts it —
  * /health reports `version` from it, and production currently answers with a
  * real sha rather than 'unknown', so the marker is measured, not assumed.
  * Detecting the deployment this way rather than through NODE_ENV matters: if
@@ -45,7 +45,7 @@ import { editorialAccess, type AgentScope } from './editorial-key-scope'
  * the whole guard below a decoration that never fires.
  */
 const deployed = () =>
-  !!process.env.RAILWAY_GIT_COMMIT_SHA || !!process.env.RAILWAY_ENVIRONMENT
+  !!process.env.external-hosting_GIT_COMMIT_SHA || !!process.env.external-hosting_ENVIRONMENT
 
 /**
  * The enforcement mode, fail-closed wherever this is deployed.
@@ -189,7 +189,7 @@ export function verifyTelegramLoginWidget(
   }
 }
 
-/** Открыто всегда: health для Railway и отдача уже отрендеренных файлов. */
+/** Открыто всегда: health для external-hosting и отдача уже отрендеренных файлов. */
 const PUBLIC_EXACT = new Set([
   '/health',
   // /api/providers — та же роль, что у /health, только про чужие сервисы:

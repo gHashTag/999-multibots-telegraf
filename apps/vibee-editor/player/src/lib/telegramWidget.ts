@@ -1,4 +1,4 @@
-const WIDGET_DOMAINS = ['app.t27.ai', 'vibee-editor-production.up.railway.app']
+const WIDGET_DOMAINS = ['app.t27.ai', 'vibee-editor-production']
 
 export function shouldUseTelegramFallback(hostname?: string): boolean {
   const host =

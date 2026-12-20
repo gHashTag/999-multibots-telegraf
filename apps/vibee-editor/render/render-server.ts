@@ -681,7 +681,7 @@ import { rewriteAppUrlsForToken } from './src/app-links'
  * Адреса сервисов. Inlined, чтобы не тянуть workspace-зависимость в Docker.
  *
  * ВСЕ ЧЕТЫРЕ значения указывали на fly.dev — площадку, с которой проект ушёл
- * на Railway. Проверено 24.08.2026 запросом, а не чтением:
+ * на external-hosting. Проверено 24.08.2026 запросом, а не чтением:
  *
  *   vibee-telegram-bridge.fly.dev   NXDOMAIN — хоста НЕ СУЩЕСТВУЕТ
  *   vibee-player.fly.dev            NXDOMAIN — хоста НЕ СУЩЕСТВУЕТ
@@ -691,13 +691,13 @@ import { rewriteAppUrlsForToken } from './src/app-links'
  * это знали и чинили точечно (см. проксирование ниже), а сами константы
  * остались. Так и живёт: одно место починено, источник — нет.
  *
- * Что заменено на живое (Railway, проверено HTTP 200):
+ * Что заменено на живое (external-hosting, проверено HTTP 200):
  *   remotion / mcp — этот же сервис; свой адрес берём из переменной, а не
  *     угадываем: сервис может стоять за своим доменом.
  *   player — адрес мини-аппа, он попадает В ТЕКСТ ПОСТА как ссылка «смотреть
  *     ленту». То есть мёртвый player давал мёртвую ссылку читателю.
  *
- * bridge заменить НЕ НА ЧТО: хоста нет, и в Railway сервиса-моста тоже нет.
+ * bridge заменить НЕ НА ЧТО: хоста нет, и в external-hosting сервиса-моста тоже нет.
  * Оставлен как есть и помечен — см. обработчик post_to_telegram, где отказ
  * больше не молчит.
  */
@@ -705,7 +705,7 @@ import { rewriteAppUrlsForToken } from './src/app-links'
  * Собственный домен проекта — то, что видит человек в подписи поста.
  *
  * Отдельно от SERVICE_ENDPOINTS.player НАМЕРЕННО: player — это служебный адрес
- * мини-аппа, по которому ходит код (сейчас домен Railway). А в тексте поста
+ * мини-аппа, по которому ходит код (сейчас домен external-hosting). А в тексте поста
  * должен стоять адрес бренда, а не адрес инфраструктуры.
  *
  * Замер 24.08.2026: t27.ai отвечает 200, но отдаёт научный сайт TRINITY
@@ -722,9 +722,9 @@ const CANONICAL_SITE = process.env.CANONICAL_SITE || 't27.ai'
 
 const SERVICE_ENDPOINTS = {
   remotion:
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app',
+    process.env.PUBLIC_URL || 'https://vibee-render-production',
   mcp:
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app',
+    process.env.PUBLIC_URL || 'https://vibee-render-production',
   // dead-domain-ok: замены нет, отказ теперь виден в ответе публикации
   bridge:
     process.env.TELEGRAM_BRIDGE_URL || 'https://vibee-telegram-bridge.fly.dev',
@@ -744,7 +744,7 @@ const SERVICE_ENDPOINTS = {
  * а публикация при этом отвечала успехом.
  *
  * Поднимать мост заново не нужно: у этого сервиса УЖЕ есть токены ботов
- * (BOT_TOKEN_1..12 в переменных Railway), а Telegram принимает ссылку на видео
+ * (BOT_TOKEN_1..12 в переменных external-hosting), а Telegram принимает ссылку на видео
  * прямо в sendVideo — скачивать и перезаливать не требуется. Лишний сервис в
  * цепочке — это ещё одно место, которое может тихо умереть, как и умерло.
  *
@@ -921,7 +921,7 @@ const OUTPUT_DIR = process.env.OUTPUT_DIR || './out'
 /**
  * Конкурентность рендера по РЕАЛЬНОЙ доле контейнера, а не по ядрам хоста.
  *
- * os.cpus() внутри контейнера отдаёт ядра ХОСТА — на Railway это 48. Отсюда
+ * os.cpus() внутри контейнера отдаёт ядра ХОСТА — на external-hosting это 48. Отсюда
  * получалось 36 параллельных вкладок Chrome, каждая со своими процессами
  * ffmpeg/ffprobe. Контейнеру столько процессов не выделено, и рендер падал на
  * ровном месте:
@@ -982,7 +982,7 @@ const S3_PUBLIC_URL = process.env.S3_PUBLIC_URL || `${S3_ENDPOINT}/${S3_BUCKET}`
 
 // MinIO (и большинство S3-совместимых хранилищ, кроме самого AWS) адресует
 // бакет путём, а не поддоменом. Без forcePathStyle SDK пойдёт на
-// https://<bucket>.bucket-production-8259.up.railway.app — такого хоста нет,
+// https://<bucket>.bucket-production-8259 — такого хоста нет,
 // и загрузка падает на DNS, а не на правах доступа, что уводит диагностику
 // совсем не туда.
 //
@@ -1033,7 +1033,7 @@ const SESSION_REVOCATION_POLL_MS = 5_000
 /**
  * Keep the synchronous access-token verifier consistent across replicas.
  *
- * A logout writes PostgreSQL immediately, but another Railway replica cannot
+ * A logout writes PostgreSQL immediately, but another external-hosting replica cannot
  * see the in-memory revokeNow() call. The initial read happens before listen,
  * and the short poll keeps every replica within the documented revocation
  * window. If sessions are enabled but their database cannot be read, startup
@@ -1042,7 +1042,7 @@ const SESSION_REVOCATION_POLL_MS = 5_000
 async function startSessionRevocationSync(): Promise<void> {
   const signingKey = process.env.SESSION_SIGNING_KEY || ''
   const deployed =
-    !!process.env.RAILWAY_GIT_COMMIT_SHA || !!process.env.RAILWAY_ENVIRONMENT
+    !!process.env.external-hosting_GIT_COMMIT_SHA || !!process.env.external-hosting_ENVIRONMENT
   if (signingKey.length < 32) {
     if (deployed) {
       throw new Error(
@@ -1698,7 +1698,7 @@ async function getBotBranding(botId: string) {
  * восстанавливать по совпадению времён в журнале деплоев.
  *
  * Почему хеш исходников, а не номер коммита: коммит пришлось бы получать от
- * Railway (переменных RAILWAY_GIT_* у сервиса нет) или прокидывать через
+ * external-hosting (переменных external-hosting_GIT_* у сервиса нет) или прокидывать через
  * build-arg, то есть зависеть от механизма, который сам может отвалиться
  * молча. Хеш сервер считает по файлам, которые у него РЕАЛЬНО лежат, и
  * ответ означает ровно то, что нужно: «вот из этих исходников я рисую».
@@ -1822,7 +1822,7 @@ async function uploadedAssetResult(key: string): Promise<UploadedAsset> {
    * already used for the remotion and mcp URLs above.
    */
   const PUBLIC_BASE = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
+    process.env.PUBLIC_URL || 'https://vibee-render-production'
   ).replace(/\/+$/, '')
   const proxyUrl = `${PUBLIC_BASE}/s3/${key}`
   const directUrl = `${S3_PUBLIC_URL}/${key}`
@@ -2885,7 +2885,7 @@ setInterval(
  * CHECK OFTEN, WRITE RARELY. A tick every ten minutes; an alarm goes out
  * immediately, ordinary events accumulate and arrive in a batch at most every
  * three hours (QUIET_GAP_MINUTES). The cursor lives in the database rather than
- * in memory: this Railway project has no volumes and a deploy wipes anything
+ * in memory: this external-hosting project has no volumes and a deploy wipes anything
  * local.
  */
 setInterval(
@@ -3489,7 +3489,7 @@ const server = createServer(async (req, res) => {
      * on the internet, and it was not wrapped. When the query threw -- which
      * it did in production the moment this shipped, because nothing had ever
      * created `browser_sessions` there -- the rejection was unhandled, no
-     * response was ever written, and the request hung until Railway gave up
+     * response was ever written, and the request hung until external-hosting gave up
      * with a 502. Measured: three requests, three 502s, while /health stayed
      * green, because the process was fine and only the request was lost.
      *
@@ -3751,11 +3751,11 @@ const server = createServer(async (req, res) => {
          * поломки лежало на main и не существовало для людей, а снаружи
          * отличить «выложено» от «зелёный мерж» было НЕЧЕМ.
          *
-         * Railway кладёт коммит в RAILWAY_GIT_COMMIT_SHA. Если его нет —
+         * external-hosting кладёт коммит в external-hosting_GIT_COMMIT_SHA. Если его нет —
          * говорим `unknown`, а не молчим: проверяющий должен видеть разницу
          * между «отстали» и «нечем сверить».
          */
-        version: (process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown').slice(0, 7),
+        version: (process.env.external-hosting_GIT_COMMIT_SHA || 'unknown').slice(0, 7),
         /**
          * Which enforcement mode the guard is actually in.
          *
@@ -5569,7 +5569,7 @@ const server = createServer(async (req, res) => {
         /**
          * ЗАДАЧА ЗАВОДИТСЯ И ДЛЯ ЛИПСИНКА — иначе опрашивать нечего.
          *
-         * Липсинк идёт минутами, и Railway рвёт соединение раньше, чем KieAI
+         * Липсинк идёт минутами, и external-hosting рвёт соединение раньше, чем KieAI
          * отвечает: замер дал 502 «upstream error» на настоящем запросе,
          * который при повторе с длинным ожиданием вернул готовый ролик. То
          * есть работа ДЕЛАЕТСЯ и оплачивается, а результат теряется по дороге
@@ -6324,7 +6324,7 @@ const server = createServer(async (req, res) => {
     // из него не было видно, ни почему файла нет, ни куда идти.
     const MEDIA_HINT =
       process.env.MEDIA_ORIGIN ||
-      'https://vibee-editor-production.up.railway.app' // app-link-ok: a 404 hint for a developer, not a link to a person
+      'https://vibee-editor-production' // app-link-ok: a 404 hint for a developer, not a link to a person
     console.log(
       `❌ Media requested from the render server: ${filePath}\n` +
         `   Этот сервер не хранит public/. Правильный адрес: ${MEDIA_HINT}${req.url}\n` +
@@ -8288,7 +8288,7 @@ const server = createServer(async (req, res) => {
               // Подпись поста — ТОЛЬКО по-русски: канал русскоязычный, и
               // английские хвосты в нём читаются как чужой шаблон. Прежняя
               // строка была наполовину английской (#vibee #reels #ai) и вела
-              // на служебный адрес Railway вместо собственного домена.
+              // на служебный адрес external-hosting вместо собственного домена.
               `🎬 ${data.name}\n\n👤 ${data.creator_name}\n🔗 ${CANONICAL_SITE}\n\n#рилс #нейросети #TrinityS3AI`,
           })
           // The mark goes on ONLY after Telegram confirms: a stamp that
@@ -11052,7 +11052,7 @@ const server = createServer(async (req, res) => {
         // fly.dev мёртв давно: проксируем своим путём, он публичен.
         const self =
           process.env.SELF_URL ||
-          'https://vibee-render-production.up.railway.app'
+          'https://vibee-render-production'
         avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
       }
       res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -11502,7 +11502,7 @@ const server = createServer(async (req, res) => {
           if (avatarUrl && avatarUrl.includes('t.me/')) {
             const self =
               process.env.SELF_URL ||
-              'https://vibee-render-production.up.railway.app'
+              'https://vibee-render-production'
             avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
@@ -11566,7 +11566,7 @@ const server = createServer(async (req, res) => {
           const row = fallbackResult.rows[0]
           let avatarUrl = row.creator_avatar
           if (avatarUrl && avatarUrl.includes('t.me/')) {
-            avatarUrl = `${process.env.SELF_URL || 'https://vibee-render-production.up.railway.app'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
+            avatarUrl = `${process.env.SELF_URL || 'https://vibee-render-production'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
             id: String(row.telegram_id),

@@ -3,7 +3,7 @@
 //
 // Importable from Jotai atoms, plain modules and tests. Every function is a
 // no-op outside Telegram, because this same bundle is also served on the open
-// web (vibee-editor.up.railway.app and the marketing landing).
+// web (vibee-editor and the marketing landing).
 // ===============================
 
 import { sessionTrustedIn, type FramedWindow } from './framedSession'

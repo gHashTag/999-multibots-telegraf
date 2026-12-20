@@ -1,6 +1,6 @@
 # VIBEE video editor — Telegram Mini App + web SPA.
 #
-# Build context MUST be apps/vibee-editor (Railway "Root Directory"), not
+# Build context MUST be apps/vibee-editor (external-hosting "Root Directory"), not
 # apps/vibee-editor/player: player/package.json depends on
 # "@vibee/atoms": "file:../packages/vibee-atoms" and vite.config.ts aliases
 # '@vibee/atoms' -> '../packages/vibee-atoms/src'. Both escape player/, and a
@@ -27,7 +27,7 @@ RUN npm ci --no-audit --no-fund
 COPY player/ ./
 
 # VITE_* are read via import.meta.env and are baked into the bundle at BUILD
-# time. Railway service variables reach a Dockerfile build only through explicit
+# time. external-hosting service variables reach a Dockerfile build only through explicit
 # ARG declarations, so each one has to be listed here and passed through.
 ARG VITE_API_URL
 ARG VITE_RENDER_URL
@@ -70,7 +70,7 @@ RUN npm run build
 # Measured 2026-09-21: every GitHub Actions job in this repository stopped
 # starting ("recent account payments have failed or your spending limit needs
 # to be increased"), on main as on every branch. Deploys never depended on it -
-# Railway builds this file on every push to main - but the tests did, so for
+# external-hosting builds this file on every push to main - but the tests did, so for
 # as long as billing was broken nothing checked what shipped. A pull request
 # gate can also be merged past; a build step cannot.
 #
@@ -127,7 +127,7 @@ RUN npx tsc --noEmit -p . \
 # PINNED TO A COMMIT, NEVER A BRANCH
 #
 # An unpinned clone makes this image unreproducible and lets a merge in ANOTHER
-# repository silently change what app.t27.ai serves. Railway's watchPatterns
+# repository silently change what app.t27.ai serves. external-hosting's watchPatterns
 # cannot see that repository either, so a new board does not ship by itself:
 # bumping QUEEN_REF below is exactly the commit that ships it, and that is the
 # intended way to release the board.
@@ -172,7 +172,7 @@ COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docker-entrypoint.sh /docker-entrypoint-vibee.sh
 RUN chmod +x /docker-entrypoint-vibee.sh && chmod -R 755 /usr/share/nginx/html
 
-# Documentation only — Railway routes to $PORT, which the entrypoint substitutes.
+# Documentation only — external-hosting routes to $PORT, which the entrypoint substitutes.
 EXPOSE 8080
 
 ENTRYPOINT ["/docker-entrypoint-vibee.sh"]

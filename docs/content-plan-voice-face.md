@@ -26,7 +26,7 @@
 
 | Что                                                          | Команда                                                                 | Результат 2026-08-31                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Размер и отклик ленты                                        | `curl -s https://vibee-render-production.up.railway.app/api/feed/stats` | `{"creators_count":2,"reels_count":38,"total_views":82,"total_likes":0}`                                                                                |
+| Размер и отклик ленты                                        | `curl -s https://vibee-render-production/api/feed/stats` | `{"creators_count":2,"reels_count":38,"total_views":82,"total_likes":0}`                                                                                |
 | Последние 20 заголовков                                      | `curl -s '…/api/feed?limit=20'`                                         | см. §1                                                                                                                                                  |
 | Платные провайдеры                                           | `curl -s …/api/providers`                                               | FAL — HTTP 403 «Exhausted balance»; ElevenLabs — «в переменной идентификатор ключа, а не ключ»; OpenAI — HTTP 401; Replicate — HTTP 200; GLM — HTTP 200 |
 | Звук последнего рилса                                        | `ffprobe` + `ffmpeg -af volumedetect` на `renders/1788161314769-…mp4`   | 30.058667 с, 1080×1920; `mean_volume: -91.0 dB`, `max_volume: -91.0 dB`                                                                                 |
@@ -451,7 +451,7 @@ ElevenLabs. Любой синтезированный голос — чужой,
 
 - Назвать `take-01.mp4` … `take-12.mp4`. Порядок в имени = порядок в
   таблице выше.
-- Загрузить через редактор `https://vibee-editor-production.up.railway.app`,
+- Загрузить через редактор `https://vibee-editor-production`,
   панель Assets (`AssetsPanel.tsx:130` шлёт `POST /upload`). Предел —
   **100 МБ на файл**.
 - Дальше владелец не делает ничего: остальное — работа фабрики, и она
@@ -474,7 +474,7 @@ ElevenLabs. Любой синтезированный голос — чужой,
 нужно:
 
 ```bash
-curl -s 'https://vibee-render-production.up.railway.app/api/feed?limit=100'
+curl -s 'https://vibee-render-production/api/feed?limit=100'
 ```
 
 В ответе у каждой записи есть `viewsCount` и `templateSettings`, а в них —
@@ -486,7 +486,7 @@ curl -s 'https://vibee-render-production.up.railway.app/api/feed?limit=100'
 Разбивка считается вот этим — прогонялось 2026-08-31, числа ниже из него:
 
 ```bash
-curl -s 'https://vibee-render-production.up.railway.app/api/feed?limit=100' -o /tmp/feed.json
+curl -s 'https://vibee-render-production/api/feed?limit=100' -o /tmp/feed.json
 python3 - <<'PY'
 import json, statistics
 d = json.load(open('/tmp/feed.json'))['templates']

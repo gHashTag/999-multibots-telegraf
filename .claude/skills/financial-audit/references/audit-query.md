@@ -2,11 +2,11 @@
 
 ## Complete Audit Script
 
-Run this via Bash with SUPABASE_URL and SUPABASE_KEY from `/tmp/railway_secrets.txt`:
+Run this via Bash with SUPABASE_URL and SUPABASE_KEY from `/tmp/external-hosting_secrets.txt`:
 
 ```bash
-SUPABASE_URL=$(grep "^SUPABASE_URL=" /tmp/railway_secrets.txt | head -1 | sed "s/^SUPABASE_URL='//;s/'$//")
-SUPABASE_KEY=$(grep "^SUPABASE_SERVICE_KEY=" /tmp/railway_secrets.txt | head -1 | sed "s/^SUPABASE_SERVICE_KEY='//;s/'$//")
+SUPABASE_URL=$(grep "^SUPABASE_URL=" /tmp/external-hosting_secrets.txt | head -1 | sed "s/^SUPABASE_URL='//;s/'$//")
+SUPABASE_KEY=$(grep "^SUPABASE_SERVICE_KEY=" /tmp/external-hosting_secrets.txt | head -1 | sed "s/^SUPABASE_SERVICE_KEY='//;s/'$//")
 export SUPABASE_URL SUPABASE_KEY
 ```
 

@@ -251,7 +251,7 @@ class VideoTranscriptionService {
      * is 33 characters and a bot token is 44-46, so `substring(0, 100)`
      * printed the whole credential and 21 characters to spare. And `console.*`
      * never reaches winston's printf, where the redaction lives -- so this
-     * went to stdout, and to Railway's retention, on every transcription any
+     * went to stdout, and to external-hosting's retention, on every transcription any
      * customer of any bot in the farm started.
      */
     console.log(`🔗 Video URL: ${redactBotToken(videoUrl).slice(0, 100)}...`)

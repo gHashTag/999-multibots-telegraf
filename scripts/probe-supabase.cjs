@@ -3,7 +3,7 @@
  * Read-only inventory of the Supabase database.
  *
  * Run before any migration talk:
- *   railway run --service <bot> -- node scripts/probe-supabase.cjs
+ *   external-hosting run --service <bot> -- node scripts/probe-supabase.cjs
  *
  * Prints no secrets, no row contents — only names, counts and shapes.
  */

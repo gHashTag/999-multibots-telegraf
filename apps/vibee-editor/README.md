@@ -1,21 +1,21 @@
 # VIBEE editor — Telegram Mini App
 
 Vite + React + Remotion Player SPA, deployed as the `vibee-editor` service in
-Railway project **999** (production).
+external-hosting project **999** (production).
 
 ## Layout
 
 ```
 apps/vibee-editor/
   Dockerfile                    multi-stage: node 20 build -> nginx serve
-  railway.toml                  service config
+  external-hosting.toml                  service config
   nginx/default.conf.template   ${PORT} substituted at container start
   docker-entrypoint.sh
   player/                       the SPA
   packages/vibee-atoms/         local workspace dep (74 importers)
 ```
 
-## Railway configuration
+## external-hosting configuration
 
 **Root Directory must be `apps/vibee-editor`** — not `player/`.
 `player/package.json` depends on `file:../packages/vibee-atoms` and vite aliases

@@ -12,7 +12,7 @@
  * (https://github.com/apple/ml-fastvlm/blob/main/LICENSE_MODEL). This
  * service serves paying clients, so those weights are out. The endpoint we
  * point at instead is llama.cpp `llama-server` (MIT) with an Apache-2.0
- * VLM (Qwen3-VL-2B-Instruct GGUF) on Railway's private network; anything
+ * VLM (Qwen3-VL-2B-Instruct GGUF) on external-hosting's private network; anything
  * OpenAI-compatible with `image_url` parts works the same.
  *
  * Wire shape: `POST ${base}/chat/completions`, one user message, text part
@@ -25,7 +25,7 @@
  * model can describe the clip as a sequence. Temporal detail between frames
  * is lost by construction -- the description says "frames", not "video".
  *
- * Configured by VISION_API_KEY, VISION_BASE_URL (default the Railway private
+ * Configured by VISION_API_KEY, VISION_BASE_URL (default the external-hosting private
  * host), VISION_MODEL (llama-server ignores the name when it serves one
  * model), MEDIA_VISION_TIMEOUT_MS (CPU inference of 2B params takes tens of
  * seconds per frame; default 120 s, floor 10 s). Without a key the caller
@@ -52,7 +52,7 @@ export type FrameExec = (
   args: string[]
 ) => Promise<{ stdout: string }>
 
-const DEFAULT_BASE = 'http://vision.railway.internal:8000/v1'
+const DEFAULT_BASE = 'http://vision:8000/v1'
 const DEFAULT_MODEL = 'qwen3-vl-2b-instruct'
 export const VISION_TIMEOUT_MS = Math.max(
   10_000,
@@ -63,7 +63,7 @@ const VISION_MAX_BYTES = 40 * 1024 * 1024
 /** Still frames sampled from a clip; more frames = more tokens per second of CPU. */
 export const VIDEO_FRAMES = 4
 /**
- * Longest side of a sampled frame. Measured on the CPU-only Railway `vision`
+ * Longest side of a sampled frame. Measured on the CPU-only external-hosting `vision`
  * service (Qwen3-VL-2B Q8_0): four 768 px frames became ~3 800 prompt tokens
  * at ~30 tok/s plus ~3 tok/s generation, i.e. over five minutes and past the
  * caller's timeout. 448 px keeps a frame near 150 tokens so a clip fits in

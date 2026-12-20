@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Determines whether integer PKs are IDENTITY columns, and reads max PK values
- * (needed to seed sequences on Railway).
+ * (needed to seed sequences on external-hosting).
  *
  * Technique: POST a body that OMITS the pk and sets a known NOT NULL,
  * no-default column to null. The statement can never succeed, so nothing is

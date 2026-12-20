@@ -107,7 +107,7 @@ export interface BrowserDeps {
   getPool: () => Promise<Queryable>
   identity: (req: { url?: string; method?: string }) => string | null
   /**
-   * Null where this deployment cannot run pods -- Railway, for one. A missing
+   * Null where this deployment cannot run pods -- external-hosting, for one. A missing
    * driver is answered as "not configured" rather than left to fail deeper
    * and look to the person like a browser that is broken.
    */

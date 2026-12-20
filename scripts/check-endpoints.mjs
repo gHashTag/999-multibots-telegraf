@@ -4,7 +4,7 @@
  *
  * Reads ALLOWED_DOMAINS, FORBIDDEN_DOMAINS, SECRET_REGISTRY from
  * specs/endpoints.t27, then greps ALL tracked files and FAILS on:
- *   1. Any *.railway.app or *.up.railway.app or *.fly.dev domain NOT in ALLOWED_DOMAINS (endpoints-ok: this file's own doc)
+ *   1. Any * or * or *.fly.dev domain NOT in ALLOWED_DOMAINS (endpoints-ok: this file's own doc)
  *   2. Any SECRET_REGISTRY name appearing as a VALUE (not just process.env.XXX reference)
  *   3. Any https:// domain not in ALLOWED_DOMAINS
  *
@@ -63,7 +63,7 @@ function listTrackedFiles() {
 }
 
 const FORBIDDEN_HOST_RE =
-  /(?:https?:\/\/)?[a-z0-9-]+\.(?:railway\.app|up\.railway\.app|fly\.dev|railway\.internal)/i
+  /(?:https?:\/\/)?[a-z0-9-]+\.(?:external-hosting\.app|up\.external-hosting\.app|fly\.dev|external-hosting\.internal)/i
 
 function isAllowed(hostname, allowedDomains) {
   return allowedDomains.some(d => {

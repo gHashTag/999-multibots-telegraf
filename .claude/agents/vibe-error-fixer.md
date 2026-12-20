@@ -212,7 +212,7 @@ View PR: $PR_URL"
 # Send notification. The host comes from the bot service's own variables: a
 # bot on our own Bot API server must never be called on the cloud
 # (deployment/telegram-bot-api/README.md). Unreadable config -> no send.
-TG_ROOT=$(railway variables --service 999-multibots-telegraf --kv 2>/dev/null \
+TG_ROOT=$(external-hosting variables --service 999-multibots-telegraf --kv 2>/dev/null \
   | BOT_API_TOKEN="$NOTIFICATION_BOT_TOKEN" node scripts/lib/telegram-api.cjs api-root --env-from-stdin) \
   || { echo "notification skipped: cannot tell which Bot API holds this bot"; exit 0; }
 curl -X POST "${TG_ROOT}/bot$NOTIFICATION_BOT_TOKEN/sendMessage" \

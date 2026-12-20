@@ -9,7 +9,7 @@
  *   > aiChatService (still initialising)
  *
  * -- and aiChatWizard read AI_CHAT_MODELS before it existed. Every start died
- * with "Cannot convert undefined or null to object"; Railway failed the
+ * with "Cannot convert undefined or null to object"; external-hosting failed the
  * healthcheck 11 times and kept the old build. Every unit test was green,
  * because no unit test loads the bundle in the order production does.
  *

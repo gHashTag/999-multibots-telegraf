@@ -113,7 +113,7 @@ case "$c" in
 esac
 
 # The class of #2403, not its number: nginx built an absolute Location from
-# its own scheme and port, and Railway's PORT is not always 8080.
+# its own scheme and port, and external-hosting's PORT is not always 8080.
 rows "directory redirects are exactly 301 loc=<dir>/" "$(awk -F'\t' '
   $1 ~ /^\/(lipsync|assets|icons|backgrounds)$/ && ($2 != 301 || $3 != ("loc=" $1 "/"))' "$TMP/table")"
 
@@ -147,7 +147,7 @@ rows "/pair framable by Telegram only, no-store" "$(awk -F'\t' '
 # policy, compared whole: frame-ancestors exactly https://t27.ai, never 'self'.
 # A missing location shows as the SPA fallback's CSP, and a script cached as
 # immutable would keep an old bridge alive for a year.
-BRIDGE_CSP="default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai"
+BRIDGE_CSP="default-src 'none'; script-src 'self'; connect-src https://vibee-render-production; style-src 'self'; frame-ancestors https://t27.ai"
 rows "/bridge and /bridge/bridge.js carry exactly the bridge policy, no-store" "$(awk -F'\t' -v csp="csp=$BRIDGE_CSP" '
   ($1 == "/bridge" && $6 !~ /^ct=text\/html/) ||
   ($1 == "/bridge/bridge.js" && $6 !~ /^ct=(application|text)\/javascript/) ||

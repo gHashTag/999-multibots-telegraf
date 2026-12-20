@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Mints a JWT secret and the anon / service_role tokens for the self-hosted
- * PostgREST, and writes them straight into Railway.
+ * PostgREST, and writes them straight into external-hosting.
  *
  *   node scripts/postgrest-mint-keys.cjs <postgrest-service-id>
  *
- * The values are generated, piped to `railway variables --set` and discarded.
+ * The values are generated, piped to `external-hosting variables --set` and discarded.
  * Nothing secret is printed — only a SHA-256 fingerprint prefix, which is
  * enough to confirm two sides carry the same secret without revealing it.
  *
@@ -55,7 +55,7 @@ const fp = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12)
 
 function set(kv) {
   execFileSync(
-    'railway',
+    'external-hosting',
     [
       'variables',
       '--service',

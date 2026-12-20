@@ -3,7 +3,7 @@
  *
  * Infisical is the source of truth for *secrets*. A few variables are not
  * secrets but *topology*: they describe where THIS deployment runs and how it
- * reaches its neighbours. Those must be owned by the platform (Railway /
+ * reaches its neighbours. Those must be owned by the platform (external-hosting /
  * Fly.io service variables) and must NOT be overwritten by a shared Infisical
  * value, otherwise one deployment's URL leaks into every other one.
  *
@@ -19,7 +19,7 @@ export const PLATFORM_ENV_PRECEDENCE: ReadonlySet<string> = new Set([
   // Webhook URL for Replicate callbacks — per deployment.
   'BASE_WEBHOOK_URL',
   // Where the SDK sends events / where the app reaches the Inngest server.
-  // On Railway this is the PRIVATE hostname (`http://<svc>.railway.internal:8288`),
+  // On external-hosting this is the PRIVATE hostname (`http://<svc>:8288`),
   // which is meaningless outside that project — hence platform-owned.
   'INNGEST_BASE_URL',
   // Read-only GraphQL endpoint used by /api/inngest/functions/status and MCP.

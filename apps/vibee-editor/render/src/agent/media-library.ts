@@ -454,7 +454,7 @@ const PROMPTS: Record<'image' | 'audio', string> = {
  */
 /*
  * A hosted transcriber answers a 7 MB track in seconds; a self-hosted
- * CPU one (speaches / faster-whisper on Railway) needs minutes. The
+ * CPU one (speaches / faster-whisper on external-hosting) needs minutes. The
  * deadline therefore comes from `MEDIA_WHISPER_TIMEOUT_MS` (default 180 s).
  */
 const WHISPER_TIMEOUT_MS = Math.max(

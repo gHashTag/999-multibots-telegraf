@@ -11,7 +11,7 @@
  * how many gifts one process hands out before it resets.
  *
  * WHAT THIS IS — AND IS NOT (read before trusting it as a budget).
- *   - It is a BURST breaker, not a calendar-day budget. Railway redeploys on
+ *   - It is a BURST breaker, not a calendar-day budget. external-hosting redeploys on
  *     every merge to main and several autonomous loops merge here daily, so
  *     this process restarts often and the counter resets with it. It bounds a
  *     sudden flood or a wasCreated-misfire loop WITHIN one uptime window; it

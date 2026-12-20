@@ -67,7 +67,7 @@ function originOf(name: string, raw: string): string {
   } catch {
     throw new Error(
       `${name}=${shown(raw)} is not a URL. It must be the address of our ` +
-        'Bot API server, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'Bot API server, e.g. http://telegram-bot-api:8081.'
     )
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -82,7 +82,7 @@ function originOf(name: string, raw: string): string {
   if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error(
       `${name}=${shown(raw)} must be a bare origin (scheme, host, port) with ` +
-        'no path, e.g. http://telegram-bot-api.railway.internal:8081.'
+        'no path, e.g. http://telegram-bot-api:8081.'
     )
   }
   return parsed.origin

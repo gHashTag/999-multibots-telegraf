@@ -17,7 +17,7 @@ tri-net (113), trinity-fpga (64), tt-trinity-corona (5), trinity (3).
 Здоровье: 522 ok, 235 warn, 3 fail.
 
 Королева на `t27.ai/#/queen` судит код и держит доску; её живые данные —
-`trios-agent-server-production.up.railway.app/queen/*`. В приложении это
+`trios-agent-server-production/queen/*`. В приложении это
 вкладка «Улей» (`/hive/:tab`, шесть подвкладок).
 
 ## 🌐 Язык
@@ -166,7 +166,7 @@ cookies входа (`auth_token` у X, `li_at` у LinkedIn…), значения
    действует как человек. Порт 9222 слушает только loopback внутри пода.
 6. **Закрыть ≠ забыть.** `DELETE /api/browser/session` гасит под и ОСТАВЛЯЕТ
    входы; `DELETE /api/browser/profile` стирает профиль. Схлопывать эти две
-   двери нельзя. Профиль лежит на томе Railway — без тома любой редеплой
+   двери нельзя. Профиль лежит на томе external-hosting — без тома любой редеплой
    пода стирал все входы.
 7. **Перенос входов скопом — две дороги, и разница в них главное.** Пароли —
    только через менеджер паролей ВНУТРИ пода (Bitwarden), который человек
@@ -321,33 +321,33 @@ npm test -- neuroPhotoWizard.test.ts
 npm test -- --coverage
 ```
 
-### 3. Деплой (Railway)
+### 3. Деплой (external-hosting)
 
 ```bash
-# Проект Railway: 999. Сервис бота: 999-multibots-telegraf.
+# Проект external-hosting: 999. Сервис бота: 999-multibots-telegraf.
 # Деплой идёт САМ при merge в main — руками ничего запускать не нужно.
 
-railway link                                  # один раз
-railway service 999-multibots-telegraf        # привязать сервис
+external-hosting link                                  # один раз
+external-hosting service 999-multibots-telegraf        # привязать сервис
 
-railway deployment list                       # состояние последних сборок
-railway logs                                  # логи сервиса
-railway variables --kv                        # имена и значения переменных
-railway variables --set KEY=VALUE             # задать переменную
+external-hosting deployment list                       # состояние последних сборок
+external-hosting logs                                  # логи сервиса
+external-hosting variables --kv                        # имена и значения переменных
+external-hosting variables --set KEY=VALUE             # задать переменную
 ```
 
 **Про fly.io.** Раздел с командами `flyctl` и токеном жил здесь по инерции.
 Проверено 2026-08-23: `https://999-multibots-telegraf.fly.dev/health` не
 отвечает вовсе (код 000, соединение не устанавливается), а рабочие деплои
-идут в Railway. Инструкция вела на мёртвую площадку, поэтому убрана.
+идут в external-hosting. Инструкция вела на мёртвую площадку, поэтому убрана.
 
 **Токены в этом файле больше не хранятся.** Раньше здесь лежали открытым
 текстом `FLY_API_TOKEN`, `INNGEST_EVENT_KEY` и `INNGEST_SIGNING_KEY`. Файл
 отслеживается git и уходит в репозиторий вместе с кодом — значение в нём
-равносильно опубликованному. Секрет берётся из Railway или Infisical:
+равносильно опубликованному. Секрет берётся из external-hosting или Infisical:
 
 ```bash
-railway variables --kv | grep '^ИМЯ='         # значение из окружения сервиса
+external-hosting variables --kv | grep '^ИМЯ='         # значение из окружения сервиса
 infisical secrets get ИМЯ                     # значение из Infisical
 ```
 
@@ -358,7 +358,7 @@ infisical secrets get ИМЯ                     # значение из Infisic
 # All other secrets MUST be in Infisical
 
 # 🚨 ПРАВИЛО: значения ключей НЕ хранятся в документации и не вставляются
-# в файлы репозитория. Читать их из Railway (`railway variables --kv`)
+# в файлы репозитория. Читать их из external-hosting (`external-hosting variables --kv`)
 # или Infisical (`infisical secrets get ИМЯ`). Значение, попавшее в
 # отслеживаемый файл, придётся ОТЗЫВАТЬ, а не удалять.
 
@@ -963,7 +963,7 @@ description: 'When and how to use this skill'
 - `fix-empty-api-keys/` - Исправление пустых API ключей в payload (ElevenLabs, HeyGen)
 - `restore-env-from-infisical/` - Восстановление .env из Infisical
 - `t27-model-training/` - Что можно обучать под t27: почему LoRA а не с нуля,
-  почему не на Railway (нет GPU), и сборщик парного корпуса IGLA CODER
+  почему не на external-hosting (нет GPU), и сборщик парного корпуса IGLA CODER
 - `telegram-scene-builder/` - Создание Telegram wizards
 - `deployment-automation/` - Production deployment
 - `buttons-by-substance/` - Кнопки ПО СУЩЕСТВУ ответа, а не под каждым сообщением (решение владельца 24.09.2026, по аналогии со стражем браузера); `act:*` обработчики, ряд оплаты
@@ -977,7 +977,7 @@ description: 'When and how to use this skill'
 - `tri/` - `/tri`: человек ↔ человек, агенты между ними в помощь — прогон радужного моста, три роли (просит, выполняет, проверяет), профили сторон
 - `three-options-at-the-end/` - Как заканчивать отчёт: три варианта продолжения с рекомендацией, а не вопрос «что дальше?»
 - `lipsync-cost-per-second/` - Себестоимость секунды липсинка по каждой модели, наша цена в токенах, статус на дату замера и порядок обновления (метрика владельца)
-- `cloud-agent-does-the-work/` - Рилсы, липсинк, гламур, посты делает облачный агент сервиса своими инструментами; не локальные скрипты и не разовые функции Railway; чего агент не умеет — добавить ему инструмент
+- `cloud-agent-does-the-work/` - Рилсы, липсинк, гламур, посты делает облачный агент сервиса своими инструментами; не локальные скрипты и не разовые функции external-hosting; чего агент не умеет — добавить ему инструмент
 - `owner-noir-reel/` - Фирменный нуар-рилс владельца: старт — фото с настоящим лицом, липсинк голосом владельца, без надписей, значок △ вершиной вверх; делает агент: `image_edit` → `lipsync_generate` (при сбое умолчания — `model: kie/omnihuman-1-5`)
 - `links-open-in-telegram/` - Ссылки на приложение открываются ВНУТРИ Telegram: `appLinkFor(bot, route)` → `t.me/<bot>?start=app_<route>` (или `?startapp=` при Main Mini App), в личке — `web_app`-кнопка; голый `app.t27.ai` человеку не отправлять
 - ... (и другие по мере создания)

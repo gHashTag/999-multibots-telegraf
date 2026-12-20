@@ -7,7 +7,7 @@
  * so its constraints are only knowable by asking the database. Run before
  * changing the writers.
  *
- *   railway run --service <bot-service-id> -- node scripts/probe-assets-schema.cjs
+ *   external-hosting run --service <bot-service-id> -- node scripts/probe-assets-schema.cjs
  *
  * Prints no secrets. Writes nothing: the NOT NULL check inserts inside a row
  * that is deleted immediately, and only when --probe-constraints is passed.

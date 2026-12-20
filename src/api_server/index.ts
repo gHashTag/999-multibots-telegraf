@@ -34,7 +34,7 @@ import {
 } from '@/utils/redactHeaders'
 import { SUPPORT_HANDLE, supportMention } from '@/config/support'
 
-// Определяем порт. Railway/Fly/Docker предоставляют PORT; мы используем API_PORT как override.
+// Определяем порт. external-hosting/Fly/Docker предоставляют PORT; мы используем API_PORT как override.
 // LAST FIX: 2025-11-25 - изменен с 2999 на 3000 согласно WEBHOOK_502_BAD_GATEWAY_FIX
 const PORT = process.env.API_PORT || process.env.PORT || '3000'
 

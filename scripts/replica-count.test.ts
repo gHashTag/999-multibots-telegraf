@@ -30,7 +30,7 @@ describe('how many processes a deployment describes', () => {
   })
 
   /*
-   * THE TRAP. Railway writes both, and the per-region numbers are the real
+   * THE TRAP. external-hosting writes both, and the per-region numbers are the real
    * ones: this manifest says "1" at the top and runs two processes.
    */
   it('adds the regions up rather than believing the top-level number', () => {

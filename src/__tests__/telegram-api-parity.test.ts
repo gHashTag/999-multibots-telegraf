@@ -16,8 +16,8 @@ const scripts = createRequire(__filename)('../../scripts/lib/telegram-api.cjs')
 
 const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved'
 const STAYS = '900000022:ZZstaysstaysstaysstaysstaysstaysstays'
-const OURS = 'http://telegram-bot-api.railway.internal:8081'
-const FILES = 'http://telegram-bot-api.railway.internal:8082/'
+const OURS = 'http://telegram-bot-api:8081'
+const FILES = 'http://telegram-bot-api:8082/'
 
 const ENVS: Record<string, Record<string, string>> = {
   unset: {},
@@ -122,7 +122,7 @@ describe('bot, render and scripts agree about every bot', () => {
   })
 
   it('the shell helper refuses to guess when the service could not be read', () => {
-    // An empty stdin is what a failed `railway variables` hands on.
+    // An empty stdin is what a failed `external-hosting variables` hands on.
     expect(() => scripts.envFromKv('')).toThrow('could not be read')
     // Read, but no list: that IS the service's answer (none moved).
     expect(scripts.envFromKv('BOT_TOKEN_1=x').BOT_API_LOCAL_BOTS).toBe('')
@@ -132,8 +132,8 @@ describe('bot, render and scripts agree about every bot', () => {
     const cases: Record<string, string>[] = [
       {},
       { BOT_API_LOCAL_BOTS: '' },
-      { RAILWAY_SERVICE_NAME: '999-multibots-telegraf' },
-      { RAILWAY_ENVIRONMENT_NAME: 'production' },
+      { external-hosting_SERVICE_NAME: '999-multibots-telegraf' },
+      { external-hosting_ENVIRONMENT_NAME: 'production' },
       {
         TELEGRAM_API_ROOT: OURS,
         TELEGRAM_API_FILES_ROOT: FILES,

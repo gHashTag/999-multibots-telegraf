@@ -6,7 +6,7 @@ const SUPABASE_URL =
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 if (!SUPABASE_SERVICE_ROLE_KEY) {
   console.error(
-    'SUPABASE_SERVICE_ROLE_KEY не задан. Возьмите: railway variables --kv | grep SUPABASE'
+    'SUPABASE_SERVICE_ROLE_KEY не задан. Возьмите: external-hosting variables --kv | grep SUPABASE'
   )
   process.exit(1)
 }

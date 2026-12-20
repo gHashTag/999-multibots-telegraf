@@ -51,8 +51,8 @@ const bold = s => wrap(1, s)
 
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
-const MINI_APP = /t27\.ai|railway\.app/i
+  'https://vibee-render-production'
+const MINI_APP = /t27\.ai|external-hosting\.app/i
 
 /** How many checks run at once. Enough to be fast, few enough to be polite. */
 const LANES = 6
@@ -98,7 +98,7 @@ function tokens() {
 
 /**
  * A bot on our own Bot API server, seen from a laptop. Its server listens on
- * the Railway private network only, so from outside the check cannot reach it
+ * the external-hosting private network only, so from outside the check cannot reach it
  * -- and must NOT fall back to the cloud: on 2026-09-22 a stale copy of this
  * script, which asked api.telegram.org for every token, logged a freshly moved
  * bot back into the cloud three minutes after its logOut. So an unreachable
@@ -280,7 +280,7 @@ async function main() {
   if (!key) {
     console.error(
       'Needs RENDER_API_KEY (and BOT_TOKEN_* for the bot half). Run it as\n' +
-        '  railway run -s vibee-render node scripts/bridge.cjs <id> [id...]'
+        '  external-hosting run -s vibee-render node scripts/bridge.cjs <id> [id...]'
     )
     process.exitCode = 2
     return

@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /**
- * DOES EACH RAILWAY SERVICE READ ITS OWN CONFIG, AND DID ANYTHING GET STUCK.
+ * DOES EACH external-hosting SERVICE READ ITS OWN CONFIG, AND DID ANYTHING GET STUCK.
  *
  * Found 2026-09-17: the mini app (service `vibee-editor`, Root Directory
- * `apps/vibee-editor`) had its Railway Config File set to `/railway.toml`. That
+ * `apps/vibee-editor`) had its external-hosting Config File set to `/external-hosting.toml`. That
  * path is resolved from the REPOSITORY root, not from the Root Directory, so the
  * service read the BOT's file -- whose watchPatterns are `src/**`,
  * `package.json` and friends. Every merge that touched only the player ended
  * "SKIPPED: No changes to watched files", and the mini app reached production
  * only when some unrelated merge happened to change the bot's `src/`. Four
- * merges sat undeployed; the right file, `apps/vibee-editor/railway.toml`, was
+ * merges sat undeployed; the right file, `apps/vibee-editor/external-hosting.toml`, was
  * in the repository the whole time, with a comment describing the same symptom
  * from 09.09. Nothing checked which file the service actually read.
  *
- * Railway's CLI does not expose the service setting itself, but a deployment
- * Railway evaluates records `meta.configFile` and `meta.rootDirectory`, and a
+ * external-hosting's CLI does not expose the service setting itself, but a deployment
+ * external-hosting evaluates records `meta.configFile` and `meta.rootDirectory`, and a
  * built one also the manifest it applied. So this reads what was really used,
  * and checks:
  *
@@ -26,12 +26,12 @@
  *   5. no merge since the running build touches those files (stuck changes).
  *
  * Checks 1-3 describe the newest deployment that recorded its config. After a
- * fix in the Railway UI they clear on the next deployment Railway evaluates --
+ * fix in the external-hosting UI they clear on the next deployment external-hosting evaluates --
  * a merge or "Deploy latest commit"; even a skipped one records the config.
  *
- *   node scripts/railway-config-check.cjs [service ...]
+ *   node scripts/external-hosting-config-check.cjs [service ...]
  *
- * Exit: 0 all fine, 1 a problem found, 2 Railway or git could not be read.
+ * Exit: 0 all fine, 1 a problem found, 2 external-hosting or git could not be read.
  * Read-only; no token or variable value is read.
  */
 'use strict'
@@ -53,11 +53,11 @@ const bold = s => wrap(1, s)
 /* ---------------------------------------------------------------- pure part */
 
 /**
- * The two things this needs from a railway.toml: `[service] name` and
+ * The two things this needs from a external-hosting.toml: `[service] name` and
  * `[build] watchPatterns`. A full TOML parser is not a dependency here, and the
  * files in this repository use exactly these shapes.
  */
-function parseRailwayToml(text) {
+function parseexternal-hostingToml(text) {
   let section = ''
   let name = null
   let patterns = null
@@ -125,7 +125,7 @@ function watched(file, patterns) {
   return hit
 }
 
-/** "/apps/vibee-editor/railway.toml" -> "apps/vibee-editor/railway.toml" */
+/** "/apps/vibee-editor/external-hosting.toml" -> "apps/vibee-editor/external-hosting.toml" */
 const repoPath = p => String(p || '').replace(/^\/+/, '')
 
 /**
@@ -164,27 +164,27 @@ function sh(cmd) {
   })
 }
 
-function railwayJson(args) {
-  return JSON.parse(sh(`railway ${args} 2>/dev/null`))
+function external-hostingJson(args) {
+  return JSON.parse(sh(`external-hosting ${args} 2>/dev/null`))
 }
 
 function deploymentsOf(service) {
-  // `railway service` changes the linked service for this directory; the
+  // `external-hosting service` changes the linked service for this directory; the
   // previous link is restored at the end of main().
-  sh(`railway service ${JSON.stringify(service)} >/dev/null 2>&1 || true`)
-  return railwayJson('deployment list --json')
+  sh(`external-hosting service ${JSON.stringify(service)} >/dev/null 2>&1 || true`)
+  return external-hostingJson('deployment list --json')
 }
 
 /**
- * The service this directory is linked to, as the CLI stores it. `railway
- * status --json` does not say which one; ~/.railway/config.json does, by id,
- * and `railway service` accepts the id back.
+ * The service this directory is linked to, as the CLI stores it. `external-hosting
+ * status --json` does not say which one; ~/.external-hosting/config.json does, by id,
+ * and `external-hosting service` accepts the id back.
  */
 function linkedService() {
   try {
     const cfg = JSON.parse(
       fs.readFileSync(
-        path.join(require('node:os').homedir(), '.railway', 'config.json'),
+        path.join(require('node:os').homedir(), '.external-hosting', 'config.json'),
         'utf8'
       )
     )
@@ -242,7 +242,7 @@ function mergesSince(commit) {
   }
 }
 
-/** Every tracked railway.toml, by the service name written inside it. */
+/** Every tracked external-hosting.toml, by the service name written inside it. */
 function repoConfigs() {
   const files = execFileSync('git', ['ls-files', '-z'], {
     cwd: ROOT,
@@ -250,10 +250,10 @@ function repoConfigs() {
     maxBuffer: 64 * 1024 * 1024,
   })
     .split('\0')
-    .filter(f => /(^|\/)railway\.toml$/.test(f))
+    .filter(f => /(^|\/)external-hosting\.toml$/.test(f))
   const byName = new Map()
   for (const f of files) {
-    const parsed = parseRailwayToml(fs.readFileSync(path.join(ROOT, f), 'utf8'))
+    const parsed = parseexternal-hostingToml(fs.readFileSync(path.join(ROOT, f), 'utf8'))
     if (parsed.name) byName.set(parsed.name, { file: f, ...parsed })
   }
   return byName
@@ -263,7 +263,7 @@ function checkService(service, own) {
   const problems = []
   const notes = []
   const deployments = deploymentsOf(service)
-  // Railway records the config on a deployment it evaluated, built or skipped;
+  // external-hosting records the config on a deployment it evaluated, built or skipped;
   // the newest such record is the closest thing to the current setting.
   const built = deployments.find(d => d.meta?.configFile)
   if (!built) {
@@ -279,7 +279,7 @@ function checkService(service, own) {
   const inside = configInsideRoot(m.rootDirectory, m.configFile)
   if (!inside.ok) problems.push(inside.why)
 
-  const read = parseRailwayToml(
+  const read = parseexternal-hostingToml(
     (() => {
       try {
         return fs.readFileSync(path.join(ROOT, repoPath(m.configFile)), 'utf8')
@@ -303,13 +303,13 @@ function checkService(service, own) {
 
   if (!own) {
     notes.push(
-      'no railway.toml in the repository names this service; checks 4-5 skipped'
+      'no external-hosting.toml in the repository names this service; checks 4-5 skipped'
     )
     return { problems, notes }
   }
   if (!own.patterns) {
     notes.push(
-      `${own.file} sets no watchPatterns, so the Railway UI decides what deploys ` +
+      `${own.file} sets no watchPatterns, so the external-hosting UI decides what deploys ` +
         'and that is not readable from here; checks 4-5 skipped'
     )
     return { problems, notes }
@@ -343,9 +343,9 @@ function checkService(service, own) {
   /*
    * Check 5: merged since the running build and touching watched files.
    *
-   * A BUILD IN FLIGHT IS NOT A STUCK COMMIT. Railway takes minutes; a check run
+   * A BUILD IN FLIGHT IS NOT A STUCK COMMIT. external-hosting takes minutes; a check run
    * during those minutes listed the commit being built as waiting, which is a
-   * cry of wolf and trains the reader to ignore the line. Anything Railway is
+   * cry of wolf and trains the reader to ignore the line. Anything external-hosting is
    * already working on is named as such instead.
    */
   const inFlight = new Set(
@@ -375,7 +375,7 @@ function checkService(service, own) {
     const building = stuck.filter(c => carriedByAnInFlightBuild(c.hash))
     if (building.length) {
       notes.push(
-        `Railway is building ${building.length} of them right now ` +
+        `external-hosting is building ${building.length} of them right now ` +
           `(${building.map(c => c.hash.slice(0, 9)).join(', ')})`
       )
     }
@@ -438,7 +438,7 @@ function main() {
   } finally {
     if (before) {
       try {
-        sh(`railway service ${JSON.stringify(before)} >/dev/null 2>&1 || true`)
+        sh(`external-hosting service ${JSON.stringify(before)} >/dev/null 2>&1 || true`)
       } catch {
         /* the link is a convenience; losing it breaks nothing */
       }
@@ -449,8 +449,8 @@ function main() {
     console.log(
       dim(
         '\nChecks 1-3 read the newest deployment that recorded its config. If the ' +
-          'setting was just fixed in the Railway UI, they clear on the next ' +
-          'deployment Railway evaluates ("Deploy latest commit" or any merge).'
+          'setting was just fixed in the external-hosting UI, they clear on the next ' +
+          'deployment external-hosting evaluates ("Deploy latest commit" or any merge).'
       )
     )
     if (process.exitCode !== 2) process.exitCode = 1
@@ -460,7 +460,7 @@ function main() {
 if (require.main === module) main()
 
 module.exports = {
-  parseRailwayToml,
+  parseexternal-hostingToml,
   globToRegExp,
   watched,
   configInsideRoot,

@@ -5,7 +5,7 @@
  * content-administrator role through a two-person handshake: the claimant
  * sends /agent_claim from her own account, a trusted owner sends
  * /agent_claims and /agent_approve <id> from his. Measured 2026-09-13 on the
- * Leela Railway service: no owner was configured (neither LEELA_AGENT_OWNERS
+ * Leela external-hosting service: no owner was configured (neither LEELA_AGENT_OWNERS
  * nor LEELA_STARS_OPERATORS), so no claim could ever be approved and the
  * agent answered nobody. The variable was set the same day; this tool is the
  * hand that performs the handshake through the two sessions the CRM already

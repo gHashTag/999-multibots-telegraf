@@ -19,7 +19,7 @@ const ENV = [
   'ZAI_BASE_URL',
   'NVIDIA_BASE_URL',
   'OLLAMA_BASE_URL',
-  'RAILWAY_SERVICE_QUEEN_OLLAMA_URL',
+  'external-hosting_SERVICE_QUEEN_OLLAMA_URL',
   'OLLAMA_ENABLED',
   'OLLAMA_MODEL',
   'OLLAMA_CONTEXT_LENGTH',
@@ -52,14 +52,14 @@ describe('who is in the chain', () => {
 
   it('inside the project our model is the safety net: last, keyless, on the private domain', async () => {
     process.env.GLM_API_KEY = 'g' // secret-guard-ok: invented for this test
-    process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL =
-      'queen-ollama-production.up.railway.app'
+    process.env.external-hosting_SERVICE_QUEEN_OLLAMA_URL =
+      'queen-ollama-production'
     const m = await load()
     const ids = m.allProviders().map(p => p.id)
     expect(ids[0]).toBe('zai')
     expect(ids.at(-1)).toBe('ollama')
     const ours = m.allProviders().at(-1)!
-    expect(ours.base).toBe('http://queen-ollama.railway.internal:11434/v1')
+    expect(ours.base).toBe('http://queen-ollama:11434/v1')
     expect(ours.key).toBe('ollama')
     expect(ours.model).toBe('qwen3:1.7b')
     expect(ours.compact).toBe(true)

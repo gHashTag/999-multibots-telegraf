@@ -13,7 +13,7 @@
  * refusals at the moment a person asks for something. So this asks the
  * providers instead of asking the environment.
  *
- *   railway run -s 999-multibots-telegraf node scripts/provider-liveness.cjs
+ *   external-hosting run -s 999-multibots-telegraf node scripts/provider-liveness.cjs
  *   ... --gate    exit 1 if a key is set and the provider rejects it
  *
  * Read-only, and no key is ever printed: only lengths, prefixes the provider

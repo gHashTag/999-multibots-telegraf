@@ -121,7 +121,7 @@ INNGEST_EVENT_KEY_RENDER=n6DddAUg5idycTbtQGP7lXn6FCoIDc...
 **Причина:** Проблема на стороне render-server или неправильный payload
 
 **Решение:**
-1. Проверьте логи render-server: `railway logs --service render-v3-production`
+1. Проверьте логи render-server: `external-hosting logs --service render-v3-production`
 2. Проверьте структуру payload согласно схеме
 3. Проверьте что все обязательные поля заполнены
 
@@ -242,7 +242,7 @@ await ctx.reply(
 - [ ] Протестирован через `npx tsx tests/test-correct-inngest-url.ts`
 - [ ] Проверено в Inngest Dashboard что события доставляются
 - [ ] Webhook endpoint настроен: `/api/telegram/ai-reels-callback`
-- [ ] Render Server logs мониторятся: `railway logs --tail`
+- [ ] Render Server logs мониторятся: `external-hosting logs --tail`
 
 ---
 
@@ -269,7 +269,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30
 docker logs 999-multibots --tail 100 | grep "INNGEST"
 
 # Логи render-server
-railway logs --service render-v3-production --tail
+external-hosting logs --service render-v3-production --tail
 ```
 
 ---

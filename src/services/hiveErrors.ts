@@ -3,7 +3,7 @@
  *
  * Owner, 2026-09-20: "all the bots' error logs must reach the board, with top
  * priority". They did not reach it at all. An error went two places: a line in
- * the Railway log, which nobody reads, and -- for the errors that survive the
+ * the external-hosting log, which nobody reads, and -- for the errors that survive the
  * alert throttle -- a push to the owner's phone. Neither is a record. Nothing
  * could answer "what has been breaking this week", because nothing kept it.
  *

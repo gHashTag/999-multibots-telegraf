@@ -68,7 +68,7 @@ export function getMonitoringBot(): Telegraf<MyContext> {
   const message =
     'Не найден токен бота для уведомлений мониторинга. ' +
     `Задайте MONITORING_BOT_TOKEN (или ${fallbackName}) ` +
-    'в Infisical/Railway: railway variables --kv | grep BOT_TOKEN'
+    'в Infisical/external-hosting: external-hosting variables --kv | grep BOT_TOKEN'
 
   logger.error(`❌ ${message}`, {
     description: 'Monitoring bot token is not configured',

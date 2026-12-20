@@ -2,9 +2,9 @@
  * WHICH DATABASE IS ACTUALLY LIVE.
  *
  * The platform has two copies of `users` and `payments_v2`: Supabase cloud and
- * Railway Postgres. Measured 2026-09-08, they had diverged -- Railway's payment
+ * external-hosting Postgres. Measured 2026-09-08, they had diverged -- external-hosting's payment
  * table was twelve days behind -- and `crm-tools.ts` reads Supabase while every
- * other agent table (tg_sessions, hive_events, crm_touches) is on Railway.
+ * other agent table (tg_sessions, hive_events, crm_touches) is on external-hosting.
  *
  * A sales tool pointed at the stale copy reports last fortnight's revenue as
  * today's. This says which is fresher, in one line, so nobody has to find that
@@ -14,11 +14,11 @@
  */
 import pg from 'pg'
 
-const railway = process.env.DB
+const external-hosting = process.env.DB
 const supaUrl = process.env.SU
 const supaKey = process.env.SK
 
-if (!railway || !supaUrl || !supaKey) {
+if (!external-hosting || !supaUrl || !supaKey) {
   console.error('missing DB / SU / SK -- check NOT performed')
   process.exit(2)
 }
@@ -30,7 +30,7 @@ const age = (iso) => {
 }
 
 const client = new pg.Client({
-  connectionString: railway,
+  connectionString: external-hosting,
   ssl: { rejectUnauthorized: false },
 })
 await client.connect()
@@ -44,9 +44,9 @@ for (const [table, col] of [
     const r = await client.query(
       `SELECT count(*)::int n, max(${col}) newest FROM ${table}`
     )
-    rows[table] = { railway: { n: r.rows[0].n, newest: r.rows[0].newest } }
+    rows[table] = { external-hosting: { n: r.rows[0].n, newest: r.rows[0].newest } }
   } catch {
-    rows[table] = { railway: null }
+    rows[table] = { external-hosting: null }
   }
 }
 await client.end()
@@ -77,25 +77,25 @@ for (const [table, col] of [
 
 let stale = false
 for (const [table, v] of Object.entries(rows)) {
-  const rAge = v.railway?.newest ? age(v.railway.newest) : null
+  const rAge = v.external-hosting?.newest ? age(v.external-hosting.newest) : null
   const sAge = v.supabase?.newest ? age(v.supabase.newest) : null
   const fresher =
-    rAge === null ? 'supabase' : sAge === null ? 'railway' : rAge <= sAge ? 'railway' : 'supabase'
+    rAge === null ? 'supabase' : sAge === null ? 'external-hosting' : rAge <= sAge ? 'external-hosting' : 'supabase'
   console.log(
-    `${table.padEnd(12)} railway ${String(v.railway?.n ?? '-').padStart(6)} ` +
+    `${table.padEnd(12)} external-hosting ${String(v.external-hosting?.n ?? '-').padStart(6)} ` +
       `(${rAge === null ? '?' : rAge + 'd'})   ` +
       `supabase ${String(v.supabase?.n ?? '-').padStart(6)} ` +
       `(${sAge === null ? '?' : sAge + 'd'})   fresher: ${fresher}`
   )
-  // crm-tools.ts reads Supabase. Anything fresher on Railway means the CRM is
+  // crm-tools.ts reads Supabase. Anything fresher on external-hosting means the CRM is
   // reporting from the wrong copy.
-  if (fresher === 'railway') stale = true
+  if (fresher === 'external-hosting') stale = true
 }
 
 console.log('')
 console.log(
   stale
-    ? 'CRM reads Supabase, but Railway is fresher -- the CRM is on the wrong copy'
+    ? 'CRM reads Supabase, but external-hosting is fresher -- the CRM is on the wrong copy'
     : 'CRM reads Supabase, which is the freshest copy -- correct for now'
 )
 process.exit(stale ? 1 : 0)

@@ -41,7 +41,7 @@ function app(overrides: Partial<InngestApp> = {}): InngestApp {
   return {
     id: 'app-uuid',
     name: 'telegram-bot-client',
-    url: 'https://example.railway.app/api/inngest',
+    url: 'https://example/api/inngest',
     connected: true,
     sdkVersion: 'js:v3.54.2',
     functions: [
@@ -137,9 +137,9 @@ describe('resolveInngestGqlUrl', () => {
     ).toBe('http://x/v0/gql')
     expect(
       resolveInngestGqlUrl({
-        INNGEST_BASE_URL: 'http://inngest.railway.internal:8288/',
+        INNGEST_BASE_URL: 'http://inngest:8288/',
       } as any)
-    ).toBe('http://inngest.railway.internal:8288/v0/gql')
+    ).toBe('http://inngest:8288/v0/gql')
     expect(resolveInngestGqlUrl({} as any)).toBe('http://127.0.0.1:8288/v0/gql')
   })
 })
@@ -351,7 +351,7 @@ describe('summarizeRuns / buildFunctionsStatus', () => {
     expect(payload.app).toEqual({
       name: 'telegram-bot-client',
       sdk: 'js:v3.54.2',
-      url: 'https://example.railway.app/api/inngest',
+      url: 'https://example/api/inngest',
       connected: true,
     })
     expect(payload.functions.length).toBe(

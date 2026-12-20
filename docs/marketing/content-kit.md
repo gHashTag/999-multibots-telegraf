@@ -74,7 +74,7 @@ Trinity отвечает, вызывая инструменты. Титры — 
 
 ### R9. «MCP-карточка за один curl»
 
-Терминал: `curl -s https://vibee-render-production.up.railway.app/mcp`
+Терминал: `curl -s https://vibee-render-production/mcp`
 — карточка инструментов. «Это весь онбординг. Дальше — твой ключ.»
 
 ### R10. «Нуар-серия: Золотая Литейная»

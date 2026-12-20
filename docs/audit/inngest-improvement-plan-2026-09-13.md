@@ -3,7 +3,7 @@
 Статус документа: план + отчёт о том, что уже исправлено в этой ветке. Источники:
 четыре обзора в `docs/audit/review/` (по функциям и по практикам), прогон safe-probe
 2026-09-13 (`docs/inngest/witness/2026-09-13-probe-suite-02-17Z.json`, 28/28 `match`),
-журналы и переменные Railway, прочитанные через браузер владельца (значения секретов не
+журналы и переменные external-hosting, прочитанные через браузер владельца (значения секретов не
 печатались; `docs/inngest/lessons/2026-09-13-supabase-key-role.md`).
 
 Метки статуса: **[исправлено]** — код в этой ветке, есть тест; **[план]** — не трогали;
@@ -23,7 +23,7 @@
 key) на обеих службах согласована, ошибок отправки в журнале нет.
 
 **[исправлено]** `selectSupabaseServiceKey()` выбирает ключ по роли внутри JWT, предупреждает,
-если роль не `service_role`; `supabaseAdmin` использует тот же выбор. Переменные Railway не
+если роль не `service_role`; `supabaseAdmin` использует тот же выбор. Переменные external-hosting не
 менялись. **[не проверено]** эффект в продакшене до деплоя; были ли сломаны остальные
 загрузки в storage через тот же клиент (`video.ts`, `uploadTelegramFile.ts`,
 `voiceTrainingWizard`, `cleanupOldArchives.ts`); смысл предупреждающего бейджа «3» на
@@ -128,7 +128,7 @@ P2 14), `group-b-training-payments.md` (6 / 31 / 30), `group-c-content-monitorin
 
 ## 6. Порядок работ
 
-1. Деплой этой ветки → проверить в Railway `[mirror] Файл переложен` и появление
+1. Деплой этой ветки → проверить в external-hosting `[mirror] Файл переложен` и появление
    `welcome-avatar-generate` в `eventsV2`.
 2. Решения владельца: `training-model-v2-start`, `instagram-*`, `render-avatar-video-run`,
    `neuro-image-generate` — снять или доделать.

@@ -178,7 +178,7 @@ for (const [modelId, model] of Object.entries(VIDEO_MODELS_CONFIG)) {
 
 log('cyan', '\n=== 3. WEBHOOK VALIDATION ===\n')
 
-const BASE_WEBHOOK_URL = process.env.BASE_WEBHOOK_URL || 'https://ai-server-production-production-8e2d.up.railway.app'
+const BASE_WEBHOOK_URL = process.env.BASE_WEBHOOK_URL || 'https://ai-server-production-production-8e2d'
 const KIE_AI_WEBHOOK = `${BASE_WEBHOOK_URL}/api/kie-ai/callback`
 const SORA_WEBHOOK = `${BASE_WEBHOOK_URL}/api/kie-ai/sora-callback`
 

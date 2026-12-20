@@ -35,7 +35,7 @@ console.log('локальный отпечаток:', local ?? 'НЕ ПОСЧИ�
 
 if (!compare) process.exit(local ? 0 : 2)
 
-const res = await fetch('https://vibee-render-production.up.railway.app/health')
+const res = await fetch('https://vibee-render-production/health')
   .then(r => r.json())
   .catch(e => ({ error: String(e) }))
 

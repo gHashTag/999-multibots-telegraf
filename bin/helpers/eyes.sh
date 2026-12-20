@@ -16,15 +16,15 @@
 # Exit 0 sees, 1 does not see (or no tabs), 2 could not check.
 set -uo pipefail
 ROOT="$1"
-B="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+B="${RENDER_BASE:-https://vibee-render-production}"
 
-# Railway links a project to a DIRECTORY; a fresh worktree is not linked and
-# `railway variables` answers nothing there. Ask from the main checkout, and
+# external-hosting links a project to a DIRECTORY; a fresh worktree is not linked and
+# `external-hosting variables` answers nothing there. Ask from the main checkout, and
 # name the service with --service instead of re-linking it back and forth.
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
-AK=$( (cd "${MAIN:-$ROOT}" && railway variables --service vibee-render --kv 2>/dev/null) \
+AK=$( (cd "${MAIN:-$ROOT}" && external-hosting variables --service vibee-render --kv 2>/dev/null) \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
-if [ -z "$AK" ]; then echo "eyes: no agent key (railway login?) -- could not check"; exit 2; fi
+if [ -z "$AK" ]; then echo "eyes: no agent key (external-hosting login?) -- could not check"; exit 2; fi
 
 state=$(curl -s -m 30 "$B/api/browser/session" -H "X-Agent-Key: $AK" \
   | python3 -c 'import json,sys;print(json.load(sys.stdin).get("state","?"))' 2>/dev/null)

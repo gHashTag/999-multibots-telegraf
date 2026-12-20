@@ -54,7 +54,7 @@ const MEMORY =
 
 const RENDER =
   process.env.ANOMALIES_RENDER_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://vibee-render-production'
 const APP = process.env.ANOMALIES_APP_URL || 'https://app.t27.ai'
 
 /** Сколько часов без нового ролика считаем остановкой конвейера. */
@@ -278,7 +278,7 @@ try {
     /**
      * COMPARE AGAINST THE LAST COMMIT THIS SERVICE ACTUALLY BUILDS.
      *
-     * The head of main is the wrong reference point. Railway rebuilds the
+     * The head of main is the wrong reference point. external-hosting rebuilds the
      * render service only when a push touched its paths, so a docs commit on
      * top rebuilds nothing -- correctly. The previous version compared against
      * the head, so every report commit of mine raised "deploy behind" while the

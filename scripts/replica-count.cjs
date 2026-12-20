@@ -11,8 +11,8 @@
  * each.
  *
  * Until now the guard for it was `guardsAssumeOneProcess.test.ts`, which reads
- * `railway.toml` and asserts the FILE says one. That is the declared number.
- * The effective one lives in the deployment Railway actually ran, and Railway's
+ * `external-hosting.toml` and asserts the FILE says one. That is the declared number.
+ * The effective one lives in the deployment external-hosting actually ran, and external-hosting's
  * own UI can set it -- the same class of gap that let the mini app read the
  * bot's config for nine days while the repository looked correct.
  *
@@ -24,7 +24,7 @@
  *   node scripts/replica-count.cjs [service ...]
  *
  * Read-only. Exit: 0 one process where one is required, 1 more than one, 2
- * Railway could not be read (never a green answer from no data).
+ * external-hosting could not be read (never a green answer from no data).
  */
 'use strict'
 
@@ -69,7 +69,7 @@ function processCount(manifest) {
 
 function newestManifest(service) {
   const out = execSync(
-    `railway service ${JSON.stringify(service)} >/dev/null 2>&1; railway deployment list --json 2>/dev/null`,
+    `external-hosting service ${JSON.stringify(service)} >/dev/null 2>&1; external-hosting deployment list --json 2>/dev/null`,
     { encoding: 'utf8', shell: '/bin/sh', maxBuffer: 64 * 1024 * 1024 }
   )
   const list = JSON.parse(out)
@@ -104,7 +104,7 @@ function main() {
       found = newestManifest(service)
     } catch (e) {
       console.log(
-        `  ${service}: ${red('could not read Railway')} ${dim(e.message.slice(0, 60))}`
+        `  ${service}: ${red('could not read external-hosting')} ${dim(e.message.slice(0, 60))}`
       )
       continue
     }
@@ -129,7 +129,7 @@ function main() {
   }
 
   /*
-   * NO DATA IS NOT GOOD NEWS. Without Railway this tool knows nothing, and a
+   * NO DATA IS NOT GOOD NEWS. Without external-hosting this tool knows nothing, and a
    * silent exit 0 would read as "one replica, all is well".
    */
   if (!readAny) {

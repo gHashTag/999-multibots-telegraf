@@ -5,7 +5,7 @@
  * the host implementation of that spec; the constants below mirror it.
  *
  * What a probe is: `invokeFunction(slug, payload)` on the Inngest server's
- * GraphQL API (the private `/v0/gql`, reachable only from inside the Railway
+ * GraphQL API (the private `/v0/gql`, reachable only from inside the external-hosting
  * network), where `payload = manifest.safe_probe + { e2e_test: true }`. The
  * `e2e_test` flag is what `isSafeMode(event)` reads, so every function stops
  * before it charges a balance, calls a paid provider, or messages a user; the

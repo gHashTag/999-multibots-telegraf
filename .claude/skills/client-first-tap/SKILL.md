@@ -13,7 +13,7 @@ description: 'A new client reaches a result in one or two taps: deep links survi
 - `/start` показывает два сообщения, и человек не понимает, что делают кнопки.
 - Кто-то предлагает попросить клиента ввести команду, id или «войти в профиль».
 - Воронка `user_events` (`start → menu_shown → topup_opened`, у клуба — `club_card_shown → club_invoice_created → club_paid | club_invoice_abandoned`) проседает на первом шаге.
-  Таблица живёт в Postgres рендера (`TOKENS_DATABASE_URL`), создаётся `src/services/trackEvent.ts` при первой записи; читать — `railway run -s 999-multibots-telegraf node scripts/events.cjs`. До 22.09.2026 её не было ни в одной базе, и все шаги молча терялись.
+  Таблица живёт в Postgres рендера (`TOKENS_DATABASE_URL`), создаётся `src/services/trackEvent.ts` при первой записи; читать — `external-hosting run -s 999-multibots-telegraf node scripts/events.cjs`. До 22.09.2026 её не было ни в одной базе, и все шаги молча терялись.
 
 ## Quick Diagnosis
 

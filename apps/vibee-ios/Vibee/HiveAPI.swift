@@ -12,7 +12,7 @@ import Foundation
  person's identity. The hive talks to two OTHER origins and carries no identity
  at all:
 
-   trios-agent-server-production.up.railway.app/queen/…   live swarm state
+   trios-agent-server-production/queen/…   live swarm state
    t27.ai/queen/foundation.json, t27.ai/t27/manifest.json  generated corpora
 
  Routing them through `API` would mean either sending our credentials to
@@ -34,7 +34,7 @@ import Foundation
  screen distinguishes the two and says which.
  */
 enum HiveAPI {
-  private static let queen = "https://trios-agent-server-production.up.railway.app"
+  private static let queen = "https://trios-agent-server-production"
   private static let t27 = "https://t27.ai"
 
   /**

@@ -2,7 +2,7 @@
 const { createClient } = require('@supabase/supabase-js')
 
 // Креды Supabase берём ТОЛЬКО из окружения.
-// Где взять значения: railway variables --kv | grep SUPABASE
+// Где взять значения: external-hosting variables --kv | grep SUPABASE
 //
 // ВНИМАНИЕ, СМЕНА ЦЕЛИ. Раньше здесь были захардкожены URL и anon-ключ проекта,
 // которого больше не существует (DNS не резолвится) — скрипт был нерабочим.
@@ -14,7 +14,7 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 if (!supabaseUrl || !supabaseKey) {
   console.error(
     '❌ Не заданы SUPABASE_URL и/или SUPABASE_SERVICE_ROLE_KEY.\n' +
-      '   Возьмите значения: railway variables --kv | grep SUPABASE'
+      '   Возьмите значения: external-hosting variables --kv | grep SUPABASE'
   )
   process.exit(1)
 }

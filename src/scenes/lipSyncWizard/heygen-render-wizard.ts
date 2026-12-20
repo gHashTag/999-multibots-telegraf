@@ -1,7 +1,7 @@
 /**
  * 🎬 HEYGEN RENDER WIZARD
  *
- * HeyGen генерация через render-server на Railway с выбором аватара
+ * HeyGen генерация через render-server на external-hosting с выбором аватара
  *
  * Процесс:
  * 1. Выбор набора аватаров (Cocoage/Haim)

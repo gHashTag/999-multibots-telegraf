@@ -36,7 +36,7 @@
  *
  * Строка сессии — это полный доступ к аккаунту, сильнее пароля: она не
  * спрашивает второй фактор. Не отправляйте её в чат, не коммитьте, не
- * пересылайте. Вставляйте только в переменные окружения Railway.
+ * пересылайте. Вставляйте только в переменные окружения external-hosting.
  * Отозвать можно в Telegram: Настройки → Устройства → завершить сеанс.
  */
 import { TelegramClient } from 'telegram'
@@ -57,9 +57,9 @@ async function main(): Promise<void> {
         '',
         'Они уже заданы на сервисе бота — забрать их можно так:',
         '',
-        '  railway service 999-multibots-telegraf',
-        '  export TELEGRAM_API_ID=$(railway variables --kv | grep ^TELEGRAM_API_ID= | cut -d= -f2-)',
-        '  export TELEGRAM_API_HASH=$(railway variables --kv | grep ^TELEGRAM_API_HASH= | cut -d= -f2-)',
+        '  external-hosting service 999-multibots-telegraf',
+        '  export TELEGRAM_API_ID=$(external-hosting variables --kv | grep ^TELEGRAM_API_ID= | cut -d= -f2-)',
+        '  export TELEGRAM_API_HASH=$(external-hosting variables --kv | grep ^TELEGRAM_API_HASH= | cut -d= -f2-)',
         '',
         'Либо получить свои на https://my.telegram.org → API development tools.',
       ].join('\n')
@@ -100,10 +100,10 @@ async function main(): Promise<void> {
     console.log('')
     console.log('Положить её сюда:')
     console.log('')
-    console.log(`  railway service ${СЕРВИС}`)
-    console.log('  railway variables --set TELEGRAM_SESSION_STRING=<строка>')
-    console.log(`  railway variables --set TELEGRAM_API_ID=${apiId}`)
-    console.log('  railway variables --set TELEGRAM_API_HASH=<hash>')
+    console.log(`  external-hosting service ${СЕРВИС}`)
+    console.log('  external-hosting variables --set TELEGRAM_SESSION_STRING=<строка>')
+    console.log(`  external-hosting variables --set TELEGRAM_API_ID=${apiId}`)
+    console.log('  external-hosting variables --set TELEGRAM_API_HASH=<hash>')
     console.log('')
     console.log(
       'После этого агент получит доступ к диалогам, контактам и поиску по переписке.'

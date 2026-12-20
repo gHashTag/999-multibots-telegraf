@@ -64,12 +64,12 @@ export interface CdpTarget {
  * two Host headers:
  *
  *   Host: 127.0.0.1                          -> 200
- *   Host: browser-pod.railway.internal:9223  -> 500 "Host header is specified
+ *   Host: browser-pod:9223  -> 500 "Host header is specified
  *                                              and is not an IP address or
  *                                              localhost."
  *
  * Locally the broker reached the pod as 127.0.0.1 and everything worked; on
- * Railway it reaches it by its private DNS name, and every call came back
+ * external-hosting it reaches it by its private DNS name, and every call came back
  * 500 -- browser_status saw a running pod with no pages, and browser_open
  * failed outright. The name is resolved to an address first, so the Host
  * Chromium sees is an IP. It applies to the socket too: the WebSocket URL is

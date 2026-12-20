@@ -14,7 +14,7 @@ import { logger } from '@/utils/logger'
  */
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://vibee-render-production'
 const TIMEOUT_MS = 5_000
 
 export async function reportBotStart(

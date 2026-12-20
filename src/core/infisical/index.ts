@@ -122,7 +122,7 @@ export async function initInfisical(): Promise<void> {
         key &&
         value &&
         !key.startsWith('INFISICAL_') &&
-        !key.startsWith('RAILWAY_')
+        !key.startsWith('external-hosting_')
       ) {
         secretCache[key] = value
       }
@@ -158,7 +158,7 @@ async function loadAllSecrets(): Promise<void> {
     secretCache = {}
 
     // Topology variables (INNGEST_SERVE_ORIGIN, INNGEST_BASE_URL, ...) are
-    // owned by the platform (Railway / Fly.io) and win over Infisical.
+    // owned by the platform (external-hosting / Fly.io) and win over Infisical.
     // See src/core/infisical/platformEnv.ts for the list and the rule.
     for (const secret of result.secrets) {
       secretCache[secret.secretKey] = secret.secretValue

@@ -11,7 +11,7 @@
 # checkout, or the gates fail on imports), then:
 #   player types     node scripts/check-player-types.cjs
 #   bot bundle boots src/__tests__/bot/bundleBootsPastImports.test.ts
-#   merged = shipped scripts/railway-drift.mjs
+#   merged = shipped scripts/external-hosting-drift.mjs
 #   --eyes           also tri eyes (opens the owner's browser if closed)
 # Exit 0 all green, 1 something red (named), 2 could not check.
 set -uo pipefail
@@ -36,7 +36,7 @@ check() { # label, command...
 }
 check "player types"      node scripts/check-player-types.cjs
 check "bot bundle boots"  npx vitest run src/__tests__/bot/bundleBootsPastImports.test.ts
-check "merged = shipped"  node scripts/railway-drift.mjs
+check "merged = shipped"  node scripts/external-hosting-drift.mjs
 [ $EYES = 1 ] && check "agent sees the browser" bash bin/helpers/eyes.sh "$DIR"
 [ $red = 0 ] && echo "main-guard: ok" || echo "main-guard: MAIN IS RED -- fix it first, it will stop your commit too"
 exit $red

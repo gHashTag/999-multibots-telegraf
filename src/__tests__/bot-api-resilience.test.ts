@@ -35,8 +35,8 @@ import {
  */
 const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved'
 const ALERTS = '900000022:ZZalertsalertsalertsalertsalertsalert'
-const OURS = 'http://telegram-bot-api.railway.internal:8081'
-const FILES = 'http://telegram-bot-api.railway.internal:8082'
+const OURS = 'http://telegram-bot-api:8081'
+const FILES = 'http://telegram-bot-api:8082'
 const LISTED_ENV = {
   TELEGRAM_API_ROOT: OURS,
   TELEGRAM_API_FILES_ROOT: FILES,
@@ -204,16 +204,16 @@ describe('the bots that must stay on the cloud', () => {
 })
 
 describe('tooling outside the service fails closed', () => {
-  it('no BOT_API_LOCAL_BOTS and not on Railway: refuses, instead of assuming every bot is on the cloud', () => {
-    expect(() => assertBotApiListKnown({})).toThrow('railway run')
+  it('no BOT_API_LOCAL_BOTS and not on external-hosting: refuses, instead of assuming every bot is on the cloud', () => {
+    expect(() => assertBotApiListKnown({})).toThrow('external-hosting run')
   })
 
-  it('set (even empty), or run with a Railway service variables: known', () => {
+  it('set (even empty), or run with a external-hosting service variables: known', () => {
     expect(() =>
       assertBotApiListKnown({ BOT_API_LOCAL_BOTS: '' })
     ).not.toThrow()
     expect(() =>
-      assertBotApiListKnown({ RAILWAY_SERVICE_NAME: '999-multibots-telegraf' })
+      assertBotApiListKnown({ external-hosting_SERVICE_NAME: '999-multibots-telegraf' })
     ).not.toThrow()
     expect(assertBotApiListKnown(LISTED_ENV).local.has('900000011')).toBe(true)
   })

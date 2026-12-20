@@ -4,7 +4,7 @@
  * Owner, 2026-09-22: "make it a rule that links open inside Telegram --
  * without Telegram they do not open, so they do not work".
  *
- * The app (app.t27.ai, the same bundle as vibee-editor-production on Railway)
+ * The app (app.t27.ai, the same bundle as vibee-editor-production on external-hosting)
  * knows who is looking only from Telegram's signed launch data (initData). A
  * plain https link opened in the phone's browser carries none, so the person
  * meets the "Telegram signature required" wall or an empty screen -- a link
@@ -152,7 +152,7 @@ export function splitStartSource(payload: string | null | undefined): {
  */
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production.up.railway.app',
+  'vibee-editor-production',
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

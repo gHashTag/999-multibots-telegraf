@@ -3,7 +3,7 @@
   "appId": "telegram-bot-client",
   "startedAt": "2026-09-13T02:18:45.906Z",
   "endedAt": "2026-09-13T02:19:33.894Z",
-  "gqlUrl": "https://inngestinngest-production-c468.up.railway.app/v0/gql",
+  "gqlUrl": "https://inngestinngest-production-c468/v0/gql",
   "results": [
     {
       "id": "neuro-image-generate",

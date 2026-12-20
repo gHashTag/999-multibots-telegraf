@@ -19,7 +19,7 @@ const PREDEFINED_KEYS = {
 
 // 🔐 Конфигурация Infisical (Machine Identity) — ТОЛЬКО из окружения.
 // Эта учётка открывает доступ ко ВСЕМ секретам проекта, в код её не зашивать.
-// Где взять: railway variables --kv | grep INFISICAL_
+// Где взять: external-hosting variables --kv | grep INFISICAL_
 //   либо https://app.infisical.com → project "999" → Access Control
 //         → Machine Identities → Client ID / Client Secret
 const CONFIG = {
@@ -36,7 +36,7 @@ for (const name of [
 ]) {
   if (!process.env[name]) {
     console.error(
-      `❌ ${name} не задан. Взять: railway variables --kv | grep INFISICAL_`
+      `❌ ${name} не задан. Взять: external-hosting variables --kv | grep INFISICAL_`
     )
     process.exit(1)
   }

@@ -33,8 +33,8 @@
  * reported per person, never swallowed -- an unsent apology must not look like
  * a sent one.
  *
- *   railway run -s 999-multibots-telegraf npx tsx scripts/tell-the-settled.ts
- *   railway run -s 999-multibots-telegraf npx tsx scripts/tell-the-settled.ts --commit
+ *   external-hosting run -s 999-multibots-telegraf npx tsx scripts/tell-the-settled.ts
+ *   external-hosting run -s 999-multibots-telegraf npx tsx scripts/tell-the-settled.ts --commit
  */
 import {
   assertBotApiListKnown,

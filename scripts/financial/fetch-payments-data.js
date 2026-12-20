@@ -10,7 +10,7 @@ const path = require('path')
 
 // 🔐 Настройки Infisical (Machine Identity) — ТОЛЬКО из окружения.
 // Эта учётка открывает доступ ко ВСЕМ секретам проекта, в код её не зашивать.
-// Где взять: railway variables --kv | grep INFISICAL_
+// Где взять: external-hosting variables --kv | grep INFISICAL_
 //   либо https://app.infisical.com → project "999" → Access Control
 //         → Machine Identities → Client ID / Client Secret
 const INFISICAL_CLIENT_ID = process.env.INFISICAL_CLIENT_ID
@@ -25,7 +25,7 @@ for (const [name, value] of [
 ]) {
   if (!value) {
     console.error(
-      `❌ ${name} не задан. Взять: railway variables --kv | grep INFISICAL_`
+      `❌ ${name} не задан. Взять: external-hosting variables --kv | grep INFISICAL_`
     )
     process.exit(1)
   }

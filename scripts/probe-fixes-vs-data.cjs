@@ -50,7 +50,7 @@ async function fetchAll(table, select, extra = '') {
 }
 
 /** Ссылка ведёт не к нам. */
-const OURS = /supabase|storage\.googleapis|railway\.app|three-head-dragon/i
+const OURS = /supabase|storage\.googleapis|external-hosting\.app|three-head-dragon/i
 const isForeign = u =>
   typeof u === 'string' && /^https?:\/\//.test(u) && !OURS.test(u)
 

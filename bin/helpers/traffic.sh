@@ -18,11 +18,11 @@ printf '%s' "$DAYS" | grep -Eq '^[0-9]{1,3}$' || { echo "usage: tri traffic [day
 
 KEY="${AGENT_KEY:-}"
 if [ -z "$KEY" ]; then
-  KEY=$( (railway variables --service vibee-render --kv 2>/dev/null) \
+  KEY=$( (external-hosting variables --service vibee-render --kv 2>/dev/null) \
          | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
-[ -n "$KEY" ] || { echo "no agent key: export AGENT_KEY or run 'railway login'"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+[ -n "$KEY" ] || { echo "no agent key: export AGENT_KEY or run 'external-hosting login'"; exit 2; }
+BASE="${RENDER_BASE:-https://vibee-render-production}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $KEY" \
   -H 'Content-Type: application/json' \

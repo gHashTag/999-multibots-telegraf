@@ -50,7 +50,7 @@ tri — оболочка Trinity S³AI
   tri agents [--dry] [--no-record] [ids…]  приёмка агентов на владельце; итог уходит на карточки рынка
   tri logins     в какие сети браузер владельца уже вошёл (#2962), без значений cookies
   tri verdicts   последний итог приёмки по каждому агенту (тот, что на карточках /agents)
-  tri secret NAME  положить секрет в Railway скрытым вводом — значение не проходит через чат
+  tri secret NAME  положить секрет в external-hosting скрытым вводом — значение не проходит через чат
   tri traffic [дни]  откуда приходят люди, по каналам (utm_source), по умолчанию 30 дней
   tri reach /путь [метод]  пропустит ли замок рендера вызов без подписи (isPublic)
   tri bare-fetch  вызовы приложения без подписи, которые упрутся в замок рендера (401 до обработчика)
@@ -99,7 +99,7 @@ tri — оболочка Trinity S³AI
   tri funnel     воронка владельца одним экраном: этапы, шаги, утечка карточек
   tri headroom   числа, которые говорят про запас, а не про потери (форма 54)
   tri sweep [hive|log] [n]  обходы продавца в проде: журнал улья (навсегда)
-                 или лог Railway (с последнего деплоя)
+                 или лог external-hosting (с последнего деплоя)
   tri open       что ещё открыто по pipeline-STATUS.md
   tri tests      тесты денег и iOS-модулей
   tri all        ВЕСЬ серверный набор (Node 20) — свои файлы зелёные ≠ зелёный проект
@@ -149,7 +149,7 @@ tri — оболочка Trinity S³AI
 
   Состояние проекта
   tri schema     таблицы, которые код считает существующими, против настоящих
-  tri crm-source какая копия users/payments живая: Supabase или Railway
+  tri crm-source какая копия users/payments живая: Supabase или external-hosting
   tri shipped    уехало ли в прод — и пользуется ли им кто-нибудь
   tri drift      влито, но не выехало: сервис отвязан, main застрял или сборка падает
   tri eyes       видит ли агент браузер человека: вкладки, снимок, описание от зрения
@@ -160,7 +160,7 @@ tri — оболочка Trinity S³AI
   tri in-bundle <текст> [app|queen]  доехал ли текст в живой бандл приложения или доски
   tri work-report <PR> [repo]  примет ли шлюз trinity отчёт о работе: head_sha и валидатор
   tri a2a "<задача>" [--surface s] [--fresh]  дать задачу агенту владельца и смотреть, как он справится
-  tri remote-check [render|player|root] [-- файлы]  проверки в облаке (Railway), а не на Mac
+  tri remote-check [render|player|root] [-- файлы]  проверки в облаке (external-hosting), а не на Mac
   tri bench                    балл агента: находит ли он кнопки на страницах из боя
   tri lesson <скил> <текст>    записать урок в скил одной строкой, с датой
   tri app-smoke  что app.t27.ai обязан отвечать [--save|--compare ФАЙЛ]
@@ -625,10 +625,10 @@ case "${1:-}" in
   feed)
     # В ЛЕНТЕ НЕТ ССЫЛОК НА ПОСТЫ — ни в вебе, ни в приложении. Сослаться на
     # конкретный ролик из интерфейса нечем, поэтому id достаём отсюда.
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     if [ -z "$KEY" ]; then echo "нет RENDER_API_KEY в окружении сервиса"; exit 1; fi
-    curl -s -m 30 "https://vibee-render-production.up.railway.app/api/feed?limit=100" \
+    curl -s -m 30 "https://vibee-render-production/api/feed?limit=100" \
       -H "X-Api-Key: $KEY" | python3 "$ROOT/bin/helpers/feed.py" ;;
   blind)
     shift
@@ -639,7 +639,7 @@ case "${1:-}" in
   entry)
     # ДВЕРИ ВХОДА. Пять маршрутов, каждый обязан отказывать мусору внятно, а
     # pair/claim — ещё и тормозить: он не требует личности и не может.
-    B="https://vibee-render-production.up.railway.app"
+    B="https://vibee-render-production"
     echo "— чем отвечают на мусор —"
     for P in /api/auth/telegram /api/auth/widget /api/auth/refresh /api/auth/pair/claim; do
       code=$(curl -s -o /tmp/tri-entry -w "%{http_code}" --max-time 25 -X POST "$B$P" -H "Content-Type: application/json" -d "{}")
@@ -661,7 +661,7 @@ case "${1:-}" in
   throttle)
     # ЗА ЧЕЙ АДРЕС СЧИТАЕМ. Урок 07.09.2026, ошибка моя же.
     #
-    # Railway обрывает TLS у себя и идёт в контейнер сам, поэтому
+    # external-hosting обрывает TLS у себя и идёт в контейнер сам, поэтому
     # `remoteAddress` -- адрес ПРОКСИ, один на всех. Лимит, ключом которого
     # служит только он, считает всю платформу за одного человека: десять
     # попыток в минуту -- и вход закрыт всем сразу. Это не защита, это авария,
@@ -679,7 +679,7 @@ case "${1:-}" in
     # Единственная проверка, которую нельзя сделать из кода: дюжина запросов с
     # одного адреса. 429 после десятого -- заголовок доходит, ключ клиента
     # живой. Сплошные 400 -- заголовка нет, работает только потолок канала.
-    B="https://vibee-render-production.up.railway.app"
+    B="https://vibee-render-production"
     printf "  "
     for i in $(seq 1 12); do
       printf "%s " "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
@@ -735,20 +735,20 @@ case "${1:-}" in
     # ИЗ КАКОЙ КОПИИ CRM СЧИТАЕТ ДЕНЬГИ.
     #
     # `users` и `payments_v2` лежат ДВАЖДЫ: в облачном Supabase и в Postgres
-    # на Railway. Замер 08.09.2026: копии разошлись -- платежи в Railway
+    # на external-hosting. Замер 08.09.2026: копии разошлись -- платежи в external-hosting
     # отставали на 12 дней, -- а `crm-tools.ts` читает Supabase, тогда как все
     # остальные таблицы агента (tg_sessions, hive_events, crm_touches) на
-    # Railway. Инструмент продаж, смотрящий в отставшую копию, показывает
+    # external-hosting. Инструмент продаж, смотрящий в отставшую копию, показывает
     # позапрошлую выручку как сегодняшнюю.
     #
     # Код возврата 1, если CRM читает НЕ самую свежую копию.
-    railway service postgres-nfrq >/dev/null 2>&1 || {
+    external-hosting service postgres-nfrq >/dev/null 2>&1 || {
       echo "нет доступа к сервису базы"; exit 2; }
-    DB=$(railway variables --kv 2>/dev/null | grep -E "^DATABASE_PUBLIC_URL=" | head -1 | cut -d= -f2-)
-    railway service vibee-render >/dev/null 2>&1 || {
+    DB=$(external-hosting variables --kv 2>/dev/null | grep -E "^DATABASE_PUBLIC_URL=" | head -1 | cut -d= -f2-)
+    external-hosting service vibee-render >/dev/null 2>&1 || {
       echo "нет доступа к vibee-render"; exit 2; }
-    SU=$(railway variables --kv 2>/dev/null | grep '^SUPABASE_URL=' | head -1 | cut -d= -f2-)
-    SK=$(railway variables --kv 2>/dev/null | grep '^SUPABASE_SERVICE_KEY=' | head -1 | cut -d= -f2-)
+    SU=$(external-hosting variables --kv 2>/dev/null | grep '^SUPABASE_URL=' | head -1 | cut -d= -f2-)
+    SK=$(external-hosting variables --kv 2>/dev/null | grep '^SUPABASE_SERVICE_KEY=' | head -1 | cut -d= -f2-)
     if [ -z "$DB" ] || [ -z "$SU" ] || [ -z "$SK" ]; then
       echo "не прочитались доступы -- проверка НЕ выполнена"; exit 2; fi
     (cd "$RENDER" && DB="$DB" SU="$SU" SK="$SK" node "$ROOT/bin/helpers/crm-source.mjs")
@@ -761,9 +761,9 @@ case "${1:-}" in
     # объявление и прод расходятся молча и живут так годами. Вылезает это в
     # день пересоздания базы -- на новом окружении, на стенде, при
     # восстановлении, -- то есть в худший день из возможных.
-    railway service postgres-nfrq >/dev/null 2>&1 || {
+    external-hosting service postgres-nfrq >/dev/null 2>&1 || {
       echo "нет доступа к сервису базы"; exit 1; }
-    URL=$(railway variables --kv 2>/dev/null | grep -E "^DATABASE_PUBLIC_URL=" | head -1 | cut -d= -f2-)
+    URL=$(external-hosting variables --kv 2>/dev/null | grep -E "^DATABASE_PUBLIC_URL=" | head -1 | cut -d= -f2-)
     if [ -z "$URL" ]; then echo "нет DATABASE_PUBLIC_URL -- проверка НЕ выполнена"; exit 1; fi
     echo "— вход (session-store.ts) —"
     (cd "$RENDER" && DB="$URL" node "$ROOT/bin/helpers/schema-drift.mjs" session-store.ts)
@@ -782,7 +782,7 @@ case "${1:-}" in
     grep -n "DIGITS:" "$R/session-store.ts" | sed 's|^|  |'
     echo "— что отвечает живой сервер на пустой код —"
     curl -s --max-time 25 -X POST \
-      "https://vibee-render-production.up.railway.app/api/auth/pair/claim" \
+      "https://vibee-render-production/api/auth/pair/claim" \
       -H "Content-Type: application/json" -d '{"code":""}' | head -c 120; echo
     echo "— копии длины у клиентов (их не должно быть) —"
     python3 "$ROOT/bin/helpers/code-length-copies.py" \
@@ -853,7 +853,7 @@ case "${1:-}" in
   eyes)   shift; bash "$ROOT/bin/helpers/eyes.sh" "$ROOT" "$@" ;;
   drift)
     # Merged is not shipped. 0 clear, 1 an anomaly (named), 2 could not look.
-    shift; node "$ROOT/scripts/railway-drift.mjs" "$@" ;;
+    shift; node "$ROOT/scripts/external-hosting-drift.mjs" "$@" ;;
 
   shipped)
     # Уехало ли в прод -- и пользуется ли им кто-нибудь. Два разных вопроса.
@@ -947,7 +947,7 @@ case "${1:-}" in
     # УЛЕЙ: КТО СМОТРИТЕЛЬ, ЖИВ ЛИ ЖУРНАЛ, ИДУТ ЛИ ОТЧЁТЫ.
     #
     # Заведено 07.09.2026. Причина в другом репозитории: в trios лежат два
-    # append-only журнала, `gardener_decisions` и `railway_audit_events`, и у
+    # append-only журнала, `gardener_decisions` и `external-hosting_audit_events`, и у
     # ОБОИХ ноль читателей -- ничего из них не выбирает. Журнал умирает не от
     # ошибки, а от того, что в него перестают смотреть. Эта команда и есть
     # способ смотреть.
@@ -959,8 +959,8 @@ case "${1:-}" in
     # и команда доложила, что смотрителя нет, хотя на vibee-render он задан.
     # Я поверил своему же инструменту и полез чинить то, что не сломано.
     # Вывод, который называет место, обязан это место и прочитать.
-    railway service vibee-render >/dev/null 2>&1
-    V=$(railway variables --kv 2>/dev/null | grep '^HIVE_KEEPERS=' | cut -d= -f2-)
+    external-hosting service vibee-render >/dev/null 2>&1
+    V=$(external-hosting variables --kv 2>/dev/null | grep '^HIVE_KEEPERS=' | cut -d= -f2-)
     if [ -z "$V" ]; then
       echo "  HIVE_KEEPERS НЕ ЗАДАН на vibee-render -- смотрителя нет,"
       echo "  отчёты выключены, супер-админ видит только свои события."
@@ -1054,10 +1054,10 @@ case "${1:-}" in
     if [ -z "$KEEP" ]; then
       echo "нужен id поста, который остаётся: tri feed-hide <id>"; exit 1
     fi
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     if [ -z "$KEY" ]; then echo "нет RENDER_API_KEY в окружении сервиса"; exit 1; fi
-    BASE="https://vibee-render-production.up.railway.app"
+    BASE="https://vibee-render-production"
     # Владельца берём у самого поста, который оставляем: скрывать можно только
     # своё, и сервер это проверяет тем же UPDATE. Мы лишь не шлём заведомо
     # чужие запросы.
@@ -1130,12 +1130,12 @@ sys.stderr.write(str(len(ts)))
     bash "$ROOT/bin/helpers/orphans.sh" "$ROOT" "${2:-200}" ;;
   crm-waiting)
     # Who is waiting for an answer, from production, as the owner. Read-only.
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     [ -z "$KEY" ] && { echo "RENDER_API_KEY not readable"; exit 1; }
     # The answer travels in an env var, not on stdin: `python3 -` takes its
     # script from stdin, so a heredoc there would displace the pipe.
-    ANSWER=$(curl -s "https://vibee-render-production.up.railway.app/mcp?telegram_id=144022504" \
+    ANSWER=$(curl -s "https://vibee-render-production/mcp?telegram_id=144022504" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"crm_waiting","arguments":{}}}')
     ANSWER="$ANSWER" python3 - <<'PYEOF'
@@ -1180,11 +1180,11 @@ PYEOF
     #
     # Запускать на сервисе бота: там и токены ботов, и RENDER_API_KEY.
     #
-    # `--service`, never `railway service`: the link is per directory and
+    # `--service`, never `external-hosting service`: the link is per directory and
     # shared by every session in this checkout (see `commands` below).
     shift
     bash "$ROOT/bin/helpers/fresh-for-tokens.sh" "$ROOT" || exit 3
-    railway run --service 999-multibots-telegraf -- \
+    external-hosting run --service 999-multibots-telegraf -- \
       node "$ROOT/scripts/bridge.cjs" "$@"
     ;;
 
@@ -1196,7 +1196,7 @@ PYEOF
     # days after the package was installed.
     shift
     bash "$ROOT/bin/helpers/fresh-for-tokens.sh" "$ROOT" || exit 3
-    railway run --service 999-multibots-telegraf -- \
+    external-hosting run --service 999-multibots-telegraf -- \
       node "$ROOT/scripts/client-pack.cjs" "$@"
     ;;
 
@@ -1206,16 +1206,16 @@ PYEOF
     # One draft-only canary per agent on the live service, as the owner.
     # PASS: it answered in its own words and called one of its tools. FAIL:
     # anything that publishes, sends or spends. The key comes from AGENT_KEYS
-    # injected by `railway run` and is never printed.
+    # injected by `external-hosting run` and is never printed.
     #
-    # First run, 2026-09-24 (a one-off Railway function, the cloud session
+    # First run, 2026-09-24 (a one-off external-hosting function, the cloud session
     # had no CLI): 5/5 PASS. Google's search provider answered HTTP 402 and
     # it fell back to the keyless floor -- BRAVE_SEARCH_API_KEY fixes that.
     shift
     if [ "${1:-}" = "--dry" ]; then
       node "$ROOT/scripts/agents-acceptance.cjs" --dry; exit $?
     fi
-    railway run --service vibee-render -- \
+    external-hosting run --service vibee-render -- \
       node "$ROOT/scripts/agents-acceptance.cjs" "$@"
     ;;
 
@@ -1229,12 +1229,12 @@ PYEOF
     #
     # Read-only: tg_history over the render's MCP. It sends nothing.
     #
-    # `--service`, not `railway service`: the link is per directory and shared
+    # `--service`, not `external-hosting service`: the link is per directory and shared
     # by every session working in this checkout. Switching it here once pulled
     # the link out from under a session deploying the browser pod.
     shift
     bash "$ROOT/bin/helpers/fresh-for-tokens.sh" "$ROOT" || exit 3
-    railway run --service 999-multibots-telegraf -- \
+    external-hosting run --service 999-multibots-telegraf -- \
       node "$ROOT/scripts/commands-answered.cjs" "$@"
     ;;
 
@@ -1268,11 +1268,11 @@ PYEOF
     # about the next turn, by design: one press must not silence the seller.
     shift
     ID="${1:-144022504}"
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
-    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: railway link в корне копии"; exit 69; }
+    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: external-hosting link в корне копии"; exit 69; }
     OUT=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-      "https://vibee-render-production.up.railway.app/api/agent/stop?telegram_id=$ID" \
+      "https://vibee-render-production/api/agent/stop?telegram_id=$ID" \
       -H "X-Api-Key: $KEY")
     if [ "$OUT" = "200" ]; then
       echo "записано: идущие ходы $ID прервутся на ближайшем шаге"
@@ -1295,10 +1295,10 @@ PYEOF
     # screen (crm_client_avatars), not a verdict about those people.
     shift
     ID="${1:-144022504}"
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
-    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: railway link в корне копии"; exit 69; }
-    curl -s "https://vibee-render-production.up.railway.app/mcp" \
+    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: external-hosting link в корне копии"; exit 69; }
+    curl -s "https://vibee-render-production/mcp" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"crm_leads\",\"arguments\":{\"limit\":15},\"telegram_id\":\"$ID\"}}" \
       | node -e '
@@ -1797,10 +1797,10 @@ RECIPE
       tg_dialogs|tg_unanswered|tg_contacts) ;;
       *) echo "only reading tools here: tg_dialogs, tg_unanswered, tg_contacts"; exit 64 ;;
     esac
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     [ -z "$KEY" ] && { echo "RENDER_API_KEY not readable"; exit 1; }
-    ANSWER=$(curl -s "https://vibee-render-production.up.railway.app/mcp?telegram_id=$ID" \
+    ANSWER=$(curl -s "https://vibee-render-production/mcp?telegram_id=$ID" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$TOOL\",\"arguments\":{\"limit\":3}}}")
     ANSWER="$ANSWER" TOOL="$TOOL" ID="$ID" python3 - <<'PYEOF'
@@ -1824,7 +1824,7 @@ PYEOF
     # crm-ingest [dialogs] [depth]: the owner's DMs into the CRM memory.
     # crm-leads [n]: who to write to next, scored, from that memory. Both
     # read-only on Telegram; both as the owner, on production.
-    KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+    KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
     [ -z "$KEY" ] && { echo "RENDER_API_KEY not readable"; exit 1; }
     if [ "${1:-}" = "crm-ingest" ]; then
@@ -1832,7 +1832,7 @@ PYEOF
     else
       TOOL=crm_leads; ARGS="{\"limit\":${2:-15}}"
     fi
-    ANSWER=$(curl -s --max-time 170 "https://vibee-render-production.up.railway.app/mcp?telegram_id=144022504" \
+    ANSWER=$(curl -s --max-time 170 "https://vibee-render-production/mcp?telegram_id=144022504" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$TOOL\",\"arguments\":$ARGS}}")
     ANSWER="$ANSWER" TOOL="$TOOL" python3 - <<'PYEOF'
@@ -1988,7 +1988,7 @@ PYEOF
     echo "── копия ──";     fresh || true
     echo; echo "── диск ──"; bash "$LOOP/check-free-disk.sh" | tail -1; bash "$LOOP/free-disk.sh" | tail -1
     echo; echo "── конвейер ──"; (cd "$RENDER" && npx tsx scripts/pipeline-check.ts | tail -3)
-    echo; echo "── влито = выехало ──"; node "$ROOT/scripts/railway-drift.mjs" || true
+    echo; echo "── влито = выехало ──"; node "$ROOT/scripts/external-hosting-drift.mjs" || true
     # ПОЛ ПРИБОРОВ. Смысл держать его здесь: проверяют его ровно тогда, когда
     # уже подозревают, а подозрение приходит поздно. 08.09.2026 батарея
     # `score-spec-answers` восемь итераций печатала «поверен» с подставным

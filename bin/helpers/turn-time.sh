@@ -19,7 +19,7 @@ ROOT="${1:?нужен корень репозитория}"
 LIMIT="${2:-200}"
 cd "$ROOT" || exit 1
 
-KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
        | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
 [ -n "$KEY" ] || { echo "🛑 не прочитал ключ рендера — вывода НЕ делаю."; exit 2; }
 
@@ -34,7 +34,7 @@ if [ -z "$BUDGET" ]; then
 fi
 
 ANSWER=$(curl -s --max-time 30 \
-  "https://vibee-render-production.up.railway.app/mcp?telegram_id=144022504" \
+  "https://vibee-render-production/mcp?telegram_id=144022504" \
   -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
   -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"hive_events\",\"arguments\":{\"limit\":$LIMIT}}}")
 

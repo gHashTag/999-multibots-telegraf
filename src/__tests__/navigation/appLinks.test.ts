@@ -106,7 +106,7 @@ describe('routeOfAppUrl', () => {
   it('reads the screen from the start param, the path, or falls home', () => {
     expect(
       routeOfAppUrl(
-        'https://vibee-editor-production.up.railway.app/?tgWebAppStartParam=pair'
+        'https://vibee-editor-production/?tgWebAppStartParam=pair'
       )
     ).toBe('pair')
     expect(routeOfAppUrl('https://app.t27.ai/hive/queen')).toBe('hive')
@@ -121,7 +121,7 @@ describe('routeOfAppUrl', () => {
 describe('rewriteAppUrls -- the safety net on model text', () => {
   it('turns every raw app URL into this bot’s in-Telegram link', () => {
     const text =
-      'Откройте https://app.t27.ai/hive. А браузер тут: https://vibee-editor-production.up.railway.app/browser!'
+      'Откройте https://app.t27.ai/hive. А браузер тут: https://vibee-editor-production/browser!'
     expect(rewriteAppUrls(text, BOT)).toBe(
       'Откройте https://t.me/example_farm_bot?start=app_hive. А браузер тут: https://t.me/example_farm_bot?start=app_browser!'
     )
@@ -138,7 +138,7 @@ describe('rewriteAppUrls -- the safety net on model text', () => {
 
   it('leaves other hosts alone, including look-alikes', () => {
     const text =
-      'https://t27.ai/#/queen https://app.t27.ai.evil.example/x https://vibee-render-production.up.railway.app/s3/a.mp4'
+      'https://t27.ai/#/queen https://app.t27.ai.evil.example/x https://vibee-render-production/s3/a.mp4'
     expect(rewriteAppUrls(text, BOT)).toBe(text)
     expect(hasRawAppUrl(text)).toBe(false)
   })
@@ -414,7 +414,7 @@ describe('a file on the app host is not a screen', () => {
     'https://app.t27.ai/live/900000042/js/app.js',
     'https://app.t27.ai/bridge',
     'https://app.t27.ai/bridge/consent.html',
-    'https://vibee-editor-production.up.railway.app/covers/cover.jpeg',
+    'https://vibee-editor-production/covers/cover.jpeg',
   ]
 
   it.each(FILES)('%s is left exactly as it was', url => {

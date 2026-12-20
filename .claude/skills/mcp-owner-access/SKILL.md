@@ -52,11 +52,11 @@ server-to-server вход, и владелец ожидает, что им по�
 скрипта, в переменной, одну команду:
 
 ```bash
-KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
        | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
 
 # ключ агента — для /mcp. Берём первый и только его идентификатор до двоеточия.
-AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+AK=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 ```
 
@@ -70,7 +70,7 @@ AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/d
 ## Что через это можно
 
 ```bash
-BASE="https://vibee-render-production.up.railway.app"
+BASE="https://vibee-render-production"
 OWNER=144022504     # telegram_id владельца
 
 # инструменты агента (тот же реестр, что у Claude/Codex снаружи)
@@ -101,7 +101,7 @@ curl -s -X DELETE "$BASE/api/feed/17?telegram_id=$OWNER" -H "X-Api-Key: $KEY"
 и отправить целиком пару, после чего сервер справедливо отказывает.
 
 ```bash
-AK=$( (railway variables --service vibee-render --kv 2>/dev/null) \
+AK=$( (external-hosting variables --service vibee-render --kv 2>/dev/null) \
       | grep '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 curl -s "$BASE/mcp" -H "X-Agent-Key: $AK" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",

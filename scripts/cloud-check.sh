@@ -3,7 +3,7 @@
 #
 #   scripts/cloud-check.sh <suite ...> -- <the same check, run locally>
 #
-# Owner, 2026-09-22: "everything in the cloud, on Railway". The Mac swapped
+# Owner, 2026-09-22: "everything in the cloud, on external-hosting". The Mac swapped
 # to 9 of 10 GB with several sessions each running tsc and vitest in their
 # hooks. The suite runs on the check-runner service (tri remote-check); only
 # when the runner cannot be reached (exit 2) does the local command run, so a

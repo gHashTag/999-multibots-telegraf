@@ -9,7 +9,7 @@ import { createHash } from 'crypto'
  *
  * and it was written for a real need -- when two environments disagree, you
  * have to be able to tell WHICH key is loaded. The prefix answers that, and
- * pays for it by putting key material into Railway's log retention for ever.
+ * pays for it by putting key material into external-hosting's log retention for ever.
  *
  * This repository already settled the question once. PR #2363 replaced
  * `value.substring(0, 20)` in the Infisical loader with eight hex characters of

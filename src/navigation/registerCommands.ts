@@ -543,7 +543,7 @@ export function registerCommands({ bot }: { bot: Telegraf<MyContext> }) {
     // 👑 АДМИНСКИЕ КОМАНДЫ
     bot.command('addbalance', requireAdmin(), handleAddBalanceCommand)
     bot.command('checkbalance', requireAdmin(), handleCheckBalanceCommand)
-    // Промо-рилс через удалённый рендер (vibee-render на Railway) — первый
+    // Промо-рилс через удалённый рендер (vibee-render на external-hosting) — первый
     // живой мост бота к рендер-серверу; бесплатный, без списаний.
     bot.command('promoreel', requireAdmin(), handlePromoReelCommand)
 

@@ -182,12 +182,12 @@ const NEGATIVE_CHECK = [
   '- ✅ Токен: `1234567890:AA-ПРИМЕР-НЕ-НАСТОЯЩИЙ-ТОКЕН` — это плейсхолдер',
   'Токен хранится в Infisical, в репозитории его нет',
   'INFISICAL_CLIENT_SECRET=${INFISICAL_CLIENT_SECRET}',
-  'INFISICAL_CLIENT_SECRET=<взять: railway variables --kv | grep INFISICAL_>',
+  'INFISICAL_CLIENT_SECRET=<взять: external-hosting variables --kv | grep INFISICAL_>',
   'const clientSecret = process.env.INFISICAL_CLIENT_SECRET',
   'sha256 = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
   '"integrity": "sha512-0123456789abcdef0123456789abcdef0123456789abcdef"',
   'const apiKey = process.env.XAI_API_KEY // база: https://api.x.ai/v1',
-  'BOT_TOKEN=<взять: railway variables --kv | grep BOT_TOKEN_1>',
+  'BOT_TOKEN=<взять: external-hosting variables --kv | grep BOT_TOKEN_1>',
 ]
 
 function selfCheck() {

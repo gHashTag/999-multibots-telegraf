@@ -21,10 +21,10 @@ scripts/inngest-mcp-enable.sh --claude          # + зарегистрирует
 
 Проверка, что включилось: `get_apps` → `telegram-bot-client`, 55 функций
 [измерено 2026-09-13]. Если ключа нигде нет — скрипт завершится с подсказкой
-Только тогда — вопрос владельцу: он экспортирует ключ сам (Railway → сервис
+Только тогда — вопрос владельцу: он экспортирует ключ сам (external-hosting → сервис
 `inngest/inngest` → Variables) или восстанавливает `.env` (см.
-`restore-env-from-infisical`). Сам за ключом в Railway/CLI/API не ходи —
-Railway трогает только владелец из своего браузера.
+`restore-env-from-infisical`). Сам за ключом в external-hosting/CLI/API не ходи —
+external-hosting трогает только владелец из своего браузера.
 
 ## Почему 401 и почему клиентский заголовок не помогает
 
@@ -75,12 +75,12 @@ invoke_function     functionId=... crm-proactive-sweep   # внеочередн�
 
 ## Где ключ у разных агентов
 
-- **Процессы на Railway (бот, render, Queen внутри них)** — ключ уже в
+- **Процессы на external-hosting (бот, render, Queen внутри них)** — ключ уже в
   `process.env`; прокси стартует без подготовки: `npm run inngest:mcp-proxy`.
 - **Claude Code / локальная копия** — `source scripts/inngest-mcp-enable.sh`
   (`.env` после `restore-env-from-infisical` содержит ключ).
 - **Песочница без `.env`** — ключа нет и брать негде; не копируй его из
-  браузера владельца в песочницу и не тяни через CLI/API Railway. Читай данные через владельца
+  браузера владельца в песочницу и не тяни через CLI/API external-hosting. Читай данные через владельца
   или проси один раз выполнить `export INNGEST_SIGNING_KEY=…`.
 
 ## Границы честности
@@ -89,7 +89,7 @@ invoke_function     functionId=... crm-proactive-sweep   # внеочередн�
   когда upstream начнёт прокидывать `Authorization` в `executeV2`.
 - `/v0/gql` сервера Inngest сейчас отвечает без авторизации [вопрос, не
   закрыто] — не полагайся на это как на «фичу» и не расширяй.
-- Изменения переменных Railway — только с одобрения владельца.
+- Изменения переменных external-hosting — только с одобрения владельца.
 
 ## Чтение ошибок сервера Inngest
 
@@ -103,15 +103,15 @@ invoke_function     functionId=... crm-proactive-sweep   # внеочередн�
 
 ## Если MCP-прокси не поднят: REST v2 напрямую, публичным адресом
 
-`INNGEST_BASE_URL` — внутренний адрес (`*.railway.internal`), с ноутбука он не
+`INNGEST_BASE_URL` — внутренний адрес (`*`), с ноутбука он не
 резолвится. Публичный адрес того же сервиса лежит рядом, в
-`RAILWAY_SERVICE_INNGEST_INNGEST_URL`. Пути REST v2 отличаются от того, что
+`external-hosting_SERVICE_INNGEST_INNGEST_URL`. Пути REST v2 отличаются от того, что
 подсказывает интуиция: вызов функции — **через приложение**.
 
 ```bash
-U=$( (railway variables --service 999-multibots-telegraf --kv) \
-     | grep '^RAILWAY_SERVICE_INNGEST_INNGEST_URL=' | cut -d= -f2- )
-K=$( (railway variables --service 999-multibots-telegraf --kv) \
+U=$( (external-hosting variables --service 999-multibots-telegraf --kv) \
+     | grep '^external-hosting_SERVICE_INNGEST_INNGEST_URL=' | cut -d= -f2- )
+K=$( (external-hosting variables --service 999-multibots-telegraf --kv) \
      | grep '^INNGEST_SIGNING_KEY=' | cut -d= -f2- )
 curl -s "https://$U/api/v2/operations" -H "Authorization: Bearer $K"   # каталог путей
 curl -s -X POST \

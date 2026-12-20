@@ -7,7 +7,7 @@
  * never holds the admin token -- see the server's `publicView` and the test
  * that searches the response for both.
  *
- * WHY "unavailable" AND "signin" ARE STATES AND NOT ERRORS. Railway runs the
+ * WHY "unavailable" AND "signin" ARE STATES AND NOT ERRORS. external-hosting runs the
  * broker but cannot run pods, so 503 there is by design; and a visitor who
  * has not signed in gets 401, which is the ordinary first visit. Measured by
  * opening the page in a plain browser: the screen showed the server's own

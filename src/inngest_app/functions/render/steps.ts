@@ -1345,7 +1345,7 @@ export async function waitForBrollResult(
     }
 
     // Poll KIE API for completion
-    // The key is KIE_AI_API_KEY everywhere else in the codebase (and in Railway);
+    // The key is KIE_AI_API_KEY everywhere else in the codebase (and in external-hosting);
     // KIE_API_KEY was a name mismatch that constructed this client with an EMPTY
     // key, so status polling of a Kie render job failed 401. Accept both.
     const kieService = new KieAIService(
@@ -1555,7 +1555,7 @@ export async function triggerRender(
     // Но соединять их незачем: путь nexrender списан целиком. Проверено:
     //   - таблицы render_servers в базе НЕТ (to_regclass вернул НЕТ);
     //   - SSHService.fromEnv требует SSH_KEY_STRING (ssh.service.ts:326), а в
-    //     Railway не задана ни одна переменная SSH_*/RENDER_SERVER_*/NEXRENDER_*;
+    //     external-hosting не задана ни одна переменная SSH_*/RENDER_SERVER_*/NEXRENDER_*;
     //   - сервер, куда шёл бы SSH, — это 188.137.250.69, списанный VPS,
     //     отвечающий HTTP 000.
     // То есть согласование имён лишь перенесло бы отказ на шаг дальше.

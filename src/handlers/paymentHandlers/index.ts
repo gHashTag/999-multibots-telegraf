@@ -56,7 +56,7 @@ export async function postStarPaid(payload: string): Promise<{
   amount?: number
 }> {
   const target = new URL(
-    'https://vibee-render-production.up.railway.app/api/star-paid'
+    'https://vibee-render-production/api/star-paid'
   )
   const r = await fetch(target, {
     method: 'POST',
@@ -77,7 +77,7 @@ export async function postStarPaid(payload: string): Promise<{
 /**
  * Зачислить покупку токенов мини-приложения — В БАЗЕ РЕНДЕРА.
  *
- * Токены живут в таблице `user_tokens` базы рендер-сервиса (Railway
+ * Токены живут в таблице `user_tokens` базы рендер-сервиса (external-hosting
  * Postgres), а баланс бота — в леджере `payments_v2` Supabase. Это две разные
  * базы, и зачислять покупку токенов записью в Supabase было бы зачислением не
  * туда: человек заплатил, а в мини-приложении по-прежнему ноль.
@@ -96,7 +96,7 @@ export async function postStarsCredit(payment: {
   amount: number
 }): Promise<{ ok: boolean; credited?: boolean; reason?: string }> {
   const target = new URL(
-    'https://vibee-render-production.up.railway.app/api/stars/credit'
+    'https://vibee-render-production/api/stars/credit'
   )
   const r = await fetch(target, {
     method: 'POST',

@@ -4,7 +4,7 @@
 # Owner, 2026-09-22: "I like how you train it through the browser -- connect
 # my job and social accounts through the agent, to test how it copes; and
 # make getting into this test mode fast". One command instead of a hand-made
-# curl with a key from Railway and a stream parser:
+# curl with a key from external-hosting and a stream parser:
 #
 #   tri a2a "<task>" [--surface miniapp|bot|agent] [--fresh]
 #
@@ -29,11 +29,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -z "$TASK" ] && { echo 'usage: tri a2a "<task>" [--surface miniapp|bot|agent] [--fresh]'; exit 2; }
-B="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+B="${RENDER_BASE:-https://vibee-render-production}"
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
-AK=$( (cd "${MAIN:-$ROOT}" && railway variables --service vibee-render --kv 2>/dev/null) \
+AK=$( (cd "${MAIN:-$ROOT}" && external-hosting variables --service vibee-render --kv 2>/dev/null) \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
-[ -z "$AK" ] && { echo "a2a: no agent key (railway login?) -- could not ask"; exit 2; }
+[ -z "$AK" ] && { echo "a2a: no agent key (external-hosting login?) -- could not ask"; exit 2; }
 HIST='{"messages":[]}'
 [ "$FRESH" = 0 ] && HIST=$(curl -s -m 20 "$B/api/agent/history?limit=20" -H "X-Agent-Key: $AK")
 AK="$AK" B="$B" TASK="$TASK" SURFACE="$SURFACE" HIST="$HIST" python3 - <<'PY'

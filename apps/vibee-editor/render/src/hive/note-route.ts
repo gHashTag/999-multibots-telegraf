@@ -4,8 +4,8 @@
  * Owner, 2026-09-11: "write every sweep of the seller into the hive journal."
  * The seller lives in the bot service; the journal lives here. Until now the
  * bot could only shout (logger.error -> Telegram) or stay silent (info ->
- * Railway log nobody reads). Quiet sweeps were invisible unless somebody had
- * the owner's laptop open on Railway.
+ * external-hosting log nobody reads). Quiet sweeps were invisible unless somebody had
+ * the owner's laptop open on external-hosting.
  *
  * Server to server only: the caller must hold RENDER_API_KEY. A Mini App user
  * cannot write history about themselves or anybody else through this door.

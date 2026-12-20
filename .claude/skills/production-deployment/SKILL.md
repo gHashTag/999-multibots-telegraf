@@ -97,12 +97,12 @@ docker-compose up -d --build
 
 ## Health Monitoring
 
-Деплой идёт в Railway (сервис `999-multibots-telegraf`), поэтому состояние
+Деплой идёт в external-hosting (сервис `999-multibots-telegraf`), поэтому состояние
 смотрится его инструментами:
 
 ```bash
-railway deployment list   # состояние последних сборок
-railway logs              # логи сервиса
+external-hosting deployment list   # состояние последних сборок
+external-hosting logs              # логи сервиса
 ```
 
 Проверять после деплоя:
@@ -114,7 +114,7 @@ railway logs              # логи сервиса
 ### Log Monitoring
 
 ```bash
-railway logs                                     # прод, стрим
+external-hosting logs                                     # прод, стрим
 docker logs 999-multibots --tail 100 --follow    # локальный контейнер
 docker-compose logs -f --tail=100                # локальный стек
 ```
@@ -167,7 +167,7 @@ ssh root@188.137.250.69 "cd /root/bot-farm && docker-compose logs --tail=50"
 bun run typecheck
 
 # View detailed logs
-railway logs
+external-hosting logs
 
 # If simple fix needed
 bunx eslint . --ext .ts --fix
@@ -288,7 +288,7 @@ These commands don't require user approval in Claude Code:
 ### Quick Rollback
 
 ```bash
-railway deployment list
+external-hosting deployment list
 ```
 
 ### Manual Rollback
@@ -345,7 +345,7 @@ ssh root@188.137.250.69 "cd /root/bot-farm && docker-compose restart"
 npm run deploy
 
 # 5. If still issues, rollback
-railway deployment list
+external-hosting deployment list
 ```
 
 ### Database Connection Issues
@@ -408,7 +408,7 @@ bun run typecheck
        ↓
 Test in Telegram
        ↓
-railway logs (monitor)
+external-hosting logs (monitor)
        ↓
 Success ✅
 ```
@@ -420,10 +420,10 @@ Success ✅
 ssh root@188.137.250.69 "cd /root/bot-farm && docker-compose ps"
 
 # Full system check
-railway deployment list
+external-hosting deployment list
 
 # View recent errors
-railway logs
+external-hosting logs
 
 # Test bot responsiveness
 # Send /start command in Telegram

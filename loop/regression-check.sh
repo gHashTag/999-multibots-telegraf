@@ -6,22 +6,22 @@
 # и целостность state. Платных вызовов НЕ делает (никаких generate).
 #
 # Запуск из любого места: zsh loop/regression-check.sh
-# Ключ агента берётся из Railway CLI и в вывод не печатается.
+# Ключ агента берётся из external-hosting CLI и в вывод не печатается.
 
 # Витки иногда зовут этот файл bash'ем — системный bash 3.2 не парсит
 # zsh-скрипт (syntax error на EOF). Перехожу на zsh сам, зовут как угодно.
 if [ -z "${ZSH_VERSION:-}" ]; then exec zsh "$0" "$@"; fi
 
 cd "$HOME/999-multibots-telegraf" || exit 1
-# Ключ с ретраями: гостевая сессия railway флуктуирует пустыми ответами
+# Ключ с ретраями: гостевая сессия external-hosting флуктуирует пустыми ответами
 # (опыты №22/№30) — одиночный вызов давал ложный FAIL «нет ключа».
 KEY=""
 for _k in 1 2 3 4; do
-  KEY=$(railway variables list -s vibee-render -e production --kv 2>/dev/null | grep ^AGENT_KEYS= | cut -d= -f2- | cut -d: -f1)
+  KEY=$(external-hosting variables list -s vibee-render -e production --kv 2>/dev/null | grep ^AGENT_KEYS= | cut -d= -f2- | cut -d: -f1)
   [ -n "$KEY" ] && break
   sleep 8
 done
-[ -n "$KEY" ] || { echo "FAIL: нет ключа агента (4 ретрая — railway login/гость?)"; exit 1 }
+[ -n "$KEY" ] || { echo "FAIL: нет ключа агента (4 ретрая — external-hosting login/гость?)"; exit 1 }
 
 fail=0
 say() { printf '%s\n' "$*"; }
@@ -35,10 +35,10 @@ for p in "3333/health" "5174"; do
   code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://localhost:$p")
   check "порт :${p%%/*}" 200 "$code"
 done
-# Локальный бот (2999) — опционален: прод живёт на Railway, локальный подъём
+# Локальный бот (2999) — опционален: прод живёт на external-hosting, локальный подъём
 # без нужды гоняет второго бота. Вниз = предупреждение, не провал (29.08).
 botc=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://localhost:2999/health")
-if [ "$botc" = "200" ]; then say "  ✅ порт :2999"; else say "  ⚠️ порт :2999 (локальный бот не поднят — ок для дежурства, прод на Railway)"; fi
+if [ "$botc" = "200" ]; then say "  ✅ порт :2999"; else say "  ⚠️ порт :2999 (локальный бот не поднят — ок для дежурства, прод на external-hosting)"; fi
 
 say "— Реестр инструментов —"
 printf '%s' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' > /tmp/rc-req.json
@@ -122,7 +122,7 @@ rc=$?
 if [ $rc -ne 0 ]; then sleep 3; feed_probe http://127.0.0.1:3333; rc=$?; fi
 [ $rc -eq 0 ] && say "  ✅ локальная лента: 200, templates, starsCount+isStarred" || { say "  ❌ локальная лента: код $rc (0=нет полей схемы звёзд, 1/2=500/пусто)"; fail=1; }
 if [ "${REGRESS_PROBE_PROD:-0}" = "1" ]; then
-  feed_probe https://vibee-render-production.up.railway.app
+  feed_probe https://vibee-render-production
   rc=$?
   [ $rc -eq 0 ] && say "  ✅ прод-лента: 200, поля звёзд на месте" || { say "  ❌ ПРОД-ЛЕНТА СЛОМАНА (код $rc) — это прод, чинить немедленно"; fail=1; }
   # Фронт мини-аппа живёт на другом домене, чем API: владелец заходит на
@@ -130,7 +130,7 @@ if [ "${REGRESS_PROBE_PROD:-0}" = "1" ]; then
   # Переменную нельзя называть path: в zsh она связана с PATH и цикл
   # молча обнуляет окружение (курьёз, купленный этим витком).
   for fpath in "/" "/feed"; do
-    code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "https://vibee-editor-production.up.railway.app$fpath")
+    code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "https://vibee-editor-production$fpath")
     check "прод-фронт $fpath" 200 "$code"
   done
   # ПРИЁМ АПДЕЙТОВ У КАССИРА. Зонд перевёрнут 06.09.2026: раньше он требовал,
@@ -144,7 +144,7 @@ if [ "${REGRESS_PROBE_PROD:-0}" = "1" ]; then
   #
   # Теперь приёмник один — опрос, — и признак здоровья обратный: вебхука быть
   # НЕ должно. Кассовый токен живёт в vibee-render, печатать нельзя.
-  RENDER_KV=$(railway variables list -s vibee-render -e production --kv 2>/dev/null)
+  RENDER_KV=$(external-hosting variables list -s vibee-render -e production --kv 2>/dev/null)
   PAYBOT=$(printf '%s\n' "$RENDER_KV" | grep ^TOKENS_PAYMENT_BOT_TOKEN= | cut -d= -f2-)
   if [ -n "$PAYBOT" ]; then
     # Which Bot API holds the cashier is the RENDER's decision
@@ -259,19 +259,19 @@ say "— Платный слой медальона —"
 # 2 — НЕ ИЗМЕРЕНО (лента молчит). Сломать её умышленно и увидеть красное
 # можно так: PORTRAIT_WATCH_FEED=<файл-фикстура> AUTOPILOT_PORTRAIT=on
 # node loop/portrait-watch.mjs
-pvars=$(railway variables list -s vibee-render -e production --kv 2>/dev/null)
+pvars=$(external-hosting variables list -s vibee-render -e production --kv 2>/dev/null)
 pmode=$(printf '%s\n' "$pvars" | grep ^AUTOPILOT_PORTRAIT= | cut -d= -f2-)
-# «Переменной нет в деплое» и «Railway не ответил» — разные вещи, и путать их
+# «Переменной нет в деплое» и «external-hosting не ответил» — разные вещи, и путать их
 # значит либо молчать при поломке, либо звенеть впустую. Различает их наличие
 # ЛЮБОГО имени в том же ответе.
 if [ -z "$pmode" ] && printf '%s\n' "$pvars" | grep -q '^AGENT_KEYS='; then
   pmode="off"
 fi
 if [ -z "$pmode" ]; then
-  say "  ⚠️ Railway не ответил — режим портрета НЕ измерен"
+  say "  ⚠️ external-hosting не ответил — режим портрета НЕ измерен"
 else
   AUTOPILOT_PORTRAIT="$pmode" \
-    PORTRAIT_WATCH_FEED="https://vibee-render-production.up.railway.app/api/feed?limit=8" \
+    PORTRAIT_WATCH_FEED="https://vibee-render-production/api/feed?limit=8" \
     node "$HOME/999-multibots-telegraf/loop/portrait-watch.mjs" 2>&1 | sed 's/^/  /'
   prc=${pipestatus[1]}
   case "$prc" in
@@ -284,15 +284,15 @@ fi
 say "— Слепок имён переменных деплоя —"
 # ПОЧЕМУ ЭТО ЗДЕСЬ, А НЕ В ТЕСТЕ. channel-env-contract.test.ts сверяет имена,
 # которые читает код, с checked-in списком loop/deploy-env-names.txt. Список
-# ржавеет ровно в тот момент, когда кто-то правит переменные в Railway — и с
+# ржавеет ровно в тот момент, когда кто-то правит переменные в external-hosting — и с
 # этой минуты контракт-тест проверяет прошлогоднюю реальность, то есть не
 # проверяет ничего. Увидеть расхождение может только тот, кто спросит сам
 # деплой; из теста (без сети, без логина) — нельзя. Отсюда и разделение.
 manifest="$HOME/999-multibots-telegraf/loop/deploy-env-names.txt"
-live=$(railway variables list -s vibee-render -e production --kv 2>/dev/null | cut -d= -f1 | grep -E '^[A-Z][A-Z0-9_]*$' | sort)
+live=$(external-hosting variables list -s vibee-render -e production --kv 2>/dev/null | cut -d= -f1 | grep -E '^[A-Z][A-Z0-9_]*$' | sort)
 if [ -z "$live" ]; then
   # Три исхода, а не два: «не смог измерить» — это НЕ «чисто».
-  say "  ⚠️ Railway не ответил — свежесть слепка НЕ измерена"
+  say "  ⚠️ external-hosting не ответил — свежесть слепка НЕ измерена"
 elif [ ! -f "$manifest" ]; then
   say "  ❌ нет $manifest — контракт-тест сверяется с пустотой"; fail=1
 else

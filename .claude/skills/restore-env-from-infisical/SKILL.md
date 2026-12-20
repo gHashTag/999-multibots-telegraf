@@ -55,15 +55,15 @@ infisical export \
 #
 # The machine identity is NOT stored in this file — it unlocks ALL 50+ project
 # secrets. Take the real values from:
-#   railway variables --kv | grep INFISICAL_
+#   external-hosting variables --kv | grep INFISICAL_
 #   or Infisical Dashboard -> https://app.infisical.com -> project "999"
 #      -> Access Control -> Machine Identities -> Client ID / Client Secret
 #
 # Export them into the shell first; the checks below abort loudly if unset,
 # so a half-filled .env never reaches production.
-: "${INFISICAL_CLIENT_ID:?INFISICAL_CLIENT_ID is not set. Get it: railway variables --kv | grep INFISICAL_CLIENT_ID}"
-: "${INFISICAL_CLIENT_SECRET:?INFISICAL_CLIENT_SECRET is not set. Get it: railway variables --kv | grep INFISICAL_CLIENT_SECRET}"
-: "${INFISICAL_PROJECT_ID:?INFISICAL_PROJECT_ID is not set. Get it: railway variables --kv | grep INFISICAL_PROJECT_ID}"
+: "${INFISICAL_CLIENT_ID:?INFISICAL_CLIENT_ID is not set. Get it: external-hosting variables --kv | grep INFISICAL_CLIENT_ID}"
+: "${INFISICAL_CLIENT_SECRET:?INFISICAL_CLIENT_SECRET is not set. Get it: external-hosting variables --kv | grep INFISICAL_CLIENT_SECRET}"
+: "${INFISICAL_PROJECT_ID:?INFISICAL_PROJECT_ID is not set. Get it: external-hosting variables --kv | grep INFISICAL_PROJECT_ID}"
 
 cat >> /tmp/prod.env <<EOF
 

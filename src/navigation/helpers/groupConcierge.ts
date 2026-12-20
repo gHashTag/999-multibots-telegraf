@@ -15,7 +15,7 @@
  * the agent works with whoever writes.
  *
  * AN ENVIRONMENT VARIABLE, like the club's guest list (club-guests.ts), and
- * for the same reason: the owner adds or removes a room in the Railway
+ * for the same reason: the owner adds or removes a room in the external-hosting
  * dashboard without a deploy, and the list is visible to him in one place
  * rather than hidden in a table only code can read.
  *

@@ -3,7 +3,7 @@
  *
  * In `--local` mode every file a bot is asked to `getFile` is downloaded into
  * the working directory and stays there: telegram-bot-api has no expiry of its
- * own. A few people sending videos to a bot fill a Railway volume in weeks, and
+ * own. A few people sending videos to a bot fill a external-hosting volume in weeks, and
  * a full volume stops the server (its database lives on the same disk).
  *
  * So media older than FILES_TTL_HOURS is removed -- and ONLY media. The sweep

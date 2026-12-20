@@ -15,8 +15,8 @@
  *   1. the wiring: gracefulShutdown stops polling, THEN awaits the drain, THEN
  *      sends the notices, THEN exits (structural, in the style of
  *      shutdownDoesNotPageTheOwner);
- *   2. the budget: the drain and the notices end before Railway's kill
- *      (railway.toml drainingSeconds), and a broken SHUTDOWN_DRAIN_MS does
+ *   2. the budget: the drain and the notices end before external-hosting's kill
+ *      (external-hosting.toml drainingSeconds), and a broken SHUTDOWN_DRAIN_MS does
  *      not turn the drain off;
  *   3. the leftovers: a business client still unanswered when the drain gives
  *      up is named to their seller, once -- and nobody is told anything when
@@ -67,7 +67,7 @@ describe('gracefulShutdown drains the agent lanes before it exits', () => {
     // The bot chat and the CRM are told too, not only the business sellers.
     expect(notices, 'dm: and crm: lanes are told').toBeGreaterThan(drain)
     expect(notices).toBeLessThan(exit)
-    // Bounded, so the process exits before Railway's kill.
+    // Bounded, so the process exits before external-hosting's kill.
     expect(body).toMatch(/SHUTDOWN_NOTICE_BUDGET_MS/)
     expect(stop, 'stopBotsQuietly is awaited').toBeGreaterThan(-1)
     expect(
@@ -97,9 +97,9 @@ describe('the drain budget', () => {
     expect(shutdownDrainMs('0')).toBe(0)
   })
 
-  it('ends before Railway kills the container: drainingSeconds in [deploy] is longer than the drain', async () => {
+  it('ends before external-hosting kills the container: drainingSeconds in [deploy] is longer than the drain', async () => {
     const { SHUTDOWN_DRAIN_DEFAULT_MS } = await import('@/services/agentLanes')
-    const toml = fs.readFileSync(path.join(REPO, 'railway.toml'), 'utf8')
+    const toml = fs.readFileSync(path.join(REPO, 'external-hosting.toml'), 'utf8')
     const deploy = /\n\[deploy\]\n([\s\S]*?)(\n\[|$)/.exec(toml)?.[1] ?? ''
     const seconds = Number(
       /^drainingSeconds\s*=\s*(\d+)\s*$/m.exec(deploy)?.[1]

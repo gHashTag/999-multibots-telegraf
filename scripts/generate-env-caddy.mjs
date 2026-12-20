@@ -82,9 +82,9 @@ function checkSpec(spec) {
     errors.push('ALLOWED_DOMAINS is empty')
   }
   const forbidden = extractForbiddenDomains(spec)
-  const railwayForbidden = forbidden.some(d => d.includes('railway.app'))
-  if (!railwayForbidden) {
-    errors.push('FORBIDDEN_DOMAINS does not forbid *.railway.app')
+  const external-hostingForbidden = forbidden.some(d => d.includes('external-hosting.app'))
+  if (!external-hostingForbidden) {
+    errors.push('FORBIDDEN_DOMAINS does not forbid *')
   }
   return errors
 }

@@ -68,7 +68,7 @@
   {
     "pr": 666,
     "file": "apps/vibee-editor/player/public/sw-video-cache.js",
-    "needle": "vibee-render-production.up.railway.app/proxy/image",
+    "needle": "vibee-render-production/proxy/image",
     "note": "живой прокси аватаров"
   },
   {

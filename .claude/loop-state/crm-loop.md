@@ -838,7 +838,7 @@ PR — не трогать без слова владельца, но знать
       выписано / оплачено / умерло черновиком / ждут, звёзды и токены, и
       ПОЧЕМУ умерли. Только чтение, только владельцу, только числа.
       Появился из нужды: чтобы замерить конверсию, надо читать
-      `token_invoices`, а база — в приватной сети Railway (и правильно).
+      `token_invoices`, а база — в приватной сети external-hosting (и правильно).
       Число, которое нельзя спросить, никто не посмотрит.
       ⚠️ ЧЕСТНО СКАЗАНО В ОТВЕТЕ: у таблицы нет колонки владельца, считается
       весь сервис. Я СНАЧАЛА НАПИСАЛ фильтр, который не фильтрует
@@ -1046,7 +1046,7 @@ PR — не трогать без слова владельца, но знать
 `hive/roles.ts` (`visibilityOf`, `botFilter`): каждый владелец видит только
 своих людей. Тесты: `crm-tools.test.ts`.
 
-Живой замер продакшена 08.09.2026 (через `/mcp`, ключ из Railway):
+Живой замер продакшена 08.09.2026 (через `/mcp`, ключ из external-hosting):
 2380 человек, 327 платящих (13.7%), пришли за 7 дней — **7**, за 30 — **49**.
 
 ## ГЛАВНОЕ СЛАБОЕ МЕСТО (найдено 08.09.2026)
@@ -1064,7 +1064,7 @@ PR — не трогать без слова владельца, но знать
 
 ## План (декомпозиция)
 
-- [x] **1. Память касаний.** СДЕЛАНО, PR #2171. `crm_touches` в Railway
+- [x] **1. Память касаний.** СДЕЛАНО, PR #2171. `crm_touches` в external-hosting
       Postgres, `crm_touch` (запись), `crm_history` (что уже делали),
       `crm_hot_leads` откладывает тронутых за 30 дней и НАЗЫВАЕТ число.
       8 мутаций убиты. Новый код целиком по-английски, в отдельном файле
@@ -1113,24 +1113,24 @@ PR — не трогать без слова владельца, но знать
   `export PATH="$HOME/.nvm/versions/node/v20.19.0/bin:$PATH"`.
 - GitHub Actions мертвы по биллингу — красные галочки в PR это НЕ твоя правка.
   Сигнала от CI нет вовсе, проверяй локально.
-- Railway деплоит только `main`; бот — на любой push, render — только при
+- external-hosting деплоит только `main`; бот — на любой push, render — только при
   изменениях в `apps/vibee-editor/render/**`.
 
 ## Две живые базы — важно
 
 Замер 08.09.2026 (`tri crm-source`, команда добавлена в этом витке):
 
-    users        railway   2376 (6d)    supabase   2380 (1d)    свежее: supabase
-    payments_v2  railway  17139 (12d)   supabase  17140 (0d)    свежее: supabase
+    users        external-hosting   2376 (6d)    supabase   2380 (1d)    свежее: supabase
+    payments_v2  external-hosting  17139 (12d)   supabase  17140 (0d)    свежее: supabase
 
 `users` и `payments_v2` лежат ДВАЖДЫ. Бот пишет в облачный Supabase; копия в
-Railway — застрявшая миграция, платежи отстают на 12 дней. `crm-tools.ts`
-читает Supabase, и сегодня это ПРАВИЛЬНО. Не переводи CRM на Railway, пока
+external-hosting — застрявшая миграция, платежи отстают на 12 дней. `crm-tools.ts`
+читает Supabase, и сегодня это ПРАВИЛЬНО. Не переводи CRM на external-hosting, пока
 `tri crm-source` не скажет, что свежее там: иначе инструмент продаж покажет
 позапрошлую выручку.
 
-Владелец сказал «у нас все на railway» — по инфраструктуре так и есть, но по
-этим двум таблицам замер говорит иначе. Новое (`crm_touches`) кладём в Railway.
+Владелец сказал «у нас все на external-hosting» — по инфраструктуре так и есть, но по
+этим двум таблицам замер говорит иначе. Новое (`crm_touches`) кладём в external-hosting.
 
 ## Что не удалось
 
@@ -1199,7 +1199,7 @@ WebSearch по конкурентам — не повторял в этом ви
 
 ## Виток 3 — 08.09.2026, день (владелец проснулся и добавил задач)
 
-Сделано и влито (main, задеплоено Railway):
+Сделано и влито (main, задеплоено external-hosting):
 
 - #2222 — клиенты с подключённым Telegram получили свои инструменты
   (`requireIdentity` вместо `requireOwner` в пяти читателях и в `propose`);
@@ -1228,7 +1228,7 @@ WebSearch по конкурентам — не повторял в этом ви
 
 Не сделано / вопросы владельцу:
 
-- Zep: на Railway (19 сервисов), у рендера/бота (переменные) и в Infisical
+- Zep: на external-hosting (19 сервисов), у рендера/бота (переменные) и в Infisical
   его НЕТ. Адаптер ждёт `ZEP_API_KEY` (+`ZEP_API_URL` для self-hosted).
   Спросить, где именно он «добавлен на сервер».
 - Веб-исследование (документация Zep, практики продаж в Telegram) в этой
@@ -1263,7 +1263,7 @@ WebSearch по конкурентам — не повторял в этом ви
 - Наша модель qwen3:1.7b: ход 68 с → 38 с после компактного набора (23 из 63
   инструментов), инструменты зовёт верно, но итоговый текст после инструмента —
   мусор («[[Подпись|can]]»). Продавцу нужна модель ≥8B; переключение назад:
-  `railway variables --set AGENT_PROVIDER=zai` на vibee-render.
+  `external-hosting variables --set AGENT_PROVIDER=zai` на vibee-render.
 - Zep CE: Nemotron у NVIDIA не успевал (deadline exceeded на каждом вызове);
   LLM Zep переведён на queen-ollama по приватной сети.
 
@@ -1343,7 +1343,7 @@ DM mirror verified by tests and deploy only; crm_leads / scope selections see th
 
 The owner asked for an Explorer over the SKILLS, in the style of `#/specs` and
 bound to the t27 specs; then the same for CRM clients; then for the crons on
-Railway, "systematised"; and that only he may see his own data.
+external-hosting, "systematised"; and that only he may see his own data.
 
 Shipped in `gHashTag/trinity` PR #973 (branch
 `feat/explorer-tabs-skills-clients-crons`): three tabs on one shared shell
@@ -1355,7 +1355,7 @@ Shipped in `gHashTag/trinity` PR #973 (branch
   a spec. A declared reference that stops resolving fails the build;
   `link-baseline.json` caps the unbound count and may only come down.
 - `#/crons` — 33 scheduled jobs read out of the source: 6 Inngest crons, 14
-  long-lived timers (bot + render), 12 GitHub Actions schedules, 1 Railway cron
+  long-lived timers (bot + render), 12 GitHub Actions schedules, 1 external-hosting cron
   service. The two schedules on the bot repository are marked as not firing.
 - `#/clients` — the owner's CRM. Not in the navigation, `noindex`, no data of
   its own: live `/mcp` calls, refused server-side for anyone but the owner.
@@ -1632,7 +1632,7 @@ Auto-merging. Честных конфликтов 20. Разница между 
 
 ## Виток 22 (16.09.2026 07:27 UTC): лог показал бой, но не сказал, чей
 
-**Живое подтверждение #2434 из прода.** `railway logs`, 16.09.2026 07:02:19 —
+**Живое подтверждение #2434 из прода.** `external-hosting logs`, 16.09.2026 07:02:19 —
 две строки обхода в ОДНУ секунду: `did=card`, следом `did=held` («карточка
 ещё ждёт нажатия владельца»). Карточку сделали, и тут же следующий обход
 придержали — ею.
@@ -1657,16 +1657,16 @@ Auto-merging. Честных конфликтов 20. Разница между 
 
 ### Самокритика
 
-- `timeout` на macOS НЕ существует. `timeout 60 railway logs 2>/dev/null`
+- `timeout` на macOS НЕ существует. `timeout 60 external-hosting logs 2>/dev/null`
   отдал ноль строк, и я почти написал «обход в проде не запускается ни разу».
   Спасло только то, что я пошёл проверять, ПОЧЕМУ пусто.
 - Первый прогон `tri sweep` напечатал зелёный вердикт на одной карточке и
   одном удержании. Свой же инструмент — и сразу форма 43.
 - Коммит с цитатой лога по-русски отклонил шлюз. Правильно: сообщения — по-
   английски, и цитировать лог надо смыслом, а не буквами.
-- `railway logs | head -n 3000` отдаёт 497 строк, сколько ни проси: без
+- `external-hosting logs | head -n 3000` отдаёт 497 строк, сколько ни проси: без
   флагов CLI стримит. История — через `--since`/`--lines`.
-- Лог Railway начинается с последнего деплоя (окно 48 минут). Долгая история
+- Лог external-hosting начинается с последнего деплоя (окно 48 минут). Долгая история
   обходов — в журнале улья, куда пишет `noteSweepToHive`; `tri hive` сейчас
   гоняет тесты, а не читает журнал. Это кандидат на следующий виток.
 
@@ -1691,7 +1691,7 @@ CRM пять за всё время. Разница не в продавце: х
 подтвердить. Занятый день владельца = двенадцать предложений в мусор, и
 каждое стоило обхода памяти и двух вызовов модели.
 
-Не нашлось раньше потому, что я мерил логом Railway, а он начинается с
+Не нашлось раньше потому, что я мерил логом external-hosting, а он начинается с
 последнего деплоя: окно 48 минут при кроне раз в полчаса. «Сказать нечего»
 было выводом об ИСТОЧНИКЕ, а я принимал его за вывод о продукте.
 

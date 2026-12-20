@@ -99,7 +99,7 @@ bin/tri journal 10                                                    # что �
   загрузки, либо `choice` «вход по Google или по логину».
 - **Аномалия «описал, но не сделал»:** ход с `toolCalls: 0` за 11 с, а в
   ответе — «открываю страницу, делаю снимок, кнопка скрыта». Всё выдумано.
-  Проверять: `railway logs --service vibee-render | grep '\[agent:turn\]'`
+  Проверять: `external-hosting logs --service vibee-render | grep '\[agent:turn\]'`
   — `toolCalls` против текста ответа. Сторож для этого — следующая задача.
 - **Руль:** после «Разрешить» человек часто касается окна, и руль уходит к
   нему; агент честно ждёт «Вернуть агенту». Это не сбой.
@@ -163,7 +163,7 @@ kind=password` для человека, не повод искать обход.
   `textarea.overlay` держать видимым и кликабельным (по нему же просится
   управление при implicit hosting). Закреплено тестом `input-layer.test.ts`.
 - **Как это диагностировать за минуту.** Окно само сообщает о первых трёх
-  касаниях (skin.ts `TOUCH_REPORT_SCRIPT`): `railway logs --service
+  касаниях (skin.ts `TOUCH_REPORT_SCRIPT`): `external-hosting logs --service
 vibee-render | grep browser-touch`. Здоровое: `at: "textarea.overlay"`,
   `hosting: true`, `controlling: true`. Больное: `at: "video"` — слой ввода
   перекрыт или скрыт.

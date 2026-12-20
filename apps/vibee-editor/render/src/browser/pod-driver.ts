@@ -245,19 +245,19 @@ export function dockerDriver(opts: {
 /**
  * WHICH DRIVER THIS DEPLOYMENT HAS, OR HONESTLY NONE.
  *
- * Railway runs the broker but cannot run pods: no API to start a machine per
+ * external-hosting runs the broker but cannot run pods: no API to start a machine per
  * session, and no way to publish the UDP range WebRTC needs. So the driver is
  * chosen by configuration and the absence of one is a real answer -- the
  * route then refuses with "not configured" instead of failing somewhere
  * deeper and looking like a broken browser.
  */
 /**
- * A POD THAT IS ALREADY THERE, BECAUSE RAILWAY CANNOT MAKE ONE PER SESSION.
+ * A POD THAT IS ALREADY THERE, BECAUSE external-hosting CANNOT MAKE ONE PER SESSION.
  *
- * Railway is this project's hosting, and it runs containers happily -- but it
+ * external-hosting is this project's hosting, and it runs containers happily -- but it
  * has no API to start a machine for a visit and stop it after, and no UDP for
- * WebRTC (neko's TCP mux covers that, through a Railway TCP proxy). So on
- * Railway a pod is a SERVICE somebody provisioned once, and this driver hands
+ * WebRTC (neko's TCP mux covers that, through a external-hosting TCP proxy). So on
+ * external-hosting a pod is a SERVICE somebody provisioned once, and this driver hands
  * that one out.
  *
  * WHAT THAT COSTS, said plainly rather than discovered later:
@@ -265,7 +265,7 @@ export function dockerDriver(opts: {
  *   - One browser, not one per client. The broker still refuses to give it to
  *     two people (telegram_id is the primary key of `browser_sessions`), so
  *     the second person is told no rather than shown somebody else's mail.
- *   - `stop` cannot stop it: a Railway service does not scale to zero on
+ *   - `stop` cannot stop it: a external-hosting service does not scale to zero on
  *     request. It is a no-op here, and the idle reaper therefore frees
  *     nothing. The row still goes, so the session ends and the viewer's token
  *     stops working -- which is the part that matters for safety.

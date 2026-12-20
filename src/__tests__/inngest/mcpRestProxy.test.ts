@@ -194,9 +194,9 @@ describe('mcp-rest-proxy: fail-closed config', () => {
     expect(() => readConfig({ INNGEST_SIGNING_KEY: '   ' })).toThrow(/not set/)
   })
 
-  it('defaults the base URL to the Railway Inngest service and trims overrides', () => {
+  it('defaults the base URL to the external-hosting Inngest service and trims overrides', () => {
     expect(readConfig({ INNGEST_SIGNING_KEY: 'k' }).baseUrl).toMatch(
-      /^https:\/\/inngestinngest-production-c468\.up\.railway\.app$/
+      /^https:\/\/inngestinngest-production-c468\.up\.external-hosting\.app$/
     )
     expect(
       readConfig({

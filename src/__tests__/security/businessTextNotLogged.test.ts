@@ -3,7 +3,7 @@
  *
  * `Telegraf.log(scrubbedLog)` prints every update as pretty-printed JSON. For a
  * business_message that is the customer's text verbatim -- name, chat id and
- * words -- in Railway's log stream. The business service deliberately logs only
+ * words -- in external-hosting's log stream. The business service deliberately logs only
  * textLength; the update dump undid that. scrubbedLog now blanks `text` and
  * `caption` values inside business updates and leaves every other update as it
  * was (a plain message keeps its text: those logs are relied on for debugging).

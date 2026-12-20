@@ -36,7 +36,7 @@ curl -X GET https://three-head-dragon.shop/api/telegram/ai-reels-callback
 }
 ```
 
-#### Тест 1.2 - POST Webhook (Railway format)
+#### Тест 1.2 - POST Webhook (external-hosting format)
 ```bash
 curl -X POST https://three-head-dragon.shop/api/telegram/ai-reels-callback \
   -H "Content-Type: application/json" \
@@ -60,7 +60,7 @@ docker logs 999-multibots --tail=100 | grep "AI REELS CALLBACK"
 ```
 **Искать в логах:**
 - ✅ `🔔 [AI REELS CALLBACK] Webhook received`
-- ✅ `🎬 [AI REELS CALLBACK] Received callback from Railway`
+- ✅ `🎬 [AI REELS CALLBACK] Received callback from external-hosting`
 
 ---
 

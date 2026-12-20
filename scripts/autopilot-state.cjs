@@ -18,11 +18,11 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production'
 
 function agentKey() {
   /*
-   * An already-exported key wins: `railway variables` only answers inside a
+   * An already-exported key wins: `external-hosting variables` only answers inside a
    * linked checkout, and a worktree is not one. Without this the command
    * printed "nothing to ask with" from exactly the trees the night shift runs
    * in.
@@ -35,7 +35,7 @@ function agentKey() {
   if (fromEnv) return fromEnv.split(',')[0].split(':')[0].trim()
   try {
     const kv = execFileSync(
-      'railway',
+      'external-hosting',
       ['variables', '--service', 'vibee-render', '--kv'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
     )
@@ -70,7 +70,7 @@ async function main() {
   const key = agentKey()
   if (!key) {
     console.error(
-      'ключа нет: запусти из основной копии (там привязан railway) ' + // cyrillic-ok: operator-facing
+      'ключа нет: запусти из основной копии (там привязан external-hosting) ' + // cyrillic-ok: operator-facing
         'или задай RENDER_AGENT_KEY.' // cyrillic-ok: operator-facing
     )
     process.exitCode = 2

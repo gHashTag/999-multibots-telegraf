@@ -2,7 +2,7 @@
  * TOKEN LEDGER — every movement of a person's tokens, written once, next to the
  * balance it changed.
  *
- * Owner, 2026-09-09: "the new project starts from zero on the Railway database;
+ * Owner, 2026-09-09: "the new project starts from zero on the external-hosting database;
  * every payment must be tracked; we must know exactly what each expense was
  * for." The old bot ledger (Supabase payments_v2) is the archive; this file is
  * the new project's book of record.

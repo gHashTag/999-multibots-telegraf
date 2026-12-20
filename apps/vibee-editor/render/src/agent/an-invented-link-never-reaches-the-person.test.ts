@@ -19,7 +19,7 @@ import {
   FABRICATED_LINK_NOTICE,
 } from './asset-links'
 
-const BASE = 'https://bucket-production-8259.up.railway.app/vibee-assets'
+const BASE = 'https://bucket-production-8259/vibee-assets'
 const REAL_A = `${BASE}/assets/1789924235674-agent-edit-1.png`
 const REAL_B = `${BASE}/assets/1789924935613-agent-edit-2.png`
 /** The 20.09 address itself: the head of one real key, the tail of another. */
@@ -27,7 +27,7 @@ const SPLICED = `${BASE}/assets/1789924443235674-agent-edit-1789924443235613.png
 
 beforeEach(() => {
   vi.stubEnv('S3_PUBLIC_URL', BASE)
-  vi.stubEnv('PUBLIC_URL', 'https://vibee-render-production.up.railway.app')
+  vi.stubEnv('PUBLIC_URL', 'https://vibee-render-production')
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -36,7 +36,7 @@ describe('what counts as one of our addresses', () => {
     expect(isAssetUrl(REAL_A)).toBe(true)
     expect(
       isAssetUrl(
-        'https://vibee-render-production.up.railway.app/s3/assets/x.png'
+        'https://vibee-render-production/s3/assets/x.png'
       )
     ).toBe(true)
     expect(isAssetUrl('https://example.com/assets/x.png')).toBe(false)

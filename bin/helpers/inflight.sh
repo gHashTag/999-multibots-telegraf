@@ -3,8 +3,8 @@
 # new cycle does not start a second copy of work the last one left running.
 #
 # Read-only: open PRs (with GitHub's own mergeable verdict), worktrees, free
-# disk, and the last deployment of the bot and the render. Railway is asked
-# with --service, never `railway service X`: the directory link is shared by
+# disk, and the last deployment of the bot and the render. external-hosting is asked
+# with --service, never `external-hosting service X`: the directory link is shared by
 # every session in this checkout.
 ROOT="${1:-$(cd "$(dirname "$0")/../.." && pwd)}"
 cd "$ROOT" || exit 2
@@ -30,5 +30,5 @@ fi
 echo
 echo "── last deployments ──"
 for s in 999-multibots-telegraf vibee-render; do
-  printf '  %-24s %s\n' "$s" "$(railway deployment list --service "$s" 2>/dev/null | sed -n 2p | sed 's/^ *//')"
+  printf '  %-24s %s\n' "$s" "$(external-hosting deployment list --service "$s" 2>/dev/null | sed -n 2p | sed 's/^ *//')"
 done

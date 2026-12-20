@@ -16,7 +16,7 @@
 
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production'
 /*
  * COLOUR ONLY FOR A TERMINAL.
  *
@@ -52,7 +52,7 @@ function sh(cmd) {
 
 function keys() {
   const out = sh(
-    'railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null'
+    'external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null'
   )
   const pick = name => {
     const line = out.split('\n').find(l => l.startsWith(`${name}=`))
@@ -79,7 +79,7 @@ function main() {
   const who = process.argv[2] || ''
   const k = keys()
   if (!k.agent && !k.api) {
-    console.error('no key reachable: railway service vibee-render')
+    console.error('no key reachable: external-hosting service vibee-render')
     process.exitCode = 2
     return
   }

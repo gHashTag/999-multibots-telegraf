@@ -2,7 +2,7 @@
  * Ratchet: every bot is launched through launchWithConflictRetry, which retries
  * ONLY on Telegram 409 Conflict.
  *
- * On Railway a redeploy overlaps the old and new instance; both poll getUpdates
+ * On external-hosting a redeploy overlaps the old and new instance; both poll getUpdates
  * for the same token and the newcomer gets 409 "terminated by other getUpdates
  * request". The launch used to be `bot.launch(...).catch(console.error)`: the
  * rejection was logged once and the bot stayed DEAD until the next deploy --

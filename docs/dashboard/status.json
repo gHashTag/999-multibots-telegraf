@@ -6,14 +6,14 @@
     {
       "id": "render",
       "название": "Рендер-сервер",
-      "url": "https://vibee-render-production.up.railway.app/health",
+      "url": "https://vibee-render-production/health",
       "код": 200,
       "status": "ок"
     },
     {
       "id": "player",
       "название": "Мини-апп",
-      "url": "https://vibee-editor-production.up.railway.app/",
+      "url": "https://vibee-editor-production/",
       "код": 200,
       "status": "ок"
     }

@@ -14,7 +14,7 @@
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
 N="${1:-5}"
-BASE="https://vibee-render-production.up.railway.app"
+BASE="https://vibee-render-production"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
 curl -s -m 40 "$BASE/api/feed?page=0&limit=30&sort=recent" -o "$TMP/feed.json" || {

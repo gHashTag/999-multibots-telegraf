@@ -8,7 +8,7 @@
  * "Your server returned HTTP 502 before the SDK responded", after 15 s,
  * 2m02s and exactly 5m00s. The whole tick was one `step.run('sweep')`:
  * one HTTP request carrying every seller in turn, each allowed up to
- * INGEST_TIMEOUT_MS (170 s). The Railway edge does not wait that long.
+ * INGEST_TIMEOUT_MS (170 s). The external-hosting edge does not wait that long.
  *
  * What this test pins:
  *   - the handler resolves the sellers in its own step, then runs ONE

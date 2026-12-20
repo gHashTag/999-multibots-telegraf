@@ -333,7 +333,7 @@ export const healthCheck = inngest.createFunction(
     // Проверка основного API
     const apiHealth = await step.run('check-api-health', async () => {
       try {
-        // BASE_WEBHOOK_URL is the var actually set in Railway; WEBHOOK_URL was
+        // BASE_WEBHOOK_URL is the var actually set in external-hosting; WEBHOOK_URL was
         // never set, so this probed a dead localhost:4000 (the API listens on
         // PORT=3000) and every run reported "Main API down" while the real
         // /health returned 200 — a standing false alarm to the admin.
@@ -361,7 +361,7 @@ export const healthCheck = inngest.createFunction(
     // Проверка Inngest
     const inngestHealth = await step.run('check-inngest-health', async () => {
       try {
-        // Inngest is a separate Railway service, not localhost: use the
+        // Inngest is a separate external-hosting service, not localhost: use the
         // configured INNGEST_BASE_URL (its /health returns 200 OK).
         const response = await fetch(
           `${process.env.INNGEST_BASE_URL || 'http://localhost:8288'}/health`

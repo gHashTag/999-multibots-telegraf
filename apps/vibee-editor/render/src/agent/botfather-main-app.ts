@@ -160,7 +160,7 @@ const REPLY_SUCCEEDED =
 /** Hosts the Main Mini App may point at: our app, nothing else. */
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production.up.railway.app',
+  'vibee-editor-production',
 ]
 
 export const DEFAULT_STEP_TIMEOUT_MS = 20_000

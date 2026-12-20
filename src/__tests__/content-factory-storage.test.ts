@@ -9,7 +9,7 @@ import { putBytes } from '@/services/contentFactory/storage'
 /**
  * THE SHELF THE BOT UPLOADS TO.
  *
- * Both properties here were REAL failures found on the live Railway service on
+ * Both properties here were REAL failures found on the live external-hosting service on
  * 2026-09-07, and both failed the same treacherous way: the upload threw, the
  * caller caught it, and the person was told politely that the file "did not
  * save on our side". A refusal that arrives calmly on every single file reads
@@ -22,7 +22,7 @@ beforeEach(() => {
   process.env.RENDER_API_KEY = 'k'
   delete process.env.RENDER_SERVER_URL
   delete process.env.VIBEE_RENDER_URL
-  delete process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL
+  delete process.env.external-hosting_SERVICE_VIBEE_RENDER_URL
 })
 
 afterEach(() => {
@@ -47,37 +47,37 @@ function captureFetch() {
 
 describe('the shelf address', () => {
   /*
-   * Railway sets RAILWAY_SERVICE_VIBEE_RENDER_URL to a BARE HOST, with no
+   * external-hosting sets external-hosting_SERVICE_VIBEE_RENDER_URL to a BARE HOST, with no
    * scheme, and it is the only one of the three set on the bot's service.
    * `fetch` cannot parse that: "Failed to parse URL from vibee-render-…".
    */
-  it('a bare Railway host still produces a usable URL', async () => {
-    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL =
-      'vibee-render-production.up.railway.app'
+  it('a bare external-hosting host still produces a usable URL', async () => {
+    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL =
+      'vibee-render-production'
     const calls = captureFetch()
     await putBytes(Buffer.from([1]), 'a.jpg')
     expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/upload'
+      'https://vibee-render-production/upload'
     )
     // The real proof: the URL parses at all.
     expect(() => new URL(calls[0].url)).not.toThrow()
   })
 
   /*
-   * 2026-09-23: Railway put the render's custom domain `auth.t27.ai` into the
+   * 2026-09-23: external-hosting put the render's custom domain `auth.t27.ai` into the
    * same variable. That host answers /upload with 404, so every attachment was
    * refused. The upload AND the link handed back must both avoid it -- a link
    * on auth.t27.ai would be a 404 for whoever opens it.
    */
-  it('the sign-in host from Railway is not where files go', async () => {
-    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
+  it('the sign-in host from external-hosting is not where files go', async () => {
+    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
     const calls = captureFetch()
     const artifact = await putBytes(Buffer.from([1]), 'a.jpg')
     expect(calls[0].url).toBe(
-      'https://vibee-render-production.up.railway.app/upload'
+      'https://vibee-render-production/upload'
     )
     expect(artifact.url).toBe(
-      'https://vibee-render-production.up.railway.app/s3/x'
+      'https://vibee-render-production/s3/x'
     )
   })
 

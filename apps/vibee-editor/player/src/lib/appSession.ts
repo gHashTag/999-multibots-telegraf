@@ -35,7 +35,7 @@ const SESSION_TRANSPORT_HEADER = 'X-Session-Transport'
  *
  * The Dockerfile passes VITE_AUTH_ORIGIN (default https://auth.t27.ai). A
  * first version reached the render through an nginx hop on app.t27.ai;
- * Railway's edge replaces X-Forwarded-For (measured), so that put every person
+ * external-hosting's edge replaces X-Forwarded-For (measured), so that put every person
  * behind the ten-a-minute sign-in brake as one. auth.t27.ai is on the same
  * site as the app, so its cookie is first-party, and the browser reaches it
  * through one edge (render src/auth/refresh-cookie.ts).
@@ -47,7 +47,7 @@ const SESSION_TRANSPORT_HEADER = 'X-Session-Transport'
  * Read as import.meta.env.VITE_AUTH_ORIGIN, plainly: config/buildTimeNames.test
  * matches that spelling to prove the Dockerfile declares the name. The first
  * version read it through a cast, the test could not see it, and the Dockerfile
- * never passed it -- the switch would have been set on Railway and done nothing.
+ * never passed it -- the switch would have been set on external-hosting and done nothing.
  */
 const AUTH_ORIGIN: string = (() => {
   const raw = String(import.meta.env.VITE_AUTH_ORIGIN ?? '').replace(/\/+$/, '')
@@ -854,7 +854,7 @@ export async function refreshAppSession(): Promise<AppSession> {
      * 401 is that answer: unknown, revoked, expired, reused, family over 60
      * days -- log in again. Everything else is not: 429 is the brake (ten
      * attempts a minute per client, shared with every sign-in door), 5xx is
-     * the render or Railway's edge during a deploy, 400 is an older render
+     * the render or external-hosting's edge during a deploy, 400 is an older render
      * that does not yet read the cookie. Clearing on those is how one bad
      * minute used to throw away a 60-day sign-in; now they are retried.
      */

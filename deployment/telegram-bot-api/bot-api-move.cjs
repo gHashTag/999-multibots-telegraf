@@ -14,7 +14,7 @@
  * --back and --forget need the id: they must be able to refuse a wrong token
  * before anything is sent anywhere.
  *
- * WHERE IT RUNS. Inside the Bot API container (`railway ssh --service
+ * WHERE IT RUNS. Inside the Bot API container (`external-hosting ssh --service
  * telegram-bot-api`), and only there: it talks to the server on loopback
  * (http://127.0.0.1:8083, behind the proxy, because the proxy refuses a bot
  * until it is listed) and it edits the allow-list on the server's volume
@@ -48,14 +48,14 @@
  *            have achieved; --back would first launch it here again.
  *
  *
- * WITHOUT A SHELL (--cloud-logout, 2026-09-22). `railway ssh` into this
+ * WITHOUT A SHELL (--cloud-logout, 2026-09-22). `external-hosting ssh` into this
  * container is not open to every operator, and the three modes above need it.
  * The move then splits in three, each step by a different hand:
  *
  *   1. BOT_API_LOCAL_BOTS names the bot and both services are redeployed: they
  *      send it only here, the proxy refuses it, it is silent.
  *   2. --cloud-logout --pointed, run from a checkout under
- *      `railway run --service vibee-render` -- the one service whose variables
+ *      `external-hosting run --service vibee-render` -- the one service whose variables
  *      hold the farm's tokens AND both bots that never move. Refuses before
  *      any call unless: both of those tokens are present (fail closed),
  *      BOT_API_LOCAL_BOTS parses exactly as the services parse it and names
@@ -96,7 +96,7 @@ function usage() {
     '  --back    close the bot on our server and take it off the allow-list',
     '  --forget  take the bot off the allow-list only (our server was down)',
     '  --cloud-logout --pointed  cloud logOut only, for a move without a shell',
-    '            (username=id); run under railway run --service vibee-render',
+    '            (username=id); run under external-hosting run --service vibee-render',
     'the token comes from BOT_API_MOVE_TOKEN or is typed at a hidden prompt;',
     '--cloud-logout also finds it among the variables by the bot id',
   ].join('\n')
@@ -187,7 +187,7 @@ function requireWorkDir(workDir) {
   if (!ok) {
     throw new Error(
       `no ${workDir} here. Run this inside the Bot API container ` +
-        '(railway ssh --service telegram-bot-api): it edits the allow-list on ' +
+        '(external-hosting ssh --service telegram-bot-api): it edits the allow-list on ' +
         "the server's volume. Nothing was called."
     )
   }
@@ -443,7 +443,7 @@ const TOKEN_SHAPE = /^\d{5,20}:[A-Za-z0-9_-]{30,}$/
 
 /**
  * The bot's token from the service's own variables, found by its id: under
- * `railway run --service vibee-render` the farm's tokens are there. Two
+ * `external-hosting run --service vibee-render` the farm's tokens are there. Two
  * different values for one id (an old token beside a new one) is a refusal,
  * not a guess. The value is returned, never printed.
  */
@@ -486,7 +486,7 @@ function refuseCloudLogout({ bot, env, pointed }) {
       throw new Error(
         `${name} (${what}) is not in this environment, so this script cannot tell ` +
           'whether you named a bot that must never move. Run it under ' +
-          'railway run --service vibee-render, which holds both. Nothing was called.'
+          'external-hosting run --service vibee-render, which holds both. Nothing was called.'
       )
     }
     if (id === bot.id) {
@@ -509,7 +509,7 @@ function refuseCloudLogout({ bot, env, pointed }) {
     throw new Error(
       `BOT_API_LOCAL_BOTS here does not name bot ${bot.id}. Point first: add ` +
         `${bot.label}=${bot.id} to it on 999-multibots-telegraf, redeploy that service and ` +
-        'vibee-render, and run this under railway run --service vibee-render. ' +
+        'vibee-render, and run this under external-hosting run --service vibee-render. ' +
         'Logging out while a service still sends the bot to the cloud logs it back in ' +
         'there. Nothing was called.'
     )
@@ -577,7 +577,7 @@ async function cloudLogout({ bot, token, fetchImpl, print }) {
     '3. now add the entry on telegram-bot-api. Read the current value first:'
   )
   print(
-    `     railway variables --service telegram-bot-api --kv | grep '^${allowed.VARIABLE}='`
+    `     external-hosting variables --service telegram-bot-api --kv | grep '^${allowed.VARIABLE}='`
   )
   print('   and set it with this entry appended (comma-separated):')
   print(`     ${allowed.VARIABLE}=${entry}`)

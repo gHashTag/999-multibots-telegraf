@@ -11,7 +11,7 @@
  * publishes, sends or spends is a FAIL, not a pass with side effects.
  *
  * The key: `X-Agent-Key` for the owner (skill mcp-owner-access). Taken from
- * AGENT_KEY if exported, else from `railway variables --service
+ * AGENT_KEY if exported, else from `external-hosting variables --service
  * vibee-render --kv` inside this process. It is never printed, logged or
  * written anywhere. Trainees open only for a keeper (#2957), so the key must
  * be the owner's.
@@ -28,7 +28,7 @@
 const { execFileSync } = require('node:child_process')
 
 const BASE =
-  process.env.RENDER_BASE || 'https://vibee-render-production.up.railway.app'
+  process.env.RENDER_BASE || 'https://vibee-render-production'
 
 /*
  * THE TABLE LIVES IN ONE PLACE: render/src/agent/acceptance-canaries.json.
@@ -59,14 +59,14 @@ const AGENTS = TABLE.agents
 
 function agentKey() {
   if (process.env.AGENT_KEY) return process.env.AGENT_KEY.trim()
-  // `railway run --service vibee-render` (tri agents) injects AGENT_KEYS:
+  // `external-hosting run --service vibee-render` (tri agents) injects AGENT_KEYS:
   // "key:telegram_id,…". The header takes the part before the colon.
   if (process.env.AGENT_KEYS) {
     return process.env.AGENT_KEYS.split(',')[0].split(':')[0].trim()
   }
   try {
     const kv = execFileSync(
-      'railway',
+      'external-hosting',
       ['variables', '--service', 'vibee-render', '--kv'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
     )
@@ -209,7 +209,7 @@ async function main() {
   const key = agentKey()
   if (!key) {
     console.error(
-      'No agent key: export AGENT_KEY, or log in with `railway login` so the script can read AGENT_KEYS from vibee-render.'
+      'No agent key: export AGENT_KEY, or log in with `external-hosting login` so the script can read AGENT_KEYS from vibee-render.'
     )
     return 2
   }

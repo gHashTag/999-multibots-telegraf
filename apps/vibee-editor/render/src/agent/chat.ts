@@ -1024,7 +1024,7 @@ function systemFor(surface?: string): string {
  * и чата, и всех постов, которые агент публикует: изменил файл — изменился
  * голос everywhere. Читается лениво и один раз: файл редкий, а читать его
  * на каждый заход диалога — трата. Кандидаты путей покрывают локальный
- * запуск из исходников и Railway, где репо лежит целиком.
+ * запуск из исходников и external-hosting, где репо лежит целиком.
  */
 let soulCache: string | null | undefined
 export function soul(): string | null {
@@ -1698,7 +1698,7 @@ export async function* streamModel(
   if (!providers.length) {
     throw new Error(
       'Ключ модели не задан. Нужен GLM_API_KEY, NVIDIA_API_KEY или OLLAMA_BASE_URL. ' +
-        'Взять: railway variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
+        'Взять: external-hosting variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
     )
   }
 

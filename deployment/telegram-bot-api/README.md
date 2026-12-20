@@ -2,7 +2,7 @@
 
 The cloud Bot API refuses `getFile` above **20 MB**; the mini app takes 100.
 Telegram's open-source server in `--local` mode hands over up to **2000 MB**.
-This directory is that server as a Railway service, plus what it takes to use
+This directory is that server as a external-hosting service, plus what it takes to use
 it safely, one bot at a time.
 
 The reasoning — why per bot, why from the token, why a bad value stops the
@@ -22,18 +22,18 @@ host from the token it holds, and a bot not listed stays on the cloud.
 | `file-server.mjs`  | port 8082: read-only GET/HEAD of exactly `<root>/<bot>/<media dir>/<file>`, the paths `getFile` returns |
 | `sweep.mjs`        | removes downloaded media older than `FILES_TTL_HOURS` (default 24)                                      |
 | `bot-api-move.cjs` | moves ONE bot here (`--apply`) or releases it (`--back`, `--forget`); dry run by default                |
-| `railway.toml`     | build, one replica, redeploy only when this directory changes                                           |
+| `external-hosting.toml`     | build, one replica, redeploy only when this directory changes                                           |
 
 ## The ports, and why "private network" is not the boundary
 
-The service gets **no public domain and no TCP proxy**. But the Railway private
+The service gets **no public domain and no TCP proxy**. But the external-hosting private
 network is shared with the per-person browser pod: its Chromium has no egress
 filter, a person drives it from the mini app, and an agent can open any http(s)
 address in it (`docs/architecture/remote-browser-per-user.md` §4.3 asks for the
-browser to be cut off from our network; the Railway pod is not). So each port
+browser to be cut off from our network; the external-hosting pod is not). So each port
 carries its own rule:
 
-- `8081` — **the proxy** (`http://telegram-bot-api.railway.internal:8081`).
+- `8081` — **the proxy** (`http://telegram-bot-api:8081`).
   The server itself listens on `127.0.0.1:8083` only, forced in `start.mjs`.
   The proxy passes `/` (so services can see the server is up) and
   `/bot<token>/<method>` for a bot **on this server's allow-list** — the server
@@ -44,7 +44,7 @@ carries its own rule:
   session to whoever asked. Refused in the query, JSON and urlencoded bodies,
   multipart text parts and nested JSON, under any escaping. The cost: a message
   whose own text starts a value with `file:/` is refused too.
-- `8082` — **the files** (`http://telegram-bot-api.railway.internal:8082`).
+- `8082` — **the files** (`http://telegram-bot-api:8082`).
   Exactly the shape `getFile` answers — `<root>/<token dir>/<media dir>/<file>`
   — and nothing else: not `tqueue.binlog` or `webhooks_db.binlog` at the root
   (fixed names, no token needed to ask for them), not a bot's `td.binlog` or
@@ -80,8 +80,8 @@ On **999-multibots-telegraf** (the one place the values are written):
 
 | name                      | value                                                       |
 | ------------------------- | ----------------------------------------------------------- |
-| `TELEGRAM_API_ROOT`       | `http://telegram-bot-api.railway.internal:8081`             |
-| `TELEGRAM_API_FILES_ROOT` | `http://telegram-bot-api.railway.internal:8082`             |
+| `TELEGRAM_API_ROOT`       | `http://telegram-bot-api:8081`             |
+| `TELEGRAM_API_FILES_ROOT` | `http://telegram-bot-api:8082`             |
 | `BOT_API_LOCAL_BOTS`      | empty at first; then `username=id` entries, comma-separated |
 
 On **vibee-render** — references, so the two services cannot disagree about a
@@ -105,22 +105,22 @@ instead of a bot quietly sent to the wrong server.
 server is down — and the render's default cashier, `TOKENS_PAYMENT_BOT_TOKEN`,
 which mints every invoice a person's own bot cannot.
 
-## Railway steps, in this order
+## external-hosting steps, in this order
 
 ### 1. Create the service (nothing changes for anyone)
 
 1. Project **999** → New → GitHub repo `gHashTag/999-multibots-telegraf`,
    service name **`telegram-bot-api`**.
 2. Settings → Source → **Root directory** `deployment/telegram-bot-api`.
-3. Settings → Config-as-code → **Railway config file**
-   `/deployment/telegram-bot-api/railway.toml`. Railway does not look for the
+3. Settings → Config-as-code → **external-hosting config file**
+   `/deployment/telegram-bot-api/external-hosting.toml`. external-hosting does not look for the
    file under the Root Directory (the config path is resolved from the repo
-   root; `.claude/skills/vibee-stack-hard-won/SKILL.md`, Railway). Without this
+   root; `.claude/skills/vibee-stack-hard-won/SKILL.md`, external-hosting). Without this
    step `watchPatterns`, `restartPolicyType` and `numReplicas` are silently
    ignored: every push to main would redeploy this server, and each redeploy is
    seconds in which every bot on it is unreachable.
 4. Settings → Networking: **no public domain, no TCP proxy.** The private name
-   is `telegram-bot-api.railway.internal`.
+   is `telegram-bot-api`.
 5. Add a **volume** mounted at **`/var/lib/telegram-bot-api`** (bot sessions,
    the allow-list and downloaded media; 20 GB is ample with the 24 h sweep).
 6. Variables: `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` as references (table
@@ -134,7 +134,7 @@ repo-root Dockerfile; if the log shows the bot's build, redeploy once.
 In the deployment's details, confirm the **watch paths, restart policy and
 replicas came from the config file** before anything else.
 
-`railway logs --service telegram-bot-api` shows the upstream command line
+`external-hosting logs --service telegram-bot-api` shows the upstream command line
 (`telegram-bot-api --dir=/var/lib/telegram-bot-api ... --local ...
 --http-ip-address=127.0.0.1`) and
 
@@ -144,10 +144,10 @@ replicas came from the config file** before anything else.
 From a sibling service, the private network answers — and refuses a bot that
 is not listed:
 
-    railway ssh --service 999-multibots-telegraf
-    node -e "fetch('http://telegram-bot-api.railway.internal:8082/healthz').then(r=>r.text()).then(console.log)"
+    external-hosting ssh --service 999-multibots-telegraf
+    node -e "fetch('http://telegram-bot-api:8082/healthz').then(r=>r.text()).then(console.log)"
     # ok
-    node -e "fetch('http://telegram-bot-api.railway.internal:8081/bot1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/getMe').then(r=>r.status).then(console.log)"
+    node -e "fetch('http://telegram-bot-api:8081/bot1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/getMe').then(r=>r.status).then(console.log)"
     # 403
 
 Push a commit that touches only `src/` afterwards: this service must NOT
@@ -173,7 +173,7 @@ cloud.
 
 1.  Add its entry to `BOT_API_LOCAL_BOTS` on 999-multibots-telegraf:
 
-        railway variables --service 999-multibots-telegraf --set 'BOT_API_LOCAL_BOTS=<username>=<id>'
+        external-hosting variables --service 999-multibots-telegraf --set 'BOT_API_LOCAL_BOTS=<username>=<id>'
 
 2.  Redeploy **999-multibots-telegraf and vibee-render**, and wait until both
     are live. The bot log says `Bot API: 1 of 12 bot(s) on our server (<id>)`
@@ -188,7 +188,7 @@ cloud.
 
 3.  Move it:
 
-         railway ssh --service telegram-bot-api
+         external-hosting ssh --service telegram-bot-api
          node /opt/bot-api/bot-api-move.cjs <username>            # dry run: the plan, no calls
          node /opt/bot-api/bot-api-move.cjs <username> --apply    # token at a hidden prompt
 
@@ -218,7 +218,7 @@ Check:
 - the bot answers `/start`;
 - a 40 MB video sent to it in the agent chat arrives as an attachment line
   with a shelf URL instead of the 20 MB refusal;
-- `railway logs --service telegram-bot-api` shows no errors.
+- `external-hosting logs --service telegram-bot-api` shows no errors.
 
 Leave it a day. Then the next bot: append its entry with a comma, and the same
 four steps.
@@ -230,7 +230,7 @@ naming 100 MB. And the limits on what our code SENDS (50 MB per upload in
 
 ### 4b. Move ONE bot without a shell in this container
 
-`railway ssh` is not open to every operator. The same move in three steps, none
+`external-hosting ssh` is not open to every operator. The same move in three steps, none
 of which needs this container's shell; the property is the one above — no
 process points the bot at the cloud when it logs out, and this server never
 holds the bot while the cloud does.
@@ -247,8 +247,8 @@ holds the bot while the cloud does.
     variables (the only service holding the farm's tokens and both bots that
     never move):
 
-        railway run --service vibee-render -- node scripts/bot-api-move.cjs <username>=<id>                               # dry run
-        railway run --service vibee-render -- node scripts/bot-api-move.cjs <username>=<id> --cloud-logout --pointed
+        external-hosting run --service vibee-render -- node scripts/bot-api-move.cjs <username>=<id>                               # dry run
+        external-hosting run --service vibee-render -- node scripts/bot-api-move.cjs <username>=<id> --cloud-logout --pointed
 
     The dry run says whether the real run would be refused, and why.
     `--pointed` is your statement that you saw both boot lines of step 1. The
@@ -265,8 +265,8 @@ holds the bot while the cloud does.
 
 3.  Let it through here. `--set` replaces the whole value, so read it first:
 
-        railway variables --service telegram-bot-api --kv | grep '^BOT_API_ALLOWED_IDS='
-        railway variables --service telegram-bot-api --set 'BOT_API_ALLOWED_IDS=<current>,<username>=<id>'
+        external-hosting variables --service telegram-bot-api --kv | grep '^BOT_API_ALLOWED_IDS='
+        external-hosting variables --service telegram-bot-api --set 'BOT_API_ALLOWED_IDS=<current>,<username>=<id>'
 
     The redeploy restarts this server — seconds in which bots already here are
     unreachable; the bot service retries them. The boot line lists the ids it
@@ -324,7 +324,7 @@ the server answers again.
 
 1.  Release the bot here first:
 
-        railway ssh --service telegram-bot-api
+        external-hosting ssh --service telegram-bot-api
         node /opt/bot-api/bot-api-move.cjs <username>=<id> --back
 
     It calls nothing unless the id is the token's, the bot is on the
@@ -364,14 +364,14 @@ cached media).
   its local copy). Confirm once on the first bot; if it does not, set
   `FILES_TTL_HOURS=0` and grow the volume instead.
 - **IPv6.** The proxy and the file endpoint listen on `::`. If the bot cannot
-  reach `telegram-bot-api.railway.internal`, the boot log of this service shows
+  reach `telegram-bot-api`, the boot log of this service shows
   the listen addresses; `API_HOST` and `FILES_HOST` override them. The server
   itself stays on `127.0.0.1` whatever the variables say.
 - **Other holders of a moved bot's token.** The bot service and the render
   resolve the host from the token (`src/__tests__/telegramApiRootCensus.test.ts`
   keeps it so). Scripts that hold real tokens refuse to run without the
   service's `BOT_API_LOCAL_BOTS` (`assertBotApiListKnown`; run them under
-  `railway run -s 999-multibots-telegraf`), and the runbooks (`/doctor`,
+  `external-hosting run -s 999-multibots-telegraf`), and the runbooks (`/doctor`,
   `/check`) resolve the host per token from the service's variables and skip a
   bot that is not on the cloud; the census covers both. A service outside this
   repository holding the same token would still call the cloud; check before

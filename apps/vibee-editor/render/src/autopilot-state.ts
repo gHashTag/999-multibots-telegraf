@@ -2,7 +2,7 @@
  * THE AUTOPILOT'S MEMORY, MOVED OFF A DISK THAT DOES NOT SURVIVE A DEPLOY.
  *
  * The factory kept its whole memory in loop/state.json inside the container.
- * This Railway project has NO volumes, so every merge to main wiped it: the
+ * This external-hosting project has NO volumes, so every merge to main wiped it: the
  * queue cursor went back to 0, the daily counter went back to 0, and the
  * spacing timestamp vanished. The daily cap was already rescued by counting the
  * feed, but the CURSOR has no second source -- the feed only knows titles. So
@@ -68,7 +68,7 @@ export const TABLE = `CREATE TABLE IF NOT EXISTS autopilot_state (
  * The upsert merges instead of overwriting, because two containers can write.
  *
  * The singleton guard in the script is a PID lock file inside LOOP_DIR, i.e.
- * per-container; a rolling Railway deploy briefly runs the old and the new
+ * per-container; a rolling external-hosting deploy briefly runs the old and the new
  * container at once, both with AUTOPILOT_LOOP=1, both writing this one row.
  * posts_today and last_post_at are therefore high-water marks within a day, so
  * a late write from the dying container cannot lower the cap or un-space the

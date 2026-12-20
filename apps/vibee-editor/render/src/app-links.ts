@@ -62,7 +62,7 @@ export const APP_START_PREFIX = 'app_'
 
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  'vibee-editor-production.up.railway.app',
+  'vibee-editor-production',
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

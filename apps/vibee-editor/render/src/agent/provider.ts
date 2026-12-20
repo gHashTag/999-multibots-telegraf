@@ -102,14 +102,14 @@ export const COMPACT_BELOW = 24_000
  * over Ollama's OpenAI-compatible /v1 -- no key, no bill. It is always in
  * the chain (last, the safety net when every paid provider is down) and
  * first when AGENT_PROVIDER=ollama. Present only where it is reachable:
- * OLLAMA_BASE_URL says so explicitly, and inside the Railway project the
+ * OLLAMA_BASE_URL says so explicitly, and inside the external-hosting project the
  * reference variable to the service says so implicitly.
  */
-const OLLAMA_PRIVATE = 'http://queen-ollama.railway.internal:11434/v1'
+const OLLAMA_PRIVATE = 'http://queen-ollama:11434/v1'
 function ollamaEnabled(): boolean {
   return Boolean(
     process.env.OLLAMA_BASE_URL ||
-      process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
+      process.env.external-hosting_SERVICE_QUEEN_OLLAMA_URL ||
       process.env.OLLAMA_ENABLED
   )
 }
@@ -247,7 +247,7 @@ const CATALOG: Record<
    * DECLARED, NOT MEASURED. `tools` and `vision` below are what the owner
    * says about the model in RESERVE_TOOLS / RESERVE_VISION, not something
    * this repository checked against the endpoint. Base, model and key are
-   * read when the chain is built, so a variable added on Railway is seen on
+   * read when the chain is built, so a variable added on external-hosting is seen on
    * the next process, no code change. All three or the route is absent.
    */
   reserve: {
@@ -338,7 +338,7 @@ function envModelOwner(): ProviderId {
 /**
  * The reserve route, or null unless RESERVE_BASE_URL, RESERVE_API_KEY and
  * RESERVE_MODEL are ALL set. Read per call: the owner adds the variables on
- * Railway, the next process has the route.
+ * external-hosting, the next process has the route.
  */
 export function reserveEnv(): {
   base: string
@@ -483,6 +483,6 @@ export function resolveProvider(): Provider {
     .join(' или ')
   throw new Error(
     `Ключ модели не задан. Нужен ${names}. ` +
-      'Взять: railway variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
+      'Взять: external-hosting variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
   )
 }

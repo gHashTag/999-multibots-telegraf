@@ -65,7 +65,7 @@
  * the exit code is decided ONLY by rows young enough that the callback should
  * already have arrived. The backlog is printed, not gated.
  *
- *   railway run -s 999-multibots-telegraf node scripts/stuck-payments.cjs
+ *   external-hosting run -s 999-multibots-telegraf node scripts/stuck-payments.cjs
  *   ... --gate       exit 1 if a FRESH top-up is stuck
  *
  * Read-only. Every query is a SELECT or an exact count. This never credits
@@ -93,7 +93,7 @@ if (!url || !key) {
     'query that never ran is exactly the silence this file exists to end.'
   )
   console.error(
-    'Run: railway run -s 999-multibots-telegraf node scripts/stuck-payments.cjs'
+    'Run: external-hosting run -s 999-multibots-telegraf node scripts/stuck-payments.cjs'
   )
   process.exit(2)
 }

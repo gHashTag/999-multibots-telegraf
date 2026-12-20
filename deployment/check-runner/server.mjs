@@ -1,7 +1,7 @@
 /**
  * THE CHECKS RUN IN THE CLOUD, NOT ON THE OWNER'S MAC.
  *
- * Owner, 2026-09-22: "everything should work in the cloud -- on Railway".
+ * Owner, 2026-09-22: "everything should work in the cloud -- on external-hosting".
  * Measured that day: the Mac has 8 cores and 8 GB, three or four sessions
  * each ran tsc and a vitest of 7-8 workers at once, swap sat at 9 of 10 GB
  * and tests that take 5 s timed out at 30. So the checks come here.

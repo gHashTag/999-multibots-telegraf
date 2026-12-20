@@ -1,5 +1,5 @@
 // VIBEE API Server - Feed endpoints
-// Connects to Railway PostgreSQL
+// Connects to external-hosting PostgreSQL
 
 const express = require('express')
 const { Pool } = require('pg')
@@ -10,9 +10,9 @@ const PORT = process.env.PORT || 8080
 /**
  * THE CONNECTION STRING COMES FROM THE ENVIRONMENT, OR NOTHING STARTS.
  *
- * This line used to fall back to a REAL Railway credential when DATABASE_URL
+ * This line used to fall back to a REAL external-hosting credential when DATABASE_URL
  * was unset. The file is tracked by git and shipped by Dockerfile.api, and the
- * host in that fallback was Railway's PUBLIC TCP proxy -- so the way into the
+ * host in that fallback was external-hosting's PUBLIC TCP proxy -- so the way into the
  * database holding payments_v2 was readable by anyone who could read the
  * repository, and reachable from the open internet.
  *
@@ -21,7 +21,7 @@ const PORT = process.env.PORT || 8080
  * exactly how a fallback survives review for a year.
  *
  * Deleting the value did NOT remediate it: it remains in the history of this
- * repository and must be rotated. That is the owner's action in Railway.
+ * repository and must be rotated. That is the owner's action in external-hosting.
  */
 function requireDatabaseUrl() {
   const url = process.env.DATABASE_URL
@@ -35,7 +35,7 @@ function requireDatabaseUrl() {
   return url
 }
 
-// Railway PostgreSQL connection
+// external-hosting PostgreSQL connection
 const pool = new Pool({
   connectionString: requireDatabaseUrl(),
   ssl: { rejectUnauthorized: false },
@@ -353,6 +353,6 @@ app.post('/api/feed/:id/view', async (req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 VIBEE API Server listening on port ${PORT}`)
   console.log(
-    `📡 Database: ${process.env.DATABASE_URL ? 'Railway PostgreSQL' : 'Default Railway'}`
+    `📡 Database: ${process.env.DATABASE_URL ? 'external-hosting PostgreSQL' : 'Default external-hosting'}`
   )
 })

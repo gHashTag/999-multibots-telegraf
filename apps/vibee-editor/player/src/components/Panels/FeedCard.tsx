@@ -109,8 +109,8 @@ export function FeedCard({ template }: FeedCardProps) {
        * ССЫЛКА ВЕДЁТ НА НАШ АДРЕС, А НЕ НА АДРЕС ХОСТИНГА.
        *
        * Было `window.location.origin` — то есть человек копировал
-       * `vibee-editor-production.up.railway.app/feed?post=1` и рассылал
-       * служебный адрес Railway. Он работает, но это не адрес продукта: по
+       * `vibee-editor-production/feed?post=1` и рассылал
+       * служебный адрес external-hosting. Он работает, но это не адрес продукта: по
        * нему не видно, чей он, его нельзя произнести вслух, и он привязывает
        * нас к площадке — сменим хостинг, и все разосланные ссылки умрут.
        *

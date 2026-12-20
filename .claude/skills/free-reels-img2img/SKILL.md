@@ -38,7 +38,7 @@ talking-head), **NoirReel** (ч/б нуар + cutaway-сцены + золота�
 шаблон работает с записанным клипом даром.
 
 ```bash
-RK=$(railway variables --kv | grep '^RENDER_API_KEY=' | cut -d= -f2-)
+RK=$(external-hosting variables --kv | grep '^RENDER_API_KEY=' | cut -d= -f2-)
 # 1) залить клип
 UP=$(curl -s -X POST "$RENDER/upload" -H "X-Api-Key: $RK" \
   -H "X-Filename: clip.mp4" -H "Content-Type: video/mp4" --data-binary @clip.mp4)
@@ -59,7 +59,7 @@ curl -s -X POST "$RENDER/render/template" -H "X-Api-Key: $RK" -H 'Content-Type: 
 Если `lipSyncVideo` содержит `/s3/`, сервер пре-скачивает во внутренний
 `http://0.0.0.0:8080/render-temp/…`, а его РЕЖЕТ глобальный auth-гейт → рендер
 падает `401 unauthorized`. Обход: передавай **directUrl бакета**
-(`https://bucket-production-….up.railway.app/vibee-assets/...`) — тогда
+(`https://bucket-production-…/vibee-assets/...`) — тогда
 пре-скачивание не триггерится, Remotion тянет публичный URL напрямую.
 Точное имя компании на карточках: **Trinity S³AI**.
 
@@ -142,5 +142,5 @@ curl -s -F "reqtype=fileupload" -F "fileToUpload=@story.mp4" https://catbox.moe/
 `segment.layout` (SplitTalkingHead.tsx:363) перекрывает type → b-roll fullscreen,
 аватар в углу. Чередуй pip-bottom-right / pip-bottom-left для динамики. bRollUrl —
 ВИДЕО (картинку сперва в клип: ffmpeg -loop 1 -t 8). CI-ключ рендера при мёртвом
-`railway` CLI бери из дашборда: Variables → Raw Editor. `railway variables --kv`
+`external-hosting` CLI бери из дашборда: Variables → Raw Editor. `external-hosting variables --kv`
 иногда пуст — используй `--json`.

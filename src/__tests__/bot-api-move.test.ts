@@ -352,7 +352,7 @@ describe('--cloud-logout (the move without a shell)', () => {
     'cloud getMe': { ok: true, result: ME },
     'cloud logOut': { ok: true, result: true },
   }
-  // What `railway run --service vibee-render` puts in the env.
+  // What `external-hosting run --service vibee-render` puts in the env.
   const service: Record<string, string> = {
     BOT_API_MOVE_TOKEN: '',
     BOT_TOKEN_1: OTHER,
@@ -444,7 +444,7 @@ describe('--cloud-logout (the move without a shell)', () => {
       const env = { ...service }
       delete env[name]
       const { p, calls } = runCloud(ARGV, happy, env)
-      await expect(p).rejects.toThrow('railway run --service vibee-render')
+      await expect(p).rejects.toThrow('external-hosting run --service vibee-render')
       expect(calls).toEqual([])
     }
   })

@@ -93,7 +93,7 @@ WKWebView, он режет сторонние куки.
 
 |                   | может                                        | не может              |
 | ----------------- | -------------------------------------------- | --------------------- |
-| Railway           | держать под как сервис, TCP-прокси для медиа | машину на сессию, UDP |
+| external-hosting           | держать под как сервис, TCP-прокси для медиа | машину на сессию, UDP |
 | docker (локально) | всё, драйвер `docker`                        | это не прод           |
 | Fly Machines      | машину на сессию, гашение                    | ещё не поднято        |
 
@@ -101,7 +101,7 @@ WKWebView, он режет сторонние куки.
 Не задан — маршрут честно отвечает 503, и сторож в мини-аппе перестаёт
 опрашивать.
 
-### Под на Railway (с 2026-09-21)
+### Под на external-hosting (с 2026-09-21)
 
 - **Регион — Singapore** (`asia-southeast1-eqsg3a`): до пода ~300 мс из
   UTC+7 было в Калифорнии, это и было «всё виснет». Рендер остался в США:
@@ -110,13 +110,13 @@ WKWebView, он режет сторонние куки.
   редеплой стирал все входы. `own-profile.sh` (root) отдаёт том `neko` и
   запускает штатный `supervisord`.
 - **Выкатка пода — руками**, мерж её не делает:
-  `cd deployment/remote-browser && railway up --service browser-pod --detach`.
-- **Ловушка региона тома.** `railway volume add` создаёт том в СТАРОМ
+  `cd deployment/remote-browser && external-hosting up --service browser-pod --detach`.
+- **Ловушка региона тома.** `external-hosting volume add` создаёт том в СТАРОМ
   регионе сервиса (`sfo`), выкатка в новый регион падает на шаге
   `MIGRATE_VOLUMES` без логов. Причину видно только в
   `deploymentEvents` GraphQL API. Том создавать через `volumeCreate` с
-  явным `region`. Токен CLI: `~/.railway/config.json` → `user.accessToken`.
-- **Ловушка `railway scale`.** `us-west=0` не гасит ключ `sfo`: получится
+  явным `region`. Токен CLI: `~/.external-hosting/config.json` → `user.accessToken`.
+- **Ловушка `external-hosting scale`.** `us-west=0` не гасит ключ `sfo`: получится
   две реплики в двух регионах — два пода, два профиля. Гасить явно
   `sfo=0` и сверять `multiRegionConfig` в `deployment list --json`.
 - **Политику Chromium править только jq** и проверять `jq -e` в сборке:
@@ -233,8 +233,8 @@ each fell to one measurement.
   block (`scripts/pr_blog_report.py validate`) or the merge is refused.
   A panel over the hive must be `position: relative` or the hive paints over
   it; keep z-index under the HUD menu (5-9) and hide the scene instead.
-- **Merged is not shipped.** Railway lost the GitHub source of four
-  services the same night; later a build failed its healthcheck and Railway
+- **Merged is not shipped.** external-hosting lost the GitHub source of four
+  services the same night; later a build failed its healthcheck and external-hosting
   kept the old one. `tri drift` names UNWIRED / STALLED / FAILING per
   service; a daily task runs it.
 
@@ -350,7 +350,7 @@ passes it as `ctx.probe`, the journal keeps probes apart (last 20) and
 
 ## Если нажатия человека не доходят (22-23.09.2026)
 
-- Смотреть отчёт касания из окна: `railway logs --service vibee-render | grep browser-touch`.
+- Смотреть отчёт касания из окна: `external-hosting logs --service vibee-render | grep browser-touch`.
   `at: "video"` — слой ввода neko скрыт или перекрыт; `at: "textarea.overlay"` — здорово.
 - Оболочка окна НЕ должна прятать `.overlay` по классу: `div.overlay` — заглушка звука,
   `textarea.overlay` — слой ввода. Тест: `render/src/browser/input-layer.test.ts`.

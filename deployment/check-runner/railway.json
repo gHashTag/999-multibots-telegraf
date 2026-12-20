@@ -1,5 +1,5 @@
 {
-  "$schema": "https://railway.com/railway.schema.json",
+  "$schema": "https://external-hosting.com/external-hosting.schema.json",
   "build": { "builder": "DOCKERFILE", "dockerfilePath": "Dockerfile" },
   "deploy": { "healthcheckPath": "/health", "restartPolicyType": "ON_FAILURE" }
 }

@@ -1,7 +1,7 @@
 /**
  * No production console/logger call may log the VALUE of a secret.
  *
- * A secret written to stdout persists wherever logs go (Railway). This ratchet
+ * A secret written to stdout persists wherever logs go (external-hosting). This ratchet
  * closes the class the emailWizard Robokassa Password1 leak (#1255) exposed: the
  * secret sat on a separate line of a multi-line log object, so a single-line grep
  * missed it. Here each console/logger call's FULL argument is extracted by
@@ -18,7 +18,7 @@
  *   console.log('[ElevenLabs] key:', apiKey.substring(0, 10))
  *
  * -- the exact form this repository actually ships -- as a mitigation. A prefix
- * is not a mask: ten characters of an sk-proj key go to Railway's retention
+ * is not a mask: ten characters of an sk-proj key go to external-hosting's retention
  * verbatim, and `sk-proj-` is only the first eight of them. With those two
  * verbs removed the gate found six live sites, all now on
  * `secretFingerprint()` (src/utils/secretFingerprint.ts), the digest PR #2363

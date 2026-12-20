@@ -6,7 +6,7 @@ import { join, relative } from 'path'
  * The 2026-09-12 outage: PR #2349 replaced `xlsx` with a shim over `exceljs`
  * but left `exceljs` in devDependencies. The Dockerfile installs with
  * `--omit=dev`, so the bot booted into `Cannot find module 'exceljs'` and the
- * healthcheck never came up (Railway deployment bc1ae31c). This test walks
+ * healthcheck never came up (external-hosting deployment bc1ae31c). This test walks
  * every runtime source file and refuses any bare import that only exists in
  * devDependencies. Type-only imports are skipped: they vanish at build time.
  */

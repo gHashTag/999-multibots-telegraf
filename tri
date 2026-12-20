@@ -44,7 +44,7 @@ _nvm20="$HOME/.nvm/versions/node/v20.19.0/bin"
 [ -d "$_nvm20" ] && export PATH="$_nvm20:$PATH"
 export PATH="/opt/homebrew/bin:$PATH"
 
-RENDER="${TRI_RENDER_URL:-https://vibee-render-production.up.railway.app}"
+RENDER="${TRI_RENDER_URL:-https://vibee-render-production}"
 
 paint() { printf '\033[%sm%s\033[0m\n' "$1" "$2"; }
 good() { paint '32' "  OK   $1"; }
@@ -225,7 +225,7 @@ CHECKS THAT EACH COST A CYCLE
   tri player-deploy [--check] | tri выкатка-плеера
         Redeploy app.t27.ai and WAIT for the served bundle hash to change.
         Merging the player deploys nothing on its own: the vibee-editor service
-        builds from the root railway.toml, which does not watch
+        builds from the root external-hosting.toml, which does not watch
         apps/vibee-editor/**, and the dashboard keeps showing the previous
         build's SUCCESS. The hash the site actually serves is the only honest
         signal, so it is read before and polled after. --check only prints what
@@ -453,17 +453,17 @@ CHECKS THAT EACH COST A CYCLE
         Passing four times in five is not passing -- it is a coin.
 
   tri deploy-config [service ...] | tri конфиг-деплоя
-        Does each Railway service read ITS OWN railway.toml, and did a merge get
+        Does each external-hosting service read ITS OWN external-hosting.toml, and did a merge get
         stuck because of it.
 
         2026-09-17: the mini app (vibee-editor, Root Directory apps/vibee-editor)
-        had its config file set to /railway.toml. Railway resolves that path from
+        had its config file set to /external-hosting.toml. external-hosting resolves that path from
         the REPOSITORY root, so the service read the bot's file, watched src/**,
         and answered "No changes to watched files" to every merge that touched
         only the player. Four merges sat undeployed while the right file,
-        apps/vibee-editor/railway.toml, was in the repository.
+        apps/vibee-editor/external-hosting.toml, was in the repository.
 
-        Railway does not expose the setting to the CLI, so this reads what each
+        external-hosting does not expose the setting to the CLI, so this reads what each
         deployment RECORDED -- config file, Root Directory, applied patterns --
         and checks: the config is inside the Root Directory; its [service] name
         is this service; the running build applied that file's watchPatterns; no
@@ -471,8 +471,8 @@ CHECKS THAT EACH COST A CYCLE
         no commit since the running build is waiting on those files.
 
         After fixing the setting in the UI, the first three clear on the next
-        deployment Railway evaluates (even a skipped one records its config).
-        Exit: 0 fine, 1 a problem, 2 Railway or git unreadable.
+        deployment external-hosting evaluates (even a skipped one records its config).
+        Exit: 0 fine, 1 a problem, 2 external-hosting or git unreadable.
 
   tri watches [--limit N] | tri сторожа
         Are the money watches alive, and when did each last look.
@@ -520,12 +520,12 @@ CHECKS THAT EACH COST A CYCLE
         have two sets of module-level flags, and a double tap lands one in
         each.
 
-        guardsAssumeOneProcess.test.ts checks what railway.toml DECLARES. This
-        reads what Railway ran: meta.serviceManifest.deploy. It adds
+        guardsAssumeOneProcess.test.ts checks what external-hosting.toml DECLARES. This
+        reads what external-hosting ran: meta.serviceManifest.deploy. It adds
         multiRegionConfig up, because one replica in each of two regions is two
         processes and the top-level number still says 1.
 
-        Exit: 0 one process, 1 more than one, 2 Railway unreadable -- never a
+        Exit: 0 one process, 1 more than one, 2 external-hosting unreadable -- never a
         green answer from no data.
 
   tri map [--undocumented] [<substring>] | tri карта
@@ -719,7 +719,7 @@ OTHER
   tri платежи [--gate|--detail]    top-ups pressed and never credited; --gate reds on fresh ones
   tri события             the dark segment: arrival to payment, step by step
   tri ключи [--gate]      ask each provider whether the key still works, not whether it is set
-                          (needs a railway-linked checkout, not a worktree)
+                          (needs a external-hosting-linked checkout, not a worktree)
   tri help
 СПРАВКА
 }
@@ -997,7 +997,7 @@ cmd_deployed() {
 
   # COMPARE AGAINST WHAT THIS SERVICE ACTUALLY BUILDS, not the head of main.
   #
-  # Railway rebuilds the render service only when a push touched its paths, so a
+  # external-hosting rebuilds the render service only when a push touched its paths, so a
   # docs commit on top rebuilds nothing -- correctly. Comparing with the head
   # therefore reported "выкладка отстаёт" after every report commit, while the
   # service carried every line that affects it. The identical defect was found
@@ -1808,8 +1808,8 @@ cmd_watches() {
 cmd_replicas() {
   # How many processes are actually running, which is what the money guards rest
   # on. Three mechanisms stop a double charge -- in-flight flags, step.run,
-  # consume-once -- and all three are per-process. railway.toml declaring one
-  # replica is not the same as Railway running one; this reads the deployment
+  # consume-once -- and all three are per-process. external-hosting.toml declaring one
+  # replica is not the same as external-hosting running one; this reads the deployment
   # manifest, and adds the regions up.
   #   tri replicas [service ...]
   ( cd "$ROOT" && node "$ROOT/scripts/replica-count.cjs" "$@" )
@@ -1913,7 +1913,7 @@ cmd_turn_log() {
   # separate process logs -- slow and often wrong when two people wrote at
   # once. This is the other half: given the id (from a client-error alert,
   # or asked of the person directly), pull both its lines out of the live log.
-  #   tri turn-log <id>              last 500 lines of `railway logs`, grepped
+  #   tri turn-log <id>              last 500 lines of `external-hosting logs`, grepped
   #   tri turn-log <id> --lines 2000 widen the window for an older turn
   local id="${1:-}"
   if [ -z "$id" ]; then
@@ -1923,11 +1923,11 @@ cmd_turn_log() {
   shift
   local lines=500
   if [ "${1:-}" = "--lines" ] && [ -n "${2:-}" ]; then lines="$2"; fi
-  if ! command -v railway >/dev/null 2>&1; then
-    bad "railway CLI not found -- install it or grep your own log sink for: \"turn\":\"$id\""
+  if ! command -v external-hosting >/dev/null 2>&1; then
+    bad "external-hosting CLI not found -- install it or grep your own log sink for: \"turn\":\"$id\""
     return 1
   fi
-  ( cd "$ROOT" && railway logs -n "$lines" 2>&1 | grep -F "\"turn\":\"$id\"" )
+  ( cd "$ROOT" && external-hosting logs -n "$lines" 2>&1 | grep -F "\"turn\":\"$id\"" )
 }
 
 cmd_clone() {
@@ -1966,13 +1966,13 @@ cmd_pay() {
 }
 
 cmd_deploy_config() {
-  # Does each Railway service read ITS OWN railway.toml, and did anything get
-  # stuck. 2026-09-17: vibee-editor read the bot's /railway.toml (the path is
+  # Does each external-hosting service read ITS OWN external-hosting.toml, and did anything get
+  # stuck. 2026-09-17: vibee-editor read the bot's /external-hosting.toml (the path is
   # resolved from the repo root, not the Root Directory), watched src/**, and
   # every mini-app merge was SKIPPED. Read-only.
-  #   tri deploy-config              every service named in a repo railway.toml
+  #   tri deploy-config              every service named in a repo external-hosting.toml
   #   tri deploy-config vibee-editor just one
-  ( cd "$ROOT" && node "$ROOT/scripts/railway-config-check.cjs" "$@" )
+  ( cd "$ROOT" && node "$ROOT/scripts/external-hosting-config-check.cjs" "$@" )
 }
 
 cmd_ratchets() {
@@ -3114,7 +3114,7 @@ cmd_falsify() {
   #
   # ВЫЖИЛ НЕ ЗНАЧИТ ВАКУУМЕН. Проба ломает чтение .ts/.js и щадит тесты,
   # node_modules и scripts/. Значит она НЕ судит: поведенческие тесты с
-  # vi.mock, предметы вида railway.toml и *.md, чтение через scripts/,
+  # vi.mock, предметы вида external-hosting.toml и *.md, чтение через scripts/,
   # утверждения на литеральных образцах.
   #
   # it.192 по 99 денежным ратчетам: 312 из 369 утверждений покраснели, и все
@@ -4234,7 +4234,7 @@ cmd_disk() {
 
 # MERGING THE PLAYER IS NOT DEPLOYING IT, AND THE SERVICE WILL NOT TELL YOU.
 #
-# The vibee-editor service builds from the bot's root railway.toml, which does
+# The vibee-editor service builds from the bot's root external-hosting.toml, which does
 # not watch apps/vibee-editor/**: a merge that only touches the player deploys
 # NOTHING and the dashboard still says SUCCESS -- the previous build's success.
 # The only honest signal is the bundle hash the site actually serves, so this
@@ -4248,15 +4248,15 @@ cmd_player_deploy () {
   printf '  live now: %s\n' "$before"
   if [ "${1:-}" = "--check" ]; then return 0; fi
   # DO NOT SWALLOW THE ERROR. The first version sent stderr to /dev/null and
-  # printed "railway redeploy failed", which is the same amount of information
-  # as silence: the real cause was that the Railway link lives in the main
+  # printed "external-hosting redeploy failed", which is the same amount of information
+  # as silence: the real cause was that the external-hosting link lives in the main
   # checkout, and this ran from a worktree. A command that hides its own
   # diagnosis makes the next person re-discover it.
   local out
-  if ! out="$(railway redeploy --service vibee-editor --from-source -y 2>&1)"; then
-    bad "railway redeploy failed:"
+  if ! out="$(external-hosting redeploy --service vibee-editor --from-source -y 2>&1)"; then
+    bad "external-hosting redeploy failed:"
     printf '%s\n' "$out" | tail -5
-    warn "the Railway link is per-directory; run this from the main checkout, not a worktree"
+    warn "the external-hosting link is per-directory; run this from the main checkout, not a worktree"
     return 1
   fi
   printf '  redeploy requested, waiting for the served bundle to change\n'
@@ -4289,7 +4289,7 @@ shift 2>/dev/null || true
 # SCAN THE PLACES NOTHING ELSE LOOKS.
 #
 # Two credential leaks landed on one machine on one day, and NEITHER was in the
-# repository: one was a session log, the other two `railway variables` dumps in
+# repository: one was a session log, the other two `external-hosting variables` dumps in
 # a scratchpad. Every guard we own reads the repo or the diff, so both were
 # invisible to all of them.
 #
@@ -4390,16 +4390,16 @@ case "$action" in
   # a person sends TON with the invoice id in the comment and presses "check
   # payment". Nothing else ever looks, so coins can sit on the chain against a
   # PENDING row for ever. Read-only; credits nobody.
-  ton-pending|тон-зависшие) railway run -s 999-multibots-telegraf node "$ROOT/scripts/ton-pending-reconcile.cjs" "$@" ;;
-  reconcile|сверка)   railway run -s 999-multibots-telegraf node "$ROOT/scripts/robokassa-reconcile.cjs" "$@" ;;
+  ton-pending|тон-зависшие) external-hosting run -s 999-multibots-telegraf node "$ROOT/scripts/ton-pending-reconcile.cjs" "$@" ;;
+  reconcile|сверка)   external-hosting run -s 999-multibots-telegraf node "$ROOT/scripts/robokassa-reconcile.cjs" "$@" ;;
   lapsed|ушедшие)      node "$ROOT/scripts/lapsed-payers.cjs" "$@" ;;
   ledger|учёт)         node "$ROOT/scripts/ledger-integrity.cjs" "$@" ;;
   first-visit|первый-визит) node "$ROOT/scripts/first-visit.cjs" "$@" ;;
   dashboard|витрина)   node "$ROOT/scripts/dashboard-audit.cjs" "$@" ;;
-  funnel|воронка)     railway run -s 999-multibots-telegraf node "$ROOT/scripts/funnel.cjs" "$@" ;;
-  stuck|платежи)      railway run -s 999-multibots-telegraf node "$ROOT/scripts/stuck-payments.cjs" "$@" ;;
-  events|события)     railway run -s 999-multibots-telegraf node "$ROOT/scripts/events.cjs" "$@" ;;
-  keys|ключи-провайдеров) railway run -s 999-multibots-telegraf node "$ROOT/scripts/provider-liveness.cjs" "$@" ;;   # the short alias belongs to idempotency-keys above
+  funnel|воронка)     external-hosting run -s 999-multibots-telegraf node "$ROOT/scripts/funnel.cjs" "$@" ;;
+  stuck|платежи)      external-hosting run -s 999-multibots-telegraf node "$ROOT/scripts/stuck-payments.cjs" "$@" ;;
+  events|события)     external-hosting run -s 999-multibots-telegraf node "$ROOT/scripts/events.cjs" "$@" ;;
+  keys|ключи-провайдеров) external-hosting run -s 999-multibots-telegraf node "$ROOT/scripts/provider-liveness.cjs" "$@" ;;   # the short alias belongs to idempotency-keys above
   colors|цвета)        cmd_colors "$@" ;;
   ci)                  cmd_ci ;;
   gate|ворота)         cmd_gate ;;

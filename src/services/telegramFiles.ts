@@ -10,7 +10,7 @@
  * `file:///var/lib/...` URL, which is useless anywhere but inside that
  * container. The bytes are served by the server's private file endpoint
  * (deployment/telegram-bot-api/file-server.mjs), which nothing outside our
- * Railway project can reach -- so a provider cannot fetch them either. They are
+ * external-hosting project can reach -- so a provider cannot fetch them either. They are
  * therefore STREAMED onto our shelf, and the shelf's public URL is what leaves
  * the building. As a side effect, no token-bearing URL reaches a provider for
  * those bots at all.

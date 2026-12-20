@@ -7,7 +7,7 @@
  * 'ai-reels/generate'. This function's notify-telegram step POSTs to the
  * ai-reels-callback route -- the SOLE trigger that delivers the finished reel to
  * the user. The step used to do `if (!response.ok) { logger.warn(...) }` with no
- * throw: on a non-2xx (a Railway edge 502 during deploy, a 4xx) the step returned
+ * throw: on a non-2xx (a external-hosting edge 502 during deploy, a 4xx) the step returned
  * normally, the function returned { success: true }, retries never fired, and the
  * paid reel was orphaned -- a silent charged-not-delivered (found by the iter236
  * inngest wave, swallowed-delivery-after-charge lens, adversarially + hand

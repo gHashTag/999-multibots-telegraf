@@ -1,9 +1,9 @@
 /**
  * Ratchet: the Kie render-status poller is constructed with the key the rest of
- * the codebase (and Railway) actually sets -- KIE_AI_API_KEY.
+ * the codebase (and external-hosting) actually sets -- KIE_AI_API_KEY.
  *
  * render/steps.ts built `new KieAIService(process.env.KIE_API_KEY || '')`. That
- * name is set nowhere (Railway carries KIE_AI_API_KEY), so the client was born
+ * name is set nowhere (external-hosting carries KIE_AI_API_KEY), so the client was born
  * with an EMPTY key and every status poll of a Kie render job failed 401 --
  * a paid render that could never be observed to finish. 44 other reads use
  * KIE_AI_API_KEY; this was the single stray.

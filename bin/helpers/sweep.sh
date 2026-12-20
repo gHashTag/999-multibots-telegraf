@@ -12,7 +12,7 @@
 # застрявшего флага: предыдущий обход не вернулся. `held` — наоборот, норма:
 # пока карточка жива, новая стёрла бы её вместе с оплаченной картинкой.
 #
-# Ничего не отправляет и не меняет: только чтение логов Railway.
+# Ничего не отправляет и не меняет: только чтение логов external-hosting.
 set -u
 ROOT="${1:?нужен корень репозитория}"
 MODE="${2:-hive}"
@@ -31,7 +31,7 @@ fi
 
 # ЖУРНАЛ УЛЬЯ — ИСТОЧНИК ПО УМОЛЧАНИЮ, И ЭТО ГЛАВНОЕ ОТЛИЧИЕ ОТ ЛОГА.
 #
-# Лог Railway начинается с последнего деплоя: замер 16.09.2026 — окно 48
+# Лог external-hosting начинается с последнего деплоя: замер 16.09.2026 — окно 48
 # минут при кроне раз в полчаса, то есть один-два исхода. Журнал улья хранит
 # те же обходы навсегда (noteSweepToHive), и в нём за те же сутки нашлось 76
 # записей за пять дней. Разница между «нечего сказать» и «62 карточки против
@@ -39,14 +39,14 @@ fi
 #
 # Журнал НЕ пишет held и busy: это не обходы, а отложенные. За ними — в лог.
 if [ "$MODE" = "hive" ]; then
-  AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) |
+  AK=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) |
         grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
   if [ -z "$AK" ]; then
     echo "🛑 нет ключа агента — журнал не прочитан. Это НЕ значит, что обходов не было."
     echo "   (значение ключа не печатается никогда — только его наличие)"
     exit 2
   fi
-  BASE="${RENDER_BASE_URL:-https://vibee-render-production.up.railway.app}"
+  BASE="${RENDER_BASE_URL:-https://vibee-render-production}"
   RESP=$(curl -s --max-time 60 "$BASE/mcp" -H "X-Agent-Key: $AK" \
     -H 'Content-Type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hive_events","arguments":{"limit":200}}}')
@@ -131,7 +131,7 @@ fi
 
 # ВЫВОД ПРОВЕРЯЕМ, А НЕ ПРЕДПОЛАГАЕМ.
 #
-# `timeout` на macOS НЕТ (он `gtimeout` из coreutils), и `timeout 60 railway
+# `timeout` на macOS НЕТ (он `gtimeout` из coreutils), и `timeout 60 external-hosting
 # logs 2>/dev/null` тихо отдаёт пустоту. 16.09.2026 я на этой пустоте чуть
 # не написал в отчёт «обход в проде не запускается ни разу». Пустой ответ
 # здесь — это отказ с объяснением, а не вывод о проде.
@@ -139,15 +139,15 @@ OUT="$(mktemp)"
 trap 'rm -f "$OUT"' EXIT
 # --lines/--since, А НЕ `| head` НА ПОТОКЕ.
 #
-# Без флагов `railway logs` СТРИМИТ, и `head -n N` отдаёт лишь то, что успело
+# Без флагов `external-hosting logs` СТРИМИТ, и `head -n N` отдаёт лишь то, что успело
 # прийти: 497 строк, сколько ни проси. `--lines`/`--since` — документированный
 # способ взять историю, и он даёт вдвое больше.
-(railway service 999-multibots-telegraf >/dev/null 2>&1;
- railway logs --since "${SINCE:-24h}" --lines "$LINES" 2>&1 | head -n "$LINES") > "$OUT"
+(external-hosting service 999-multibots-telegraf >/dev/null 2>&1;
+ external-hosting logs --since "${SINCE:-24h}" --lines "$LINES" 2>&1 | head -n "$LINES") > "$OUT"
 N=$(grep -c . < "$OUT" || true)
 if [ "${N:-0}" -lt 5 ]; then
   echo "🛑 Логи не прочитаны (строк: ${N:-0}). Это НЕ значит, что обходов не было."
-  echo "   Проверьте: railway whoami; railway service 999-multibots-telegraf"
+  echo "   Проверьте: external-hosting whoami; external-hosting service 999-multibots-telegraf"
   exit 2
 fi
 echo "── прочитано строк лога: $N ──"
@@ -184,7 +184,7 @@ for line in raw.split('\n'):
 
 if not sweeps:
     print('  обходов в этом окне нет — и это НЕ значит, что их не было.')
-    print('  Лог Railway начинается с последнего деплоя: замер 16.09.2026 —')
+    print('  Лог external-hosting начинается с последнего деплоя: замер 16.09.2026 —')
     print('  окно в 48 минут при кроне раз в полчаса. Долгая история — в')
     print('  журнале улья, куда пишет noteSweepToHive, а не здесь.')
     raise SystemExit(0)

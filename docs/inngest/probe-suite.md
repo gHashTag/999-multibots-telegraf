@@ -12,7 +12,7 @@ function is *deployed* and what its recent runs did. It cannot say whether a fun
 payload that carries `e2e_test: true`, waits for the run, and compares where the run stopped with
 what the manifest says should happen.
 
-The GraphQL endpoint of the self-hosted Inngest server is private to the Railway network, so
+The GraphQL endpoint of the self-hosted Inngest server is private to the external-hosting network, so
 this cannot be done from outside. The bot is inside that network, hence a bot command.
 
 ## How to use

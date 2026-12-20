@@ -66,7 +66,7 @@ export const loadBotAssetsAtom = atom(null, async (get, set, kind?: string) => {
     const res = await fetch(url.toString(), { headers: authHeaders() })
 
     if (!res.ok) {
-      // statusText пуст на HTTP/2, а Railway отдаёт всё по h2 — без кода и
+      // statusText пуст на HTTP/2, а external-hosting отдаёт всё по h2 — без кода и
       // тела сообщение получилось бы пустым ровно там, где нужна причина.
       const body = await res.text().catch(() => '')
       throw new Error(`HTTP ${res.status} — ${body.slice(0, 160) || 'no body'}`)

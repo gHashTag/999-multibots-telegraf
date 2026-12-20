@@ -16,7 +16,7 @@
 import { logger } from '@/utils/logger'
 import type { AgentMessagePlan } from '@/services/agentAttachments'
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production'
 const apiKey = () => process.env.RENDER_API_KEY || ''
 
 export type MediaSurface = 'bot' | 'business'

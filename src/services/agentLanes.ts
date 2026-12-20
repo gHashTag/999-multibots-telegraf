@@ -328,8 +328,8 @@ export function createLanes(o: LaneOptions): Lanes {
 /**
  * How long shutdown waits for accepted turns (SHUTDOWN_DRAIN_MS).
  *
- * It must end BEFORE the platform kills the container: Railway sends SIGTERM,
- * then SIGKILL after `drainingSeconds` (railway.toml sets 30; Railway's own
+ * It must end BEFORE the platform kills the container: external-hosting sends SIGTERM,
+ * then SIGKILL after `drainingSeconds` (external-hosting.toml sets 30; external-hosting's own
  * default is 0, which kills at once). 25 s leaves five for the owners' notices
  * and the exit. Garbage in the variable falls back to the default rather than
  * to 0, which would silently turn the drain off.
@@ -338,7 +338,7 @@ export const SHUTDOWN_DRAIN_DEFAULT_MS = 25_000
 /**
  * The most shutdown waits for the "you were left unanswered" notices after
  * the drain (index.ts): they go out in parallel, and 25 + 4 s stays inside
- * Railway's 30 s so the process exits rather than being killed mid-send.
+ * external-hosting's 30 s so the process exits rather than being killed mid-send.
  */
 export const SHUTDOWN_NOTICE_BUDGET_MS = 4_000
 export function shutdownDrainMs(raw: string | undefined): number {

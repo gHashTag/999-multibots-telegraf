@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Applies scripts/migrate-schema.sql to the Railway Postgres. Idempotent-ish:
+/** Applies scripts/migrate-schema.sql to the external-hosting Postgres. Idempotent-ish:
  *  the DDL is wrapped in BEGIN/COMMIT, so a failure leaves nothing behind. */
 const { Client } = require('pg')
 const fs = require('fs')

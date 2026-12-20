@@ -6,7 +6,7 @@
 # service_role ключ берётся только из окружения. Пустая строка вместо ключа
 # даёт невнятную ошибку от Supabase, поэтому падаем сразу и громко.
 if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-  echo "SUPABASE_SERVICE_ROLE_KEY не задан. Возьмите: railway variables --kv | grep SUPABASE" >&2
+  echo "SUPABASE_SERVICE_ROLE_KEY не задан. Возьмите: external-hosting variables --kv | grep SUPABASE" >&2
   exit 1
 fi
 

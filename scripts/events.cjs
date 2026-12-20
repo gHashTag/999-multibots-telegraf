@@ -12,7 +12,7 @@
  * unanswered_press, and the club's four: club_card_shown,
  * club_invoice_created, club_paid, club_invoice_abandoned.
  *
- *   railway run -s 999-multibots-telegraf node scripts/events.cjs
+ *   external-hosting run -s 999-multibots-telegraf node scripts/events.cjs
  *
  * Read-only.
  *
@@ -37,7 +37,7 @@ if (!url) {
     'Refusing to print an empty funnel, which would be indistinguishable'
   )
   console.error(
-    'from a real one. Run: railway run -s 999-multibots-telegraf node scripts/events.cjs'
+    'from a real one. Run: external-hosting run -s 999-multibots-telegraf node scripts/events.cjs'
   )
   process.exit(2)
 }

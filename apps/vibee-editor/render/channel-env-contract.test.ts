@@ -13,7 +13,7 @@
  * can disagree is the DEPLOYMENT, which lives outside this repository. So the
  * witness is checked in, as NAMES ONLY, in loop/deploy-env-names.txt.
  *
- * WHY THE TEST DOES NOT CALL RAILWAY. A test that needs a network, a login and
+ * WHY THE TEST DOES NOT CALL external-hosting. A test that needs a network, a login and
  * a paid CLI is a test that gets skipped, and a skipped check is not a check.
  * Freshness of the fixture is a separate job (regenerate and diff), stated in
  * the file's own header.

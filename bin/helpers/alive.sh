@@ -18,7 +18,7 @@
 #
 # Я построил эту команду на журнале улья, где `held` не пишется, и потому она
 # умела только рассуждать о пределах. А ответ всё это время лежал в логе
-# Railway: обход пишет туда КАЖДЫЙ исход, включая удержание.
+# external-hosting: обход пишет туда КАЖДЫЙ исход, включая удержание.
 #
 # 17.09.2026, 20:55 UTC: журнал молчал четыре часа пятьдесят пять минут, и я
 # успел сосчитать по формуле отсрочки, что это похоже на выключенный крон.
@@ -41,8 +41,8 @@ cd "$ROOT" || exit 1
 # ЛОГ БОТА — ПЕРВЫЙ ИСТОЧНИК. Он знает про `held`, чего журнал не знает.
 # Пусто — не ответ: лог живёт с последнего деплоя и после свежего деплоя
 # короткий. Тогда молча переходим к журналу, сказав об этом вслух.
-LOG=$( (railway service 999-multibots-telegraf >/dev/null 2>&1; \
-        railway logs 2>/dev/null) | grep -F '[crm-proactive] sweep' | tail -40 )
+LOG=$( (external-hosting service 999-multibots-telegraf >/dev/null 2>&1; \
+        external-hosting logs 2>/dev/null) | grep -F '[crm-proactive] sweep' | tail -40 )
 if [ -n "$LOG" ]; then
   LAST=$(printf '%s\n' "$LOG" | tail -1)
   WHEN=$(printf '%s' "$LAST" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}:[0-9]{2}' | head -1)
@@ -60,10 +60,10 @@ else
   echo
 fi
 
-AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+AK=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d: -f1 )
 [ -n "$AK" ] || { echo "нет ключа агента"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+BASE="${RENDER_BASE:-https://vibee-render-production}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $AK" \
   -H 'Content-Type: application/json' \
@@ -130,7 +130,7 @@ if gap_h > cap:
     print('  🛑 ТИШЕ, ЧЕМ ПОЗВОЛЯЕТ УДЕРЖАНИЕ. Обход, которого не было, и обход,')
     print('     прошедший тихо, в журнале НЕРАЗЛИЧИМЫ -- поэтому смотреть надо')
     print('     не сюда, а туда, где видно сам тик:')
-    print('        railway logs | grep -i "crm-proactive\\|INNGEST"')
+    print('        external-hosting logs | grep -i "crm-proactive\\|INNGEST"')
     sys.exit(1)
 if gap_h > 2:
     print('  ⚠️  дольше двух часов -- законно при непрожатой карточке (удержание),')

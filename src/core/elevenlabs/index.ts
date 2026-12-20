@@ -73,7 +73,7 @@ const createElevenLabsClient = () => {
     const { ElevenLabsClient } = require('elevenlabs')
 
     // The digest tells two environments apart just as well as a prefix did,
-    // without putting key material into Railway's log retention. The length
+    // without putting key material into external-hosting's log retention. The length
     // stays: a truncated key is a real and common misconfiguration.
     console.log(
       '[ElevenLabs] Initializing ElevenLabsClient with key:',

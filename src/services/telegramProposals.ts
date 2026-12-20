@@ -31,7 +31,7 @@ import type { InlineKeyboardButton } from 'telegraf/types'
 import { logger } from '@/utils/logger'
 import { rewriteRow, rewriteStyleRows } from '@/navigation/helpers/rewriteMenu'
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production'
 
 /** Callback prefixes. Kept short: Telegram allows 64 bytes of callback data. */
 export const PROPOSAL_OK = 'tgp:ok:'

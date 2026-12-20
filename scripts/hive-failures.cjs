@@ -24,7 +24,7 @@
 
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production'
 const OWNER = '144022504'
 /*
  * The server caps this at 200 rows whatever is asked for, so the window is
@@ -60,7 +60,7 @@ const REASON = /[0-9a-f]{12}\s+(\w+):/
 function key() {
   try {
     const kv = execSync(
-      'railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null',
+      'external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null',
       { encoding: 'utf8', shell: '/bin/sh', maxBuffer: 8 * 1024 * 1024 }
     )
     const line = kv.split('\n').find(l => l.startsWith('RENDER_API_KEY='))
@@ -157,15 +157,15 @@ function builds() {
   }
   try {
     const raw = execSync(
-      'railway service 999-multibots-telegraf >/dev/null 2>&1; ' +
-        'railway deployment list --json 2>/dev/null',
+      'external-hosting service 999-multibots-telegraf >/dev/null 2>&1; ' +
+        'external-hosting deployment list --json 2>/dev/null',
       { encoding: 'utf8', shell: '/bin/sh', maxBuffer: 16 * 1024 * 1024 }
     )
     const list = JSON.parse(raw)
     const ok = list.find(d => d.status === 'SUCCESS')
     out.bot = ok?.createdAt || null
   } catch {
-    /* no railway link here: the bot half stays unknown rather than guessed */
+    /* no external-hosting link here: the bot half stays unknown rather than guessed */
   }
   return out
 }
@@ -211,7 +211,7 @@ function main() {
   const apiKey = key()
   if (!apiKey) {
     console.error(
-      'no RENDER_API_KEY reachable. Link the service first: railway service vibee-render'
+      'no RENDER_API_KEY reachable. Link the service first: external-hosting service vibee-render'
     )
     process.exitCode = 2
     return

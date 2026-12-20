@@ -22,7 +22,7 @@
  * confirms is the owner's decision -- the same line the Robokassa reconcile
  * holds. This prints the list that decision is made from.
  *
- *   railway run -s 999-multibots-telegraf node scripts/ton-pending-reconcile.cjs
+ *   external-hosting run -s 999-multibots-telegraf node scripts/ton-pending-reconcile.cjs
  *
  * The wallet address is read from the environment and NEVER printed: it is the
  * owner's, and a tool's output ends up in chats and issues.
@@ -97,7 +97,7 @@ async function main() {
     console.error(
       'Cannot ask without TON_WALLET_ADDRESS, SUPABASE_URL and SUPABASE_SERVICE_KEY.\n' +
         'They live on the service: run it as\n' +
-        '  railway run -s 999-multibots-telegraf node scripts/ton-pending-reconcile.cjs'
+        '  external-hosting run -s 999-multibots-telegraf node scripts/ton-pending-reconcile.cjs'
     )
     process.exitCode = 2
     return

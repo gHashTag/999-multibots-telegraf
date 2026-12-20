@@ -34,7 +34,7 @@ export function zepConfigured(): boolean {
  *
  * Zep Cloud speaks /api/v2 (users, threads, a context block) behind an
  * Api-Key. The self-hosted community server -- the one deployed as `zep` +
- * `zep-nlp` + `pgvector` on this Railway project, 2026-09-08 -- speaks
+ * `zep-nlp` + `pgvector` on this external-hosting project, 2026-09-08 -- speaks
  * /api/v1 (users, sessions, memory with a summary and facts) behind a JWT
  * that its ZEP_AUTH_SECRET signs. The dialect follows the address unless
  * ZEP_FLAVOR says otherwise; the secret never leaves this process, and the

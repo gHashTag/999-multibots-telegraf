@@ -58,7 +58,7 @@ origin/main`, если копия на `main` и чистая.
 
 С ноутбука такой бот видится строкой `· id … on our Bot API server; not
 reachable from here` — это не поломка: сервер слушает только приватную сеть
-Railway. Его здоровье — строки `[bot-api]` в логе бота. Какие боты переехали и
+external-hosting. Его здоровье — строки `[bot-api]` в логе бота. Какие боты переехали и
 как откатить — `deployment/telegram-bot-api/README.md`, шаг 4b.
 
 ## Живой диалог двух сторон: `crm_duet`

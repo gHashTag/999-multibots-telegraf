@@ -36,10 +36,10 @@ set -u
 ROOT="${1:?нужен корень репозитория}"
 cd "$ROOT" || exit 1
 
-KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+KEY=$( (external-hosting service vibee-render >/dev/null 2>&1; external-hosting variables --kv 2>/dev/null) \
        | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d: -f1 )
-[ -n "$KEY" ] || { echo "нет ключа агента (railway variables)"; exit 2; }
-BASE="${RENDER_BASE:-https://vibee-render-production.up.railway.app}"
+[ -n "$KEY" ] || { echo "нет ключа агента (external-hosting variables)"; exit 2; }
+BASE="${RENDER_BASE:-https://vibee-render-production}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $KEY" \
   -H 'Content-Type: application/json' \
