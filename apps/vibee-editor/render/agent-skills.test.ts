@@ -98,9 +98,8 @@ describe('the section the specialist carries', () => {
   })
 
   it('every specialist is told to file a remembered rule under its own prefix', async () => {
-    const { agentSkillName, agentSkills } = await import(
-      '../packages/vibee-atoms/src/agent-marketplace'
-    )
+    const { agentSkillName, agentSkills } =
+      await import('../packages/vibee-atoms/src/agent-marketplace')
     for (const a of MARKETPLACE_AGENTS) {
       const line = await agentSkillsSection(null, '1', a.id)
       const ru = agentSkillName(a.id, 'ru', 'x')!.split(':')[0]
@@ -115,9 +114,8 @@ describe('the section the specialist carries', () => {
 
 describe('a rule written in the agent’s own chat', () => {
   it('gets a name that files it under that agent, in either language', async () => {
-    const { agentSkillName, agentSkills, SKILL_NAME_MAX } = await import(
-      '../packages/vibee-atoms/src/agent-marketplace'
-    )
+    const { agentSkillName, agentSkills, SKILL_NAME_MAX } =
+      await import('../packages/vibee-atoms/src/agent-marketplace')
     for (const a of MARKETPLACE_AGENTS)
       for (const lang of ['ru', 'en'] as const) {
         const name = agentSkillName(a.id, lang, 'answer briefly, with numbers')
@@ -137,9 +135,8 @@ describe('a rule written in the agent’s own chat', () => {
   })
 
   it('the prefix is the person’s language, and a long rule is cut on a word', async () => {
-    const { agentSkillName } = await import(
-      '../packages/vibee-atoms/src/agent-marketplace'
-    )
+    const { agentSkillName } =
+      await import('../packages/vibee-atoms/src/agent-marketplace')
     expect(agentSkillName('job', 'ru', 'отвечать коротко')).toBe(
       'Работа: отвечать коротко'
     ) // cyrillic-ok
@@ -156,9 +153,8 @@ describe('a rule written in the agent’s own chat', () => {
   })
 
   it('nothing to name: an empty rule or an unknown agent', async () => {
-    const { agentSkillName } = await import(
-      '../packages/vibee-atoms/src/agent-marketplace'
-    )
+    const { agentSkillName } =
+      await import('../packages/vibee-atoms/src/agent-marketplace')
     expect(agentSkillName('job', 'ru', '   ')).toBeNull()
     expect(agentSkillName('nobody', 'ru', 'x')).toBeNull()
   })

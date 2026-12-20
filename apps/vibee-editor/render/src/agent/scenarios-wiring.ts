@@ -22,14 +22,12 @@ export async function runScenarioNow(
   const { runScenario } = await import('./scenarios')
   const { readSession } = await import('../browser/sessions')
   const { startBrowserAsAgent } = await import('../browser/routes')
-  const { newDeskPage, deskMayGo, deskClick, deskType } = await import(
-    '../browser/desk-page'
-  )
+  const { newDeskPage, deskMayGo, deskClick, deskType } =
+    await import('../browser/desk-page')
   const { evaluateOn, frontPage, pageUrl } = await import('../browser/cdp')
   const { findProbe, foundOf } = await import('../browser/find-target')
-  const { askForInput, waitForAnswer } = await import(
-    '../browser/input-request'
-  )
+  const { askForInput, waitForAnswer } =
+    await import('../browser/input-request')
 
   const live = async () => {
     let s = await readSession(pool, who)

@@ -3,22 +3,22 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "tri-claim-batch" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const BATCH_MAX = 16 satisfies number;
-export const SIGN_CONCURRENCY = 4 satisfies number;
+export const KIND = 'automation' satisfies string
+export const ID = 'tri-claim-batch' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 1 satisfies number
+export const BATCH_MAX = 16 satisfies number
+export const SIGN_CONCURRENCY = 4 satisfies number
 // t27c gen-ts: fn batch_size was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn selectable was not emitted -- this backend lowers declarations, not bodies.
-export const OLDEST_FIRST = true satisfies boolean;
-export const WALLET_MESSAGES_DEFAULT = 4 satisfies number;
-export const WALLET_MESSAGES_MAX = 255 satisfies number;
+export const OLDEST_FIRST = true satisfies boolean
+export const WALLET_MESSAGES_DEFAULT = 4 satisfies number
+export const WALLET_MESSAGES_MAX = 255 satisfies number
 // t27c gen-ts: fn messages_per_tx was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn transactions_for was not emitted -- this backend lowers declarations, not bodies.
-export const MINT_VALUE_MILLITON = 100 satisfies number;
+export const MINT_VALUE_MILLITON = 100 satisfies number
 // t27c gen-ts: fn value_milliton was not emitted -- this backend lowers declarations, not bodies.
-export const VALID_FOR_S = 300 satisfies number;
+export const VALID_FOR_S = 300 satisfies number
 // t27c gen-ts: fn continue_after was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -28,8 +28,20 @@ export const VALID_FOR_S = 300 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "BATCH_MAX", "SIGN_CONCURRENCY", "OLDEST_FIRST", "WALLET_MESSAGES_DEFAULT", "WALLET_MESSAGES_MAX", "MINT_VALUE_MILLITON", "VALID_FOR_S"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'BATCH_MAX',
+  'SIGN_CONCURRENCY',
+  'OLDEST_FIRST',
+  'WALLET_MESSAGES_DEFAULT',
+  'WALLET_MESSAGES_MAX',
+  'MINT_VALUE_MILLITON',
+  'VALID_FOR_S',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -41,4 +53,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "BATCH_MAX", "SI
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

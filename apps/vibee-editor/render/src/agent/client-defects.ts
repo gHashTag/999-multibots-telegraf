@@ -98,8 +98,7 @@ function clean(text: unknown, max: number): string {
 }
 
 export type OpenOutcome =
-  | { opened: true; id: number; again: boolean }
-  | { opened: false; why: string }
+  { opened: true; id: number; again: boolean } | { opened: false; why: string }
 
 /**
  * Open a defect, or return the open one this person already has for the same

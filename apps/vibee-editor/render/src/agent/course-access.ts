@@ -347,8 +347,7 @@ export async function mintFor(
 }
 
 export type ProgressOutcome =
-  | { ok: true; event: number; done: number }
-  | { ok: false; reason: string }
+  { ok: true; event: number; done: number } | { ok: false; reason: string }
 
 /** The site's report of a finished lesson, with the reader's key. */
 export async function reportLesson(

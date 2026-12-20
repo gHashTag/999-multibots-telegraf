@@ -723,9 +723,8 @@ describe('the briefs: the portrait first, from the face, package or not', () => 
   })
 
   it('the duet brief offers her portrait before her reel, and image_edit is no longer off-brand', async () => {
-    const { sellerBrief, OFF_BRAND_FOR_CLIENT } = await import(
-      './src/agent/crm-duet-tool'
-    )
+    const { sellerBrief, OFF_BRAND_FOR_CLIENT } =
+      await import('./src/agent/crm-duet-tool')
     const b = sellerBrief(LEAD, { reel_template: { composition: 'TestReel' } })
     const portrait = b.indexOf('Первый подарок — её портрет 9:16 из ЕЁ лица') // cyrillic-ok: the brief under test
     const reel = b.indexOf('Рилс — после портрета') // cyrillic-ok: the brief under test

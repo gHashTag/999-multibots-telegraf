@@ -35,9 +35,8 @@ afterEach(() => {
 
 describe('the words the seller reads route a talking reel to the template', () => {
   it('the second-gift point names the template first, her old voice notes, and Replicate', async () => {
-    const { STORY_GIFT, salesPlaybook } = await import(
-      './src/agent/crm-playbook'
-    )
+    const { STORY_GIFT, salesPlaybook } =
+      await import('./src/agent/crm-playbook')
     expect(STORY_GIFT).toContain(`${REEL.SELLER_TOOL} {lead} без start`)
     expect(STORY_GIFT).toContain(
       `${REEL.CLONE_TOOL} {chat} сам найдёт голосовые`

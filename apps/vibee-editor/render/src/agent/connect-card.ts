@@ -44,10 +44,7 @@ type Env = Record<string, string | undefined>
  * ------------------------------------------------------------------------- */
 
 export type ConnectState =
-  | 'connected'
-  | 'needs-connect'
-  | 'no-client-id'
-  | 'no-seal-key'
+  'connected' | 'needs-connect' | 'no-client-id' | 'no-seal-key'
 
 /** A link is honoured once, and only while it is young. Pure. */
 export function linkOk(ageMs: number, used: boolean): boolean {

@@ -3,24 +3,24 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "blog-share" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 6 satisfies number;
-export const TICK_MS = 300000 satisfies number;
-export const ASK_EVERY_MS = 72000000 satisfies number;
-export const ANSWER_WAIT_MS = 86400000 satisfies number;
-export const ASK_NEEDS_YES = true satisfies boolean;
-export const FIRST_SETTLE_MS = 6000 satisfies number;
-export const LOOK_EVERY_MS = 3000 satisfies number;
-export const LOOKS = 8 satisfies number;
-export const AFTER_CLICK_SETTLE_MS = 5000 satisfies number;
-export const PROFILE_SETTLE_MS = 5000 satisfies number;
-export const PROFILE_LOOK_EVERY_MS = 4000 satisfies number;
-export const PROFILE_LOOKS = 4 satisfies number;
-export const MATCH_CHARS = 60 satisfies number;
-export const FRESH_MS = 604800000 satisfies number;
-export const RUN_LIVE = true satisfies boolean;
+export const KIND = 'automation' satisfies string
+export const ID = 'blog-share' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 6 satisfies number
+export const TICK_MS = 300000 satisfies number
+export const ASK_EVERY_MS = 72000000 satisfies number
+export const ANSWER_WAIT_MS = 86400000 satisfies number
+export const ASK_NEEDS_YES = true satisfies boolean
+export const FIRST_SETTLE_MS = 6000 satisfies number
+export const LOOK_EVERY_MS = 3000 satisfies number
+export const LOOKS = 8 satisfies number
+export const AFTER_CLICK_SETTLE_MS = 5000 satisfies number
+export const PROFILE_SETTLE_MS = 5000 satisfies number
+export const PROFILE_LOOK_EVERY_MS = 4000 satisfies number
+export const PROFILE_LOOKS = 4 satisfies number
+export const MATCH_CHARS = 60 satisfies number
+export const FRESH_MS = 604800000 satisfies number
+export const RUN_LIVE = true satisfies boolean
 // t27c gen-ts: fn still_waiting was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn may_ask was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn posts was not emitted -- this backend lowers declarations, not bodies.
@@ -36,24 +36,24 @@ export const RUN_LIVE = true satisfies boolean;
 // t27c gen-ts: fn network_used was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn last_profile_look_ms was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn last_look_ms was not emitted -- this backend lowers declarations, not bodies.
-export const RELEASE_REPO = "gHashTag/t27" satisfies string;
-export const RELEASE_FRESH_MS = 259200000 satisfies number;
-export const RELEASE_SKIPS_PACE = true satisfies boolean;
+export const RELEASE_REPO = 'gHashTag/t27' satisfies string
+export const RELEASE_FRESH_MS = 259200000 satisfies number
+export const RELEASE_SKIPS_PACE = true satisfies boolean
 // t27c gen-ts: fn release_offerable was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn may_ask_release was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn release_first was not emitted -- this backend lowers declarations, not bodies.
-export const AUTOPOST_SWITCH = "BLOG_AUTOPOST" satisfies string;
-export const AUTO_ASKS = false satisfies boolean;
-export const AUTO_PER_TICK = 1 satisfies number;
-export const AUTO_PER_DAY = 8 satisfies number;
-export const AUTO_DAY_MS = 86400000 satisfies number;
-export const BACKLOG_PER_SLOT = 1 satisfies number;
-export const BACKLOG_PER_DAY = 2 satisfies number;
-export const BACKLOG_SLOT_1_S = 21600 satisfies number;
-export const BACKLOG_SLOT_2_S = 50400 satisfies number;
-export const BACKLOG_SLOT_WIDTH_S = 3600 satisfies number;
-export const TELEGRAM = "telegram" satisfies string;
-export const CUTOFF_CLEARED_WHEN_OFF = true satisfies boolean;
+export const AUTOPOST_SWITCH = 'BLOG_AUTOPOST' satisfies string
+export const AUTO_ASKS = false satisfies boolean
+export const AUTO_PER_TICK = 1 satisfies number
+export const AUTO_PER_DAY = 8 satisfies number
+export const AUTO_DAY_MS = 86400000 satisfies number
+export const BACKLOG_PER_SLOT = 1 satisfies number
+export const BACKLOG_PER_DAY = 2 satisfies number
+export const BACKLOG_SLOT_1_S = 21600 satisfies number
+export const BACKLOG_SLOT_2_S = 50400 satisfies number
+export const BACKLOG_SLOT_WIDTH_S = 3600 satisfies number
+export const TELEGRAM = 'telegram' satisfies string
+export const CUTOFF_CLEARED_WHEN_OFF = true satisfies boolean
 // t27c gen-ts: fn autopost_on was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn question_offers_articles was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn is_new was not emitted -- this backend lowers declarations, not bodies.
@@ -88,8 +88,42 @@ export const CUTOFF_CLEARED_WHEN_OFF = true satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TICK_MS", "ASK_EVERY_MS", "ANSWER_WAIT_MS", "ASK_NEEDS_YES", "FIRST_SETTLE_MS", "LOOK_EVERY_MS", "LOOKS", "AFTER_CLICK_SETTLE_MS", "PROFILE_SETTLE_MS", "PROFILE_LOOK_EVERY_MS", "PROFILE_LOOKS", "MATCH_CHARS", "FRESH_MS", "RUN_LIVE", "RELEASE_REPO", "RELEASE_FRESH_MS", "RELEASE_SKIPS_PACE", "AUTOPOST_SWITCH", "AUTO_ASKS", "AUTO_PER_TICK", "AUTO_PER_DAY", "AUTO_DAY_MS", "BACKLOG_PER_SLOT", "BACKLOG_PER_DAY", "BACKLOG_SLOT_1_S", "BACKLOG_SLOT_2_S", "BACKLOG_SLOT_WIDTH_S", "TELEGRAM", "CUTOFF_CLEARED_WHEN_OFF"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'TICK_MS',
+  'ASK_EVERY_MS',
+  'ANSWER_WAIT_MS',
+  'ASK_NEEDS_YES',
+  'FIRST_SETTLE_MS',
+  'LOOK_EVERY_MS',
+  'LOOKS',
+  'AFTER_CLICK_SETTLE_MS',
+  'PROFILE_SETTLE_MS',
+  'PROFILE_LOOK_EVERY_MS',
+  'PROFILE_LOOKS',
+  'MATCH_CHARS',
+  'FRESH_MS',
+  'RUN_LIVE',
+  'RELEASE_REPO',
+  'RELEASE_FRESH_MS',
+  'RELEASE_SKIPS_PACE',
+  'AUTOPOST_SWITCH',
+  'AUTO_ASKS',
+  'AUTO_PER_TICK',
+  'AUTO_PER_DAY',
+  'AUTO_DAY_MS',
+  'BACKLOG_PER_SLOT',
+  'BACKLOG_PER_DAY',
+  'BACKLOG_SLOT_1_S',
+  'BACKLOG_SLOT_2_S',
+  'BACKLOG_SLOT_WIDTH_S',
+  'TELEGRAM',
+  'CUTOFF_CLEARED_WHEN_OFF',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -101,4 +135,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TICK_MS", "ASK_
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

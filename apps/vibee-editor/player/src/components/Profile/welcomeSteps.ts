@@ -20,13 +20,7 @@
  * person who already did a step is not asked to do it twice.
  */
 export type WelcomeStep =
-  | 'value'
-  | 'how'
-  | 'club'
-  | 'connect'
-  | 'soul'
-  | 'voice'
-  | 'done'
+  'value' | 'how' | 'club' | 'connect' | 'soul' | 'voice' | 'done'
 
 export const WELCOME_STEPS: readonly WelcomeStep[] = [
   'value',

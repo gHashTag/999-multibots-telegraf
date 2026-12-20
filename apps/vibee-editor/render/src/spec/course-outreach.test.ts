@@ -247,7 +247,8 @@ describe('specs/automation/course-outreach.t27 against the host', () => {
   it("a bio counts as the person's own words", () => {
     for (const s of ['bio', 'headline', 'dm', 'group'])
       expect(ownWords(s)).toBe(true)
-    for (const s of ['owner', 'name', 'username', '', 'bios', 'дм']) // cyrillic-ok: a non-Latin source
+    for (const s of ['owner', 'name', 'username', '', 'bios', 'дм'])
+      // cyrillic-ok: a non-Latin source
       expect(ownWords(s)).toBe(false)
     expect(() => ownWords(undefined as never)).toThrow(TypeError)
     expect(SPEC.BIO_SOURCE).toBe('bio')

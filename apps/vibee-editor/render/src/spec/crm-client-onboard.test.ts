@@ -113,9 +113,8 @@ describe('spec crm-client-onboard.t27 against the host', () => {
     )
     expect(db.queries.some(q => /user_soul|user_skills/.test(q))).toBe(false)
     // SETUP_REFUSAL_NAMES_ONBOARD: the installer names the seller's door.
-    const { CRM_CLIENT_TOOLS, SETUP_IS_THE_OWNERS } = await import(
-      '../agent/crm-client-setup-tool'
-    )
+    const { CRM_CLIENT_TOOLS, SETUP_IS_THE_OWNERS } =
+      await import('../agent/crm-client-setup-tool')
     const setup = CRM_CLIENT_TOOLS.find(t => t.name === 'crm_client_setup')!
     const r = await setup.handler({ client: 'example', telegram_id: CLIENT }, {
       telegramId: SELLER,

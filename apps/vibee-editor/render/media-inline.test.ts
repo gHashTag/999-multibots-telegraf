@@ -831,9 +831,8 @@ describe('the live turn hears what the sweep hears', () => {
         )
       })
     )
-    const { transcribeShelfAudioNow, resetWhisperForTests } = await import(
-      './src/agent/media-library'
-    )
+    const { transcribeShelfAudioNow, resetWhisperForTests } =
+      await import('./src/agent/media-library')
     resetWhisperForTests()
     /*
      * A `.mp4` on our own shelf: the sweep reads it and the live turn used to

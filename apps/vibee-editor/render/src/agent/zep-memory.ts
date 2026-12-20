@@ -25,7 +25,7 @@ export const ZEP_BATCH = 30
 export function zepConfigured(): boolean {
   return Boolean(
     (process.env.ZEP_API_KEY || '').trim() ||
-      (process.env.ZEP_AUTH_SECRET || '').trim()
+    (process.env.ZEP_AUTH_SECRET || '').trim()
   )
 }
 

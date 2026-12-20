@@ -291,9 +291,8 @@ const realDeps: SocialDeps = {
     return { ...meta, ...social }
   },
   async status(ctx) {
-    const { readTokensRelinked, statusView, appOf } = await import(
-      './meta-connect'
-    )
+    const { readTokensRelinked, statusView, appOf } =
+      await import('./meta-connect')
     const { loginsOfPerson } = await import('../browser/logins')
     const owner = String(ctx.telegramId)
     const [held, logins] = await Promise.all([

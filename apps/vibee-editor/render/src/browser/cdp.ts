@@ -523,8 +523,7 @@ export async function frameAtPointWith(
 ): Promise<{ frameId: string; url: string | null }> {
   const m = await call('Page.getLayoutMetrics')
   const vv = (m.cssVisualViewport ?? m.cssLayoutViewport) as
-    | { pageX?: unknown; pageY?: unknown }
-    | undefined
+    { pageX?: unknown; pageY?: unknown } | undefined
   const sx = Number(vv?.pageX)
   const sy = Number(vv?.pageY)
   if (!Number.isFinite(sx) || !Number.isFinite(sy))
@@ -546,8 +545,7 @@ export async function frameAtPointWith(
     backendNodeId: hit.backendNodeId,
   })
   const node = described.node as
-    | { nodeName?: string; frameId?: string }
-    | undefined
+    { nodeName?: string; frameId?: string } | undefined
   const owned =
     node && FRAME_OWNER.test(node.nodeName ?? '') && node.frameId
       ? node.frameId

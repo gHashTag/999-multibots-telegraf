@@ -137,9 +137,8 @@ describe('the real publish path', () => {
     leaves = true
     profileShows = false
     const { publishEverywhere } = await import('./src/agent/blog-share-wiring')
-    const { outcomeOf, publishedSomewhere, headlineOf } = await import(
-      './src/agent/blog-share'
-    )
+    const { outcomeOf, publishedSomewhere, headlineOf } =
+      await import('./src/agent/blog-share')
     const out = await publishEverywhere(
       { query: async () => ({ rows: [] }) } as never,
       '1',

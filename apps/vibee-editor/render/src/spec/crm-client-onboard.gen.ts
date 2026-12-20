@@ -3,19 +3,19 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "crm-client-onboard" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const TOOL = "crm_client_onboard" satisfies string;
-export const STEPS = "profile,soul,skills,face" satisfies string;
-export const STEP_COUNT = 4 satisfies number;
-export const SOUL_MAX_CHARS = 32000 satisfies number;
-export const SKILLS_MAX = 24 satisfies number;
-export const SKILL_MAX_CHARS = 8000 satisfies number;
-export const CONTEXT_NAMES_LEAD_ID = true satisfies boolean;
-export const SKILLS_CREATE_IS_CALLERS_OWN = true satisfies boolean;
-export const SETUP_REFUSAL_NAMES_ONBOARD = true satisfies boolean;
+export const KIND = 'automation' satisfies string
+export const ID = 'crm-client-onboard' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 1 satisfies number
+export const TOOL = 'crm_client_onboard' satisfies string
+export const STEPS = 'profile,soul,skills,face' satisfies string
+export const STEP_COUNT = 4 satisfies number
+export const SOUL_MAX_CHARS = 32000 satisfies number
+export const SKILLS_MAX = 24 satisfies number
+export const SKILL_MAX_CHARS = 8000 satisfies number
+export const CONTEXT_NAMES_LEAD_ID = true satisfies boolean
+export const SKILLS_CREATE_IS_CALLERS_OWN = true satisfies boolean
+export const SETUP_REFUSAL_NAMES_ONBOARD = true satisfies boolean
 // t27c gen-ts: fn may_onboard was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn into_client_account was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn lead_from was not emitted -- this backend lowers declarations, not bodies.
@@ -29,8 +29,22 @@ export const SETUP_REFUSAL_NAMES_ONBOARD = true satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOOL", "STEPS", "STEP_COUNT", "SOUL_MAX_CHARS", "SKILLS_MAX", "SKILL_MAX_CHARS", "CONTEXT_NAMES_LEAD_ID", "SKILLS_CREATE_IS_CALLERS_OWN", "SETUP_REFUSAL_NAMES_ONBOARD"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'TOOL',
+  'STEPS',
+  'STEP_COUNT',
+  'SOUL_MAX_CHARS',
+  'SKILLS_MAX',
+  'SKILL_MAX_CHARS',
+  'CONTEXT_NAMES_LEAD_ID',
+  'SKILLS_CREATE_IS_CALLERS_OWN',
+  'SETUP_REFUSAL_NAMES_ONBOARD',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -42,4 +56,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOOL", "STEPS",
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

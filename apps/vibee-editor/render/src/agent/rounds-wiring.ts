@@ -30,9 +30,8 @@ export async function runRoundNow(
    * agent looks costs a row in the database -- not a deploy (owner,
    * 2026-09-23: "setting things up will take forever this way").
    */
-  const { profileOf, strategyKeyOf, allSites, PROFILES } = await import(
-    './profiles'
-  )
+  const { profileOf, strategyKeyOf, allSites, PROFILES } =
+    await import('./profiles')
   const PROFILE_ORDER = PROFILES.map(p => p.id)
   const desk = profileOf(profileId)
   const key = strategyKeyOf(desk?.id ?? 'all')
@@ -43,9 +42,8 @@ export async function runRoundNow(
     settleMs: SETTLE_MS,
   })
   const { readSession, personHasTheWheel } = await import('../browser/sessions')
-  const { startBrowserAsAgent, restartBrowserAsAgent } = await import(
-    '../browser/routes'
-  )
+  const { startBrowserAsAgent, restartBrowserAsAgent } =
+    await import('../browser/routes')
   const { evaluateOn, pageUrl } = await import('../browser/cdp')
   const { sendToTelegram } = await import('../auth/telegram-sender')
   const { deskWindow, openWindow, closeWindow, goTo, tileBounds, tileWindow } =
@@ -53,9 +51,8 @@ export async function runRoundNow(
   const { waitForBrowser, cdpHealthIo } = await import('../browser/health')
 
   const { loginsOfPerson } = await import('../browser/logins')
-  const { deskMayGo, holdDeskTab, releaseDeskTab } = await import(
-    '../browser/desk-page'
-  )
+  const { deskMayGo, holdDeskTab, releaseDeskTab } =
+    await import('../browser/desk-page')
   const { siteRulesOf } = await import('../browser/site-rules')
   /*
    * THE PERSON'S SITE LIST, read before the walk (#3488, found by the bee):
@@ -239,9 +236,8 @@ export async function runRoundIfDue(
   if (process.env.ROUNDS_ENABLED !== '1') return 'off'
   if (dueRunning) return 'already running'
   const { roundIsDue, SETTLE_MS, ROUND_SITES } = await import('./rounds')
-  const { readStrategy, writeStrategy, roundStrategyOf } = await import(
-    './strategies'
-  )
+  const { readStrategy, writeStrategy, roundStrategyOf } =
+    await import('./strategies')
   const { strategyKeyOf, allSites } = await import('./profiles')
   const strategy = roundStrategyOf(
     await readStrategy(pool, strategyKeyOf('all')),

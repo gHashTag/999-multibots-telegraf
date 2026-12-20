@@ -107,8 +107,7 @@ export function statusFromGraphql(body: unknown): CardStatus | null {
       data?: { repository?: { issue?: { timelineItems?: unknown } | null } }
     }
   )?.data?.repository?.issue?.timelineItems as
-    | { totalCount?: number; nodes?: Node[] }
-    | undefined
+    { totalCount?: number; nodes?: Node[] } | undefined
   if (!items || !Array.isArray(items.nodes)) return null
   const seen = new Map<string, { pr: LinkedPr; at: string; rollup?: string }>()
   for (const node of items.nodes) {

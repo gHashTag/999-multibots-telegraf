@@ -179,9 +179,7 @@ export function labelKey(label: string): string {
 }
 
 export type Pick =
-  | { found: BotFatherButton }
-  | { missing: true }
-  | { ambiguous: string }
+  { found: BotFatherButton } | { missing: true } | { ambiguous: string }
 
 /** The button for the first accepted label that matches exactly one button. */
 export function pickButton(

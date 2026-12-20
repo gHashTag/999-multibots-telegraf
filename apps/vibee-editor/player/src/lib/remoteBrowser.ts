@@ -19,11 +19,7 @@ import { apiFetch, type ApiError } from '@/lib/apiFetch'
 import * as TAB_STRIP from '@/spec/browser-tab-strip.gen'
 
 export type BrowserState =
-  | 'none'
-  | 'starting'
-  | 'live'
-  | 'unavailable'
-  | 'signin'
+  'none' | 'starting' | 'live' | 'unavailable' | 'signin'
 
 export interface BrowserSessionView {
   state: BrowserState
@@ -609,9 +605,7 @@ export async function readSiteRules(): Promise<SiteRuleRow[] | null> {
  * an error of this screen, not a claim about the agent.
  */
 export type SiteListState =
-  | { rows: SiteRuleRow[] }
-  | { unreadable: true }
-  | { failed: string }
+  { rows: SiteRuleRow[] } | { unreadable: true } | { failed: string }
 
 export async function readSiteListState(): Promise<SiteListState> {
   try {
@@ -690,9 +684,7 @@ export function siteRowsOf(raw: unknown): SiteRuleRow[] {
  * ──────────────────────────────────────────────────────────────────────── */
 /** Who works in a tab (browser-tab-strip.t27 v2): one word, or nobody. */
 export type TabAgent =
-  | typeof TAB_STRIP.AGENT_DESK
-  | typeof TAB_STRIP.AGENT_CHAT
-  | null
+  typeof TAB_STRIP.AGENT_DESK | typeof TAB_STRIP.AGENT_CHAT | null
 
 export interface BrowserTab {
   id: string

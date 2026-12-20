@@ -112,11 +112,7 @@ export const networkChannel = L.networkChannel as (
 ) => NetChannel
 
 export type SignGroup =
-  | 'role'
-  | 'language'
-  | 'practice'
-  | 'code_host'
-  | 'hardware'
+  'role' | 'language' | 'practice' | 'code_host' | 'hardware'
 
 /**
  * The sign words. Latin entries are whole words (a plural or a verb ending

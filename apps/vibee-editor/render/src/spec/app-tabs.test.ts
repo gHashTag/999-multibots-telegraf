@@ -87,14 +87,20 @@ describe('the map against this service', () => {
   })
 
   it('the seven destinations are the ones navigation.json serves, in its order', () => {
-    const dest = (navigation as any).destinations.map((d: any) => [d.id, d.route])
+    const dest = (navigation as any).destinations.map((d: any) => [
+      d.id,
+      d.route,
+    ])
     const destTabs = [0, 1, 5, 6, 7, 8, 9]
-    expect(dest).toEqual(destTabs.map(i => [SPEC.TAB_KEYS[i], SPEC.TAB_ROUTES[i]]))
+    expect(dest).toEqual(
+      destTabs.map(i => [SPEC.TAB_KEYS[i], SPEC.TAB_ROUTES[i]])
+    )
   })
 
   it('every tab is served by a tool or declares the route it still reads', () => {
     for (let i = 0; i < SPEC.TAB_COUNT; i += 1) {
-      const served = SPEC.LINK_TAB.some(t => t === i) || SPEC.GAP_TAB.some(t => t === i)
+      const served =
+        SPEC.LINK_TAB.some(t => t === i) || SPEC.GAP_TAB.some(t => t === i)
       expect([SPEC.TAB_KEYS[i], served]).toEqual([SPEC.TAB_KEYS[i], true])
     }
   })
@@ -104,12 +110,16 @@ describe('the map against this service', () => {
     expect(r.tabs).toHaveLength(1)
     expect(r.tabs[0].route).toBe('/crm')
     expect(r.tabs[0].tools.map((t: any) => t.name)).toContain('crm_clients')
-    expect(r.tabs[0].tools.every((t: any) => t.registered && t.label === 'exact')).toBe(true)
+    expect(
+      r.tabs[0].tools.every((t: any) => t.registered && t.label === 'exact')
+    ).toBe(true)
   })
 
   it('app_tabs answers the kanban with its gaps, and the whole map without a tab', async () => {
     const one: any = await tool().handler({ tab: 'tasks' }, {} as any)
-    expect(one.tabs[0].gaps.map((g: any) => g.route)).toContain('/api/card-move')
+    expect(one.tabs[0].gaps.map((g: any) => g.route)).toContain(
+      '/api/card-move'
+    )
     const all: any = await tool().handler({}, {} as any)
     expect(all.tabs.map((t: any) => t.key)).toEqual([...SPEC.TAB_KEYS])
     expect(all.unmapped).toEqual([...SPEC.UNMAPPED_VIEWS])

@@ -3,17 +3,17 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "hive-contributor-keys" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 2 satisfies number;
-export const PROXY_TIMEOUT_MS = 200000 satisfies number;
-export const BODY_MAX_BYTES = 8192 satisfies number;
-export const MAX_SECRET_CHARS = 4096 satisfies number;
-export const MAX_LABEL_CHARS = 80 satisfies number;
-export const MAX_SUBJECT_DIGITS = 20 satisfies number;
-export const MAX_MODEL_CHARS = 128 satisfies number;
-export const QUEEN_MODEL_CHECK_MS = 180000 satisfies number;
+export const KIND = 'automation' satisfies string
+export const ID = 'hive-contributor-keys' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 2 satisfies number
+export const PROXY_TIMEOUT_MS = 200000 satisfies number
+export const BODY_MAX_BYTES = 8192 satisfies number
+export const MAX_SECRET_CHARS = 4096 satisfies number
+export const MAX_LABEL_CHARS = 80 satisfies number
+export const MAX_SUBJECT_DIGITS = 20 satisfies number
+export const MAX_MODEL_CHARS = 128 satisfies number
+export const QUEEN_MODEL_CHECK_MS = 180000 satisfies number
 // t27c gen-ts: fn may_manage was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn subject_fits was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn body_fits was not emitted -- this backend lowers declarations, not bodies.
@@ -36,8 +36,20 @@ export const QUEEN_MODEL_CHECK_MS = 180000 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "PROXY_TIMEOUT_MS", "BODY_MAX_BYTES", "MAX_SECRET_CHARS", "MAX_LABEL_CHARS", "MAX_SUBJECT_DIGITS", "MAX_MODEL_CHARS", "QUEEN_MODEL_CHECK_MS"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'PROXY_TIMEOUT_MS',
+  'BODY_MAX_BYTES',
+  'MAX_SECRET_CHARS',
+  'MAX_LABEL_CHARS',
+  'MAX_SUBJECT_DIGITS',
+  'MAX_MODEL_CHARS',
+  'QUEEN_MODEL_CHECK_MS',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -49,4 +61,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "PROXY_TIMEOUT_M
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

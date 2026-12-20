@@ -125,9 +125,8 @@ describe('route memory', () => {
     localStorage.setItem('vibee-last-route', '/chat')
     localStorage.setItem('vibee-welcome-seen', '1')
     vi.resetModules()
-    const { LaunchRedirect } = await import(
-      '@/components/Navigation/RouteMemory'
-    )
+    const { LaunchRedirect } =
+      await import('@/components/Navigation/RouteMemory')
     mount(
       <MemoryRouter initialEntries={['/']}>
         <Routes>

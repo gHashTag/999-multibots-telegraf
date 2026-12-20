@@ -29,13 +29,7 @@ import {
  * checkout) is not in the script: the team sends the invoice by hand.
  */
 export type SalesStepId =
-  | 'hello'
-  | 'goal'
-  | 'discover'
-  | 'value'
-  | 'proof'
-  | 'offer'
-  | 'close'
+  'hello' | 'goal' | 'discover' | 'value' | 'proof' | 'offer' | 'close'
 
 export interface SalesStep {
   id: SalesStepId

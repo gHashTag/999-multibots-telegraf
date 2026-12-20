@@ -89,10 +89,7 @@ export function clubUsdPerToken(): number {
 }
 
 export type MarginFlag =
-  | 'LOSS'
-  | 'UNDER FLOOR'
-  | 'LOSS AT DEAREST'
-  | 'UNDER FLOOR AT DEAREST'
+  'LOSS' | 'UNDER FLOOR' | 'LOSS AT DEAREST' | 'UNDER FLOOR AT DEAREST'
 
 export interface MarginRow {
   kind: 'image' | 'video'

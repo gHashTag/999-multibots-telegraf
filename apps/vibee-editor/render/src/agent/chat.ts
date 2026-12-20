@@ -775,9 +775,8 @@ export async function clientBriefBlock(
   const parts: string[] = []
   let name: string | null = null
   try {
-    const { clientProfileFor, profileForPrompt } = await import(
-      './crm-client-setup-tool'
-    )
+    const { clientProfileFor, profileForPrompt } =
+      await import('./crm-client-setup-tool')
     // The profile belongs to the owner; ask as the owner, whoever is calling.
     const p = await clientProfileFor(
       { ...ctx, telegramId: owner } as ToolContext,
@@ -890,9 +889,8 @@ export async function clientContextBlock(
   // The client's group, when the owner bound one: where the agent may post
   // beside the DM, by the same card-and-press rule (crm-client-group.ts).
   try {
-    const { clientGroupFor, clientGroupLine } = await import(
-      './crm-client-group'
-    )
+    const { clientGroupFor, clientGroupLine } =
+      await import('./crm-client-group')
     const group = await clientGroupFor(ctx.pool as never, owner, lead)
     const line = clientGroupLine(group)
     if (line) parts.push(line)

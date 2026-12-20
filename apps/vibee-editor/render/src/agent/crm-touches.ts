@@ -47,12 +47,7 @@ export interface Pool {
  * nothing can be counted from them. "Written", "replied", "bought" can.
  */
 export type TouchKind =
-  | 'written'
-  | 'replied'
-  | 'later'
-  | 'refused'
-  | 'bought'
-  | 'note'
+  'written' | 'replied' | 'later' | 'refused' | 'bought' | 'note'
 
 export const TOUCH_KINDS: TouchKind[] = [
   'written',

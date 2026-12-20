@@ -25,12 +25,12 @@ Watch patterns are scoped to `apps/vibee-editor/render/**` and
 
 ## Endpoints
 
-| | |
-|---|---|
-| `GET /health` | health check (`render-server.ts:1037`) |
-| `POST /render` | start a render, returns `renderId` |
-| `GET /render/:id/status` | SSE progress stream |
-| `POST /api/notify/render-start` | notify Telegram that a render began |
+|                                 |                                        |
+| ------------------------------- | -------------------------------------- |
+| `GET /health`                   | health check (`render-server.ts:1037`) |
+| `POST /render`                  | start a render, returns `renderId`     |
+| `GET /render/:id/status`        | SSE progress stream                    |
+| `POST /api/notify/render-start` | notify Telegram that a render began    |
 
 ## Telegram delivery
 

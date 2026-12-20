@@ -130,8 +130,7 @@ export function linkedPrs(timeline: unknown): LinkedPr[] {
     if (e?.event !== 'cross-referenced') continue
     const issue = (e.source as { issue?: Record<string, unknown> })?.issue
     const pr = issue?.pull_request as
-      | { merged_at?: string | null; html_url?: string }
-      | undefined
+      { merged_at?: string | null; html_url?: string } | undefined
     if (!issue || !pr) continue
     const repo = String(
       (issue.repository as { full_name?: string })?.full_name ?? ''

@@ -3,26 +3,26 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "queen-growth" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const TOOL = "hive_growth" satisfies string;
-export const ACT_UNKNOWN = 0 satisfies number;
-export const ACT_CONNECT_BOT = 1 satisfies number;
-export const ACT_FIRST_CONTACTS = 2 satisfies number;
-export const ACT_FOLLOW_UP_INVOICE = 3 satisfies number;
-export const ACT_FIRST_OFFER = 4 satisfies number;
-export const ACT_WIN_BACK = 5 satisfies number;
-export const ACT_NEXT_OFFER = 6 satisfies number;
-export const ACT_ASK_REFERRAL = 7 satisfies number;
-export const ACT_COUNT = 8 satisfies number;
-export const WINDOW_DAYS = 30 satisfies number;
-export const REFERRAL_MIN_PAYING = 3 satisfies number;
-export const INVOICE_OPEN_DAYS = 14 satisfies number;
-export const SENDS_MESSAGES = false satisfies boolean;
-export const PROMISES_EARNINGS = false satisfies boolean;
-export const READS_PAYMENTS_ARCHIVE = false satisfies boolean;
+export const KIND = 'automation' satisfies string
+export const ID = 'queen-growth' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 1 satisfies number
+export const TOOL = 'hive_growth' satisfies string
+export const ACT_UNKNOWN = 0 satisfies number
+export const ACT_CONNECT_BOT = 1 satisfies number
+export const ACT_FIRST_CONTACTS = 2 satisfies number
+export const ACT_FOLLOW_UP_INVOICE = 3 satisfies number
+export const ACT_FIRST_OFFER = 4 satisfies number
+export const ACT_WIN_BACK = 5 satisfies number
+export const ACT_NEXT_OFFER = 6 satisfies number
+export const ACT_ASK_REFERRAL = 7 satisfies number
+export const ACT_COUNT = 8 satisfies number
+export const WINDOW_DAYS = 30 satisfies number
+export const REFERRAL_MIN_PAYING = 3 satisfies number
+export const INVOICE_OPEN_DAYS = 14 satisfies number
+export const SENDS_MESSAGES = false satisfies boolean
+export const PROMISES_EARNINGS = false satisfies boolean
+export const READS_PAYMENTS_ARCHIVE = false satisfies boolean
 // t27c gen-ts: fn may_read was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn invoice_open was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn next_action was not emitted -- this backend lowers declarations, not bodies.
@@ -40,8 +40,29 @@ export const READS_PAYMENTS_ARCHIVE = false satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOOL", "ACT_UNKNOWN", "ACT_CONNECT_BOT", "ACT_FIRST_CONTACTS", "ACT_FOLLOW_UP_INVOICE", "ACT_FIRST_OFFER", "ACT_WIN_BACK", "ACT_NEXT_OFFER", "ACT_ASK_REFERRAL", "ACT_COUNT", "WINDOW_DAYS", "REFERRAL_MIN_PAYING", "INVOICE_OPEN_DAYS", "SENDS_MESSAGES", "PROMISES_EARNINGS", "READS_PAYMENTS_ARCHIVE"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'TOOL',
+  'ACT_UNKNOWN',
+  'ACT_CONNECT_BOT',
+  'ACT_FIRST_CONTACTS',
+  'ACT_FOLLOW_UP_INVOICE',
+  'ACT_FIRST_OFFER',
+  'ACT_WIN_BACK',
+  'ACT_NEXT_OFFER',
+  'ACT_ASK_REFERRAL',
+  'ACT_COUNT',
+  'WINDOW_DAYS',
+  'REFERRAL_MIN_PAYING',
+  'INVOICE_OPEN_DAYS',
+  'SENDS_MESSAGES',
+  'PROMISES_EARNINGS',
+  'READS_PAYMENTS_ARCHIVE',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -53,4 +74,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOOL", "ACT_UNK
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

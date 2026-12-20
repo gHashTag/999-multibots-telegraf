@@ -140,9 +140,8 @@ describe("the spec's tests hold against the host", () => {
     "a client thread is separate from the seller's own thread and clearing one keeps the other",
     async () => {
       const { threadFor } = await import('../agent/routes')
-      const { SELF_THREAD, clientThread } = await import(
-        '../agent/conversation'
-      )
+      const { SELF_THREAD, clientThread } =
+        await import('../agent/conversation')
       expect(await kindOf(undefined, SELLER)).toBe(SPEC.THREAD_KIND_SELF)
       expect(await kindOf(CLIENT, SELLER)).toBe(SPEC.THREAD_KIND_CLIENT)
       expect(SELF_THREAD).toBe(SPEC.THREAD_SELF)
@@ -210,9 +209,8 @@ describe("the spec's tests hold against the host", () => {
       // real one.
       const { queenHandoffLine, supervisorBlock } =
         await vi.importActual<typeof import('../agent/chat')>('../agent/chat')
-      const { MARKETPLACE_AGENTS } = await import(
-        '../../../packages/vibee-atoms/src/agent-marketplace'
-      )
+      const { MARKETPLACE_AGENTS } =
+        await import('../../../packages/vibee-atoms/src/agent-marketplace')
       const line = queenHandoffLine()
       // QUEEN_LISTS_AGENT_IDS: the ids she may name are declared to her.
       expect(line).toContain(SPEC.TASK_MARKER)
@@ -244,9 +242,8 @@ describe("the spec's tests hold against the host", () => {
     "the Queen's thread sits beside the agent's, and a specialist keeps the client's memory",
     async () => {
       const { threadFor } = await import('../agent/routes')
-      const { supervisorThread, clientThread } = await import(
-        '../agent/conversation'
-      )
+      const { supervisorThread, clientThread } =
+        await import('../agent/conversation')
       const g: any = await threadFor(
         CLIENT,
         SELLER,
@@ -432,9 +429,8 @@ describe("the spec's tests hold against the host", () => {
   it(
     "the agent is told the widgets the owner sees, in a client's thread only, and never a hidden one",
     async () => {
-      const { widgetReported, widgetsBlock } = await import(
-        '../agent/client-widgets'
-      )
+      const { widgetReported, widgetsBlock } =
+        await import('../agent/client-widgets')
       const W = await import('../../../player/src/lib/clientWidgets')
       expect(SPEC.AGENT_SEES_WIDGETS && SPEC.HIDDEN_WIDGET_NOT_REPORTED).toBe(
         true
@@ -512,9 +508,8 @@ describe("the spec's tests hold against the host", () => {
   it(
     "a widget's values are capped one by one and as a whole",
     async () => {
-      const { capped, widgetsOfTurn, widgetsBlock } = await import(
-        '../agent/client-widgets'
-      )
+      const { capped, widgetsOfTurn, widgetsBlock } =
+        await import('../agent/client-widgets')
       // capped(length, cap)
       expect(capped(601, SPEC.WIDGET_TEXT_MAX_CHARS)).toBe(
         SPEC.WIDGET_TEXT_MAX_CHARS

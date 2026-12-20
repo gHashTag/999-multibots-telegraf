@@ -24,13 +24,7 @@ import navigation from './navigation.json'
  */
 
 export type PrimaryTabId =
-  | 'feed'
-  | 'chat'
-  | 'browser'
-  | 'ai'
-  | 'hive'
-  | 'tasks'
-  | 'profile'
+  'feed' | 'chat' | 'browser' | 'ai' | 'hive' | 'tasks' | 'profile'
 
 export interface PrimaryNavigationItem {
   id: PrimaryTabId

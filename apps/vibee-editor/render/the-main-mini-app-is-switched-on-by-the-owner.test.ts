@@ -379,7 +379,7 @@ function settle<T>(p: Promise<T>): Promise<T> {
     () => (done = true)
   )
   const tick = async () => {
-    for (let ms = 0; !done && ms < SETTLE_LIMIT_MS; ) {
+    for (let ms = 0; !done && ms < SETTLE_LIMIT_MS;) {
       await new Promise(r => setImmediate(r))
       if (done || !vi.isFakeTimers()) return
       if (clockHeld) continue
@@ -1214,9 +1214,8 @@ describe('through the account that created the bot', () => {
 
 describe('the registry', () => {
   it('is on /mcp, and never listed to a model turn inside the render', async () => {
-    const { toMcpTools, toOpenAITools, DIRECT_CALL_ONLY } = await import(
-      './src/agent/tools'
-    )
+    const { toMcpTools, toOpenAITools, DIRECT_CALL_ONLY } =
+      await import('./src/agent/tools')
     expect(toMcpTools().map(t => t.name)).toContain('botfather_main_app')
     expect(DIRECT_CALL_ONLY.has('botfather_main_app')).toBe(true)
     expect(toOpenAITools().map(t => t.function.name)).not.toContain(

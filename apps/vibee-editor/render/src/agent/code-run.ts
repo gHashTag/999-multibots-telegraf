@@ -148,8 +148,7 @@ export const execCode: Exec = (cmd, args, opts) =>
       },
       (err, stdout, stderr) => {
         const e = err as
-          | (NodeJS.ErrnoException & { killed?: boolean; code?: unknown })
-          | null
+          (NodeJS.ErrnoException & { killed?: boolean; code?: unknown }) | null
         resolve({
           code: e ? (typeof e.code === 'number' ? e.code : 1) : 0,
           stdout: String(stdout ?? ''),

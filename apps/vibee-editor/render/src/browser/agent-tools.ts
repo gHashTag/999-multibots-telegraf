@@ -573,9 +573,8 @@ async function makeRoom(
   forUrl?: string
 ): Promise<void> {
   try {
-    const { roomForOne, namesOfClosed, whereItWas } = await import(
-      './tab-sweep'
-    )
+    const { roomForOne, namesOfClosed, whereItWas } =
+      await import('./tab-sweep')
     /*
      * A desk's working tab is spared here too (desk-page.ts): without it,
      * `browser_open` at the ceiling could close the X composer a share run

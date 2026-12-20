@@ -121,9 +121,8 @@ export async function sweepIdleSessions(
        * "not connected" about a pod still holding their logins (pod-tenant.ts).
        */
       if (c.cdpEndpoint) {
-        const { ensurePodTenants, rememberPodTenant } = await import(
-          './pod-tenant'
-        )
+        const { ensurePodTenants, rememberPodTenant } =
+          await import('./pod-tenant')
         await ensurePodTenants(pool)
         await rememberPodTenant(pool, c.cdpEndpoint, c.telegramId)
       }

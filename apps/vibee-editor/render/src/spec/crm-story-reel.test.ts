@@ -555,9 +555,8 @@ describe("the spec's tests hold against the host", () => {
     // end_card_field(seller_gave, kept_has, profile_has). The job keeping the seller's
     // card and a resume rendering it run in a-story-reel-for-any-client.test.ts
     // ("the seller's palette at the end").
-    const { endCardField, mergeEndCard, END_CARD_PARAM } = await import(
-      '../agent/story-reel-tool'
-    )
+    const { endCardField, mergeEndCard, END_CARD_PARAM } =
+      await import('../agent/story-reel-tool')
     expect(endCardField(true, true, true)).toBe(SPEC.FIELD_FROM_SELLER)
     expect(endCardField(true, false, false)).toBe(SPEC.FIELD_FROM_SELLER)
     expect(endCardField(false, false, true)).toBe(SPEC.FIELD_FROM_PROFILE)
@@ -1130,9 +1129,8 @@ describe("the spec's tests hold against the host", () => {
   it('a still without a face is drawn once more, then the run stops', async () => {
     // still_face_action(has_face, redraws). The redraw and the stop before
     // any voice run against the tool in a-story-reel-stays-in-the-studio.test.ts.
-    const { stillFaceAction, KEEP_THE_PERSON, stillPrompt } = await import(
-      '../agent/story-reel-tool'
-    )
+    const { stillFaceAction, KEEP_THE_PERSON, stillPrompt } =
+      await import('../agent/story-reel-tool')
     expect(SPEC.STILL_IDENTITY_FIRST).toBe(true)
     expect(stillPrompt('a pier at night', '').indexOf(KEEP_THE_PERSON)).toBe(0)
     expect(SPEC.STILL_FACE_CHECKED).toBe(true)
@@ -1191,9 +1189,8 @@ describe("the spec's tests hold against the host", () => {
   it('a talking-head reel opens on the talking head, wide, with a hook', async () => {
     // scene_is_source(scene). The tool lip-syncing the photo itself and
     // refusing a greeting runs in a-story-reel-stays-in-the-studio.test.ts.
-    const { sceneIsSource, opensWithGreeting, scenesOf } = await import(
-      '../agent/story-reel-tool'
-    )
+    const { sceneIsSource, opensWithGreeting, scenesOf } =
+      await import('../agent/story-reel-tool')
     expect(SPEC.OPEN_ON_SOURCE).toBe(true)
     expect(sceneIsSource(SPEC.OPEN_SCENE)).toBe(true)
     expect(sceneIsSource(0)).toBe(true)
@@ -1211,9 +1208,8 @@ describe("the spec's tests hold against the host", () => {
 
   it('the studio is never left: scenes with no setting are shots of the source', async () => {
     // shot_of_scene(scene), shot_permille(shot)
-    const { shotOfScene, shotPermille, shotFilter } = await import(
-      '../agent/studio-shots'
-    )
+    const { shotOfScene, shotPermille, shotFilter } =
+      await import('../agent/studio-shots')
     const { scenesOf } = await import('../agent/story-reel-tool')
     expect(SPEC.STUDIO_SHOTS).toBe(true)
     expect(shotOfScene(0)).toBe(SPEC.SHOT_WIDE)
@@ -1406,9 +1402,8 @@ describe("the spec's tests hold against the host", () => {
 
   it("a client's card is filled whenever the pause shows it, so the house default never reaches her reel", async () => {
     // card_filled(own_reel, has_end_card, call_chars)
-    const { cardFilled, endCardForReel } = await import(
-      '../agent/story-reel-tool'
-    )
+    const { cardFilled, endCardForReel } =
+      await import('../agent/story-reel-tool')
     expect(cardFilled(false, false, 14)).toBe(true)
     expect(cardFilled(false, true, 0)).toBe(true)
     expect(cardFilled(false, true, 14)).toBe(true)
@@ -1504,9 +1499,8 @@ describe("the spec's tests hold against the host", () => {
     // call_from(seller_ok, template_given, own_reel),
     // profile_call_from(story_ok, approved_ok); the press and the runner
     // taking it run in a-story-reel-for-any-client.test.ts.
-    const { callFrom, profileCallFrom, reelCall, ownCallOf } = await import(
-      '../agent/story-reel-templates'
-    )
+    const { callFrom, profileCallFrom, reelCall, ownCallOf } =
+      await import('../agent/story-reel-templates')
     expect(SPEC.HOUSE_CALL_ON_CLIENT_REEL).toBe(false)
     expect(callFrom(true, true, false)).toBe(SPEC.CALL_FROM_SELLER)
     expect(callFrom(true, true, true)).toBe(SPEC.CALL_FROM_SELLER)
@@ -1694,9 +1688,8 @@ describe("the spec's tests hold against the host", () => {
     // voice_of(lead_named, client_turn, names_this_client); the tool
     // speaking, calling and ending with hers runs in
     // a-story-reel-for-any-client.test.ts.
-    const { voiceOf, callFrom, buttonFrom } = await import(
-      '../agent/story-reel-templates'
-    )
+    const { voiceOf, callFrom, buttonFrom } =
+      await import('../agent/story-reel-templates')
     expect(SPEC.CLIENT_TURN_SPEAKS_CLIENT).toBe(true)
     expect(voiceOf(true, false, false)).toBe(SPEC.SPEAKS_LEAD)
     expect(voiceOf(false, true, false)).toBe(SPEC.SPEAKS_LEAD)
@@ -1964,9 +1957,8 @@ describe("the spec's tests hold against the host", () => {
     // reel_max_ms(scenes); the template list is the panel's gallery
     // (TEMPLATES_FROM_SERVER) -- crm_story_reel answering with it and
     // pressing it runs in a-story-reel-stays-in-the-studio.test.ts.
-    const { templatesForPanel, templateOf, reelMaxMs } = await import(
-      '../agent/story-reel-templates'
-    )
+    const { templatesForPanel, templateOf, reelMaxMs } =
+      await import('../agent/story-reel-templates')
     expect(SPEC.TEMPLATE_ARG).toBe('template')
     expect(SPEC.LANGUAGE_ARG).toBe('language')
     expect(SPEC.TEMPLATES_FROM_SERVER && SPEC.TEMPLATE_LINES_EDITABLE).toBe(
@@ -2009,9 +2001,8 @@ describe("the spec's tests hold against the host", () => {
 
   it('a template line fits the editor, and an empty or long one is refused before the press', async () => {
     // line_fits_chars(chars)
-    const { lineFitsChars, templateLines, templateOf } = await import(
-      '../agent/story-reel-templates'
-    )
+    const { lineFitsChars, templateLines, templateOf } =
+      await import('../agent/story-reel-templates')
     expect(lineFitsChars(1)).toBe(true)
     expect(lineFitsChars(SPEC.LINE_MAX_CHARS)).toBe(true)
     expect(lineFitsChars(0)).toBe(false)
@@ -2034,9 +2025,8 @@ describe("the spec's tests hold against the host", () => {
 
   it('a line with a Cyrillic letter is Russian, any other is English', async () => {
     // language_of(has_cyrillic)
-    const { languageOf, templateOf } = await import(
-      '../agent/story-reel-templates'
-    )
+    const { languageOf, templateOf } =
+      await import('../agent/story-reel-templates')
     expect(SPEC.LANGUAGES).toBe(2)
     expect(SPEC.LANG_RU).not.toBe(SPEC.LANG_EN)
     expect(languageOf('Это Тринити.')).toBe('ru') // cyrillic-ok: a spoken line
@@ -2051,9 +2041,8 @@ describe("the spec's tests hold against the host", () => {
     // caption_uses_line(line_words, heard_words); the tool hearing each clip
     // and rendering without captions when deaf runs in
     // a-story-reel-stays-in-the-studio.test.ts.
-    const { captionUsesLine, sceneCaptions } = await import(
-      '../agent/story-reel-tool'
-    )
+    const { captionUsesLine, sceneCaptions } =
+      await import('../agent/story-reel-tool')
     expect(SPEC.CAPTIONS_ON && SPEC.CAPTIONS_PER_SCENE).toBe(true)
     expect(SPEC.CAPTIONS_MISSING_KEEPS_REEL).toBe(true)
     expect(SPEC.CAPTION_COLOR).toBe('#FFFF00')
@@ -2103,9 +2092,8 @@ describe("the spec's tests hold against the host", () => {
     // reel_route(owner_named_old): the brief, the Queen and the plan hint
     // are where the route is said. The brief placing it before the package
     // runs in the-client-face-is-mandatory.test.ts.
-    const { reelRouteLine, queenReelLine, supervisorBlock } = await import(
-      '../agent/chat'
-    )
+    const { reelRouteLine, queenReelLine, supervisorBlock } =
+      await import('../agent/chat')
     const route = reelRouteLine()
     expect(route).toContain(`${SPEC.SELLER_TOOL} {lead, start: true, topic}`)
     expect(route).toContain(SPEC.OLD_PLAN_REEL)
@@ -2154,9 +2142,8 @@ describe("the spec's tests hold against the host", () => {
     expect(SPEC.REEL_TOOL_IN_CLIENT_BRIEF).toBe(true)
     // REEL_TOOL_IN_PLAN_READ (v9): the plan read carries the route; the tool
     // answering with it runs in crm-client-workspace-tools.test.ts.
-    const { planReelRoute } = await import(
-      '../agent/crm-client-workspace-tools'
-    )
+    const { planReelRoute } =
+      await import('../agent/crm-client-workspace-tools')
     expect(planReelRoute()).toContain(
       `${SPEC.SELLER_TOOL} {lead, start: true, topic`
     )
@@ -2197,9 +2184,8 @@ describe("the spec's tests hold against the host", () => {
     // FOLD_LOOKALIKES, INVISIBLES_DROPPED, LOOKALIKE_LATIN, name_mark
     const { foldMarks, lookalikeLatinSide, nameMark, namesHouse } =
       await import('../house-names')
-    const { lineWay, charged, houseNameByAgent } = await import(
-      '../agent/story-reel-templates'
-    )
+    const { lineWay, charged, houseNameByAgent } =
+      await import('../agent/story-reel-templates')
     expect(SPEC.FOLD_LOOKALIKES).toBe(true)
     expect(SPEC.INVISIBLES_DROPPED).toBe(true)
     expect(lookalikeLatinSide()).toBe(SPEC.LOOKALIKE_LATIN)
@@ -2319,9 +2305,8 @@ describe("the spec's tests hold against the host", () => {
 
   it('no rule that clears a false positive clears a mark: Trinity, Trinity S3AI, T27 and @t27ai_bot stay', async () => {
     // name_mark, code_mark, product_mark over every mark the house has
-    const { nameMark, codeMark, productMark, namesHouse } = await import(
-      '../house-names'
-    )
+    const { nameMark, codeMark, productMark, namesHouse } =
+      await import('../house-names')
     const { lineWay } = await import('../agent/story-reel-templates')
     expect(SPEC.BOT_SPOKEN_AS).toBe('Trinity')
     expect(SPEC.HOUSE_BRAND).toBe('T27')

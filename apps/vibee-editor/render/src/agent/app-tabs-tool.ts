@@ -35,11 +35,19 @@ export function makeAppTabsTool(has: (name: string) => boolean): AgentTool {
         route: SPEC.TAB_ROUTES[i],
         tools: SPEC.LINK_TOOL.flatMap((name, l) =>
           SPEC.LINK_TAB[l] === i
-            ? [{ name, label: SPEC.LABEL_NAMES[SPEC.LINK_LABEL[l]], registered: has(name) }]
+            ? [
+                {
+                  name,
+                  label: SPEC.LABEL_NAMES[SPEC.LINK_LABEL[l]],
+                  registered: has(name),
+                },
+              ]
             : []
         ),
         gaps: SPEC.GAP_ROUTE.flatMap((route, g) =>
-          SPEC.GAP_TAB[g] === i ? [{ route, label: SPEC.LABEL_NAMES[SPEC.GAP_LABEL[g]] }] : []
+          SPEC.GAP_TAB[g] === i
+            ? [{ route, label: SPEC.LABEL_NAMES[SPEC.GAP_LABEL[g]] }]
+            : []
         ),
       }))
       const wanted = typeof args.tab === 'string' ? args.tab : null

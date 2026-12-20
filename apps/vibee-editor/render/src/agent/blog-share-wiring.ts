@@ -488,9 +488,8 @@ async function postThreadOnX(
   who: DeskWho
 ): Promise<string> {
   const { xThread } = await import('./blog-share')
-  const { newDeskPage, deskClick, deskType } = await import(
-    '../browser/desk-page'
-  )
+  const { newDeskPage, deskClick, deskType } =
+    await import('../browser/desk-page')
   const { evaluateOn, closePage } = await import('../browser/cdp')
   const { findProbe, foundOf } = await import('../browser/find-target')
   const thread = xThread(a)

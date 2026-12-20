@@ -1218,9 +1218,8 @@ export function makeStoryReelTool(
         // (spec v22, line_way): the agent's line is refused, before any cut.
         const houseLine = houseLineRefused(scenes, false, ctx.ownerSaid)
         if (houseLine) return { done: false, reason: houseLine }
-        const { storySettingsOf, STORY_DEFAULT_CTA } = await import(
-          './story-template'
-        )
+        const { storySettingsOf, STORY_DEFAULT_CTA } =
+          await import('./story-template')
         const her = ctx.pool
           ? await storySettingsOf(ctx.pool as never, lead, me).catch(() => null)
           : null
@@ -1301,13 +1300,13 @@ export function makeStoryReelTool(
           return { act: SPEC.RESUME_WAIT, url: '', why: 'не у кого спросить' }
         const until = now() + STORY_STILL_WAIT_MS
         for (;;) {
-          const out: LateOutcome = await late.look(t.task, ctx).catch(
-            (e): LateOutcome => ({
+          const out: LateOutcome = await late
+            .look(t.task, ctx)
+            .catch((e): LateOutcome => ({
               state: 'unknown',
               taskId: t.task,
               reason: String(e),
-            })
-          )
+            }))
           const act = stillResume(
             out.state === 'ready',
             out.state === 'failed',
@@ -1423,7 +1422,7 @@ export function makeStoryReelTool(
       if (eyes) {
         await Promise.all(
           scenes.map(async (s, i) => {
-            for (let redraws = 0; stills[i] && stills[i] !== given[i]; ) {
+            for (let redraws = 0; stills[i] && stills[i] !== given[i];) {
               const seen = await eyes.hasFace(stills[i], ctx).catch(() => null)
               if (seen === null) {
                 unchecked.push(i + 1)

@@ -22,12 +22,7 @@ import * as SPEC from '../spec/agent-provider-chain.gen'
 import * as RULES from '../spec/agent-provider-chain.logic'
 
 export type ProviderId =
-  | 'zai'
-  | 'kie'
-  | 'zai-lite'
-  | 'nemotron'
-  | 'reserve'
-  | 'ollama'
+  'zai' | 'kie' | 'zai-lite' | 'nemotron' | 'reserve' | 'ollama'
 
 export interface Provider {
   id: ProviderId
@@ -133,8 +128,8 @@ const OLLAMA_PRIVATE = 'http://queen-ollama.railway.internal:11434/v1'
 function ollamaEnabled(): boolean {
   return Boolean(
     process.env.OLLAMA_BASE_URL ||
-      process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
-      process.env.OLLAMA_ENABLED
+    process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
+    process.env.OLLAMA_ENABLED
   )
 }
 function ollamaContext(): number {

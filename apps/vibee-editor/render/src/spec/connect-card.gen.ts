@@ -3,20 +3,21 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "connect-card" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const LINK_TTL_MS = 3600000 satisfies number;
-export const LINK_USES = 1 satisfies number;
-export const AGENT_MAY_START = false satisfies boolean;
-export const CARD_EVERY_MS = 604800000 satisfies number;
-export const CARD_NETWORKS = 2 satisfies number;
-export const THREADS_SCOPES = "threads_basic,threads_content_publish" satisfies string;
-export const LINKEDIN_SCOPES = "openid profile w_member_social" satisfies string;
-export const TOKEN_IN_CARD = false satisfies boolean;
-export const CONNECT_POSTS = false satisfies boolean;
-export const RUN_LIVE = false satisfies boolean;
+export const KIND = 'automation' satisfies string
+export const ID = 'connect-card' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 1 satisfies number
+export const LINK_TTL_MS = 3600000 satisfies number
+export const LINK_USES = 1 satisfies number
+export const AGENT_MAY_START = false satisfies boolean
+export const CARD_EVERY_MS = 604800000 satisfies number
+export const CARD_NETWORKS = 2 satisfies number
+export const THREADS_SCOPES =
+  'threads_basic,threads_content_publish' satisfies string
+export const LINKEDIN_SCOPES = 'openid profile w_member_social' satisfies string
+export const TOKEN_IN_CARD = false satisfies boolean
+export const CONNECT_POSTS = false satisfies boolean
+export const RUN_LIVE = false satisfies boolean
 // t27c gen-ts: fn link_ok was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn connect_state was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn should_card was not emitted -- this backend lowers declarations, not bodies.
@@ -32,8 +33,23 @@ export const RUN_LIVE = false satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "LINK_TTL_MS", "LINK_USES", "AGENT_MAY_START", "CARD_EVERY_MS", "CARD_NETWORKS", "THREADS_SCOPES", "LINKEDIN_SCOPES", "TOKEN_IN_CARD", "CONNECT_POSTS", "RUN_LIVE"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'LINK_TTL_MS',
+  'LINK_USES',
+  'AGENT_MAY_START',
+  'CARD_EVERY_MS',
+  'CARD_NETWORKS',
+  'THREADS_SCOPES',
+  'LINKEDIN_SCOPES',
+  'TOKEN_IN_CARD',
+  'CONNECT_POSTS',
+  'RUN_LIVE',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -45,4 +61,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "LINK_TTL_MS", "
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

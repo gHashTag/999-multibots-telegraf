@@ -340,9 +340,8 @@ export async function withTask(
   raw: unknown
 ): Promise<ThreadGate> {
   if (!gate.ok || raw == null || raw === '') return gate
-  const { resolveTask, taskThread, taskLabel, combines } = await import(
-    './task-thread'
-  )
+  const { resolveTask, taskThread, taskLabel, combines } =
+    await import('./task-thread')
   if (
     gate.supervisor ||
     !combines(!!gate.client, !!gate.room, !!gate.conversation)
@@ -2004,9 +2003,8 @@ export async function handleAgentConversations(
   telegramId: string,
   getPool: () => any
 ) {
-  const { listConversations, renameConversation } = await import(
-    './conversation'
-  )
+  const { listConversations, renameConversation } =
+    await import('./conversation')
   if (req.method === 'GET') {
     const gate = await threadFor(null, telegramId, getPool, agentParam(req))
     if (!gate.ok)

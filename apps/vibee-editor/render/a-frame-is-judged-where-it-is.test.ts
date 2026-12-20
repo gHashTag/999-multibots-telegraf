@@ -825,7 +825,9 @@ describe('the tools judge the frame, not only the tab', () => {
       'https://x.com/someone',
       'https://x.com/someone',
     ]
-    const err = await (await tool('browser_open'))
+    const err = await (
+      await tool('browser_open')
+    )
       .handler({ url: 'https://short.example/abc' }, ctx)
       .then(
         () => null,

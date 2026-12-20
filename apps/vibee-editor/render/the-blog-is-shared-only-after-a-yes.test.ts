@@ -505,9 +505,8 @@ describe('a press is not a post', () => {
 
 describe('the headline says what is known', () => {
   it('pressed everywhere, confirmed nowhere, is NOT "published"', async () => {
-    const { headlineOf, LEFT_THE_FORM, SEEN_ON_PROFILE } = await import(
-      './src/agent/blog-share'
-    )
+    const { headlineOf, LEFT_THE_FORM, SEEN_ON_PROFILE } =
+      await import('./src/agent/blog-share')
     const unconfirmed = {
       X: 'нажато «Post» · не подтверждено: страница не сменилась',
     } // cyrillic-ok: test

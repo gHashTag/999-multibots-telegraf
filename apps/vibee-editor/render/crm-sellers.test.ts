@@ -59,9 +59,8 @@ beforeEach(() => {
 
 describe('requireSeller', () => {
   it('admits a connected account that is not the owner', async () => {
-    const { requireSeller, isSeller } = await import(
-      './src/agent/telegram-tools'
-    )
+    const { requireSeller, isSeller } =
+      await import('./src/agent/telegram-tools')
     const ctx = { telegramId: PLAYOM, pool: sessionsPool(TWO) } as never
     await expect(requireSeller(ctx)).resolves.toBeUndefined()
     expect(await isSeller(ctx)).toBe(true)

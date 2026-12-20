@@ -370,8 +370,7 @@ export async function readNetwork(
 }
 
 export type NetSent =
-  | { done: true; receipt: boolean }
-  | { done: false; why: string }
+  { done: true; receipt: boolean } | { done: false; why: string }
 
 /**
  * THE ONLY WRITE, called by course-outreach-tool.ts for a card the owner

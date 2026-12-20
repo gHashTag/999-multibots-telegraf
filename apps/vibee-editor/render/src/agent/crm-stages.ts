@@ -275,11 +275,7 @@ const daysBetween = (iso: string, now: number): number | null => {
  * `crm.why.*` dictionary; the player falls back to `because` until then.
  */
 export type WaitWhy =
-  | 'we_wrote_last'
-  | 'they_wrote'
-  | 'they_replied'
-  | 'later_due'
-  | 'we_wrote'
+  'we_wrote_last' | 'they_wrote' | 'they_replied' | 'later_due' | 'we_wrote'
 
 export function waitingOn(input: WaitingInput): {
   waiting: Waiting

@@ -570,9 +570,8 @@ describe('personIdentity -- who may bind a payout address', () => {
   it(
     'refuses an agent key that chatIdentity would accept',
     async () => {
-      const { chatIdentity, personIdentity } = await import(
-        './src/agent/routes'
-      )
+      const { chatIdentity, personIdentity } =
+        await import('./src/agent/routes')
       process.env.AGENT_KEYS = 'tri_walletprobe:144022504'
       const r = req(TRI_WALLET_PATH, { 'x-agent-key': 'tri_walletprobe' })
       // The control: the same request IS somebody for the chat routes.
@@ -585,9 +584,8 @@ describe('personIdentity -- who may bind a payout address', () => {
   it(
     'refuses the server key naming a telegram_id',
     async () => {
-      const { resolveIdentity, personIdentity } = await import(
-        './src/agent/routes'
-      )
+      const { resolveIdentity, personIdentity } =
+        await import('./src/agent/routes')
       process.env.RENDER_API_KEY = 'server-key-for-this-test' // secret-guard-ok: test fixture, not a credential
       const r = req(`${TRI_WALLET_PATH}?telegram_id=144022504`, {
         'x-api-key': 'server-key-for-this-test',

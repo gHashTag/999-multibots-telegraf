@@ -59,10 +59,7 @@ export function settingsToFix(s: RoomSettings): RoomSettings | null {
 }
 
 export type MouseOutcome =
-  | 'given'
-  | 'already'
-  | 'nobody-watching'
-  | 'cannot-host'
+  'given' | 'already' | 'nobody-watching' | 'cannot-host'
 
 interface Fetcher {
   (

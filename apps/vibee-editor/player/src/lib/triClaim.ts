@@ -53,8 +53,7 @@ export interface GithubCode {
 }
 
 export type GithubPoll =
-  | { state: 'pending'; interval: number }
-  | { state: 'linked'; login: string }
+  { state: 'pending'; interval: number } | { state: 'linked'; login: string }
 
 /** What /api/tri/claim returns: one TON Connect message, ready to send. */
 export interface BuiltClaim {

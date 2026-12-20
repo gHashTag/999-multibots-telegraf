@@ -3,18 +3,18 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "reddit-desk" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const LIST_KEY = "reddit:subreddits" satisfies string;
-export const SKIP_KEY = "reddit:subreddits:skip" satisfies string;
-export const SKIP_MS = 2592000000 satisfies number;
-export const OWNER_LIST_REWRITTEN = false satisfies boolean;
-export const CREATES_SUBREDDIT = false satisfies boolean;
-export const ASK_NEEDS_YES = true satisfies boolean;
-export const UNKNOWN_SKIPS = false satisfies boolean;
-export const DEFAULT_SUBREDDITS = 6 satisfies number;
+export const KIND = 'automation' satisfies string
+export const ID = 'reddit-desk' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 1 satisfies number
+export const LIST_KEY = 'reddit:subreddits' satisfies string
+export const SKIP_KEY = 'reddit:subreddits:skip' satisfies string
+export const SKIP_MS = 2592000000 satisfies number
+export const OWNER_LIST_REWRITTEN = false satisfies boolean
+export const CREATES_SUBREDDIT = false satisfies boolean
+export const ASK_NEEDS_YES = true satisfies boolean
+export const UNKNOWN_SKIPS = false satisfies boolean
+export const DEFAULT_SUBREDDITS = 6 satisfies number
 // t27c gen-ts: fn closed was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn skip_active was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn may_take was not emitted -- this backend lowers declarations, not bodies.
@@ -27,8 +27,21 @@ export const DEFAULT_SUBREDDITS = 6 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "LIST_KEY", "SKIP_KEY", "SKIP_MS", "OWNER_LIST_REWRITTEN", "CREATES_SUBREDDIT", "ASK_NEEDS_YES", "UNKNOWN_SKIPS", "DEFAULT_SUBREDDITS"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'LIST_KEY',
+  'SKIP_KEY',
+  'SKIP_MS',
+  'OWNER_LIST_REWRITTEN',
+  'CREATES_SUBREDDIT',
+  'ASK_NEEDS_YES',
+  'UNKNOWN_SKIPS',
+  'DEFAULT_SUBREDDITS',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -40,4 +53,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "LIST_KEY", "SKI
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

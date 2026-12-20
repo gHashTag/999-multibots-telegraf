@@ -377,9 +377,8 @@ export async function handleBrowser(
         body: { ok: false, error: "a round is the person's to start" },
       }
     }
-    const { runRoundNow, runEveryDeskNow } = await import(
-      '../agent/rounds-wiring'
-    )
+    const { runRoundNow, runEveryDeskNow } =
+      await import('../agent/rounds-wiring')
     const profile = new URLSearchParams(
       (req.url || '').split('?')[1] || ''
     ).get('profile')
@@ -445,9 +444,8 @@ export async function handleBrowser(
    * widen its own rounds would be writing its own orders.
    */
   if (path === '/api/browser/strategy') {
-    const { readStrategy, writeStrategy, roundStrategyOf } = await import(
-      '../agent/strategies'
-    )
+    const { readStrategy, writeStrategy, roundStrategyOf } =
+      await import('../agent/strategies')
     const { ROUND_SITES, SETTLE_MS } = await import('../agent/rounds')
     const fallback = {
       sites: ROUND_SITES,
@@ -503,9 +501,8 @@ export async function handleBrowser(
       return { status: 405, body: { ok: false, error: 'GET only' } }
     }
     const { PROFILES, strategyKeyOf } = await import('../agent/profiles')
-    const { readStrategy, roundStrategyOf } = await import(
-      '../agent/strategies'
-    )
+    const { readStrategy, roundStrategyOf } =
+      await import('../agent/strategies')
     const { SETTLE_MS } = await import('../agent/rounds')
     const desks = []
     for (const p of PROFILES) {
@@ -530,9 +527,8 @@ export async function handleBrowser(
    * starting is the person's door only -- a scenario acts in their browser.
    */
   if (path === '/api/browser/scenarios') {
-    const { SCENARIOS, scenarioOf, stepInWords } = await import(
-      '../agent/scenarios'
-    )
+    const { SCENARIOS, scenarioOf, stepInWords } =
+      await import('../agent/scenarios')
     const q = new URLSearchParams((req.url || '').split('?')[1] || '')
     if (method === 'GET') {
       return {
@@ -649,9 +645,8 @@ export async function handleBrowser(
    * -> block); removing a rule or loosening block -> ask is the person's door.
    */
   if (path === '/api/browser/sites') {
-    const { siteRulesOf, setSiteRule, removeSiteRule } = await import(
-      './site-rules'
-    )
+    const { siteRulesOf, setSiteRule, removeSiteRule } =
+      await import('./site-rules')
     const by = deps.actor(req) === 'person' ? 'person' : 'agent'
     if (method === 'GET') {
       const sites = await siteRulesOf(pool, who)
@@ -1347,9 +1342,8 @@ async function open(
      * answers "none" ten idle minutes later.
      */
     if (live.cdpEndpoint) {
-      const { ensurePodTenants, rememberPodTenant } = await import(
-        './pod-tenant'
-      )
+      const { ensurePodTenants, rememberPodTenant } =
+        await import('./pod-tenant')
       await ensurePodTenants(pool)
       await rememberPodTenant(pool, live.cdpEndpoint, who)
     }

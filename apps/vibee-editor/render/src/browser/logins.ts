@@ -37,11 +37,7 @@ import { readSession, type Queryable } from './sessions'
  * honours it. Every reader that acts on `signed_in` must treat it as not.
  */
 export type LoginState =
-  | 'signed_in'
-  | 'refused'
-  | 'expired'
-  | 'signed_out'
-  | 'unknown'
+  'signed_in' | 'refused' | 'expired' | 'signed_out' | 'unknown'
 
 export interface Network {
   id: string

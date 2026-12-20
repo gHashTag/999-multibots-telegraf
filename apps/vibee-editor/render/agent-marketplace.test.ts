@@ -147,9 +147,8 @@ describe('a keeper can open a trainee, nobody else can', () => {
  */
 describe('specialist contracts', () => {
   it('every catalogued agent has one, naming only tools that exist', async () => {
-    const { MARKETPLACE_AGENTS } = await import(
-      '../packages/vibee-atoms/src/agent-marketplace'
-    )
+    const { MARKETPLACE_AGENTS } =
+      await import('../packages/vibee-atoms/src/agent-marketplace')
     const { TOOLS } = await import('./src/agent/tools')
     const names = new Set(TOOLS.map(t => t.name))
     for (const a of MARKETPLACE_AGENTS) {

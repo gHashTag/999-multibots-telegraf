@@ -78,11 +78,7 @@ export function QueenCodingComposer({
         aria-live="polite"
       >
         <span className="qcode__bee" aria-hidden="true">
-          {reason.level === 'work'
-            ? '🐝'
-            : reason.level === 'sos'
-              ? '🆘'
-              : '⚠'}
+          {reason.level === 'work' ? '🐝' : reason.level === 'sos' ? '🆘' : '⚠'}
         </span>
         <span className="qcode__reason">{reason.text}</span>
       </div>

@@ -3,19 +3,23 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "agent-media-kie" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const AGENT_VIDEO_MODEL = "kie/hailuo/02-text-to-video-pro" satisfies string;
+export const KIND = 'automation' satisfies string
+export const ID = 'agent-media-kie' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 1 satisfies number
+export const AGENT_VIDEO_MODEL =
+  'kie/hailuo/02-text-to-video-pro' satisfies string
 // t27c gen-ts: fn may_order_video was not emitted -- this backend lowers declarations, not bodies.
-export const CLIP_SHORT_SECONDS = 6 satisfies number;
-export const CLIP_LONG_SECONDS = 10 satisfies number;
+export const CLIP_SHORT_SECONDS = 6 satisfies number
+export const CLIP_LONG_SECONDS = 10 satisfies number
 // t27c gen-ts: fn clip_seconds was not emitted -- this backend lowers declarations, not bodies.
-export const ASKS_REALISM = true satisfies boolean;
+export const ASKS_REALISM = true satisfies boolean
 // t27c gen-ts: fn adds_realism was not emitted -- this backend lowers declarations, not bodies.
-export const IMAGE_VENDOR_ORDER = ["kie", "pollinations"] as const satisfies readonly [string, string];
-export const IMAGE_GENERATE_COST_MICRO_USD = 20000 satisfies number;
+export const IMAGE_VENDOR_ORDER = [
+  'kie',
+  'pollinations',
+] as const satisfies readonly [string, string]
+export const IMAGE_GENERATE_COST_MICRO_USD = 20000 satisfies number
 // t27c gen-ts: fn image_price_covers was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -24,8 +28,19 @@ export const IMAGE_GENERATE_COST_MICRO_USD = 20000 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "AGENT_VIDEO_MODEL", "CLIP_SHORT_SECONDS", "CLIP_LONG_SECONDS", "ASKS_REALISM", "IMAGE_VENDOR_ORDER", "IMAGE_GENERATE_COST_MICRO_USD"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'AGENT_VIDEO_MODEL',
+  'CLIP_SHORT_SECONDS',
+  'CLIP_LONG_SECONDS',
+  'ASKS_REALISM',
+  'IMAGE_VENDOR_ORDER',
+  'IMAGE_GENERATE_COST_MICRO_USD',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -37,4 +52,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "AGENT_VIDEO_MOD
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

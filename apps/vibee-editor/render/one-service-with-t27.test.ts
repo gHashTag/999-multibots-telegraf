@@ -31,12 +31,19 @@ const t27Names = t27Tools.map(t => t.name)
 describe('the t27 tools are mounted into the one registry', () => {
   it('mounts every tool the t27 module serves, and the module serves some', () => {
     expect(t27Names.length).toBeGreaterThan(10)
-    for (const n of ['t27_check', 't27_find', 't27_spec', 't27_examples', 't27_specs', 't27f_view'])
+    for (const n of [
+      't27_check',
+      't27_find',
+      't27_spec',
+      't27_examples',
+      't27_specs',
+      't27f_view',
+    ])
       expect(t27Names).toContain(n)
     for (const n of t27Names) expect(TOOLS_BY_NAME.has(n)).toBe(true)
   })
 
-  it('no tg_* tool comes from the t27 module: Telegram stays TRI CLAW\'s own', () => {
+  it("no tg_* tool comes from the t27 module: Telegram stays TRI CLAW's own", () => {
     expect(t27Names.filter(n => n.startsWith('tg_'))).toEqual([])
     expect(homeOf('tg_dialogs')).toBe(H_TRI_CLAW)
   })
@@ -74,7 +81,12 @@ describe('the t27 tools are mounted into the one registry', () => {
 describe('a model turn sees the coder tools from the t27 home, not all of them', () => {
   const offered = toOpenAITools().map(t => t.function.name)
   it('offers CODER_TOOLS and t27_specs', () => {
-    expect([...CODER_TOOLS].sort()).toEqual(['t27_check', 't27_examples', 't27_find', 't27_spec'])
+    expect([...CODER_TOOLS].sort()).toEqual([
+      't27_check',
+      't27_examples',
+      't27_find',
+      't27_spec',
+    ])
     for (const n of [...CODER_TOOLS, 't27_specs']) expect(offered).toContain(n)
   })
   it('does not offer the rest of the t27 home', () => {
@@ -108,7 +120,11 @@ async function rpc(method: string, params: unknown, key: string) {
       body = JSON.parse(value)
     },
   } as unknown as ServerResponse
-  await handleMcp(request({ jsonrpc: '2.0', id: 1, method, params }, key), res, vi.fn())
+  await handleMcp(
+    request({ jsonrpc: '2.0', id: 1, method, params }, key),
+    res,
+    vi.fn()
+  )
   return body
 }
 
@@ -132,16 +148,24 @@ describe('who sees the t27 tools on /mcp', () => {
   })
 
   it('a full identity lists the t27 tools and the CRM in one tools/list', async () => {
-    const names = (await rpc('tools/list', {}, FULL)).result.tools.map((t: any) => t.name)
+    const names = (await rpc('tools/list', {}, FULL)).result.tools.map(
+      (t: any) => t.name
+    )
     expect(names).toContain('t27_check')
     expect(names).toContain('crm_clients')
     expect(names).toContain('hive_board')
   })
 
   it('an editorial identity lists no t27 tool and cannot call one', async () => {
-    const names = (await rpc('tools/list', {}, KEY)).result.tools.map((t: any) => t.name)
+    const names = (await rpc('tools/list', {}, KEY)).result.tools.map(
+      (t: any) => t.name
+    )
     expect(names.filter((n: string) => homeOf(n) === H_T27)).toEqual([])
-    const call = await rpc('tools/call', { name: 't27_check', arguments: { source: 'module M;' } }, KEY)
+    const call = await rpc(
+      'tools/call',
+      { name: 't27_check', arguments: { source: 'module M;' } },
+      KEY
+    )
     expect(call.error.code).toBe(-32003)
   })
 })

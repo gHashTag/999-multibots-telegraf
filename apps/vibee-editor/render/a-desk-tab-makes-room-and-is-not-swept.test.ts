@@ -583,9 +583,8 @@ describe('browser_open spares a desk tab too (the note on #3469)', () => {
 
 describe('the log names what was closed, host only', () => {
   it('a path is never printed: it can carry a one-time token', async () => {
-    const { namesOfClosed, whereItWas } = await import(
-      './src/browser/tab-sweep'
-    )
+    const { namesOfClosed, whereItWas } =
+      await import('./src/browser/tab-sweep')
     expect(
       whereItWas(
         'https://www.instagram.com/accounts/login/two_step_verification?encrypted=SECRET'

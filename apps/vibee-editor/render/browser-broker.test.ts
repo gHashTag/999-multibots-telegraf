@@ -984,9 +984,8 @@ describe('the person types from their own keyboard (/api/browser/type)', () => {
 
 describe('the agent starts the browser itself (A2A test, 2026-09-22)', () => {
   it('opens through the same door as the button, as the agent, and the person is told', async () => {
-    const { configureAgentStart, startBrowserAsAgent } = await import(
-      './src/browser/routes'
-    )
+    const { configureAgentStart, startBrowserAsAgent } =
+      await import('./src/browser/routes')
     const { d, sent, driver } = deps({ actor: () => 'person' })
     configureAgentStart(() => d)
     expect(await startBrowserAsAgent('tg-900000001')).toBe(true)
@@ -997,9 +996,8 @@ describe('the agent starts the browser itself (A2A test, 2026-09-22)', () => {
   })
 
   it('without the broker wired, it says no instead of pretending', async () => {
-    const { configureAgentStart, startBrowserAsAgent } = await import(
-      './src/browser/routes'
-    )
+    const { configureAgentStart, startBrowserAsAgent } =
+      await import('./src/browser/routes')
     configureAgentStart(() => ({ ...deps().d, driver: null }))
     expect(await startBrowserAsAgent('tg-900000001')).toBe(false)
   })

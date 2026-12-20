@@ -67,9 +67,8 @@ async function rulesAt(
   url: string
 ): Promise<import('./site-rules').SiteRuleRow[]> {
   if (/^chrome-error:/i.test(url.trim())) throw new Error(DID_NOT_LOAD)
-  const { siteRulesOf, ruleFor, blockedError, UNREADABLE_LIST } = await import(
-    './site-rules'
-  )
+  const { siteRulesOf, ruleFor, blockedError, UNREADABLE_LIST } =
+    await import('./site-rules')
   const rules = await siteRulesOf(who.pool, who.telegramId)
   if (rules === null) throw new Error(UNREADABLE_LIST)
   if (ruleFor(url, rules) === 'block') throw blockedError(url)
@@ -243,9 +242,8 @@ export async function newDeskPage(
   await deskMayGo(who, url)
   const use = io ?? (await realIo())
   try {
-    const { roomForOne, namesOfClosed, whereItWas } = await import(
-      './tab-sweep'
-    )
+    const { roomForOne, namesOfClosed, whereItWas } =
+      await import('./tab-sweep')
     const { chosenFrontIds } = await import('./front-page')
     const keep = [...deskTabsHeld(now), ...chosenFrontIds(now)]
     const doomed = roomForOne(await use.list(cdp), keep, undefined, url)

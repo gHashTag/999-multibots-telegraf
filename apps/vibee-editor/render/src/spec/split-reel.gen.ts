@@ -3,68 +3,68 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "split-reel" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 10 satisfies number;
-export const COMPOSITION = "SplitTalkingHead" satisfies string;
-export const FACE_SPEC = "owner-studio" satisfies string;
-export const LIPSYNC_MODEL = "kie/kling/ai-avatar-standard" satisfies string;
-export const BROLL_MODEL = "gpt-image-2-5-flare-image-to-image" satisfies string;
-export const OWN_VOICE = true satisfies boolean;
-export const FPS = 30 satisfies number;
-export const OPEN_FULL_FRAMES = 60 satisfies number;
-export const SPLIT_FRAMES = 120 satisfies number;
-export const FULL_FRAMES = 45 satisfies number;
-export const MAX_SECONDS = 15 satisfies number;
-export const MIN_SHOT_FRAMES = 30 satisfies number;
-export const SPLIT_PCT = 50 satisfies number;
-export const FACE_FILLS_HALF = true satisfies boolean;
-export const FACE_CENTER_X_PCT = 50 satisfies number;
-export const FACE_CENTER_Y_PCT = 50 satisfies number;
-export const STUDIO_FACE_X_PCT = 48 satisfies number;
-export const STUDIO_FACE_Y_PCT = 28 satisfies number;
-export const HEADROOM_MIN_PCT = 3 satisfies number;
-export const FACE_OFF_CENTER_MAX_PCT = 10 satisfies number;
-export const HEADROOM_AIM_PCT = 6 satisfies number;
-export const CAPTION_COLOR = "#FFFF00" satisfies string;
-export const WORDS_PER_CAPTION = 1 satisfies number;
-export const TEXT_IN_BROLL = false satisfies boolean;
-export const CAPTIONS_FROM_FINAL_VOICE = true satisfies boolean;
-export const CAPTION_DRIFT_MAX_MS = 150 satisfies number;
-export const ONSET_FRAME_MS = 10 satisfies number;
-export const SPEECH_BELOW_LOUD_DB = 30 satisfies number;
-export const CAPTION_ON_SILENCE_MAX_MS = 150 satisfies number;
-export const CTA_PAUSE_SEC = 3 satisfies number;
-export const CTA_ALWAYS = true satisfies boolean;
-export const OWNER_CTA = "@t27ai_bot" satisfies string;
-export const SPEECH_MAX_SECONDS = 12 satisfies number;
-export const CTA_GIVEN = 1 satisfies number;
-export const CTA_CLIENT = 2 satisfies number;
-export const CTA_NEUTRAL = 3 satisfies number;
-export const CTA_OWNER = 4 satisfies number;
-export const OWNER_VOICE_ON_CLIENT_REEL = false satisfies boolean;
-export const AGENT_HOUSE_NAME_ON_CLIENT_REEL = false satisfies boolean;
-export const REFUSED_BEFORE_SPEND = true satisfies boolean;
-export const STOCK_VOICE_FOR_ORDINARY = false satisfies boolean;
-export const MEASURED_CHARS = 464 satisfies number;
-export const MEASURED_MS = 25920 satisfies number;
-export const MS_PER_CHAR = 56 satisfies number;
-export const PACE_PER_VOICE = true satisfies boolean;
-export const PACE_ON_OTHER_VOICES = false satisfies boolean;
-export const PLAIN_CHAR_WEIGHT = 1 satisfies number;
-export const DIGIT_WEIGHT = 4 satisfies number;
-export const WIDE_CHAR_WEIGHT = 4 satisfies number;
-export const MIN_PACE_UNITS = 107 satisfies number;
-export const REFUND_TOO_LONG_VOICE = true satisfies boolean;
-export const HOUSE_CALL_COLOR = "#FFD700" satisfies string;
-export const NEUTRAL_CALL_COLOR = "#FFFFFF" satisfies string;
-export const CALL_GROUND = "#000000" satisfies string;
-export const CALL_AS_IS = 1 satisfies number;
-export const CALL_SHADE = 2 satisfies number;
-export const CALL_REFUSED = 3 satisfies number;
-export const GIVEN_CALL_COLOR_UNREADABLE_REFUSED = true satisfies boolean;
-export const REEL_CHECK_BEFORE_SEND = true satisfies boolean;
+export const KIND = 'automation' satisfies string
+export const ID = 'split-reel' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 10 satisfies number
+export const COMPOSITION = 'SplitTalkingHead' satisfies string
+export const FACE_SPEC = 'owner-studio' satisfies string
+export const LIPSYNC_MODEL = 'kie/kling/ai-avatar-standard' satisfies string
+export const BROLL_MODEL = 'gpt-image-2-5-flare-image-to-image' satisfies string
+export const OWN_VOICE = true satisfies boolean
+export const FPS = 30 satisfies number
+export const OPEN_FULL_FRAMES = 60 satisfies number
+export const SPLIT_FRAMES = 120 satisfies number
+export const FULL_FRAMES = 45 satisfies number
+export const MAX_SECONDS = 15 satisfies number
+export const MIN_SHOT_FRAMES = 30 satisfies number
+export const SPLIT_PCT = 50 satisfies number
+export const FACE_FILLS_HALF = true satisfies boolean
+export const FACE_CENTER_X_PCT = 50 satisfies number
+export const FACE_CENTER_Y_PCT = 50 satisfies number
+export const STUDIO_FACE_X_PCT = 48 satisfies number
+export const STUDIO_FACE_Y_PCT = 28 satisfies number
+export const HEADROOM_MIN_PCT = 3 satisfies number
+export const FACE_OFF_CENTER_MAX_PCT = 10 satisfies number
+export const HEADROOM_AIM_PCT = 6 satisfies number
+export const CAPTION_COLOR = '#FFFF00' satisfies string
+export const WORDS_PER_CAPTION = 1 satisfies number
+export const TEXT_IN_BROLL = false satisfies boolean
+export const CAPTIONS_FROM_FINAL_VOICE = true satisfies boolean
+export const CAPTION_DRIFT_MAX_MS = 150 satisfies number
+export const ONSET_FRAME_MS = 10 satisfies number
+export const SPEECH_BELOW_LOUD_DB = 30 satisfies number
+export const CAPTION_ON_SILENCE_MAX_MS = 150 satisfies number
+export const CTA_PAUSE_SEC = 3 satisfies number
+export const CTA_ALWAYS = true satisfies boolean
+export const OWNER_CTA = '@t27ai_bot' satisfies string
+export const SPEECH_MAX_SECONDS = 12 satisfies number
+export const CTA_GIVEN = 1 satisfies number
+export const CTA_CLIENT = 2 satisfies number
+export const CTA_NEUTRAL = 3 satisfies number
+export const CTA_OWNER = 4 satisfies number
+export const OWNER_VOICE_ON_CLIENT_REEL = false satisfies boolean
+export const AGENT_HOUSE_NAME_ON_CLIENT_REEL = false satisfies boolean
+export const REFUSED_BEFORE_SPEND = true satisfies boolean
+export const STOCK_VOICE_FOR_ORDINARY = false satisfies boolean
+export const MEASURED_CHARS = 464 satisfies number
+export const MEASURED_MS = 25920 satisfies number
+export const MS_PER_CHAR = 56 satisfies number
+export const PACE_PER_VOICE = true satisfies boolean
+export const PACE_ON_OTHER_VOICES = false satisfies boolean
+export const PLAIN_CHAR_WEIGHT = 1 satisfies number
+export const DIGIT_WEIGHT = 4 satisfies number
+export const WIDE_CHAR_WEIGHT = 4 satisfies number
+export const MIN_PACE_UNITS = 107 satisfies number
+export const REFUND_TOO_LONG_VOICE = true satisfies boolean
+export const HOUSE_CALL_COLOR = '#FFD700' satisfies string
+export const NEUTRAL_CALL_COLOR = '#FFFFFF' satisfies string
+export const CALL_GROUND = '#000000' satisfies string
+export const CALL_AS_IS = 1 satisfies number
+export const CALL_SHADE = 2 satisfies number
+export const CALL_REFUSED = 3 satisfies number
+export const GIVEN_CALL_COLOR_UNREADABLE_REFUSED = true satisfies boolean
+export const REEL_CHECK_BEFORE_SEND = true satisfies boolean
 // t27c gen-ts: fn caption_start_ms was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn raw_count was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn raw_last was not emitted -- this backend lowers declarations, not bodies.
@@ -125,8 +125,71 @@ export const REEL_CHECK_BEFORE_SEND = true satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "COMPOSITION", "FACE_SPEC", "LIPSYNC_MODEL", "BROLL_MODEL", "OWN_VOICE", "FPS", "OPEN_FULL_FRAMES", "SPLIT_FRAMES", "FULL_FRAMES", "MAX_SECONDS", "MIN_SHOT_FRAMES", "SPLIT_PCT", "FACE_FILLS_HALF", "FACE_CENTER_X_PCT", "FACE_CENTER_Y_PCT", "STUDIO_FACE_X_PCT", "STUDIO_FACE_Y_PCT", "HEADROOM_MIN_PCT", "FACE_OFF_CENTER_MAX_PCT", "HEADROOM_AIM_PCT", "CAPTION_COLOR", "WORDS_PER_CAPTION", "TEXT_IN_BROLL", "CAPTIONS_FROM_FINAL_VOICE", "CAPTION_DRIFT_MAX_MS", "ONSET_FRAME_MS", "SPEECH_BELOW_LOUD_DB", "CAPTION_ON_SILENCE_MAX_MS", "CTA_PAUSE_SEC", "CTA_ALWAYS", "OWNER_CTA", "SPEECH_MAX_SECONDS", "CTA_GIVEN", "CTA_CLIENT", "CTA_NEUTRAL", "CTA_OWNER", "OWNER_VOICE_ON_CLIENT_REEL", "AGENT_HOUSE_NAME_ON_CLIENT_REEL", "REFUSED_BEFORE_SPEND", "STOCK_VOICE_FOR_ORDINARY", "MEASURED_CHARS", "MEASURED_MS", "MS_PER_CHAR", "PACE_PER_VOICE", "PACE_ON_OTHER_VOICES", "PLAIN_CHAR_WEIGHT", "DIGIT_WEIGHT", "WIDE_CHAR_WEIGHT", "MIN_PACE_UNITS", "REFUND_TOO_LONG_VOICE", "HOUSE_CALL_COLOR", "NEUTRAL_CALL_COLOR", "CALL_GROUND", "CALL_AS_IS", "CALL_SHADE", "CALL_REFUSED", "GIVEN_CALL_COLOR_UNREADABLE_REFUSED", "REEL_CHECK_BEFORE_SEND"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'COMPOSITION',
+  'FACE_SPEC',
+  'LIPSYNC_MODEL',
+  'BROLL_MODEL',
+  'OWN_VOICE',
+  'FPS',
+  'OPEN_FULL_FRAMES',
+  'SPLIT_FRAMES',
+  'FULL_FRAMES',
+  'MAX_SECONDS',
+  'MIN_SHOT_FRAMES',
+  'SPLIT_PCT',
+  'FACE_FILLS_HALF',
+  'FACE_CENTER_X_PCT',
+  'FACE_CENTER_Y_PCT',
+  'STUDIO_FACE_X_PCT',
+  'STUDIO_FACE_Y_PCT',
+  'HEADROOM_MIN_PCT',
+  'FACE_OFF_CENTER_MAX_PCT',
+  'HEADROOM_AIM_PCT',
+  'CAPTION_COLOR',
+  'WORDS_PER_CAPTION',
+  'TEXT_IN_BROLL',
+  'CAPTIONS_FROM_FINAL_VOICE',
+  'CAPTION_DRIFT_MAX_MS',
+  'ONSET_FRAME_MS',
+  'SPEECH_BELOW_LOUD_DB',
+  'CAPTION_ON_SILENCE_MAX_MS',
+  'CTA_PAUSE_SEC',
+  'CTA_ALWAYS',
+  'OWNER_CTA',
+  'SPEECH_MAX_SECONDS',
+  'CTA_GIVEN',
+  'CTA_CLIENT',
+  'CTA_NEUTRAL',
+  'CTA_OWNER',
+  'OWNER_VOICE_ON_CLIENT_REEL',
+  'AGENT_HOUSE_NAME_ON_CLIENT_REEL',
+  'REFUSED_BEFORE_SPEND',
+  'STOCK_VOICE_FOR_ORDINARY',
+  'MEASURED_CHARS',
+  'MEASURED_MS',
+  'MS_PER_CHAR',
+  'PACE_PER_VOICE',
+  'PACE_ON_OTHER_VOICES',
+  'PLAIN_CHAR_WEIGHT',
+  'DIGIT_WEIGHT',
+  'WIDE_CHAR_WEIGHT',
+  'MIN_PACE_UNITS',
+  'REFUND_TOO_LONG_VOICE',
+  'HOUSE_CALL_COLOR',
+  'NEUTRAL_CALL_COLOR',
+  'CALL_GROUND',
+  'CALL_AS_IS',
+  'CALL_SHADE',
+  'CALL_REFUSED',
+  'GIVEN_CALL_COLOR_UNREADABLE_REFUSED',
+  'REEL_CHECK_BEFORE_SEND',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -138,4 +201,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "COMPOSITION", "
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

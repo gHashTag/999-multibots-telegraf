@@ -14,10 +14,7 @@
  * Anything else a tool throws arrives as `tool_failed`.
  */
 export type ToolRefusalCode =
-  | 'no_identity'
-  | 'no_bots'
-  | 'no_seller_session'
-  | 'not_your_lead'
+  'no_identity' | 'no_bots' | 'no_seller_session' | 'not_your_lead'
 
 export class ToolRefusal extends Error {
   readonly code: ToolRefusalCode

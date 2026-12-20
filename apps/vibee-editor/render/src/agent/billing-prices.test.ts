@@ -408,8 +408,10 @@ describe('разрешение выбирает тот, кто назначае�
     // whose cost the owner named at 720p (COST_OUTSIDE_KIE_PRICE_LIST_USD).
     expect(сервер.match(/resolution: РАЗРЕШЕНИЕ_ЛИПСИНКА/g)?.length).toBe(1) // cyrillic-ok: existing names
     expect(
-      сервер.match(/resolution: lipsyncResolutionFor\(selectedKieModel\)/g) // cyrillic-ok: existing name
-        ?.length
+      сервер.match(
+        /resolution: lipsyncResolutionFor\(selectedKieModel\)/g
+      ) // cyrillic-ok: existing name
+      ?.length
     ).toBe(1)
     for (const id of [
       'infinitalk/from-audio',

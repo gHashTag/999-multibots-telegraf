@@ -80,8 +80,7 @@ export type DrawOp =
     }
 
 export type DrawPlan =
-  | { ok: true; ops: DrawOp[] }
-  | { ok: false; refused: string; reason: string }
+  { ok: true; ops: DrawOp[] } | { ok: false; refused: string; reason: string }
 
 /**
  * Pure: the draw operations for a layout, given a measure for the real

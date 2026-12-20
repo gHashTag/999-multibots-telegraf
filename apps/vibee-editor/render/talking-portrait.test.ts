@@ -552,9 +552,8 @@ describe('the record that lands in the published recipe', () => {
 describe('the request is the one Kie accepts today', () => {
   it('sends the resolution fabric-1 is priced at: without it Kie refuses (2026-09-24)', async () => {
     const { kieProvider, MODEL } = await import('./src/talking-portrait')
-    const { lipsyncResolutionFor } = await import(
-      './src/agent/kie-web-provider'
-    )
+    const { lipsyncResolutionFor } =
+      await import('./src/agent/kie-web-provider')
     const sent: any[] = []
     const provider = kieProvider({
       apiBase: 'https://kie.example/api/v1',

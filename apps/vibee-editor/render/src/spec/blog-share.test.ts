@@ -387,9 +387,8 @@ describe('spec automation/blog-share against the host', () => {
   })
 
   it("a fresh article goes first, then the owner's queue, then the newest", async () => {
-    const { nextArticle, isFresh, FRESH_MS } = await import(
-      '../agent/blog-share'
-    )
+    const { nextArticle, isFresh, FRESH_MS } =
+      await import('../agent/blog-share')
     expect(FRESH_MS).toBe(SPEC.FRESH_MS)
     expect(SPEC.FRESH_MS).toBe(604800000)
     /* is_fresh: the edge is included, one millisecond past it is not. */
@@ -445,9 +444,8 @@ describe('spec automation/blog-share against the host', () => {
   })
 
   it('a network switched off is neither asked about nor posted to', async () => {
-    const { subredditOf, shareUrls, questionFor } = await import(
-      '../agent/blog-share'
-    )
+    const { subredditOf, shareUrls, questionFor } =
+      await import('../agent/blog-share')
     expect(subredditOf(undefined)).toBe('t27ai')
     expect(subredditOf('')).toBe('t27ai')
     expect(subredditOf('fpga')).toBe('fpga')
@@ -677,9 +675,8 @@ describe('spec automation/blog-share against the host', () => {
     expect((await tick({ listFails: true })).said).toBe('asked today already')
 
     /* The wiring: the registry ends t27c's pipeline, assets end t27b's. */
-    const { releaseFinished, blogTitleOf } = await import(
-      '../agent/blog-share-wiring'
-    )
+    const { releaseFinished, blogTitleOf } =
+      await import('../agent/blog-share-wiring')
     const fetched: string[] = []
     vi.stubGlobal('fetch', async (url: string) => {
       fetched.push(url)
@@ -710,9 +707,8 @@ describe('spec automation/blog-share against the host', () => {
    */
   it('autopost is on only by BLOG_AUTOPOST=1, and with it off the desk is v5', async () => {
     const share = await import('../agent/blog-share')
-    const { autoOfferable, backlogOfferable } = await import(
-      '../spec/blog-share.logic'
-    )
+    const { autoOfferable, backlogOfferable } =
+      await import('../spec/blog-share.logic')
     expect(SPEC.AUTOPOST_SWITCH).toBe('BLOG_AUTOPOST')
     expect(share.autopostOn('1')).toBe(true)
     for (const v of ['', '0', 'true', '1 '])
@@ -841,9 +837,8 @@ describe('spec automation/blog-share against the host', () => {
   })
 
   it("a network that carries the article is skipped; telegram's receipt is its message_id", async () => {
-    const { networkCarries, networkStep, telegramPosted } = await import(
-      '../spec/blog-share.logic'
-    )
+    const { networkCarries, networkStep, telegramPosted } =
+      await import('../spec/blog-share.logic')
     expect(SPEC.TELEGRAM).toBe('telegram')
     for (const [state, carries] of [
       ['posted', true],

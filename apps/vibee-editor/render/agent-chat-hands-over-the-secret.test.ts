@@ -251,9 +251,8 @@ describe('the answer carries the draft and its secret', () => {
        * shown, and the message went out.
        */
       yields.push({ ['тип']: 'текст', ['текст']: 'Подготовил письмо.' })
-      const { forgetProposals, remember, issueFor } = await import(
-        './src/agent/tg-proposals'
-      )
+      const { forgetProposals, remember, issueFor } =
+        await import('./src/agent/tg-proposals')
       const { handleAgentChat } = await import('./src/agent/routes')
       forgetProposals()
       // A draft mid-turn: it belongs to a turn that is not this request's.
@@ -339,9 +338,8 @@ describe('the answer carries the draft and its secret', () => {
       // A different person asking a question in the same minute must not be
       // handed the owner's secret.
       yields.push({ ['тип']: 'текст', ['текст']: 'Здравствуйте.' })
-      const { forgetProposals, remember } = await import(
-        './src/agent/tg-proposals'
-      )
+      const { forgetProposals, remember } =
+        await import('./src/agent/tg-proposals')
       const { handleAgentChat } = await import('./src/agent/routes')
       forgetProposals()
       remember({

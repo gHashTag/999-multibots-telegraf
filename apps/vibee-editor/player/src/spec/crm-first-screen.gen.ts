@@ -3,23 +3,31 @@
 // Every name, value and type here comes from that spec. Change the spec and
 // regenerate; an edit made here is lost the next time anyone builds.
 
-export const KIND = "automation" satisfies string;
-export const ID = "crm-first-screen" satisfies string;
-export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 2 satisfies number;
-export const PHONE_MAX_PX = 480 satisfies number;
-export const PILLS_MIN_PX = 360 satisfies number;
-export const TG_DEVICE_TOP_PX = 59 satisfies number;
-export const TG_BUTTONS_TOP_PX = 46 satisfies number;
-export const TG_HOME_BOTTOM_PX = 34 satisfies number;
-export const ACTION_NONE = 0 satisfies number;
-export const ACTION_STOP = 1 satisfies number;
-export const ACTION_START = 2 satisfies number;
-export const ORDER_PHONE = ["auto", "waiting", "funnel"] as const satisfies readonly [string, string, string];
-export const ORDER_WIDE = ["funnel", "auto", "waiting"] as const satisfies readonly [string, string, string];
-export const FIRST_SCREEN_NAME = true satisfies boolean;
-export const FIRST_SCREEN_REASON = true satisfies boolean;
-export const FIRST_SCREEN_PREPARE = true satisfies boolean;
+export const KIND = 'automation' satisfies string
+export const ID = 'crm-first-screen' satisfies string
+export const REPO = '999-multibots-telegraf' satisfies string
+export const VERSION = 2 satisfies number
+export const PHONE_MAX_PX = 480 satisfies number
+export const PILLS_MIN_PX = 360 satisfies number
+export const TG_DEVICE_TOP_PX = 59 satisfies number
+export const TG_BUTTONS_TOP_PX = 46 satisfies number
+export const TG_HOME_BOTTOM_PX = 34 satisfies number
+export const ACTION_NONE = 0 satisfies number
+export const ACTION_STOP = 1 satisfies number
+export const ACTION_START = 2 satisfies number
+export const ORDER_PHONE = [
+  'auto',
+  'waiting',
+  'funnel',
+] as const satisfies readonly [string, string, string]
+export const ORDER_WIDE = [
+  'funnel',
+  'auto',
+  'waiting',
+] as const satisfies readonly [string, string, string]
+export const FIRST_SCREEN_NAME = true satisfies boolean
+export const FIRST_SCREEN_REASON = true satisfies boolean
+export const FIRST_SCREEN_PREPARE = true satisfies boolean
 // t27c gen-ts: fn is_phone was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn pills was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn auto_line was not emitted -- this backend lowers declarations, not bodies.
@@ -38,8 +46,26 @@ export const FIRST_SCREEN_PREPARE = true satisfies boolean;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
-export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "PHONE_MAX_PX", "PILLS_MIN_PX", "TG_DEVICE_TOP_PX", "TG_BUTTONS_TOP_PX", "TG_HOME_BOTTOM_PX", "ACTION_NONE", "ACTION_STOP", "ACTION_START", "ORDER_PHONE", "ORDER_WIDE", "FIRST_SCREEN_NAME", "FIRST_SCREEN_REASON", "FIRST_SCREEN_PREPARE"] as const;
+export const __STRUCT_ORDER__ = [] as const
+export const __DECL_ORDER__ = [
+  'KIND',
+  'ID',
+  'REPO',
+  'VERSION',
+  'PHONE_MAX_PX',
+  'PILLS_MIN_PX',
+  'TG_DEVICE_TOP_PX',
+  'TG_BUTTONS_TOP_PX',
+  'TG_HOME_BOTTOM_PX',
+  'ACTION_NONE',
+  'ACTION_STOP',
+  'ACTION_START',
+  'ORDER_PHONE',
+  'ORDER_WIDE',
+  'FIRST_SCREEN_NAME',
+  'FIRST_SCREEN_REASON',
+  'FIRST_SCREEN_PREPARE',
+] as const
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
@@ -51,4 +77,4 @@ export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "PHONE_MAX_PX", 
 // literal three of the four omissions vanished into the fourth -- a record of
 // what went missing that itself went missing. A spec is free to reuse a
 // name; this file is not free to lose the second one.
-export const __NOT_EMITTED__ = Object.freeze([] as const);
+export const __NOT_EMITTED__ = Object.freeze([] as const)

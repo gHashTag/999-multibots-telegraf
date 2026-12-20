@@ -617,11 +617,7 @@ export interface SetupReport {
    */
   profile_only: boolean
   soul:
-    | 'created'
-    | 'kept_hers'
-    | 'overwritten'
-    | 'empty_package'
-    | 'not_connected'
+    'created' | 'kept_hers' | 'overwritten' | 'empty_package' | 'not_connected'
   skills: {
     name: string
     result: 'created' | 'identical' | 'conflict' | 'overwritten'

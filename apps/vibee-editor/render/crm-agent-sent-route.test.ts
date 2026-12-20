@@ -46,9 +46,8 @@ beforeEach(async () => {
 
 describe('agent-sent registry', () => {
   it('remembers a send by owner, lead and Telegram message id, and forgets it after the TTL', async () => {
-    const { recordAgentSent, wasAgentSent, AGENT_SENT_TTL_MS } = await import(
-      './src/agent/agent-sent'
-    )
+    const { recordAgentSent, wasAgentSent, AGENT_SENT_TTL_MS } =
+      await import('./src/agent/agent-sent')
     const t0 = 1_800_000_000_000
     expect(recordAgentSent(OWNER, '504608015', 4242, t0)).toBe(true)
     expect(recordAgentSent(OWNER, '504608015', 'nope', t0)).toBe(false)
@@ -62,9 +61,8 @@ describe('agent-sent registry', () => {
   })
 
   it('keeps at most AGENT_SENT_MAX ids, dropping the oldest', async () => {
-    const { recordAgentSent, wasAgentSent, AGENT_SENT_MAX } = await import(
-      './src/agent/agent-sent'
-    )
+    const { recordAgentSent, wasAgentSent, AGENT_SENT_MAX } =
+      await import('./src/agent/agent-sent')
     const t0 = 1_800_000_000_000
     for (let i = 1; i <= AGENT_SENT_MAX + 1; i++) {
       recordAgentSent(OWNER, '504608015', i, t0 + i)

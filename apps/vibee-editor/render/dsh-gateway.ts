@@ -57,7 +57,7 @@ export function verifyDshInitData(initData: string): {
     .join('\n')
 
   const expected = crypto
-    .createHmac('sha256', Buffer.from(key, 'hex'))
+    .createHmac('sha256', key)
     .update(checkString)
     .digest('hex')
 
