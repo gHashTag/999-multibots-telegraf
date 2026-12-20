@@ -1,0 +1,482 @@
+[
+  {
+    "name": "contrast minimum lowered",
+    "from": "pub const END_CARD_CONTRAST_MIN_X10 : u16 = 45;",
+    "to": "pub const END_CARD_CONTRAST_MIN_X10 : u16 = 44;"
+  },
+  {
+    "name": "the seller's unreadable palette is let through",
+    "from": "pub const SELLER_PALETTE_UNREADABLE_REFUSED : bool = true;",
+    "to": "pub const SELLER_PALETTE_UNREADABLE_REFUSED : bool = false;"
+  },
+  {
+    "name": "5- and 7-digit hex accepted",
+    "from": "return n == 3 || n == 4 || n == 6 || n == 8;",
+    "to": "return n >= 3 && n <= 8;"
+  },
+  {
+    "name": "the profile wins over the seller (v10: the seller check dropped)",
+    "from": "        if seller_gave {\n            return FIELD_FROM_SELLER;\n        }\n        if kept_has {",
+    "to": "        if kept_has {"
+  },
+  {
+    "name": "cap slots skip the assembly",
+    "from": "pub const CAP_SLOT_PER_RENDER : u16 = 1;",
+    "to": "pub const CAP_SLOT_PER_RENDER : u16 = 0;"
+  },
+  {
+    "name": "a failure says nothing was charged after stills were made",
+    "from": "return stills_made == 0 && clips_made == 0;",
+    "to": "return clips_made == 0;"
+  },
+  {
+    "name": "the silent plan reel by default",
+    "from": "        if owner_named_old_template {\n            return ROUTE_OLD_PLAN_REEL;\n        }\n        return ROUTE_STORY;",
+    "to": "        return ROUTE_OLD_PLAN_REEL;"
+  },
+  {
+    "name": "after both gifts the package's reels",
+    "from": "pub const REELS_STAY_STORY_AFTER_GIFTS : bool = true;",
+    "to": "pub const REELS_STAY_STORY_AFTER_GIFTS : bool = false;"
+  },
+  {
+    "name": "profile over the kept palette",
+    "from": "        if kept_has {\n            return FIELD_FROM_KEPT;\n        }\n        if profile_has {\n            return FIELD_FROM_PROFILE;\n        }",
+    "to": "        if profile_has {\n            return FIELD_FROM_PROFILE;\n        }\n        if kept_has {\n            return FIELD_FROM_KEPT;\n        }"
+  },
+  {
+    "name": "kept palette over this reel's word",
+    "from": "    fn end_card_field(seller_gave: bool, kept_has: bool, profile_has: bool) -> u8 {\n        if seller_gave {\n            return FIELD_FROM_SELLER;\n        }\n        if kept_has {\n            return FIELD_FROM_KEPT;\n        }",
+    "to": "    fn end_card_field(seller_gave: bool, kept_has: bool, profile_has: bool) -> u8 {\n        if kept_has {\n            return FIELD_FROM_KEPT;\n        }\n        if seller_gave {\n            return FIELD_FROM_SELLER;\n        }"
+  },
+  {
+    "name": "a bad card is kept anyway",
+    "from": "        if card_ok {\n            return KEEP_SAVE;\n        }\n        return KEEP_REFUSED;",
+    "to": "        return KEEP_SAVE;"
+  },
+  {
+    "name": "no card keeps nothing instead of clearing",
+    "from": "        if !card_given {\n            return KEEP_CLEAR;\n        }",
+    "to": "        if !card_given {\n            return KEEP_NONE;\n        }"
+  },
+  {
+    "name": "keeping without being asked",
+    "from": "        if !save_asked {\n            return KEEP_NONE;\n        }\n",
+    "to": ""
+  },
+  {
+    "name": "kept in her story block",
+    "from": "pub const KEPT_IN_PROFILE_STORY_BLOCK : bool = false;",
+    "to": "pub const KEPT_IN_PROFILE_STORY_BLOCK : bool = true;"
+  },
+  {
+    "name": "keep without a check",
+    "from": "return checked && !edited_since_check && verdict_clean;",
+    "to": "return !edited_since_check && verdict_clean;"
+  },
+  {
+    "name": "keep after an edit",
+    "from": "return checked && !edited_since_check && verdict_clean;",
+    "to": "return checked && verdict_clean;"
+  },
+  {
+    "name": "keep over the server's words",
+    "from": "return checked && !edited_since_check && verdict_clean;",
+    "to": "return checked && !edited_since_check;"
+  },
+  {
+    "name": "the player computes contrast",
+    "from": "pub const PANEL_VERDICT_FROM_SERVER : bool = true;",
+    "to": "pub const PANEL_VERDICT_FROM_SERVER : bool = false;"
+  },
+  {
+    "name": "the way that needs more steps wins",
+    "from": "if light_step < dark_step {",
+    "to": "if light_step > dark_step {"
+  },
+  {
+    "name": "a tie ignores the background",
+    "from": "if light_reads_better {",
+    "to": "if !light_reads_better {"
+  },
+  {
+    "name": "a shade for a colour that is not #hex",
+    "from": "pub const SUGGEST_FOR_BAD_HEX : bool = false;",
+    "to": "pub const SUGGEST_FOR_BAD_HEX : bool = true;"
+  },
+  {
+    "name": "a shade named for a field that reads",
+    "from": "        return !readable;\n",
+    "to": "        return readable;\n"
+  },
+  {
+    "name": "take beside a stale verdict",
+    "from": "return checked && !edited_since_check && has_fix;",
+    "to": "return checked && has_fix;"
+  },
+  {
+    "name": "taking keeps",
+    "from": "pub const SUGGEST_KEPT_BY_ITSELF : bool = false;",
+    "to": "pub const SUGGEST_KEPT_BY_ITSELF : bool = true;"
+  },
+  {
+    "name": "the last step may not read",
+    "from": "pub const EXTREME_MIN_CONTRAST_X10 : u16 = 45;",
+    "to": "pub const EXTREME_MIN_CONTRAST_X10 : u16 = 44;"
+  },
+  {
+    "name": "never is a step",
+    "from": "pub const SUGGEST_NEVER : u16 = 65;",
+    "to": "pub const SUGGEST_NEVER : u16 = 64;"
+  },
+  {
+    "name": "her colour named twice when it is the shade",
+    "from": "return reads && !same_as_shade;",
+    "to": "return reads;"
+  },
+  {
+    "name": "a ground offered when none makes all read",
+    "from": "return unreadable && all_read_at_some_step;",
+    "to": "return unreadable;"
+  },
+  {
+    "name": "a ground offered for a card that reads",
+    "from": "return unreadable && all_read_at_some_step;",
+    "to": "return all_read_at_some_step;"
+  },
+  {
+    "name": "a ground claimed to always exist",
+    "from": "pub const BG_FIX_ALWAYS_EXISTS : bool = false;",
+    "to": "pub const BG_FIX_ALWAYS_EXISTS : bool = true;"
+  },
+  {
+    "name": "the coarse step again",
+    "from": "pub const SUGGEST_STEPS : u16 = 64;",
+    "to": "pub const SUGGEST_STEPS : u16 = 10;"
+  },
+  {
+    "name": "hue drift allowed past rounding",
+    "from": "pub const HUE_DRIFT_MAX_DEG : u16 = 3;",
+    "to": "pub const HUE_DRIFT_MAX_DEG : u16 = 20;"
+  },
+  {
+    "name": "the law judges near-grey hue",
+    "from": "return chroma_x1000 >= HUE_CHECKED_MIN_CHROMA_X1000;",
+    "to": "return true;"
+  },
+  {
+    "name": "hue kept by a strict bound",
+    "from": "return drift_deg <= HUE_DRIFT_MAX_DEG;",
+    "to": "return drift_deg < HUE_DRIFT_MAX_DEG;"
+  },
+  {
+    "name": "the shade back in sRGB",
+    "from": "pub const SHADE_SPACE : str = \"oklch\";",
+    "to": "pub const SHADE_SPACE : str = \"srgb\";"
+  },
+  {
+    "name": "nearest by RGB distance",
+    "from": "pub const NEAREST_BY : str = \"oklab\";",
+    "to": "pub const NEAREST_BY : str = \"rgb\";"
+  },
+  {
+    "name": "the load's reason stays beside the verdict",
+    "from": "return !editor_open || !checked_since_open;",
+    "to": "return true;"
+  },
+  {
+    "name": "the load's reason gone as soon as the editor opens",
+    "from": "return !editor_open || !checked_since_open;",
+    "to": "return !editor_open;"
+  },
+  {
+    "name": "the load's reason gone after a keep closes the editor",
+    "from": "return !editor_open || !checked_since_open;",
+    "to": "return !checked_since_open;"
+  },
+  {
+    "name": "VERSION lags the header again",
+    "from": "pub const VERSION : u8 = 26;",
+    "to": "pub const VERSION : u8 = 25;"
+  },
+  {
+    "name": "two reasons on the card allowed",
+    "from": "pub const PANEL_ONE_REASON_AT_A_TIME : bool = true;",
+    "to": "pub const PANEL_ONE_REASON_AT_A_TIME : bool = false;"
+  },
+  {
+    "name": "the price below the button again",
+    "from": "pub const PRICE_BEFORE_PRESS : bool = true;",
+    "to": "pub const PRICE_BEFORE_PRESS : bool = false;"
+  },
+  {
+    "name": "the seller presses a paid button blind",
+    "from": "pub const SELLER_SEES_PRICE : bool = true;",
+    "to": "pub const SELLER_SEES_PRICE : bool = false;"
+  },
+  {
+    "name": "the writer's place is drawn again (v21)",
+    "from": "return has_setting && (!from_writer || WRITER_WRITES_SETTINGS);",
+    "to": "return has_setting;"
+  },
+  {
+    "name": "a caller's place is dropped with the writer's",
+    "from": "return has_setting && (!from_writer || WRITER_WRITES_SETTINGS);",
+    "to": "return has_setting && WRITER_WRITES_SETTINGS;"
+  },
+  {
+    "name": "the writer writes places again",
+    "from": "pub const WRITER_WRITES_SETTINGS : bool = false;",
+    "to": "pub const WRITER_WRITES_SETTINGS : bool = true;"
+  },
+  {
+    "name": "a new place every scene again",
+    "from": "pub const NEW_SETTING_EACH_SCENE : bool = false;",
+    "to": "pub const NEW_SETTING_EACH_SCENE : bool = true;"
+  },
+  {
+    "name": "the writer's place is trusted to the prompt",
+    "from": "pub const WRITER_SETTING_DROPPED : bool = true;",
+    "to": "pub const WRITER_SETTING_DROPPED : bool = false;"
+  },
+  {
+    "name": "the template's call reaches a client's reel",
+    "from": "pub const HOUSE_CALL_ON_CLIENT_REEL : bool = false;",
+    "to": "pub const HOUSE_CALL_ON_CLIENT_REEL : bool = true;"
+  },
+  {
+    "name": "the template's button reaches a client's reel",
+    "from": "pub const HOUSE_BUTTON_ON_CLIENT_REEL : bool = false;",
+    "to": "pub const HOUSE_BUTTON_ON_CLIENT_REEL : bool = true;"
+  },
+  {
+    "name": "a replaced house call goes unsaid",
+    "from": "pub const HOUSE_WORD_REPLACED_SAID : bool = true;",
+    "to": "pub const HOUSE_WORD_REPLACED_SAID : bool = false;"
+  },
+  {
+    "name": "a house mark is taken on a client's reel",
+    "from": "return chars > 0 && (own_reel || !names_house);",
+    "to": "return chars > 0;"
+  },
+  {
+    "name": "an empty call is taken",
+    "from": "return chars > 0 && (own_reel || !names_house);",
+    "to": "return own_reel || !names_house;"
+  },
+  {
+    "name": "a house word on the house's own reel is said replaced",
+    "from": "return HOUSE_WORD_REPLACED_SAID && chars > 0 && names_house && !own_reel;",
+    "to": "return HOUSE_WORD_REPLACED_SAID && chars > 0 && names_house;"
+  },
+  {
+    "name": "the seller's call loses to the template",
+    "from": "if seller_ok {\n            return CALL_FROM_SELLER;",
+    "to": "if seller_ok && !template_given {\n            return CALL_FROM_SELLER;"
+  },
+  {
+    "name": "the template's call ignores whose reel it is",
+    "from": "(own_reel || HOUSE_CALL_ON_CLIENT_REEL)",
+    "to": "(true)"
+  },
+  {
+    "name": "the template's button ignores whose reel it is",
+    "from": "(own_reel || HOUSE_BUTTON_ON_CLIENT_REEL)",
+    "to": "(true)"
+  },
+  {
+    "name": "her approved call goes before her story call",
+    "from": "if story_ok {",
+    "to": "if story_ok && !approved_ok {"
+  },
+  {
+    "name": "her approved call is skipped for the default",
+    "from": "if approved_ok {",
+    "to": "if false {"
+  },
+  {
+    "name": "her kept button is skipped",
+    "from": "if kept_ok {",
+    "to": "if false {"
+  },
+  {
+    "name": "her profile button is skipped",
+    "from": "if profile_ok {",
+    "to": "if false {"
+  },
+  {
+    "name": "the last line runs past the editor",
+    "from": "if lead_chars + 1 + call_chars <= LINE_MAX_CHARS {",
+    "to": "if lead_chars + 1 + call_chars <= LINE_MAX_CHARS + 1 {"
+  },
+  {
+    "name": "her call alone runs past the editor",
+    "from": "if call_chars <= LINE_MAX_CHARS {",
+    "to": "if call_chars <= LINE_MAX_CHARS + 1 {"
+  },
+  {
+    "name": "a call in another language joins the last line",
+    "from": "if call_chars == 0 || !same_language {",
+    "to": "if call_chars == 0 {"
+  },
+  {
+    "name": "a client turn speaks another client",
+    "from": "if client_turn && lead_named && !names_this_client {",
+    "to": "if false {"
+  },
+  {
+    "name": "a client turn with no lead speaks the caller",
+    "from": "pub const CLIENT_TURN_SPEAKS_CLIENT : bool = true;",
+    "to": "pub const CLIENT_TURN_SPEAKS_CLIENT : bool = false;"
+  },
+  {
+    "name": "the house marks forget one",
+    "from": "pub const HOUSE_MARKS : u8 = 5;",
+    "to": "pub const HOUSE_MARKS : u8 = 4;"
+  },
+  {
+    "name": "the template's button counts as the seller's",
+    "from": "pub const FIELD_FROM_TEMPLATE : u8 = 4;",
+    "to": "pub const FIELD_FROM_TEMPLATE : u8 = 2;"
+  },
+  {
+    "name": "the last line's lead-in drifts",
+    "from": "pub const TEMPLATE_LEAD_EN_4 : str = \"Want the same?\";",
+    "to": "pub const TEMPLATE_LEAD_EN_4 : str = \"Want it?\";"
+  },
+  {
+    "name": "template line naming the house kept on a client reel",
+    "from": "            return LINE_CLIENT_VERSION;",
+    "to": "            return LINE_KEPT;"
+  },
+  {
+    "name": "an edited line naming the house allowed on a client reel",
+    "from": "pub const HOUSE_LINE_ON_CLIENT_REEL : bool = false;",
+    "to": "pub const HOUSE_LINE_ON_CLIENT_REEL : bool = true;"
+  },
+  {
+    "name": "the person's own typed words refused like an edit",
+    "from": "        if !names_house || from == LINE_FROM_PERSON {",
+    "to": "        if !names_house {"
+  },
+  {
+    "name": "a template's client version names the house",
+    "from": "pub const CLIENT_VERSION_NAMES_HOUSE : bool = false;",
+    "to": "pub const CLIENT_VERSION_NAMES_HOUSE : bool = true;"
+  },
+  {
+    "name": "the client's list shows the house version",
+    "from": "pub const CLIENT_LIST_HOUSE_FREE : bool = true;",
+    "to": "pub const CLIENT_LIST_HOUSE_FREE : bool = false;"
+  },
+  {
+    "name": "a refused press is charged",
+    "from": "pub const REFUSED_BEFORE_SPEND : bool = true;",
+    "to": "pub const REFUSED_BEFORE_SPEND : bool = false;"
+  },
+  {
+    "name": "charged ignores the refusal",
+    "from": "        return !REFUSED_BEFORE_SPEND;",
+    "to": "        return REFUSED_BEFORE_SPEND;"
+  },
+  {
+    "name": "the own reel's lines are checked like a client's",
+    "from": "        if own_reel {",
+    "to": "        if false {"
+  },
+  {
+    "name": "a kept house line is not counted as said",
+    "from": "        return way == LINE_KEPT && names_house;",
+    "to": "        return false;"
+  },
+  {
+    "name": "the brand is not a house mark",
+    "from": "pub const HOUSE_BRAND : str = \"T27\";",
+    "to": "pub const HOUSE_BRAND : str = \"\";"
+  },
+  {
+    "name": "message-level own-words",
+    "from": "        return said_names_house && NAMING_THE_BOT_LENDS;",
+    "to": "        return said_names_house;"
+  },
+  {
+    "name": "any mention of the bot lends the name",
+    "from": "pub const NAMING_THE_BOT_LENDS : bool = false;",
+    "to": "pub const NAMING_THE_BOT_LENDS : bool = true;"
+  },
+  {
+    "name": "her words reach no further than the house name",
+    "from": "pub const OWN_WORDS_REACH : u8 = 2;",
+    "to": "pub const OWN_WORDS_REACH : u8 = 0;"
+  },
+  {
+    "name": "her own line is read as an edit",
+    "from": "            return LINE_FROM_PERSON;",
+    "to": "            return LINE_FROM_EDIT;"
+  },
+  {
+    "name": "only the whole line counts as hers",
+    "from": "        if line_in_said || phrase_in_said {",
+    "to": "        if line_in_said {"
+  },
+  {
+    "name": "v23: no look-alike folding",
+    "from": "pub const FOLD_LOOKALIKES : bool = true;",
+    "to": "pub const FOLD_LOOKALIKES : bool = false;"
+  },
+  {
+    "name": "v23: an invisible character splits a name",
+    "from": "pub const INVISIBLES_DROPPED : bool = true;",
+    "to": "pub const INVISIBLES_DROPPED : bool = false;"
+  },
+  {
+    "name": "v23: t27 needs a word boundary again",
+    "from": "        if letter_after {\n            return CODE_MARK_PREFIX;\n        }",
+    "to": "        if letter_after {\n            return false;\n        }"
+  },
+  {
+    "name": "v23: a letter before T27 is still the brand",
+    "from": "        if word_before || digit_after {",
+    "to": "        if digit_after {"
+  },
+  {
+    "name": "v23: T270 is the brand",
+    "from": "        if word_before || digit_after {",
+    "to": "        if word_before {"
+  },
+  {
+    "name": "v23: S3 AI with a space is the product",
+    "from": "            return !PRODUCT_ONE_TOKEN;",
+    "to": "            return true;"
+  },
+  {
+    "name": "v23: the product glued to a word is still the product",
+    "from": "        if !code_ok {\n            return false;\n        }\n",
+    "to": ""
+  },
+  {
+    "name": "v23: Trinity before another word is not the house (Trinity College cleared)",
+    "from": "            return NAME_IN_ANY_CONTEXT;",
+    "to": "            return false;"
+  },
+  {
+    "name": "v23: the name inside a longer word is not the house",
+    "from": "            return NAME_INSIDE_WORD;",
+    "to": "            return false;"
+  },
+  {
+    "name": "v26: a caller who is the lead is not his own reel",
+    "from": "    return lead_is_caller && CALLER_OWN_LEAD_IS_OWN_REEL;",
+    "to": "    return false;"
+  },
+  {
+    "name": "v26: the own card is filled even when the pause shows no call",
+    "from": "    return own_reel && OWN_CARD_FILLED && cta_card_shown(call_chars, has_end_card);",
+    "to": "    return own_reel && OWN_CARD_FILLED;"
+  },
+  {
+    "name": "v26: the default ground goes back to pure black",
+    "from": "pub const END_CARD_DEFAULT_BG : str = \"#0B0B0B\";",
+    "to": "pub const END_CARD_DEFAULT_BG : str = \"#000000\";"
+  }
+]

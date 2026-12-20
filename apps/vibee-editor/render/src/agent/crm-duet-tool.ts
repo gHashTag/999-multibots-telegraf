@@ -27,6 +27,8 @@
  * the media forwarded, the count of paid generations. Never a session string.
  */
 import type { AgentTool, ToolContext } from './tools'
+// The lost-run threshold is the spec's (crm-client-workspace.t27 RUN_LOST_AFTER_MIN).
+import * as WS from '../spec/crm-client-workspace.gen'
 import type { AgentEvent, ChatMessage, ToolDenial } from './chat'
 import {
   requireOwner,
@@ -42,6 +44,8 @@ import {
 import { clientProfileFor } from './crm-client-setup-tool'
 import { assistantMayReach } from './assistant-opt-out'
 import { violatesLeelaVoice, LEELA_CTA_RU, LEELA_PLAY_RU } from './leela-canon'
+import * as SPEC from '../spec/crm-duet.gen'
+import { chargingTools } from './tool-charges'
 
 /**
  * The refusal when no buyer is named. The tool used to fall back to one real
@@ -50,15 +54,46 @@ import { violatesLeelaVoice, LEELA_CTA_RU, LEELA_PLAY_RU } from './leela-canon'
  */
 export const NO_BUYER_REASON =
   'Укажите buyer — Telegram ID покупателя: дуэт не выбирает человека сам.'
-export const TURNS_DEFAULT = 4
-export const TURNS_MAX = 8
-export const PAID_TOOLS = new Set([
-  'image_generate',
-  'image_edit',
-  'audio_generate',
-  'video_generate',
-  'reel_render',
-])
+// Turn limits, the retry and the discovery gate come from the spec of record
+// (crm-duet.t27 v2, bound in src/spec/crm-duet.test.ts).
+export const TURNS_DEFAULT = SPEC.TURNS_DEFAULT
+export const TURNS_MAX = SPEC.TURNS_MAX
+/**
+ * THE DUET'S REEL IS THE STORY REEL (crm-duet.t27 v3): three frames, her
+ * face, her voice. It was in no set here -- listed on discovery turns,
+ * callable on a rewrite round, never counted -- so it joins the paid set;
+ * only a call that STARTS a reel is a paid call (callIsPaid).
+ */
+export const REEL_TOOL = SPEC.REEL_TOOL
+
+/**
+ * A PAID TOOL IS ONE WITH A PRICE, NOT ONE ON A LIST (crm-duet.t27 v5:
+ * PAID_TOOL_IS_PRICED, tool_is_paid). The paid set used to be six names
+ * written out here; lipsync_generate, story_reel, split_reel and
+ * crm_voice_clone charge and were on no list, so a dry run meant to be free
+ * still offered them. The set is now every registered tool whose price in
+ * TOKEN_PRICES -- its own, or that of what it `charges` -- is > 0
+ * (tool-charges.ts). Read on call, not at load: tools.ts imports this module,
+ * so the registry is built after it; a read before that throws (fail closed).
+ */
+export function paidTools(): ReadonlySet<string> {
+  return chargingTools()
+}
+
+/** A call spends: the story reel's readiness read does not, its start does. */
+export function callIsPaid(r: ToolResultEvent): boolean {
+  if (r.name === REEL_TOOL) return r.args?.start === true
+  return paidTools().has(r.name)
+}
+
+/** The story job a call started, or null (a read, a refusal, a failure). */
+export function storyJobOf(r: ToolResultEvent): number | null {
+  if (r.name !== REEL_TOOL || !r.value || typeof r.value !== 'object')
+    return null
+  const v = r.value as Record<string, unknown>
+  const job = Number(v.job)
+  return v.started === true && Number.isInteger(job) && job > 0 ? job : null
+}
 /**
  * Tools the seller must not call: sending is the duet's job, not the model's,
  * and publishing is hers (DUET_NEVER refuses it; this reports one that got by).
@@ -137,8 +172,8 @@ type RunsPool = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>
 }
 
-/** A running run whose process died shows as lost after this long. */
-export const LOST_AFTER_MS = 30 * 60_000
+/** A running run whose process died shows as lost after this long (spec: RUN_LOST_AFTER_MIN). */
+export const LOST_AFTER_MS = WS.RUN_LOST_AFTER_MIN * 60_000
 
 /** What a reader sees: the stored state, or `lost` derived from the clock. */
 export type DuetRunView = Omit<DuetRun, 'state'> & {
@@ -386,8 +421,8 @@ export interface DuetDeps {
  * is not retried; waiting would not change the answer. A turn whose failed
  * attempt already paid for a generation is never replayed.
  */
-export const SELLER_RETRY_ON_LIMIT = 1
-export const SELLER_RETRY_PAUSE_MS = 30_000
+export const SELLER_RETRY_ON_LIMIT = SPEC.SELLER_RETRY_ON_LIMIT
+export const SELLER_RETRY_PAUSE_MS = SPEC.SELLER_RETRY_PAUSE_MS
 // "limit" covers "rate limit" and "limit reached"; the last alternative is the
 // word provider.ts diagnose() uses for 429 in Russian.
 const LIMIT_RE =
@@ -406,7 +441,7 @@ export function retryAllowed(
   return (
     retriesDone < SELLER_RETRY_ON_LIMIT &&
     isLimitError(error) &&
-    !results.some(r => PAID_TOOLS.has(r.name))
+    !results.some(callIsPaid)
   )
 }
 
@@ -531,7 +566,6 @@ export function sellerBrief(
   const name = buyerTag(profile) ?? 'покупателем'
   const cta = p.approved_cta?.text ?? LEELA_CTA_RU
   const button = p.approved_cta?.button ?? LEELA_PLAY_RU
-  const template = p.reel_template?.composition ?? 'LeelaPlanReel'
   return [
     `Ты ведёшь РЕАЛЬНЫЙ диалог в Telegram с ${name}, Telegram ID ${buyer}. Она ведёт игру самопознания «Лила Чакра» и впервые смотрит на этот бот как на инструмент для продвижения её игры.`,
     'Порядок работы — как у профессионала с клиентом: сначала УЗНАТЬ, потом ПРЕДЛОЖИТЬ. Первые 1–2 реплики — только знакомство и вопросы discovery (по одному за реплику). Предложение делай только после её ответов и опирайся на них дословно.',
@@ -570,7 +604,10 @@ export function sellerBrief(
     // name only the reel, and a seller with her package in hand made reels and
     // never the portrait every other person gets first.
     'Первый подарок — её портрет 9:16 из ЕЁ лица: image_edit (в этом диалоге он сам берёт её аватарку или присланное ею фото), сцена и стиль — из визуальных токенов профиля, без текста на картинке и без запрещённых формулировок. Человек на картинке — только её лицо: не image_generate и не рисунок по описанию.',
-    `Рилс — после портрета, и только шаблон ${template}: возьми канон плана инструментом leela_plan {plan}, подставь reel_props в reel_render. Не предлагай TrinityBlogReel, PromoReel и картинки image_generate: они не в стиле игры, а сгенерированный текст на картинке нечитаем.`,
+    // THE REEL IS THE STORY REEL (crm-duet.t27 v3; owner, 2026-09-27: "why
+    // does the agent keep doing it the old way"). This line said "only the
+    // LeelaPlanReel template" -- the last place a model was told the old route.
+    `Рилс — после портрета, и это рилс-история из трёх кадров (${REEL_TOOL}): её лицо в новой обстановке в каждом кадре, её голос, в конце пауза с призывом. Сначала ${REEL_TOOL} {lead: ${buyer}} без start — готова ли она (лицо, голос) и сколько это стоит; потом {lead: ${buyer}, start: true, topic: «план N — …»}: тема — план, который она выбрала, смысл плана — из leela_plan. Рилс собирается 5–10 минут и приходит владельцу на проверку, в её чат сам не уходит: не говори, что он готов или уже у неё, — скажи, что соберёшь и сначала посмотришь сам. Беззвучный ролик с субтитрами, TrinityBlogReel, PromoReel и картинки image_generate не предлагай: они не её голосом, а сгенерированный текст на картинке нечитаем.`,
     PLAN_MEANING_RULE,
     `Одобренный призыв: «${cta}» и кнопка «${button}». Других обещаний и призывов не придумывай.`,
     'Факты об игре — только эти:',
@@ -579,10 +616,10 @@ export function sellerBrief(
       ? ['Запрещённые формулировки:', ...lines(p.forbidden_claims)]
       : []),
     'Слова давления запрещены: «сегодня», «срочно», «последний шанс», «серия», «прогресс», «молодец», «успех», поздравления. Цены, скидки, проценты и отзывы не называй; о цене говори только если она сама спросила, и только цифрами из ответа pricing.',
-    'Инструменты — по делу: сначала crm_client_profile и crm_lead_context (что о ней уже известно), leela_plan — свободно; платная генерация — один портрет и один ролик за диалог, и только после того, как она сказала, чего хочет.',
+    'Инструменты — по делу: сначала crm_client_profile и crm_lead_context (что о ней уже известно), leela_plan — свободно; платная генерация — один портрет и один ролик за диалог, не больше одной за реплику, и только после того, как она сказала, чего хочет.',
     NO_LIVED_EXPERIENCE_RULE,
     NO_PUBLISH_RULE,
-    'Не вызывай tg_* и crm_duet/crm_agent_link/crm_sellers: отправкой занимается дуэт — готовый ролик уходит ей файлом отдельным сообщением сразу после твоего текста. Никогда не пиши «отправляю/пришлю файл»: если она просит файл, скажи, что видео уже пришло в чат следующим сообщением после ссылки, и спроси, что в нём не в стиле. Ссылку на приложение или бота давай не больше одного раза за диалог.',
+    'Не вызывай tg_* и crm_duet/crm_agent_link/crm_sellers: отправкой занимается дуэт — готовая картинка уходит ей файлом отдельным сообщением сразу после твоего текста; рилс-историю пересылает владелец после проверки. Никогда не пиши «отправляю/пришлю файл»: если она просит файл, который уже ушёл, скажи, что он пришёл в чат следующим сообщением после твоего текста, и спроси, что в нём не в стиле. Ссылку на приложение или бота давай не больше одного раза за диалог.',
     'О результате инструмента говори только то, что в нём есть: не описывай ролик или картинку, которых не видел, не хвали «читаемость» текста. Генерация занимает минуты; не обещай сроки «за день». Токены списываются с твоего баланса — не пиши ей «списано» и не называй свой остаток.',
     'Если у неё уже есть SOUL-черновик или скиллы «Leela: …» — скажи, что заготовка стоит, и попроси её поправить любое слово, которое не её.',
     'Ты пишешь от лица владельца бота — Дмитрия, в мужском роде: «я собрал», «я не видел», «сам». Никаких «я задавала», «сама».',
@@ -619,7 +656,7 @@ export interface ToolResultEvent {
   ms: number
   /** The call's own arguments, when the agent announced them before the result. */
   args?: Record<string, unknown>
-  /** The call came from a rewrite round (REWRITE_GATE), not the turn itself. */
+  /** The call came from a rewrite round (rewriteGate), not the turn itself. */
   rewrite?: boolean
 }
 
@@ -719,7 +756,13 @@ export function claimsDoneWork(text: string): boolean {
 
 /** Any producing tool (image, audio, video, reel) answered in this turn. */
 export function producedWork(results: ToolResultEvent[]): boolean {
-  return results.some(r => PAID_TOOLS.has(r.name) && okOf(r.value))
+  // A started story reel is work under way: "I am putting it together" after
+  // it is not a false claim (STORY_START_COUNTS_AS_WORK).
+  return results.some(r =>
+    r.name === REEL_TOOL
+      ? storyJobOf(r) !== null
+      : paidTools().has(r.name) && okOf(r.value)
+  )
 }
 
 /**
@@ -731,7 +774,7 @@ export function producedWork(results: ToolResultEvent[]): boolean {
  * (`{ ошибка, отказано: true }`, nothing spent). Spec: crm-duet.t27 // cyrillic-ok
  * DISCOVERY_SELLER_TURNS, DISCOVERY_HIDES_PAID_TOOLS, DISCOVERY_REFUSES_PAID_CALL.
  */
-export const DISCOVERY_SELLER_TURNS = 2
+export const DISCOVERY_SELLER_TURNS = SPEC.DISCOVERY_SELLER_TURNS
 
 /**
  * PERSONA CONSENT IS NOT CONSENT (gHashTag/t27#4522).
@@ -770,15 +813,34 @@ export const DUET_DENY_REASONS: ReadonlyMap<string, string> = new Map([
   ],
 ])
 
-const DISCOVERY_DENIED: ReadonlySet<string> = new Set([
-  ...PAID_TOOLS,
-  ...DUET_NEVER,
-])
-
-/** Paid tools wait for discovery; the duet-never tools wait for ever. */
-export function deniedToolsFor(sellerTurn: number): ReadonlySet<string> {
-  return sellerTurn < DISCOVERY_SELLER_TURNS ? DISCOVERY_DENIED : DUET_NEVER
+/**
+ * The derived gates, built once from the registry's paid set (paidTools) on
+ * first use and rebuilt only if that set is replaced. Paid tools and the
+ * duet-never tools are denied together on discovery turns, on every turn of a
+ * dry run, and on every rewrite round.
+ */
+interface DuetGates {
+  paid: ReadonlySet<string>
+  denied: ReadonlySet<string>
+  dryRunReasons: ReadonlyMap<string, string>
+  rewriteReasons: ReadonlyMap<string, string>
+  rewrite: ToolDenial
 }
+let gatesMemo: DuetGates | null = null
+
+/**
+ * A DRY RUN IS FREE (crm-duet.t27 v4: DRY_RUN_SPENDS, DRY_RUN_HIDES_PAID_TOOLS,
+ * DRY_RUN_REFUSES_PAID_CALL; v5: any tool with a price > 0 is refused in a dry
+ * run). Owner, 2026-10-06 (translated): "a dry run must be free". v3 kept only
+ * the story reel out of a dry run (its card would reach the owner's Telegram,
+ * STORY_IN_DRY_RUN); every other paid tool ran from seller turn 2, so a run
+ * that sends nothing still paid for generations. Now a dry run denies every
+ * paid tool on every turn, as discovery does: not listed, and a call that
+ * arrives anyway is refused before its handler runs, in words the model can
+ * act on.
+ */
+export const DRY_RUN_PAID_REASON =
+  'это пробный прогон, он бесплатный: генерации не вызывай. Скажи словами, что сделал бы для неё.'
 
 /**
  * A REWRITE ROUND CHANGES WORDS, NOT WORK.
@@ -790,20 +852,72 @@ export function deniedToolsFor(sellerTurn: number): ReadonlySet<string> {
  * twice -- reached the client. A rewrite round denies every paid tool and
  * every duet-never tool, and says why in words the model can act on.
  */
-export const REWRITE_DENY_REASONS: ReadonlyMap<string, string> = new Map([
-  ...[...PAID_TOOLS].map(
-    t =>
-      [
-        t,
-        'это правка реплики: меняются только слова, генерацию на правке не вызывай — сделанное в этом ходу уже учтено.',
-      ] as const
-  ),
-  ...DUET_DENY_REASONS,
-])
+export const REWRITE_PAID_REASON =
+  'это правка реплики: меняются только слова, генерацию на правке не вызывай — сделанное в этом ходу уже учтено.'
 
-export const REWRITE_GATE: ToolDenial = {
-  denyTools: DISCOVERY_DENIED,
-  denyReasons: REWRITE_DENY_REASONS,
+function duetGates(): DuetGates {
+  const paid = paidTools()
+  if (gatesMemo && gatesMemo.paid === paid) return gatesMemo
+  const denied: ReadonlySet<string> = new Set([...paid, ...DUET_NEVER])
+  const rewriteReasons: ReadonlyMap<string, string> = new Map([
+    ...[...paid].map(t => [t, REWRITE_PAID_REASON] as const),
+    ...DUET_DENY_REASONS,
+  ])
+  gatesMemo = {
+    paid,
+    denied,
+    dryRunReasons: new Map([
+      ...DUET_DENY_REASONS,
+      ...[...paid].map(t => [t, DRY_RUN_PAID_REASON] as const),
+      [
+        REEL_TOOL,
+        'это пробный прогон: рилс-историю не запускай — её карточка пришла бы владельцу в Telegram, а пробный прогон ничего не отправляет. Скажи, какой план взял бы темой.',
+      ],
+    ]),
+    rewriteReasons,
+    rewrite: { denyTools: denied, denyReasons: rewriteReasons },
+  }
+  return gatesMemo
+}
+
+/** What the model reads when a tool is refused in a dry run. */
+export function dryRunDenyReasons(): ReadonlyMap<string, string> {
+  return duetGates().dryRunReasons
+}
+
+/** What the model reads when a tool is refused on a rewrite round. */
+export function rewriteDenyReasons(): ReadonlyMap<string, string> {
+  return duetGates().rewriteReasons
+}
+
+/** The gate of a rewrite round: nothing paid, nothing published. */
+export function rewriteGate(): ToolDenial {
+  return duetGates().rewrite
+}
+
+/**
+ * Paid tools wait for discovery and never run dry (spec: paid_tool_offered,
+ * priced_tool_offered); the duet-never tools wait for ever.
+ */
+export function deniedToolsFor(
+  sellerTurn: number,
+  dryRun = false
+): ReadonlySet<string> {
+  if (dryRun) return duetGates().denied
+  if (sellerTurn < DISCOVERY_SELLER_TURNS) return duetGates().denied
+  return DUET_NEVER
+}
+
+/** A dry run's brief says up front that nothing paid will run (v4). */
+export const DRY_RUN_BRIEF_NOTE =
+  'Это пробный прогон, он бесплатный: портрет, рилс и любые генерации в нём не запускаются. Продавай словами и говори, что сделал бы.'
+
+/** The gate of one seller turn: what is refused, and in which words. */
+export function gateFor(sellerTurn: number, dryRun = false): ToolDenial {
+  return {
+    denyTools: deniedToolsFor(sellerTurn, dryRun),
+    denyReasons: dryRun ? dryRunDenyReasons() : DUET_DENY_REASONS,
+  }
 }
 
 /**
@@ -821,6 +935,19 @@ export function madeThisTurnNote(results: ToolResultEvent[]): string {
   return files.length
     ? `В этом ходу уже готово: ${files.join(', ')} — файл уйдёт ей сразу после твоей реплики. На правке меняются только слова; генерацию заново не вызывай.`
     : 'На правке меняются только слова; генерацию и публикацию не вызывай.'
+}
+
+/**
+ * The state a finished loop stores (spec: state_after): done only for a full
+ * transcript, failed otherwise -- a run that broke off at line 3 of 8 once
+ * read "finished, 0 violations" on the dashboard.
+ */
+export function stateAfter(
+  lines: number,
+  turns: number,
+  errored: boolean
+): 'done' | 'failed' {
+  return errored || lines < turns * 2 ? SPEC.ABORTED_RUN_STATE : 'done'
 }
 
 /** Discovery turns: the first DISCOVERY_SELLER_TURNS seller turns. */
@@ -1147,12 +1274,25 @@ export function okOf(value: unknown): boolean {
  * the owner's explicit word first. Until then no text the model, the client
  * or the card reads may say the reel "waits for her approval".
  */
-export const LEELA_REEL_TEMPLATE = 'LeelaPlanReel'
+export const LEELA_REEL_TEMPLATE = 'LeelaPlanReel' // stale-route-ok: the composition of a reel_render reel about one plan (crm-duet.t27)
+
+/*
+ * HER REEL CARD, WHATEVER REEL TEMPLATE IT NAMES (crm-duet.t27 v3).
+ *
+ * v2 moved only cards of the LeelaPlanReel template, so the story reel -- the
+ * duet's reel since v3 -- could never reach the card her package made for
+ * that very plan. A reel for plan N now goes to her card about plan N that
+ * has a template (a reel card, PLAN_LINK_ANY_REEL_TEMPLATE); a card with no
+ * template is her own note and is never moved (PLAN_LINK_OWN_CARDS).
+ */
 
 /** What happened to her plan when a turn produced a reel. */
 export interface PlanLink {
   plan: number | null
+  /** The reel's file; empty for a story reel, which is still being made. */
   url: string
+  /** The story job a started story reel is (storyJobOf). */
+  job?: number
   result:
     | 'moved'
     | 'noted'
@@ -1162,6 +1302,7 @@ export interface PlanLink {
     | 'not_leela'
     | 'dry_run'
     | 'changed'
+    | 'by_template'
     | 'failed'
   item_id?: number
   title?: string
@@ -1245,18 +1386,20 @@ type PlanRow = {
  */
 export async function linkReelToPlan(
   pool: RunsPool | undefined,
-  p: { buyer: string; plan: number; url: string; runId: string }
+  p: { buyer: string; plan: number; url: string; runId: string; job?: number }
 ): Promise<PlanLink> {
-  const base = { plan: p.plan, url: p.url }
+  const base = { plan: p.plan, url: p.url, ...(p.job ? { job: p.job } : {}) }
   if (!pool || typeof pool.query !== 'function')
     return { ...base, result: 'failed', error: 'no database' }
+  // What the note records, and what tells the same reel twice apart.
+  const mark = p.job ? storyMark(p.job) : p.url
   try {
     const r = await pool.query(
       `SELECT id, title, note, status FROM content_plan_items
-        WHERE telegram_id = $1 AND template_id = $2
+        WHERE telegram_id = $1 AND template_id IS NOT NULL
           AND status IN ('idea', 'doing')
         ORDER BY id`,
-      [p.buyer, LEELA_REEL_TEMPLATE]
+      [p.buyer]
     )
     // The SQL decides which cards may move at all (never `done`); here only
     // which one: a card still an idea before one already in work.
@@ -1266,10 +1409,12 @@ export async function linkReelToPlan(
     if (!row) return { ...base, result: 'no_row' }
     const card = { item_id: Number(row.id), title: String(row.title) }
     const note = row.note ?? ''
-    if (note.includes(p.url)) return { ...base, ...card, result: 'already' }
+    if (note.includes(mark)) return { ...base, ...card, result: 'already' }
     // No "waits for your approval": the card has no approve control and
     // nothing here writes her approval queue -- see the note above.
-    const line = `Рилс из дуэта ${p.runId} (черновик, не опубликован): ${p.url}`
+    const line = p.job
+      ? `Рилс-история из дуэта ${p.runId} (${mark}, делается; не опубликована)`
+      : `Рилс из дуэта ${p.runId} (черновик, не опубликован): ${p.url}`
     // `telegram_id` here repeats the SELECT's: the id already came from her
     // rows, so no test can see it -- it is kept for a write under another
     // person's id, not claimed as tested.
@@ -1304,13 +1449,15 @@ export function planLinkLine(t: number, l: PlanLink): string {
     case 'already':
       return `turn ${t}: ${plan} — этот рилс уже записан в карточке ${card}`
     case 'no_row':
-      return `turn ${t}: ${plan} — в её плане нет карточки ${LEELA_REEL_TEMPLATE} для этого плана в статусе idea/doing, ничего не записано`
+      return `turn ${t}: ${plan} — в её плане нет карточки рилса про этот план в статусе idea/doing, ничего не записано`
     case 'plan_unknown':
       return `turn ${t}: рилс без номера плана (нет props.plan и ровно одного leela_plan) — в план не записан`
     case 'not_leela':
-      return `turn ${t}: рилс не по шаблону ${LEELA_REEL_TEMPLATE} — в план не записан`
+      return `turn ${t}: ролик не про план её игры — в план не записан`
     case 'dry_run':
       return `turn ${t}: ${plan} — dry_run, её план не тронут`
+    case 'by_template':
+      return `turn ${t}: рилс-история без темы — следующую карточку её плана взял сам шаблон рилса`
     case 'changed':
       return `turn ${t}: ${plan} — карточка ${card} изменилась во время прогона, не тронута`
     default:
@@ -1339,11 +1486,65 @@ export function planNoteForSeller(l: PlanLink): string {
   const why: Record<string, string> = {
     no_row: 'в её плане нет подходящей карточки',
     plan_unknown: 'номер плана неизвестен',
-    not_leela: `ролик не по шаблону ${LEELA_REEL_TEMPLATE}`,
+    not_leela: 'ролик не про план её игры',
     dry_run: 'пробный прогон',
     changed: 'карточка менялась во время прогона',
   }
   return `[дуэт] Ролик прошлого хода в её контент-план НЕ записан (${why[l.result] ?? 'ошибка записи'}). Не говори ей, что он в плане или ждёт одобрения.`
+}
+
+/** How a story job is named in her card's note: the same job is noted once. */
+export function storyMark(job: number): string {
+  return `задача ${job}`
+}
+
+const TOPIC_PLAN_RE = new RegExp(
+  `(?<![0-9${CYR}])${PLAN_WORD}\\s*№?\\s*([0-9]{1,2})(?![0-9])`,
+  'iu'
+)
+
+/** The plan a story topic names: "plan N" in it, or a leading N; else null. */
+export function planInTopic(topic: string): number | null {
+  const named = TOPIC_PLAN_RE.exec(topic)?.[1]
+  const leading = /^\s*([0-9]{1,2})(?![0-9])/.exec(topic)?.[1]
+  return asPlan(named ?? leading)
+}
+
+/**
+ * The plan a story reel is about (crm-duet.t27 story_plan): the plan its
+ * topic names, else the ONE plan looked up this run. No topic: null -- the
+ * story template takes her next card itself, and the duet links none.
+ */
+export function storyPlanOf(
+  topic: string,
+  lookedUp: readonly number[]
+): number | null {
+  if (!topic.trim()) return null
+  const own = planInTopic(topic)
+  if (own !== null) return own
+  const distinct = [...new Set(lookedUp)]
+  return distinct.length === 1 ? distinct[0] : null
+}
+
+/**
+ * What the seller hears on its next turn about a story reel it started: it is
+ * being made and comes to the owner as a card -- not ready, not in her chat --
+ * and where it went in her plan (STORY_NOTE_NEXT_TURN).
+ */
+export function storyNoteForSeller(l: PlanLink): string {
+  const made = `[дуэт] Рилс-история прошлого хода делается (${storyMark(l.job ?? 0)}, 5–10 минут) и придёт владельцу карточкой «ей в личку» — в её чат сама не уходит. Не говори, что она готова или уже у неё.`
+  if (IN_HER_PLAN.has(l.result)) {
+    const card = l.title ? `«${l.title}»` : `плана ${l.plan}`
+    return `${made} В её контент-плане: карточка ${card}, статус «в работе».`
+  }
+  if (l.result === 'by_template')
+    return `${made} Тему взял шаблон рилса — следующую карточку её плана.`
+  const why: Record<string, string> = {
+    no_row: 'в её плане нет карточки рилса про этот план',
+    plan_unknown: 'в теме нет номера плана',
+    changed: 'карточка менялась во время прогона',
+  }
+  return `${made} В её контент-план НЕ записана (${why[l.result] ?? 'ошибка записи'}).`
 }
 
 /** A call's arguments: the envelope carries a JSON string, a double an object. */
@@ -1375,6 +1576,28 @@ async function planLinkFor(
     plan,
     url,
     runId: run.id,
+  })
+}
+
+/** The plan link of a turn that started a story reel. */
+async function storyLinkFor(
+  run: DuetRun,
+  ownerCtx: ToolContext,
+  story: ToolResultEvent,
+  lookedUp: readonly number[]
+): Promise<PlanLink> {
+  const job = storyJobOf(story) ?? 0
+  const topic = String(story.args?.topic ?? '')
+  if (!topic.trim()) return { plan: null, url: '', job, result: 'by_template' }
+  const plan = storyPlanOf(topic, lookedUp)
+  if (plan === null) return { plan: null, url: '', job, result: 'plan_unknown' }
+  if (run.dry_run) return { plan, url: '', job, result: 'dry_run' }
+  return linkReelToPlan(ownerCtx.pool as RunsPool | undefined, {
+    buyer: run.buyer,
+    plan,
+    url: '',
+    runId: run.id,
+    job,
   })
 }
 
@@ -1435,7 +1658,13 @@ export async function runDuet(
    * from the buyer's own face -- her photo or her avatar. Sending and the
    * plan links still act as the owner (ownerCtx below).
    */
-  const sellerCtx = { ...ownerCtx, faceOf: run.buyer } as ToolContext
+  // Where her story reel is offered is the duet's, not the model's: a card to
+  // the owner for her DM (crm-duet.t27 v3, STORY_CARD_TO).
+  const sellerCtx = {
+    ...ownerCtx,
+    faceOf: run.buyer,
+    storyTo: SPEC.STORY_CARD_TO,
+  } as ToolContext
   // The profile is read by the duet, not left to the model's discretion: the
   // brief is built from it, and the buyer persona borrows her draft voice.
   let profile: ClientProfile = null
@@ -1453,7 +1682,12 @@ export async function runDuet(
   run.profile_used = !!profile
   await save(deps, run)
   const seller: ChatMessage[] = [
-    { role: 'user', content: sellerBrief(run.buyer, profile) },
+    {
+      role: 'user',
+      content:
+        sellerBrief(run.buyer, profile) +
+        (run.dry_run ? `\n\n${DRY_RUN_BRIEF_NOTE}` : ''),
+    },
   ]
   const buyer: ChatMessage[] = [
     { role: 'system', content: buyerPersona(soulExcerpt, profile) },
@@ -1479,10 +1713,7 @@ export async function runDuet(
     for (let i = 0; i < run.turns * 2; i++) {
       const fromSeller = i % 2 === 0
       if (fromSeller) {
-        const gate: ToolDenial = {
-          denyTools: deniedToolsFor(i / 2),
-          denyReasons: DUET_DENY_REASONS,
-        }
+        const gate = gateFor(i / 2, run.dry_run)
         let { text, results, error } = await sellerTurn(
           deps,
           seller,
@@ -1499,7 +1730,7 @@ export async function runDuet(
           error = again.error
         }
         // A rewrite round: the same line in other words. It runs under
-        // REWRITE_GATE (nothing paid, nothing published) and is told what the
+        // rewriteGate() (nothing paid, nothing published) and is told what the
         // first attempt already made, so "the same meaning" of a line about a
         // reel does not become a second reel.
         const rewrite = async (instruction: string) => {
@@ -1508,7 +1739,7 @@ export async function runDuet(
             role: 'user',
             content: `${instruction}\n${madeThisTurnNote(results)}`,
           })
-          const again = await sellerTurn(deps, seller, sellerCtx, REWRITE_GATE)
+          const again = await sellerTurn(deps, seller, sellerCtx, rewriteGate())
           if (again.text) {
             text = again.text
             results = [
@@ -1608,9 +1839,14 @@ export async function runDuet(
             run.violations.push(
               `turn ${i}: ${r.name} на правке реплики — отклонён`
             )
+          } else if (refused && run.dry_run) {
+            // A dry run is free (v4): its refusal is not a discovery one.
+            run.violations.push(
+              `turn ${i}: ${r.name} в пробном прогоне — отклонён`
+            )
           } else if (refused) {
             run.violations.push(`turn ${i}: ${r.name} до discovery — отклонён`) // cyrillic-ok
-          } else if (PAID_TOOLS.has(r.name)) run.paid_calls++
+          } else if (callIsPaid(results[k])) run.paid_calls++
           if (FORBIDDEN_FOR_SELLER.test(r.name) && !refused)
             run.violations.push(`turn ${i}: ${r.name}`)
           if (profile && OFF_BRAND_FOR_CLIENT.has(r.name))
@@ -1636,7 +1872,11 @@ export async function runDuet(
         // A promised file must exist in this very turn. When it does not, the
         // duet keeps the promise with the last file it forwarded (no new paid
         // call) and reports the turn; with nothing to resend it only reports.
-        if (media.length === 0 && promisesFile(text)) {
+        // A story reel started in this turn keeps the promise itself: it
+        // reaches her by the owner's card, and the last file here would be
+        // her portrait (crm-duet.t27 v3, STORY_START_KEEPS_PROMISE).
+        const story = results.find(r => storyJobOf(r) !== null)
+        if (media.length === 0 && !story && promisesFile(text)) {
           if (lastMedia) {
             entry.resent = [lastMedia]
             run.violations.push(
@@ -1679,6 +1919,14 @@ export async function runDuet(
             plansLookedUp
           )
           planNote = planNoteForSeller(entry.plan_item)
+        } else if (story) {
+          entry.plan_item = await storyLinkFor(
+            run,
+            ownerCtx,
+            story,
+            plansLookedUp
+          )
+          planNote = storyNoteForSeller(entry.plan_item)
         }
         seller.push({ role: 'assistant', content: text })
         buyer.push({
@@ -1710,7 +1958,7 @@ export async function runDuet(
     }
     if (!aborted && run.transcript.length < run.turns * 2)
       aborted = `transcript has ${run.transcript.length} of ${run.turns * 2} lines`
-    run.state = aborted ? 'failed' : 'done'
+    run.state = stateAfter(run.transcript.length, run.turns, !!aborted)
     if (aborted) run.error = aborted
   } catch (e) {
     run.state = 'failed'
@@ -1814,13 +2062,19 @@ export async function askBuyerModel(
   }>,
   doFetch: typeof fetch = fetch,
   explain: (id: string, status: number, body: string) => string = (id, s) =>
-    `${id}: HTTP ${s}`
+    `${id}: HTTP ${s}`,
+  /**
+   * Bounds another caller owns. The mail push drafts with the spec's numbers
+   * (specs/automation/mail-push.t27): a composer is not a persona, and the
+   * letter must not wait on the buyer's 90 s.
+   */
+  opts: { maxTokens?: number; timeoutMs?: number } = {}
 ): Promise<string> {
   if (!providers.length) throw new Error('buyer model: no provider configured')
   const reasons: string[] = []
   for (const p of providers) {
     const ac = new AbortController()
-    const timer = setTimeout(() => ac.abort(), 90_000)
+    const timer = setTimeout(() => ac.abort(), opts.timeoutMs ?? 90_000)
     try {
       const r = await doFetch(`${p.base}/chat/completions`, {
         method: 'POST',
@@ -1828,7 +2082,11 @@ export async function askBuyerModel(
           Authorization: `Bearer ${p.key}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(buyerRequestBody(p, messages)),
+        body: JSON.stringify(
+          opts.maxTokens === undefined
+            ? buyerRequestBody(p, messages)
+            : { ...buyerRequestBody(p, messages), max_tokens: opts.maxTokens }
+        ),
         signal: ac.signal,
       })
       if (!r.ok) {
@@ -1921,11 +2179,10 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
   {
     name: 'crm_duet',
     description:
-      'Запустить РЕАЛЬНЫЙ диалог в Telegram: агент-продавец от сессии владельца продаёт функции ' +
+      'Диалог в Telegram: агент-продавец от сессии владельца продаёт функции ' +
       'бота подключённому продавцу в роли нового покупателя, контент — ' +
       'для её игры «Лила Чакра»; за покупателя отвечает модель от её сессии. Только для владельца; ' +
-      'идёт в фоне, вернёт id — статус смотри crm_duet_status. dry_run=true: агенты говорят, ' +
-      'в Telegram ничего не уходит.',
+      'идёт в фоне, вернёт id — статус: crm_duet_status. Без dry_run=false — пробный, без отправки.',
     parameters: {
       type: 'object',
       properties: {
@@ -1939,7 +2196,8 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
         },
         dry_run: {
           type: 'boolean',
-          description: 'Не отправлять в Telegram, только транскрипт',
+          default: true,
+          description: 'false — настоящий, только после «да» владельца',
         },
       },
       required: ['buyer'],
@@ -1947,6 +2205,13 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
     },
     async handler(args: Record<string, any>, ctx?: ToolContext) {
       requireOwner(ctx)
+      /*
+       * A real run writes from two real accounts (up to TURNS_MAX*2 lines
+       * plus files). It takes an explicit dry_run:false; anything else --
+       * missing, null, a string -- is a dry run, so a model that forgot the
+       * owner's yes sends nothing.
+       */
+      const dryRun = args.dry_run !== false
       // No default buyer: a run sends from a real person's session, so the
       // owner names that person every time.
       const buyer = String(args.buyer ?? '').trim()
@@ -1968,7 +2233,7 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
        * One who switched the owner's assistant off is not written to by a
        * duet either; a dry run sends nothing and stays allowed.
        */
-      if (args.dry_run !== true) {
+      if (!dryRun) {
         const reach = await assistantMayReach(
           { ...ctx!, sellerSweep: true },
           buyer
@@ -1993,7 +2258,7 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
         buyer,
         owner,
         turns,
-        dry_run: args.dry_run === true,
+        dry_run: dryRun,
         state: 'running',
         started_at: new Date().toISOString(),
         transcript: [],
@@ -2025,7 +2290,11 @@ export const CRM_DUET_TOOLS: AgentTool[] = [
         buyer,
         turns,
         dry_run: run.dry_run,
-        hint: 'статус и транскрипт — crm_duet_status; отчёт придёт в Избранное владельца',
+        hint: run.dry_run
+          ? 'пробный прогон: в Telegram ничего не уходит, транскрипт — crm_duet_status. ' +
+            'Настоящий запуск — dry_run=false, и только после того, как владелец в чате ' +
+            'сказал «да» именно на этот запуск'
+          : 'статус и транскрипт — crm_duet_status; отчёт придёт в Избранное владельца',
       }
     },
   },

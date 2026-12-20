@@ -50,7 +50,7 @@ describe('a refresh that fails for a reason that is not the session', () => {
   for (const [what, status] of [
     ['the brake (429)', 429],
     ['the render during a deploy (503)', 503],
-    ["external-hosting's edge (502)", 502],
+    ["Railway's edge (502)", 502],
     ['an older render that does not read the cookie yet (400)', 400],
   ] as const) {
     it(`keeps the session through ${what}`, async () => {

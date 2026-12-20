@@ -54,7 +54,6 @@
  * must not be able to talk the owner's agent into a free month.
  */
 import { record } from '../hive/journal'
-import { keepers } from '../hive/roles'
 import { creditStarsPayment } from '../stars-credit'
 import { ensureTokenLedger } from '../token-ledger'
 import { parseDay } from './club-guests'
@@ -64,9 +63,11 @@ import {
   clubTokensPerPeriod,
   ensureClubTables,
   grantDay,
+  tellOwnerClubPaid,
   type Credit,
+  type TellOwner,
 } from './club-membership'
-import { OWNER_TELEGRAM_ID } from './telegram-tools'
+import { isOwnerOrKeeper } from './telegram-tools'
 import type { AgentTool } from './tools'
 
 type Queryable = { query: (sql: string, params?: unknown[]) => Promise<any> }
@@ -93,9 +94,7 @@ export function cashTxId(telegramId: string, start: Date): string {
 
 /** The platform owner, or a keeper -- nobody else records money taken by hand. */
 export function mayRecordCash(who: string): boolean {
-  const id = String(who ?? '').trim()
-  if (!id) return false
-  return id === OWNER_TELEGRAM_ID || keepers().includes(id)
+  return isOwnerOrKeeper(who)
 }
 
 export interface CashMonthInput {
@@ -212,7 +211,8 @@ export async function recordCashClubMonth(
   pool: Queryable,
   input: CashMonthInput,
   credit: Credit,
-  now: Date = new Date()
+  now: Date = new Date(),
+  tellOwner?: TellOwner
 ): Promise<CashMonth> {
   const tid = String(input.telegramId ?? '').trim()
   if (!/^\d{5,15}$/.test(tid)) {
@@ -385,6 +385,12 @@ export async function recordCashClubMonth(
       } catch {
         // The period row is the record that matters; the journal is a courtesy.
       }
+      // Only after the INSERT created the row: once per recorded month.
+      await tellOwnerClubPaid(
+        pool,
+        { telegramId: tid, stars: 0, until: until.toISOString(), via: 'cash' },
+        tellOwner
+      )
       return done('now', tokens, c)
     }
     // Somebody else wrote this very month a moment ago: fall through to the

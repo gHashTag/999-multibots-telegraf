@@ -48,6 +48,8 @@ export interface Message {
   /** Поток размышления модели — сворачиваемый, показывается по желанию. */
   thinking?: string
   tools?: ToolCall[]
+  /** The person pressed Stop while this answer was being written. */
+  stopped?: boolean
   /**
    * A message the agent prepared FOR SOMEBODY ELSE (a client, a group), waiting
    * for the owner's press. The server has always sent it on the stream; the
@@ -142,16 +144,90 @@ export const clientThreadStorageKey = (clientId: string): string =>
   `${STORAGE_KEYS.agentChat}:client:${clientId}`
 
 const clientThreads = new Map<string, MessagesAtom>()
+const queenThreads = new Map<string, MessagesAtom>()
+
+export const queenThreadStorageKey = (clientId: string): string =>
+  `${STORAGE_KEYS.agentChat}:client:${clientId}:queen`
+
+/** The Queen's supervision of one client: its own stored thread. */
+export function queenMessagesAtomFor(clientId: string): MessagesAtom {
+  let found = queenThreads.get(clientId)
+  if (!found) {
+    found = trimmed(
+      atomWithStorage<Message[]>(
+        queenThreadStorageKey(clientId),
+        [],
+        undefined,
+        { getOnInit: true }
+      )
+    )
+    queenThreads.set(clientId, found)
+  }
+  return found
+}
+/**
+ * A KANBAN CARD'S CONVERSATION (render task-thread.ts, spec
+ * kanban-card-chat.t27): `task:gHashTag/t27#5382` on the server, the same
+ * suffix on the storage key here. One card, one conversation -- it does not
+ * split, and a specialist called into it answers in it.
+ */
+const taskThreads = new Map<string, MessagesAtom>()
+
+export const taskThreadStorageKey = (task: string): string =>
+  `${STORAGE_KEYS.agentChat}:task:${task}`
+
+export function taskMessagesAtomFor(task: string): MessagesAtom {
+  let found = taskThreads.get(task)
+  if (!found) {
+    found = trimmed(
+      atomWithStorage<Message[]>(taskThreadStorageKey(task), [], undefined, {
+        getOnInit: true,
+      })
+    )
+    taskThreads.set(task, found)
+  }
+  return found
+}
+
 const marketplaceAgentThreads = new Map<string, MessagesAtom>()
 
 export const marketplaceAgentThreadStorageKey = (agentId: string): string =>
   `${STORAGE_KEYS.agentChat}:agent:${agentId}`
 
+/**
+ * SEVERAL CONVERSATIONS (owner, 2026-09-26). The server names one as the base
+ * thread plus `~<id>` (render conversation.ts); here it is the same suffix on
+ * the storage key. No id is the conversation that was there first, so every
+ * stored transcript keeps its key.
+ */
+const conversationThreads = new Map<string, MessagesAtom>()
+
 export function agentMessagesAtomFor(
   clientId: string | null | undefined,
-  marketplaceAgent?: string | null
+  marketplaceAgent?: string | null,
+  conversation?: string | null
 ): MessagesAtom {
-  if (marketplaceAgent) {
+  if (conversation && !clientId) {
+    const key = `${
+      marketplaceAgent
+        ? marketplaceAgentThreadStorageKey(marketplaceAgent)
+        : STORAGE_KEYS.agentChat
+    }~${conversation}`
+    let found = conversationThreads.get(key)
+    if (!found) {
+      found = trimmed(
+        atomWithStorage<Message[]>(key, [], undefined, { getOnInit: true })
+      )
+      conversationThreads.set(key, found)
+    }
+    return found
+  }
+  /*
+   * A CLIENT'S THREAD WINS. A specialist called into a client conversation
+   * (render routes.ts threadFor) answers in the CLIENT's thread: one
+   * conversation about one person, whoever helps with it.
+   */
+  if (marketplaceAgent && !clientId) {
     let found = marketplaceAgentThreads.get(marketplaceAgent)
     if (!found) {
       found = trimmed(
@@ -196,3 +272,28 @@ export const agentDraftAtom = atomWithStorage<string>(
   undefined,
   { getOnInit: true }
 )
+
+/**
+ * A DRAFT PER CONVERSATION. One draft for every thread meant a half-written
+ * task for the RTL engineer reappeared in the chat about a client. The own
+ * thread keeps its old key, so a draft written before this change is still
+ * there.
+ */
+const drafts = new Map<string, WritableAtom<string, [string], void>>()
+
+export function agentDraftAtomFor(
+  threadKey: string
+): WritableAtom<string, [string], void> {
+  if (threadKey === 'self') return agentDraftAtom
+  let found = drafts.get(threadKey)
+  if (!found) {
+    found = atomWithStorage<string>(
+      `${STORAGE_KEYS.agentChatDraft}:${threadKey}`,
+      '',
+      undefined,
+      { getOnInit: true }
+    ) as WritableAtom<string, [string], void>
+    drafts.set(threadKey, found)
+  }
+  return found
+}

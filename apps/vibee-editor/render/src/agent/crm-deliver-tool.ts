@@ -1,5 +1,11 @@
 import type { AgentTool, ToolContext } from './tools'
-import { propose, requireSeller, requireOwner } from './telegram-tools'
+import {
+  propose,
+  requireSeller,
+  requireOwner,
+  canConfirmOn,
+  CONFIRM_ELSEWHERE,
+} from './telegram-tools'
 import { assistantMayReach } from './assistant-opt-out'
 import { resolveLead, oneLine } from './crm-offer-tool'
 import { personOf } from './chat-memory'
@@ -41,6 +47,10 @@ import {
   type SentPhoto,
 } from './client-face'
 import { record } from '../hive/journal'
+// The lead magnet's numbers are the spec's: gHashTag/t27
+// specs/automation/crm-lead-magnet.t27, vendored with its `t27c gen-ts` output.
+import * as LM from '../spec/crm-lead-magnet.gen'
+import * as REEL from '../spec/crm-story-reel.gen'
 
 /**
  * THE SERVICE, DELIVERED IN THE DM -- AND, BY DEFAULT, THE LEAD MAGNET.
@@ -117,8 +127,8 @@ export const PORTRAIT_GIVE_UP_MS = 60 * 60_000
 export const LEAD_MAGNET = {
   model: LEAD_MAGNET_MODEL,
   /** The op the OWNER pays when the gift is drawn from the person's photo. */
-  op: 'gpt_image_edit',
-  aspectRatio: '9:16',
+  op: LM.OP,
+  aspectRatio: LM.ASPECT_RATIO,
   /**
    * Identity FIRST, scene second. Face-consistency guides for img2img models
    * agree on the order: the model weighs the opening of the prompt most, so
@@ -138,20 +148,41 @@ export const LEAD_MAGNET = {
  * The gift caption: one line, a name, who made it, one soft question. No
  * price, no link. It names the photo it was drawn from: "your avatar" on a
  * portrait drawn from a photo they sent is a small untruth they can check.
+ *
+ * WHEN THE SOURCE IS NOT KNOWN, IT SAYS "YOUR PHOTO" -- true of both. A late
+ * portrait recovered from its debt does not carry where its face came from,
+ * and it used to say "your avatar" whatever the truth was. And a picture with
+ * NOBODY in it (`none`) is not "you": it used to be captioned "this is you,
+ * a portrait", under a picture of a room.
  */
 export function giftCaption(
   firstName: string | null | undefined,
-  from: 'avatar' | 'sent' = 'avatar'
+  from?: 'avatar' | 'sent' | 'none'
 ): string {
   const name = String(firstName ?? '').trim()
+  const frame = `в формате сторис ${LM.ASPECT_RATIO}`
+  if (from === 'none')
+    return (
+      (name ? `${name}, ` : '') +
+      `это для вас — мой ИИ-ассистент сделал картинку за минуту, ${frame}. ` +
+      'Это подарок, без оплаты. Хотите ещё одну — про ваше дело?'
+    )
   return (
     (name ? `${name}, ` : '') +
     'это вы — мой ИИ-ассистент сделал портрет по ' +
-    (from === 'sent' ? 'вашему фото' : 'вашей аватарке') +
-    ' за минуту, ' +
-    'в формате сторис 9:16. Это подарок, без оплаты. ' +
+    (from === 'avatar' ? 'вашей аватарке' : 'вашему фото') +
+    ` за минуту, ${frame}. Это подарок, без оплаты. ` +
     'Хотите ещё один — в другом образе?'
   )
+}
+
+/**
+ * May this call give a portrait away free (spec: gift_allowed)? One portrait
+ * per person is the gift; the second is a paid service, and the next free
+ * thing is the story reel (crm-lead-magnet.t27 v2 GIFTS_PER_PERSON).
+ */
+export function giftAllowed(portraitsGiven: number): boolean {
+  return portraitsGiven < LM.GIFTS_PER_PERSON
 }
 
 /** What the seller is told while the portrait is still being drawn. */
@@ -161,8 +192,8 @@ export const PORTRAIT_DRAWING =
   'Не рисуй этому человеку другой картинки и не пиши, что не получилось.' // cyrillic-ok: message to the agent
 
 /**
- * image_generate speaks width/height, not aspect_ratio. 1080x1920 is the
- * story frame; the other two are the ratios the tool advertises.
+ * image_generate speaks width/height, not aspect_ratio. The story frame is
+ * the spec's STORY_PX; the other two are the ratios the tool advertises.
  */
 export function sizeFor(aspectRatio: string): {
   width: number
@@ -173,8 +204,10 @@ export function sizeFor(aspectRatio: string): {
       return { width: 1024, height: 1024 }
     case '3:4':
       return { width: 1080, height: 1440 }
-    default:
-      return { width: 1080, height: 1920 }
+    default: {
+      const [width, height] = LM.STORY_PX.split('x').map(Number)
+      return { width, height }
+    }
   }
 }
 
@@ -394,20 +427,37 @@ export async function portraitOf(
   lead: string
 ): Promise<{
   given: boolean
+  /** The second gift, the story reel about their business, was sent too. */
+  reelGiven: boolean
   drawing: boolean
   ready: boolean
   first: string
 }> {
   let given = false
+  let reelGiven = false
   try {
     const { SELLER_NOTE_PREFIXES } = await import('./crm-notes')
+    /*
+     * TWO GIFTS NOW, TOLD APART BY WHAT WAS SENT (owner, 2026-09-26: the
+     * story reel is the second lead magnet). The confirmed-send path writes
+     * the media kind after the gift prefix (tg-proposals.ts), so a video gift
+     * is the reel and any other gift is the portrait. Counting every gift as
+     * "portrait given" would let a reel sent first cancel the portrait.
+     */
     const r = await (pool as { query: Function }).query(
-      `SELECT 1 FROM crm_touches
-        WHERE owner_id = $1 AND lead_id = $2 AND note LIKE $3
-        LIMIT 1`,
-      [String(owner), String(lead), SELLER_NOTE_PREFIXES.gift + '%']
+      `SELECT bool_or(note NOT LIKE $4) AS portrait, bool_or(note LIKE $4) AS reel
+         FROM crm_touches
+        WHERE owner_id = $1 AND lead_id = $2 AND note LIKE $3`,
+      [
+        String(owner),
+        String(lead),
+        SELLER_NOTE_PREFIXES.gift + '%',
+        SELLER_NOTE_PREFIXES.gift + 'video:%',
+      ]
     )
-    given = ((r as { rows?: unknown[] })?.rows ?? []).length > 0
+    const row = (r as { rows?: Array<Record<string, unknown>> })?.rows?.[0]
+    given = row?.portrait === true
+    reelGiven = row?.reel === true
   } catch {
     // No touches table yet is "no gift sent yet", which is also the truth.
   }
@@ -416,10 +466,15 @@ export async function portraitOf(
   const drawing = !ready && !!debt?.taskId
   return {
     given,
+    reelGiven,
     drawing,
     ready,
     first: given
-      ? 'портрет уже подарен — дальше пакет, рилс и остальное' // cyrillic-ok: message to the agent
+      ? reelGiven
+        ? // Spec v8, REELS_STAY_STORY_AFTER_GIFTS: "then the package" sent
+          // every later reel to the package's silent template.
+          `портрет и рилс-история уже подарены — следующие рилсы тоже ${REEL.SELLER_TOOL} (тема — пункт его плана), уже платно; пакет — посты и тексты` // cyrillic-ok: message to the agent
+        : `портрет уже подарен — второй подарок: рилс-история про его дело его голосом (РИЛС-ПОДАРОК) — ${REEL.SELLER_TOOL} {lead}, потом пакет` // cyrillic-ok: message to the agent
       : ready
         ? 'портрет готов — отдай его: crm_deliver_photo, заново не рисуется' // cyrillic-ok: message to the agent
         : drawing
@@ -439,6 +494,8 @@ export function makeCrmDeliverTools(
   return [
     {
       name: 'crm_deliver_photo',
+      // Draws through the borrowed image tools (tool-charges.ts).
+      charges: ['image_generate', 'image_edit'],
       description:
         'ЛИД-МАГНИТ человеку из переписки: портрет 9:16 из ЕГО лица (img2img, GPT Image 2.5) — ' +
         'из присланного им фото или аватарки; чужое лицо не рисует, без фото сам готовит просьбу ' +
@@ -485,15 +542,13 @@ export function makeCrmDeliverTools(
         const chat = String(a?.chat ?? '').trim()
         const prompt = String(a?.prompt ?? '').trim()
         if (!prompt) throw new Error('не сказано, что нарисовать')
-        if (String(ctx?.surface ?? '') !== 'bot') {
-          await noteGift(ctx, 'surface is not the bot chat', 'surface')
+        if (!canConfirmOn(ctx?.surface)) {
+          await noteGift(ctx, 'surface cannot confirm a card', 'surface')
           return {
             proposal: true,
             action: 'send',
             target: chat,
-            why:
-              'Подтвердить это можно только в чате бота — там есть кнопки ' +
-              '«Отправить / Отмена». Скажи человеку открыть бота и повторить просьбу.',
+            why: CONFIRM_ELSEWHERE,
           }
         }
         const gift = a?.gift !== false
@@ -629,7 +684,8 @@ export function makeCrmDeliverTools(
           charge: { op: string; tokens: number } | null = gift
             ? null
             : { op: paidOp, tokens: price },
-          from: 'avatar' | 'sent' = 'avatar'
+          // Unknown (a recovered portrait) is captioned "your photo": true of both.
+          from?: 'avatar' | 'sent' | 'none'
         ): Promise<Record<string, unknown>> => {
           const charged = charge !== null
           noteImagesWorked()
@@ -789,6 +845,37 @@ export function makeCrmDeliverTools(
             }
           }
 
+          /*
+           * ONE PORTRAIT PER PERSON IS A GIFT (crm-lead-magnet.t27 v2).
+           *
+           * The spec said so from v1 and nothing held it: gift defaults to
+           * true, so every call gave another portrait away on the owner's
+           * wallet, and the caption invites "another one". A portrait already
+           * given is not given again: the second is paid (gift=false), and
+           * the next free thing is the story reel. A portrait already PAID
+           * FOR is still handed over above -- this only stops a new drawing.
+           */
+          if (gift && !noPerson && ctx?.pool) {
+            const had = await portraitOf(pool, owner, lead.id).catch(() => null)
+            if (had && !giftAllowed(had.given ? 1 : 0)) {
+              await noteGift(
+                ctx,
+                'a portrait was already given to this person',
+                'gift-used'
+              )
+              return {
+                delivered: false,
+                gift_used: true,
+                price: 0,
+                // cyrillic-ok: public API field
+                причина:
+                  'портрет этому человеку уже подарен — подарок один на человека. ' + // cyrillic-ok: message to the agent
+                  'Второй портрет платный (gift=false, с получателя при нажатии); ' + // cyrillic-ok: message to the agent
+                  'следующий бесплатный подарок — рилс-история (crm_story_reel).', // cyrillic-ok: message to the agent
+              }
+            }
+          }
+
           have = free
             ? Number.POSITIVE_INFINITY
             : ((await balanceOf(pool, lead.id)) ?? FIRST_ROW_GRANT)
@@ -825,7 +912,17 @@ export function makeCrmDeliverTools(
               gift
                 ? (ctx as ToolContext)
                 : { ...(ctx as ToolContext), chargeLater: true }
-            )) as { url?: string; причина?: string; reason?: string } // cyrillic-ok: public API field
+            )) as {
+              url?: string
+              причина?: string // cyrillic-ok: public API field
+              reason?: string
+            }
+            /*
+             * A stamped picture never arrives here: image_generate refuses it
+             * on every surface and returns no URL (#3657), so it takes the
+             * no-URL door below. The draft branch that lived here was dead
+             * code (#3663); dm-delivery.test.ts pins the refusal end to end.
+             */
             if (!made?.url) {
               noteImagesFailed(made?.причина ?? made?.reason) // cyrillic-ok: field name
               await noteGift(ctx, made?.причина ?? made?.reason, 'generate') // cyrillic-ok: public API field
@@ -838,10 +935,15 @@ export function makeCrmDeliverTools(
                 source: 'без людей, по описанию',
               }
             }
-            return card(made.url, {
-              source: 'без людей, по описанию',
-              model: 'image_generate',
-            })
+            return card(
+              made.url,
+              {
+                source: 'без людей, по описанию',
+                model: 'image_generate',
+              },
+              undefined,
+              'none'
+            )
           }
 
           /*

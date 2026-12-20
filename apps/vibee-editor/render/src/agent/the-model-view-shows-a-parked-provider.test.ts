@@ -15,6 +15,13 @@ import {
 } from './provider-breaker'
 import { forgetProviderChoiceForTests } from './provider-choice'
 
+// The root vitest config sets KIE_AI_API_KEY for every test, which would put
+// the Kie model leg (agent-provider-chain v3) into each chain below. These
+// chains are the ones without it; kie has its own tests.
+beforeEach(() => {
+  vi.stubEnv('KIE_AI_API_KEY', '')
+})
+
 beforeEach(() => {
   vi.stubEnv('GLM_API_KEY', 'g')
   vi.stubEnv('NVIDIA_API_KEY', 'n')
@@ -53,7 +60,7 @@ describe('GET /api/agent/provider', () => {
     expect(
       s.answering,
       'the view still says zai while zai-lite answers'
-    ).toEqual({ id: 'zai-lite', model: 'glm-4.5' })
+    ).toEqual({ id: 'zai-lite', model: 'glm-4.5-flash' })
     expect(s.breakers).toEqual([
       {
         id: 'zai',

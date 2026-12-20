@@ -32,7 +32,7 @@ const CONSENT = 'trinity.bridge.consent'
 const CONSENTED = `${GAME}|42`
 const CONSENT_URL = 'https://app.t27.ai/bridge/consent.html'
 const MINT =
-  'https://vibee-render-production/api/auth/game-token'
+  'https://vibee-render-production.up.railway.app/api/auth/game-token'
 
 const SIGNED_IN = {
   game_token: 'fake-game-1',

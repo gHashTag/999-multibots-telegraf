@@ -10,7 +10,7 @@ import { filesBlock, FILES_IN_CONTEXT } from './chat'
 
 const CLIENT = '900000011'
 const URL_ONE =
-  'https://bucket-production-8259/vibee-assets/assets/1789924235674-agent-edit-1789924235613.png'
+  'https://bucket-production-8259.up.railway.app/vibee-assets/assets/1789924235674-agent-edit-1789924235613.png'
 
 /** A pool that answers with rows, or refuses outright. */
 function pool(rows: Array<Record<string, string>> | Error) {

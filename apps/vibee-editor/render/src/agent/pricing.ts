@@ -1,11 +1,8 @@
-import {
-  priceFor,
-  replicateClipTokens,
-  REPLICATE_VIDEO_LENGTHS,
-  REPLICATE_VIDEO_RESOLUTION,
-} from './billing-shared'
+import { priceFor, priceForModel } from './billing-shared'
 import { CLUB_OFFER_WHEN, clubOffer, spacedNumber } from './club-membership'
 import { imageChainNote } from '../image-chain'
+import * as MEDIA_SPEC from '../spec/agent-media-kie.gen'
+import { voiceLooksDown } from './image-health'
 
 /**
  * ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ: что бесплатно, что платно, как настроить провайдеров.
@@ -29,7 +26,7 @@ import { imageChainNote } from '../image-chain'
  *    both halves. That provider's HOST appears in no runtime code at all --
  *    only its name, in the provider_setup reference, and a name is not a
  *    call. The img2img that does exist runs on Kie `google/nano-banana-edit`
- *    and charges 2 tokens through `image_generate`. (The host is spelled out
+ *    and is charged as `image_edit` (PAID below). (The host is spelled out
  *    nowhere in this file on purpose: the guard greps these sources for it,
  *    and a comment quoting it reads exactly like a call.)
  *
@@ -40,6 +37,15 @@ import { imageChainNote } from '../image-chain'
  * reads it, presses, and is billed. Nothing about what is CHARGED changed
  * here -- only what is claimed. The guard is
  * nothing-free-is-charged.test.ts.
+ *
+ * THE POLLINATIONS HALF FOUND ITS ENDING ON 2026-09-29, AND NOT BY COMING
+ * BACK HERE. The provider became real that day -- the free rescue leg of the
+ * image chain (src/pollinations-image.ts, keyless GET, priced $0 in
+ * image-chain.ts) -- but a picture STILL costs the person the same 2 tokens
+ * whichever leg draws: one price per operation is the chain's rule, so
+ * "free-for-us" must not be sold as "free-for-you". The entry stays off this
+ * list; where it lives is the provider reference below (PROVIDERS), which is
+ * about what the PLATFORM can call, not what the person is charged.
  */
 export const FREE = [
   {
@@ -60,7 +66,10 @@ export const FREE = [
     как: 'локальный Remotion, без платных генераций',
   },
   {
-    что: 'Лила: канон плана (leela_plan) и рил LeelaPlanReel', // cyrillic-ok: field name
+    // Spec crm-story-reel v8: a client's reel is the story reel; the silent
+    // plan reel is made only when the owner names it. No crm_ name here: the
+    // price list is also read in a client's DM.
+    что: 'Лила: канон плана (leela_plan); рилс клиенту — рилс-история из трёх кадров (шаблон CRM), беззвучный LeelaPlanReel — только если владелец назвал', // cyrillic-ok: field name
     // The canon lookup and the template are free; the mp4 itself still goes
     // through reel_render and is quoted in PAID below like every other render.
     как: 'локальный Remotion + данные канона; сам рендер — по цене reel_render', // cyrillic-ok: field name
@@ -68,16 +77,11 @@ export const FREE = [
 ]
 
 /**
- * The video line of the price list: which clip, at which quality, for how
- * much -- every length with its price. The price is the video floor
- * (billing-shared `replicateClipTokens`): never below what the provider bills
- * for that clip, times the owner's markup.
+ * The video line of the price list: the clip the agent orders by default on
+ * Kie (agent-media-kie.t27) -- one price per clip, whatever its length.
  */
 function videoProviderNote(): string {
-  const byLength = REPLICATE_VIDEO_LENGTHS.map(
-    s => `${s} с — ${replicateClipTokens(s)}` // cyrillic-ok: price list copy
-  ).join(', ')
-  return `Replicate seedance-1-lite, ${REPLICATE_VIDEO_RESOLUTION}: ${byLength} токенов` // cyrillic-ok: price list copy
+  return `Kie ${MEDIA_SPEC.AGENT_VIDEO_MODEL.slice(4)}, ${MEDIA_SPEC.CLIP_SHORT_SECONDS} с, за ролик` // cyrillic-ok: price list copy
 }
 
 /**
@@ -108,26 +112,50 @@ export const PAID = [
     провайдер: imageChainNote(), // cyrillic-ok: existing field name
   },
   {
+    /*
+     * The agent's img2img, the stills of every story reel. It was sold at the
+     * text-to-image price above -- 2 tokens against a $0.02 picture -- and it
+     * was on no price list at all, so nobody could see it.
+     */
+    функция: 'image_edit', // cyrillic-ok: existing field name
+    токенов: priceFor('image_edit'), // cyrillic-ok: existing field name
+    провайдер: 'Kie nano-banana-edit, img2img: кадры рилс-истории', // cyrillic-ok: existing field name
+  },
+  {
     функция: 'gpt_image_edit', // cyrillic-ok: existing field name
     токенов: priceFor('gpt_image_edit'), // cyrillic-ok: existing field name
     провайдер: 'Kie GPT Image 2.5 (img2img, 1K) — лид-магнит из фото клиента', // cyrillic-ok: existing field name
   },
   {
     функция: 'audio_generate',
+    // The agent's default Kie voice (agent-neuro-kie.t27 TTS_DEFAULT_MODEL),
+    // per started 1000 characters (speech_units); a clone is the same price.
     токенов: priceFor('audio_generate'),
-    провайдер: 'Replicate minimax / ElevenLabs',
+    единица: 'за 1000 знаков', // cyrillic-ok: existing field name
+    провайдер: 'Kie ElevenLabs turbo 2.5; multilingual v2 — дороже', // cyrillic-ok: existing field name
   },
   {
     функция: 'video_generate',
-    // The default 5-second clip. A 10-second one costs more, and the line
-    // below names both from the same function the charge reads.
-    токенов: priceFor('video_generate'), // cyrillic-ok: existing field name
+    // The agent's default clip on Kie (agent-media-kie.t27), priced by the
+    // same priceForModel its charge reads: the old flat Replicate number is
+    // a price nobody is charged since video moved to Kie.
+    токенов: priceForModel('video_generate', MEDIA_SPEC.AGENT_VIDEO_MODEL) ?? 0, // cyrillic-ok: existing field name
     провайдер: videoProviderNote(), // cyrillic-ok: existing field name
   },
   {
     функция: 'reel_render',
     токенов: priceFor('reel_render'),
     провайдер: 'локальный Remotion (в проде дом-аккаунту бесплатно)',
+  },
+  /**
+   * One Suno request on Kie (agent-neuro-kie.t27): the provider picks the
+   * length, so it is one price per song, whatever the length.
+   */
+  {
+    функция: 'music_generate', // cyrillic-ok: existing field name
+    токенов: priceFor('music_generate'), // cyrillic-ok: existing field name
+    единица: 'за песню (Suno пишет два варианта)', // cyrillic-ok: existing field name
+    провайдер: 'Kie Suno', // cyrillic-ok: existing field name
   },
   /**
    * Lipsync is charged PER SECOND of audio, and it was missing from the
@@ -138,7 +166,17 @@ export const PAID = [
     функция: 'lipsync_generate', // cyrillic-ok: existing field name
     токенов: priceFor('lipsync_generate'),
     единица: 'за секунду звука', // cyrillic-ok: existing field name
-    провайдер: 'Kie infinitalk (from-audio)',
+    провайдер: 'Kie kling/ai-avatar-standard', // cyrillic-ok: existing field name
+  },
+  /**
+   * A client's voice from the voice notes she sent (crm_voice_clone). Once
+   * per person: a clone already made answers without a charge.
+   */
+  {
+    функция: 'voice_clone', // cyrillic-ok: existing field name
+    токенов: priceFor('voice_clone'), // cyrillic-ok: existing field name
+    единица: 'за клон голоса, один раз на человека', // cyrillic-ok: existing field name
+    провайдер: 'Replicate minimax/voice-cloning', // cyrillic-ok: existing field name
   },
 ]
 
@@ -155,12 +193,14 @@ export const PROVIDERS: Record<
   }
 > = {
   replicate: {
-    даёт: 'картинки (flux), видео (seedance), озвучка (minimax) — основной рабочий провайдер',
+    даёт: 'картинки (flux), видео (seedance), голос клиента и его клон (minimax) — основной рабочий провайдер', // cyrillic-ok: existing reference field
     статус: 'работает',
     env: 'REPLICATE_API_TOKEN',
     как: 'Ключ в replicate.com/account/api-tokens; пополнение — replicate.com/account/billing',
-    стоимость: 'pay-as-you-go: картинка ~$0.003, видео ~$0.1',
-    заметка: 'ОПЛАЧЕН и отдаёт реальный вывод — на нём держится таб с ИИ',
+    стоимость: 'pay-as-you-go: картинка ~$0.003, видео ~$0.1, клон голоса $3',
+    заметка:
+      'Есть ли на нём деньги, видно только по реальному вызову: проверка аккаунта отвечает 200 ' + // cyrillic-ok: reference copy
+      'и без денег. Статус выше — из последнего реального вызова голоса.', // cyrillic-ok: reference copy
   },
   fal: {
     даёт: 'доп. картинки (nano-banana-pro) и липсинк из фото+аудио (veed/fabric-1.0)',
@@ -173,7 +213,7 @@ export const PROVIDERS: Record<
       'и цепочка их пропускает: пополнение баланса само их не оживит, нужна другая цена.', // cyrillic-ok: reference copy
   },
   elevenlabs: {
-    даёт: 'премиум-озвучка и клон голоса',
+    даёт: 'библиотечные голоса и клон владельца вне дома — НЕ голос клиента (он на Replicate)', // cyrillic-ok: existing reference field
     статус: 'нужен ключ',
     env: 'ELEVENLABS_API_KEY',
     как: 'В кабинете ElevenLabs → Profile → API Key. Настоящий ключ начинается с «sk_».',
@@ -211,7 +251,7 @@ export const PROVIDERS: Record<
    */
   kie: {
     // cyrillic-ok: this reference map has Russian field names throughout
-    даёт: 'подарок-портрет из аватарки (gpt-image-2-5-flare, img2img), липсинк infinitalk', // cyrillic-ok
+    даёт: 'подарок-портрет из аватарки (gpt-image-2-5-flare, img2img), липсинк kling ai-avatar', // cyrillic-ok
     статус: 'работает', // cyrillic-ok
     env: 'KIE_AI_API_KEY',
     как: 'Ключ и пополнение — kie.ai; баланс виден на GET api.kie.ai/api/v1/chat/credit', // cyrillic-ok
@@ -223,15 +263,19 @@ export const PROVIDERS: Record<
     // cyrillic-ok
     заметка:
       'НА НЁМ ЛИД-МАГНИТ ПРОДАВЦА. Замер 16.09.2026: 4947 кредитов (~820 подарков). ' + // cyrillic-ok
-      'При этом ни одного живого запуска этой модели из нашего кода ещё не было.', // cyrillic-ok
+      'Живой запуск из нашего кода — 16.09.2026: 75 с, 6 кредитов, лицо сохранено.', // cyrillic-ok
   },
   pollinations: {
-    даёт: 'бесплатный img2img (сцены из фото)',
-    статус: 'работает',
-    env: '(ключ не нужен)',
-    как: 'Ничего настраивать не надо — keyless HTTP',
-    стоимость: '$0',
-    заметка: 'Держит образ персонажа, не точное лицо 1:1',
+    // cyrillic-ok: this reference map has Russian field names throughout
+    даёт: 'бесплатные text-to-image — спасательное звено цепочки image_generate (после платных FAL/Replicate, до Kie)', // cyrillic-ok
+    статус: 'работает', // cyrillic-ok
+    env: '(ключ не нужен)', // cyrillic-ok
+    как: 'Ничего настраивать не надо — keyless HTTP', // cyrillic-ok
+    стоимость: '$0', // cyrillic-ok
+    заметка:
+      'Подключено 2026-09-29: пока платные кошельки отказывают (FAL locked, Replicate без денег), ' + // cyrillic-ok
+      'картинки рисует оно. Человек платит те же 2 токена — бесплатно это для платформы, не для него. ' + // cyrillic-ok
+      'Качество ниже платных; img2img-пути у нас нет и не было — прежняя карточка его обещала зря.', // cyrillic-ok
   },
 }
 
@@ -284,14 +328,37 @@ export function pricingSummary(surface?: string) {
 }
 
 /** Инструкция по настройке провайдера (или всех). */
+/**
+ * The reference card with Replicate's state as the last real call left it.
+ * The card is typed text; Replicate's own account check answers 200 with no
+ * credit, so "works" here said nothing about money -- on 2026-09-27 it read
+ * "works, PAID" while every clone met a 402 (image-health.ts).
+ */
+function withLiveState(): Record<string, (typeof PROVIDERS)[string]> {
+  const down = voiceLooksDown()
+  if (!down) return PROVIDERS
+  return {
+    ...PROVIDERS,
+    replicate: {
+      ...PROVIDERS.replicate,
+      статус: 'нужна оплата', // cyrillic-ok: reference copy
+      заметка: `Реальный вызов ${down.minutesAgo} мин назад: ${down.why}. Пополнить баланс Replicate.`, // cyrillic-ok: reference copy
+    },
+  }
+}
+
 export function providerSetup(name?: string) {
+  const providers = withLiveState()
   if (!name)
     return {
-      провайдеры: PROVIDERS,
-      совет: 'Начни с Replicate (уже работает) или Pollinations (бесплатно).',
+      провайдеры: providers,
+      совет:
+        providers.replicate.статус === 'работает' // cyrillic-ok: existing reference field
+          ? 'Начни с Replicate (отказов не было) или Pollinations (бесплатно).' // cyrillic-ok: reference copy
+          : 'Replicate без денег — пополни его; бесплатно работает Pollinations.', // cyrillic-ok: reference copy
     }
   const key = name.toLowerCase().replace(/[^a-z]/g, '')
-  const p = PROVIDERS[key]
+  const p = providers[key]
   if (!p) {
     return {
       ошибка: `провайдер «${name}» неизвестен`,

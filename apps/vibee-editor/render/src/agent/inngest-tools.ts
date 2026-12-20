@@ -28,7 +28,7 @@
  *
  * REST API v2 (`/api/v2/...`) with `Authorization: Bearer INNGEST_SIGNING_KEY`
  * -- the server accepts the plain key or its sha256. The key comes from the
- * process env only; nothing here reads external-hosting or a token file. Without the
+ * process env only; nothing here reads Railway or a token file. Without the
  * key the catalogue still lists functions through the dev GraphQL endpoint
  * (`/v0/gql`, which the server exposes unauthenticated), and every tool that
  * needs the key says so instead of returning an empty list: silence and
@@ -48,7 +48,7 @@ import { botsOwnedBy } from './hive-tools'
 import type { AgentTool, ToolContext } from './tools'
 
 export const DEFAULT_INNGEST_BASE_URL =
-  'https://inngestinngest-production-c468'
+  'https://inngestinngest-production-c468.up.railway.app'
 
 /** Event-name prefixes (and function-name words) that `inngest_invoke` refuses. */
 export const GUARDED_TRIGGERS = /^(broadcast|payment|training|model)\//i

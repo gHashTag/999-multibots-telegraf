@@ -197,7 +197,7 @@ describe("it proposes, and the press is somebody else's", () => {
     const { tool, q } = await seller()
     const r: any = await tool.handler(
       { chat: '@pilot_client' },
-      { ...(ownerCtx() as any), surface: 'miniapp' }
+      { ...(ownerCtx() as any), surface: 'agent' }
     )
     expect(q.pendingCount()).toBe(0)
     expect(String(r.why)).toContain('чате бота')
@@ -603,6 +603,28 @@ describe('the card names the person, beside the id', () => {
     )
     expect(r.invoice.id).toBe(42)
     expect(q.pendingFor(OWNER)?.invoiceId).toBe(42)
+  })
+
+  it('the invoice row names the owner who offered it, so the owner hears of the payment', async () => {
+    stubNet()
+    const { tool } = await seller()
+    const inserts: Array<{ sql: string; params: unknown[] }> = []
+    const ctx = {
+      ...(ownerCtx() as object),
+      pool: {
+        query: async (sql: string, params: unknown[] = []) => {
+          if (/INSERT INTO token_invoices/.test(sql)) {
+            inserts.push({ sql, params })
+            return { rows: [{ id: 43 }] }
+          }
+          return { rows: [] }
+        },
+      },
+    }
+    await tool.handler({ chat: '@pilot_client', tokens: 50 }, ctx as never)
+    expect(inserts).toHaveLength(1)
+    expect(inserts[0].sql).toContain('owner_id')
+    expect(inserts[0].params[3]).toBe(OWNER)
   })
 })
 

@@ -1,7 +1,7 @@
 /**
  * MOCK-СЕРВЕР — эмуляция ответов ВСЕХ функций для тестирования без бэкендов.
  *
- * ЗАЧЕМ. Провайдеры мрут (FAL/ElevenLabs), деплой external-hosting пропускает render-
+ * ЗАЧЕМ. Провайдеры мрут (FAL/ElevenLabs), деплой Railway пропускает render-
  * правки, параллельные агенты дают конфликты. Чтобы протестировать таб с ИИ,
  * агента и ленту НЕ дожидаясь ничего — этот сервер отдаёт готовые (mock)
  * ответы на каждую функцию, мгновенно и бесплатно. Образцы — реальные
@@ -20,15 +20,15 @@ const PORT = Number(process.env.MOCK_PORT || 3336)
 
 // ── Реальные образцы из этой сессии (уже отрендерены/сгенерены) ──────────────
 const S = {
-  reel: 'https://bucket-production-8259/vibee-assets/renders/1787912936286-f1fbca0a-8bdb-4d85-ad84-dfdd70ce529d.mp4',
+  reel: 'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787912936286-f1fbca0a-8bdb-4d85-ad84-dfdd70ce529d.mp4',
   reelPip:
-    'https://bucket-production-8259/vibee-assets/renders/1787915527491-8326cd6d-ee77-4820-b1da-e4a2ff49a6bc.mp4',
+    'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787915527491-8326cd6d-ee77-4820-b1da-e4a2ff49a6bc.mp4',
   engraving:
-    'https://bucket-production-8259/vibee-assets/renders/1787912684411-015f4741-0b1f-4786-80ff-59d850ac38f7.mp4',
+    'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1787912684411-015f4741-0b1f-4786-80ff-59d850ac38f7.mp4',
   scene: 'https://files.catbox.moe/941yaw.jpg',
   storyReel: 'https://files.catbox.moe/fwly87.mp4',
   audio:
-    'https://bucket-production-8259/vibee-assets/assets/mock-voice.mp3',
+    'https://bucket-production-8259.up.railway.app/vibee-assets/assets/mock-voice.mp3',
   avatar:
     'https://t.me/i/userpic/320/tR0QjJduOxMDGPYL3G5eItFtmnJq4LRa1WPzaQwiBbg.svg',
 }

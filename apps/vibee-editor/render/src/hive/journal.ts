@@ -18,7 +18,7 @@
  *     alone, and it is NOT append-only: `status` is rewritten in six places.
  *     As evidence of what happened it does not qualify.
  *
- *   - trios has `gardener_decisions` and `RAILWAY_audit_events`. Both are
+ *   - trios has `gardener_decisions` and `railway_audit_events`. Both are
  *     append-only, and both have zero readers. That is how this kind of work
  *     dies: the journal is written, nobody looks at it, and a month later it
  *     is just occupying space.
@@ -119,7 +119,7 @@ export type EventKind =
    * EVERY ERROR OF EVERY BOT, ONE LINE PER WINDOW.
    *
    * Owner, 2026-09-20: the bots' errors must reach the board with the highest
-   * priority. Before this they went to a external-hosting log nobody reads and, for the
+   * priority. Before this they went to a Railway log nobody reads and, for the
    * few that survive the alert throttle, to a push -- neither of which is a
    * record, so "what has been breaking this week" had no answer anywhere.
    *
@@ -137,6 +137,15 @@ export type EventKind =
    * never with their words, which live in Postgres and Zep and stay there.
    */
   | 'client-unanswered'
+  /**
+   * A CLIENT SAID SOMETHING IS BROKEN, AND IT IS NOW A NUMBERED DEFECT.
+   * Written by report_defect (agent/client-defects.ts) with the owner, the
+   * lead and `#id` -- never the words, which stay in client_defects and
+   * crm_messages under the owner's id.
+   */
+  | 'client-defect'
+  /** The owner closed one of those defects; the client hears it in the DM. */
+  | 'defect-fixed'
   | 'payment-forged'
   | 'tokens-spent'
   | 'tokens-refunded'
@@ -149,6 +158,8 @@ export type EventKind =
   | 'sweep-idle'
   | 'sweep-card'
   | 'sweep-failed'
+  /** A busy provider: the seller deferred the client to the next tick. */
+  | 'sweep-deferred'
   /**
    * THE SELLER SAYING IT IS ALIVE WHILE IT DELIBERATELY DOES NOTHING.
    *

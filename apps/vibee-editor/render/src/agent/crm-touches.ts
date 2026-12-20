@@ -29,9 +29,9 @@
  *
  * ── WHY THIS DATABASE ──────────────────────────────────────────────────────
  *
- * The render service's own Postgres on external-hosting, where `tg_sessions`,
+ * The render service's own Postgres on Railway, where `tg_sessions`,
  * `tg_known_phones` and the hive journal already live. Not Supabase: DDL is not
- * reachable over PostgREST, and the platform's data has been moving to external-hosting.
+ * reachable over PostgREST, and the platform's data has been moving to Railway.
  */
 
 /** The little that is needed from a pool. Same shape as hive/journal.ts. */

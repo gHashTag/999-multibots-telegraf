@@ -1,3 +1,10 @@
+// The story reel's tools and numbers are its spec's: gHashTag/t27
+// specs/automation/crm-story-reel.t27, vendored with its `t27c gen-ts` output.
+import * as REEL from '../spec/crm-story-reel.gen'
+import { TOKEN_PRICES } from './billing-shared'
+import { REFUSED_QUIET_DAYS } from './crm-segments'
+import { storyPriceEstimateNotes } from './story-template'
+
 /**
  * HOW TO SELL IN A DM, in the words the model reads before every turn.
  *
@@ -16,6 +23,56 @@
  * would start their turns with a refusal. So: empty unless `seller` is true.
  * The caller decides `seller` once per turn; this function stays synchronous.
  */
+/*
+ * THE SECOND GIFT: A STORY REEL ABOUT THEIR BUSINESS, IN THEIR VOICE (owner,
+ * 2026-09-26: "made for every client from their own data -- about her
+ * business, so she can post it to Instagram, with her photo, and her voice
+ * from the chat; the second lead magnet after the portrait").
+ *
+ * The recipe is the owner's own story reel (StoryReel, three scenes, one
+ * style, a new setting in every scene, a pause with a call to action,
+ * <= 15 s) with the client in it: their face (crm_client_face), their words
+ * about their business (crm_lead_context, their content plan), their voice
+ * (crm_voice_clone). It is made as a JOB (crm_story_reel, story-template.ts)
+ * -- not one long call inside a chat turn, which a redeploy cut and a resume
+ * depended on the model to repeat -- and it ends in a gift card for the
+ * client's DM the owner presses (story-card.ts: tg_send_video gift), which
+ * is how portraitOf knows it was given.
+ *
+ * "Every scene a new setting" is written out because the owner had to say
+ * it twice: a scene that keeps the source photo's own background reads as
+ * the same picture in every reel.
+ *
+ * THE SELLER REACHES THE TEMPLATE (spec v3, 2026-09-27). Asked for "a reel
+ * in her voice", the CRM agent read the health page's "voice (ElevenLabs)
+ * broken", told the owner to fix a key the client's voice never uses, asked
+ * her for a voice note while two of hers sat in the chat, and assembled a
+ * talking clip by hand from lipsync_generate. So the point now says: any
+ * talking reel in a client's voice IS this template, asked first without
+ * start; her clone is Replicate (off since 2026-10-02: no balance, Kie only),
+ * so her own voice notes on Kie are the voice; her old voice notes are
+ * looked for before a new one is asked. The tool names, the pause and the
+ * price are the spec's.
+ */
+export const STORY_GIFT =
+  '4б. ВТОРОЙ ПОДАРОК — РИЛС-ИСТОРИЯ ПРО ЕГО ДЕЛО ЕГО ГОЛОСОМ, для его Instagram (после портрета: ' +
+  'portrait.first в crm_lead_context скажет). ЛЮБОЙ говорящий рилс клиента его голосом — только этот ' +
+  `шаблон: сначала ${REEL.SELLER_TOOL} {lead} без start — скажет, есть ли лицо и голос, и цену ` +
+  `(~${REEL.PRICE_ESTIMATE_TOKENS} ток.); руками из lipsync_generate и audio_generate не собирай. ` +
+  `Голос — ЕГО клон: ${REEL.CLONE_TOOL} {chat} сам найдёт голосовые, что он уже присылал ` +
+  `(${TOKEN_PRICES.voice_clone} ток., один раз) — сначала вызови его, новое голосовое проси, только если ` +
+  'их нет или мало; чужим голосом не озвучивай. Клон — MiniMax на Replicate, НЕ ElevenLabs, а Replicate ' +
+  'ВЫКЛЮЧЕН (нет баланса, решение владельца 02.10.2026, у нас Kie): новый клон инструмент не сделает и не ' +
+  'спишет. НЕТ КЛОНА, Replicate выключен или Replicate отказал ему (402) — не беда: шаблон сам возьмёт его НАСТОЯЩИЕ ' +
+  `голосовые из лички, нарежет по сценам и сделает липсинк на Kie (до ${REEL.NOTES_MAX_SEC} с, его слова, ` +
+  `без клона и Replicate, ~${storyPriceEstimateNotes()} ток.) — запускай ${REEL.SELLER_TOOL} как обычно. ` +
+  'Сцены: 3 в ОДНОМ стиле, каждая — НОВАЯ обстановка ' +
+  'его дела из ЕГО фото (crm_client_face); реплики от первого лица по 2–4 с его словами о деле — из ' +
+  `переписки и плана (crm_client_plan). Запуск — ${REEL.SELLER_TOOL} {lead, start: true, scenes, style, ` +
+  'cta: призыв ЕГО дела или пусто — возьмётся его призыв из профиля (не Тринити), to: "dm", caption: «это вам — рилс про ваше дело вашим голосом» и один мягкий ' +
+  `вопрос}: в фоне, в конце пауза ${REEL.PAUSE_SEC} с с призывом, готовый приходит владельцу ` +
+  'КАРТОЧКОЙ-подарком — одно нажатие. Один на человека, платит владелец; до траты назови цену.\n'
+
 export function salesPlaybook(who: {
   surface?: string
   telegramId?: string
@@ -52,7 +109,7 @@ export function salesPlaybook(who: {
       'после предложения, сделай подарок из ЕГО ЖЕ аватарки — портрет 9:16 в образе по его словам ' +
       '(crm_deliver_photo, gift по умолчанию: получатель не платит, платит владелец). Не описание ' +
       'услуги, а готовый пример с ним самим на картинке. Подпись: имя, кто сделал (ИИ-ассистент), ' +
-      'один мягкий вопрос; без цены и ссылок. Один подарок на человека — второй уже платно. ' +
+      'один мягкий вопрос; без цены и ссылок. Один портрет на человека — второй уже платно. ' +
       'Портрет — ПЕРВЫЙ подарок и клиенту с пакетом: пакет задаёт только сцену и стиль портрета ' +
       '(визуальные токены, без запрещённых формулировок); рилс и остальное — после портрета. ' +
       'ЛИЦО ОБЯЗАТЕЛЬНО: человек на картинке для клиента — только его лицо через crm_deliver_photo ' +
@@ -60,7 +117,8 @@ export function salesPlaybook(who: {
       'рисуют чужого. Нет ни фото, ни аватарки — crm_deliver_photo сам подготовит строку с просьбой ' +
       'прислать фото. «Портрет рисуется» — не делай второй: он придёт карточкой. ' +
       'Есть ли вообще лицо — посмотри заранее: crm_client_face (аватарка или присланное фото). ' +
-      'Есть лицо — начинай с образа из него, это и цепляет; нет — сперва попроси фото.\n'
+      'Есть лицо — начинай с образа из него, это и цепляет; нет — сперва попроси фото.\n' +
+      STORY_GIFT
   return (
     '\n\nПРОДАЖИ В ЛИЧКЕ (когда помогаешь владельцу писать людям):\n' +
     '1. Сначала контекст: перед любым предложением человеку вызови crm_lead_context — ' +
@@ -75,7 +133,9 @@ export function salesPlaybook(who: {
     'об этом. Цена — когда спросил, честно, в токенах и звёздах.\n' +
     gift +
     '5. Возражения: «дорого» — считай цену за результат, не за токен; «потом» — назначь дату и ' +
-    'запиши crm_touch later; «не надо» — crm_touch refused и не возвращайся 30 дней.\n' +
+    'запиши crm_touch later; «не надо» — crm_touch refused и не возвращайся ' +
+    REFUSED_QUIET_DAYS +
+    ' дней.\n' +
     '6. Каскад: ждёт ответа — сегодня; молчит после предложения — напоминание через 2 дня, ' +
     // promise-checked: waitingOn stops at maxNudges (default 2); crm-nudge-cap.test.ts
     'потом через 5; больше двух без ответа — стоп, это считает crm_waiting (nudges), не ты.\n' +

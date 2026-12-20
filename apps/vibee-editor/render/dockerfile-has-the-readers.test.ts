@@ -9,7 +9,7 @@ import { EXTERNAL_TOOLS } from './src/agent/media-extract'
  * happens to have them passes every test; a production image without them
  * refuses every PDF with "the reader is not installed". Nothing but this file
  * connects the two, so it reads the apt line of the render Dockerfile -- the
- * image external-hosting builds (render/external-hosting.toml) -- and holds it to the list the
+ * image Railway builds (render/railway.toml) -- and holds it to the list the
  * code itself declares.
  */
 const dockerfile = readFileSync(

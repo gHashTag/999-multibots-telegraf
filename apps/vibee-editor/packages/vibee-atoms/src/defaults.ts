@@ -1303,20 +1303,20 @@ export const CAPTION_STYLE_PRESETS = {
 
 // Все прежние адреса на fly.io мертвы: у vibee-render-server, vibee-api-server
 // и vibee-telegram-bridge рушится TLS-handshake, у vibee-player нет даже DNS.
-// The render lives on the owner's VPS behind https://app.t27.ai (Caddy -> the render container).
+// Рендер переехал в Railway-проект 999 (сервис vibee-render).
 //
 // Это значения по умолчанию на случай, если VITE_* не заданы при сборке.
 // Указывать здесь мёртвый хост опасно: сборка без переменных выглядела бы
 // рабочей и молча ходила бы в никуда.
 export const SERVICE_ENDPOINTS = {
-  remotion: 'https://app.t27.ai',
+  remotion: 'https://vibee-render-production.up.railway.app',
   // mcp ходит в тот же сервер за запросами к базе
-  mcp: 'https://app.t27.ai',
+  mcp: 'https://vibee-render-production.up.railway.app',
   // Ниже — сервисы, замены которым пока нет. Оставлены как есть, чтобы
   // не выдавать несуществующий адрес за рабочий.
   zigApi: 'https://vibee-api-server.fly.dev',
   bridge: 'https://vibee-telegram-bridge.fly.dev',
-  player: 'https://app.t27.ai',
+  player: 'https://vibee-editor-production.up.railway.app',
 } as const
 
 // ===============================

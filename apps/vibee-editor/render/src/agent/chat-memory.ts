@@ -110,7 +110,13 @@ export async function rememberPerson(
   pool: Pool,
   owner: string,
   lead: string,
-  p: Partial<PersonName>
+  p: Partial<PersonName>,
+  /*
+   * A names-only sync (crm-people-sync.ts) files names and leaves seen_at
+   * alone: touching it for the whole contact book would put everybody on
+   * top of the list at once.
+   */
+  opts: { touch?: boolean } = {}
 ): Promise<void> {
   await ensureTable(pool)
   await pool.query(
@@ -119,8 +125,9 @@ export async function rememberPerson(
      ON CONFLICT (owner_id, lead_id) DO UPDATE
        SET first_name = EXCLUDED.first_name,
            last_name  = EXCLUDED.last_name,
-           username   = EXCLUDED.username,
-           seen_at    = now()`,
+           username   = EXCLUDED.username${
+             opts.touch === false ? '' : ',\n           seen_at    = now()'
+           }`,
     [
       owner,
       lead,
@@ -517,7 +524,7 @@ export function fileBursts(
   }))
 }
 
-import { segmentOf, type Segment } from './crm-segments'
+import { segmentOf, REFUSED_QUIET_DAYS, type Segment } from './crm-segments'
 
 export type NextStep = 'reply' | 'deliver' | 'offer' | 'talk' | 'wait'
 
@@ -533,6 +540,13 @@ export interface LeadCandidate {
   total: number
   inbound: number
   lastInboundAt: Date | null
+  /** Our last word to them; null when we never wrote. */
+  lastOutboundAt: Date | null
+  /**
+   * How many messages we sent since their last word -- the reminders a
+   * follow-up has already cost them. 0 when they spoke last.
+   */
+  outSinceIn: number
   daysSinceInbound: number | null
   /** Days since our last word to them; null when we never wrote. */
   daysSinceOut: number | null
@@ -547,8 +561,8 @@ export interface LeadCandidate {
 /**
  * WHO NEXT. Everybody the owner has ever corresponded with, scored by what
  * a salesperson would look at first: an unanswered last word, recency, what
- * the words say, and what already happened (a refusal in the last 30 days
- * is a no; a purchase is an invitation to sell again).
+ * the words say, and what already happened (a refusal inside
+ * REFUSED_QUIET_DAYS is a no; a purchase is an invitation to sell again).
  *
  * The rule is written down so the owner can argue with it, not tuned by a
  * model that cannot say why.
@@ -587,6 +601,41 @@ export async function lastWordsOf(
     // because a quote could not be read is a lost turn.
     return null
   }
+}
+
+/** How long an unpaid invoice is asked about before selling starts over. */
+export const UNPAID_INVOICE_DAYS = 14
+
+/**
+ * The newest unpaid, uncancelled invoice per person since `since`. Never
+ * throws: no table (nobody was ever invoiced) or an older table without the
+ * cancel column is an empty answer, and the plan is what it was before.
+ */
+export async function unpaidInvoicesSince(
+  pool: Pool,
+  since: Date
+): Promise<Map<string, Date>> {
+  const read = async (cancelled: boolean) =>
+    (
+      await pool.query(
+        `SELECT telegram_id, max(created_at) AS at FROM token_invoices
+          WHERE NOT redeemed AND created_at > $1${cancelled ? ' AND cancelled_at IS NULL' : ''}
+          GROUP BY telegram_id`,
+        [since]
+      )
+    ).rows ?? []
+  let rows: any[] = []
+  try {
+    rows = await read(true)
+  } catch {
+    rows = await read(false).catch(() => [])
+  }
+  const out = new Map<string, Date>()
+  for (const r of rows) {
+    const at = new Date(r.at)
+    if (!Number.isNaN(at.getTime())) out.set(String(r.telegram_id), at)
+  }
+  return out
 }
 
 export async function leadCandidates(
@@ -636,6 +685,30 @@ export async function leadCandidates(
       GROUP BY lead_id`,
     [owner]
   )
+  /*
+   * OUR MESSAGES SINCE THEIR LAST WORD, per person: the count a follow-up
+   * cascade needs ("two reminders, then stop") and that no touch records
+   * when the owner writes from Telegram itself. Unreadable is zero -- the
+   * cascade then allows one reminder, never an endless one (waitingOn caps
+   * on the date as well).
+   */
+  const since = new Map<string, number>()
+  try {
+    const r = await pool.query(
+      `WITH li AS (
+         SELECT lead_id, max(at) AS last_in FROM crm_messages
+          WHERE owner_id = $1 AND NOT "out" GROUP BY lead_id
+       )
+       SELECT m.lead_id, count(*)::int AS n
+         FROM crm_messages m JOIN li ON li.lead_id = m.lead_id
+        WHERE m.owner_id = $1 AND m."out" AND m.at > li.last_in
+        GROUP BY m.lead_id`,
+      [owner]
+    )
+    for (const x of r.rows ?? []) since.set(String(x.lead_id), Number(x.n) || 0)
+  } catch {
+    // Older table shapes: the count stays unknown (zero).
+  }
   const recent = await pool.query(
     `SELECT lead_id, text FROM crm_messages
       WHERE owner_id = $1 AND NOT "out" AND at > $2
@@ -650,6 +723,10 @@ export async function leadCandidates(
       WHERE owner_id = $1 AND NOT "out"
       ORDER BY lead_id, at DESC`,
     [owner]
+  )
+  const pendingInvoices = await unpaidInvoicesSince(
+    pool,
+    new Date(now.getTime() - UNPAID_INVOICE_DAYS * 86400_000)
   )
   const words = new Map<string, string>()
   for (const r of last.rows as any[]) {
@@ -698,9 +775,10 @@ export async function leadCandidates(
       const touchDays = Math.floor(
         (now.getTime() - new Date(touch.at).getTime()) / 86400_000
       )
-      if (touch.kind === 'refused' && touchDays <= 30) {
+      if (touch.kind === 'refused' && touchDays <= REFUSED_QUIET_DAYS) {
         // A "no" in the last month outweighs every other signal: the
-        // playbook says thirty days of silence, and the score must agree.
+        // playbook says a month of silence, and the score must agree --
+        // so both read REFUSED_QUIET_DAYS, not a copied literal.
         score -= 10
         why.push(`отказался ${touchDays} дн. назад`)
       } else if (touch.kind === 'later' && touchDays <= 7) {
@@ -766,6 +844,36 @@ export async function leadCandidates(
       now.getTime() - new Date(touch.at).getTime() < 3 * 86400_000
     )
       next = 'wait'
+    /*
+     * AN INVOICE THAT WENT OUT AND WAS NOT PAID IS ASKED ABOUT, NOT REISSUED
+     * (CRM audit 2026-09-27, #2).
+     *
+     * After the three-day cool-down above, the word "price" in their history
+     * made this `offer` again, and the seller drafted a NEW invoice on top of
+     * the unpaid one -- a second bill to somebody who has not answered the
+     * first. What a salesperson does instead is ask whether it worked. So a
+     * sent, unpaid invoice from the last fortnight turns the step into
+     * `talk` (no price, no link) with the reason spelled out.
+     *
+     * "Sent" is the owner's press: an invoice is minted when a card is
+     * DRAFTED, and only a confirmed send writes the `written` touch. An
+     * invoice with no press after it was never seen by the client and does
+     * not count.
+     */
+    const pending = pendingInvoices.get(lead)
+    if (
+      pending &&
+      (next === 'offer' || next === 'deliver') &&
+      !unanswered &&
+      touch?.kind === 'written' &&
+      new Date(touch.at).getTime() >= pending.getTime() - 5 * 60_000
+    ) {
+      const ago = Math.floor((now.getTime() - pending.getTime()) / 86400_000)
+      next = 'talk'
+      why.push(
+        `счёт от ${ago} дн. назад не оплачен — спросить, получилось ли оплатить; новый счёт не выставлять`
+      )
+    }
     /*
      * A DELIVERY NEEDS SOMETHING TO DELIVER WITH.
      *
@@ -859,6 +967,8 @@ export async function leadCandidates(
       total: Number(r.total),
       inbound: Number(r.inbound),
       lastInboundAt: lastIn,
+      lastOutboundAt: lastOut,
+      outSinceIn: since.get(lead) ?? 0,
       daysSinceInbound: days,
       daysSinceOut,
       unanswered,
