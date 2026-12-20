@@ -39,7 +39,7 @@
  *
  * WHERE IT LISTENS
  *
- * On the Railway private network only: the service gets no public domain
+ * On the platform private network only: the service gets no public domain
  * (deployment/telegram-bot-api/README.md). The private network is NOT a
  * boundary by itself -- the per-person browser pod sits on it too -- which is
  * why the shape above is the rule and not "the network is private". Every path

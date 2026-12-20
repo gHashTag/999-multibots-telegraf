@@ -1,7 +1,7 @@
 # t27ai-render on the Fornex VPS
 
 The render server (`render/render-server.ts`) and its Postgres, re-hosted from
-the dead Railway service `vibee-render` onto the VPS `331257.fornex.cloud`.
+the dead platform service `vibee-render` onto the VPS `331257.fornex.cloud`.
 It carries the course ladder (`POST/GET /api/course/key`,
 `POST /api/course/progress`) and the CRM tables behind it, and is what
 `@t27ai_bot` calls over `X-Api-Key`.
@@ -131,7 +131,7 @@ Rollback: `systemctl disable --now t27ai-bot`.
 - **The token** (`BOT_TOKEN_12`, fresh from @BotFather): the owner only.
 - **The monolith's data layer.** `@supabase/supabase-js` speaks REST
   (`/rest/v1`, `/storage/v1`), not SQL: a bare Postgres database is not
-  enough. The Railway gateway (`apps/supabase-gateway`: PostgREST, storage-api,
+  enough. The platform gateway (`apps/supabase-gateway`: PostgREST, storage-api,
   MinIO, an nginx prefix strip) is gone, and the new database is empty (no
   schema, no data). Until a PostgREST front and the schema are decided, the bot
   starts and answers `/health`, but every query that reaches the store fails.

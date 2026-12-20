@@ -70,7 +70,7 @@ Started 2026-10-01. One line per step; tick only after the commit exists.
 - [x] L7.1 The tapped card opens with its title and column read from the board -- PR https://github.com/gHashTag/999-multibots-telegraf/pull/3506 (3b616b8fa)
 - [x] L7.2 spec v7 -- PR https://github.com/gHashTag/t27/pull/5680 (24/24; negative controls BEE_FACE_DETENT_RANK=1, BEE_POLL_S=30, BEE_TOKEN_TO_BROWSER=true each FAIL the bee test): BEE_DOOR, one attempt, token never to a browser, prose for keepers, two faces (running card -> bee at FULL, send -> chat)
 - [x] L7.3 render `/api/card-work` (`agent/card-work.ts`, 16 tests) + player `lib/cardWork.ts`, `hooks/useBeeWork.ts`, `Queen/BeeLog.tsx`, tabs in CardChat; `tri shot card-chat-bee` green at 390/320 -- branch `feat/card-bee-log` (c46679968)
-- [x] L7.4 `TRIOS_API_TOKEN` on vibee-render = a Railway reference to trios-agent-server (`${{trios-agent-server.TRIOS_API_TOKEN}}`, set with --skip-deploys, resolved length 40, the Queen answers it 200) -- the next render deploy picks it up
+- [x] L7.4 `TRIOS_API_TOKEN` on vibee-render = a platform reference to trios-agent-server (`${{trios-agent-server.TRIOS_API_TOKEN}}`, set with --skip-deploys, resolved length 40, the Queen answers it 200) -- the next render deploy picks it up
 - [ ] L7.5 live: card #5673 at 390 px after the deploy
 
 ## Anomalies

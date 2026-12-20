@@ -1,7 +1,7 @@
 #!/bin/bash
 # tri schema-drift -- the live database schema against its committed baseline.
 #
-# The same diff queen-watch runs once a day on Railway (deployment/queen-watch/
+# The same diff queen-watch runs once a day on platform (deployment/queen-watch/
 # schema.mjs), run here on demand: unique indexes (by shape), column defaults,
 # NOT NULL, and tables without a primary key, in schema public of
 # Postgres-NFrq. Read-only: one connection with default_transaction_read_only
@@ -11,7 +11,7 @@
 #   tri schema-drift --baseline   rewrite deployment/queen-watch/schema-baseline.json
 #                                 from the live database (commit it in a PR)
 #
-# 2026-10-07: the Supabase -> Railway copy had silently lost 14 unique indexes
+# 2026-10-07: the Supabase -> platform copy had silently lost 14 unique indexes
 # and several defaults, and a user found it first ("no unique or exclusion
 # constraint matching the ON CONFLICT specification").
 #
@@ -28,10 +28,10 @@ case "${1:-}" in
   --baseline) MODE=baseline ;;
   *) echo "usage: tri schema-drift [--baseline]"; exit 2 ;;
 esac
-# The current CLI first: an old railway on PATH cannot read the newer login.
-RW="$HOME/.nvm/versions/node/v22.22.0/bin/railway"
-[ -x "$RW" ] || RW=$(command -v railway)
-[ -n "$RW" ] || { echo "schema: no railway CLI -- not measured"; exit 2; }
+# The current CLI first: an old platform on PATH cannot read the newer login.
+RW="$HOME/.nvm/versions/node/v22.22.0/bin/platform"
+[ -x "$RW" ] || RW=$(command -v platform)
+[ -n "$RW" ] || { echo "schema: no platform CLI -- not measured"; exit 2; }
 URL=$("$RW" variables --json --project "$RAIL_PROJECT" --environment "$RAIL_ENV" \
   --service Postgres-NFrq 2>/dev/null |
   python3 -c 'import json,sys

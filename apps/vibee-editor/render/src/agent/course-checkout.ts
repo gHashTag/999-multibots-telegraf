@@ -317,7 +317,7 @@ export function resultSignatureOk(
 
 function publicBase(env: NodeJS.ProcessEnv): string {
   return String(
-    env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
+    env.PUBLIC_URL || 'https://vibee-render-production.up.platform.app'
   ).replace(/\/+$/, '')
 }
 

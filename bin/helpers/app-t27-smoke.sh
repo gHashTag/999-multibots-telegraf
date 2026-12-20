@@ -113,7 +113,7 @@ case "$c" in
 esac
 
 # The class of #2403, not its number: nginx built an absolute Location from
-# its own scheme and port, and Railway's PORT is not always 8080.
+# its own scheme and port, and platform's PORT is not always 8080.
 rows "directory redirects are exactly 301 loc=<dir>/" "$(awk -F'\t' '
   $1 ~ /^\/(lipsync|assets|icons|backgrounds)$/ && ($2 != 301 || $3 != ("loc=" $1 "/"))' "$TMP/table")"
 

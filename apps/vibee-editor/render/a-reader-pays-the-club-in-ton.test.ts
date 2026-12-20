@@ -41,7 +41,7 @@ import {
  *  - nothing involves any project token.
  */
 
-// Obvious dummies built at runtime; none comes from any env or Railway.
+// Obvious dummies built at runtime; none comes from any env or platform.
 const WALLET = ['UQ', 'T'.repeat(23), 'E'.repeat(23)].join('')
 const PAYER = ['EQ', 'P'.repeat(23), 'Y'.repeat(23)].join('')
 const SIGNING = 'x'.repeat(40) // a test-only signing key, not a secret

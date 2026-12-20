@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Copies Supabase Storage objects into the MinIO bucket on Railway.
+ * Copies Supabase Storage objects into the MinIO bucket on platform.
  *
- *   railway run --service <Postgres> -- node scripts/migrate-storage.cjs        # dry run
- *   railway run --service <Postgres> -- node scripts/migrate-storage.cjs --apply
+ *   platform run --service <Postgres> -- node scripts/migrate-storage.cjs        # dry run
+ *   platform run --service <Postgres> -- node scripts/migrate-storage.cjs --apply
  *
  * Six buckets, not one: images, landingpage, leelachakra, dev, ai-training,
  * sync-labs. 724 objects, ~445 MB.
@@ -25,7 +25,7 @@ const APPLY = process.argv.includes('--apply')
 
 const MINIO_ENDPOINT =
   process.env.AWS_ENDPOINT_URL_S3 ||
-  'https://bucket-production-8259.up.railway.app'
+  'https://bucket-production-8259.up.platform.app'
 const MINIO_BUCKET = process.env.BUCKET_NAME || 'vibee-assets'
 
 const BUCKETS = [

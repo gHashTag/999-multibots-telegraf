@@ -6,7 +6,7 @@
 # redeploy or restart of the pod wiped it. That is "Close is not forget"
 # broken by the platform rather than by a button.
 #
-# A Railway volume is mounted owned by root, and Chromium runs as the
+# A platform volume is mounted owned by root, and Chromium runs as the
 # unprivileged neko user, so a fresh volume would leave the browser unable
 # to write its own profile. This runs as root BEFORE supervisord, hands the
 # mount to neko, and then becomes supervisord -- the image's own CMD,

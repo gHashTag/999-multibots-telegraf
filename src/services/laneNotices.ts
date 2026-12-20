@@ -67,7 +67,7 @@ export function heldNoticeCount(): number {
 
 /**
  * Send the notices held on the unfinished lanes, one per recipient, all at
- * once: the drain has already used most of the time Railway allows. Throws
+ * once: the drain has already used most of the time platform allows. Throws
  * nothing. Returns how many were delivered.
  */
 export async function sendShutdownNotices(

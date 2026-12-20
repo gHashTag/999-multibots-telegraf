@@ -25,7 +25,7 @@
  *     the bot for every seller in turn, each of which may wait up to
  *     INGEST_TIMEOUT_MS (170 s) on the render. Three runs on 2026-09-16
  *     failed with "HTTP 502 before the SDK responded" after 15 s, 2m02s and
- *     exactly 5m00s: the Railway edge gave up on the request (or the app
+ *     exactly 5m00s: the platform edge gave up on the request (or the app
  *     was restarting under it) and, with retries 0, that was the run. Now
  *     `resolve-sellers` is its own step and every seller is a `sweep-<id>`
  *     step: each request carries one seller, a finished seller is memoized

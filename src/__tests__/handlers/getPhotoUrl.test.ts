@@ -88,7 +88,7 @@ describe('getPhotoUrl', () => {
 
   it('the default is the one level picture that exists, on our storage', () => {
     expect(DEFAULT_BOT_PHOTO_URL).toBe(
-      'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/landingpage/avatars/neuro_blogger_bot/levels/1.jpg'
+      'https://supabase-gateway-production-122d.up.platform.app/storage/v1/object/public/landingpage/avatars/neuro_blogger_bot/levels/1.jpg'
     )
   })
 })

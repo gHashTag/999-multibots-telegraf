@@ -5,19 +5,19 @@
  * Journal rule 2 of the story loop: do not merge into the render while a
  * story job runs -- a deploy stops the container and the job's paid calls
  * start again. Until loop turn 6 (27.09.2026) this was checked by eye: sixty
- * lines of Railway log JSON, pairing "started" with "ended" in one's head.
+ * lines of platform log JSON, pairing "started" with "ended" in one's head.
  * That turn the eye had to pair `[agent:turn]` start and end lines of the
  * owner's own turns too (one ran 193 s across the check).
  *
- * Reads logs on stdin -- the JSON the Railway MCP get-logs returns
- * ({deploy: [{timestamp, message}]}), or plain lines from `railway logs` --
+ * Reads logs on stdin -- the JSON the platform MCP get-logs returns
+ * ({deploy: [{timestamp, message}]}), or plain lines from `platform logs` --
  * and pairs:
  *   [story] job N: attempt A started   /  ... ended after S s
  *   [agent:turn] {"turn": id, "event": "start"}  /  "event": "end"
  * Prints what started and did not end, oldest first. Exit 1 when anything
  * is open, 0 when the render is idle, 2 when stdin held no log lines at all
  * A FILTER WITH A COLON FINDS NOTHING, SILENTLY (loop turn 10, 27.09.2026):
- * Railway reads `agent:turn` as field:value, and the answer is an empty
+ * platform reads `agent:turn` as field:value, and the answer is an empty
  * list -- the same answer as "no turns". The plain word `turn` finds the
  * `[agent:turn]` lines (checked on a deployment with a real owner turn).
  * Before trusting an empty filtered read, run the same filter where a

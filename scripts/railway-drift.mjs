@@ -5,18 +5,18 @@
  * 2026-09-21/22, all within six hours, none announced by anything:
  *
  *   UNWIRED  four services lost their GitHub source. Merges kept landing;
- *            Railway never heard of them.
+ *            platform never heard of them.
  *   STALLED  the same thing seen from the other side: main moved on, and no
  *            deployment of any status named the new commit.
  *   FAILING  a build passed and then failed its healthcheck eleven times
- *            (#2741, an import cycle). Railway kept the previous build, so
+ *            (#2741, an import cycle). platform kept the previous build, so
  *            production looked healthy while every later bot fix was stuck.
  *
- * This names each, per service, from Railway's own deployment list and the
+ * This names each, per service, from platform's own deployment list and the
  * repository's main. Exit 0 all clear, 1 an anomaly (each named, with the
  * command that shows more), 2 when it could not look -- which is not a pass.
  *
- *   node scripts/railway-drift.mjs          (tri drift)
+ *   node scripts/platform-drift.mjs          (tri drift)
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -40,9 +40,9 @@ import {
   MUST_DEPLOY_FROM_MAIN,
   unwired,
   freshToken,
-} from './railway-sources-check.mjs'
+} from './platform-sources-check.mjs'
 
-/** Longer than this without Railway naming main's head is a stall. */
+/** Longer than this without platform naming main's head is a stall. */
 export const STALL_MS = 20 * 60 * 1000
 
 const SETTLED_BAD = new Set(['FAILED', 'CRASHED'])
@@ -77,7 +77,7 @@ export function anomalyOf({ name, deploys, mainHead, mainHeadAtMs, nowMs }) {
   ) {
     const minutes = Math.round((nowMs - mainHeadAtMs) / 60000)
     return (
-      `${name}: STALLED -- main ${short(mainHead)} is ${minutes} min old and Railway ` +
+      `${name}: STALLED -- main ${short(mainHead)} is ${minutes} min old and platform ` +
       `has no deployment of it (newest it knows: ${short(deploys[0]?.commit)})`
     )
   }
@@ -87,7 +87,7 @@ export function anomalyOf({ name, deploys, mainHead, mainHeadAtMs, nowMs }) {
 const short = c => (c ? String(c).slice(0, 9) : '(by hand)')
 
 async function gql(t, query, variables = {}) {
-  const res = await fetch('https://backboard.railway.com/graphql/v2', {
+  const res = await fetch('https://backboard.platform.com/graphql/v2', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -101,7 +101,7 @@ async function gql(t, query, variables = {}) {
   return body.data
 }
 
-/* One retry with a refreshed CLI token when Railway says Not Authorized. */
+/* One retry with a refreshed CLI token when platform says Not Authorized. */
 async function gqlFresh(state, query, variables) {
   try {
     return await gql(state.t, query, variables)
@@ -116,7 +116,7 @@ async function main() {
   const t = freshToken()
   if (!t) {
     console.log(
-      'drift: no Railway token (RAILWAY_API_TOKEN or `railway login`) -- could not look'
+      'drift: no platform token (platform_API_TOKEN or `platform login`) -- could not look'
     )
     process.exit(2)
   }
@@ -150,7 +150,7 @@ async function main() {
     }))
   } catch (e) {
     console.log(
-      `drift: Railway did not answer (${e.message}) -- could not look`
+      `drift: platform did not answer (${e.message}) -- could not look`
     )
     process.exit(2)
   }
@@ -193,7 +193,7 @@ async function main() {
   }
   console.log(found.join('\n'))
   console.log(
-    'more: railway deployment list --service <name> --json; build events: GraphQL deploymentEvents(id)'
+    'more: platform deployment list --service <name> --json; build events: GraphQL deploymentEvents(id)'
   )
   process.exit(1)
 }

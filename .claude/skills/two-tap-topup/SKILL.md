@@ -16,7 +16,7 @@ description: 'Paying in two taps: the invoice from the answer becomes a button, 
 
 ```bash
 # какая касса получила деньги
-railway service vibee-render >/dev/null; railway variables --kv | cut -d= -f1 | grep -E '^SUPABASE_(URL|SERVICE_KEY)$'
+platform service vibee-render >/dev/null; platform variables --kv | cut -d= -f1 | grep -E '^SUPABASE_(URL|SERVICE_KEY)$'
 grep -n "FIRST_ROW_GRANT\|balanceOf" apps/vibee-editor/render/src/agent/billing-shared.ts   # null ≠ 0: первые 20 токенов в подарок
 grep -n "payRow" src/navigation/helpers/actionButtons.ts src/services/businessBotService.ts    # ряд оплаты из ссылки в ответе
 ```

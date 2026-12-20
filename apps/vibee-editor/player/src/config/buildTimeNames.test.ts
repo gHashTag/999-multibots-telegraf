@@ -1,7 +1,7 @@
 /*
  * A NAME THE DOCKERFILE DOES NOT DECLARE DOES NOT EXIST AT BUILD TIME.
  *
- * Measured 2026-09-22: `VITE_ADMIN_IDS` was set on the Railway service, the
+ * Measured 2026-09-22: `VITE_ADMIN_IDS` was set on the platform service, the
  * service rebuilt, and the bundle still carried the fallback -- because Vite
  * inlines `import.meta.env.VITE_*` during `vite build`, and a Dockerfile build
  * only receives the variables it declares as ARG. Nothing failed; the value
@@ -44,7 +44,7 @@ function everyFile(dir: string): string[] {
  * This matched `import.meta.env.VITE_X` only. lib/appSession.ts read
  * VITE_AUTH_ORIGIN as `(import.meta.env as Record<...>).VITE_AUTH_ORIGIN`, the
  * census could not see it, the Dockerfile never declared it, and setting it on
- * Railway would have changed nothing -- the very failure this file exists for.
+ * platform would have changed nothing -- the very failure this file exists for.
  * A cast, optional chaining, a bracket, a destructure: each hides the name
  * from a pattern anchored on `import.meta.env.`. So any VITE_ name that shipped
  * source mentions counts as read. A mention in a comment is counted too; that

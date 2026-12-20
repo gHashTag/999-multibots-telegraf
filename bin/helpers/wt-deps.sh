@@ -65,7 +65,7 @@ if [ ! -d "$TREE/$R/node_modules" ]; then
   done
   if [ -n "$donor" ]; then
     # `cp -c` is the macOS clone; GNU cp has no -c and refused the whole
-    # copy, so on Linux (the cloud container, the Railway runner) the tree
+    # copy, so on Linux (the cloud container, the platform runner) the tree
     # was left without render deps. There a reflink clone where the file
     # system has one, a plain copy where it does not.
     if cp -cR "$donor/$R/node_modules" "$TREE/$R/node_modules" 2>/dev/null; then

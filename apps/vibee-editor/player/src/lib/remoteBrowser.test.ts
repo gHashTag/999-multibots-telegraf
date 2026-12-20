@@ -19,7 +19,7 @@ beforeEach(() => {
  *
  * Two properties here are not cosmetic:
  *
- * - "unavailable" must arrive as a STATE. Railway runs the broker and cannot
+ * - "unavailable" must arrive as a STATE. platform runs the broker and cannot
  *   run pods, so 503 is the designed answer there; showing it as a failure
  *   sends people to support over a deployment fact.
  * - `canEmbed` must be FALSE across origins. The session cookie is

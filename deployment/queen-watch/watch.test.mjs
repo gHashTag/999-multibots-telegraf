@@ -1,6 +1,6 @@
 /**
  * queen-watch: the rules that make it safe to run unattended every hour.
- * Every network call is a fake; nothing here reaches Railway, Telegram,
+ * Every network call is a fake; nothing here reaches platform, Telegram,
  * GitHub or the Queen.
  */
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -39,7 +39,7 @@ import * as watchNs from './watch.mjs'
 /* Deliberately fake values, long enough to be scrubbed. */
 const BOT_KEY = 'fake-bot-key-0001'
 const OTHER_KEY = 'fake-render-key-0002'
-const RAIL = 'fake-railway-tok-0003'
+const RAIL = 'fake-platform-tok-0003'
 const QUEEN = 'fake-queen-tok-0004'
 const TG = 'fake-tg-tok-0005'
 const GH = 'fake-gh-tok-0006'
@@ -50,8 +50,8 @@ function cfgWith(over = {}) {
     ...config({
       BOT_RENDER_API_KEY: BOT_KEY,
       RENDER_API_KEY: BOT_KEY,
-      RAILWAY_API_TOKEN: RAIL,
-      RAILWAY_ENVIRONMENT_ID: 'env-1',
+      platform_API_TOKEN: RAIL,
+      platform_ENVIRONMENT_ID: 'env-1',
       BOT_SERVICE_ID: 'bot-svc',
       RENDER_SERVICE_ID: 'render-svc',
       TRIOS_API_TOKEN: QUEEN,
@@ -117,7 +117,7 @@ function world({
         result: { structuredContent: { said: 'The card is out of date.' } },
       })
     }
-    if (u.includes('backboard.railway.com')) {
+    if (u.includes('backboard.platform.com')) {
       if (body.query.includes('deploymentRestart')) {
         restarts++
         if (restartOk) render = 'ok'
@@ -164,7 +164,7 @@ function world({
     write: s => out.push(s),
     randomHex: n => 'ab'.repeat(n),
     restartRender: async () => {
-      const r = await fetch('https://backboard.railway.com/graphql/v2', {
+      const r = await fetch('https://backboard.platform.com/graphql/v2', {
         method: 'POST',
         headers: {},
         body: JSON.stringify({ query: 'mutation { deploymentRestart }' }),
@@ -448,8 +448,8 @@ describe('secrets', () => {
     expect(m.raw).not.toContain('fake-tg')
   })
 
-  it('without RAILWAY_API_TOKEN the log is not measured, never ok', async () => {
-    const r = await probe(cfgWith({ railwayToken: '' }), world().deps)
+  it('without platform_API_TOKEN the log is not measured, never ok', async () => {
+    const r = await probe(cfgWith({ platformToken: '' }), world().deps)
     expect(r.rc).toBe(2)
     expect(r.lines.find(l => l.road === 'log').mark).toBe('??')
   })
@@ -530,8 +530,8 @@ it('a corrupt state file is a first run, not a crash', async () => {
 })
 
 describe('the owner bot reaches its own Bot API host', () => {
-  const OURS = 'http://telegram-bot-api.railway.internal:8081'
-  const FILES = 'http://telegram-bot-api.railway.internal:8082/'
+  const OURS = 'http://telegram-bot-api.platform.internal:8081'
+  const FILES = 'http://telegram-bot-api.platform.internal:8082/'
   const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved' // secret-guard-ok: fake fixture token
 
   it('a bot moved to our server is never called on the cloud', async () => {
@@ -640,7 +640,7 @@ describe('the BROWSER page', () => {
       .find(p => p.body.headline.includes('BROWSER page is broken'))
     expect(page.body.needs_you).toBe(true)
     expect(page.body.body).toContain('Not healed')
-    /* The relays probe reads Railway's logs; nothing asks it to restart. */
+    /* The relays probe reads platform's logs; nothing asks it to restart. */
     expect(w.restarts()).toBe(0)
     expect(
       w.calls.some(c => c.body?.query?.includes('deploymentRestart'))
@@ -867,7 +867,7 @@ describe('the BROWSER page', () => {
 describe('the database schema watch', () => {
   /* A fake database URL: its password must never reach a log or a payload. */
   const DB_PW = 'fake-db-pass-0007'
-  const DB_URL = `postgresql://postgres:${DB_PW}@db.example.test:5432/railway` // secret-guard-ok: fake test fixture
+  const DB_URL = `postgresql://postgres:${DB_PW}@db.example.test:5432/platform` // secret-guard-ok: fake test fixture
   const dbRows = () => ({
     columns: [
       {
@@ -967,7 +967,7 @@ describe('the database schema watch', () => {
     expect(await run(cfg, w.deps)).toBe(0)
     expect(w.reads()).toBe(1)
     expect(schemaPosts(w).map(p => p.body.headline)).toEqual([
-      'live on Railway: the database schema watch -- unique indexes and defaults match the baseline',
+      'live on platform: the database schema watch -- unique indexes and defaults match the baseline',
     ])
     expect(w.stdout()).toContain(
       'ok    schema: 1 tables, 2 unique indexes, 1 defaults match'
@@ -1002,7 +1002,7 @@ describe('the database schema watch', () => {
     expect(tg).toHaveLength(1)
     expect(tg[0].body.text).toContain('user_tokens_tid')
     expect(tg[0].body.text).toContain('https://github.com/x/y/issues/99')
-    /* Read-only: one read, no Railway mutation, no restart. */
+    /* Read-only: one read, no platform mutation, no restart. */
     expect(w.reads()).toBe(1)
     expect(w.restarts()).toBe(0)
     /* The URL and its password are in no payload and no log line. */

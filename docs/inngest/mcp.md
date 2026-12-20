@@ -52,7 +52,7 @@ to `INNGEST_DEV_URL`, then `http://127.0.0.1:8288`). Same code path as
 ```
 
 For production data, tunnel the private Inngest service first
-(`railway ssh`/port-forward) and point `INNGEST_GQL_URL` at the tunnel — see
+(`platform ssh`/port-forward) and point `INNGEST_GQL_URL` at the tunnel — see
 [security.md](./security.md). Do not point it at a public Inngest URL; there
 should not be one.
 
@@ -82,7 +82,7 @@ codex mcp add inngest-dev --url <INNGEST_URL>/mcp
 
 `<INNGEST_URL>` is the address the *client's* machine can reach. Claude
 Desktop's main chat only accepts a public URL — which is exactly what
-[security.md](./security.md) step 5 removes. Do not keep the public Railway
+[security.md](./security.md) step 5 removes. Do not keep the public platform
 domain for the sake of Claude Desktop; use the stdio server above (read-only,
 runs on the operator's machine) or reach `/mcp` over a tunnel to the private
 network. Claude Code, Codex and Cursor work with either.

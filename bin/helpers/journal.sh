@@ -9,14 +9,14 @@
 #   tri journal [n]      last n steps (default 20)
 # Exit 0 read, 2 could not read.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="$1"; shift
 N="${1:-20}"
 B="${RENDER_BASE:-https://app.t27.ai}"
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
 AK=$(rvars vibee-render \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
-[ -z "$AK" ] && { echo "journal: no agent key (railway login?) -- could not read"; exit 2; }
+[ -z "$AK" ] && { echo "journal: no agent key (platform login?) -- could not read"; exit 2; }
 # probes=1: this view shows the checks too, marked, since their timings matter here.
 ANSWER=$(curl -s -m 30 "$B/api/browser/journal?limit=$N&probes=1" -H "X-Agent-Key: $AK")
 # The answer goes in through the environment and the code through a quoted

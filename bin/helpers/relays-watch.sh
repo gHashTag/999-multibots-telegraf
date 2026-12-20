@@ -10,7 +10,7 @@
 # WHAT IT DOES, per run:
 #   ok            -> silent; if the last run was broken, says it recovered.
 #   not measured  -> one retry a minute later; reported only on the third
-#                    unmeasured run in a row (Railway's CLI blinks).
+#                    unmeasured run in a row (platform's CLI blinks).
 #   render down   -> (approve/meeting answered 000 or 5xx) waits out a deploy
 #                    swap and probes again; still down -> redeploys
 #                    vibee-render itself, at most once per HEAL_EVERY_S, waits,
@@ -63,7 +63,7 @@ send() {
 redeploy() {
   if [ -n "${REDEPLOY_CMD:-}" ]; then eval "$REDEPLOY_CMD"; return; fi
   . "$HERE/rail.sh"
-  railway redeploy --project "$RAIL_PROJECT" --environment "$RAIL_ENV" \
+  platform redeploy --project "$RAIL_PROJECT" --environment "$RAIL_ENV" \
     --service vibee-render --yes >/dev/null 2>&1
 }
 
@@ -94,7 +94,7 @@ run() {
     put unmeasured "$n"
     echo "relays-watch: not measured ($n in a row)"
     if [ "$n" = 3 ]; then
-      send "⚠️ Проверка дорог бот → render не может измерить уже 3 часа подряд (Railway не отвечает CLI). Ничего не чинил: не знаю, что сломано. Вручную: tri relays" # cyrillic-ok
+      send "⚠️ Проверка дорог бот → render не может измерить уже 3 часа подряд (platform не отвечает CLI). Ничего не чинил: не знаю, что сломано. Вручную: tri relays" # cyrillic-ok
     fi
     return 2
   fi
@@ -117,7 +117,7 @@ run() {
             heal_note="Перезапустил vibee-render — не помогло, дороги всё ещё не отвечают." # cyrillic-ok
           fi
         else
-          heal_note="Пытался перезапустить vibee-render — Railway отказал в перезапуске." # cyrillic-ok
+          heal_note="Пытался перезапустить vibee-render — platform отказал в перезапуске." # cyrillic-ok
         fi
       else
         heal_note="Перезапуск render уже был меньше 6 ч назад — второй раз сам не делаю." # cyrillic-ok
@@ -154,21 +154,21 @@ $heal_note"
   return 1
 }
 
-# The watch runs under launchd's bare PATH, where `railway` may be a
+# The watch runs under launchd's bare PATH, where `platform` may be a
 # different, older CLI than the logged-in one in this shell (2026-10-03: 4.5.4
 # at /usr/local/bin, "Unauthorized", every run "not measured"). So install pins
-# the directory of the railway it finds here first on the job's PATH, and
+# the directory of the platform it finds here first on the job's PATH, and
 # refuses to install a watch that could not measure anything.
 install() {
   local rw bin nd path
-  rw=$(command -v railway) || { echo "relays-watch: no railway on PATH -- not installed" >&2; return 1; }
+  rw=$(command -v platform) || { echo "relays-watch: no platform on PATH -- not installed" >&2; return 1; }
   bin=$(dirname "$rw")
   # node picks the Bot API host for the report; under nvm it is on no PATH
   # launchd knows, so its directory is pinned the same way.
   nd=$(command -v node) || { echo "relays-watch: no node on PATH -- not installed" >&2; return 1; }
   path="$bin:$(dirname "$nd"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-  if ! env -i HOME="$HOME" PATH="$path" railway whoami >/dev/null 2>&1; then
-    echo "relays-watch: $rw is not logged in under the job's PATH -- run railway login; not installed" >&2
+  if ! env -i HOME="$HOME" PATH="$path" platform whoami >/dev/null 2>&1; then
+    echo "relays-watch: $rw is not logged in under the job's PATH -- run platform login; not installed" >&2
     return 1
   fi
   mkdir -p "$LIB" "$HOME/Library/Logs" "$(dirname "$PLIST")" || return 1
@@ -205,7 +205,7 @@ install() {
 </plist>
 EOF
   ${LAUNCHCTL:-launchctl} bootout "gui/$(id -u)/ai.t27.relays-watch" 2>/dev/null
-  ${LAUNCHCTL:-launchctl} bootstrap "gui/$(id -u)" "$PLIST" && echo "relays-watch: installed, hourly, railway $rw, log ~/Library/Logs/t27-relays-watch.log"
+  ${LAUNCHCTL:-launchctl} bootstrap "gui/$(id -u)" "$PLIST" && echo "relays-watch: installed, hourly, platform $rw, log ~/Library/Logs/t27-relays-watch.log"
 }
 
 status() {

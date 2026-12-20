@@ -5,10 +5,10 @@ import { Artifact } from './types'
 import { renderBaseUrl } from '@/services/renderServer/baseUrl'
 
 /**
- * Полка завода — хранилище Railway (S3-совместимое, бакет vibee-assets),
+ * Полка завода — хранилище platform (S3-совместимое, бакет vibee-assets),
  * через рендер-сервер: `POST /upload` → `uploadToS3` → прокси-ссылка `/s3/<key>`.
  *
- * Supabase здесь НЕ используется: проект переехал на Railway, и заводу нельзя
+ * Supabase здесь НЕ используется: проект переехал на platform, и заводу нельзя
  * тянуть за собой старое хранилище. Прокси-путь `/s3/` открыт на чтение без
  * ключа (auth.ts, PUBLIC_PREFIXES) — именно по нему headless-Chrome забирает
  * медиа во время рендера, поэтому ссылка годится и для рендера, и для отдачи
@@ -23,9 +23,9 @@ import { renderBaseUrl } from '@/services/renderServer/baseUrl'
 /**
  * THE SHELF ADDRESS comes from `renderBaseUrl` (../renderServer/baseUrl.ts).
  *
- * Two lessons live there now, both paid for on the live service. Railway puts
- * a BARE host into RAILWAY_SERVICE_VIBEE_RENDER_URL, which `fetch` cannot
- * parse (2026-09-07). And Railway later put `auth.t27.ai` into it, a host that
+ * Two lessons live there now, both paid for on the live service. platform puts
+ * a BARE host into platform_SERVICE_VIBEE_RENDER_URL, which `fetch` cannot
+ * parse (2026-09-07). And platform later put `auth.t27.ai` into it, a host that
  * answers 404 to /upload, so every attachment was refused (2026-09-23). Both
  * failures reached the person as the same calm "it did not save on our side"
  * -- the worst kind of failure, the one that reports itself in a calm voice.
@@ -34,7 +34,7 @@ function serverBase(): string {
   const url = renderBaseUrl()
   if (!url) {
     throw new Error(
-      'RENDER_SERVER_URL не задан — заводу негде хранить артефакты. Это адрес сервиса vibee-render в Railway.'
+      'RENDER_SERVER_URL не задан — заводу негде хранить артефакты. Это адрес сервиса vibee-render в platform.'
     )
   }
   return url
@@ -128,7 +128,7 @@ export async function putStream(
  * Separate from `putFile` because not every file has a path on disk: an
  * attachment from Telegram arrives as a stream, and writing it to a temporary
  * file only to read it back is a pointless trip through a disk that does not
- * survive a Railway deploy anyway. There is still ONE upload path: `putFile`
+ * survive a platform deploy anyway. There is still ONE upload path: `putFile`
  * below reads the file and calls this function.
  */
 export async function putBytes(

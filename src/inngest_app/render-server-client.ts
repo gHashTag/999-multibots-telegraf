@@ -1,6 +1,6 @@
 /**
  * Render Server Client
- * Клиент для взаимодействия с render-server на Railway
+ * Клиент для взаимодействия с render-server на platform
  *
  * Events go through inngestProvider (RENDER instance); there is no direct
  * HTTP path to the render server from this module.

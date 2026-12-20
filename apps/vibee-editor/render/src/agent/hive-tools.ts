@@ -12,7 +12,7 @@
  * through an App Store release.
  *
  * The second reason matters more. trios holds two append-only journals --
- * `gardener_decisions` and `railway_audit_events` -- and both have zero
+ * `gardener_decisions` and `platform_audit_events` -- and both have zero
  * readers. A journal with no screen attached is not "waiting for its moment":
  * it is dead from day one. So the reader ships with the writer.
  *
@@ -266,7 +266,7 @@ HIVE_TOOLS.push({
         why: status.why,
         how_to_read:
           'Королева не ответила. Это НЕ значит «в trios тихо» — значит, что мы ' +
-          'её не видим. Проверьте сервис trios-agent-server на Railway.',
+          'её не видим. Проверьте сервис trios-agent-server на platform.',
       }
     }
 

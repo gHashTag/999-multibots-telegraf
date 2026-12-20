@@ -37,13 +37,13 @@ While a synthesis runs, /speak answers at once 503 {"error": "busy",
 "retry_after": 15} with Retry-After: 15 -- it never queues a second request.
 
 A malformed body is a 400 with {"error": ...}, never a 500. An empty
-VOICE_CLONE_KEY refuses every /speak; /health stays open for Railway.
+VOICE_CLONE_KEY refuses every /speak; /health stays open for platform.
 
 VOICE_CLONE_MODEL picks the weights: "1.7B" (default, the owner's choice) or
 "0.6B" (the lighter sibling, half the memory). The Dockerfile bakes the
 chosen one at build time; both revisions are pinned below.
 
-MEASURED on Railway CPU, 8 threads, float32 (2026-10-03, the owner's sample,
+MEASURED on platform CPU, 8 threads, float32 (2026-10-03, the owner's sample,
 Russian): 1.7B took 2.9x-8.9x real time depending on the host the pod lands
 on (a 3.4 s line in 12-31 s, a 12-14 s line in 41-114 s); 0.6B took
 5.6x-6.1x on its host -- not reliably faster. Every output read back word for

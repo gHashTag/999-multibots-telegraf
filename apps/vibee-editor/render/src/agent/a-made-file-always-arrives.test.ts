@@ -13,7 +13,7 @@ import { TOOLS_BY_NAME } from './tools'
 import { forgetProviderChoiceForTests } from './provider-choice'
 import { forgetBreakersForTests } from './provider-breaker'
 
-const BASE = 'https://bucket-production-8259.up.railway.app/vibee-assets'
+const BASE = 'https://bucket-production-8259.up.platform.app/vibee-assets'
 const POSTER = `${BASE}/assets/1791547101324-4b3edafccd7463ef-agent-edit-1791547101277.png`
 
 function sse(deltas: Array<Record<string, unknown>>): Response {
@@ -92,7 +92,7 @@ beforeEach(() => {
   vi.stubEnv('AGENT_PROVIDER', '')
   vi.stubEnv('RESERVE_BASE_URL', '')
   vi.stubEnv('OLLAMA_BASE_URL', '')
-  vi.stubEnv('RAILWAY_SERVICE_QUEEN_OLLAMA_URL', '')
+  vi.stubEnv('platform_SERVICE_QUEEN_OLLAMA_URL', '')
   vi.stubEnv('OLLAMA_ENABLED', '')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'log').mockImplementation(() => {})

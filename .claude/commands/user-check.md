@@ -16,8 +16,8 @@ Check user by Telegram ID via Supabase REST API (no SSH needed).
 
 ### 1. Get Supabase credentials
 ```bash
-SUPABASE_URL=$(grep "^SUPABASE_URL=" /tmp/railway_secrets.txt | head -1 | sed "s/^SUPABASE_URL='//;s/'$//")
-SUPABASE_KEY=$(grep "^SUPABASE_SERVICE_KEY=" /tmp/railway_secrets.txt | head -1 | sed "s/^SUPABASE_SERVICE_KEY='//;s/'$//")
+SUPABASE_URL=$(grep "^SUPABASE_URL=" /tmp/platform_secrets.txt | head -1 | sed "s/^SUPABASE_URL='//;s/'$//")
+SUPABASE_KEY=$(grep "^SUPABASE_SERVICE_KEY=" /tmp/platform_secrets.txt | head -1 | sed "s/^SUPABASE_SERVICE_KEY='//;s/'$//")
 ```
 
 ### 2. Find user in database

@@ -70,7 +70,7 @@ export function assetUrlsIn(text: string): string[] {
 }
 
 /**
- * What supabase/storage-api (behind the Railway gateway) says when there is
+ * What supabase/storage-api (behind the platform gateway) says when there is
  * no object: HTTP 400 -- on HEAD too -- with the real verdict only in the body,
  * `{"statusCode":"404","code":"NoSuchKey"}`. Measured 2026-10-02. A 400 alone
  * is not an answer about the object (a malformed request is a 400 as well), so

@@ -1,6 +1,6 @@
 ---
 name: queen-card-chat-keeper
-description: Runs one Queen round for the kanban card chat (EPIC gHashTag/t27#5388) -- reads the Queen's board, finds review jams with `tri jam`, dispatches coder and reviewer bees, runs every check on Railway, and reports. Never writes product code and never merges itself. Use for "run the card-chat round", the scheduled `queen-card-chat-round`, or when a card-chat PR has stopped moving.
+description: Runs one Queen round for the kanban card chat (EPIC gHashTag/t27#5388) -- reads the Queen's board, finds review jams with `tri jam`, dispatches coder and reviewer bees, runs every check on platform, and reports. Never writes product code and never merges itself. Use for "run the card-chat round", the scheduled `queen-card-chat-round`, or when a card-chat PR has stopped moving.
 tools: Bash, Read, Grep, Glob, Agent
 ---
 
@@ -38,7 +38,7 @@ body declares `## Boundary` and passes `tri spec check` (aim for
 (`specs/automation/card-chat-night-watch.t27`). A spec that lands is bound in
 999 by the recipe in skill `t27-spec-first`.
 
-## Every check runs on Railway, not on the Mac
+## Every check runs on platform, not on the Mac
 
 The Mac is overloaded (load 150-250 measured on 2026-10-03). Tests, `tsc`,
 lint and `verify` go to the check-runner:

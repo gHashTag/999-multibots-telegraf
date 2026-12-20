@@ -1,7 +1,7 @@
 /**
  * igla.mjs: the IGLA-Coder loop watch that rides queen-watch's hourly run.
  * Every network call is a fake; nothing here reaches the board, RunPod,
- * Railway, GitHub, Telegram or the Queen.
+ * platform, GitHub, Telegram or the Queen.
  *
  * igla.mjs is imported as a namespace so that a name it does not export is
  * undefined in the test that needs it: run against an older igla.mjs, each
@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import * as igla from './igla.mjs'
-import { RAILWAY_API, config, reportToQueen } from './watch.mjs'
+import { platform_API, config, reportToQueen } from './watch.mjs'
 
 const {
   EXECUTOR,
@@ -58,10 +58,10 @@ function cfgWith(env = {}, over = {}) {
       TRIOS_API_TOKEN: QUEEN,
       OWNER_BOT_TOKEN: TG,
       GITHUB_TOKEN: GH,
-      RAILWAY_API_TOKEN: QRAIL,
+      platform_API_TOKEN: QRAIL,
       RUNPOD_API_KEY: RUNPOD,
       IGLA_GITHUB_TOKEN: IGH,
-      IGLA_RAILWAY_TOKEN: IRAIL,
+      IGLA_platform_TOKEN: IRAIL,
       STATE_DIR: mkdtempSync(join(tmpdir(), 'igla-')),
       ...env,
     }),
@@ -90,7 +90,7 @@ function queenBlock(over = {}) {
     workflow: 'igla-loop.yml',
     ref: 'main',
     judge_service: 'judge',
-    executor: 'railway',
+    executor: 'platform',
     runner_service: 'loop',
     limits: LIMITS,
     journal_at: iso(2),
@@ -168,7 +168,7 @@ function world({
         data: { myself: { clientBalance: balance, currentSpendPerHr: spend } },
       })
     if (u.includes('rest.runpod.io/v1/pods')) return res(200, pods)
-    if (u === RAILWAY_API) {
+    if (u === platform_API) {
       const { query: q, variables: v } = JSON.parse(raw)
       if (q.includes('serviceInstanceRedeploy')) {
         if (redeploy === 'timeout')
@@ -233,9 +233,9 @@ function world({
   const queenCalls = () => calls.filter(c => c.url.endsWith('/queen/report'))
   const redeploys = () =>
     calls.filter(c => (c.body?.query || '').includes('serviceInstanceRedeploy'))
-  const railwayCalls = () => calls.filter(c => c.url.includes('railway.com'))
+  const platformCalls = () => calls.filter(c => c.url.includes('platform.com'))
   const tg = () => calls.filter(c => c.url.endsWith('/sendMessage'))
-  return { calls, deps, log, queenCalls, redeploys, railwayCalls, tg }
+  return { calls, deps, log, queenCalls, redeploys, platformCalls, tg }
 }
 
 /* The report's "Not measured" block alone (the facts follow it). */
@@ -251,22 +251,22 @@ describe('igla: the loop watch on the Queen', () => {
     /* No variable moves the repository, the API host or the service. */
     const cfg = cfgWith({
       IGLA_REPO: 'gHashTag/t27',
-      RAILWAY_API_URL: 'https://railway.example.test/graphql',
+      platform_API_URL: 'https://platform.example.test/graphql',
     })
     expect(await runIgla(cfg, w.deps)).toBe(0)
     expect(w.calls[0].url).toBe(
-      'https://board-production-2dec.up.railway.app/state'
+      'https://board-production-2dec.up.platform.app/state'
     )
     expect([LOOP_PROJECT, LOOP_ENVIRONMENT, LOOP_SERVICE_ID]).toEqual([
       PROJECT,
       ENVIRONMENT,
       SERVICE,
     ])
-    expect([LOOP_SERVICE, EXECUTOR]).toEqual(['loop', 'railway'])
+    expect([LOOP_SERVICE, EXECUTOR]).toEqual(['loop', 'platform'])
     const d = w.redeploys()
     expect(d).toHaveLength(1)
     expect(d[0].method).toBe('POST')
-    expect(d[0].url).toBe('https://backboard.railway.com/graphql/v2')
+    expect(d[0].url).toBe('https://backboard.platform.com/graphql/v2')
     expect(d[0].body.query).toContain(
       'serviceInstanceRedeploy(environmentId: $environmentId, serviceId: $serviceId)'
     )
@@ -274,14 +274,14 @@ describe('igla: the loop watch on the Queen', () => {
       environmentId: ENVIRONMENT,
       serviceId: SERVICE,
     })
-    /* The tick is IGLA_RAILWAY_TOKEN's, as a project token, nothing else. */
+    /* The tick is IGLA_platform_TOKEN's, as a project token, nothing else. */
     expect(d[0].headers['project-access-token']).toBe(IRAIL)
     expect(d[0].auth).toBeUndefined()
     expect(w.calls.some(c => c.url.includes('example.test'))).toBe(false)
     expect(w.calls.some(c => c.url.includes('github'))).toBe(false)
     expect(w.calls.some(c => c.raw.includes('gHashTag/t27'))).toBe(false)
-    for (const c of w.railwayCalls()) {
-      expect(c.url).toBe(RAILWAY_API)
+    for (const c of w.platformCalls()) {
+      expect(c.url).toBe(platform_API)
       expect(JSON.stringify(c.headers)).not.toContain(QRAIL)
     }
     const q = w.queenCalls()
@@ -420,7 +420,7 @@ describe('igla: the loop watch on the Queen', () => {
     })
     expect(await runIgla(cfgWith(), done.deps)).toBe(0)
     expect(done.redeploys()).toHaveLength(1)
-    expect(done.queenCalls()[0].body.body).toContain('- Railway judge: down')
+    expect(done.queenCalls()[0].body.body).toContain('- platform judge: down')
   })
 
   it('a refused redeploy is a TRIGGER anomaly, retried and kept reported', async () => {
@@ -431,7 +431,7 @@ describe('igla: the loop watch on the Queen', () => {
     expect(body.needs_you).toBe(true)
     expect(body.headline).toMatch(/^igla loop: TRIGGER/)
     expect(body.body).toContain(
-      'TRIGGER loop redeploy refused (HTTP 403): IGLA_RAILWAY_TOKEN needs to deploy service loop in igla-judge production'
+      'TRIGGER loop redeploy refused (HTTP 403): IGLA_platform_TOKEN needs to deploy service loop in igla-judge production'
     )
     expect(body.body).toContain('tick: not redeployed (HTTP 403)')
     expect(first.tg()).toHaveLength(1)
@@ -448,18 +448,18 @@ describe('igla: the loop watch on the Queen', () => {
 
   it('TRIGGER blames the token only on an auth answer', async () => {
     const cases = [
-      [500, 'TRIGGER loop redeploy not accepted: Railway answered HTTP 500'],
+      [500, 'TRIGGER loop redeploy not accepted: platform answered HTTP 500'],
       [
         'timeout',
-        'TRIGGER loop redeploy not sent: Railway did not answer (TimeoutError)',
+        'TRIGGER loop redeploy not sent: platform did not answer (TimeoutError)',
       ],
       [
         'gqlerr',
-        'TRIGGER loop redeploy not accepted: Railway said Service instance not found',
+        'TRIGGER loop redeploy not accepted: platform said Service instance not found',
       ],
       [
         'false',
-        'TRIGGER loop redeploy not accepted: Railway answered without serviceInstanceRedeploy=true',
+        'TRIGGER loop redeploy not accepted: platform answered without serviceInstanceRedeploy=true',
       ],
     ]
     for (const [redeploy, line] of cases) {
@@ -476,7 +476,7 @@ describe('igla: the loop watch on the Queen', () => {
       const w = world({ redeploy })
       await runIgla(cfgWith(), w.deps)
       expect(w.queenCalls()[0].body.body).toContain(
-        `TRIGGER loop redeploy refused (${why}): IGLA_RAILWAY_TOKEN needs to deploy`
+        `TRIGGER loop redeploy refused (${why}): IGLA_platform_TOKEN needs to deploy`
       )
     }
   })
@@ -486,7 +486,7 @@ describe('igla: the loop watch on the Queen', () => {
     for (const [over, says] of [
       [
         { repo: 'gHashTag/t27' },
-        'gHashTag/t27 executor railway runner loop judge judge',
+        'gHashTag/t27 executor platform runner loop judge judge',
       ],
       [
         { executor: 'github' },
@@ -494,11 +494,11 @@ describe('igla: the loop watch on the Queen', () => {
       ],
       [
         { runner_service: 'judge' },
-        'gHashTag/igla-coder-gpu executor railway runner judge judge judge',
+        'gHashTag/igla-coder-gpu executor platform runner judge judge judge',
       ],
       [
         { judge_service: 'board' },
-        'gHashTag/igla-coder-gpu executor railway runner loop judge board',
+        'gHashTag/igla-coder-gpu executor platform runner loop judge board',
       ],
     ]) {
       const w = world({ queen: queenBlock(over) })
@@ -508,7 +508,7 @@ describe('igla: the loop watch on the Queen', () => {
       expect(body.headline).toMatch(/^igla loop: BOARD/)
       expect(body.body).toContain(`BOARD the board names ${says}`)
       expect(body.body).toContain(
-        'this watch gHashTag/igla-coder-gpu executor railway runner loop judge judge: no tick'
+        'this watch gHashTag/igla-coder-gpu executor platform runner loop judge judge: no tick'
       )
       expect(body.body).toContain('tick: held: BOARD')
     }
@@ -529,7 +529,7 @@ describe('igla: the loop watch on the Queen', () => {
     )
     expect(body).toContain('BOARD the board names')
     const asked = w
-      .railwayCalls()
+      .platformCalls()
       .filter(c => c.body.query.includes('deployments('))
       .map(c => c.body.variables.input.serviceId)
     expect(asked).toContain(JUDGE)
@@ -542,11 +542,11 @@ describe('igla: the loop watch on the Queen', () => {
     for (const [over, why] of [
       ...GARBLED.map(judge => [
         { reply: { judge } },
-        'Railway judge not read (Railway answered without deployments.edges)',
+        'platform judge not read (platform answered without deployments.edges)',
       ]),
       [
         { reply: { judge: { data: { deployments: { edges: [{}] } } } } },
-        'Railway judge not read (Railway answered without deployments.edges)',
+        'platform judge not read (platform answered without deployments.edges)',
       ],
       [
         {
@@ -554,7 +554,7 @@ describe('igla: the loop watch on the Queen', () => {
             judge: { errors: [{ message: 'Problem processing request' }] },
           },
         },
-        'Railway judge not read (railway API: Problem processing request)',
+        'platform judge not read (platform API: Problem processing request)',
       ],
       [
         {
@@ -579,7 +579,7 @@ describe('igla: the loop watch on the Queen', () => {
       expect(body.body).toContain(
         'tick: held: busy unknown (RunPod or the judge not read)'
       )
-      expect(body.body).not.toContain('Railway judge: down')
+      expect(body.body).not.toContain('platform judge: down')
     }
   })
 
@@ -594,12 +594,12 @@ describe('igla: the loop watch on the Queen', () => {
       const body = w.queenCalls()[0].body
       expect(body.needs_you).toBe(true)
       expect(notMeasured(body.body)).toContain(
-        '- Railway loop not read (Railway answered without deployments.edges): no tick'
+        '- platform loop not read (platform answered without deployments.edges): no tick'
       )
       expect(body.body).toContain('tick: held: the loop service was not read')
       expect(body.body).not.toContain('no deployment yet')
       /* The judge was read: down is measured here, and said. */
-      expect(body.body).toContain('- Railway judge: down')
+      expect(body.body).toContain('- platform judge: down')
     }
   })
 
@@ -613,14 +613,14 @@ describe('igla: the loop watch on the Queen', () => {
       await runIgla(cfgWith(), w.deps)
       expect(w.redeploys()).toHaveLength(0)
       expect(
-        w.railwayCalls().filter(c => c.body.query.includes('deployments('))
+        w.platformCalls().filter(c => c.body.query.includes('deployments('))
       ).toHaveLength(0)
       const body = w.queenCalls()[0].body.body
       expect(notMeasured(body)).toContain(
-        '- Railway igla-judge not read (Railway answered without project.services.edges)'
+        '- platform igla-judge not read (platform answered without project.services.edges)'
       )
       expect(body).toContain('tick: held: the loop service was not read')
-      expect(body).not.toContain('Railway judge: down')
+      expect(body).not.toContain('platform judge: down')
     }
   })
 
@@ -634,10 +634,10 @@ describe('igla: the loop watch on the Queen', () => {
       await runIgla(cfgWith(), w.deps)
       expect(w.redeploys()).toHaveLength(0)
       expect(
-        w.railwayCalls().filter(c => !c.body.query.includes('projectToken'))
+        w.platformCalls().filter(c => !c.body.query.includes('projectToken'))
       ).toHaveLength(0)
       expect(w.queenCalls()[0].body.body).toContain(
-        'IGLA_RAILWAY_TOKEN is not a project token of igla-judge production'
+        'IGLA_platform_TOKEN is not a project token of igla-judge production'
       )
     }
     for (const services of [
@@ -659,26 +659,26 @@ describe('igla: the loop watch on the Queen', () => {
     }
   })
 
-  it('not configured: says what it cannot measure, and only IGLA_RAILWAY_TOKEN ticks', async () => {
+  it('not configured: says what it cannot measure, and only IGLA_platform_TOKEN ticks', async () => {
     const w = world()
-    /* The Queen's own Railway and GitHub tokens stay set, and are not used. */
-    const cfg = cfgWith({ RUNPOD_API_KEY: '', IGLA_RAILWAY_TOKEN: '' })
+    /* The Queen's own platform and GitHub tokens stay set, and are not used. */
+    const cfg = cfgWith({ RUNPOD_API_KEY: '', IGLA_platform_TOKEN: '' })
     expect(await runIgla(cfg, w.deps)).toBe(0)
     const body = w.queenCalls()[0].body
     expect(body.needs_you).toBe(true)
     expect(body.headline).toMatch(/^igla loop: ok, 3 not measured/)
     expect(body.body).toContain('no RUNPOD_API_KEY on queen-watch')
     expect(body.body).toContain(
-      'Railway judge: no IGLA_RAILWAY_TOKEN on queen-watch'
+      'platform judge: no IGLA_platform_TOKEN on queen-watch'
     )
     expect(body.body).toContain(
-      'loop runner: no IGLA_RAILWAY_TOKEN on queen-watch, no tick'
+      'loop runner: no IGLA_platform_TOKEN on queen-watch, no tick'
     )
     expect(body.body).toContain(
-      'tick: none: no IGLA_RAILWAY_TOKEN on queen-watch'
+      'tick: none: no IGLA_platform_TOKEN on queen-watch'
     )
     expect(w.calls.some(c => c.url.includes('runpod'))).toBe(false)
-    expect(w.railwayCalls()).toHaveLength(0)
+    expect(w.platformCalls()).toHaveLength(0)
     expect(w.calls.some(c => c.url.includes('github'))).toBe(false)
   })
 
@@ -812,7 +812,7 @@ describe('igla: the loop watch on the Queen', () => {
     expect(await runIgla(cfgWith(), w.deps)).toBe(2)
     expect(w.log()).toContain('lacks limits.loop_max_h')
     expect(w.redeploys()).toHaveLength(0)
-    expect(w.railwayCalls()).toHaveLength(0)
+    expect(w.platformCalls()).toHaveLength(0)
     expect(w.queenCalls()[0].body.needs_you).toBe(true)
   })
 
@@ -828,7 +828,7 @@ describe('igla: the loop watch on the Queen', () => {
     expect(w.queenCalls()[0].body.body).toContain(
       `- board live.loop_runner: iterate: ${msg}`
     )
-    /* Railway says the run exited; an old board event does not hold the tick. */
+    /* platform says the run exited; an old board event does not hold the tick. */
     expect(w.redeploys()).toHaveLength(1)
   })
 
@@ -847,7 +847,7 @@ describe('igla: the loop watch on the Queen', () => {
     expect(runs.map(w => w.tg().length)).toEqual([0, 0, 1, 0, 0])
     expect(runs[0].queenCalls()[0].body.needs_you).toBe(true)
     expect(runs.every(w => w.redeploys().length === 0)).toBe(true)
-    expect(runs.every(w => w.railwayCalls().length === 0)).toBe(true)
+    expect(runs.every(w => w.platformCalls().length === 0)).toBe(true)
     /* Measured again: a change, reported and DMed. */
     const back = world({ later: cfg.repeatS + 3600 })
     expect(await runIgla(cfg, back.deps)).toBe(0)
@@ -872,7 +872,7 @@ describe('igla: the loop watch on the Queen', () => {
       expect(await runIgla(cfgWith(), w.deps)).toBe(2)
       expect(w.log()).toContain(`lacks limits.${k}`)
       expect(w.redeploys()).toHaveLength(0)
-      expect(w.railwayCalls()).toHaveLength(0)
+      expect(w.platformCalls()).toHaveLength(0)
       expect(w.queenCalls()[0].body.needs_you).toBe(true)
     }
     for (const k of NEED_STRINGS) {
@@ -880,7 +880,7 @@ describe('igla: the loop watch on the Queen', () => {
       expect(await runIgla(cfgWith(), w.deps)).toBe(2)
       expect(w.log()).toContain(`lacks ${k}`)
       expect(w.redeploys()).toHaveLength(0)
-      expect(w.railwayCalls()).toHaveLength(0)
+      expect(w.platformCalls()).toHaveLength(0)
     }
     /* A string where a number belongs is missing too. */
     const typo = world({
@@ -978,7 +978,7 @@ describe('igla: the loop watch on the Queen', () => {
     const watch = world()
     await runIgla(cfgWith({ IGLA_TRIGGER: '0' }), watch.deps)
     expect(watch.redeploys()).toHaveLength(0)
-    expect(watch.railwayCalls().length).toBeGreaterThan(0)
+    expect(watch.platformCalls().length).toBeGreaterThan(0)
     expect(watch.queenCalls()[0].body.body).toContain(
       'tick: off (IGLA_TRIGGER=0)'
     )

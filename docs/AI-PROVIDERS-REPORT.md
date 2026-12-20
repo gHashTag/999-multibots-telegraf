@@ -131,7 +131,7 @@ src/services/UniversalProviderManager.ts         — реестр моделей
 | **OpenRouter**                | запасной чат в `aiChatService`; dead `generateGeminiImage`                                                                                 | `services/aiChatService.ts:96-111`; `services/generateGeminiImage.ts` — DEAD                                                                                                                 | **CFG-UNUSED** (только fallback)                                   |
 | **Replicate meta-llama-3-8b** | чат при наличии `REPLICATE_API_TOKEN` — приоритетнее всех в `chatWithAI`                                                                   | `aiChatService.ts:199-223`                                                                                                                                                                   | **LIVE** (ветка)                                                   |
 | **NVIDIA Nemotron**           | только vision/audio на render-агенте                                                                                                       | render `provider.ts:273-304`                                                                                                                                                                 | **LIVE** (специализированный)                                      |
-| **Ollama**                    | внутренний дешёвый рунг render-агента                                                                                                      | render `provider.ts:333-344` (`queen-ollama.railway.internal`)                                                                                                                               | **LIVE** (последний рунг)                                          |
+| **Ollama**                    | внутренний дешёвый рунг render-агента                                                                                                      | render `provider.ts:333-344` (`queen-ollama.platform.internal`)                                                                                                                               | **LIVE** (последний рунг)                                          |
 | **reserve**                   | generic OpenAI-совместимый рунг                                                                                                            | render `provider.ts:323-332`                                                                                                                                                                 | **LIVE** (конфигурируемый)                                         |
 | **Sync Labs**                 | lip-sync `sync/lipsync-2`                                                                                                                  | `core/synclabs/*`, `core/lipsync/providers/SyncLipSyncProvider`                                                                                                                              | **LIVE** (в фабрике, config `isAvailable:false`)                   |
 | **HeyGen**                    | аватар-видео (3 пары ключей)                                                                                                               | `services/heygen.ts`, `heygenService.ts`                                                                                                                                                     | **LIVE** (ai-reels)                                                |
@@ -388,7 +388,7 @@ fallback `glm-4.5-flash`; платный `glm-5.3` отвечает 1113 на н
 - `nemotron`: vision/audio-модальности, `https://integrate.api.nvidia.com/v1`,
   `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, `NVIDIA_API_KEY` (`:273-304`).
 - `reserve`: generic `RESERVE_BASE_URL/RESERVE_API_KEY/RESERVE_MODEL` (`:323-332`).
-- `ollama`: внутренний `http://queen-ollama.railway.internal:11434/v1`,
+- `ollama`: внутренний `http://queen-ollama.platform.internal:11434/v1`,
   `OLLAMA_MODEL || 'qwen3:1.7b'`, tools отключены (`:333-344`).
 - Выбор провайдера: БД `agent_settings.agent_provider` перекрывает env
   `AGENT_PROVIDER` (`provider.ts:524-535`, тест `provider-choice.test.ts:42-84`);
@@ -398,7 +398,7 @@ fallback `glm-4.5-flash`; платный `glm-5.3` отвечает 1113 на н
 - Пулы ключей с ротацией: `GLM_API_KEYS`, `KIE_AI_API_KEYS`, `*_2.._9`
   (`:37-45`, `:453-467`).
 - Транспорт к боту: `src/services/trinityAgent.ts` — base
-  `https://vibee-render-production.up.railway.app` (`:37`), `X-Api-Key` =
+  `https://vibee-render-production.up.platform.app` (`:37`), `X-Api-Key` =
   `RENDER_API_KEY` (`:171-173`), история `GET /api/agent/history?limit=40`
   (`:60`), чат — NDJSON-стрим `POST /api/agent/chat` (`:587-628+`), ответ несёт
   `provider` как `provider/model` (`:69-73`), таймауты 90 с тишины / 420 с ход.
@@ -565,7 +565,7 @@ Veo 3.1 — прямого Sora нет.
 
 `.env` — только 5 бутстрап-переменных Infisical
 (`INFISICAL_CLIENT_ID/CLIENT_SECRET/PROJECT_ID/ENVIRONMENT`, `NODE_ENV` —
-`.env.example`); остальное из Infisical/Railway.
+`.env.example`); остальное из Infisical/platform.
 
 Имена, найденные в коде (значения не раскрывались): `KIE_AI_API_KEY`,
 `KIE_AI_API_KEYS`, `KIE_API_KEY`, `KIE_CHAT_MODEL`, `KIE_LIVE_PROBE`,

@@ -1,7 +1,7 @@
 /**
  * Selection of the Supabase server key by JWT role, not by variable name.
  *
- * Witnessed 2026-09-13 on Railway production: `SUPABASE_SERVICE_KEY` carried an
+ * Witnessed 2026-09-13 on platform production: `SUPABASE_SERVICE_KEY` carried an
  * anon JWT while `SUPABASE_SERVICE_ROLE_KEY` carried service_role. The old
  * name-first order picked anon, storage uploads hit RLS, and the welcome-avatar
  * Inngest event was never sent. These tests pin the role-first contract.

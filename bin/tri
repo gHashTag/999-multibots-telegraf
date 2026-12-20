@@ -18,7 +18,7 @@ set -u
 # edited file after the group (measured on a copy, same day).
 {
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-. "$ROOT/bin/helpers/rail.sh"  # rvars: Railway by explicit ids
+. "$ROOT/bin/helpers/rail.sh"  # rvars: platform by explicit ids
 RENDER="$ROOT/apps/vibee-editor/render"
 LOOP="$ROOT/.claude/loop-opus"
 # Память автономного цикла по CRM. Отдельно от $LOOP: там скрипты смены,
@@ -83,12 +83,12 @@ tri — оболочка Trinity S³AI
   tri browser layers [ID]  кнопка видна, но «не найдена»: тени и фреймы страницы (Reddit: 370 теней)
   tri browser composer [ID]  что СЕЙЧАС лежит в полях X, по полю, и какие кнопки есть (без нажатий)
   tri blog-share detail [slug]  что ответила КАЖДАЯ сеть, целиком
-  tri rail            вызовы Railway без явного проекта (rc 1) -- ids живут в bin/helpers/rail.sh
+  tri rail            вызовы platform без явного проекта (rc 1) -- ids живут в bin/helpers/rail.sh
   tri pod        отвечает ли удалённый браузер И С КАКИХ ПОР (код 1 — не отвечает)
   tri tabs [--json]  сколько вкладок открыто в поде и близко ли до потолка PID (ничего не закрывает)
   tri heal [--json]  перезапустить браузер, НО только если он действительно молчит (отказ — нормальный ответ)
   tri verdicts   последний итог приёмки по каждому агенту (тот, что на карточках /agents)
-  tri secret NAME  положить секрет в Railway скрытым вводом — значение не проходит через чат
+  tri secret NAME  положить секрет в platform скрытым вводом — значение не проходит через чат
   tri traffic [дни]  откуда приходят люди, по каналам (utm_source), по умолчанию 30 дней
   tri reach /путь [метод]  пропустит ли замок рендера вызов без подписи (isPublic)
   tri bare-fetch  вызовы приложения без подписи, которые упрутся в замок рендера (401 до обработчика)
@@ -168,7 +168,7 @@ tri — оболочка Trinity S³AI
   tri funnel     воронка владельца одним экраном: этапы, шаги, утечка карточек
   tri headroom   числа, которые говорят про запас, а не про потери (форма 54)
   tri sweep [hive|log] [n]  обходы продавца в проде: журнал улья (навсегда)
-                 или лог Railway (с последнего деплоя)
+                 или лог platform (с последнего деплоя)
   tri open       что ещё открыто по pipeline-STATUS.md
   tri tests      тесты денег и iOS-модулей
   tri all        ВЕСЬ серверный набор (Node 20) — свои файлы зелёные ≠ зелёный проект
@@ -225,7 +225,7 @@ tri — оболочка Trinity S³AI
   Состояние проекта
   tri schema     таблицы, которые код считает существующими, против настоящих
   tri schema-drift [--baseline]  unique indexes, defaults, NOT NULL of the live DB vs deployment/queen-watch/schema-baseline.json (read-only)
-  tri crm-source какая копия users/payments живая: Supabase или Railway
+  tri crm-source какая копия users/payments живая: Supabase или platform
   tri shipped    уехало ли в прод — и пользуется ли им кто-нибудь
   tri drift      влито, но не выехало: сервис отвязан, main застрял или сборка падает
   tri eyes       видит ли агент браузер человека: вкладки, снимок, описание от зрения
@@ -236,8 +236,8 @@ tri — оболочка Trinity S³AI
   tri in-bundle <текст> [app|queen]  доехал ли текст в живой бандл приложения или доски
   tri work-report <PR> [repo]  примет ли шлюз trinity отчёт о работе: head_sha и валидатор
   tri a2a "<задача>" [--surface s] [--fresh]  дать задачу агенту владельца и смотреть, как он справится
-  tri remote-check [render|player|root] [-- файлы]  проверки в облаке (Railway), а не на Mac
-  tri ci [PR...]               что Railway сказал о PR: отметка railway/checks (ci-bridge)
+  tri remote-check [render|player|root] [-- файлы]  проверки в облаке (platform), а не на Mac
+  tri ci [PR...]               что platform сказал о PR: отметка platform/checks (ci-bridge)
   tri ci --recheck <PR>        прогнать голову PR заново (комментарий /recheck)
   tri remote-check [--repo DIR] website -- check:ИМЯ  проверки сайта trinity там же
   tri remote-check mutants|spec -- x.mutants.json|x.t27  мутанты и контроли спеки там же (2 = не измерено)
@@ -743,7 +743,7 @@ case "${1:-}" in
   throttle)
     # ЗА ЧЕЙ АДРЕС СЧИТАЕМ. Урок 07.09.2026, ошибка моя же.
     #
-    # Railway обрывает TLS у себя и идёт в контейнер сам, поэтому
+    # platform обрывает TLS у себя и идёт в контейнер сам, поэтому
     # `remoteAddress` -- адрес ПРОКСИ, один на всех. Лимит, ключом которого
     # служит только он, считает всю платформу за одного человека: десять
     # попыток в минуту -- и вход закрыт всем сразу. Это не защита, это авария,
@@ -817,10 +817,10 @@ case "${1:-}" in
     # ИЗ КАКОЙ КОПИИ CRM СЧИТАЕТ ДЕНЬГИ.
     #
     # `users` и `payments_v2` лежат ДВАЖДЫ: в облачном Supabase и в Postgres
-    # на Railway. Замер 08.09.2026: копии разошлись -- платежи в Railway
+    # на platform. Замер 08.09.2026: копии разошлись -- платежи в platform
     # отставали на 12 дней, -- а `crm-tools.ts` читает Supabase, тогда как все
     # остальные таблицы агента (tg_sessions, hive_events, crm_touches) на
-    # Railway. Инструмент продаж, смотрящий в отставшую копию, показывает
+    # platform. Инструмент продаж, смотрящий в отставшую копию, показывает
     # позапрошлую выручку как сегодняшнюю.
     #
     # Код возврата 1, если CRM читает НЕ самую свежую копию.
@@ -936,7 +936,7 @@ case "${1:-}" in
   snapshot-diff) shift; node "$ROOT/bin/helpers/snapshot-diff.mjs" "$ROOT" "$@" ;;
   drift)
     # Merged is not shipped. 0 clear, 1 an anomaly (named), 2 could not look.
-    shift; node "$ROOT/scripts/railway-drift.mjs" "$@" ;;
+    shift; node "$ROOT/scripts/platform-drift.mjs" "$@" ;;
 
   shipped)
     # Уехало ли в прод -- и пользуется ли им кто-нибудь. Два разных вопроса.
@@ -1030,7 +1030,7 @@ case "${1:-}" in
     # УЛЕЙ: КТО СМОТРИТЕЛЬ, ЖИВ ЛИ ЖУРНАЛ, ИДУТ ЛИ ОТЧЁТЫ.
     #
     # Заведено 07.09.2026. Причина в другом репозитории: в trios лежат два
-    # append-only журнала, `gardener_decisions` и `railway_audit_events`, и у
+    # append-only журнала, `gardener_decisions` и `platform_audit_events`, и у
     # ОБОИХ ноль читателей -- ничего из них не выбирает. Журнал умирает не от
     # ошибки, а от того, что в него перестают смотреть. Эта команда и есть
     # способ смотреть.
@@ -1261,15 +1261,15 @@ PYEOF
     ;;
   bridge-preflight)
     # ЧТО НУЖНО МОСТУ В ОБЛАКЕ (2026-10-09). На Mac мост берёт токены ботов и
-    # ключ агента через `railway variables`; облачному контейнеру Claude Code
+    # ключ агента через `platform variables`; облачному контейнеру Claude Code
     # нужны три вещи, и без любой из них мост «не измерен», а не «зелёный»:
     #   сеть  -- окружение пускает к четырём адресам ниже (Allowed domains);
     #            правка политики действует на НОВЫЙ контейнер, не на текущий;
-    #   секрет -- RAILWAY_TOKEN (токен проекта 999): из него мост сам читает
+    #   секрет -- platform_TOKEN (токен проекта 999): из него мост сам читает
     #            ключи, как на Mac; или AGENT_KEY для одной двери /mcp;
-    #   CLI   -- railway (npm i -g @railway/cli: реестр npm открыт всегда).
+    #   CLI   -- platform (npm i -g @platform/cli: реестр npm открыт всегда).
     # Значения секретов не печатаются: только «задан / нет».
-    hosts="app.t27.ai api.telegram.org api.kie.ai backboard.railway.com"
+    hosts="app.t27.ai api.telegram.org api.kie.ai backboard.platform.com"
     bad=0
     echo "сеть:"
     for h in $hosts; do
@@ -1278,15 +1278,15 @@ PYEOF
       else echo "  ✓ $h ($code)"; fi
     done
     echo "секреты (только имена):"
-    for v in RAILWAY_TOKEN AGENT_KEY; do
+    for v in platform_TOKEN AGENT_KEY; do
       if [ -n "${!v:-}" ]; then echo "  ✓ $v задан"; else echo "  · $v нет"; fi
     done
-    if [ -z "${RAILWAY_TOKEN:-}" ] && [ -z "${AGENT_KEY:-}" ]; then
-      echo "  ✗ нужен RAILWAY_TOKEN (или AGENT_KEY) в Secrets окружения"; bad=1
+    if [ -z "${platform_TOKEN:-}" ] && [ -z "${AGENT_KEY:-}" ]; then
+      echo "  ✗ нужен platform_TOKEN (или AGENT_KEY) в Secrets окружения"; bad=1
     fi
-    if command -v railway >/dev/null 2>&1; then echo "cli: ✓ railway"
-    elif [ -n "${RAILWAY_TOKEN:-}" ]; then echo "cli: ✗ railway нет — npm i -g @railway/cli"; bad=1
-    else echo "cli: · railway нет (нужен вместе с RAILWAY_TOKEN)"; fi
+    if command -v platform >/dev/null 2>&1; then echo "cli: ✓ platform"
+    elif [ -n "${platform_TOKEN:-}" ]; then echo "cli: ✗ platform нет — npm i -g @platform/cli"; bad=1
+    else echo "cli: · platform нет (нужен вместе с platform_TOKEN)"; fi
     [ "$bad" = 0 ] && echo "мост готов: tri bridge 144022504 435572800" || echo "мост НЕ измерим из этого контейнера: см. ✗ выше"
     exit "$bad"
     ;;
@@ -1307,11 +1307,11 @@ PYEOF
     #
     # Запускать на сервисе бота: там и токены ботов, и RENDER_API_KEY.
     #
-    # `--service`, never `railway service`: the link is per directory and
+    # `--service`, never `platform service`: the link is per directory and
     # shared by every session in this checkout (see `commands` below).
     shift
     bash "$ROOT/bin/helpers/fresh-for-tokens.sh" "$ROOT" || exit 3
-    railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service 999-multibots-telegraf -- \
+    platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service 999-multibots-telegraf -- \
       node "$ROOT/scripts/bridge.cjs" "$@"
     ;;
 
@@ -1343,7 +1343,7 @@ PYEOF
     # days after the package was installed.
     shift
     bash "$ROOT/bin/helpers/fresh-for-tokens.sh" "$ROOT" || exit 3
-    railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service 999-multibots-telegraf -- \
+    platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service 999-multibots-telegraf -- \
       node "$ROOT/scripts/client-pack.cjs" "$@"
     ;;
 
@@ -1353,16 +1353,16 @@ PYEOF
     # One draft-only canary per agent on the live service, as the owner.
     # PASS: it answered in its own words and called one of its tools. FAIL:
     # anything that publishes, sends or spends. The key comes from AGENT_KEYS
-    # injected by `railway run` and is never printed.
+    # injected by `platform run` and is never printed.
     #
-    # First run, 2026-09-24 (a one-off Railway function, the cloud session
+    # First run, 2026-09-24 (a one-off platform function, the cloud session
     # had no CLI): 5/5 PASS. Google's search provider answered HTTP 402 and
     # it fell back to the keyless floor -- BRAVE_SEARCH_API_KEY fixes that.
     shift
     if [ "${1:-}" = "--dry" ]; then
       node "$ROOT/scripts/agents-acceptance.cjs" --dry; exit $?
     fi
-    railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service vibee-render -- \
+    platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service vibee-render -- \
       node "$ROOT/scripts/agents-acceptance.cjs" "$@"
     ;;
 
@@ -1376,12 +1376,12 @@ PYEOF
     #
     # Read-only: tg_history over the render's MCP. It sends nothing.
     #
-    # `--service`, not `railway service`: the link is per directory and shared
+    # `--service`, not `platform service`: the link is per directory and shared
     # by every session working in this checkout. Switching it here once pulled
     # the link out from under a session deploying the browser pod.
     shift
     bash "$ROOT/bin/helpers/fresh-for-tokens.sh" "$ROOT" || exit 3
-    railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service 999-multibots-telegraf -- \
+    platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service 999-multibots-telegraf -- \
       node "$ROOT/scripts/commands-answered.cjs" "$@"
     ;;
 
@@ -1417,7 +1417,7 @@ PYEOF
     ID="${1:-144022504}"
     KEY=$(rvars vibee-render \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
-    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: railway login (ids: bin/helpers/rail.sh)"; exit 69; }
+    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: platform login (ids: bin/helpers/rail.sh)"; exit 69; }
     OUT=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
       "https://app.t27.ai/api/agent/stop?telegram_id=$ID" \
       -H "X-Api-Key: $KEY")
@@ -1444,7 +1444,7 @@ PYEOF
     ID="${1:-144022504}"
     KEY=$(rvars vibee-render \
            | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
-    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: railway login (ids: bin/helpers/rail.sh)"; exit 69; }
+    [ -z "$KEY" ] && { echo "RENDER_API_KEY недоступен: platform login (ids: bin/helpers/rail.sh)"; exit 69; }
     curl -s "https://app.t27.ai/mcp" \
       -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"crm_leads\",\"arguments\":{\"limit\":15},\"telegram_id\":\"$ID\"}}" \
@@ -2239,7 +2239,7 @@ PYEOF
     # 2 GiB of one build): 8.7 GiB free on 2026-10-03 and nothing said a word.
     bash "$ROOT/bin/helpers/disk-floor.sh"
     echo; echo "── конвейер ──"; (cd "$RENDER" && npx tsx scripts/pipeline-check.ts | tail -3)
-    echo; echo "── влито = выехало ──"; node "$ROOT/scripts/railway-drift.mjs" || true
+    echo; echo "── влито = выехало ──"; node "$ROOT/scripts/platform-drift.mjs" || true
     # ПОЛ ПРИБОРОВ. Смысл держать его здесь: проверяют его ровно тогда, когда
     # уже подозревают, а подозрение приходит поздно. 08.09.2026 батарея
     # `score-spec-answers` восемь итераций печатала «поверен» с подставным

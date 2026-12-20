@@ -120,7 +120,7 @@ export function resolveMonitorProvider(
 // The client is created lazily, on first use.
 // The cache is keyed on the door it was built for: a bare `if (!openai)` kept
 // the first client for the life of the process, so changing the provider in
-// Railway left the old base URL in place until something restarted the service.
+// platform left the old base URL in place until something restarted the service.
 let openai: OpenAI | null = null
 let openaiKeyedOn = ''
 function getOpenAI(): { client: OpenAI; provider: MonitorProvider } {
@@ -240,7 +240,7 @@ async function readLogs(): Promise<string> {
 export function logLineTimestamp(line: string): number | null {
   const printf = line.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/)
   if (printf) {
-    // The logger prints server-local time without a zone; Railway runs in UTC.
+    // The logger prints server-local time without a zone; platform runs in UTC.
     const t = Date.parse(`${printf[1]}T${printf[2]}Z`)
     return Number.isFinite(t) ? t : null
   }
@@ -619,7 +619,7 @@ async function sendTelegramNotification(message: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Fallback when file logging is disabled on the host (Railway: no LOG_DIR /
+// Fallback when file logging is disabled on the host (platform: no LOG_DIR /
 // combined.log). Instead of a blind "no logs" warning we summarise the last
 // 24h of Inngest runs via the read-only GraphQL status module.
 // ---------------------------------------------------------------------------

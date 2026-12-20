@@ -350,10 +350,10 @@ const selfBase = () =>
  * longer than five minutes.
  *
  * SELF_URL is the render's public host, so a self-call through selfBase()
- * crosses Railway's edge, which closes a request after five minutes with no
+ * crosses platform's edge, which closes a request after five minutes with no
  * data sent. Measured 2026-09-26: the owner's 23-second Kling reel, one call
- * of /api/generate/lipsync, was cut at exactly 300 013 ms (Railway's HTTP log:
- * host vibee-render-production.up.railway.app, 499 upstream, 502 to us) while
+ * of /api/generate/lipsync, was cut at exactly 300 013 ms (platform's HTTP log:
+ * host vibee-render-production.up.platform.app, 499 upstream, 502 to us) while
  * KIE was still drawing. The route lives in this very process; the loopback
  * has no edge to cut it. The port is the one render-server.ts listens on.
  */

@@ -24,8 +24,8 @@ import { redactBotToken } from '@/utils/redactBotToken'
  */
 const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved' // secret-guard-ok: fake fixture token
 const STAYS = '900000022:ZZstaysstaysstaysstaysstaysstaysstays' // secret-guard-ok: fake fixture token
-const OURS = 'http://telegram-bot-api.railway.internal:8081'
-const FILES = 'http://telegram-bot-api.railway.internal:8082'
+const OURS = 'http://telegram-bot-api.platform.internal:8081'
+const FILES = 'http://telegram-bot-api.platform.internal:8082'
 
 const env = (bots: string, extra: Record<string, string> = {}) => ({
   TELEGRAM_API_ROOT: OURS,

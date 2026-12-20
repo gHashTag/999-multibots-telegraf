@@ -50,7 +50,7 @@ scripts/
 .github/
 .gitlab-ci.yml
 
-# Docker Compose (not needed for Railway)
+# Docker Compose (not needed for platform)
 docker-compose*.yml
 fly.toml
 fly.rust.toml

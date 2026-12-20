@@ -59,7 +59,7 @@ topic: the report covers only what is moving now.
   outsiders, not via an unauthenticated link. A security report is text in
   Telegram, not a file on a public shelf.
 - **Secrets never go through chat.** The client sets a new token themselves,
-  or we set it in Railway, but never forward it. If the client sent a key in
+  or we set it in platform, but never forward it. If the client sent a key in
   chat themselves -- ask them to revoke it and purge it from the CRM and Zep.
 - **Do not answer for the owner:** rights, exit terms, prices, deadlines and
   legal matters are written by the owner in their own words. The agent

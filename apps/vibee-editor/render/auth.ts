@@ -38,7 +38,7 @@ import { ICS_PATH as MEETING_ICS_PATH } from './src/spec/meeting-reminders.gen'
 /**
  * Is this a deployed instance rather than someone's laptop?
  *
- * Railway sets RAILWAY_GIT_COMMIT_SHA, and this codebase already trusts it —
+ * platform sets platform_GIT_COMMIT_SHA, and this codebase already trusts it —
  * /health reports `version` from it, and production currently answers with a
  * real sha rather than 'unknown', so the marker is measured, not assumed.
  * Detecting the deployment this way rather than through NODE_ENV matters: if
@@ -46,7 +46,7 @@ import { ICS_PATH as MEETING_ICS_PATH } from './src/spec/meeting-reminders.gen'
  * the whole guard below a decoration that never fires.
  */
 const deployed = () =>
-  !!process.env.RAILWAY_GIT_COMMIT_SHA || !!process.env.RAILWAY_ENVIRONMENT
+  !!process.env.platform_GIT_COMMIT_SHA || !!process.env.platform_ENVIRONMENT
 
 /**
  * The enforcement mode, fail-closed wherever this is deployed.
@@ -190,7 +190,7 @@ export function verifyTelegramLoginWidget(
   }
 }
 
-/** Открыто всегда: health для Railway и отдача уже отрендеренных файлов. */
+/** Открыто всегда: health для platform и отдача уже отрендеренных файлов. */
 const PUBLIC_EXACT = new Set([
   '/health',
   // /api/providers — та же роль, что у /health, только про чужие сервисы:
@@ -675,7 +675,7 @@ export function hasServerKey(req: IncomingMessage): boolean {
  * /.well-known/oauth-authorization-server[/...], then dynamic client
  * registration at POST /register; crawlers fetch /robots.txt. We run no OAuth
  * server, so the guard's 401 is the right answer and stays. What was wrong is
- * the log: each probe printed a refusal on stderr, which Railway files as an
+ * the log: each probe printed a refusal on stderr, which platform files as an
  * error, and a handful per client connect buried real refusals.
  *
  * Exact paths and methods only -- every other refusal is still logged. Used

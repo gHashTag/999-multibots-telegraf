@@ -36,7 +36,7 @@ export const SAID = {
   // The bot could not prove who it is. Retrying does not help; we fix it.
   noKey:
     'Сервер не принял бота — это наша поломка, уже видим её в логах. Кнопка вернулась, нажмите её позже.', // cyrillic-ok: user-facing
-  // 5xx: the render is mid-deploy (a Railway swap takes about a minute).
+  // 5xx: the render is mid-deploy (a platform swap takes about a minute).
   restarting:
     'Сервер перезапускается. Кнопка вернулась — нажмите её ещё раз через минуту.', // cyrillic-ok: user-facing
   timeout: 'Сервер не ответил вовремя. Кнопка вернулась — нажмите её ещё раз.', // cyrillic-ok: user-facing

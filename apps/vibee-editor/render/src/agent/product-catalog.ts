@@ -48,7 +48,7 @@ export const PRODUCTS: readonly Product[] = [
       'оплата звёздами Telegram в самом боте: команда /pro или кнопка в мини-приложении', // cyrillic-ok: prompt copy
     pricesUrl: () =>
       process.env.LEELA_PRICES_URL ||
-      'https://leela-production-e9a0.up.railway.app/api/prices',
+      'https://leela-production-e9a0.up.platform.app/api/prices',
   },
 ]
 

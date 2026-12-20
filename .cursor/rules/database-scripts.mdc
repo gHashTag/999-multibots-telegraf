@@ -12,8 +12,8 @@ alwaysApply: false
 
 ## Usage
 
-The live database is Railway Postgres (`Postgres-NFrq`); take
-`DATABASE_PUBLIC_URL` from `railway variables --kv --service Postgres-NFrq`.
+The live database is platform Postgres (`Postgres-NFrq`); take
+`DATABASE_PUBLIC_URL` from `platform variables --kv --service Postgres-NFrq`.
 The cloud Supabase project is a frozen archive since 2026-10-01.
 
 ### Check Translations

@@ -23,7 +23,7 @@ process.env.MEDIA_DESCRIBE_PAUSE_MS = '0'
 const OWNER = '144022504'
 const LEAD = '900000001'
 const SHELF =
-  'https://vibee-render-production.up.railway.app/s3/assets/1-voice.ogg'
+  'https://vibee-render-production.up.platform.app/s3/assets/1-voice.ogg'
 
 interface Row {
   id: number
@@ -1011,7 +1011,7 @@ describe('describeMedia with a vision endpoint', () => {
     delete process.env.VISION_MODEL
   })
 
-  it('visionConfig: no key -> null; defaults to the Railway private host; explicit base and model win', async () => {
+  it('visionConfig: no key -> null; defaults to the platform private host; explicit base and model win', async () => {
     delete process.env.VISION_API_KEY
     const { visionConfig, resetVisionForTests } = await import(
       './src/agent/media-vision'
@@ -1020,7 +1020,7 @@ describe('describeMedia with a vision endpoint', () => {
     expect(visionConfig()).toBeNull()
     process.env.VISION_API_KEY = 'v' // secret-guard-ok: invented for this test
     expect(visionConfig()).toEqual({
-      base: 'http://vision.railway.internal:8000/v1',
+      base: 'http://vision.platform.internal:8000/v1',
       key: 'v',
       model: 'qwen3-vl-2b-instruct',
     })
@@ -1064,7 +1064,7 @@ describe('describeMedia with a vision endpoint', () => {
       'the plain attempt was made although the stream answered'
     ).toHaveLength(1)
     expect(posts[0].url).toBe(
-      'http://vision.railway.internal:8000/v1/chat/completions'
+      'http://vision.platform.internal:8000/v1/chat/completions'
     )
     const parts = posts[0].body.messages[0].content
     expect(parts[0].type).toBe('text')
@@ -1162,7 +1162,7 @@ describe('describeMedia with a vision endpoint', () => {
               headers: { 'content-type': 'image/jpeg' },
             })
           if (
-            /vision\.railway\.internal/.test(u) &&
+            /vision\.platform\.internal/.test(u) &&
             !String(init?.body).includes('LIVE-SCREEN')
           )
             // The background ask hangs until it is cut off, like a busy slot.
@@ -1208,11 +1208,11 @@ describe('describeMedia with a vision endpoint', () => {
     expect(await sweep).toBeInstanceOf(DescribeFailed)
     // Only the shelf, the cut-off vision ask and the live ask: no chat provider.
     expect(
-      urls.filter(u => !u.includes('vision.railway') && u !== shelfPhoto)
+      urls.filter(u => !u.includes('vision.platform') && u !== shelfPhoto)
     ).toEqual([])
   })
 
-  it('giving way to a live request is logged as info (stdout), never on stderr, which Railway files as error', async () => {
+  it('giving way to a live request is logged as info (stdout), never on stderr, which platform files as error', async () => {
     process.env.VISION_API_KEY = 'v' // secret-guard-ok: invented for this test
     vi.stubGlobal(
       'fetch',
@@ -1330,7 +1330,7 @@ describe('describeMedia with a vision endpoint', () => {
             status: 200,
             headers: { 'content-type': 'image/jpeg' },
           })
-        if (/vision\.railway\.internal/.test(String(url)))
+        if (/vision\.platform\.internal/.test(String(url)))
           return new Response('no', { status: 401 })
         return new Response(
           JSON.stringify({ choices: [{ message: { content: 'кот' } }] }),
@@ -1346,10 +1346,10 @@ describe('describeMedia with a vision endpoint', () => {
     expect(
       await describeMedia(shelfPhoto, 'image', 'image/jpeg', 'photo.jpg')
     ).toBe('кот')
-    expect(urls.filter(u => /vision\.railway/.test(u))).toHaveLength(1)
+    expect(urls.filter(u => /vision\.platform/.test(u))).toHaveLength(1)
     expect(visionConfig()).toBeNull()
     await describeMedia(shelfPhoto, 'image', 'image/jpeg', 'photo.jpg')
-    expect(urls.filter(u => /vision\.railway/.test(u))).toHaveLength(1)
+    expect(urls.filter(u => /vision\.platform/.test(u))).toHaveLength(1)
   })
 })
 
@@ -1818,7 +1818,7 @@ describe('reading a streamed transcription', () => {
  * audio". `.oga` matters for a plainer reason -- it is what Telegram calls a
  * voice note on some paths, which is exactly the thing this feature is for.
  */
-const SHELF_ORIGIN = 'https://vibee-render-production.up.railway.app'
+const SHELF_ORIGIN = 'https://vibee-render-production.up.platform.app'
 
 describe('what may be handed to a transcriber', () => {
   it('takes every container ffmpeg opens, not just the four a chat model takes', async () => {

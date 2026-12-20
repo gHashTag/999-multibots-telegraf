@@ -2,7 +2,7 @@
 // specs/automation/browser-pod-restart.t27 -- why a browser that answers HTTP can have
 // stopped being a browser, and what a restart of it has to prove before it is reported.
 // Host: 999-multibots-telegraf apps/vibee-editor/render/src/browser/health.ts
-//       (browserAnswers, waitForBrowser), pod-driver.ts (fixedDriver, railwayRestart,
+//       (browserAnswers, waitForBrowser), pod-driver.ts (fixedDriver, platformRestart,
 //       driverFromEnv), routes.ts (restartBrowserAsAgent), agent/rounds.ts
 //       (everythingWasBlank, the sentence the person gets when a restart is impossible).
 // WHY this spec exists: from 2026-09-24 to 2026-09-26 the owner could not be signed into any
@@ -107,9 +107,9 @@ module automation::browser_pod_restart {
     pub const RESTART_REBUILDS_NOTHING : bool = true;
     pub const RESTART_KEEPS_THE_PROFILE : bool = true;
     pub const UNCONFIGURED_RESTART_RETURNS_FALSE : bool = true;
-    pub const ENV_TOKEN : str = "RAILWAY_API_TOKEN";
+    pub const ENV_TOKEN : str = "platform_API_TOKEN";
     pub const ENV_SERVICE : str = "BROWSER_POD_SERVICE_ID";
-    pub const ENV_ENVIRONMENT : str = "RAILWAY_ENVIRONMENT_ID";
+    pub const ENV_ENVIRONMENT : str = "platform_ENVIRONMENT_ID";
     pub const RESTART_NEEDS_ALL_THREE : bool = true;
     // The two token kinds are indistinguishable by shape, so a refusal of the first header is
     // retried as the other rather than reported as a broken token.

@@ -1,8 +1,8 @@
 # queen-watch: the bot -> render relays probe, the BROWSER page and the
-# database schema drift check, hourly, as a Railway cron.
+# database schema drift check, hourly, as a platform cron.
 # One npm dependency, pg, for the schema watch only (watch.mjs explains why);
 # installed from the committed lockfile, nothing else.
-# The previous result lives on a Railway volume mounted at /data. A Railway
+# The previous result lives on a platform volume mounted at /data. A platform
 # volume is owned by root, so the process stays root: as `node` it could not
 # write its state and every run would look like a first run.
 FROM node:20-bookworm-slim

@@ -15,7 +15,7 @@
 #   tri tabs --json   the raw answer, for a loop to diff
 # Exit 0 read, 2 could not read, 3 over the cap (for a cron to notice).
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="$1"; shift
 JSON="${1:-}"
 B="${RENDER_BASE:-https://app.t27.ai}"
@@ -25,7 +25,7 @@ if [ -z "$AK" ]; then
   AK=$(rvars vibee-render \
         | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
-[ -n "$AK" ] || { echo "tabs: no agent key (railway login?) -- could not read"; exit 2; }
+[ -n "$AK" ] || { echo "tabs: no agent key (platform login?) -- could not read"; exit 2; }
 
 ANSWER=$(curl -s -m 30 "$B/api/browser/tabs" -H "X-Agent-Key: $AK")
 [ -n "$ANSWER" ] || { echo "tabs: the service did not answer -- could not read"; exit 2; }

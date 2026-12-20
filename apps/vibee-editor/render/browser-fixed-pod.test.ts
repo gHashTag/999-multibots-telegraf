@@ -5,7 +5,7 @@ import { handleBrowser, isThePodsOwner } from './src/browser/routes'
 /**
  * ONE PROVISIONED POD, ONE PERSON.
  *
- * On Railway the only driver is `fixed`: one browser, started once. Two
+ * On platform the only driver is `fixed`: one browser, started once. Two
  * things were wrong with it, and both had kept it from ever being switched on.
  */
 

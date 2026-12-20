@@ -1,15 +1,15 @@
 ---
 name: deploy
-description: Deploy code changes to Railway via GitHub push to main
+description: Deploy code changes to platform via GitHub push to main
 ---
 
-## Railway Deployment
+## platform Deployment
 
 ### Deploy Process
 1. Typecheck locally
 2. Commit changes
 3. Push to `main` branch
-4. Railway auto-deploys from GitHub
+4. platform auto-deploys from GitHub
 
 ### Steps:
 ```bash
@@ -26,28 +26,28 @@ git push origin main
 # Restore: change back to "main production"
 
 # 4. Monitor deploy
-railway logs --build -n 20
+platform logs --build -n 20
 ```
 
 ### After Deploy:
 ```bash
-BASE="https://999-multibots-telegraf-production-2008.up.railway.app"
+BASE="https://999-multibots-telegraf-production-2008.up.platform.app"
 curl -s "$BASE/health"
 ```
 
 ### If Build Fails:
-- Check `railway logs --build` for errors
+- Check `platform logs --build` for errors
 - Common: `npm install` fails → regenerate `package-lock.json`
 - Common: TypeScript errors → set `SKIP_TYPE_CHECK=true` in Dockerfile
 
-### Railway Variables:
+### platform Variables:
 ```bash
-railway variables --set "KEY=VALUE"
-railway variables  # list all
+platform variables --set "KEY=VALUE"
+platform variables  # list all
 ```
 
 ## Important
-- **DO NOT** use `railway up` — it caches Docker images
-- **ALWAYS** push to GitHub main → Railway auto-deploys fresh
+- **DO NOT** use `platform up` — it caches Docker images
+- **ALWAYS** push to GitHub main → platform auto-deploys fresh
 - Pre-push hook blocks main push — temporarily edit `.husky/pre-push`
 - TypeScript 5.9.3 (not 6.x — ts-jest incompatible)

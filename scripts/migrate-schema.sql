@@ -1,5 +1,5 @@
 -- =====================================================================
--- Supabase -> Railway Postgres: reconstructed schema for the 11 non-empty
+-- Supabase -> platform Postgres: reconstructed schema for the 11 non-empty
 -- tables of project yuukfqcsdhkyxegfwlcb.
 --
 -- SOURCE OF TRUTH: the PostgREST OpenAPI (swagger 2.0) document served at

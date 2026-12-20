@@ -50,7 +50,7 @@ describe('an address Telegram will accept', () => {
 
   it('strips whitespace, which is invisible in a deploy variable', () => {
     // A trailing space answers "chat not found" as flatly as a missing @, and
-    // is far harder to see in the Railway UI.
+    // is far harder to see in the platform UI.
     expect(normalizeChatId('  neuro_blogger_pulse \n')).toBe(
       '@neuro_blogger_pulse'
     )

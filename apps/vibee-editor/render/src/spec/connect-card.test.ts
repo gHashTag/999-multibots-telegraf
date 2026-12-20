@@ -393,7 +393,7 @@ describe('connect-card.t27 against the host', () => {
     /* A web_app button: it opens inside Telegram, with the owner's signature. */
     expect(buttons[0]).not.toHaveProperty('url')
     expect(buttons[0].web_app.url).toMatch(
-      /^https:\/\/vibee-render-production\.up\.railway\.app\/api\/social\/connect\/[A-Za-z0-9_-]{16,64}$/
+      /^https:\/\/vibee-render-production\.up\.platform\.app\/api\/social\/connect\/[A-Za-z0-9_-]{16,64}$/
     )
     /* The no-button row is born used: it can never be redeemed. */
     const li = pool.links.find(l => l.network === 'linkedin')!

@@ -228,7 +228,7 @@ async function initializeBots() {
      *
      * Production runs twelve bots: BOT_TOKEN_1..10 and BOT_TOKEN_12
      * (BOT_TOKEN_11 is absent; that slot belongs to OM_AI_Digital_studio_bot).
-     * This file is not what Railway starts -- but it IS declared an entrypoint
+     * This file is not what platform starts -- but it IS declared an entrypoint
      * by scripts/probe-reachability.cjs and probe-will-it-write.cjs, and eight
      * tests hold it in parity with src/index.ts. That is exactly why drifting
      * here is dangerous: the tool that decides which code is reachable was

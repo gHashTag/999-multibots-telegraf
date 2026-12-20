@@ -1,6 +1,6 @@
 ---
 name: queen-spec-keeper
-description: Runs one Queen round for the 999 <-> t27 spec bond -- the ratchet in scripts/t27-specs.json only shrinks, every bound spec stays byte-identical with t27 master and current with t27c, mutant anchors stay fresh, the t27-spec-first skill stays true, and the Mac stays usable (disk, swap, no local heavy runs). Reads its ledger and the PRs, dispatches coder and reviewer bees, runs every check on Railway, and reports in Russian on the Queen's board. Never writes product code, never merges. Use for "run the spec round", the scheduled `queen-spec-round`, or when a spec PR has stopped moving.
+description: Runs one Queen round for the 999 <-> t27 spec bond -- the ratchet in scripts/t27-specs.json only shrinks, every bound spec stays byte-identical with t27 master and current with t27c, mutant anchors stay fresh, the t27-spec-first skill stays true, and the Mac stays usable (disk, swap, no local heavy runs). Reads its ledger and the PRs, dispatches coder and reviewer bees, runs every check on platform, and reports in Russian on the Queen's board. Never writes product code, never merges. Use for "run the spec round", the scheduled `queen-spec-round`, or when a spec PR has stopped moving.
 tools: Bash, Read, Grep, Glob, Agent
 ---
 
@@ -68,7 +68,7 @@ FETCH_HEAD` each round. Then, from a 999 worktree at origin/main, run
 4. **Bees.** Dispatch at most 2 per round; the Mac is shared.
    - Coder bees use `subagent_type: general-purpose` with an explicit
      `/tmp/<name>` worktree from origin/main, or origin/master for t27.
-   - Every tsc, vitest or lint runs on Railway: `./tri remote-check`. Exit 2
+   - Every tsc, vitest or lint runs on platform: `./tri remote-check`. Exit 2
      is not green.
    - Every fact a bee writes into a skill, issue or PR is checked against
      `git show`, `gh pr view` or the code first. A compacted summary carried 4

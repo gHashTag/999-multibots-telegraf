@@ -1,6 +1,6 @@
 # Почему продукт стоит
 
-Замеры: `scripts/probe-why-idle.cjs` (только SELECT), журналы Railway.
+Замеры: `scripts/probe-why-idle.cjs` (только SELECT), журналы platform.
 
 ## Технически всё живо
 

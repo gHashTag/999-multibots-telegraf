@@ -349,7 +349,7 @@ export async function handleContributorKeys(
   const baseUrl =
     deps.baseUrl ??
     process.env.QUEEN_BASE_URL ??
-    'https://trios-agent-server-production.up.railway.app'
+    'https://trios-agent-server-production.up.platform.app'
   if (!proxyToken) return fail(503, 'not_configured')
   let url: URL
   try {

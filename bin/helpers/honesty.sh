@@ -16,7 +16,7 @@
 # rc 0 = clean, 1 = a flagged head or honesty flags, 2 = could not measure.
 # Test seams: TRI_PROVIDER_JSON (a file standing in for the endpoint's body;
 # no key is read and no request is made), TRI_HONESTY_LOG (a file of log
-# lines instead of Railway for 2).
+# lines instead of platform for 2).
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"
 HOURS="${1:-24}"
@@ -87,9 +87,9 @@ if [ -n "${TRI_HONESTY_LOG:-}" ]; then
 else
   ids=$(rdeploy_ids vibee-render "$HOURS")
   if [ -z "$ids" ]; then
-    echo "  ??    log: Railway listed no render deployments -- flags NOT counted"
+    echo "  ??    log: platform listed no render deployments -- flags NOT counted"
     # A measured FAIL above outranks "could not measure" (PR #3670 review):
-    # a watcher reading 2 as a Railway blink would miss a tools-less head.
+    # a watcher reading 2 as a platform blink would miss a tools-less head.
     [ "$rc" -eq 1 ] && exit 1
     exit 2
   fi
@@ -138,7 +138,7 @@ else
   echo "  warn  log, ${HOURS} h over $nd deploy(s): $n answer(s) claimed an action no tool backed:"
   printf '%s\n' "$summary" | tail -n +2
   # Counted lies are a measured 1, even when the head was not measured
-  # (PR #3670 re-review): 2 would read as a Railway blink.
+  # (PR #3670 re-review): 2 would read as a platform blink.
   rc=1
 fi
 exit "$rc"

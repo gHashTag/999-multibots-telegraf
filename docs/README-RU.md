@@ -81,8 +81,8 @@ docker-compose up -d
 рабочие ключи. Настоящие значения лежат в секретах и в репозиторий не коммитятся:
 
 ```bash
-railway variables --kv | grep BOT_TOKEN
-railway variables --kv | grep SUPABASE
+platform variables --kv | grep BOT_TOKEN
+platform variables --kv | grep SUPABASE
 ```
 
 ```

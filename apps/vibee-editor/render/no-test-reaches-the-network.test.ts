@@ -71,7 +71,7 @@ describe('no render test reaches the network', () => {
       expect(neverResolves(h)).toBe(true)
     for (const h of [
       'www.reddit.com',
-      'browser-pod.railway.internal',
+      'browser-pod.platform.internal',
       'localhost',
       '10.0.0.5',
       '::1',

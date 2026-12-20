@@ -23,7 +23,7 @@ cd "$PLAYER"
 [ -d node_modules ] || { echo "npm ci (first run)..."; npm ci --no-audit --no-fund; }
 # The mini-app always talks to app.t27.ai: no env file travels with the repo
 # (.env* is gitignored), so the URL is pinned here for the build -- a silent
-# fallback to SERVICE_ENDPOINTS once shipped the dead Railway host again
+# fallback to SERVICE_ENDPOINTS once shipped the dead platform host again
 # (2026-12-07: a CI deploy rebuilt the editor and the feed died). The value
 # is public by design: it ships in every bundle the browser downloads.
 export VITE_API_URL="${VITE_API_URL:-https://app.t27.ai}"
@@ -36,7 +36,7 @@ export VITE_API_URL="${VITE_API_URL:-https://app.t27.ai}"
 # compiled spec answers ship or refuse, and set -e turns a refusal into a
 # dead deploy before the tar leaves the runner.
 URL_GATE="$ROOT/deployment/ci-bridge/url-gate.mjs"
-URL_GATE_DEAD_RE='vibee-render-production\.up\.railway\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.railway\.app|bucket-production-[0-9]+\.up\.railway\.app|three-head-dragon\.shop'
+URL_GATE_DEAD_RE='vibee-render-production\.up\.platform\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.platform\.app|bucket-production-[0-9]+\.up\.platform\.app|three-head-dragon\.shop'
 # LAW 2: a host of the dead ones' shape (ephemeral PaaS) must be vetted by
 # name; extend URL_GATE_KNOWN_HOSTS when a new PaaS host is signed off.
 URL_GATE_KNOWN_RE="${URL_GATE_KNOWN_HOSTS:-^(app\\.t27\\.ai|([a-z0-9-]+\\.)*t27\\.ai|localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|api\\.telegram\\.org)$}"
@@ -48,7 +48,7 @@ URL_GATE_UNITS_CHECKED="$( { grep -rlaE '' --include='*.js' dist 2>/dev/null; fi
 URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" --include='*.js' dist | wc -l | tr -d ' ' || true)"
 URL_GATE_UNKNOWN_HITS="$(grep -rahoE 'https?://[A-Za-z0-9][A-Za-z0-9.-]*' --include='*.js' dist \
   | sed -E 's#^https?://##' | sort -u \
-  | grep -E '(railway\.app|fly\.dev|onrender\.com|vercel\.app|netlify\.app|herokuapp\.com|\.shop)$' \
+  | grep -E '(platform\.app|fly\.dev|onrender\.com|vercel\.app|netlify\.app|herokuapp\.com|\.shop)$' \
   | grep -cvE "$URL_GATE_KNOWN_RE" || true)"
 URL_GATE_PINNED="${VITE_API_URL:-https://app.t27.ai}"
 URL_GATE_PINNED_ORIGIN=0; URL_GATE_HTTPS=0

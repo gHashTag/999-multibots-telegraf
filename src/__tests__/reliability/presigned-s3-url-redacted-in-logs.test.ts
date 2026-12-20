@@ -3,7 +3,7 @@
  *
  * getSignedUrl (@aws-sdk/s3-request-presigner) mints a URL whose query carries
  * X-Amz-Signature (a time-limited bearer capability — expiresIn=604800 / 7 days) and
- * X-Amz-Credential (the access key id). Anyone with Inngest/Railway log-read access
+ * X-Amz-Credential (the access key id). Anyone with Inngest/platform log-read access
  * could then GET/PUT that object for a week. The render pipeline logged the full URL
  * at several sites; each must log only the base URL (url.split('?')[0]) — dropping
  * the SigV4 query. Class of #1105 (bot tokens in logs).

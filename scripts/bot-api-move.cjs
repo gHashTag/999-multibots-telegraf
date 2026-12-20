@@ -15,7 +15,7 @@
  * Without a shell in the Bot API container, the one mode that runs from here
  * (README, step 4b):
  *
- *   railway run --service vibee-render -- \
+ *   platform run --service vibee-render -- \
  *     node scripts/bot-api-move.cjs <username>=<id> --cloud-logout --pointed
  */
 

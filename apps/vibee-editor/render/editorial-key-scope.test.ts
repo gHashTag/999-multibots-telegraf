@@ -23,8 +23,8 @@ beforeEach(() => {
   vi.stubEnv('AGENT_KEYS', 'full-test-credential:987654321')
   vi.stubEnv('RENDER_API_KEY', 'server-test-credential')
   vi.stubEnv('RENDER_AUTH_MODE', 'warn')
-  vi.stubEnv('RAILWAY_GIT_COMMIT_SHA', '')
-  vi.stubEnv('RAILWAY_ENVIRONMENT', '')
+  vi.stubEnv('platform_GIT_COMMIT_SHA', '')
+  vi.stubEnv('platform_ENVIRONMENT', '')
 })
 afterEach(() => vi.unstubAllEnvs())
 

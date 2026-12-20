@@ -257,19 +257,19 @@ export function dockerDriver(opts: {
 /**
  * WHICH DRIVER THIS DEPLOYMENT HAS, OR HONESTLY NONE.
  *
- * Railway runs the broker but cannot run pods: no API to start a machine per
+ * platform runs the broker but cannot run pods: no API to start a machine per
  * session, and no way to publish the UDP range WebRTC needs. So the driver is
  * chosen by configuration and the absence of one is a real answer -- the
  * route then refuses with "not configured" instead of failing somewhere
  * deeper and looking like a broken browser.
  */
 /**
- * A POD THAT IS ALREADY THERE, BECAUSE RAILWAY CANNOT MAKE ONE PER SESSION.
+ * A POD THAT IS ALREADY THERE, BECAUSE platform CANNOT MAKE ONE PER SESSION.
  *
- * Railway is this project's hosting, and it runs containers happily -- but it
+ * platform is this project's hosting, and it runs containers happily -- but it
  * has no API to start a machine for a visit and stop it after, and no UDP for
- * WebRTC (neko's TCP mux covers that, through a Railway TCP proxy). So on
- * Railway a pod is a SERVICE somebody provisioned once, and this driver hands
+ * WebRTC (neko's TCP mux covers that, through a platform TCP proxy). So on
+ * platform a pod is a SERVICE somebody provisioned once, and this driver hands
  * that one out.
  *
  * WHAT THAT COSTS, said plainly rather than discovered later:
@@ -277,14 +277,14 @@ export function dockerDriver(opts: {
  *   - One browser, not one per client. The broker still refuses to give it to
  *     two people (telegram_id is the primary key of `browser_sessions`), so
  *     the second person is told no rather than shown somebody else's mail.
- *   - `stop` cannot stop it: a Railway service does not scale to zero on
+ *   - `stop` cannot stop it: a platform service does not scale to zero on
  *     request. It is a no-op here, and the idle reaper therefore frees
  *     nothing. The row still goes, so the session ends and the viewer's token
  *     stops working -- which is the part that matters for safety.
  *   - Because `stop` is a no-op, stop-then-start is NOT a restart: it hands the
  *     same Chromium back. A pod whose Chromium has stopped being a browser is
  *     cured by a restart and only by a restart (health.ts), so `restart` here
- *     goes to Railway's own API and restarts the service -- which keeps the
+ *     goes to platform's own API and restarts the service -- which keeps the
  *     profile, because the profile is on a volume. Unconfigured, it returns
  *     false instead of lying.
  *   - The profile is whatever that service has on its volume. `wipeProfile`
@@ -294,10 +294,10 @@ export function dockerDriver(opts: {
  * None of this is a compromise of the architecture: it is the same
  * `PodDriver` seam, with the platform's real shape behind it.
  */
-/** Railway's public API. Overridable only so a test never leaves the process. */
-export const RAILWAY_API = 'https://backboard.railway.com/graphql/v2'
+/** platform's public API. Overridable only so a test never leaves the process. */
+export const platform_API = 'https://backboard.platform.com/graphql/v2'
 
-export interface RailwayServiceRef {
+export interface platformServiceRef {
   token: string
   serviceId: string
   environmentId: string
@@ -312,7 +312,7 @@ const DEPLOYMENT_QUERY = `query($input: DeploymentListInput!) {
 const RESTART_MUTATION = `mutation($id: String!) { deploymentRestart(id: $id) }`
 
 /**
- * TWO KINDS OF RAILWAY TOKEN, AND THE SHAPE DOES NOT SAY WHICH.
+ * TWO KINDS OF platform TOKEN, AND THE SHAPE DOES NOT SAY WHICH.
  *
  * An account token authenticates as `Authorization: Bearer`; a project token --
  * the one worth using here, because it reaches only this project -- has its own
@@ -328,14 +328,14 @@ const AUTH_HEADERS = (token: string): Record<string, string>[] => [
 const REFUSED = /not authorized|unauthorized|invalid token/i
 
 async function graphql(
-  ref: RailwayServiceRef,
+  ref: platformServiceRef,
   query: string,
   variables: Record<string, unknown>
 ): Promise<Record<string, unknown> | null> {
   const call = ref.fetchImpl ?? fetch
   let refusal = 'refused'
   for (const auth of AUTH_HEADERS(ref.token)) {
-    const res = await call(ref.api ?? RAILWAY_API, {
+    const res = await call(ref.api ?? platform_API, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...auth },
       body: JSON.stringify({ query, variables }),
@@ -344,7 +344,7 @@ async function graphql(
       refusal = `HTTP ${res.status}`
       continue
     }
-    if (!res.ok) throw new Error(`railway API HTTP ${res.status}`)
+    if (!res.ok) throw new Error(`platform API HTTP ${res.status}`)
     const body = (await res.json()) as {
       data?: Record<string, unknown>
       errors?: { message?: string }[]
@@ -354,10 +354,10 @@ async function graphql(
       refusal = said
       continue
     }
-    if (said) throw new Error(`railway API: ${said}`)
+    if (said) throw new Error(`platform API: ${said}`)
     return body.data ?? null
   }
-  throw new Error(`railway API: ${refusal}`)
+  throw new Error(`platform API: ${refusal}`)
 }
 
 /**
@@ -371,7 +371,7 @@ async function graphql(
  * The deployment id is asked for first because it changes with every deploy,
  * so it cannot be configuration.
  */
-export async function railwayRestart(ref: RailwayServiceRef): Promise<boolean> {
+export async function platformRestart(ref: platformServiceRef): Promise<boolean> {
   if (!ref.token || !ref.serviceId || !ref.environmentId) return false
   const found = await graphql(ref, DEPLOYMENT_QUERY, {
     input: {
@@ -398,7 +398,7 @@ export async function railwayRestart(ref: RailwayServiceRef): Promise<boolean> {
   )?.edges
   const id = edges?.[0]?.node?.id
   if (typeof id !== 'string' || !id) {
-    throw new Error('railway API: the pod service has no successful deployment')
+    throw new Error('platform API: the pod service has no successful deployment')
   }
   const done = await graphql(ref, RESTART_MUTATION, { id })
   return done?.deploymentRestart === true
@@ -465,20 +465,20 @@ export function driverFromEnv(
     const endpoint = (env.BROWSER_POD_ENDPOINT || '').trim()
     /*
      * The three that make a restart possible. The environment is the one the
-     * broker itself runs in (Railway sets RAILWAY_ENVIRONMENT_ID); the service
+     * broker itself runs in (platform sets platform_ENVIRONMENT_ID); the service
      * is the POD's, which is somebody else's service, so it must be named.
      */
     const ref = {
-      token: (env.RAILWAY_API_TOKEN || '').trim(),
+      token: (env.platform_API_TOKEN || '').trim(),
       serviceId: (env.BROWSER_POD_SERVICE_ID || '').trim(),
       environmentId: (
         env.BROWSER_POD_ENVIRONMENT_ID ||
-        env.RAILWAY_ENVIRONMENT_ID ||
+        env.platform_ENVIRONMENT_ID ||
         ''
       ).trim(),
       /* Only so a test never reaches the real API. */
-      ...((env.RAILWAY_API || '').trim()
-        ? { api: (env.RAILWAY_API || '').trim() }
+      ...((env.platform_API || '').trim()
+        ? { api: (env.platform_API || '').trim() }
         : {}),
     }
     const canRestart = !!(ref.token && ref.serviceId && ref.environmentId)
@@ -487,7 +487,7 @@ export function driverFromEnv(
       ? fixedDriver({
           endpoint,
           cdpEndpoint: (env.BROWSER_POD_CDP || '').trim(),
-          ...(canRestart ? { restartService: () => railwayRestart(ref) } : {}),
+          ...(canRestart ? { restartService: () => platformRestart(ref) } : {}),
           viewPassword:
             (env.BROWSER_POD_VIEW_PASSWORD || '').trim() || undefined,
           adminPassword:

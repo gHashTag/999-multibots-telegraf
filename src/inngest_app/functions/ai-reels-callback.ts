@@ -1,9 +1,9 @@
 /**
- * AI Reels Callback Handler для Railway render-server
+ * AI Reels Callback Handler для platform render-server
  * Это Inngest функция, которая обрабатывает callback после завершения рендеринга видео
  *
  * ВЫЗЫВАЕТСЯ ЧЕРЕЗ: POST событие 'ai-reels-callback'
- * ИСТОЧНИК: Railway render-server
+ * ИСТОЧНИК: platform render-server
  * НАЗНАЧЕНИЕ: Отправка готового видео пользователю в Telegram
  */
 
@@ -17,7 +17,7 @@ import FormData from 'form-data'
 import { telegramApiFor } from '@/services/telegramApi'
 
 /**
- * Interface для callback payload от Railway render-server
+ * Interface для callback payload от platform render-server
  */
 interface AIReelsCallbackPayload {
   download_url?: string
@@ -127,7 +127,7 @@ async function handleCompletedRender(
       `✅ Ваше AI Reels видео готово!\n\n` +
         `⚠️ Видео слишком большое (${(videoBuffer.length / (1024 * 1024)).toFixed(1)}MB)\n\n` +
         `📥 Скачайте видео: ${videoUrl}\n\n` +
-        `🎬 Template 2 (Inngest + Railway)`
+        `🎬 Template 2 (Inngest + platform)`
     )
     return
   }
@@ -136,7 +136,7 @@ async function handleCompletedRender(
     telegramId,
     videoBuffer,
     `ai-reels-${Date.now()}.mp4`,
-    '✅ Ваше AI Reels видео готово!\n\n🎬 Template 2 (Inngest + Railway)'
+    '✅ Ваше AI Reels видео готово!\n\n🎬 Template 2 (Inngest + platform)'
   )
 }
 
@@ -171,7 +171,7 @@ export const aiReelsCallbackFunction = inngest.createFunction(
     // this handler; this callback was the anomaly missing it.
     onFailure: createInngestFailureHandler('AI Reels Callback'),
   },
-  // Canonical event first, legacy event kept for the Railway render-server.
+  // Canonical event first, legacy event kept for the platform render-server.
   [{ event: 'reels/ai.callback' }, { event: 'ai-reels-callback' }],
   async ({ event, step, logger }) => {
     const startTime = Date.now()

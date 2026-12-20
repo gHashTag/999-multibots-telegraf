@@ -7,7 +7,7 @@ description: 'The voice mode in the app chat (orb, talk to the agent hands-free)
 
 A person opens the orb in the chat and talks; the agent answers aloud in the
 same conversation. Everything is ours and free: GigaAM v3 (its own `gigaam`
-service) for Russian ears, whisper (speaches) on Railway for English and as
+service) for Russian ears, whisper (speaches) on platform for English and as
 the fallback, speaches TTS (Kokoro for en, Piper voices for ru) for the mouth.
 
 ## When to use this skill
@@ -219,7 +219,7 @@ called it SLOW.
 
 The same image (`deployment/gigaam`) as a second service, `parakeet`
 (6d9197c7), with `GIGAAM_MODEL=nemo-parakeet-tdt-0.6b-v2 GIGAAM_QUANT=int8`.
-Railway hands service variables to the build as ARGs, so the model a service
+platform hands service variables to the build as ARGs, so the model a service
 bakes is the one it loads. Inside its pod, two phrases our TTS spoke, x3:
 
 | phrase                                   | Parakeet v2 int8 | whisper (tri voice) |
@@ -306,7 +306,7 @@ short clip (31 KB vs ~33 KB) swallow a syllable. Since cycle 6 `tri voice`
 hears every clip it spoke in turn: all misheard is WRONG, a third or more is
 CHECK (exit 2), fewer is "one noisy sample, not a fault".
 
-- Render: `VOICE_SPEAK_URL` (`http://mouth.railway.internal:8080`) and
+- Render: `VOICE_SPEAK_URL` (`http://mouth.platform.internal:8080`) and
   `VOICE_SPEAK_KEY` (the mouth's `MOUTH_KEY`). Unset -> speaches, as before.
   `speak()` tries the mouth first; a refusal, an error, empty audio or a
   timeout (`mouthTimeoutMs`: 3 s + 12 ms a character) falls back to
@@ -319,9 +319,9 @@ CHECK (exit 2), fewer is "one noisy sample, not a fault".
 - `warm()` still loads the voice into speaches, so the fallback is warm.
 - The mouth is NOT wired to GitHub: `./tri mouth deploy` (= `tri ears deploy
 mouth`) from a clean tree after a merge that touches `deployment/mouth`.
-- `railway add --service mouth -v MOUTH_KEY=...` ECHOES the value. If you
+- `platform add --service mouth -v MOUTH_KEY=...` ECHOES the value. If you
   ever create a service that way, rotate the key at once with
-  `railway variables --skip-deploys --set` from a shell variable.
+  `platform variables --skip-deploys --set` from a shell variable.
 
 ## Competitors (researched 2026-10-02)
 
@@ -391,7 +391,7 @@ Mac on 2026-10-02:
 | upload of the phrase                          | 0.5-1 s (33 KB) | every phrase, after the person stops |
 
 - The edge is Singapore, the render and every pod run in `sfo`
-  (`railway status --json` -> `multiRegionConfig.sfo`). The ~250 ms warm
+  (`platform status --json` -> `multiRegionConfig.sfo`). The ~250 ms warm
   round trip is that distance; only moving the render (and its database)
   removes it -- an owner decision, not a loop's.
 - The edge closes an idle connection after 50-60 s (alive at 50, closed at

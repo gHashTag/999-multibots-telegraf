@@ -33,8 +33,8 @@
  * - Without `--commit` it moves nothing. The dry run prints exactly what the
  *   real one would do.
  *
- *   railway run -s 999-multibots-telegraf npx tsx scripts/settle-paid-pending.ts
- *   railway run -s 999-multibots-telegraf npx tsx scripts/settle-paid-pending.ts --commit
+ *   platform run -s 999-multibots-telegraf npx tsx scripts/settle-paid-pending.ts
+ *   platform run -s 999-multibots-telegraf npx tsx scripts/settle-paid-pending.ts --commit
  */
 import { supabaseAdmin } from '@/core/supabase/client'
 import { askOpState } from '@/core/robokassa/opState'
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   if (!creds.login || !creds.password2) {
     console.error(
       'No merchant credentials in this environment. Run it as\n' +
-        '  railway run -s 999-multibots-telegraf npx tsx scripts/settle-paid-pending.ts'
+        '  platform run -s 999-multibots-telegraf npx tsx scripts/settle-paid-pending.ts'
     )
     process.exitCode = 2
     return

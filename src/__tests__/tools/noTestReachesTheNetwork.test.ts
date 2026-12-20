@@ -41,7 +41,7 @@ describe('no root test reaches the network', () => {
       'https://app.t27.ai/api/agent/history'
     ).catch((x: Error) => x)
     expect(String(e)).toMatch(
-      /no network in tests: fetch vibee-render-production\.up\.railway\.app/
+      /no network in tests: fetch vibee-render-production\.up\.platform\.app/
     )
     expect(drainReached()).toEqual([expect.stringContaining(HERE)])
   })

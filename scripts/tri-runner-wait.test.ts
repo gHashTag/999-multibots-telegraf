@@ -1,7 +1,7 @@
 /**
  * tri runner deploy --wait: "deployed" means a NEW deployment is SUCCESS and
  * /health answers ok -- not the previous deploy's SUCCESS, not an upload that
- * returned. git, railway, curl and sleep are stubs on PATH.
+ * returned. git, platform, curl and sleep are stubs on PATH.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
@@ -21,7 +21,7 @@ afterEach(() => {
 
 const OLD = '  old-id | SUCCESS | 2026-10-03 04:02:23 +07:00'
 
-/** The FIRST list is read before the upload (the old newest); then what `railway deployment list` prints on call 1, 2, 3...; the last repeats. */
+/** The FIRST list is read before the upload (the old newest); then what `platform deployment list` prints on call 1, 2, 3...; the last repeats. */
 function run(
   lists: string[],
   health: string,
@@ -39,7 +39,7 @@ function run(
   bin('sleep', 'exit 0')
   bin('curl', `echo '${health}'`)
   bin(
-    'railway',
+    'platform',
     `case "$1 $2" in
   "up deployment/check-runner") echo uploaded; exit 0 ;;
   "deployment list")

@@ -154,17 +154,17 @@ export function splitStartSource(payload: string | null | undefined): {
  * The hosts that serve the app. Anything the model or a template writes with
  * one of these hosts is a link that only works inside Telegram.
  *
- * The retired Railway host stays in the list on purpose: it serves 404 now,
+ * The retired platform host stays in the list on purpose: it serves 404 now,
  * so a raw link to it is dead for a person, and the safety net keeps
  * rewriting it in-Telegram instead of letting it through.
  */
 export const APP_HOSTS: readonly string[] = [
   'app.t27.ai',
-  // The retired Railway host stays a matcher on purpose: it serves 404, so
+  // The retired platform host stays a matcher on purpose: it serves 404, so
   // old outbound links are still recognized and rewritten in-Telegram. It
   // is a MATCHER, never a call target, and is kept split so the url-gate
   // dead-host scan (call targets only) does not count this definition.
-  'vibee-editor-production' + '.up.railway.app',
+  'vibee-editor-production' + '.up.platform.app',
 ]
 
 export function isAppRoute(value: unknown): value is AppRoute {

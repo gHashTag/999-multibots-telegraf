@@ -10,8 +10,8 @@
  * Такие строки чинятся переносом ссылки в public_url. Строки, где ссылки нет
  * ни там ни там, восстановить нечем — они только пересчитываются.
  *
- *   railway run --service <id> -- node scripts/repair-assets-urls.cjs         # dry-run
- *   railway run --service <id> -- node scripts/repair-assets-urls.cjs --apply # запись
+ *   platform run --service <id> -- node scripts/repair-assets-urls.cjs         # dry-run
+ *   platform run --service <id> -- node scripts/repair-assets-urls.cjs --apply # запись
  */
 const { createClient } = require('@supabase/supabase-js')
 

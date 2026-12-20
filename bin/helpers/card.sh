@@ -1,7 +1,7 @@
 #!/bin/bash
 # tri card — как выглядит карточка владельца на живых данных.
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?нужен корень репозитория}"
 cd "$ROOT" || exit 1
 KEY=$(rvars vibee-render \

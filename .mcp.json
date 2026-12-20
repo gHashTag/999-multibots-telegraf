@@ -2,7 +2,7 @@
   "mcpServers": {
     "inngest-dev": {
       "type": "http",
-      "url": "https://inngestinngest-production-c468.up.railway.app/mcp"
+      "url": "https://inngestinngest-production-c468.up.platform.app/mcp"
     },
     "inngest-prod": {
       "type": "stdio",
@@ -10,7 +10,7 @@
       "args": ["tsx", "src/inngest_app/mcp-rest-proxy.ts"],
       "env": {
         "INNGEST_SIGNING_KEY": "${INNGEST_SIGNING_KEY}",
-        "INNGEST_BASE_URL": "https://inngestinngest-production-c468.up.railway.app"
+        "INNGEST_BASE_URL": "https://inngestinngest-production-c468.up.platform.app"
       }
     },
     "vibee-render": {

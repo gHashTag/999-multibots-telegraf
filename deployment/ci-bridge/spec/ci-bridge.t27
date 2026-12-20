@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// specs/automation/ci-bridge.t27 -- which pull request heads run on Railway, and how the verdict is marked.
-// Host: 999-multibots-telegraf deployment/ci-bridge/bridge.mjs (a Railway service that sends a
+// specs/automation/ci-bridge.t27 -- which pull request heads run on platform, and how the verdict is marked.
+// Host: 999-multibots-telegraf deployment/ci-bridge/bridge.mjs (a platform service that sends a
 // PR head to the check-runner and writes the verdict back to GitHub).
-// Trace: owner 2026-10-09: "fix CI/CD", "I have no money, find another way", "we have Railway,
+// Trace: owner 2026-10-09: "fix CI/CD", "I have no money, find another way", "we have platform,
 // do it there". No GitHub Actions job had started in that repository since June (account
 // billing), so every PR carried red checks that never ran.
 // Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and compiled
@@ -11,7 +11,7 @@
 // v1 (2026-10-09): a head runs once, a lost pending reruns after an hour, no backfill, no fork;
 // a commit status when allowed, else a check run, else nothing; error is never green; the
 // installation token is renewed before its last five minutes.
-// v2 (2026-10-09): the bridge heals a stale deploy (Railway skipped the deploys of #3945,
+// v2 (2026-10-09): the bridge heals a stale deploy (platform skipped the deploys of #3945,
 // #3946, #3947, #3949 and #3957: the service kept running old code); a trusted `/recheck`
 // comment newer than the mark runs the head again.
 // v3 (2026-10-09): the live app may write neither statuses nor checks but may comment
@@ -29,7 +29,7 @@ module automation::ci_bridge {
     pub const VERSION : u8 = 4;
 
     // The name of the mark on GitHub, a commit status context or a check run name.
-    pub const CONTEXT : str = "railway/checks";
+    pub const CONTEXT : str = "platform/checks";
     // The local gates, in the runner's own names: the pre-commit type gates, the pre-push
     // related tests, the bundle boot and the player lint ratchet. tri remote-check runs the
     // same list.
@@ -107,7 +107,7 @@ module automation::ci_bridge {
     }
 
     // A running bridge that does not contain the latest commit touching its own directory
-    // was not redeployed: it asks Railway to deploy main, once per process, and only after it
+    // was not redeployed: it asks platform to deploy main, once per process, and only after it
     // has run long enough that a deploy in flight would already have replaced it.
     pub const STALE_GRACE_S : u32 = 600;
     fn heal_due(contains_latest: bool, uptime_s: u32, healed: bool) -> bool {

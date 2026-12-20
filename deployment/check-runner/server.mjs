@@ -1,7 +1,7 @@
 /**
  * THE CHECKS RUN IN THE CLOUD, NOT ON THE OWNER'S MAC.
  *
- * Owner, 2026-09-22: "everything should work in the cloud -- on Railway".
+ * Owner, 2026-09-22: "everything should work in the cloud -- on platform".
  * Measured that day: the Mac has 8 cores and 8 GB, three or four sessions
  * each ran tsc and a vitest of 7-8 workers at once, swap sat at 9 of 10 GB
  * and tests that take 5 s timed out at 30. So the checks come here.
@@ -14,7 +14,7 @@
  *
  *   POST /run?suites=website&files=check:queen-castle,typecheck:ratchet
  *     body    a .tar.gz of a gHashTag/trinity checkout instead (owner,
- *             2026-10-04: "run all experiments on Railway, the computer
+ *             2026-10-04: "run all experiments on platform, the computer
  *             here is choking" -- the Mac sat at load average 800). Each
  *             name is an npm script of apps/website, run in order, each
  *             with its own exit code under "website:<name>".
@@ -472,8 +472,8 @@ async function runPerName(job, suite, names, res, result, signal) {
 
 /*
  * One run at a time, in arrival order. A request whose client has gone --
- * curl killed, the bee gave up, Railway's edge cut it (a request may last
- * 15 minutes at most, docs.railway.com/networking/public-networking/
+ * curl killed, the bee gave up, platform's edge cut it (a request may last
+ * 15 minutes at most, docs.platform.com/networking/public-networking/
  * specs-and-limits) -- is skipped when its turn comes, and a running one is
  * stopped: until 2026-10-06 every dead request still waited its turn and
  * then ran its whole suite to a closed socket, so the live ones queued
@@ -543,7 +543,7 @@ async function handleRun(req, res, url) {
     tar.on('close', code => resolve(code))
   )
   /*
-   * An upload cut short (Railway's edge allows a body 5 minutes) throws
+   * An upload cut short (platform's edge allows a body 5 minutes) throws
    * here; the tar waiting for the rest of it is killed and the dir removed.
    * 2026-10-06 the container held ~80 such tars, each waiting since its cut.
    */

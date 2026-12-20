@@ -24,10 +24,10 @@ Read FIRST (`TRI_LOOP=agents tri loop`), write at the END
    tsc, check:player-types, mutations). Never merge red local checks, never
    force-push, merge commit (not squash) like #2952/#2960. After a merge:
    unsubscribe the PR, restart the branch from origin/main (fast-forward),
-   watch the Railway deploy of vibee-render and vibee-editor to SUCCESS.
+   watch the platform deploy of vibee-render and vibee-editor to SUCCESS.
    Never read a secret value into the conversation (`${{service.VAR}}`
    references only).
-6. Anything outward (a Railway service, a deploy, a post) is created only
+6. Anything outward (a platform service, a deploy, a post) is created only
    with the owner's approval, and removed right after use.
 
 ## СЕЙЧАС В РАБОТЕ
@@ -56,7 +56,7 @@ agents`, this memory file. Branch claude/vibrant-heisenberg-bijrhv, PR #2960
   after the deploy since the table is empty; Threads in blog-share + skip
   signed-out networks (61676d3a); `tri verdicts`. NOT done: Instagram
   posting (needs a media upload through the web composer via CDP
-  DOM.setFileInputFiles) -- next candidate. The Railway function
+  DOM.setFileInputFiles) -- next candidate. The platform function
   `agents-acceptance-once` is NOT reused (skill cloud-agent-does-the-work:
   no one-off functions); it still idles until the owner deletes it.
 - Tick 5 (24.09 08:07-08:20 UTC): self-critique of tick 4. The morning
@@ -104,7 +104,7 @@ agents`, this memory file. Branch claude/vibrant-heisenberg-bijrhv, PR #2960
   channel (`__channel` in /start, `traffic_starts`), CRM panel, `tri tag`.
   Branch claude/vibrant-heisenberg-bijrhv. NEXT TO VERIFY on prod: a GET
   /api/agents/acceptance 200 and a POST /api/traffic/arrival 200 in the
-  Railway http log (none seen yet since #2982); after this deploy, the
+  platform http log (none seen yet since #2982); after this deploy, the
   first `/api/traffic/start` from the bot service (999-multibots-telegraf).
 
 - Tick 10 (26.09 UTC), owner: «изучи что сделал другой агент ... добавь
@@ -132,10 +132,10 @@ agents`, this memory file. Branch claude/vibrant-heisenberg-bijrhv, PR #2960
       the status is named and the repo page is hinted (tick 3).
 - [x] job: job_hunters now reads crm_messages history first (tick 3). After
       merge, re-run `tri agents job` and compare `looked.history`.
-- [ ] Railway service `agents-acceptance-once` (3023df8d…) still exists:
+- [ ] platform service `agents-acceptance-once` (3023df8d…) still exists:
       delete-service timed out THREE times (MCP 60 s limit). Stop retrying it
       from the loop; the owner removes it in the dashboard (Settings -> Delete)
-      or with `railway service delete`. It only idles.
+      or with `platform service delete`. It only idles.
 - [ ] render `isolated-reader.test.ts` "a heap blown by one file" times out
       at 5 s in the cloud container, with or without this branch (checked by
       stash, tick 2). Pre-existing; the worker's heap ceiling is slow here.
@@ -157,8 +157,8 @@ agents`, this memory file. Branch claude/vibrant-heisenberg-bijrhv, PR #2960
 ## Lessons (tick 3)
 
 - ROOT-CAUSE FROM THE PROD LOG BEFORE CODING. The habr anomaly looked like a
-  proxy/guard problem; one Railway log query (`filter "[web]"`, the run's
-  minute) said 404 in one line. `mcp__Railway__get-logs` with serviceId
+  proxy/guard problem; one platform log query (`filter "[web]"`, the run's
+  minute) said 404 in one line. `mcp__platform__get-logs` with serviceId
   6339df9c... and a 15-minute window is the fastest check there is.
 - A deny-by-default taint rule (web_read's offered set) must be taught about
   every URL the system itself derives; otherwise a helpful hint is a dead end.
@@ -271,7 +271,7 @@ headers, then`tri reach` each path) found the two dead routes of this
 - vibee-editor (player) deploys FAIL when a player test is red: the image
   runs `tsc && test-gate` during the build. #3042 changed the lipsync model
   but not kieProvider.test, so the Mini App stayed on the old build.
-  Fixed in #3045. Check after every merge: Railway list-deployments for
+  Fixed in #3045. Check after every merge: platform list-deployments for
   vibee-editor 7aad4834 — a FAILED status there means a player test is red.
 
 ## Tick 12 (26.09, owner asks in chat)
@@ -343,8 +343,8 @@ Anomaly watch / not mine:
 
 ## tick 14 -- "почему пчёлы молчат?" (owner, 2026-09-26, board app.t27.ai/queen)
 
-Diagnosis, grounded in live Railway logs (NOT a guess -- render is network-
-blocked from the session, so all of this is via Railway MCP on project 999):
+Diagnosis, grounded in live platform logs (NOT a guess -- render is network-
+blocked from the session, so all of this is via platform MCP on project 999):
 
 - The hive is UP. trios-agent-server (40d67e62, deployed 12:42 today from
   gHashTag/BrowserOS@fix/queen-worker-provider-and-prompt-size, subdir
@@ -368,7 +368,7 @@ blocked from the session, so all of this is via Railway MCP on project 999):
   undeployed config changes on trios-agent-server (staged 18:35 today -- owner
   or tooling mid-fix; did NOT accept-deploy).
 - SKILL added: `why-the-bees-are-silent` -- the full diagnostic recipe
-  (where the hive lives, the Railway path, honest-tishina vs real breakage).
+  (where the hive lives, the platform path, honest-tishina vs real breakage).
 - NOT fixable from this repo: the selection eligibility + the 404 routes live
   in gHashTag/BrowserOS (out of push scope; fix branch already in flight).
   Honest report to owner + safe next actions, no speculative cross-repo push.

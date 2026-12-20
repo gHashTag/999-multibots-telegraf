@@ -20,16 +20,16 @@ server-to-server вход, и владелец ожидает, что им по�
 ## Облачная сессия Claude Code: рендер как MCP-сервер (27.09.2026)
 
 Владелец: «настрой mcp для удалённой настройки». В `.mcp.json` репозитория
-есть сервер `vibee-render`: `https://vibee-render-production.up.railway.app/mcp`,
+есть сервер `vibee-render`: `https://vibee-render-production.up.platform.app/mcp`,
 заголовок `X-Agent-Key: ${VIBEE_AGENT_KEY:-}`. Сессия, у которой есть и сеть,
 и ключ, видит все инструменты агента как `mcp__vibee-render__*`
 (`crm_story_reel`, `whoami`, `feed_list`…) и работает через них, а не через
-curl и разовые функции Railway.
+curl и разовые функции platform.
 
 Два шага владельца в настройках облачной среды (меню среды в заголовке
 сессии → Edit), затем НОВАЯ сессия:
 
-1. **Сеть:** добавить `vibee-render-production.up.railway.app` в разрешённые
+1. **Сеть:** добавить `vibee-render-production.up.platform.app` в разрешённые
    домены. Без этого любой запрос — `403 connect_rejected` от прокси
    контейнера (замер 24.09 и 27.09).
 2. **Ключ:** переменная окружения `VIBEE_AGENT_KEY` = ключ агента владельца,
@@ -47,7 +47,7 @@ curl и разовые функции Railway.
 тестом `render/mcp-http-client.test.ts`. Честно: SDK работал и до правки
 (терпел ответ на уведомление), мешали только сеть и ключ.
 
-Пока сети нет — дверь через Railway: функция `crm-door-once` (Bun) зовёт
+Пока сети нет — дверь через platform: функция `crm-door-once` (Bun) зовёт
 `/mcp` по внутреннему адресу `RENDER_PRIVATE:8080` с ключом из
 `AGENT_KEYS` (ссылкой, не значением) и ТОЛЬКО передаёт вызов инструменту
 агента; работу делает конвейер. Смотреть её журнал — `get-logs`.
@@ -87,11 +87,11 @@ curl и разовые функции Railway.
 скрипта, в переменной, одну команду:
 
 ```bash
-KEY=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+KEY=$( (platform service vibee-render >/dev/null 2>&1; platform variables --kv 2>/dev/null) \
        | grep -E '^RENDER_API_KEY=' | cut -d= -f2- )
 
 # ключ агента — для /mcp. Берём первый и только его идентификатор до двоеточия.
-AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null) \
+AK=$( (platform service vibee-render >/dev/null 2>&1; platform variables --kv 2>/dev/null) \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 ```
 
@@ -105,7 +105,7 @@ AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/d
 ## Что через это можно
 
 ```bash
-BASE="https://vibee-render-production.up.railway.app"
+BASE="https://vibee-render-production.up.platform.app"
 OWNER=144022504     # telegram_id владельца
 
 # инструменты агента (тот же реестр, что у Claude/Codex снаружи)
@@ -136,7 +136,7 @@ curl -s -X DELETE "$BASE/api/feed/17?telegram_id=$OWNER" -H "X-Api-Key: $KEY"
 и отправить целиком пару, после чего сервер справедливо отказывает.
 
 ```bash
-AK=$( (railway variables --service vibee-render --kv 2>/dev/null) \
+AK=$( (platform variables --service vibee-render --kv 2>/dev/null) \
       | grep '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 curl -s "$BASE/mcp" -H "X-Agent-Key: $AK" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",

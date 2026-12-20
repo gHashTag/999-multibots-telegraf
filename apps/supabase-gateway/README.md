@@ -20,7 +20,7 @@ no value of `SUPABASE_URL` removes it. PostgREST serves tables at the root, so
 The trailing slash on `proxy_pass` is what strips the prefix. That single
 character is the whole reason this service exists.
 
-## Railway services
+## platform services
 
 | service            | public    | role                                                                                                                                                    |
 | ------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ value; PostgREST reads `Authorization` and ignores `apikey`. Both are forwarded
 unchanged so nothing depends on which one is honoured.
 
 Tokens are minted by `scripts/postgrest-mint-keys.cjs` in Supabase's own shape
-(HS256, `{role, iss, iat, exp}`) and written straight into Railway — only
+(HS256, `{role, iss, iat, exp}`) and written straight into platform — only
 fingerprints are ever printed. The secret lives on the `postgrest` service as
 `PGRST_JWT_SECRET`; the tokens the bot will need are alongside it as
 `SUPABASE_ANON_KEY_NEW` and `SUPABASE_SERVICE_ROLE_KEY_NEW`.
@@ -56,18 +56,18 @@ says what is actually going on.
 
 ## Cutover — done 2026-10-01 17:59 UTC
 
-**A Railway variable change, on `999-multibots-telegraf` and `vibee-render`.**
+**A platform variable change, on `999-multibots-telegraf` and `vibee-render`.**
 Both services now point at this gateway; the key variables are references,
 `${{postgrest.SUPABASE_SERVICE_ROLE_KEY_NEW}}`, so no secret was copied by hand.
 `src/core/infisical/index.ts` would overwrite `process.env` with Infisical's
 values — but only when its login succeeds. Checked 2026-10-01: the bot's
 machine identity gets `401 Invalid credentials`, the catch branch runs
-("Infisical unavailable, using process.env fallback"), and the Railway
+("Infisical unavailable, using process.env fallback"), and the platform
 variables are what the process sees. If that identity is ever repaired,
 Infisical wins again and must carry the same three values first:
 
 ```
-SUPABASE_URL              -> https://<gateway>.up.railway.app
+SUPABASE_URL              -> https://<gateway>.up.platform.app
 SUPABASE_SERVICE_KEY      -> the value of SUPABASE_SERVICE_ROLE_KEY_NEW
 SUPABASE_SERVICE_ROLE_KEY -> the value of SUPABASE_SERVICE_ROLE_KEY_NEW
 ```
@@ -77,23 +77,23 @@ Both key names must be set, because `getSupabaseKey()` returns
 using the old Supabase anon key against the new host.
 
 Rollback is putting the three old values back. Since the cutover the bot writes
-only to Railway, so a rollback now strands every write made after 17:59 UTC.
+only to platform, so a rollback now strands every write made after 17:59 UTC.
 
 ### What was moved before the switch
 
-- Every cloud table now exists on Railway (68 were cloud-only; recreated with
+- Every cloud table now exists on platform (68 were cloud-only; recreated with
   their generated columns, enums and the `vector` extension, then copied).
-  Row counts were compared table by table: Railway is behind on none.
+  Row counts were compared table by table: platform is behind on none.
 - Rows present on both sides were compared by value, not by hash — jsonb
   numbers lose trailing zeros in a JSON round trip (`1110.00` -> `1110`), so
   `md5(row::text)` reports differences that are not there.
   - `payments_v2`: the cloud is the record of real money and had been
     backfilled later (`service_type`, descriptions, test rows marked `FAILED`).
-    Cloud values won; the Railway values they replaced are kept in
-    `payments_v2_railway_pre_cutover_20261002`.
+    Cloud values won; the platform values they replaced are kept in
+    `payments_v2_platform_pre_cutover_20261002`.
   - `model_trainings`: the cloud won where its `updated_at` was newer.
-  - `photo_url`, `avatar_url`, `zip_url`: Railway won. Those were rewritten on
-    purpose to the Railway bucket or cleared as dead (`dead_storage_urls_backup`).
+  - `photo_url`, `avatar_url`, `zip_url`: platform won. Those were rewritten on
+    purpose to the platform bucket or cleared as dead (`dead_storage_urls_backup`).
 - Storage: all 849 cloud objects copied into the `supabase-storage` MinIO bucket
   through this gateway; bucket `training-private` created, the code used it
   but the cloud never had it.
@@ -101,4 +101,4 @@ only to Railway, so a rollback now strands every write made after 17:59 UTC.
   moved aside to `users_split_stubs_20261001`, not deleted.
 
 Gateway deploys do not follow `main` automatically: trigger them with
-`serviceInstanceDeployV2` in Railway GraphQL.
+`serviceInstanceDeployV2` in platform GraphQL.

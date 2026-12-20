@@ -6,7 +6,7 @@ stdin, never inline on a command line (an inline value lands in shell history).
 
 General rule for every `gh secret set` below: run it with **no** `--body`, paste
 the token at the prompt, press Enter. `gh` reads it from stdin and it never
-touches history. Same for `railway variables --set` — use the stdin form shown.
+touches history. Same for `platform variables --set` — use the stdin form shown.
 
 ## Summary
 
@@ -14,10 +14,10 @@ touches history. Same for `railway variables --set` — use the stdin form shown
 |---|-------|-------|--------------|--------|
 | 1 | `PROJECT_TOKEN` | gHashTag/trinity secret (set 2026-03-12) | **BROKEN** — `gh: Bad credentials (HTTP 401)` on every run; zero successful runs of `project-auto-status.yml` back to 2026-09-06 | Create new classic PAT, set secret |
 | 2 | `AGENT_GH_TOKEN` | gHashTag/trinity secret (set 2026-09-23) | **WORKS** — `board-release.yml` 5/5 green, last run opened 999-multibots-telegraf PR #3296 | Nothing now; note its expiry date |
-| 3 | `RAILWAY_API_TOKEN` | gHashTag/trinity secret (set 2026-03-11) | **UNKNOWN** — `agent-queue-drain.yml` fails every 5 min, but the cause is the URL, not the token (see §3) | Fix the endpoint first; rotate only if it then says `Not Authorized` |
+| 3 | `platform_API_TOKEN` | gHashTag/trinity secret (set 2026-03-11) | **UNKNOWN** — `agent-queue-drain.yml` fails every 5 min, but the cause is the URL, not the token (see §3) | Fix the endpoint first; rotate only if it then says `Not Authorized` |
 | 4 | Cloud Supabase keys (project `yuukfqcsdhkyxegfwlcb`, NeuroBlogger) | nothing live reads them (see §4) | **Unused since 2026-10-01 cutover**, still valid | Optional hardening: disable legacy keys / rotate JWT secret + DB password |
 | 5 | Supabase personal access token (`sbp_…`) | `~/.claude.json` → MCP server `supabase` (project `/Users/playra/999-multibots-telegraf`, plus a `_disabledMcpServers_BACKUP` copy) | **WORKS** — `list_projects` answered (5 projects) | Rotate if the owner considers it exposed; update two places in `~/.claude.json` |
-| 6 | Infisical machine identity of the bot (`INFISICAL_CLIENT_ID/SECRET` on Railway `999-multibots-telegraf`) | Railway | **BROKEN (401)** per memory; harmless because the bot falls back to `process.env` | Do NOT repair before Infisical holds the gateway values (§6) |
+| 6 | Infisical machine identity of the bot (`INFISICAL_CLIENT_ID/SECRET` on platform `999-multibots-telegraf`) | platform | **BROKEN (401)** per memory; harmless because the bot falls back to `process.env` | Do NOT repair before Infisical holds the gateway values (§6) |
 
 Red checks that are **not** token problems (do not rotate anything for them):
 
@@ -143,7 +143,7 @@ in gHashTag/t27 (no 401s in t27 failures since 2026-09-28).
 
 ---
 
-## 3. `RAILWAY_API_TOKEN` (gHashTag/trinity) — endpoint bug first, token unknown
+## 3. `platform_API_TOKEN` (gHashTag/trinity) — endpoint bug first, token unknown
 
 **Used by**: `agent-queue-drain.yml` (every 5 min, **73 failures since
 2026-09-30, no success in the last 200 runs**), `agent-cron-cleanup.yml`
@@ -151,30 +151,30 @@ in gHashTag/t27 (no 401s in t27 failures since 2026-09-28).
 `create-pool-services.yml`, `t27-media-schedules.yml` (green).
 
 **Symptom**: `jq: parse error: Invalid numeric literal at line 1, column 10`.
-The step POSTs to `https://railway.com/graphql/v2`, which today returns the
-Railway **HTML website**, not JSON (verified: `curl -X POST
-https://railway.com/graphql/v2` → `<!DOCTYPE html>…`). The API lives at
-`https://backboard.railway.com/graphql/v2` (answers JSON
+The step POSTs to `https://platform.com/graphql/v2`, which today returns the
+platform **HTML website**, not JSON (verified: `curl -X POST
+https://platform.com/graphql/v2` → `<!DOCTYPE html>…`). The API lives at
+`https://backboard.platform.com/graphql/v2` (answers JSON
 `{"errors":[{"message":"Not Authorized"…` for a bad token). So the failure says
 nothing about the token yet.
 
-**Do first (code, PR in trinity)**: replace `https://railway.com/graphql/v2` with
-`https://backboard.railway.com/graphql/v2` in every trinity workflow:
+**Do first (code, PR in trinity)**: replace `https://platform.com/graphql/v2` with
+`https://backboard.platform.com/graphql/v2` in every trinity workflow:
 ```bash
-grep -rln 'railway.com/graphql/v2' .github/workflows
+grep -rln 'platform.com/graphql/v2' .github/workflows
 ```
-(`agent-cron-cleanup.yml` also uses `railway.com/graphql/v2` and is "green" only
+(`agent-cron-cleanup.yml` also uses `platform.com/graphql/v2` and is "green" only
 because it does not parse the answer strictly — fix it in the same PR.)
 
 **Then, only if the drain now logs `Not Authorized`, rotate.** Required type:
-Railway **account** token (or team token) with access to the project in
-`RAILWAY_PROJECT_ID`; a *project* token will not do because the workflow sends
+platform **account** token (or team token) with access to the project in
+`platform_PROJECT_ID`; a *project* token will not do because the workflow sends
 `Authorization: Bearer` to the public API and queries `project(id:)`.
 
-Create: https://railway.com/account/tokens
+Create: https://platform.com/account/tokens
 
 ```bash
-gh secret set RAILWAY_API_TOKEN --repo gHashTag/trinity
+gh secret set platform_API_TOKEN --repo gHashTag/trinity
 gh workflow run agent-queue-drain.yml --repo gHashTag/trinity
 gh run list --repo gHashTag/trinity --workflow agent-queue-drain.yml --limit 1
 ```
@@ -182,7 +182,7 @@ Green = `success` and the log has `📊 Free pool slots: N/2`.
 
 Token pre-check without storing it anywhere:
 ```bash
-read -rs T; curl -s -X POST https://backboard.railway.com/graphql/v2 \
+read -rs T; curl -s -X POST https://backboard.platform.com/graphql/v2 \
   -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"query":"{ me { email } }"}' | jq -r '.data.me.email // .errors[0].message'; unset T
 ```
@@ -192,11 +192,11 @@ read -rs T; curl -s -X POST https://backboard.railway.com/graphql/v2 \
 ## 4. Cloud Supabase keys — project `yuukfqcsdhkyxegfwlcb` (NeuroBlogger)
 
 **Where they are still used — searched 2026-10-02:**
-- Railway, all 52 services in all 11 projects visible to the CLI: **0**
+- platform, all 52 services in all 11 projects visible to the CLI: **0**
   variables whose value contains `supabase.co`, `pooler.supabase` or
-  `yuukfqcsdhkyxegfwlcb`. Every `SUPABASE_*` key on Railway is a JWT with no
+  `yuukfqcsdhkyxegfwlcb`. Every `SUPABASE_*` key on platform is a JWT with no
   `ref` claim (self-issued by the gateway) and every `SUPABASE_URL` points to
-  `supabase-gateway-production-122d.up.railway.app`:
+  `supabase-gateway-production-122d.up.platform.app`:
   - `999-multibots-telegraf`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
   - `vibee-render`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`
   - `Postgres-NFrq`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
@@ -210,7 +210,7 @@ read -rs T; curl -s -X POST https://backboard.railway.com/graphql/v2 \
 - **Still holding cloud values: Infisical** (bot project, see §6) and possibly
   old code in other repos (`gHashTag/nexrender-server`, `ai-server`,
   `ai-server-express`, `NeuroLeelaAgent` read `SUPABASE_*` env) — none of them
-  has a Railway service with a Supabase variable, so nothing *running* that we
+  has a platform service with a Supabase variable, so nothing *running* that we
   can see uses them.
 
 **Status**: nothing live depends on the cloud keys. The project is still
@@ -227,14 +227,14 @@ read -rs T; curl -s -X POST https://backboard.railway.com/graphql/v2 \
    → "Generate a new JWT secret" (invalidates the old anon + service_role keys).
 2. Database password: https://supabase.com/dashboard/project/yuukfqcsdhkyxegfwlcb/database/settings
    → "Reset database password". Store it only in the password manager; no
-   Railway variable references the cloud host, so nothing needs updating.
+   platform variable references the cloud host, so nothing needs updating.
 3. Do NOT pause/delete the project (payments_v2 archive, refunds/disputes).
 
 **Verify (nothing broke)**:
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://supabase-gateway-production-122d.up.railway.app/rest/v1/   # gateway still answers (401/200, not 5xx)
-railway logs --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 --service fc19cbc8-1c2e-407c-930f-82116fd64791 | grep -iE 'supabase|401|JWT' | tail -20
-railway logs --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 --service 6339df9c-15b8-4f51-ba26-4af0b55c596a | grep -iE 'supabase|401|JWT' | tail -20
+curl -s -o /dev/null -w '%{http_code}\n' https://supabase-gateway-production-122d.up.platform.app/rest/v1/   # gateway still answers (401/200, not 5xx)
+platform logs --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 --service fc19cbc8-1c2e-407c-930f-82116fd64791 | grep -iE 'supabase|401|JWT' | tail -20
+platform logs --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 --service 6339df9c-15b8-4f51-ba26-4af0b55c596a | grep -iE 'supabase|401|JWT' | tail -20
 ```
 Green = no new `Invalid API key` / `JWT` errors in the bot (`999-multibots-telegraf`)
 and render (`vibee-render`) for ~15 minutes, and a bot command that reads the
@@ -249,7 +249,7 @@ cloud — that is the finding; re-point it to the gateway, do not re-enable keys
 `projects["/Users/playra/999-multibots-telegraf"].mcpServers.supabase` — the
 token appears twice (`args` after `--access-token`, and
 `env.SUPABASE_ACCESS_TOKEN`), plus a stale copy in
-`_disabledMcpServers_BACKUP.supabase`. Not in any repo, not on Railway, not
+`_disabledMcpServers_BACKUP.supabase`. Not in any repo, not on platform, not
 in GitHub secrets.
 
 **Status**: valid (MCP `list_projects` returned 5 projects on 2026-10-02). It
@@ -278,10 +278,10 @@ connected → `list_projects` returns the 5 projects.
 
 ## 6. Infisical — bot machine identity (401)
 
-**Where**: Railway `999-multibots-telegraf` service has `INFISICAL_CLIENT_ID`,
+**Where**: platform `999-multibots-telegraf` service has `INFISICAL_CLIENT_ID`,
 `INFISICAL_CLIENT_SECRET`, `INFISICAL_PROJECT_ID`, `INFISICAL_ENVIRONMENT`
 (`vibee-render` has none). The identity answers 401, so `initInfisical` falls
-back to `process.env` — which is what keeps the bot on the Railway gateway.
+back to `process.env` — which is what keeps the bot on the platform gateway.
 
 **Trap**: Infisical still holds the **cloud** `SUPABASE_URL` /
 `SUPABASE_SERVICE_KEY`. Repairing the identity first would silently switch the
@@ -290,19 +290,19 @@ bot back to the frozen cloud on the next deploy.
 **Order if the owner wants Infisical alive again**:
 1. In https://app.infisical.com/ → project of `INFISICAL_PROJECT_ID`, env `prod`:
    set `SUPABASE_URL` to the gateway URL and `SUPABASE_SERVICE_KEY` +
-   `SUPABASE_SERVICE_ROLE_KEY` to the gateway service key (copy from Railway
+   `SUPABASE_SERVICE_ROLE_KEY` to the gateway service key (copy from platform
    `postgrest.SUPABASE_SERVICE_ROLE_KEY_NEW` via the dashboard, not the CLI).
 2. Then: Organization → Access Control → Identities → the bot's identity →
    Universal Auth → create a new Client Secret.
 3. ```bash
-   read -rs V && railway variables --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d \
+   read -rs V && platform variables --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d \
      --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 \
      --service fc19cbc8-1c2e-407c-930f-82116fd64791 \
      --set "INFISICAL_CLIENT_SECRET=$V"; unset V
    ```
-   (`--set` with a variable is still argv for the `railway` process for a
-   moment; if that matters, set it in the Railway dashboard instead.)
-4. Verify: `railway logs … --service fc19cbc8-…` shows Infisical loaded (no
+   (`--set` with a variable is still argv for the `platform` process for a
+   moment; if that matters, set it in the platform dashboard instead.)
+4. Verify: `platform logs … --service fc19cbc8-…` shows Infisical loaded (no
    401) and the bot still answers; `SUPABASE_URL` the bot uses is the gateway.
 
 If nobody needs Infisical: leave it broken on purpose, or remove the four
@@ -313,7 +313,7 @@ accidental.
 
 ## IDs used above
 
-- Railway project `999`: `564d9ebd-7aa8-44fe-93ec-e0b03c87158d`, env
+- platform project `999`: `564d9ebd-7aa8-44fe-93ec-e0b03c87158d`, env
   `production`: `e4d200ad-b8a9-4edf-9b25-190a32613b32`
 - `999-multibots-telegraf`: `fc19cbc8-1c2e-407c-930f-82116fd64791`
 - `vibee-render`: `6339df9c-15b8-4f51-ba26-4af0b55c596a`
@@ -338,7 +338,7 @@ be revoked at its issuer and re-issued; no value is reproduced here.
 | z.ai / GLM keys | model-proxy scripts | `MODEL_PROXY_API_KEY` | https://z.ai → API keys → delete, create |
 | `.trinity/ralph/queue/.creds` | was tracked | untracked + `.gitignore` | rotate whatever it held (same issuers as above) |
 
-**Where the new values go**: Railway variables of the service that runs the
+**Where the new values go**: platform variables of the service that runs the
 script, or Infisical — never a tracked file, never a command line. Use the
 stdin forms from the top of this document.
 

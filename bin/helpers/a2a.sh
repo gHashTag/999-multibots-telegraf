@@ -4,7 +4,7 @@
 # Owner, 2026-09-22: "I like how you train it through the browser -- connect
 # my job and social accounts through the agent, to test how it copes; and
 # make getting into this test mode fast". One command instead of a hand-made
-# curl with a key from Railway and a stream parser:
+# curl with a key from platform and a stream parser:
 #
 #   tri a2a "<task>" [--surface miniapp|bot|agent] [--fresh]
 #
@@ -19,7 +19,7 @@
 # agent proposed, and the browser steps this turn took (tri journal).
 # Exit 0 answered, 1 the agent errored or said nothing, 2 could not ask.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="$1"; shift
 TASK=""; SURFACE="miniapp"; FRESH=0
 while [ $# -gt 0 ]; do
@@ -34,7 +34,7 @@ B="${RENDER_BASE:-https://app.t27.ai}"
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
 AK=$(rvars vibee-render \
       | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
-[ -z "$AK" ] && { echo "a2a: no agent key (railway login?) -- could not ask"; exit 2; }
+[ -z "$AK" ] && { echo "a2a: no agent key (platform login?) -- could not ask"; exit 2; }
 HIST='{"messages":[]}'
 [ "$FRESH" = 0 ] && HIST=$(curl -s -m 20 "$B/api/agent/history?limit=20" -H "X-Agent-Key: $AK")
 AK="$AK" B="$B" TASK="$TASK" SURFACE="$SURFACE" HIST="$HIST" python3 - <<'PY'

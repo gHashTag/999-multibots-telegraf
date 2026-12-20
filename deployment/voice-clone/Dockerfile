@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir \
 # The weights are baked into the image at the revision pinned in server.py
 # (MODELS, the one place it lives), and loading them here proves the model
 # starts on CPU before a deploy is ever cut over to it. VOICE_CLONE_MODEL is
-# a build argument as well as a run-time variable: Railway passes the
+# a build argument as well as a run-time variable: platform passes the
 # service's variable to both, so the baked weights are the ones served.
 ARG VOICE_CLONE_MODEL=1.7B
 ENV HF_HOME=/models VOICE_CLONE_MODEL=${VOICE_CLONE_MODEL}

@@ -15,7 +15,7 @@
 # не привязаны. Такие строки помечены и в статистику не идут: подогнать их под
 # ближайший тик значило бы придумать длительность.
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?нужен корень репозитория}"
 LIMIT="${2:-200}"
 cd "$ROOT" || exit 1

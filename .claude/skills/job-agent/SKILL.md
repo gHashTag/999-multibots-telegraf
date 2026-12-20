@@ -43,7 +43,7 @@ This is a TypeScript port of `gHashTag/agent-mail-mcp` (`zmail.py`) inside the r
 ## Connecting the mailbox (the owner does this once)
 
 1. Follow agent-mail-mcp README steps 2–4: api-console.zoho.com → Self Client → generate a code with the read scopes plus `ZohoMail.messages.CREATE` if sending is wanted, then exchange it for a refresh token. Only the owner can mint these; an agent cannot.
-2. On the Railway service `vibee-render`, set these variables:
+2. On the platform service `vibee-render`, set these variables:
    - `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`
    - optionally `ZOHO_REGION` (`com`, `eu`, `in`, …) and `ZOHO_ACCOUNT_ID`
 
@@ -87,7 +87,7 @@ The Job agent stays `training` until one real end-to-end run: a real dialog thro
   - Every agent has a specialist prompt in `render/src/agent/chat.ts` (`marketplaceAgentPrompt`) that names only tools present in `TOOLS`, which `agent-marketplace.test.ts` checks.
   - Each agent's first-press suggestions are in `player/src/pages/agentSuggestions.ts`.
 - **Acceptance on the owner (#2959).** `node scripts/agents-acceptance.cjs [--dry] [ids…]` sends each agent one draft-only prompt on the live service as the owner.
-  - It takes the owner's `X-Agent-Key` from `AGENT_KEY` or from `railway variables --service vibee-render`. The key is never printed.
+  - It takes the owner's `X-Agent-Key` from `AGENT_KEY` or from `platform variables --service vibee-render`. The key is never printed.
   - An agent PASSES when it answers with its own words and calls one of its expected tools.
   - Any tool that publishes, sends or spends is a FAIL.
   - Trainees need #2957 deployed first. A PASS, plus the owner's word, is the evidence for flipping an agent to `live` in `agent-marketplace.ts`.
@@ -103,7 +103,7 @@ The Job agent stays `training` until one real end-to-end run: a real dialog thro
 | habr    | web_read ×2                    | the raw README did not open, the GitHub page did                                  |
 
 - **Google needs a working search.** Set `BRAVE_SEARCH_API_KEY` on `vibee-render`; the Brave Search API has a free tier at api.search.brave.com. `web_search` then prefers it over the reserve (`WEB_SEARCH_BACKEND=brave` forces it). Without the key, the reserve key's OpenRouter balance is zero and every market question lands on Wikipedia, Stack Overflow and Hacker News.
-- **How it was run without a CLI.** The run used a one-off Railway Function in project 999, created with the owner's approval. It had `AGENT_KEYS=${{vibee-render.AGENT_KEYS}}` as a reference, printed only verdicts, and was deleted afterwards. With a CLI, run `tri agents` instead.
+- **How it was run without a CLI.** The run used a one-off platform Function in project 999, created with the owner's approval. It had `AGENT_KEYS=${{vibee-render.AGENT_KEYS}}` as a reference, printed only verdicts, and was deleted afterwards. With a CLI, run `tri agents` instead.
 
 ## Tick 3 of the agents loop (24.09.2026): what changed, and why
 
@@ -130,7 +130,7 @@ The Job agent stays `training` until one real end-to-end run: a real dialog thro
 ## Tick 4 (24.09.2026): agents are checked every day by the service itself
 
 - **The daily run lives in render** (`src/agent/daily-acceptance.ts` +
-  `-wiring.ts`), not in a script or a Railway function (skill
+  `-wiring.ts`), not in a script or a platform function (skill
   `cloud-agent-does-the-work`: the service does the work). Every 30 min it
   asks the verdict table whether 24 h passed since the NEWEST verdict
   (`ACCEPTANCE_EVERY_H`); if so it runs the five canaries as the first
@@ -143,7 +143,7 @@ The Job agent stays `training` until one real end-to-end run: a real dialog thro
 - **Reading it**: `tri verdicts` (public GET, no key) prints the newest
   verdict per agent -- the same line the `/agents` cards show. Exit 1 when
   any agent fails, 3 when nothing was checked yet.
-- Railway log line to look for: `[acceptance] N/5 passed`.
+- platform log line to look for: `[acceptance] N/5 passed`.
 
 ## Tick 5 (24.09.2026): the answer is checked, and a changed table re-checks
 
@@ -174,8 +174,8 @@ The Job agent stays `training` until one real end-to-end run: a real dialog thro
   each verdict is kept as it is made, first look 3 min after a start. Why:
   four deploys in ten minutes kept restarting a 10-minute wait.
 - **Keys never through the chat: `tri secret NAME`** (hidden prompt ->
-  Railway, prints the name and length only). The owner pasted the Brave key
-  into the chat anyway on 24.09; it was set with Railway set-variables, and
+  platform, prints the name and length only). The owner pasted the Brave key
+  into the chat anyway on 24.09; it was set with platform set-variables, and
   EVERY search then answered `brave HTTP 422`. The log now carries Brave's
   own error code (`braveErrorCode`); `SUBSCRIPTION_TOKEN_INVALID` means the
   value is not a Brave key (Brave keys look like `BSA...`, not 64 hex).

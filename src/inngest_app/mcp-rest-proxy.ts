@@ -67,7 +67,7 @@ export type Fetcher = (
   init?: { method?: string; headers?: Record<string, string>; body?: string }
 ) => Promise<{ status: number; text(): Promise<string> }>
 
-const DEFAULT_BASE_URL = 'https://inngestinngest-production-c468.up.railway.app'
+const DEFAULT_BASE_URL = 'https://inngestinngest-production-c468.up.platform.app'
 
 /** `{run_id}` → `runId`, matching the tool's camelCase input schema. */
 export function pathParamToArg(param: string): string {
@@ -196,7 +196,7 @@ export function readConfig(env: NodeJS.ProcessEnv): {
     throw new Error(
       'INNGEST_SIGNING_KEY is not set. The self-hosted Inngest REST API v2 ' +
         'is guarded by the signing key; export it from the Inngest service ' +
-        'variables on Railway before starting the proxy.'
+        'variables on platform before starting the proxy.'
     )
   }
   const baseUrl = (env.INNGEST_BASE_URL ?? DEFAULT_BASE_URL).trim()

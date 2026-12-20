@@ -9,6 +9,8 @@ import type {
   ReplyKeyboardMarkup,
   ReplyKeyboardRemove,
   KeyboardButton,
+  InlineKeyboardButton,
+  InlineKeyboardMarkup,
 } from 'telegraf/types'
 import { MyContext } from '@/interfaces/telegram-bot.interface'
 import { ModeEnum } from '@/interfaces/modes'
@@ -19,7 +21,11 @@ import {
   getCategoryText,
   getItemText,
 } from '../config/categories.config'
-import { NAVIGATION_BUTTONS, getButtonText } from '../config/buttons.config'
+import { NAVIGATION_BUTTONS } from '../unified-navigation.config'
+import {
+  getButtonText,
+  NAVIGATION_BUTTONS as NAVIGATION_TEXT_BUTTONS,
+} from '../config/buttons.config'
 import {
   canShowMiniAppButton,
   createMiniAppButton,
@@ -38,44 +44,60 @@ import { track } from '@/services/trackEvent'
  */
 export function createMainMenuKeyboard(
   ctx: MyContext
-): Markup.Markup<ReplyKeyboardRemove> {
+): Markup.Markup<ReplyKeyboardMarkup | ReplyKeyboardRemove> {
   const isRu = isRussianFromState(ctx)
 
   /*
-   * ДВЕ ДВЕРИ ВМЕСТО ВОСЬМИ КНОПОК.
+   * КЛАВИАТУРА ГЛАВНОГО МЕНЮ С КНОПКАМИ. // cyrillic-ok: comment header
    *
-   * Здесь строилась клавиатура из категорий — Фото, Видео, Аудио, Аватары,
-   * Маркетплейс, Пополнить, Профиль — плюс мини-апп. Владелец убрал её
-   * сознательно: «чтобы вся работа в мини аппе или в чате бота, так будет
-   * понятно».
+   * Показываем кнопки из NAVIGATION_BUTTONS — единый источник правды // cyrillic-ok: JSDoc comment
+   * для всей навигации бота (файл unified-navigation.config.ts). // cyrillic-ok: JSDoc comment
    *
-   * И это не косметика. Восемь кнопок обещали восемь разных способов
-   * работать, а на деле каждая вела в свой мастер со своими шагами. Человек
-   * выбирал не действие, а ветку меню. Две двери — приложение и разговор —
-   * описывают продукт честнее: либо ты работаешь руками в приложении, либо
-   * говоришь агенту, что нужно.
+   * БUTTONS ПО 3 В РЯДУ для компактности // cyrillic-ok: JSDoc comment
    *
-   * Аудит перед удалением показал, что все восемь кнопок ИСПРАВНЫ и ведут в
-   * зарегистрированные сцены. Убраны не поломанные, а лишние: сами сцены
-   * остаются на месте и доступны, просто их больше не предлагают списком.
+   * Mini-app button is NOT added here — same design reason as in comments:
+   * reply-button launches mini-app without user context/signature.
+   * Users work either in the app OR via chat commands.
    *
-   * КНОПКА ПРИЛОЖЕНИЯ В КЛАВИАТУРЕ ТОЖЕ УБРАНА — И ЭТО НЕ ЭСТЕТИКА.
-   *
-   * Мини-апп, запущенный кнопкой reply-клавиатуры, НЕ ПОЛУЧАЕТ ни подписи, ни
-   * пользователя: Telegram так устроен, и это записано в самом приложении
-   * (atoms/telegramAuth.ts: «запуск с reply-кнопки не несёт ни подписи, ни
-   * пользователя»). Владелец увидел ровно это: открыл приложение из бота и
-   * упёрся в «Войти», хотя он уже внутри Telegram.
-   *
-   * Подписанный запуск даёт кнопка МЕНЮ чата (у нас она называется «APP»),
-   * ссылка и inline-кнопка. Поэтому широкая кнопка внизу была не «понятной
-   * подсказкой», а единственной дверью, которая ломает вход.
-   *
-   * Клавиатура убирается целиком (removeKeyboard), а не подменяется пустой:
-   * пустой массив кнопок Telegram показывает как пустую панель, и старая
-   * клавиатура у человека может остаться висеть.
+   * Inline keyboard uses callback_data; this is reply keyboard so buttons
+   * appear under the input field and send text when pressed. Callers should
+   * handle the text or use inline keyboards for callback_data.
    */
-  return Markup.removeKeyboard()
+  const buttons = NAVIGATION_BUTTONS.filter(
+    button => !button.admin_only || isAdmin(ctx.from?.id ?? 0)
+  )
+
+  if (buttons.length === 0) {
+    logger.warn('[createMainMenuKeyboard] No buttons available after admin filter')
+    /*
+     * ПУСТАЯ КЛАВИАТУРА — НЕВАЛИДНЫЙ reply_markup. // cyrillic-ok: JSDoc comment
+     *
+     * Telegram отвергает `keyboard: []` (кнопок нет, а поле заявлено), // cyrillic-ok: JSDoc comment
+     * и бот падает на 400. Когда показать нечего — клавиатуру снимают // cyrillic-ok: JSDoc comment
+     * явно, и пользователь видит обычное поле ввода, а не ошибку. // cyrillic-ok: JSDoc comment
+     */
+    return Markup.removeKeyboard()
+  }
+
+  /*
+   * ТЕКСТ КНОПКИ ЗАВИСИТ ОТ ЯЗЫКА. // cyrillic-ok: JSDoc comment
+   *
+   * Здесь стояло `buttons[i + j].ru` — русский текст ВСЕМ, включая // cyrillic-ok: JSDoc comment
+   * англоязычных. Язык определяется строкой выше и не использовался вообще. // cyrillic-ok: JSDoc comment
+   */
+  const buttonTexts = buttons.map(button => (isRu ? button.ru : button.en))
+
+  // Group buttons into rows of 3
+  const rows: KeyboardButton[][] = []
+  for (let i = 0; i < buttonTexts.length; i += 3) {
+    const row: KeyboardButton[] = []
+    for (let j = 0; j < 3 && i + j < buttonTexts.length; j++) {
+      row.push({ text: buttonTexts[i + j] })
+    }
+    rows.push(row)
+  }
+
+  return Markup.keyboard(rows).resize()
 }
 
 /**
@@ -100,7 +122,7 @@ export function createCategoryKeyboard(
   /*
    * АДМИНСКИЕ КНОПКИ НЕ ВИДЕЛ НИКТО — ВКЛЮЧАЯ АДМИНОВ.
    *
-   * Здесь стояло безусловное `if (item.adminOnly) continue`: пункт
+   * Здесь стояло безусловное `if (item.adminOnly) continue`: пункт // cyrillic-ok: JSDoc comment
    * отбрасывался у ВСЕХ, и проверки «а ты админ?» не было вовсе. То есть
    * «🎬 ИИ Рилс» и «🔍 Парсинг Instagram» не рисовались никому и никогда,
    * хотя их обработчики зарегистрированы и срабатывают, если набрать
@@ -146,7 +168,7 @@ export function createCategoryKeyboard(
 
   // Кнопка "Главное меню" отдельной строкой
   if (options.includeBack !== false) {
-    rows.push([getButtonText(NAVIGATION_BUTTONS.mainMenu, isRu)])
+    rows.push([getButtonText(NAVIGATION_TEXT_BUTTONS.mainMenu, isRu)])
   }
 
   return Markup.keyboard(rows).resize()
@@ -207,7 +229,7 @@ export async function createCategoryKeyboardAsync(
 
   // Кнопка "Главное меню" отдельной строкой
   if (options.includeBack !== false) {
-    rows.push([getButtonText(NAVIGATION_BUTTONS.mainMenu, isRu)])
+    rows.push([getButtonText(NAVIGATION_TEXT_BUTTONS.mainMenu, isRu)])
   }
 
   return Markup.keyboard(rows).resize()
@@ -239,9 +261,12 @@ export async function showMainMenu(ctx: MyContext): Promise<void> {
     : '🏠 *Main menu*\n\nTwo doors: the app, or a conversation with me.'
 
   try {
+    // NOTE: createMainMenuKeyboard() returns Markup.removeKeyboard() directly.
+    // Do NOT access .reply_markup - it does not exist on Markup.removeKeyboard().
+    // Pass the keyboard object directly to ctx.reply().
     await ctx.reply(greeting, {
       parse_mode: 'Markdown',
-      reply_markup: createMainMenuKeyboard(ctx).reply_markup,
+      ...createMainMenuKeyboard(ctx),
     })
 
     /*

@@ -93,7 +93,7 @@
 
 | № | Функция | Описание | Статус |
 |---|---------|----------|--------|
-| 24 | `aiReelsCallbackFunction` | Обработка callback'а от Railway | ✅ Перенесено |
+| 24 | `aiReelsCallbackFunction` | Обработка callback'а от platform | ✅ Перенесено |
 
 ---
 
@@ -199,7 +199,7 @@ export const allInngestFunctions = [
 
 **Методы:**
 - `GET /api/telegram/ai-reels-callback` - Health check
-- `POST /api/telegram/ai-reels-callback` - Webhook от Railway
+- `POST /api/telegram/ai-reels-callback` - Webhook от platform
 
 ---
 

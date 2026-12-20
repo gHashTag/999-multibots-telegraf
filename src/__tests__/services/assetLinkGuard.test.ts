@@ -89,7 +89,7 @@ describe('a reply carrying a link to nothing', () => {
 })
 
 describe('the self-hosted storage answers a missing object with 400', () => {
-  // supabase/storage-api behind the Railway gateway, measured 2026-10-02:
+  // supabase/storage-api behind the platform gateway, measured 2026-10-02:
   // HEAD and GET both answer 400, the verdict is only in the GET body.
   const GATEWAY = ASSET_ORIGINS.find(o => o.includes('supabase-gateway'))!
   const MISSING = `${GATEWAY}/landingpage/avatars/neuro_blogger_bot/levels/5.jpg`

@@ -6,7 +6,7 @@
  * 07:00 UTC daily report (clientTelemetryDaily) that answers the owner's
  * "where do people get stuck". On 2026-10-12 the table was still empty --
  * 0 rows ever -- because the only file that registered the middleware was
- * src/bot.ts, and bot.ts is a PARITY file: "This file is not what Railway
+ * src/bot.ts, and bot.ts is a PARITY file: "This file is not what platform
  * starts". The real entrypoint, src/index.ts, registered session and
  * language and stopped. Every scene move every customer made for three
  * weeks was lost, and the daily report had nothing to count.
@@ -28,7 +28,7 @@ const read = (p: string) => fs.readFileSync(path.join(REPO, p), 'utf8')
 const REGISTRATION = 'bot.use(createClientTelemetryMiddleware())'
 
 describe('every entrypoint that launches a bot records scene moves', () => {
-  it('src/index.ts -- the file Railway actually starts -- registers the telemetry middleware', () => {
+  it('src/index.ts -- the file platform actually starts -- registers the telemetry middleware', () => {
     expect(
       read('src/index.ts'),
       'the daily client report is empty columns in the Postgres of record ' +

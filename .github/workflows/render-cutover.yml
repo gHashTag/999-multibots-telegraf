@@ -1,5 +1,5 @@
 # Render cutover to the T27OS node (igor-house.duckdns.org/vibee/).
-# Owner order 2026-10-26: delete Railway from everywhere, run decentralized.
+# Owner order 2026-10-26: delete platform from everywhere, run decentralized.
 # Two actions, run in this order:
 #   1. export-env    -- pulls /root/bot-farm/.env into a PRIVATE artifact so
 #                       the T27OS node (the Mac render) can be seeded with the
@@ -81,7 +81,7 @@ jobs:
             docker restart ${{ env.BOT_CONTAINER }}
           "
 
-      - name: Rollback -- back to the Railway render
+      - name: Rollback -- back to the platform render
         if: inputs.action == 'cutover' && inputs.rollback == true
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no root@${{ env.BOT_HOST }} "

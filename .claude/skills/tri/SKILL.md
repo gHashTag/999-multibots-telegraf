@@ -210,7 +210,7 @@ through the real `registerCommands`. Six mutants (handler removed or muted)
 
 ### Bridge from a Claude Code cloud container
 
-On a Mac the bridge takes bot tokens and the agent key via `railway
+On a Mac the bridge takes bot tokens and the agent key via `platform
 variables`. A cloud container has neither; until 2026-10-09 the bridge could
 not run there at all (the proxy answered `connect_rejected`). `tri
 bridge-preflight` prints what is missing (exit 0 = ready, 1 = names what is
@@ -218,9 +218,9 @@ closed; secret values are never printed):
 
 | What                                                                                                | Where to fix                                       |
 | --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `vibee-render-production.up.railway.app`, `api.telegram.org`, `api.kie.ai`, `backboard.railway.com` | environment -> Network access -> Allowed domains   |
-| `RAILWAY_TOKEN` (project 999 token) or `AGENT_KEY`                                                  | environment -> Secrets                             |
-| `railway` CLI                                                                                       | `npm i -g @railway/cli` (the npm registry is open) |
+| `vibee-render-production.up.platform.app`, `api.telegram.org`, `api.kie.ai`, `backboard.platform.com` | environment -> Network access -> Allowed domains   |
+| `platform_TOKEN` (project 999 token) or `AGENT_KEY`                                                  | environment -> Secrets                             |
+| `platform` CLI                                                                                       | `npm i -g @platform/cli` (the npm registry is open) |
 
 **Trap:** a policy change applies to a NEW container. A session started
 before the change keeps getting refused -- measure from a new session.
@@ -244,10 +244,10 @@ before the change keeps getting refused -- measure from a new session.
    test, `/start` failed and answered with an error). **An answer is only
    what is neither the guard's phrase nor an error message**, and the check
    first proves it can tell them apart on a command that does not exist.
-3. **The Railway link is shared.** `railway service X` changes the link of
+3. **The platform link is shared.** `platform service X` changes the link of
    the **directory**, and every session in this checkout shares it: switching
    pulls the service out from under a neighbour session. New `tri` commands
-   take the service as a flag: `railway run --service <name> -- ...`.
+   take the service as a flag: `platform run --service <name> -- ...`.
 
 ### Bots on our own Bot API server
 
@@ -264,7 +264,7 @@ had just moved, and the cloud took the bot back three minutes after
 `main` in the host-selection files (exit 3).
 
 From a laptop such a bot shows as `· id … on our Bot API server; not
-reachable from here` -- not a failure: the server listens only on the Railway
+reachable from here` -- not a failure: the server listens only on the platform
 private network. Its health is the `[bot-api]` lines in the bot log. Which
 bots moved and how to roll back: `deployment/telegram-bot-api/README.md`,
 step 4b.

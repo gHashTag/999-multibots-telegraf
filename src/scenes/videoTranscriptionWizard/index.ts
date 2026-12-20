@@ -384,7 +384,7 @@ export const videoTranscriptionWizard = new Scenes.WizardScene<MyContext>(
         // The person's own video goes back by its file_id: Telegram already
         // holds it, nothing is uploaded, and it works on either Bot API.
         // `videoUrl` must never be handed to Telegram here: for a bot on our
-        // own server it is the PRIVATE file endpoint (railway.internal, with
+        // own server it is the PRIVATE file endpoint (platform.internal, with
         // the token in the path), which Telegram's servers cannot fetch -- the
         // send threw, the charge was refunded and the transcript never came.
         await ctx.replyWithVideo(uploadedFileId, {

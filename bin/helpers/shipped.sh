@@ -15,7 +15,7 @@
 #   2. кодом пользуются? -- посчитать строки в базе.
 # Первое без второго -- работа в стол.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 
 BASE="${VIBEE_APP:-https://app.t27.ai}"
 TMP="$(mktemp -d)"

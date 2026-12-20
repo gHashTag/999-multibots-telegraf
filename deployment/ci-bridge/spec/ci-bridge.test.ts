@@ -125,7 +125,7 @@ describe('spec automation/ci-bridge', () => {
     const json = (v: unknown) => new Response(JSON.stringify(v))
     const fetch = async (url: string) => {
       const u = new URL(url)
-      if (u.hostname === 'backboard.railway.com')
+      if (u.hostname === 'backboard.platform.com')
         return json({ data: { serviceInstanceDeployV2: 'd' } })
       if (u.pathname.endsWith('/commits')) return json([{ sha: 'new' }])
       if (u.pathname.includes('/compare/')) return json({ status: 'behind' })
@@ -135,7 +135,7 @@ describe('spec automation/ci-bridge', () => {
       repo: REPO,
       token: 't',
       ownSha: 'old',
-      railwayToken: 'r',
+      platformToken: 'r',
       serviceId: 's',
       environmentId: 'e',
       startedAt: T0,

@@ -571,7 +571,7 @@ export function xComposerText(box: number): string {
 /** The post the API connectors are given: the card lives at our own address. */
 function cardPost(a: Article) {
   const base = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
+    process.env.PUBLIC_URL || 'https://vibee-render-production.up.platform.app'
   ).replace(/\/+$/, '')
   return {
     title: a.title,

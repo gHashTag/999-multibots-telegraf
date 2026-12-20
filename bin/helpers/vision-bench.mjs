@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const base = (
-  process.env.VISION_BASE_URL || 'http://vision.railway.internal:8000/v1'
+  process.env.VISION_BASE_URL || 'http://vision.platform.internal:8000/v1'
 ).replace(/\/$/, '')
 const key = process.env.VISION_API_KEY || ''
 const model = process.env.VISION_MODEL || 'qwen3-vl-2b-instruct'

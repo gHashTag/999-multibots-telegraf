@@ -66,7 +66,7 @@ export const loadBotAssetsAtom = atom(null, async (get, set, kind?: string) => {
     const res = await fetch(url.toString(), { headers: authHeaders() })
 
     if (!res.ok) {
-      // statusText пуст на HTTP/2, а Railway отдаёт всё по h2 — без кода и
+      // statusText пуст на HTTP/2, а platform отдаёт всё по h2 — без кода и
       // тела сообщение получилось бы пустым ровно там, где нужна причина.
       throw await assetsRefusal(res, get(languageAtom))
     }

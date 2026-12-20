@@ -5,7 +5,7 @@ name: Board release (QUEEN_REF follows trinity)
 # The board lives in gHashTag/trinity and is baked into this image at a pinned
 # commit (apps/vibee-editor/Dockerfile, ARG QUEEN_REF). Pinning is right: an
 # unpinned clone makes the image unreproducible and lets a merge in another
-# repository silently change what app.t27.ai serves. Railway's watchPatterns
+# repository silently change what app.t27.ai serves. platform's watchPatterns
 # cannot see that repository either.
 #
 # But the consequence was that shipping the board meant remembering to edit a

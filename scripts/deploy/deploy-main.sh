@@ -119,16 +119,16 @@ deploy() {
           echo \"⚠️ Using self-signed SSL certificate (for testing)\"
         fi
 
-        # HTTPS конфигурация с HTTP callback для Railway compatibility
+        # HTTPS конфигурация с HTTP callback для platform compatibility
         cat > /root/nginx-config-main/default.conf << 'NGINX_EOF'
 # HTTP Server (redirect to HTTPS, except callback endpoint)
 server {
     listen 80;
     server_name three-head-dev.shop;
 
-    # ✅ Allow callback endpoint on HTTP (for Railway render-server compatibility)
+    # ✅ Allow callback endpoint on HTTP (for platform render-server compatibility)
     location = /api/telegram/ai-reels-callback {
-        # ⚠️ HTTP callback - Railway render-server doesn't follow redirects
+        # ⚠️ HTTP callback - platform render-server doesn't follow redirects
         proxy_pass http://999-multibots-main:3000/api/telegram/ai-reels-callback;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;

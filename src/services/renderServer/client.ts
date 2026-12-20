@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger'
 import { renderBaseUrl } from './baseUrl'
 
 /**
- * Клиент удалённого рендера (vibee-render на Railway, Remotion).
+ * Клиент удалённого рендера (vibee-render на platform, Remotion).
  *
  * Первый ЖИВОЙ мост бота к рендер-серверу: прежний путь
  * (`sendDirectToRenderServer`) не вызывался ниоткуда, а конвейер renderRiddle
@@ -32,7 +32,7 @@ export async function renderOnServer(params: {
   const base = renderBaseUrl()
   if (!base) {
     throw new Error(
-      'Рендер-сервер не настроен: нет ни RENDER_SERVER_URL, ни RAILWAY_SERVICE_VIBEE_RENDER_URL'
+      'Рендер-сервер не настроен: нет ни RENDER_SERVER_URL, ни platform_SERVICE_VIBEE_RENDER_URL'
     )
   }
 

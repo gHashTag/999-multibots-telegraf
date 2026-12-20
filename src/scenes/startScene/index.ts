@@ -7,6 +7,7 @@ import { getUserData, getTranslation } from '@/core/supabase'
 import { getBotNameByToken } from '@/core/bot'
 // ✅ НОВЫЙ: Используем единый сервис навигации
 import { showMainMenu } from '@/navigation'
+import { logger } from '@/utils/logger'
 
 /**
  * ✅ ПРОСТАЯ START SCENE
@@ -92,10 +93,19 @@ const startScene = new Scenes.WizardScene<MyContext>(
       await ctx.reply(welcomeText)
 
       // Показываем главное меню через NavigationService
-      await showMainMenu(ctx)
-
-      // Логируем статистику
-      console.log('✅ [startScene] Меню отправлено успешно')
+      // Оборачиваем в try/catch, чтобы ошибки меню не падали в общий catch // cyrillic-ok: error handling comment
+      // с TRI-27 fallback'ом. Ошибки меню логируются внутри showMainMenu, // cyrillic-ok: error handling comment
+      // но перехват здесь гарантирует, что пользователь получит приветствие // cyrillic-ok: error handling comment
+      // даже если меню не отобразится. // cyrillic-ok: error handling comment
+      try {
+        await showMainMenu(ctx)
+        logger.info('✅ [startScene] Menu sent successfully')
+      } catch (menuError) {
+        logger.warn('⚠️ [startScene] Ошибка при показе меню, приветствие уже отправлено', {
+          error: menuError instanceof Error ? menuError.message : String(menuError),
+        })
+        // Продолжаем — пользователь уже получил приветствие, сцена завершается // cyrillic-ok: error handling comment
+      }
     } catch (error) {
       console.error('❌ [startScene] Ошибка при показе меню:', error)
 

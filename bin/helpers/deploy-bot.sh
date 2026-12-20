@@ -36,11 +36,11 @@ GATE="$ROOT/deployment/ci-bridge/deploy-gate.mjs"
 # and the compiled spec answers ship or refuse before anything leaves.
 # The gate's own dead-host literals are carried in URL_GATE_DEAD_RE below,
 # escaped, so the scan does not count this script's own definition. The
-# known bill was real: src/ carried dead Railway defaults as BASE, and
+# known bill was real: src/ carried dead platform defaults as BASE, and
 # every deploy refused until they were repointed to app.t27.ai
 # (repointed 2026-12-08; the refusal was the gate working).
 URL_GATE="$ROOT/deployment/ci-bridge/url-gate.mjs"
-URL_GATE_DEAD_RE='vibee-render-production\.up\.railway\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.railway\.app|bucket-production-[0-9]+\.up\.railway\.app|three-head-dragon\.shop'
+URL_GATE_DEAD_RE='vibee-render-production\.up\.platform\.app|vibee-api-server\.fly\.dev|vibee-telegram-bridge\.fly\.dev|vibee-editor-production\.up\.platform\.app|bucket-production-[0-9]+\.up\.platform\.app|three-head-dragon\.shop'
 URL_GATE_DIR="$(mktemp -d)"
 URL_GATE_CTX="$URL_GATE_DIR/deploy.tar.gz"
 git -C "$ROOT" archive "$REF" | python3 "$ROOT/bin/helpers/deploy-context.py" "$URL_GATE_CTX"
@@ -108,7 +108,7 @@ if [ "$BUILT" = "1" ]; then
 fi
 SMOKE=0; SMOKE_VALUE=0
 if [ "$GATE_VALUE" = "1" ]; then
-  SMOKE=1  # the menu button must point the mini app at the live host, not Railway
+  SMOKE=1  # the menu button must point the mini app at the live host, not platform
   TOKEN="$(grep '^BOT_TOKEN_12=' /opt/t27ai-render/bot.env | cut -d= -f2-)"
   # telegram-api-root-ok: a smoke run by hand on the VPS, not a bot API call
   if curl -s "https://api.telegram.org/bot$TOKEN/getChatMenuButton" \

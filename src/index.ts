@@ -40,7 +40,7 @@ import {
 import { setBotCommands } from './setCommands'
 // ✅ ДОБАВЛЯЕМ IMPORT LANGUAGE MIDDLEWARE
 import { languageMiddleware } from './middlewares/languageMiddleware'
-// Scene-move telemetry: the ONLY entrypoint Railway starts (bot.ts is a
+// Scene-move telemetry: the ONLY entrypoint platform starts (bot.ts is a
 // parity file) -- a registration that lives only in bot.ts records nothing.
 import { createClientTelemetryMiddleware } from './core/telemetry/telemetryMiddleware'
 // ✅ ДОБАВЛЯЕМ IMPORT ОБРАБОТЧИКА ОШИБОК
@@ -804,7 +804,7 @@ async function gracefulShutdown(signal: string) {
    * see those messages again: what the lanes do not finish is lost.
    *
    * So drain + notice replaces redelivery. The lanes get SHUTDOWN_DRAIN_MS
-   * (25 s, under railway.toml's drainingSeconds = 30) to finish. After that,
+   * (25 s, under platform.toml's drainingSeconds = 30) to finish. After that,
    * everyone left is told, in one message each and never as a page to the
    * platform: a seller hears which business clients went unanswered, a
    * person in the bot chat is asked to send the message again, and an owner
@@ -825,10 +825,10 @@ async function gracefulShutdown(signal: string) {
      * chatMemoryService > core/supabase > interfaces > price/helpers >
      * navigation > scenes > aiChatWizard > aiChatService -- in which
      * aiChatWizard read AI_CHAT_MODELS before it existed. Every start crashed
-     * with "Cannot convert undefined or null to object" and Railway kept the
+     * with "Cannot convert undefined or null to object" and platform kept the
      * old build (2026-09-22, deploy e4a0a2fe, healthcheck failed 11 times).
      *
-     * All notices at once, and bounded: Railway kills the container at 30 s.
+     * All notices at once, and bounded: platform kills the container at 30 s.
      */
     await Promise.race([
       Promise.allSettled([
@@ -1129,7 +1129,7 @@ async function startApplication() {
           '  ❌ BASE_WEBHOOK_URL NOT SET in production! Webhooks from Replicate/Kie.ai will fail!'
         )
         console.error(
-          '     Set BASE_WEBHOOK_URL=https://999-multibots-telegraf-production.up.railway.app in Infisical'
+          '     Set BASE_WEBHOOK_URL=https://999-multibots-telegraf-production.up.platform.app in Infisical'
         )
       }
 
@@ -1266,7 +1266,7 @@ async function startApplication() {
     /*
      * The seller that works without being asked -- wired HERE, in the entry
      * that runs in production. src/bot.ts carries its own initializer and
-     * its own copy of this block; that file is not what Railway starts, and
+     * its own copy of this block; that file is not what platform starts, and
      * the first version of the sweep sat there for an hour doing nothing.
      */
     const proactiveMinutes = Number(process.env.CRM_PROACTIVE_MINUTES ?? '30')

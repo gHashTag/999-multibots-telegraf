@@ -505,7 +505,7 @@ describe('a deployment that cannot run pods', () => {
 
   it('hands out a provisioned pod where the platform cannot make one', async () => {
     /*
-     * Railway is this project's hosting and has no API to start a machine
+     * platform is this project's hosting and has no API to start a machine
      * per visit. The seam still holds: a different driver, same broker.
      */
     const exec = async () => ({ stdout: '' })

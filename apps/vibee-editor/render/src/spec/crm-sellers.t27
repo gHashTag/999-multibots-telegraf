@@ -8,7 +8,7 @@
 //       crm_sellers: the list, and on request a probe of each session).
 // Consumer: the bot src/index.ts and src/inngest_app/functions/crm/crmProactiveSweep.ts
 //       (the proactive sweep runs once per seller, in turn).
-// Measured 2026-09-13 on the render's Postgres (Railway Postgres-NFrq, tg_sessions): two rows,
+// Measured 2026-09-13 on the render's Postgres (platform Postgres-NFrq, tg_sessions): two rows,
 // the owner's and a second seller's, session strings of 369 characters each, connected
 // 2026-09-07 and 2026-09-09. The data tables were ALREADY
 // scoped by the caller's id (crm_people.owner_id, crm_messages, crm_touches): only the gate,

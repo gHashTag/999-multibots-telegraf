@@ -3,7 +3,7 @@
  *
  * Owner, 2026-09-22: "links must open inside Telegram; outside Telegram they
  * do not open, so they do not work". The app (app.t27.ai, the same bundle as
- * vibee-editor-production on Railway) knows who is looking only from
+ * vibee-editor-production on platform) knows who is looking only from
  * Telegram's signed launch data; a plain link opened in a phone browser has
  * none. A link to the app goes out as `appLinkFor(bot, route)` (bot:
  * src/navigation/helpers/appLinks.ts; render: render/src/app-links.ts) or as
@@ -20,7 +20,7 @@ import path from 'node:path'
 
 const ROOT = path.join(__dirname, '..', '..', '..')
 
-const HOST_RE = /app\.t27\.ai|vibee-editor-production\.up\.railway\.app/i
+const HOST_RE = /app\.t27\.ai|vibee-editor-production\.up\.platform\.app/i
 
 /** Block-comment markers built from pieces: a literal pair in this file's
  * own source would end the doc comment it sits in. */

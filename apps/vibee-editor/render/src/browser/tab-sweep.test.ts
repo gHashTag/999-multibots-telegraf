@@ -251,10 +251,10 @@ describe('sweepEveryPod', () => {
       poolOf([]) as never,
       ioOf(closed),
       TAB_CAP,
-      'browser-pod.railway.internal:9223'
+      'browser-pod.platform.internal:9223'
     )
     expect(done.map(p => p.who)).toEqual([UNCLAIMED])
-    expect(closed).toEqual([['browser-pod.railway.internal:9223', 'b']])
+    expect(closed).toEqual([['browser-pod.platform.internal:9223', 'b']])
   })
 
   it('does not sweep the same pod twice when a row already names it', async () => {

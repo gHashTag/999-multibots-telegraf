@@ -1,6 +1,6 @@
 /**
  * voice_clone_speak -- text spoken in a cloned voice, by OUR OWN zero-shot
- * service (deployment/voice-clone, Railway service `voice-clone`).
+ * service (deployment/voice-clone, platform service `voice-clone`).
  *
  * Kie has no speech cloning (skill kie-only), so the owner's generated voice
  * comes from here. The service takes one audio sample and the text and
@@ -42,9 +42,9 @@ export const VOICE_CLONE_MAX_CHARS = 600
 export const VOICE_CLONE_SAMPLE_MAX_BYTES = 8 * 1024 * 1024
 /** CPU synthesis of 600 characters takes minutes, not seconds. */
 export const VOICE_CLONE_TIMEOUT_MS = 300_000
-/** The private Railway address; reachable only from inside the project. */
+/** The private platform address; reachable only from inside the project. */
 export const VOICE_CLONE_DEFAULT_URL =
-  'http://voice-clone.railway.internal:8080'
+  'http://voice-clone.platform.internal:8080'
 
 /** Shown to anyone who is neither the owner nor a keeper. */
 export const VOICE_CLONE_LOCKED_REASON =

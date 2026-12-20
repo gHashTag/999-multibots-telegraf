@@ -106,7 +106,7 @@ module automation::engage_desk {
     pub const PARALLEL_TABS_MAX : u8 = 8;  // the desk's tabs at once, when the pod has room
 
     // ---- The pod's room, measured 2026-10-02 ----------------------------------------
-    pub const PIDS_MAX : u16 = 1000;  // the pod's pids.max (Railway's cgroup, not ours)
+    pub const PIDS_MAX : u16 = 1000;  // the pod's pids.max (platform's cgroup, not ours)
     pub const PIDS_BROWSER_BASE : u16 = 250;  // Chromium itself before any page
     pub const PIDS_PER_TAB : u16 = 44;  // one heavy search tab, measured under load
     pub const PIDS_MARGIN : u16 = 100;  // kept free: a page that spawns more than measured

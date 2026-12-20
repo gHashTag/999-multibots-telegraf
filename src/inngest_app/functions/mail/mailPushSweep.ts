@@ -19,7 +19,7 @@
  *   - safe mode (e2e_test=true probes): skipped, nothing is sent.
  *   - a step budget (90 s, the CRM sweep's own law, imported not copied): a
  *     healthy tick answers in seconds; a burst of slow drafts can outlive
- *     the five minutes the Railway edge allows a step's request. Stopping
+ *     the five minutes the platform edge allows a step's request. Stopping
  *     the WAIT loses a line in the trace, not the work -- the sweep runs in
  *     the render process and lands its cards regardless of this socket, and
  *     the next tick settles whatever taps came in.

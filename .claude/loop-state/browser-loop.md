@@ -70,7 +70,7 @@ Each item = one coder bee (worktree) -> one PR -> a DIFFERENT reviewer bee merge
   even on glm-4.5-flash; three other accounts -> 200 on glm-4.5-flash; glm-4.7-flash ->
   1305 (model overloaded, any key) on 3 of 4. Lesson: when "the browser stalls", read the
   agent's provider lines first -- `[agent] provider skipped` and `"outcome":"error"` in
-  `railway logs --service vibee-render --environment production --lines 5000`.
+  `platform logs --service vibee-render --environment production --lines 5000`.
 - 2026-10-06. N2 (#3788): zai-lite reads `ZAI_LITE_API_KEY`, falling back to `GLM_API_KEY`;
   a 429 line names the vendor code; while both routes share one key, a 1302 on zai skips
   zai-lite for that turn (1305 does not). Tests 12/12 + 71/71 neighbours, run locally (runner
@@ -102,7 +102,7 @@ Each item = one coder bee (worktree) -> one PR -> a DIFFERENT reviewer bee merge
   one zai 60 s timeout (breaker opened 120 s), zai-lite "talked instead of calling", nemotron
   16/16, reserve no funds, one `outcome:error`. 1305 is glm-4.7-flash overloaded for every
   key, so it goes to zai-lite by design (provider.ts KEY_WIDE_LIMIT_CODES). Re-measure (N5):
-  `railway logs --project 999 --environment production --service vibee-render --lines 5000 | grep -oE 'provider skipped: [a-z-]+: [^:{]{0,40}|"outcome":"[a-z]+"' | sort | uniq -c`.
+  `platform logs --project 999 --environment production --service vibee-render --lines 5000 | grep -oE 'provider skipped: [a-z-]+: [^:{]{0,40}|"outcome":"[a-z]+"' | sort | uniq -c`.
   The check runner was stuck all day (#3792, deployed 13:54Z): an orphan vitest held the
   queue. "the runner gave no result" with an empty `GET /status` queue is a busy or cut
   request, not the old stall -- re-run once before running locally.
@@ -111,15 +111,15 @@ Each item = one coder bee (worktree) -> one PR -> a DIFFERENT reviewer bee merge
   (only after the owner's yes for this run). Callers all pass dry_run explicitly. Tests 95/95 +
   121/121 with provider.test, run locally (runner gave no result 3x); mutant `=== true` killed
   (1/95). Schema prose trimmed to keep the compact kit under 7300 tokens. Review round: null,
-  "false", 0 and "no" each pinned as a dry run; the reviewer's mutant killed on Railway (2/99).
+  "false", 0 and "no" each pinned as a dry run; the reviewer's mutant killed on platform (2/99).
   Then the owner: a dry run is FREE. Spec first, crm-duet.t27 v4 (t27#6897): no paid tool on
   any seller turn of a dry run, a paid call refused before its handler, nothing charged; the
-  brief says so. Railway: 129/129 (crm-duet, provider, spec test); mutant "dry run offers paid
+  brief says so. platform: 129/129 (crm-duet, provider, spec test); mutant "dry run offers paid
   tools again" red 3/103; spec mutants 22/22 killed.
   Review round 2: v4's six-name list missed lipsync_generate, story_reel, split_reel and
   crm_voice_clone, which charge. crm-duet.t27 v5: a paid tool is one with a price > 0. The set
   is derived from TOKEN_PRICES (tool-charges.ts, `charges` on borrowing tools); no list.
-  Railway: 145/145 (8 files) + 303/303 neighbours; mutants 25/25 killed. Lesson: a list of
+  platform: 145/145 (8 files) + 303/303 neighbours; mutants 25/25 killed. Lesson: a list of
   "what costs" drifts the day a new tool charges -- derive it from the price source.
 
 ## Competitors (tick 1, 03.10 research; sources in the tick-1 report)

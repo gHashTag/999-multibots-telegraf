@@ -5,11 +5,11 @@ dockerfilePath = "Dockerfile"
 #
 # ── THIS FILE WAS INERT FROM 2026-09-09 TO 2026-09-18 ──────────────────────
 #
-# The service's "config as code" path was the bare string `railway.toml`.
-# Railway resolves that from the REPO ROOT, not from the service's Root
-# Directory -- so vibee-editor was reading `/railway.toml`, which belongs to
+# The service's "config as code" path was the bare string `platform.toml`.
+# platform resolves that from the REPO ROOT, not from the service's Root
+# Directory -- so vibee-editor was reading `/platform.toml`, which belongs to
 # the BOT. Proof, from the deployment record of the last green build
-# (80ccc94b1): `"configFile": "/railway.toml"` with a manifest carrying
+# (80ccc94b1): `"configFile": "/platform.toml"` with a manifest carrying
 # `watchPatterns: ["src/**", ...]` and `healthcheckPath: "/health"`. Those are
 # the bot's values; this file's were nowhere in it.
 #
@@ -22,8 +22,8 @@ dockerfilePath = "Dockerfile"
 # through only because that deployment carried `ignoreWatchPatterns: true`.
 #
 # Fixed by setting the service's config path to the fully qualified
-# `apps/vibee-editor/railway.toml`, which is the form vibee-render already
-# used (`apps/vibee-editor/render/railway.toml`) and the reason IT was never
+# `apps/vibee-editor/platform.toml`, which is the form vibee-render already
+# used (`apps/vibee-editor/render/platform.toml`) and the reason IT was never
 # affected. Nothing below changed; it simply started being read.
 #
 # ── WHAT THE PATTERNS MEAN ─────────────────────────────────────────────────
@@ -35,7 +35,7 @@ dockerfilePath = "Dockerfile"
 # 79b954bd5, a commit containing both `src/services/crmProactive.ts` and
 # `src/__tests__/services/crmProactive.test.ts`.
 #
-# Patterns are given from the repo root (Railway resolves them there); the
+# Patterns are given from the repo root (platform resolves them there); the
 # root-relative forms are kept as well in case the service evaluates against
 # its Root Directory (apps/vibee-editor).
 watchPatterns = [
@@ -46,7 +46,7 @@ watchPatterns = [
   "apps/vibee-editor/nginx/**",
   "apps/vibee-editor/Dockerfile",
   "apps/vibee-editor/docker-entrypoint.sh",
-  "apps/vibee-editor/railway.toml",
+  "apps/vibee-editor/platform.toml",
   "player/**",
   "!player/**/*.test.ts",
   "!player/**/*.test.tsx",
@@ -54,7 +54,7 @@ watchPatterns = [
   "nginx/**",
   "Dockerfile",
   "docker-entrypoint.sh",
-  "railway.toml",
+  "platform.toml",
 ]
 
 [deploy]

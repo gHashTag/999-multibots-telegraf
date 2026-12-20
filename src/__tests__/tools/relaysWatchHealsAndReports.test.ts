@@ -173,18 +173,18 @@ describe('tri relays-watch run', () => {
   })
 })
 
-/* A fake `railway` in its own directory, logged in or not. */
+/* A fake `platform` in its own directory, logged in or not. */
 function cli(loggedIn: boolean) {
   const home = mkdtempSync(join(tmpdir(), 'rwi-'))
   const bin = join(home, 'cli-bin')
   mkdirSync(bin)
   writeFileSync(
-    join(bin, 'railway'),
+    join(bin, 'platform'),
     loggedIn
       ? '#!/bin/sh\necho "Logged in as test"\n'
       : '#!/bin/sh\necho "Unauthorized. Please login" >&2\nexit 1\n'
   )
-  chmodSync(join(bin, 'railway'), 0o755)
+  chmodSync(join(bin, 'platform'), 0o755)
   return { home, bin }
 }
 
@@ -207,7 +207,7 @@ function install(home: string, bin: string) {
 }
 
 describe('tri relays-watch install', () => {
-  it('puts the logged-in railway first on the job PATH', () => {
+  it('puts the logged-in platform first on the job PATH', () => {
     const { home, bin } = cli(true)
     const r = install(home, bin)
     expect(r.rc).toBe(0)
@@ -217,7 +217,7 @@ describe('tri relays-watch install', () => {
     expect(existsSync(join(lib, 'telegram-api.cjs'))).toBe(true)
   })
 
-  it('refuses a watch whose railway is not logged in', () => {
+  it('refuses a watch whose platform is not logged in', () => {
     const { home, bin } = cli(false)
     const r = install(home, bin)
     expect(r.rc).toBe(1)
@@ -230,7 +230,7 @@ describe('tri relays-watch install', () => {
  * server: one call to the cloud logs it back in there. So the host is the one
  * scripts/lib/telegram-api.cjs picks for the token from vibee-render's
  * routing variables, and a host that cannot be told means nothing is sent.
- * `railway` and `curl` are stubs first on PATH, HOME is a scratch directory:
+ * `platform` and `curl` are stubs first on PATH, HOME is a scratch directory:
  * no real token or CLI is in reach.
  */
 const BOT_ID = '900000033'
@@ -243,12 +243,12 @@ function sender(kv: string) {
   mkdirSync(join(dir, '.fcc'))
   writeFileSync(join(dir, '.fcc/.env'), `TELEGRAM_BOT_TOKEN=${FAKE_TOKEN}\n`)
   writeFileSync(join(dir, 'kv'), kv)
-  writeFileSync(join(bin, 'railway'), `#!/bin/sh\ncat ${dir}/kv\n`)
+  writeFileSync(join(bin, 'platform'), `#!/bin/sh\ncat ${dir}/kv\n`)
   writeFileSync(
     join(bin, 'curl'),
     `#!/bin/sh\nfor a in "$@"; do case "$a" in http*) echo "$a" >> ${dir}/urls;; esac; done\necho '{"ok":true}'\n`
   )
-  chmodSync(join(bin, 'railway'), 0o755)
+  chmodSync(join(bin, 'platform'), 0o755)
   chmodSync(join(bin, 'curl'), 0o755)
   const r = run(dir, {
     PATH: `${bin}:${NODE_DIR}:/usr/bin:/bin`,

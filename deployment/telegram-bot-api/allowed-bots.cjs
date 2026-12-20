@@ -8,7 +8,7 @@
  * (`document=file:///var/lib/telegram-bot-api/tqueue.binlog`), so whoever can
  * reach the port with a bot of their own -- a throwaway one from BotFather is
  * enough -- can mail themselves the pending updates of every bot here. The
- * Railway private network does not stop that: the per-person browser pod sits
+ * platform private network does not stop that: the per-person browser pod sits
  * on it (docs/architecture/remote-browser-per-user.md, 4.3).
  *
  * So the port in front of the server (api-proxy.mjs) lets a bot through only
@@ -25,7 +25,7 @@
  * it survives redeploys exactly as long as the bot sessions beside it do.
  *
  * AND A VARIABLE TOO, FOR A MOVE WITHOUT A SHELL (2026-09-22). Writing the
- * file takes a shell in this container, and `railway ssh` is not open to
+ * file takes a shell in this container, and `platform ssh` is not open to
  * every operator. So the proxy also lets through the ids in
  * BOT_API_ALLOWED_IDS on this service. The move then goes: point both
  * services at this server (the proxy refuses the bot, it is silent), log it
@@ -36,7 +36,7 @@
  *
  * A malformed entry in the variable is SKIPPED and reported by its position,
  * never by its text -- the likeliest mistake is a pasted token. Not a refusal
- * to start: this service has a volume, so Railway stops the old container
+ * to start: this service has a volume, so platform stops the old container
  * before the new one runs, and a crash loop here would silence every bot
  * already moved (all of them logged out of the cloud). Dropping an entry can
  * only shrink the list, so skipping is the safe way to be wrong. The boot line

@@ -4,7 +4,7 @@
 // the render server GET /api/feed handler (render-server.ts:10965).
 // Trace: owner 2026-12-07, order "rewrite the feed screen business logic on .t27".
 // The feed showed "network error" when the real state was EMPTY (no public
-// templates) or CROSS-ORIGIN VIDEO (dead Railway URL). This spec pins the
+// templates) or CROSS-ORIGIN VIDEO (dead platform URL). This spec pins the
 // rules so the UI shows the honest state, not a misleading catch-all.
 // Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and
 // compiled logic in deployment/ci-bridge/spec/.

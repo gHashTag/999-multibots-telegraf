@@ -1,10 +1,10 @@
-// Railway Fix - Multi-Bot Farm (No Polling Conflicts)
+// platform Fix - Multi-Bot Farm (No Polling Conflicts)
 const { Telegraf } = require('telegraf')
 // The host is chosen per bot (scripts/lib/telegram-api.cjs).
 const { telegramApiRootFor } = require('./scripts/lib/telegram-api.cjs')
 const express = require('express')
 
-console.log('🚀 RAILWAY FIX: Starting HTTP bot farm...')
+console.log('🚀 platform FIX: Starting HTTP bot farm...')
 
 const isProduction = process.env.NODE_ENV === 'production'
 const port = process.env.PORT || 3000
@@ -15,13 +15,13 @@ console.log(
 )
 console.log(`🌐 Port: ${port}`)
 
-// Start HTTP server FIRST for Railway health checks
+// Start HTTP server FIRST for platform health checks
 const app = express()
 app.use(express.json())
 
 app.get('/', (req, res) => {
   res.json({
-    status: 'Railway bot farm starting...',
+    status: 'platform bot farm starting...',
     mode: isProduction ? 'PRODUCTION (All bots)' : `TEST (${testBotName})`,
     port: port,
     timestamp: new Date().toISOString(),
@@ -35,7 +35,7 @@ app.get('/health', (req, res) => {
 // Start server immediately
 app.listen(port, () => {
   console.log(`🌐 HTTP server running on port ${port}`)
-  console.log(`🎯 Railway health check ready`)
+  console.log(`🎯 platform health check ready`)
 })
 
 // Initialize bots AFTER server starts
@@ -56,7 +56,7 @@ async function initializeBots() {
           })
 
           // Commands for each bot
-          bot.start(ctx => ctx.reply(`🎯 Railway HTTP бот #${i} работает!`))
+          bot.start(ctx => ctx.reply(`🎯 platform HTTP бот #${i} работает!`))
           bot.command('test', ctx =>
             ctx.reply(`✅ HTTP тест успешен! Бот #${i}`)
           )
@@ -188,8 +188,8 @@ setTimeout(() => {
 app.get('/', (req, res) => {
   res.json({
     status: botsInitialized
-      ? 'Railway bot farm running'
-      : 'Railway bot farm initializing...',
+      ? 'platform bot farm running'
+      : 'platform bot farm initializing...',
     mode: isProduction ? 'PRODUCTION (All bots)' : `TEST (${testBotName})`,
     bots_count: bots.length,
     bot_ids: bots.map(b => b.id),

@@ -1,6 +1,6 @@
 """
 Fast ears for voice mode: one onnx-asr model behind one HTTP door. The same
-image runs as two Railway services, picked by GIGAAM_MODEL / GIGAAM_QUANT:
+image runs as two platform services, picked by GIGAAM_MODEL / GIGAAM_QUANT:
 
     gigaam    gigaam-v3-e2e-ctc (Sber, MIT)                   Russian
     parakeet  nemo-parakeet-tdt-0.6b-v2, int8 (NVIDIA, CC-BY)  English
@@ -167,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
-    # Railway's private network (<service>.railway.internal) is IPv6; the
+    # platform's private network (<service>.platform.internal) is IPv6; the
     # healthcheck may come over IPv4. "::" with V6ONLY off takes both.
     address_family = socket.AF_INET6
     daemon_threads = True

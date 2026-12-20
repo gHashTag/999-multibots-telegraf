@@ -3,7 +3,7 @@
 # Build context is apps/vibee-editor (the same Root Directory as the editor
 # service), because package.json depends on "@vibee/atoms":
 # "file:../packages/vibee-atoms" and Docker cannot COPY above its context root.
-# Railway points this service at render/Dockerfile via dockerfilePath.
+# platform points this service at render/Dockerfile via dockerfilePath.
 #
 # Debian, not Alpine: Remotion renders in headless Chrome, which needs glibc.
 
@@ -41,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # tool says "not installed" and the agent must answer "не запускалось" --
 # code-run-in-the-image.test.ts. Deno is pinned and installed to a dir on PATH.
 ENV DENO_VERSION=v2.9.6 DENO_INSTALL=/usr/local
-# TARGETARCH is amd64 on Railway and arm64 on the Apple-Silicon T27OS nodes
+# TARGETARCH is amd64 on platform and arm64 on the Apple-Silicon T27OS nodes
 # (the owner's 2026-10-26 order: the render runs on our own machines, which
 # are arm64). Deno ships both; the map is Docker's arch -> Deno's spelling.
 ARG TARGETARCH
@@ -121,7 +121,7 @@ RUN npx remotion browser ensure
 # prompt was quietly taught to stop pointing at a section that was not there.
 #
 # It sits in `render/` rather than one level up on purpose: this line already
-# carries that folder, and Railway rebuilds this service when it changes, so a
+# carries that folder, and platform rebuilds this service when it changes, so a
 # rewritten voice reaches production the way every other change does.
 COPY render/ ./
 
@@ -130,7 +130,7 @@ ENV NODE_ENV=production \
     REMOTION_DISABLE_HEADFUL_WARNING=1
 RUN mkdir -p /workspace/render/out
 
-# Railway assigns PORT at runtime; render-server.ts reads process.env.PORT.
+# platform assigns PORT at runtime; render-server.ts reads process.env.PORT.
 EXPOSE 3333
 
 CMD ["npm", "run", "start"]

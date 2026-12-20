@@ -18,16 +18,16 @@ description: 'Connect a new bot owner to the personal seller: the bot in the far
 ## Quick Diagnosis
 
 ```bash
-railway service 999-multibots-telegraf >/dev/null; railway variables --kv | cut -d= -f1 | grep -c '^BOT_TOKEN_'   # токены фермы
+platform service 999-multibots-telegraf >/dev/null; platform variables --kv | cut -d= -f1 | grep -c '^BOT_TOKEN_'   # токены фермы
 grep -n 'ADMIN_IDS' src/config/index.ts                                    # владельцы бота — env ADMIN_IDS
 grep -n 'requireOwner' apps/vibee-editor/render/src/agent/*.ts | head       # рендер: CRM только для OWNER_TELEGRAM_ID
-railway logs | grep -E '\[Business\] Connection established|ingested on connect' | tail -3
+platform logs | grep -E '\[Business\] Connection established|ingested on connect' | tail -3
 ```
 
 ## Solution Steps
 
-1. **Бот в ферме.** Токен от владельца → `railway variables --set BOT_TOKEN_<N>=…` (никогда в отслеживаемый файл),
-   деплой, `railway logs | grep getMe` → строка с новым @username.
+1. **Бот в ферме.** Токен от владельца → `platform variables --set BOT_TOKEN_<N>=…` (никогда в отслеживаемый файл),
+   деплой, `platform logs | grep getMe` → строка с новым @username.
 2. **Владелец-админ.** Добавить id в `ADMIN_IDS` (бот) и, пока рендер однопользовательский, в `OWNER_TELEGRAM_ID`
    рендера; редеплой. Проверка: `/crm` в боте отвечает сводкой, а не отказом.
 3. **Нажатие 1 — Telegram.** Мини-апп → профиль → «Подключить Telegram»; код вводит владелец сам. После сохранения
@@ -44,7 +44,7 @@ railway logs | grep -E '\[Business\] Connection established|ingested on connect'
 - Владелец в `ADMIN_IDS`, но рендер отказывает: `OWNER_TELEGRAM_ID` на рендере — один id (многопользовательский CRM
   с `requireConnectedOwner` — отдельный этап).
 - Соединение бизнес-чата живёт в памяти процесса; после редеплоя восстанавливается `lookupConnection`.
-- Загрузка «прошла», а агент ничего не помнит — смотреть `railway logs | grep 'ingest after connect'`.
+- Загрузка «прошла», а агент ничего не помнит — смотреть `platform logs | grep 'ingest after connect'`.
 
 ## Пишем на .t27
 

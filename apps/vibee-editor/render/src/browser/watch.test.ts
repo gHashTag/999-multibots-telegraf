@@ -97,7 +97,7 @@ describe('the wiring, read as text', () => {
     )
     expect(src).toContain("import('./src/browser/watch')")
     expect(src).toMatch(/runWatch\(/)
-    /* Slower than ~45 minutes never fires here: Railway swaps the process. */
+    /* Slower than ~45 minutes never fires here: platform swaps the process. */
     const every = src.match(/runWatch[\s\S]{0,400}?\},\s*(\d+)\s*\*\s*60_000\)/)
     expect(every).not.toBeNull()
     expect(Number(every?.[1])).toBeLessThanOrEqual(15)

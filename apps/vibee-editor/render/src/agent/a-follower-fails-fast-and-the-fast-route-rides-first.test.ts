@@ -108,7 +108,7 @@ describe('the silence budget', () => {
     vi.stubEnv('AGENT_PROVIDER', '')
     vi.stubEnv('AGENT_MODEL', '')
     vi.stubEnv('OLLAMA_ENABLED', '')
-    vi.stubEnv('RAILWAY_SERVICE_QUEEN_OLLAMA_URL', '')
+    vi.stubEnv('platform_SERVICE_QUEEN_OLLAMA_URL', '')
   })
 
   it('the head keeps the whole silence window', async () => {

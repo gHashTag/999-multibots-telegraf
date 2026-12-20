@@ -215,7 +215,7 @@ describe.skipIf(!has('deno'))('the real sandbox', () => {
 /**
  * Can THIS machine give python its sandbox? Asked the way runCode asks it --
  * `unshare -rn`, as the uid the sandbox runs as -- rather than assumed from
- * the binary being on PATH. Railway's containers refuse the namespace
+ * the binary being on PATH. platform's containers refuse the namespace
  * (measured 2026-10-05: the check runner AND vibee-render both answer
  * "unshare: unshare failed: Permission denied", root or nobody), so there the
  * real-python cases below are skipped BY NAME, with the kernel's own words in

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 // @ts-expect-error -- a plain .mjs script, no types
-import { anomalyOf, STALL_MS } from '../../../scripts/railway-drift.mjs'
+import { anomalyOf, STALL_MS } from '../../../scripts/platform-drift.mjs'
 
 const NOW = Date.parse('2026-09-21T18:30:00Z')
 const HEAD = 'daf4216fa0000000000000000000000000000000'
@@ -14,7 +14,7 @@ const d = (status: string, createdAt: string, commit: string | null) => ({
   commit,
 })
 
-describe('railway drift', () => {
+describe('platform drift', () => {
   it('FAILING: the newest build failed its healthcheck, prod stuck on the old one (#2741)', () => {
     const a = anomalyOf({
       name: '999-multibots-telegraf',
@@ -29,7 +29,7 @@ describe('railway drift', () => {
     expect(a).toMatch(/FAILING.*bd936370d.*FAILED.*still on d03886501/)
   })
 
-  it('STALLED: main moved on and Railway never named it', () => {
+  it('STALLED: main moved on and platform never named it', () => {
     const a = anomalyOf({
       name: 'vibee-render',
       deploys: [
@@ -70,7 +70,7 @@ describe('railway drift', () => {
     ).toBeNull()
   })
 
-  it('SKIPPED on main head is healthy: Railway saw it and nothing it watches changed', () => {
+  it('SKIPPED on main head is healthy: platform saw it and nothing it watches changed', () => {
     expect(
       anomalyOf({
         name: 'vibee-editor',
@@ -108,7 +108,7 @@ describe('railway drift', () => {
  * exactly such a copy. With no token it must say so and exit 2.
  */
 describe('run from a temp copy, as the daily task does', () => {
-  it.each(['railway-drift.mjs', 'railway-sources-check.mjs'])(
+  it.each(['platform-drift.mjs', 'platform-sources-check.mjs'])(
     '%s speaks and exits 2 without a token -- never a silent 0',
     async script => {
       const { mkdtempSync, copyFileSync, rmSync } = await import('node:fs')
@@ -118,7 +118,7 @@ describe('run from a temp copy, as the daily task does', () => {
       const root = path.resolve(__dirname, '../../..')
       const dir = mkdtempSync(path.join(tmpdir(), 'drift-copy-'))
       try {
-        for (const f of ['railway-drift.mjs', 'railway-sources-check.mjs']) {
+        for (const f of ['platform-drift.mjs', 'platform-sources-check.mjs']) {
           copyFileSync(path.join(root, 'scripts', f), path.join(dir, f))
         }
         const run = spawnSync(process.execPath, [path.join(dir, script)], {
@@ -126,7 +126,7 @@ describe('run from a temp copy, as the daily task does', () => {
           env: { PATH: process.env.PATH ?? '', HOME: dir },
           encoding: 'utf8',
         })
-        expect(run.stdout).toMatch(/no (Railway )?token/)
+        expect(run.stdout).toMatch(/no (platform )?token/)
         expect(run.status).toBe(2)
       } finally {
         rmSync(dir, { recursive: true, force: true })
@@ -153,8 +153,8 @@ describe('freshToken', () => {
     const root = path.resolve(__dirname, '../../..')
     const home = mkdtempSync(path.join(tmpdir(), 'rw-home-'))
     try {
-      mkdirSync(path.join(home, '.railway'))
-      const cfg = path.join(home, '.railway/config.json')
+      mkdirSync(path.join(home, '.platform'))
+      const cfg = path.join(home, '.platform/config.json')
       const nowS = Math.floor(Date.now() / 1000)
       writeFileSync(
         cfg,
@@ -165,19 +165,19 @@ describe('freshToken', () => {
           },
         })
       )
-      // A stand-in `railway` that does what the CLI does: rewrite the token.
+      // A stand-in `platform` that does what the CLI does: rewrite the token.
       const bin = path.join(home, 'bin')
       mkdirSync(bin)
       writeFileSync(
-        path.join(bin, 'railway'),
+        path.join(bin, 'platform'),
         `#!/bin/sh\necho called >> "${home}/calls"\nprintf '%s' '{"user":{"accessToken":"fresh-token","tokenExpiresAt":${nowS + 3600}}}' > "${cfg}"\n`
       )
-      chmodSync(path.join(bin, 'railway'), 0o755)
+      chmodSync(path.join(bin, 'platform'), 0o755)
       const run = spawnSync(
         process.execPath,
         [
           '-e',
-          `import('${path.join(root, 'scripts/railway-sources-check.mjs')}').then(m => console.log(m.freshToken()))`,
+          `import('${path.join(root, 'scripts/platform-sources-check.mjs')}').then(m => console.log(m.freshToken()))`,
         ],
         {
           env: { PATH: `${bin}:${process.env.PATH}`, HOME: home },

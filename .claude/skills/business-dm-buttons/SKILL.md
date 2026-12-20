@@ -12,7 +12,7 @@ description: 'Buttons under answers to a client in Telegram Business, where the 
 
 - Меняется клавиатура под ответом клиенту в `src/services/businessBotService.ts` (`handleBusinessMessage`).
 - Клиент сообщает о кнопке, которая ничего не сделала, или ответ попал в чат бота вместо лички.
-- Ответ не дошёл: `railway logs | grep '\[Business\] Failed to reply'` → «message is too long» или `BUTTON_TYPE_INVALID`.
+- Ответ не дошёл: `platform logs | grep '\[Business\] Failed to reply'` → «message is too long» или `BUTTON_TYPE_INVALID`.
 - Просят «мой баланс», «позвать владельца» под ответами в личке.
 
 ## Quick Diagnosis

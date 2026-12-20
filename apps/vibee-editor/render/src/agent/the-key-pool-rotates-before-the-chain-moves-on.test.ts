@@ -115,7 +115,7 @@ describe('the pool behind one route', () => {
     expect(keyChain('zai')).toEqual(['k1', 'k2', 'k0'])
     rememberKey('zai', 'k1', true)
     expect(keyChain('zai')).toEqual(['k1', 'k2', 'k0'])
-    // A cursor left past the end (the key was removed on Railway) wraps.
+    // A cursor left past the end (the key was removed on platform) wraps.
     rememberKey('zai', 'k2', false)
     rememberKey('zai', 'k0', false)
     expect(keyChain('zai')).toEqual(['k1', 'k2', 'k0'])

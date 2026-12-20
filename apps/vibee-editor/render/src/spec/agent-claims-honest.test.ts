@@ -25,7 +25,7 @@ import { todayLine } from '../agent/agent-today'
 import { assetUrlsIn, madeFileUrl } from '../agent/asset-links'
 import { onLateOutcome, postLateFile } from '../agent/late-file'
 
-const BASE = 'https://bucket-production-8259.up.railway.app/vibee-assets'
+const BASE = 'https://bucket-production-8259.up.platform.app/vibee-assets'
 const FILE = `${BASE}/assets/1791547101324-4b3edafccd7463ef-agent-edit-1.png`
 afterEach(() => vi.unstubAllEnvs())
 
@@ -153,7 +153,7 @@ const outcome = (done: boolean, extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 const URL =
-  'https://vibee-render-production.up.railway.app/s3/assets/agent-edit-1.png'
+  'https://vibee-render-production.up.platform.app/s3/assets/agent-edit-1.png'
 
 describe('the Director, 2026-10-09, replayed (#3921)', () => {
   const poster =

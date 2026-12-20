@@ -11,7 +11,7 @@ export const githubWebhookRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req: any) => {
-    // X-Real-IP is set by the Railway edge; the head of X-Forwarded-For is
+    // X-Real-IP is set by the platform edge; the head of X-Forwarded-For is
     // whatever the caller wrote there.
     const realIp = req.get('X-Real-IP')
     const forwarded = req.get('X-Forwarded-For')

@@ -4,7 +4,7 @@
  * Supabase REST root. This document carries the authoritative Postgres type
  * for every exposed column, plus defaults, PK/FK notes and required-ness.
  *
- *   railway run --service <bot> -- node scripts/probe-openapi.cjs
+ *   platform run --service <bot> -- node scripts/probe-openapi.cjs
  *
  * Writes the raw doc to /tmp/supabase-openapi.json and prints nothing secret.
  */

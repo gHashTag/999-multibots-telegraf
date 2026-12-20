@@ -2,10 +2,10 @@
 builder = "DOCKERFILE"
 # dockerfilePath is deliberately NOT set here.
 #
-# Railway resolves the *path to this file* against the repo root (a
-# railwayConfigFile of "render/railway.toml" failed with "service config at
-# 'render/railway.toml' not found" despite the file existing at
-# apps/vibee-editor/render/railway.toml), while the service-level
+# platform resolves the *path to this file* against the repo root (a
+# platformConfigFile of "render/platform.toml" failed with "service config at
+# 'render/platform.toml' not found" despite the file existing at
+# apps/vibee-editor/render/platform.toml), while the service-level
 # dockerfilePath resolves against the Root Directory. Declaring the Dockerfile
 # in both places invites the two conventions to disagree, so it lives only on
 # the service: dockerfilePath = "render/Dockerfile", Root Directory =
@@ -16,7 +16,7 @@ builder = "DOCKERFILE"
 # ── WHY THIS WAS MISSING, AND WHY IT IS NOT A DETAIL ───────────────────────
 #
 # With no patterns here, the rules for deploying this service live in the
-# Railway UI, where nothing in the repository can read them. `tri deploy-config`
+# platform UI, where nothing in the repository can read them. `tri deploy-config`
 # said so plainly and skipped its last two checks for vibee-render -- the two
 # that catch the failure the mini app spent nine days in: a merge SKIPPED while
 # it changed files the service actually serves (#2525 never reached a user).
@@ -31,7 +31,7 @@ builder = "DOCKERFILE"
 # have shipped and did not, which is silent and can sit for days. A rebuilt
 # image nobody needed costs minutes and says so out loud.
 #
-# Patterns are given from the repo root (Railway resolves them there); the
+# Patterns are given from the repo root (platform resolves them there); the
 # root-relative forms are kept as well in case the service evaluates against
 # its Root Directory (apps/vibee-editor), exactly as the mini app does.
 watchPatterns = [

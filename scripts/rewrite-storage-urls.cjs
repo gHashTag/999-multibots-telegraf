@@ -2,8 +2,8 @@
 /**
  * Переписывает сохранённые в базе ссылки на Supabase Storage в ссылки на MinIO.
  *
- *   railway run --service <Postgres> -- node scripts/rewrite-storage-urls.cjs
- *   railway run --service <Postgres> -- node scripts/rewrite-storage-urls.cjs --apply
+ *   platform run --service <Postgres> -- node scripts/rewrite-storage-urls.cjs
+ *   platform run --service <Postgres> -- node scripts/rewrite-storage-urls.cjs --apply
  *
  * Объекты уже скопированы (724/724, 445 МБ) с сохранением ключей под префиксом
  * бакета, поэтому преобразование — чистая замена префикса:

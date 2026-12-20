@@ -155,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
-    # Railway's private network (<service>.railway.internal) is IPv6; the
+    # platform's private network (<service>.platform.internal) is IPv6; the
     # healthcheck may come over IPv4. "::" with V6ONLY off takes both.
     address_family = socket.AF_INET6
     daemon_threads = True

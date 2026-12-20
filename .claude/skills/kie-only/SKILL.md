@@ -20,7 +20,7 @@ again):
 | Replicate           | no balance (owner: "нет денег на Replicate")                        |
 | fal                 | balance 0.0                                                         |
 | MiniMax (direct)    | key valid, `insufficient balance`                                   |
-| ElevenLabs (direct) | Railway holds a key ID, not a key: 400 `api_key_id_used_as_api_key` |
+| ElevenLabs (direct) | platform holds a key ID, not a key: 400 `api_key_id_used_as_api_key` |
 
 ## What Kie has (exact `model` for `POST /api/v1/jobs/createTask`)
 
@@ -33,7 +33,7 @@ again):
 | clean a recording    | `elevenlabs/audio-isolation`                                                                   |
 | singing voice        | Suno `ai-music-api/create-voice` (songs only)                                                  |
 
-Catalogue: `https://docs.kie.ai/llms.txt`. Key: `KIE_AI_API_KEY` on Railway
+Catalogue: `https://docs.kie.ai/llms.txt`. Key: `KIE_AI_API_KEY` on platform
 service `vibee-render`.
 
 ## What Kie does NOT have: speech in a cloned voice
@@ -47,19 +47,19 @@ old clone (`R8_5GW2UI4A`) is a MiniMax voice bound to Replicate's account.
 When a reel needs his voice:
 
 - say so in one sentence and offer the way that keeps the rule: our OWN
-  zero-shot voice service on Railway (like `deployment/mouth`, which today runs
+  zero-shot voice service on platform (like `deployment/mouth`, which today runs
   Kokoro/Piper — preset voices only), fed with his voice notes;
 - do NOT silently ship his raw voice notes as "his voice" on HIS reels — he
   asked for a generated voice ("надо генерировать новый голос мой"); his notes
   are a source for a clone, not the finished voice;
 - do NOT route to another provider.
 
-That service now exists: the owner's generated voice comes from our own `voice-clone` Railway service (`deployment/voice-clone`) through the agent tool `voice_clone_speak` (`render/src/agent/voice-clone-speak.ts`) — rules live there, not here.
+That service now exists: the owner's generated voice comes from our own `voice-clone` platform service (`deployment/voice-clone`) through the agent tool `voice_clone_speak` (`render/src/agent/voice-clone-speak.ts`) — rules live there, not here.
 
 ## The owner's face
 
 The default face for the owner's reels is **studio-lab**:
-`https://vibee-render-production.up.railway.app/s3/assets/1790937535160-f8483d683486b9ec-studio-lab.jpg`
+`https://vibee-render-production.up.platform.app/s3/assets/1790937535160-f8483d683486b9ec-studio-lab.jpg`
 (blue lab, oscilloscope, FPGA board). Not studio-noir (the black wall with the
 ▽ lamp). Before re-using ANY older lipsync clip, look at one frame of it next
 to studio-lab: reel 1 (2026-10-03) was re-rendered from an old noir lipsync

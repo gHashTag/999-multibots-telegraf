@@ -8,7 +8,7 @@ import { logger } from '@/utils/logger'
  * WHY. Sessions were `bot.use(session())` -- Telegraf's in-memory default. On
  * 2026-09-08 the bot was redeployed 15 times in 3 hours (every merge to main
  * restarts it); each restart threw away every user's scene state mid-dialogue,
- * and the owner saw "the bot does not work". The Railway project already runs a
+ * and the owner saw "the bot does not work". The platform project already runs a
  * Redis service; this store uses it.
  *
  * WHAT IS NOT PERSISTED. `images` holds Buffers -- up to 10 training photos of

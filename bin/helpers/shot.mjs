@@ -221,7 +221,7 @@ const POD_FIVE = [
   ],
   [
     't27b-lab',
-    'https://t27b-lab-production.up.railway.app/coverage',
+    'https://t27b-lab-production.up.platform.app/coverage',
     't27b lab: native AArch64 backend coverage, every corpus file',
   ],
 ].map(([id, url, title]) => ({ id, type: 'page', url, title }))

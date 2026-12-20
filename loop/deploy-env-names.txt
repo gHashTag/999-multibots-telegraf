@@ -12,8 +12,8 @@
 #
 # ОТКУДА И КОГДА. Снято 2026-08-31 командой (та же, которой доверяет
 # loop/regression-check.sh):
-#   railway variables list -s vibee-render -e production --kv | cut -d= -f1 | sort
-# Список ржавеет в тот момент, когда кто-то правит переменные в Railway.
+#   platform variables list -s vibee-render -e production --kv | cut -d= -f1 | sort
+# Список ржавеет в тот момент, когда кто-то правит переменные в platform.
 # Пересними той же командой и сравни — расхождение и есть новость.
 AGENT_KEYS
 AGENT_MODEL
@@ -45,24 +45,24 @@ NODE_ENV
 OPENAI_API_KEY
 OUTPUT_DIR
 PLAYER_URL
-RAILWAY_ENVIRONMENT
-RAILWAY_ENVIRONMENT_ID
-RAILWAY_ENVIRONMENT_NAME
-RAILWAY_PRIVATE_DOMAIN
-RAILWAY_PROJECT_ID
-RAILWAY_PROJECT_NAME
-RAILWAY_PUBLIC_DOMAIN
-RAILWAY_SERVICE_999_MULTIBOTS_TELEGRAF_URL
-RAILWAY_SERVICE_BUCKET_URL
-RAILWAY_SERVICE_CONSOLE_URL
-RAILWAY_SERVICE_ID
-RAILWAY_SERVICE_INNGEST_INNGEST_URL
-RAILWAY_SERVICE_NAME
-RAILWAY_SERVICE_SUPABASE_GATEWAY_URL
-RAILWAY_SERVICE_TRIOS_AGENT_SERVER_URL
-RAILWAY_SERVICE_VIBEE_EDITOR_URL
-RAILWAY_SERVICE_VIBEE_RENDER_URL
-RAILWAY_STATIC_URL
+platform_ENVIRONMENT
+platform_ENVIRONMENT_ID
+platform_ENVIRONMENT_NAME
+platform_PRIVATE_DOMAIN
+platform_PROJECT_ID
+platform_PROJECT_NAME
+platform_PUBLIC_DOMAIN
+platform_SERVICE_999_MULTIBOTS_TELEGRAF_URL
+platform_SERVICE_BUCKET_URL
+platform_SERVICE_CONSOLE_URL
+platform_SERVICE_ID
+platform_SERVICE_INNGEST_INNGEST_URL
+platform_SERVICE_NAME
+platform_SERVICE_SUPABASE_GATEWAY_URL
+platform_SERVICE_TRIOS_AGENT_SERVER_URL
+platform_SERVICE_VIBEE_EDITOR_URL
+platform_SERVICE_VIBEE_RENDER_URL
+platform_STATIC_URL
 RENDER_API_KEY
 RENDER_AUTH_MODE
 REPLICATE_API_TOKEN

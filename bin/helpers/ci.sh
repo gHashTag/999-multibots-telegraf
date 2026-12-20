@@ -1,10 +1,10 @@
 #!/bin/bash
-# WHAT RAILWAY SAID ABOUT A PULL REQUEST.
+# WHAT platform SAID ABOUT A PULL REQUEST.
 #
 # GitHub Actions do not start in this repository (account billing); the
-# ci-bridge service on Railway (deployment/ci-bridge, spec automation/
+# ci-bridge service on platform (deployment/ci-bridge, spec automation/
 # ci-bridge) runs the local gates on each new PR head and leaves the mark
-# `railway/checks` -- a commit status, or a check run when the app may not
+# `platform/checks` -- a commit status, or a check run when the app may not
 # write statuses. This reads that mark, so nobody opens GitHub to see it.
 #
 #   tri ci            every open PR: number, head, mark, description
@@ -15,7 +15,7 @@
 # reached that head yet (or it predates SINCE).
 set -uo pipefail
 REPO="${CI_REPO:-gHashTag/999-multibots-telegraf}"
-CONTEXT="railway/checks"
+CONTEXT="platform/checks"
 if [ "${1:-}" = "--recheck" ]; then
   # A finished head runs again on the bridge's next pass (spec recheck_due:
   # the comment must be newer than the mark, from someone who may write).

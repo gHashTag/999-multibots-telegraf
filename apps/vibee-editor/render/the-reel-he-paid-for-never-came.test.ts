@@ -197,7 +197,7 @@ describe('рилс, за который заплатили и не получи�
     'та же работа второй раз не списывает: файл побайтово тот же',
     async () => {
       const url =
-        'https://bucket-production-8259.up.railway.app/vibee-assets/renders/1789474313203-e0970f9a.mp4'
+        'https://bucket-production-8259.up.platform.app/vibee-assets/renders/1789474313203-e0970f9a.mp4'
       stubRenderService([{ status: 'completed', publicUrl: url }])
       const pool = recordingPool({
         twin: { render_id: 'r-old', output_url: url },

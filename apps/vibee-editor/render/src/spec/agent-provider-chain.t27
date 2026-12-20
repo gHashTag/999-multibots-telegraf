@@ -136,7 +136,7 @@ module automation::agent_provider_chain {
 
     // ---- Live evidence -------------------------------------------------------------------
     // 2026-09-15, vibee-render commit e2c4617: RESERVE_BASE_URL/RESERVE_MODEL/RESERVE_API_KEY set on
-    // Railway (DeepSeek, key referenced from the bot service), GET /api/agent/provider (owner) lists
+    // platform (DeepSeek, key referenced from the bot service), GET /api/agent/provider (owner) lists
     // chain = zai, zai-lite, nemotron, reserve(deepseek-chat). That listing is the evidence.
     pub const RESERVE_CONFIGURED_LIVE : bool = true;
     pub const RESERVE_CONFIGURED_LIVE_EVIDENCE : str = "GET /api/agent/provider chain includes reserve deepseek-chat";

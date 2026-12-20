@@ -712,7 +712,7 @@ describe('wired (source-level: the bot is not booted here)', () => {
     )
   })
   it('the ENTRY THAT RUNS starts the sweep unless CRM_PROACTIVE_MINUTES is zero', () => {
-    // src/index.ts is what Railway starts; src/bot.ts has its own initializer
+    // src/index.ts is what platform starts; src/bot.ts has its own initializer
     // and is not it. The first wiring sat in bot.ts for an hour doing nothing.
     // 2026-09-12: the clock moved to the Inngest cron crm-proactive-sweep;
     // the entry registers the carrier for it and keeps the timer behind

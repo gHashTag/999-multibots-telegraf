@@ -514,10 +514,10 @@ describe('the happy path, with BotFather editing its menus in place', () => {
     const fb = botFather({ onUrl: flip })
     const r = await run(fb, {
       bot: `@${BOT}`,
-      url: 'https://vibee-editor-production.up.railway.app',
+      url: 'https://vibee-editor-production.up.platform.app',
     }).result
     expect(r.url_source).toBe('argument')
-    expect(fb.sent[1]).toBe('https://vibee-editor-production.up.railway.app/')
+    expect(fb.sent[1]).toBe('https://vibee-editor-production.up.platform.app/')
   })
 })
 

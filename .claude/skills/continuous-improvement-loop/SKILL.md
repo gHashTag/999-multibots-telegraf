@@ -42,7 +42,7 @@ cat docs/OWNER-DECISIONS.md
 ```
 
 Доступ к проду для замеров: `set -a && . /tmp/botvars.env && set +a`
-(файл вне репозитория; если его нет — переменные брать из Railway,
+(файл вне репозитория; если его нет — переменные брать из platform,
 проект `999`, сервис `999-multibots-telegraf`).
 
 ---
@@ -249,7 +249,7 @@ skip» записана в спеке (`meta-connect.t27`, навык `t27-spec-
 коды ВСЕХ людей платформы. Поставил тормоз с ключом `socket.remoteAddress`.
 
 В итерации 2 собрался тем же тормозом закрыть остальные двери (`/api/auth/*`) —
-и на полпути проверил собственную правку. **Railway обрывает TLS на своём краю
+и на полпути проверил собственную правку. **platform обрывает TLS на своём краю
 и идёт в контейнер сам, поэтому `remoteAddress` — адрес прокси, ОДИН НА ВСЕХ.**
 Десять попыток в минуту на такой ключ — это не тормоз злоумышленнику, а запрет
 входа всей платформе: ровно тот отказ в обслуживании, который я чинил, только
@@ -863,7 +863,7 @@ number in the loop state; it should only go down.
 
 Предыдущая тройка закрыта: двусторонняя награда написана, долг по
 утверждениям оказался шумом прибора (см. п. 5), «отвечает ли бот» снято
-журналами Railway — бот жив и получает обновления.
+журналами platform — бот жив и получает обновления.
 
 **A. Назвать число (нужен владелец, пять минут).** Механизм приглашений —
 единственный работавший канал роста — полностью готов и ждёт двух переменных.
@@ -1032,8 +1032,8 @@ echo "сейчас: $(date -u '+%Y-%m-%d %H:%M UTC')"
   `index.ts`) запускают один и тот же цикл. Из кода это видно только если
   искать; из журнала — сразу.
 
-Доступ: `RENDER_API_KEY` из Railway + `/mcp` как владелец (скилл
-`mcp-owner-access`), и `railway logs`. Только чтение, только сводные числа —
+Доступ: `RENDER_API_KEY` из platform + `/mcp` как владелец (скилл
+`mcp-owner-access`), и `platform logs`. Только чтение, только сводные числа —
 ни одного id, имени или текста в отчёт.
 
 ## Проверяй, что починка ДОЕХАЛА до прода, а не только до ветки
@@ -1151,9 +1151,9 @@ tri eyes    # агент видит браузер человека: вклад�
 ветку. Доказано на прошлом: `MAIN_GUARD_REF=97dbddcf6 tri main-guard` (main
 до #2771) отвечает «RED player types».
 
-**Токен Railway истекает за ночь.** Скрипты берут его через `freshToken()`
+**Токен platform истекает за ночь.** Скрипты берут его через `freshToken()`
 (#2785): у CLI короткий `accessToken`, он обновляется только при вызове CLI.
-Свой GraphQL-запрос руками — сначала `railway whoami`, иначе «Not Authorized».
+Свой GraphQL-запрос руками — сначала `platform whoami`, иначе «Not Authorized».
 
 **Зрение медленное на холодном кадре.** Сервис один слот на CPU и делит его с
 обработкой медиа: новый экран может не успеть за 25 с. Тогда `seenPending`, а
@@ -1176,14 +1176,14 @@ tri eyes    # агент видит браузер человека: вклад�
   ссылок на `apps/vibee-editor/render/node_modules` тесты падают на импорте.
   Make trees with `./tri worktree <branch>`, which links all of them; for a
   tree made otherwise, `./tri deps` before the first commit.
-- **Страж секретов ловит имена**: `RAILWAY_API_TOKEN`, `IMAGE_MAX_TOKENS`.
+- **Страж секретов ловит имена**: `platform_API_TOKEN`, `IMAGE_MAX_TOKENS`.
   Помечать строку `secret-guard-ok: причина`. Prettier может перенести
   строку — помечать ту, где имя стоит ПОСЛЕ форматирования.
 - **Страж кириллицы считает литерал регулярки кодом**: `/Страница/` в тесте
   требует `cyrillic-ok`.
 - **zsh не делит `set -- $u`**: цикл по парам — `while read a b; do …; done <<EOF`.
-- **`railway up` большой папкой** падает на `SNAPSHOT_CODE`; облегчённая
-  копия той же структуры проходит (память `railway-up-from-worktree`).
+- **`platform up` большой папкой** падает на `SNAPSHOT_CODE`; облегчённая
+  копия той же структуры проходит (память `platform-up-from-worktree`).
 - **Тест, красный в общем прогоне и зелёный отдельно, — это холодный
   импорт, а не логика.** `provider.test.ts` «seller kit only» падал на 5 с:
   первым в файле грузил весь реестр инструментов. Импорт вынесен в
@@ -1207,7 +1207,7 @@ tri eyes    # агент видит браузер человека: вклад�
   кадр против кэша, а не поломка.
 - **Запланированные задачи на этой машине НЕ работают**: каждая падает за
   2 с на модели glm-5.2 (так с 06.09.2026). «Сторож main: каждый час» и
-  утренняя «Railway» 22.09 были объявлены работающими, не дождавшись ни
+  утренняя «platform» 22.09 были объявлены работающими, не дождавшись ни
   одного запуска, — оба на паузе. После создания задачи — `list_task_runs`
   после первого запуска. Пока идёт цикл, `main-guard` гоняет сам виток.
 - **Стиль доски Королевы проверяет `check:queen-contrast`.** Полупрозрачный
@@ -1506,7 +1506,7 @@ answers: true`, 9/12 tabs.
   something did, 3 the render did not answer — a script can gate on "did the last
   turn stumble"). PR #3160; `80fbbf551` on the branch; 7 saw tests +
   1 route test + 21 cookie-import all green, render-types 0.
-  **CLOSED 2026-09-28:** merged squash `9da0ff6c2`, Railway deploy `2fa2d8a9`
+  **CLOSED 2026-09-28:** merged squash `9da0ff6c2`, platform deploy `2fa2d8a9`
   SUCCESS, `/health` version `9da0ff6`, `tri saw` answers live prod for real
   ("no errors in the last steps"), `cmd_saw` on origin/main — the deploy-window
   degradation below is over. Next tick: nothing to redo here; pick the next
@@ -2085,13 +2085,13 @@ number inside `@{...}`: `tr -dc 0-9` kept the digits of `fix/abc-123` too and
 read a negative age (bee review of #3448). **A digit filter over a string that
 holds a name is a parser for the name as well.**
 
-**Audit the class, then fix the stragglers.** After `tfetch`, every gh, railway
+**Audit the class, then fix the stragglers.** After `tfetch`, every gh, platform
 and curl call in tri whose stderr goes to `/dev/null` was read for one
 question: does a failure print like "nothing there"? 18 of 19 already said
 "no verdict" (exit 2). The one that did not was `tri inflight`, the FIRST
-command of every cycle: a failed railway call printed a blank deployment line
+command of every cycle: a failed platform call printed a blank deployment line
 ("nothing deployed"). Now "unknown" and "none" are separate words, and
-`scripts/tri-inflight.test.ts` proves it with gh and railway stubbed on PATH -
+`scripts/tri-inflight.test.ts` proves it with gh and platform stubbed on PATH -
 the pattern for testing any tri helper that talks to a service, offline.
 
 **An upload is not a delivery.** `tri iphone testflight --yes` uploads with
@@ -2124,15 +2124,15 @@ is not recorded and goes again next time. The token goes to curl on stdin
 
 **A stub that can reach a real secret will.** The #3500 reviewer bee
 stubbed curl with `export -f` -- zsh, so it exported nothing -- left
-`TRI_TG_TOKEN` unset, and tri read the real `BOT_TOKEN_12` from Railway into
+`TRI_TG_TOKEN` unset, and tri read the real `BOT_TOKEN_12` from platform into
 the stub's log, which the bee printed. Nothing was sent; the value still
-reached a transcript. Now a set `TRI_CURL` means Railway is never read, the
+reached a transcript. Now a set `TRI_CURL` means platform is never read, the
 token must match `^[0-9]+:[A-Za-z0-9_-]+$` (a newline in it added a curl
-config line), and the test stubs railway through the pick's cache
-(`XDG_CACHE_HOME/tri/railway-bin`): PATH alone loses to `/opt/homebrew/bin`,
+config line), and the test stubs platform through the pick's cache
+(`XDG_CACHE_HOME/tri/platform-bin`): PATH alone loses to `/opt/homebrew/bin`,
 which tri puts first. Tell every bee: stubs in `/bin/bash`, never `export -f`
 from the Bash tool, and stub curl through `TRI_CURL` -- a stub curl only on
-PATH does not trip the guard, so Railway is still read.
+PATH does not trip the guard, so platform is still read.
 
 ### Lesson of 01.10.2026 (CRM mobile loop, tick 12): a mock that cannot tell "found" from "missing" hides a whole path
 
@@ -2299,7 +2299,7 @@ loop produced nothing between answers.
   `gh pr merge --squash` itself. The author never merges and never arms
   auto-merge (owner, later the same day: "the queen does not merge, the queen
   only manages"). After the reviewer's merge the loop verifies the deploy:
-  `railway deployment list --service <svc> --environment production` shows
+  `platform deployment list --service <svc> --environment production` shows
   SUCCESS for a build started after the merge, and `/health` is 200 -- for
   the board, `tri board` returns 0. Report it after, not before.
 - The first half of this order ("merge your own green PR") stood alone here
@@ -2388,7 +2388,7 @@ platform, and the native overlay buttons go away.
   gate (a test read `bin/` at the repository root, which the image does not
   contain), and from then on no player commit reached production, including
   the next board release. `test gate: REFUSED` means the image's test stage
-  failed, not the app. Read it with `railway logs <deploy-id> -b -n 3000`.
+  failed, not the app. Read it with `platform logs <deploy-id> -b -n 3000`.
   The fix was #3329 (EXCLUDE entry plus the `testGateExclude` guard).
 - **Never put `timeout` on `git commit`.** On a starved Mac the hooks take
   over 25 minutes. A timeout kills git and leaves `tsc` orphaned in the
@@ -2440,7 +2440,7 @@ may or may not have landed. `tri push [branch]` runs `tri online` without a
 pipe, pushes over ssh with keepalive, and counts success only when
 `git ls-remote` shows the branch at your HEAD (one retry; refuses `-f` and
 main). `tri runner deploy --wait` returns 0 only for a NEW deployment id that
-is SUCCESS and whose `/health` says ok; without `--wait`, `railway up` only
+is SUCCESS and whose `/health` says ok; without `--wait`, `platform up` only
 means the upload was accepted.
 
 **A fresh worktree needs render deps before the first push:** `tri wt-deps <tree>`

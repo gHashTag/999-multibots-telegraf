@@ -1,7 +1,7 @@
 #!/bin/bash
 # RUN THE CHECKS IN THE CLOUD, NOT ON THIS MAC.
 #
-# Owner, 2026-09-22: "everything in the cloud, on Railway". The Mac (8 GB)
+# Owner, 2026-09-22: "everything in the cloud, on platform". The Mac (8 GB)
 # swapped to 9 of 10 GB with three sessions each running tsc and vitest,
 # and tests timed out. The check-runner service (deployment/check-runner)
 # does the work; this sends it the code and prints what it says.
@@ -23,7 +23,7 @@
 #
 #   tri remote-check [--repo DIR] website -- check:queen-castle [typecheck:ratchet ...]
 # gHashTag/trinity's site checks, run there too (owner, 2026-10-04: "run all
-# experiments on Railway, the computer here is choking" -- load average 800).
+# experiments on platform, the computer here is choking" -- load average 800).
 # The code is the trinity checkout named by --repo, else the one this is run
 # from. The names after -- are apps/website npm scripts, check:* and
 # typecheck:* only; the runner refuses any other. All of trinity packs to
@@ -34,7 +34,7 @@
 #   .github/workflows  check:discovery and check:crons-catalog read them
 #   src/**/*.zig       check:api and check:tools-coverage read tri's source
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="$1"; shift
 SUITES=(); FILES=(); SRC=""
 while [ $# -gt 0 ]; do
@@ -56,8 +56,8 @@ SRC="${SRC:-$ROOT}"
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
 VARS=$(rvars check-runner )
 KEY=$(printf '%s\n' "$VARS" | grep -E '^CHECK_RUNNER_KEY=' | cut -d= -f2-)
-URL="${CHECK_RUNNER_URL:-https://$(printf '%s\n' "$VARS" | grep -E '^RAILWAY_PUBLIC_DOMAIN=' | cut -d= -f2-)}"
-[ -z "$KEY" ] || [ "$URL" = "https://" ] && { echo "remote-check: no runner key or address (railway login?)"; exit 2; }
+URL="${CHECK_RUNNER_URL:-https://$(printf '%s\n' "$VARS" | grep -E '^platform_PUBLIC_DOMAIN=' | cut -d= -f2-)}"
+[ -z "$KEY" ] || [ "$URL" = "https://" ] && { echo "remote-check: no runner key or address (platform login?)"; exit 2; }
 REF=$(git -C "$SRC" stash create 2>/dev/null); REF=${REF:-HEAD}
 SUITE_Q=$(IFS=,; echo "${SUITES[*]}"); FILE_Q=$(IFS=,; echo "${FILES[*]:-}")
 echo "  -> $URL  suites=$SUITE_Q  ref=${REF:0:9}${FILE_Q:+  files=$FILE_Q}"

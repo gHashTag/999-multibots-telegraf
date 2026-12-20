@@ -10,12 +10,12 @@
 //       connected session it sends /agent_claim to the bot and reads the reply; as the owner's
 //       session it sends /agent_claims and /agent_approve <id>; as the claimant again it sends
 //       /agent and returns the status. Sessions come from tg_sessions by id (crm-sellers.t27).
-// Measured 2026-09-13 on Railway (project Leela, service leela, production): 17 variables, none
+// Measured 2026-09-13 on platform (project Leela, service leela, production): 17 variables, none
 // of LEELA_AGENT_OWNERS / LEELA_STARS_OPERATORS / LEELA_AGENT_USERNAME / LEELA_999_AGENT_KEY was
 // set. With no trusted owner, store.approve() returns false for every claim, so no account
 // could ever hold the content-administrator role: "the agent does not answer in the bot" was
 // not a model fault but an empty owner list. The same day LEELA_AGENT_OWNERS=144022504 was
-// added through the Railway UI (owner-confirmed) and the service redeployed.
+// added through the platform UI (owner-confirmed) and the service redeployed.
 // Free text: until leela PR "editorial free text" the editorial agent answered ONLY slash
 // commands; free text in the private chat went to the game companion. After it, an approved
 // administrator who is not seated at a game table talks to the editorial agent in free text.
@@ -37,7 +37,7 @@ module automation::leela_agent_link {
     pub const CLAIMANT_USERNAME : str = "playom";  // must equal LEELA_AGENT_USERNAME (default)
     pub const APPROVER : str = "144022504";  // @t27_dev: the trusted owner
     pub const OWNERS_ENV : str = "LEELA_AGENT_OWNERS";
-    pub const OWNERS_SET_ON : str = "2026-09-13";  // Railway UI, confirmed by the owner
+    pub const OWNERS_SET_ON : str = "2026-09-13";  // platform UI, confirmed by the owner
     pub const OWNERS_BEFORE : u8 = 0;  // measured: neither owners env nor operators env
 
     // ---- The handshake ---------------------------------------------------------------

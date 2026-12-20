@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.stubEnv('AGENT_MODEL', '')
   vi.stubEnv('RESERVE_BASE_URL', '')
   vi.stubEnv('OLLAMA_BASE_URL', '')
-  vi.stubEnv('RAILWAY_SERVICE_QUEEN_OLLAMA_URL', '')
+  vi.stubEnv('platform_SERVICE_QUEEN_OLLAMA_URL', '')
   vi.stubEnv('OLLAMA_ENABLED', '')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
 })

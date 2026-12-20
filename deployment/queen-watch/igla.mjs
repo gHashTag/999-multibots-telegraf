@@ -2,7 +2,7 @@
  * IGLA: THE IGLA-CODER LOOP, WATCHED BY THE QUEEN EVERY HOUR.
  *
  * Owner, 2026-10-04: every experiment of gHashTag/igla-coder-gpu runs on
- * Railway, and its monitoring, its automatic improvement and its reports go
+ * platform, and its monitoring, its automatic improvement and its reports go
  * through the Queen. Owner, 2026-10-03: no new service -- extend the Queen.
  * So this is not a service: watch.mjs runs it after both of its watches (the
  * relays, then the page), on the same hourly cron, and nothing here changes
@@ -16,7 +16,7 @@
  * key must not switch a check off. The codes are queen_igla.py's -- OVERRUN,
  * LOWBAL, SPEND, STALE -- plus what only a live watcher sees:
  *   REPO     an anomaly line the loop published itself (`tri tc-loop` status)
- *   JUDGEUP  a judge deployment of the igla-judge Railway project live longer
+ *   JUDGEUP  a judge deployment of the igla-judge platform project live longer
  *            than judge_max_h: a job nobody fetched and downed bills hourly
  *   LOOPUP   the newest deployment of service loop live longer than
  *            loop_max_h (queen_igla.py ITERATE_MAX_H, the run's own timer),
@@ -24,19 +24,19 @@
  *            its limit, and no tick goes out while it lives
  *   BOARD    the board names another repo, executor, runner service or
  *            judge service than this file
- *   TRIGGER  the tick did not go out: Railway refused the redeploy (an auth
+ *   TRIGGER  the tick did not go out: platform refused the redeploy (an auth
  *            answer or a GraphQL error), answered otherwise, or did not answer
  * What it cannot measure it says by name: unmeasured is not ok.
  *
  * THE TICK -- the automatic improvement. GitHub Actions refuses the private
  * repo's jobs on billing (every igla-loop run, from its first on 2026-10-03),
- * so the loop runs on Railway:
+ * so the loop runs on platform:
  * service `loop` in project igla-judge, one run per deployment (restart
  * policy NEVER; the run clones main, `queen_igla.py iterate` decides, then at
  * most one agent iteration). Every tick_h this file redeploys it
  * (serviceInstanceRedeploy, header Project-Access-Token: the same call as
  * `tri tc-queen kick`), and only when all of these hold:
- *   - the newest loop deployment has exited (Railway's own status: building,
+ *   - the newest loop deployment has exited (platform's own status: building,
  *     DEPLOYING or SUCCESS with deploymentStopped=false is live). Never while
  *     it is live, never while its status is one nobody measured, never when
  *     the service cannot be read, never before its first deployment;
@@ -46,10 +46,10 @@
  *     board's queen block carries no busy key, so this is computed here);
  *   - the board names this file's repo, executor, runner and judge service.
  * The project, environment and services are THIS file's constants (no
- * variable moves them, and the token only ever goes to RAILWAY_API), never
+ * variable moves them, and the token only ever goes to platform_API), never
  * the board's: the board is public, and a forged one must not be able to
- * point a token at another service. Only IGLA_RAILWAY_TOKEN redeploys, and
- * only after Railway confirmed it is a token of that project and environment.
+ * point a token at another service. Only IGLA_platform_TOKEN redeploys, and
+ * only after platform confirmed it is a token of that project and environment.
  * A live run is timed by the board's loop_max_h (LOOPUP above); this file
  * never stops it, it says so.
  *
@@ -70,7 +70,7 @@
  *   IGLA_BOARD_URL       another board, for a test (default: IGLA_BOARD)
  *   RUNPOD_API_KEY       pods and balance; without it they are not measured
  *                        (and the tick is held: busy is unknown)
- *   IGLA_RAILWAY_TOKEN   a project token of igla-judge production: JUDGEUP,
+ *   IGLA_platform_TOKEN   a project token of igla-judge production: JUDGEUP,
  *                        the loop runner's state, and the tick (its only write)
  *   IGLA_GITHUB_TOKEN    retired with the GitHub tick: nothing reads or sends
  *                        it; still scrubbed, in case it is left set
@@ -80,20 +80,20 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import {
-  RAILWAY_API,
+  platform_API,
   call,
-  railway,
+  platform,
   redact,
   reportToQueen,
   secretsOf,
   tellOwner,
 } from './watch.mjs'
 
-export const IGLA_BOARD = 'https://board-production-2dec.up.railway.app'
+export const IGLA_BOARD = 'https://board-production-2dec.up.platform.app'
 export const IGLA_REPO = 'gHashTag/igla-coder-gpu'
 /* The executor the board must name (queen_igla.py board_block `executor`). */
-export const EXECUTOR = 'railway'
-/* Railway service `loop` in project igla-judge, production: measured on the
+export const EXECUTOR = 'platform'
+/* platform service `loop` in project igla-judge, production: measured on the
  * service by the igla side on 2026-10-04 (queen_igla.py IJ_PROJECT,
  * IJ_ENV, LOOP_ID). Only a commit moves them. */
 export const LOOP_PROJECT = '1a315000-9f97-4a99-95a1-4665a37ff056'
@@ -108,7 +108,7 @@ const RUNPOD_GQL = 'https://api.runpod.io/graphql'
 const RUNPOD_REST = 'https://rest.runpod.io/v1'
 /* Cloudflare in front of RunPod answers 1010 to an empty or default agent. */
 const UA = 'queen-watch-igla'
-/* Railway deployment statuses, measured on service loop 2026-10-04 (the
+/* platform deployment statuses, measured on service loop 2026-10-04 (the
  * contract of igla-coder-gpu#38). Live, as queen_igla.py dep_live reads it:
  * a status before the process ends (these say deploymentStopped=true, so the
  * status decides; QUEUED, WAITING and NEEDS_APPROVAL were never seen, kept
@@ -281,18 +281,18 @@ export function runState(d) {
 const exited = s => s === 'exited ok' || s === 'exited failed'
 
 /**
- * igla-judge through IGLA_RAILWAY_TOKEN: the live deployments of service
+ * igla-judge through IGLA_platform_TOKEN: the live deployments of service
  * JUDGE_SERVICE (with ages) and the newest loop deployment. The token goes to
- * RAILWAY_API only, and nothing is read before Railway says it is a token of
+ * platform_API only, and nothing is read before platform says it is a token of
  * LOOP_PROJECT / LOOP_ENVIRONMENT. Each side is { error } unless its list was
  * in the answer.
  */
-async function railwayFacts(cfg, deps, nowS) {
-  if (!cfg.iglaRailwayToken) return { judgeUp: null, loop: null }
+async function platformFacts(cfg, deps, nowS) {
+  if (!cfg.iglaplatformToken) return { judgeUp: null, loop: null }
   const c = {
     ...cfg,
-    railwayToken: cfg.iglaRailwayToken,
-    railwayApi: RAILWAY_API,
+    platformToken: cfg.iglaplatformToken,
+    platformApi: platform_API,
   }
   const both = error => ({ judgeUp: { error }, loop: { error } })
   /* A 200 answer without the asked-for list (data null, the field null or
@@ -301,12 +301,12 @@ async function railwayFacts(cfg, deps, nowS) {
   const listOf = (data, path) => {
     const edges = path.reduce((o, k) => o?.[k], data)?.edges
     if (!Array.isArray(edges) || !edges.every(e => e?.node?.id))
-      throw new Error(`Railway answered without ${path.join('.')}.edges`)
+      throw new Error(`platform answered without ${path.join('.')}.edges`)
     return edges.map(e => e.node)
   }
   const rows = async serviceId =>
     listOf(
-      await railway(c, deps, DEPLOYS, {
+      await platform(c, deps, DEPLOYS, {
         input: {
           projectId: LOOP_PROJECT,
           environmentId: LOOP_ENVIRONMENT,
@@ -317,18 +317,18 @@ async function railwayFacts(cfg, deps, nowS) {
     ).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   let services
   try {
-    const t = (await railway(c, deps, PROJECT, {})).projectToken
+    const t = (await platform(c, deps, PROJECT, {})).projectToken
     if (t?.projectId !== LOOP_PROJECT || t?.environmentId !== LOOP_ENVIRONMENT)
       return both(
-        'IGLA_RAILWAY_TOKEN is not a project token of igla-judge production: Railway not read, no tick'
+        'IGLA_platform_TOKEN is not a project token of igla-judge production: platform not read, no tick'
       )
-    services = listOf(await railway(c, deps, SERVICES, { id: LOOP_PROJECT }), [
+    services = listOf(await platform(c, deps, SERVICES, { id: LOOP_PROJECT }), [
       'project',
       'services',
     ])
   } catch (e) {
     return both(
-      `Railway igla-judge not read (${String(e.message).slice(0, 120)})`
+      `platform igla-judge not read (${String(e.message).slice(0, 120)})`
     )
   }
   const out = {}
@@ -344,7 +344,7 @@ async function railwayFacts(cfg, deps, nowS) {
       }
     } catch (e) {
       out.judgeUp = {
-        error: `Railway judge not read (${String(e.message).slice(0, 120)})`,
+        error: `platform judge not read (${String(e.message).slice(0, 120)})`,
       }
     }
   const loopSvc = services.find(s => s.id === LOOP_SERVICE_ID)
@@ -369,7 +369,7 @@ async function railwayFacts(cfg, deps, nowS) {
       }
     } catch (e) {
       out.loop = {
-        error: `Railway loop not read (${String(e.message).slice(0, 120)}): no tick`,
+        error: `platform loop not read (${String(e.message).slice(0, 120)}): no tick`,
       }
     }
   return out
@@ -380,13 +380,13 @@ async function redeploy(cfg, deps) {
   const r = await call(
     cfg,
     deps,
-    RAILWAY_API,
+    platform_API,
     {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'user-agent': UA,
-        'project-access-token': cfg.iglaRailwayToken,
+        'project-access-token': cfg.iglaplatformToken,
       },
       body: JSON.stringify({
         query: REDEPLOY,
@@ -408,18 +408,18 @@ async function redeploy(cfg, deps) {
 /* Why a redeploy did not go out. Only an auth answer blames the token. */
 function refusal(d) {
   const what = `TRIGGER ${LOOP_SERVICE} redeploy`
-  const token = `IGLA_RAILWAY_TOKEN needs to deploy service ${LOOP_SERVICE} in igla-judge production`
+  const token = `IGLA_platform_TOKEN needs to deploy service ${LOOP_SERVICE} in igla-judge production`
   if (d.status === 0)
-    return `${what} not sent: Railway did not answer (${d.error || 'Error'})`
+    return `${what} not sent: platform did not answer (${d.error || 'Error'})`
   if (d.status === 401 || d.status === 403)
     return `${what} refused (HTTP ${d.status}): ${token}`
   if (d.status !== 200)
-    return `${what} not accepted: Railway answered HTTP ${d.status}`
+    return `${what} not accepted: platform answered HTTP ${d.status}`
   if (/not authorized|unauthorized|forbidden|invalid token/i.test(d.said))
     return `${what} refused (${d.said.slice(0, 120)}): ${token}`
   if (d.said)
-    return `${what} not accepted: Railway said ${d.said.slice(0, 160)}`
-  return `${what} not accepted: Railway answered without serviceInstanceRedeploy=true`
+    return `${what} not accepted: platform said ${d.said.slice(0, 160)}`
+  return `${what} not accepted: platform answered without serviceInstanceRedeploy=true`
 }
 
 // --- rules ----------------------------------------------------------------
@@ -466,14 +466,14 @@ export function assess({ q, snap, pods, judgeUp, loop, nowS }) {
         )
   } else {
     blind.push(
-      judgeUp?.error || 'Railway judge: no IGLA_RAILWAY_TOKEN on queen-watch'
+      judgeUp?.error || 'platform judge: no IGLA_platform_TOKEN on queen-watch'
     )
   }
   const last = loop?.last
   if (!loop || loop.error)
     blind.push(
       loop?.error ||
-        'loop runner: no IGLA_RAILWAY_TOKEN on queen-watch, no tick'
+        'loop runner: no IGLA_platform_TOKEN on queen-watch, no tick'
     )
   else if (!last)
     blind.push(
@@ -489,7 +489,7 @@ export function assess({ q, snap, pods, judgeUp, loop, nowS }) {
     )
   else if (last.live && last.h > L.loop_max_h)
     anom.push(
-      `LOOPUP igla-judge loop run ${last.state} ${last.h.toFixed(1)} h > ${L.loop_max_h} h: it outlived its own limit, read its log (railway logs -s loop); no tick while it lives`
+      `LOOPUP igla-judge loop run ${last.state} ${last.h.toFixed(1)} h > ${L.loop_max_h} h: it outlived its own limit, read its log (platform logs -s loop); no tick while it lives`
     )
   /* queen_igla: STALE only while idle. A live judge job or loop run is work. */
   const work =
@@ -525,7 +525,7 @@ export function assess({ q, snap, pods, judgeUp, loop, nowS }) {
  * names this watch, and tick_h after the newest run or redeploy.
  */
 export function dueTick({ q, loop, busy, cfg, nowS, st, anom }) {
-  if (!cfg.iglaTrigger || !cfg.iglaRailwayToken) return false
+  if (!cfg.iglaTrigger || !cfg.iglaplatformToken) return false
   if (!loop || loop.error || !loop.last || loop.last.live) return false
   if (busy !== 'false') return false
   if (anom.some(a => a.startsWith('BOARD'))) return false
@@ -539,7 +539,7 @@ export function dueTick({ q, loop, busy, cfg, nowS, st, anom }) {
 /* Why no tick went out, for the report. */
 function held({ cfg, loop, busy, anom, pods, judgeUp }) {
   if (!cfg.iglaTrigger) return 'off (IGLA_TRIGGER=0)'
-  if (!cfg.iglaRailwayToken) return 'none: no IGLA_RAILWAY_TOKEN on queen-watch'
+  if (!cfg.iglaplatformToken) return 'none: no IGLA_platform_TOKEN on queen-watch'
   if (!loop || loop.error) return 'held: the loop service was not read'
   if (!loop.last) return `held: service ${LOOP_SERVICE} has no deployment yet`
   if (loop.last.state === null)
@@ -649,7 +649,7 @@ export async function runIgla(cfg, deps) {
   st.unmeasured = 0
   const { snap, q, live } = board
   const pods = await runpod(cfg, deps, nowS)
-  const { judgeUp, loop } = await railwayFacts(cfg, deps, nowS)
+  const { judgeUp, loop } = await platformFacts(cfg, deps, nowS)
   const { anom, blind, jh, busy } = assess({
     q,
     snap,
@@ -682,7 +682,7 @@ export async function runIgla(cfg, deps) {
       ? `- RunPod: ${pods.money ? 'balance ?, spend ?' : `$${pods.balance.toFixed(2)}, spend $${pods.spend.toFixed(2)}/h`}, running: ${pods.running.map(p => `${p.name} ${fmt(p.h)} h`).join(', ') || 'none'}`
       : null,
     judgeUp && !judgeUp.error
-      ? `- Railway judge: ${judgeUp.up.length ? judgeUp.up.map(d => `up ${fmt(d.h)} h`).join(', ') : 'down'}`
+      ? `- platform judge: ${judgeUp.up.length ? judgeUp.up.map(d => `up ${fmt(d.h)} h`).join(', ') : 'down'}`
       : null,
     loop?.last
       ? `- loop runner: ${loop.last.state || 'unmeasured status'} (deployment ${loop.last.id.slice(0, 8)} ${loop.last.status}, created ${fmt(loop.last.h)} h ago)`
@@ -727,7 +727,7 @@ export async function runIgla(cfg, deps) {
     if (st.first || codesKey !== (st.codes || '')) {
       const tg = [
         st.first
-          ? '👁 Королева теперь каждый час следит за циклом IGLA-Coder (igla-coder-gpu) с Railway.' // cyrillic-ok
+          ? '👁 Королева теперь каждый час следит за циклом IGLA-Coder (igla-coder-gpu) с platform.' // cyrillic-ok
           : codes.length
             ? `⚠️ Цикл IGLA: ${codes.join(', ')}.` // cyrillic-ok
             : '✅ Цикл IGLA: аномалий нет.', // cyrillic-ok

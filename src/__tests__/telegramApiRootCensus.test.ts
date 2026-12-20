@@ -299,7 +299,7 @@ describe('the Bot API host lives in one place', () => {
       offences,
       'These runbook lines call the Bot API on the cloud whatever the token. ' +
         'Resolve the host per token with the service variables:\n' +
-        '  railway variables --service 999-multibots-telegraf --kv | ' +
+        '  platform variables --service 999-multibots-telegraf --kv | ' +
         'BOT_API_TOKEN="$TOKEN" node scripts/lib/telegram-api.cjs api-root --env-from-stdin\n' +
         'and skip a bot that is not on the cloud (see .claude/skills/doctor/SKILL.md).\n\n' +
         offences.join('\n')

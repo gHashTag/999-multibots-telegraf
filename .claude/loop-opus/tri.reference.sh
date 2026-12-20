@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # tri — Trinity S³AI ops CLI. Дефолт (без аргументов) — прежнее поведение:
-# railway ssh → claude. Подкоманды работают локально и ускоряют цикл.
+# platform ssh → claude. Подкоманды работают локально и ускоряют цикл.
 set -uo pipefail
 REPO="$HOME/999-multibots-telegraf"
-KEY_HELP='ключ: railway variables list -s vibee-render -e production --kv | grep ^AGENT_KEYS= | cut -d= -f2- (взять первый ключ до ":")'
+KEY_HELP='ключ: platform variables list -s vibee-render -e production --kv | grep ^AGENT_KEYS= | cut -d= -f2- (взять первый ключ до ":")'
 
 case "${1:-}" in
   ""|ssh)
     # прежний путь — без изменений
-    railway link -p reasonable-perception -e production > /dev/null 2>&1
-    railway service link opencode > /dev/null 2>&1
-    exec railway ssh -- bash -lc 'claude --dangerously-skip-permissions'
+    platform link -p reasonable-perception -e production > /dev/null 2>&1
+    platform service link opencode > /dev/null 2>&1
+    exec platform ssh -- bash -lc 'claude --dangerously-skip-permissions'
     ;;
   status)
     echo "== render health =="; curl -s -m 5 http://127.0.0.1:3333/health || echo "RENDER DOWN"
     echo; echo "== player =="; curl -s -m 5 -o /dev/null -w "5173:%{http_code}\n" http://localhost:5173/ 2>/dev/null || echo "player down"
-    echo; echo "== feed stats =="; curl -s -m 8 https://vibee-render-production.up.railway.app/api/feed/stats 2>/dev/null | head -c 300
+    echo; echo "== feed stats =="; curl -s -m 8 https://vibee-render-production.up.platform.app/api/feed/stats 2>/dev/null | head -c 300
     echo; echo "== loop state =="; cat "$REPO/loop/state.json" 2>/dev/null
     echo; echo "== последние витки =="; tail -5 "$REPO/loop/LOOP_STATE.md" 2>/dev/null
     ;;
@@ -29,15 +29,15 @@ case "${1:-}" in
     tail -60 "$REPO/loop/LOOP_REPORT.md" 2>/dev/null
     ;;
   feed)
-    curl -s -m 8 "https://vibee-render-production.up.railway.app/api/feed?limit=${2:-5}" \
+    curl -s -m 8 "https://vibee-render-production.up.platform.app/api/feed?limit=${2:-5}" \
       | python3 -c "import sys,json; d=json.load(sys.stdin); [print(t['id'], t.get('name','')[:50], '| ⭐', t.get('starsCount',0), '| 👁', t.get('viewsCount',0)) for t in d.get('templates',[])]" 2>/dev/null \
       || echo "лента недоступна"
     ;;
   chat)
     shift
-    KEY=$(railway variables list -s vibee-render -e production --kv 2>/dev/null | grep ^AGENT_KEYS= | cut -d= -f2- | cut -d, -f1 | cut -d: -f1)
+    KEY=$(platform variables list -s vibee-render -e production --kv 2>/dev/null | grep ^AGENT_KEYS= | cut -d= -f2- | cut -d, -f1 | cut -d: -f1)
     if [ -z "$KEY" ] || [ -z "${1:-}" ]; then echo "нужен текст: tri chat \"вопрос\"; $KEY_HELP"; exit 1; fi
-    curl -sN -m 120 https://vibee-render-production.up.railway.app/api/agent/chat \
+    curl -sN -m 120 https://vibee-render-production.up.platform.app/api/agent/chat \
       -H "X-Agent-Key: $KEY" -H 'Content-Type: application/json' \
       -d "$(python3 -c 'import json,sys; print(json.dumps({"messages":[{"role":"user","content":sys.argv[1]}]}))' "$*")" \
       | python3 -c "
@@ -111,7 +111,7 @@ try:
 except FileNotFoundError: print('стор не создан')"
     ;;
   selftest)
-    echo "tri: ок"; command -v railway >/dev/null && echo "railway: ок" || echo "railway: НЕТ"
+    echo "tri: ок"; command -v platform >/dev/null && echo "platform: ок" || echo "platform: НЕТ"
     command -v python3 >/dev/null && echo "python3: ок"
     [ -d "$REPO/loop" ] && echo "loop-каталог: ок" || echo "loop-каталог: НЕТ"
     ;;
@@ -179,12 +179,12 @@ except Exception as e: print("iterations.jsonl не читается:", e)'
   deploy-wait|live-wait)
     # «Зелёная сборка не доказывает» — ждём, пока правка ДОЕДЕТ до живого
     # render после merge. Опрашиваем путь, пока в ответе не появится маркер.
-    # Ключ (для закрытых маршрутов) тянем из Railway сам; для публичных путей
+    # Ключ (для закрытых маршрутов) тянем из platform сам; для публичных путей
     # (/health, /mcp) он не нужен.
     #   tri deploy-wait <путь> <маркер> [попыток]
-    RENDER="https://vibee-render-production.up.railway.app"
+    RENDER="https://vibee-render-production.up.platform.app"
     PATHQ="${2:-/health}"; MARK="${3:-}"; TRIES="${4:-40}"
-    K=$(railway variables list -s vibee-render -e production --kv 2>/dev/null | grep '^RENDER_API_KEY=' | cut -d= -f2-)
+    K=$(platform variables list -s vibee-render -e production --kv 2>/dev/null | grep '^RENDER_API_KEY=' | cut -d= -f2-)
     for i in $(seq 1 "$TRIES"); do
       body=$(curl -s -m 15 -H "X-Api-Key: $K" "$RENDER$PATHQ" 2>/dev/null)
       if [ -z "$MARK" ] || printf '%s' "$body" | grep -qF "$MARK"; then
@@ -198,13 +198,13 @@ except Exception as e: print("iterations.jsonl не читается:", e)'
   help|-h|--help)
     cat <<'USAGE'
 tri — Trinity S³AI ops CLI
-  tri              — railway ssh → claude (прежнее поведение)
+  tri              — platform ssh → claude (прежнее поведение)
   tri status       — здоровье стека + лента + состояние лупа
   tri regress      — регресс-чек лупа (15 проверок)
   tri morning      — утренняя сводка loop/MORNING.md
   tri loop         — хвост отчёта цикла
   tri feed [N]     — последние N постов ленты со звёздами/просмотрами
-  tri chat "текст" — вопрос агенту (ключ тянется из Railway сам)
+  tri chat "текст" — вопрос агенту (ключ тянется из platform сам)
   tri selftest     — проверка зависимостей
   tri anomalies    — шаг 0: что сломалось на проде (провайдеры, лента, маршруты)
   tri verify       — не затёрта ли прошлая правка чужим мержем

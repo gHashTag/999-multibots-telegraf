@@ -402,7 +402,7 @@ beforeEach(() => {
     put: async (_bytes, name, mime) => {
       puts.push({ name, mime })
       return {
-        url: `https://vibee-render-production.up.railway.app/s3/assets/1-${name}`,
+        url: `https://vibee-render-production.up.platform.app/s3/assets/1-${name}`,
       }
     },
     look: async url => {
@@ -673,7 +673,7 @@ describe('tg_fetch_media is gated like every other reader', () => {
     const aUrl = pool.media[0].url
     useFetchEdgesForTests({
       put: async (_b, name) => ({
-        url: `https://vibee-render-production.up.railway.app/s3/assets/2-${name}`,
+        url: `https://vibee-render-production.up.platform.app/s3/assets/2-${name}`,
       }),
       look: async () => 'описание продавца B',
       later: async () => undefined,
@@ -910,7 +910,7 @@ describe('a file the sender made disappear is never opened', () => {
       name: 'photo-1601.jpg',
       mime: 'image/jpeg',
       bytes: 1200,
-      url: 'https://vibee-render-production.up.railway.app/s3/assets/0-photo-1601.jpg',
+      url: 'https://vibee-render-production.up.platform.app/s3/assets/0-photo-1601.jpg',
       tg_file_unique_id: null,
       caption: null,
       transcript: 'описание, сделанное до правки',
@@ -981,7 +981,7 @@ describe("the sender's file name stays inside the fence", () => {
       put: async (_b, name, mime) => {
         puts.push({ name, mime })
         return {
-          url: `https://vibee-render-production.up.railway.app/s3/assets/1-${name}`,
+          url: `https://vibee-render-production.up.platform.app/s3/assets/1-${name}`,
         }
       },
       read: async url => {
@@ -1014,7 +1014,7 @@ describe("the sender's file name stays inside the fence", () => {
       name,
       mime: 'text/plain',
       bytes: 10,
-      url: `https://vibee-render-production.up.railway.app/s3/assets/${id}-x.txt`,
+      url: `https://vibee-render-production.up.platform.app/s3/assets/${id}-x.txt`,
       tg_file_unique_id: null,
       caption: null,
       transcript: null,
@@ -1205,7 +1205,7 @@ describe('tg_fetch_media reads a PDF, an office file and an archive', () => {
       name: 'file-2401.pdf',
       mime: 'application/pdf',
       bytes: 1_258_291,
-      url: 'https://vibee-render-production.up.railway.app/s3/assets/0-file-2401.pdf',
+      url: 'https://vibee-render-production.up.platform.app/s3/assets/0-file-2401.pdf',
       tg_file_unique_id: null,
       caption: null,
       transcript: null,
@@ -1251,7 +1251,7 @@ describe('tg_fetch_media reads a PDF, an office file and an archive', () => {
       name: 'file-2601.txt',
       mime: 'text/plain',
       bytes: 2048,
-      url: 'https://vibee-render-production.up.railway.app/s3/assets/0-file-2601.txt',
+      url: 'https://vibee-render-production.up.platform.app/s3/assets/0-file-2601.txt',
       tg_file_unique_id: null,
       caption: null,
       transcript: null,

@@ -34,10 +34,10 @@ const SKIP = {
   mutate: 'edits source to check that a test bites',
   lock: 'takes a shared lock other sessions wait on',
   unlock: 'releases a lock this run never took',
-  funnel: 'runs inside Railway and bills a remote service',
-  stuck: 'runs inside Railway',
-  events: 'runs inside Railway',
-  keys: 'runs inside Railway and probes paid providers',
+  funnel: 'runs inside platform and bills a remote service',
+  stuck: 'runs inside platform',
+  events: 'runs inside platform',
+  keys: 'runs inside platform and probes paid providers',
   lesson: 'appends to a skill file from stdin',
   // Killed mid-run it leaves probe-zzz-selfcheck-tmp.cjs in scripts/. The
   // command cleans up when allowed to finish; this sweep gives each command a

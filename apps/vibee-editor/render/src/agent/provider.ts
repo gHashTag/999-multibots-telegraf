@@ -126,14 +126,14 @@ export const COMPACT_BELOW = 24_000
  * over Ollama's OpenAI-compatible /v1 -- no key, no bill. It is always in
  * the chain (last, the safety net when every paid provider is down) and
  * first when AGENT_PROVIDER=ollama. Present only where it is reachable:
- * OLLAMA_BASE_URL says so explicitly, and inside the Railway project the
+ * OLLAMA_BASE_URL says so explicitly, and inside the platform project the
  * reference variable to the service says so implicitly.
  */
-const OLLAMA_PRIVATE = 'http://queen-ollama.railway.internal:11434/v1'
+const OLLAMA_PRIVATE = 'http://queen-ollama.platform.internal:11434/v1'
 function ollamaEnabled(): boolean {
   return Boolean(
     process.env.OLLAMA_BASE_URL ||
-      process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
+      process.env.platform_SERVICE_QUEEN_OLLAMA_URL ||
       process.env.OLLAMA_ENABLED
   )
 }
@@ -317,7 +317,7 @@ const CATALOG: Record<
    * DECLARED, NOT MEASURED. `tools` and `vision` below are what the owner
    * says about the model in RESERVE_TOOLS / RESERVE_VISION, not something
    * this repository checked against the endpoint. Base, model and key are
-   * read when the chain is built, so a variable added on Railway is seen on
+   * read when the chain is built, so a variable added on platform is seen on
    * the next process, no code change. All three or the route is absent.
    */
   reserve: {
@@ -406,7 +406,7 @@ export function glmPoolKeys(primary: string): string[] {
  * ended, while the owner's vendor consoles held more keys than the one
  * variable each route read. Until this day a route read EXACTLY ONE key
  * from one variable: restarting it meant reissuing the key by hand and
- * rewriting a Railway variable while a person was waiting for an answer.
+ * rewriting a platform variable while a person was waiting for an answer.
  *
  * A route now carries as many keys as the owner wrote:
  *   -- the primary variable's value may list keys separated by commas,
@@ -472,7 +472,7 @@ const keyCursor = new Map<ProviderId, number>()
 /**
  * The pool in rotation order: from the cursor, wrapping around. Fewer than
  * two keys -- no rotation; a cursor past the pool's end (the key was
- * removed on Railway) wraps by modulo instead of crashing.
+ * removed on platform) wraps by modulo instead of crashing.
  */
 export function keyChain(id: ProviderId): string[] {
   const pool = providerKeys(id)
@@ -550,7 +550,7 @@ function envModelOwner(): ProviderId {
 /**
  * The reserve route, or null unless RESERVE_BASE_URL, RESERVE_API_KEY and
  * RESERVE_MODEL are ALL set. Read per call: the owner adds the variables on
- * Railway, the next process has the route.
+ * platform, the next process has the route.
  */
 export function reserveEnv(): {
   base: string
@@ -864,6 +864,6 @@ export function resolveProvider(): Provider {
   ].join(' или ')
   throw new Error(
     `Ключ модели не задан. Нужен ${names}. ` +
-      'Взять: railway variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
+      'Взять: platform variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
   )
 }

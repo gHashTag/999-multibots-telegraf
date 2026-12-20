@@ -5,7 +5,7 @@
 import { RenderDidNotAnswer, RenderRefusedTheKey } from './renderTimeout'
 
 // The render the bot calls. RENDER_BASE_URL points it at any T27OS node
-// (the VPS, the Mac) without a code change; unset, it stays on Railway
+// (the VPS, the Mac) without a code change; unset, it stays on platform
 // until the cutover lands.
 const BASE =
   process.env.RENDER_BASE_URL ||

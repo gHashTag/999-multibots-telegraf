@@ -20,7 +20,7 @@ const GQL_APPS = {
       {
         id: 'b936f367',
         name: 't27-queen',
-        url: 'https://trios-agent-server-production.up.railway.app/api/inngest',
+        url: 'https://trios-agent-server-production.up.platform.app/api/inngest',
         functions: [
           {
             id: 'u1',

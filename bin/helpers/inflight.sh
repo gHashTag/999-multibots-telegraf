@@ -3,12 +3,12 @@
 # new cycle does not start a second copy of work the last one left running.
 #
 # Read-only: open PRs (with GitHub's own mergeable verdict), worktrees, free
-# disk, and the last deployment of the bot and the render. Railway is asked
-# with explicit ids (bin/helpers/rail.sh), never `railway service X`: the
+# disk, and the last deployment of the bot and the render. platform is asked
+# with explicit ids (bin/helpers/rail.sh), never `platform service X`: the
 # directory link is shared by every session in this checkout.
 ROOT="${1:-$(cd "$(dirname "$0")/../.." && pwd)}"
 cd "$ROOT" || exit 2
-. "$ROOT/bin/helpers/rail.sh"  # Railway by explicit ids
+. "$ROOT/bin/helpers/rail.sh"  # platform by explicit ids
 
 echo "── open PRs (newest first) ──"
 # An empty answer and a failed one must not print alike: "nothing open" and
@@ -36,13 +36,13 @@ fi
 echo
 echo "── last deployments ──"
 for s in 999-multibots-telegraf vibee-render; do
-  # A failed railway call used to print a blank, which reads as "nothing
+  # A failed platform call used to print a blank, which reads as "nothing
   # deployed"; it is "could not ask".
-  if OUT=$(railway deployment list --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service "$s" 2>/dev/null); then
+  if OUT=$(platform deployment list --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service "$s" 2>/dev/null); then
     LAST=$(printf '%s\n' "$OUT" | sed -n 2p | sed 's/^ *//')
     printf '  %-24s %s\n' "$s" "${LAST:-(no deployment listed)}"
   else
-    printf '  %-24s %s\n' "$s" "(railway did not answer -- unknown)"
+    printf '  %-24s %s\n' "$s" "(platform did not answer -- unknown)"
   fi
 done
 

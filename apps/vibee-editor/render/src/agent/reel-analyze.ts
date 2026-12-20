@@ -5,7 +5,7 @@
  * hand back the same reel made from a .t27 spec, with THEIR face and voice.
  * This tool is the taking-apart half. Everything it uses is ours and free:
  * ffmpeg for the cuts, whisper for the words, the vision pod (qwen3-vl) for
- * what each shot shows. Nothing leaves the Railway network.
+ * what each shot shows. Nothing leaves the platform network.
  *
  * What comes back is the shape of gHashTag/t27 specs/automation/split-reel.t27:
  * the measured cuts as segments, which of them are split and which full, the

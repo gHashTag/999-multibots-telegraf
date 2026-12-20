@@ -75,7 +75,7 @@ COPY cdp-bridge.conf /etc/neko/supervisord/cdp-bridge.conf
 # THE MOUSE, AND WHY A SECOND SOCAT IS IN THE IMAGE.
 #
 # neko's ICE candidate carries its TCP-mux LISTEN port, so nothing between
-# the browser and the pod may remap the number. Railway's TCP proxy does
+# the browser and the pod may remap the number. platform's TCP proxy does
 # exactly that (one platform-chosen public port, delivered to another port
 # in the container), which is why control was dead while the stream lived:
 # the candidate said the delivery port, the browser dialed it at the proxy,

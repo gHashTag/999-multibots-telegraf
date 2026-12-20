@@ -1,23 +1,23 @@
 ---
 name: autonomous-monitor
-description: Control autonomous error monitoring via Railway logs and provider health
+description: Control autonomous error monitoring via platform logs and provider health
 ---
 
-# Autonomous Monitor — Railway Edition
+# Autonomous Monitor — platform Edition
 
-Monitor Railway production deployment for errors, provider outages, and billing issues.
+Monitor platform production deployment for errors, provider outages, and billing issues.
 
 ## Commands
 
 ### `/autonomous-monitor start`
-Start watching Railway logs for errors:
+Start watching platform logs for errors:
 ```bash
-railway logs -n 200 2>&1 | grep -iE "error|CRITICAL|fail|❌|unhandled|reject" | grep -v "Supabase.*успешно|уведомлений|pending"
+platform logs -n 200 2>&1 | grep -iE "error|CRITICAL|fail|❌|unhandled|reject" | grep -v "Supabase.*успешно|уведомлений|pending"
 ```
 
 ### `/autonomous-monitor status`
 ```bash
-BASE="https://999-multibots-telegraf-production-2008.up.railway.app"
+BASE="https://999-multibots-telegraf-production-2008.up.platform.app"
 echo "Health: $(curl -s $BASE/health)"
 echo "Providers: $(curl -s $BASE/api/providers)"
 echo "Billing: $(curl -s $BASE/api/billing | python3 -c 'import json,sys;d=json.load(sys.stdin);print(f\"Total debt: {d.get(\"total_platform_debt\",0):.0f}⭐\")')"
@@ -25,7 +25,7 @@ echo "Billing: $(curl -s $BASE/api/billing | python3 -c 'import json,sys;d=json.
 
 ### `/autonomous-monitor errors`
 ```bash
-railway logs -n 500 2>&1 | grep -iE "error|❌|CRITICAL" | grep -v "Supabase|уведомлений" | tail -20
+platform logs -n 500 2>&1 | grep -iE "error|❌|CRITICAL" | grep -v "Supabase|уведомлений" | tail -20
 ```
 
 ### `/autonomous-monitor providers`
@@ -46,7 +46,7 @@ Built-in billing monitor runs every 24 hours:
 - Auto-disables bot at 500⭐ + 3 days without payment
 
 ## Deployment Info
-- **Platform:** Railway
-- **Logs:** `railway logs -n 100`
-- **Build:** `railway logs --build -n 20`
-- **Status:** `railway status`
+- **Platform:** platform
+- **Logs:** `platform logs -n 100`
+- **Build:** `platform logs --build -n 20`
+- **Status:** `platform status`

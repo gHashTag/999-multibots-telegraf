@@ -33,13 +33,13 @@
 # управление. Инструмент, отвечающий на первый и молчащий про второй,
 # отправляет писать код, который уже написан.
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?нужен корень репозитория}"
 cd "$ROOT" || exit 1
 
 KEY=$(rvars vibee-render \
        | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d: -f1 )
-[ -n "$KEY" ] || { echo "нет ключа агента (railway variables)"; exit 2; }
+[ -n "$KEY" ] || { echo "нет ключа агента (platform variables)"; exit 2; }
 BASE="${RENDER_BASE:-https://app.t27.ai}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $KEY" \

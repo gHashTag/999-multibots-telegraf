@@ -18,7 +18,7 @@
 #
 # Я построил эту команду на журнале улья, где `held` не пишется, и потому она
 # умела только рассуждать о пределах. А ответ всё это время лежал в логе
-# Railway: обход пишет туда КАЖДЫЙ исход, включая удержание.
+# platform: обход пишет туда КАЖДЫЙ исход, включая удержание.
 #
 # 17.09.2026, 20:55 UTC: журнал молчал четыре часа пятьдесят пять минут, и я
 # успел сосчитать по формуле отсрочки, что это похоже на выключенный крон.
@@ -36,7 +36,7 @@
 # пауза».
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/fetch.sh"  # tfetch: a failed fetch says so
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?нужен корень репозитория}"
 cd "$ROOT" || exit 1
 
@@ -131,7 +131,7 @@ if gap_h > cap:
     print('  🛑 ТИШЕ, ЧЕМ ПОЗВОЛЯЕТ УДЕРЖАНИЕ. Обход, которого не было, и обход,')
     print('     прошедший тихо, в журнале НЕРАЗЛИЧИМЫ -- поэтому смотреть надо')
     print('     не сюда, а туда, где видно сам тик:')
-    print('        railway logs --project %s --environment %s --service 999-multibots-telegraf | grep -i "crm-proactive\\|INNGEST"'
+    print('        platform logs --project %s --environment %s --service 999-multibots-telegraf | grep -i "crm-proactive\\|INNGEST"'
           % (os.environ['RAIL_PROJECT'], os.environ['RAIL_ENV']))
     sys.exit(1)
 if gap_h > 2:

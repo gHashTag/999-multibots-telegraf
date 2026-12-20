@@ -61,9 +61,9 @@ lane assignment; it does not remove an environment variable or compact indices.
 New credentials are encrypted with authenticated encryption and immutable owner
 binding. A provider probe records a point-in-time result, not continuous health.
 
-When preparing variables without a restart, Railway `skipDeploys:true` saves
+When preparing variables without a restart, platform `skipDeploys:true` saves
 configuration only. A running process keeps its old environment until deployment.
-Do not apply unrelated staged Railway changes. A Queen restart interrupts active
+Do not apply unrelated staged platform changes. A Queen restart interrupts active
 workers; coordinate its rollout and verify the actual deployed revision.
 
 ## Verification and rollout receipts

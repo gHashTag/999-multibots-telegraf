@@ -143,7 +143,7 @@ export const fetchQuotaAtom = atom(null, async (get, set) => {
   set(quotaLoadingAtom, true)
   try {
     // Signed: /api/render-quota is not on any PUBLIC list and the render
-    // server runs in enforce mode on Railway, so an unsigned request 401s --
+    // server runs in enforce mode on platform, so an unsigned request 401s --
     // which is why the quota chip never appeared in production.
     const response = await fetch(`${API_BASE}/api/render-quota`, {
       headers: authHeaders(),

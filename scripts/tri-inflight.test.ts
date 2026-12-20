@@ -1,9 +1,9 @@
 /**
  * tri inflight (bin/helpers/inflight.sh): "could not ask" never prints like
- * "nothing there". Until this test a failed railway call printed a blank
+ * "nothing there". Until this test a failed platform call printed a blank
  * deployment line, which a loop cycle reads as "nothing deployed".
  *
- * gh and railway are stubs on PATH, so the test needs no network and no login.
+ * gh and platform are stubs on PATH, so the test needs no network and no login.
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const INFLIGHT = path.join(ROOT, 'bin/helpers/inflight.sh')
 const dirs: string[] = []
 
-/** A PATH whose gh and railway print `out` and exit `code`. */
+/** A PATH whose gh and platform print `out` and exit `code`. */
 function stubs(
   gh: { out: string; code: number },
   rw: { out: string; code: number }
@@ -25,7 +25,7 @@ function stubs(
   dirs.push(dir)
   for (const [name, s] of [
     ['gh', gh],
-    ['railway', rw],
+    ['platform', rw],
   ] as const) {
     const f = path.join(dir, name)
     fs.writeFileSync(f, `#!/bin/sh\nprintf '%s' '${s.out}'\nexit ${s.code}\n`)
@@ -49,16 +49,16 @@ afterAll(() =>
 // Each case spawns inflight, which now also runs jam.py: a loaded Mac needs
 // more than the 30 s default.
 describe('tri inflight', { timeout: 120_000 }, () => {
-  it('a failed railway call says unknown, not a blank', () => {
+  it('a failed platform call says unknown, not a blank', () => {
     const r = inflight(stubs({ out: '', code: 0 }, { out: 'boom', code: 1 }))
     const lines = r.stdout
       .split('\n')
       .filter(l => /^ {2}(999-multibots-telegraf|vibee-render) /.test(l))
     expect(lines).toHaveLength(2)
     for (const l of lines)
-      expect(l).toMatch(/railway did not answer -- unknown/)
+      expect(l).toMatch(/platform did not answer -- unknown/)
   })
-  it('railway answering with no rows says so, apart from failure', () => {
+  it('platform answering with no rows says so, apart from failure', () => {
     const r = inflight(
       stubs({ out: '', code: 0 }, { out: 'header only', code: 0 })
     )

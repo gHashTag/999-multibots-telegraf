@@ -4,7 +4,7 @@
  *
  * The CLI is driven through its seams (--deploys-from, --shots-from,
  * --doctor-from, STANDS_GH = a fake gh that records its calls), so no
- * railway, browser, dev server or GitHub is touched here.
+ * platform, browser, dev server or GitHub is touched here.
  */
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
@@ -297,7 +297,7 @@ writeFileSync(dir + '/issues.json', JSON.stringify(db))
 })
 
 describe('tri stands-after-deploy install (PATH of the launchd job)', () => {
-  // Two railways, as on the owner's Mac (2026-10-07): the logged-in one on
+  // Two platforms, as on the owner's Mac (2026-10-07): the logged-in one on
   // the PATH install runs under, and an old logged-out one that only a LOGIN
   // shell finds first (its ~/.bash_profile prepends it). install must bake
   // the first one into the plist and refuse, loudly, when it is logged out.
@@ -311,7 +311,7 @@ describe('tri stands-after-deploy install (PATH of the launchd job)', () => {
     }
     bin(
       'good',
-      'railway',
+      'platform',
       goodLoggedIn
         ? 'echo "Logged in as bee"; exit 0'
         : 'echo "Unauthorized tok_FAKE_NOT_A_SECRET" >&2; exit 1'
@@ -319,7 +319,7 @@ describe('tri stands-after-deploy install (PATH of the launchd job)', () => {
     bin('good', 'gh', 'exit 0')
     bin(
       'stale',
-      'railway',
+      'platform',
       'echo "Unauthorized tok_FAKE_NOT_A_SECRET" >&2; exit 1'
     )
     writeFileSync(
@@ -346,7 +346,7 @@ describe('tri stands-after-deploy install (PATH of the launchd job)', () => {
   const plistOf = (home: string) =>
     join(home, 'Library/LaunchAgents/ai.t27.stands-after-deploy.plist')
 
-  it('bakes the logged-in railway from the current PATH, not a login shell', () => {
+  it('bakes the logged-in platform from the current PATH, not a login shell', () => {
     const home = setup()
     try {
       const r = install(home)
@@ -373,13 +373,13 @@ describe('tri stands-after-deploy install (PATH of the launchd job)', () => {
     }
   }, 30_000)
 
-  it('a logged-out railway refuses loudly, writes no plist, prints no token', () => {
+  it('a logged-out platform refuses loudly, writes no plist, prints no token', () => {
     const home = setup(false)
     try {
       const r = install(home)
       expect(r.status).toBe(1)
       expect(r.stdout).toContain('not logged in')
-      expect(r.stdout).toContain(join(home, 'good/railway'))
+      expect(r.stdout).toContain(join(home, 'good/platform'))
       expect(r.stdout + r.stderr).not.toContain('tok_FAKE')
       expect(existsSync(plistOf(home))).toBe(false)
       expect(existsSync(join(home, 'launchctl.log'))).toBe(false)

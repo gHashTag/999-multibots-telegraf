@@ -901,7 +901,7 @@ async function tabsOf(
 const approvalBase = () =>
   process.env.SELF_PUBLIC_URL ||
   process.env.SELF_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://vibee-render-production.up.platform.app'
 
 /**
  * How long a single call waits for an answer.

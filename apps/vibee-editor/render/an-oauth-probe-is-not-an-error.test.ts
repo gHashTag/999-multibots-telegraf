@@ -9,7 +9,7 @@ import type { IncomingMessage } from 'node:http'
  * /.well-known/oauth-protected-resource, /.well-known/oauth-authorization-server
  * and POSTed /register (dynamic client registration), and crawlers fetched
  * /robots.txt. The guard answered 401 -- correct, we run no OAuth server -- and
- * printed a refusal on stderr for each, which Railway files as an error. Those
+ * printed a refusal on stderr for each, which platform files as an error. Those
  * lines buried real refusals.
  *
  * The 401 itself stays exactly as it was (pinned below); only the log line goes.

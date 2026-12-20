@@ -39,9 +39,9 @@ function processed(lane: string, ...args: string[]) {
       TRI_TG_CHAT: '42',
       TRI_PROCESSED_SENT: path.join(bin, 'sent'),
       TMPDIR: bin,
-      // A railway that only records being asked: no test may read Railway.
+      // A platform that only records being asked: no test may read platform.
       // PATH alone is not enough -- tri puts /opt/homebrew/bin and its picked
-      // railway in front -- so the pick's own cache names the stub.
+      // platform in front -- so the pick's own cache names the stub.
       XDG_CACHE_HOME: bin,
       RVARS_PAUSE: '0',
       ...env,
@@ -59,7 +59,7 @@ function processed(lane: string, ...args: string[]) {
     notifyArgs: read('notify-args'),
     curlArgs: read('curl-args'),
     curlConfig: read('curl-config'),
-    railway: read('railway-called'),
+    platform: read('platform-called'),
   }
 }
 
@@ -67,14 +67,14 @@ beforeEach(() => {
   env = {}
   bin = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tri-proc-')))
   fs.writeFileSync(
-    path.join(bin, 'railway'),
-    `#!/bin/sh\necho "$*" >> '${bin}/railway-called'\nexit 1\n`,
+    path.join(bin, 'platform'),
+    `#!/bin/sh\necho "$*" >> '${bin}/platform-called'\nexit 1\n`,
     { mode: 0o755 }
   )
   fs.mkdirSync(path.join(bin, 'tri'))
   fs.writeFileSync(
-    path.join(bin, 'tri', 'railway-bin'),
-    path.join(bin, 'railway')
+    path.join(bin, 'tri', 'platform-bin'),
+    path.join(bin, 'platform')
   )
   fs.writeFileSync(
     path.join(bin, 'fastlane'),
@@ -156,11 +156,11 @@ describe('tri iphone processed --telegram', () => {
     expect(again.out).toMatch(/the owner has the answer/)
   })
 
-  it('a stubbed curl never makes tri read the real token from Railway', () => {
+  it('a stubbed curl never makes tri read the real token from platform', () => {
     env = { TRI_TG_TOKEN: '' }
     const r = processed(READY, '--telegram')
     expect(r.rc).toBe(0)
-    expect(r.railway).toBe('')
+    expect(r.platform).toBe('')
     expect(r.curlArgs).toBe('')
     expect(r.out).toMatch(/TRI_CURL is a stub/)
   })

@@ -1,13 +1,13 @@
 # Lesson 2026-09-13: `rejecting event; event key not recognized` on the self-hosted Inngest server was the server's own CLI telemetry
 
-## What was observed (Railway production, read through the owner's browser)
+## What was observed (platform production, read through the owner's browser)
 
 - Service `inngest/inngest` (image `ghcr.io/ghashtag/inngest:mcp-auth`, v1.44.0 + MCP auth fix):
   ~11–12 log lines per minute `rejecting event; event key not recognized`, steady since the
   service exists, plus bursts of 8–9 lines within two seconds every minute and larger bursts at
   `:00`/`:30`. The upstream log line (`pkg/api/api.go`, `ReceiveEvent`) carries no key, sender or
   event name, so the audit of 2026-09-13 morning could only rule things out: bot and server share
-  the same `INNGEST_EVENT_KEY` (SHA-256 compared in-page), no other Railway service has
+  the same `INNGEST_EVENT_KEY` (SHA-256 compared in-page), no other platform service has
   `INNGEST_*` variables, the public edge shows no `/e/…` requests, no process on the owner's Mac.
 - The fork was rebuilt with diagnostics on the reject path (never the key itself):
   `key_sha256_prefix`, `key_len`, `user_agent`, `remote_addr`, `x_forwarded_for`, `host`,

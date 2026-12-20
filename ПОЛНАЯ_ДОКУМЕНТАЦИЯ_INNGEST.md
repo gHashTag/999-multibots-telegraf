@@ -80,7 +80,7 @@
 
 #### 1. ai-reels-callback (Callback)
 **Файл:** `ai-reels-callback.ts`
-**Описание:** Обработка callback'а от Railway render-server
+**Описание:** Обработка callback'а от platform render-server
 **Событие:** `ai-reels-callback`
 **Статус:** ✅ Перенесено и работает
 
@@ -356,7 +356,7 @@ curl https://three-head-dragon.shop/api/telegram/ai-reels-callback
 # Ответ: {"status": "ok", "service": "ai-reels-callback", "timestamp": "..."}
 ```
 
-**POST** - Webhook от Railway:
+**POST** - Webhook от platform:
 ```bash
 curl -X POST https://three-head-dragon.shop/api/telegram/ai-reels-callback \
   -H "Content-Type: application/json" \
@@ -708,12 +708,12 @@ bot.on('video', async (ctx) => {
 ### Пример 2: Получение callback'а
 
 ```javascript
-// Railway render-server отправляет webhook
+// platform render-server отправляет webhook
 POST https://three-head-dragon.shop/api/telegram/ai-reels-callback
 {
   "job_id": "telegram-123456789-1699123456",
   "status": "completed",
-  "download_url": "https://cdn.railway.app/jobs/123/video.mp4",
+  "download_url": "https://cdn.platform.app/jobs/123/video.mp4",
   "metadata": {
     "telegram_id": "123456789"
   }

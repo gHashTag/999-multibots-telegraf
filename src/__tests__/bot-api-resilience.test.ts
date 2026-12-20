@@ -35,8 +35,8 @@ import {
  */
 const MOVED = '900000011:ZZmovedmovedmovedmovedmovedmovedmoved' // secret-guard-ok: fake fixture token
 const ALERTS = '900000022:ZZalertsalertsalertsalertsalertsalert' // secret-guard-ok: fake fixture token
-const OURS = 'http://telegram-bot-api.railway.internal:8081'
-const FILES = 'http://telegram-bot-api.railway.internal:8082'
+const OURS = 'http://telegram-bot-api.platform.internal:8081'
+const FILES = 'http://telegram-bot-api.platform.internal:8082'
 const LISTED_ENV = {
   TELEGRAM_API_ROOT: OURS,
   TELEGRAM_API_FILES_ROOT: FILES,
@@ -204,16 +204,16 @@ describe('the bots that must stay on the cloud', () => {
 })
 
 describe('tooling outside the service fails closed', () => {
-  it('no BOT_API_LOCAL_BOTS and not on Railway: refuses, instead of assuming every bot is on the cloud', () => {
-    expect(() => assertBotApiListKnown({})).toThrow('railway run')
+  it('no BOT_API_LOCAL_BOTS and not on platform: refuses, instead of assuming every bot is on the cloud', () => {
+    expect(() => assertBotApiListKnown({})).toThrow('platform run')
   })
 
-  it('set (even empty), or run with a Railway service variables: known', () => {
+  it('set (even empty), or run with a platform service variables: known', () => {
     expect(() =>
       assertBotApiListKnown({ BOT_API_LOCAL_BOTS: '' })
     ).not.toThrow()
     expect(() =>
-      assertBotApiListKnown({ RAILWAY_SERVICE_NAME: '999-multibots-telegraf' })
+      assertBotApiListKnown({ platform_SERVICE_NAME: '999-multibots-telegraf' })
     ).not.toThrow()
     expect(assertBotApiListKnown(LISTED_ENV).local.has('900000011')).toBe(true)
   })

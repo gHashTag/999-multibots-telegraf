@@ -6,7 +6,7 @@
  * Giving the agent the internet means letting a language model name a host and
  * having us open a socket to it. That is the textbook shape of SSRF, and this
  * service is a worse-than-average place to get it wrong: Postgres answers on a
- * `*.railway.internal` name, every sibling service in the Railway project is
+ * `*.platform.internal` name, every sibling service in the platform project is
  * one private hop away, and the cloud metadata endpoint at 169.254.169.254
  * hands out credentials to anyone who asks from inside.
  *
@@ -25,7 +25,7 @@
  * What is NOT reused is `assertFetchable` from render-server.ts. Its
  * private-range test is gated behind `isIP(literal) !== 0`, so it inspects
  * ranges only when the host is already a bare IP -- which means it waves
- * through `postgres-nfrq.railway.internal`, and any attacker-controlled name
+ * through `postgres-nfrq.platform.internal`, and any attacker-controlled name
  * that resolves privately. It also has no redirect policy. Both tools here
  * would have inherited exactly those two holes.
  *
@@ -39,9 +39,9 @@
  *    one extra request per read. That is the price of the policy being real.
  *
  * 2. "PUBLICLY ROUTABLE" IS NOT "NOT OURS". Every sibling service in this
- *    Railway project also has a PUBLIC edge hostname, and our own API is a
+ *    platform project also has a PUBLIC edge hostname, and our own API is a
  *    fine thing to point a fetcher at. Rule 7 therefore denies the whole
- *    `railway.app` / `fly.dev` namespace and our own domains, as code
+ *    `platform.app` / `fly.dev` namespace and our own domains, as code
  *    constants -- not only as env lookups.
  *
  * 3. ENV-DERIVED SELF-IDENTITY IS EMPTY IN PRODUCTION. `PUBLIC_URL` is not
@@ -91,7 +91,7 @@ export const MAX_REDIRECT_HOPS = 3
 /**
  * Names denied BEFORE any lookup, so a hostile resolver never gets a vote.
  *
- * `.internal` is the load-bearing entry: Railway addresses every service in
+ * `.internal` is the load-bearing entry: platform addresses every service in
  * the project that way, Postgres included.
  */
 const DENIED_SUFFIXES = [
@@ -111,15 +111,15 @@ const DENIED_NAMES = [
 /**
  * Our own infrastructure, as CODE rather than as env lookups -- see point 3.
  *
- * The two Railway suffixes deny the project's public edge wholesale. That also
- * denies reading somebody else's legitimate page hosted on railway.app, which
+ * The two platform suffixes deny the project's public edge wholesale. That also
+ * denies reading somebody else's legitimate page hosted on platform.app, which
  * is a trade worth making: a reader that cannot open one blog is a smaller
  * problem than a reader that can be aimed at a sibling service.
  */
 const OWN_SUFFIXES = [
-  '.railway.app',
-  '.up.railway.app',
-  '.railway.internal',
+  '.platform.app',
+  '.up.platform.app',
+  '.platform.internal',
   // dead-domain-ok: this is a denylist, not a destination. The dead fly.dev
   // deployment has to stay listed exactly because it is ours -- removing it
   // would let the agent be aimed at whatever answers there next.
@@ -127,7 +127,7 @@ const OWN_SUFFIXES = [
   '.t27.ai',
 ]
 const OWN_NAMES = [
-  'vibee-render-production.up.railway.app',
+  'vibee-render-production.up.platform.app',
   'app.t27.ai',
   't27.ai',
 ]
@@ -144,7 +144,7 @@ const OWN_URL_ENV = [
   'AUTOPILOT_SELF_URL',
   'TELEGRAM_BRIDGE_URL',
   'QUEEN_BASE_URL',
-  'RAILWAY_SERVICE_QUEEN_OLLAMA_URL',
+  'platform_SERVICE_QUEEN_OLLAMA_URL',
   'OLLAMA_BASE_URL',
   'VISION_BASE_URL',
   'WHISPER_BASE_URL',
@@ -223,7 +223,7 @@ export function checkUrlShape(raw: unknown): GuardResult {
     return { ok: false, reason: 'открываю только http и https' }
   }
   if (url.username || url.password) {
-    // `http://vibee-render.railway.internal@example.com/` is a name-parsing
+    // `http://vibee-render.platform.internal@example.com/` is a name-parsing
     // trap, and credentials in a URL have no honest use here.
     return { ok: false, reason: 'в адресе есть логин или пароль' }
   }

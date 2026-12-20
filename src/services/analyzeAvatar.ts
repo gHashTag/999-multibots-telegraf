@@ -58,7 +58,7 @@ async function askKieVision(imageUrl: string, prompt: string): Promise<string> {
 /*
  * OUR OWN EYES FIRST, A PAID PROVIDER ONLY AFTER THEM.
  *
- * The project already runs its own vision model on Railway's private network
+ * The project already runs its own vision model on platform's private network
  * (the `vision` service: llama.cpp + Qwen3-VL, the one render reads photos
  * with, render/src/agent/media-vision.ts). The question goes there first, and
  * Kie (above) is only the fallback -- one paid provider as the only eye is a
@@ -70,7 +70,7 @@ async function askKieVision(imageUrl: string, prompt: string): Promise<string> {
  * fetched here and inlined as a data: URL, because the self-hosted server is
  * not asked to reach the outside.
  */
-const OWN_VISION_BASE = 'http://vision.railway.internal:8000/v1'
+const OWN_VISION_BASE = 'http://vision.platform.internal:8000/v1'
 const OWN_VISION_MODEL = 'qwen3-vl-2b-instruct'
 /** CPU inference: a photo takes seconds, a cold one up to a minute. */
 const OWN_VISION_TIMEOUT_MS = 60_000

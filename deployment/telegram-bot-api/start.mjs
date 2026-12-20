@@ -18,7 +18,7 @@
  *
  * This process starts the Bot API server as a child, serves the proxy and the
  * files itself, and sweeps old media on a timer. If any part stops, the
- * container exits and Railway restarts it: a Bot API server whose files cannot
+ * container exits and platform restarts it: a Bot API server whose files cannot
  * be read looks healthy to every check while every file a person sends is
  * lost, and a half that dies quietly is worse than a restart.
  *
@@ -35,7 +35,7 @@ import { sweepOldMedia } from './sweep.mjs'
 import allowedBots from './allowed-bots.cjs'
 
 const ROOT = process.env.TELEGRAM_WORK_DIR || '/var/lib/telegram-bot-api'
-// `::` takes the Railway private network, which has been IPv6.
+// `::` takes the platform private network, which has been IPv6.
 const API_PORT = Number(process.env.API_PORT || 8081)
 const API_HOST = process.env.API_HOST || '::'
 const UPSTREAM_PORT = Number(process.env.UPSTREAM_PORT || 8083)

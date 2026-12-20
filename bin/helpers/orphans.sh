@@ -15,7 +15,7 @@
 # посчитанные по числу из головы, — ровно та ошибка, ради которой писалась
 # форма 70. Здесь считаются ШТУКИ, а цену пусть назовёт тот, кто её видит.
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?нужен корень репозитория}"
 LIMIT="${2:-200}"
 cd "$ROOT" || exit 1

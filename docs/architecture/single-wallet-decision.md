@@ -160,7 +160,7 @@
 
 **Требуется переменная.** Сервису `999-multibots-telegraf` нужен
 `TOKENS_DATABASE_URL` = внутренний адрес Postgres рендера
-(`postgres-nfrq.railway.internal`). Без неё боты откажут в каждом списании —
+(`postgres-nfrq.platform.internal`). Без неё боты откажут в каждом списании —
 громко, а не тихо в ноль.
 
 ## Правила переноса теперь код, а не скрипт в /tmp

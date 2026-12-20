@@ -1,6 +1,6 @@
 ---
 name: 'Why the bees are silent'
-description: 'Диагностика тишины на доске Королевы (app.t27.ai/queen): почему пчёлы не работают, где смотреть в Railway, и как отличить сломанный движок от честного «нечего выбрать».'
+description: 'Диагностика тишины на доске Королевы (app.t27.ai/queen): почему пчёлы не работают, где смотреть в platform, и как отличить сломанный движок от честного «нечего выбрать».'
 ---
 
 # Почему пчёлы молчат
@@ -57,18 +57,18 @@ choose"`. Это значит «запустила N воркеров, пото�
   Файлы этой стороны: `apps/vibee-editor/player/src/pages/Hive.tsx`,
   `apps/vibee-editor/player/src/lib/hive.ts`, `.../lib/queen.ts`.
 - **Живые данные пчёл** отдаёт `trios-agent-server` (домен
-  `trios-agent-server-production.up.railway.app`, он же `api.t27.ai`),
-  проект Railway **999** (`564d9ebd-…`), сервис `40d67e62-…`. Движок Королевы
+  `trios-agent-server-production.up.platform.app`, он же `api.t27.ai`),
+  проект platform **999** (`564d9ebd-…`), сервис `40d67e62-…`. Движок Королевы
   (`queend`, Swift + Node) собирается из **`gHashTag/BrowserOS`**,
   подкаталог `trios/agent-server`. Это **не** `999-multibots-telegraf` — из
   сессии сюда только read-клон, пуш недоступен.
 - `queen-proxy` (`db07da91-…`) — это лишь LLM-прокси воркеров (z.ai
   `glm-4.5-flash`), **не** путь данных доски. Его остановка доску не гасит.
 
-## Diagnosis, по шагам (всё через Railway MCP — рендер из сессии закрыт сетью)
+## Diagnosis, по шагам (всё через platform MCP — рендер из сессии закрыт сетью)
 
 1. **Жив ли движок и что он решает каждый тик.**
-   `mcp__Railway__get-logs` на проект `564d9ebd-…`, сервис `40d67e62-…`,
+   `mcp__platform__get-logs` на проект `564d9ebd-…`, сервис `40d67e62-…`,
    окружение `e4d200ad-…`. Ищи строки `Queen round starting` /
    `Queen tick decided`. Здоровый простой выглядит так:
 
@@ -112,7 +112,7 @@ t27c="absent" oracle="no witness" files=0` означает: пчела ниче
    (`fix/queen-worker-provider-and-prompt-size`). Это тишина панели, а не
    тишина пчёл.
 
-5. **Есть ли незадеплоенные правки.** `mcp__Railway__describe-service` →
+5. **Есть ли незадеплоенные правки.** `mcp__platform__describe-service` →
    поле `staged`. `changeCount>0` со свежим `createdAt` = кто-то (владелец
    или его инструмент) уже правит именно этот сервис. **Не** делай
    `accept-deploy` без подтверждения владельца — это видимое наружу
@@ -175,7 +175,7 @@ push-доступ и слово владельца.
   сессии, и там обычно уже есть ветка-фикс в полёте — легко столкнуться.
 - Не `accept-deploy` чужие staged-правки без слова владельца.
 - `curl` на рендер/`api.t27.ai` из контейнера сессии не пройдёт (сетевая
-  политика). Только Railway MCP.
+  политика). Только platform MCP.
 
 ## Пишем на .t27
 

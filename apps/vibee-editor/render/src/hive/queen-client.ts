@@ -7,7 +7,7 @@
  * WHAT SHE ACTUALLY IS (measured 2026-09-07)
  *
  * The 3-D page at t27.ai/#/queen is a viewer. The live numbers come from
- * `trios-agent-server-production.up.railway.app/queen/*`:
+ * `trios-agent-server-production.up.platform.app/queen/*`:
  *
  *   /queen/status          swarm state, 4 worker slots, scheduler interval 300s
  *   /queen/public-activity an event stream with a cursor (`?since=<ms>`)
@@ -46,7 +46,7 @@
 
 export const QUEEN_BASE =
   process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
+  'https://trios-agent-server-production.up.platform.app'
 
 /**
  * How long to wait for her.

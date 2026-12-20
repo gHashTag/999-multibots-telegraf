@@ -569,7 +569,7 @@ export function watchUrl(
   env: Record<string, string | undefined> = process.env
 ): string {
   const base = (
-    env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
+    env.PUBLIC_URL || 'https://vibee-render-production.up.platform.app'
   ).replace(/\/+$/, '')
   return `${base}${WATCH_PREFIX}${token}`
 }

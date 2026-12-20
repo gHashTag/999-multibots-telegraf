@@ -174,11 +174,11 @@ const DECLARED = {
   'src/services/video-providers/KieAiProvider.ts:/api/music-callback':
     'no route file declares it; kie-ai declares /video-callback and the sora paths, not music.',
   'src/inngest_app/functions/morphImages.ts:/uploads/X/morphing/final_video_${Date.now':
-    'an nginx-era static path; Railway serves no /uploads.',
+    'an nginx-era static path; platform serves no /uploads.',
   'src/inngest_app/functions/neuroImageGeneration.ts:/uploads/X/neuro-photo/${path.basename':
     'same nginx-era static path.',
   'src/services/generateMorphing.ts:/files/X':
-    'same nginx-era static path; Railway serves no /files.',
+    'same nginx-era static path; platform serves no /files.',
 }
 
 const fail = m => {

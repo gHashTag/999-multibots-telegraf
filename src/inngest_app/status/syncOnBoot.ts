@@ -1,7 +1,7 @@
 /**
  * Sync the Inngest app registration on boot.
  *
- * Fact (verified live on 2026-09-09 against the Railway deployment): the
+ * Fact (verified live on 2026-09-09 against the platform deployment): the
  * self-hosted Inngest server does NOT re-read the app after a deploy. Until
  * someone issues `PUT /api/inngest`, the server keeps the previous function
  * list (stale ids, missing new functions). The SDK's serve handler performs

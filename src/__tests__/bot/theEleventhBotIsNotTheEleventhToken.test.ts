@@ -64,7 +64,7 @@ const strip = (s: string) =>
 
 describe('the token scan exists in exactly one copy', () => {
   /*
-   * src/bot.ts is not what Railway starts, but it IS declared an entrypoint by
+   * src/bot.ts is not what platform starts, but it IS declared an entrypoint by
    * scripts/probe-reachability.cjs and probe-will-it-write.cjs. Its hand-written
    * list stopped at BOT_TOKEN_10, so both reachability tools were walking an
    * environment two bots short. Two lists drifting apart turns nothing red --

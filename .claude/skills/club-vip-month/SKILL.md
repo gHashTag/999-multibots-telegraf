@@ -53,9 +53,9 @@ DIRECT_CALL_ONLY — дословно «be reachable by a sentence somebody else
 
 ```bash
 cd apps/vibee-editor/render
-KEY=$(railway variables --service vibee-render --kv \
+KEY=$(platform variables --service vibee-render --kv \
   | sed -n 's/^AGENT_KEYS=\(.*\):144022504$/\1/p' | head -1)   # не печатать KEY
-curl -s https://vibee-render-production.up.railway.app/mcp \
+curl -s https://vibee-render-production.up.platform.app/mcp \
   -H "X-Agent-Key: $KEY" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
         "name":"club_cash_month","arguments":{"telegram_id":"6716532024"}}}'
@@ -95,7 +95,7 @@ SELECT balance FROM user_tokens WHERE telegram_id = '<id>';
 - **Человек не видит клуба в мини-аппе** — статус читается из `club_period`;
   проверь строку SQL-ом выше, прежде чем искать баг в приложении.
 - **Выдать «просто доступ без месяца»** — это не VIP, это гостевой пропуск:
-  `CLUB_GUESTS` на vibee-render (`railway variables --service vibee-render
+  `CLUB_GUESTS` на vibee-render (`platform variables --service vibee-render
 --set "CLUB_GUESTS=<старые значения>,новый"` — держи существующие записи).
 - **Баланс в боте ≠ баланс в приложении** — у бота свой кошелёк (выдаётся
   отдельно), у приложения — `user_tokens`. VIP-месяц меняет только второй.

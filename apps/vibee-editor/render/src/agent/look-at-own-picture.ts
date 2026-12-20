@@ -8,7 +8,7 @@
  * Our own vision reads the text off the picture, and every prompt fact it
  * does not find is named back to the agent.
  *
- * Measured 2026-10-06 on Railway (issue #3660): Qwen3-VL-2B read 4/4 facts
+ * Measured 2026-10-06 on platform (issue #3660): Qwen3-VL-2B read 4/4 facts
  * off synthetic posters at a 448 px side in ~1.1 s (768 px: ~2.3 s, same
  * hits). It never blocks delivery: vision off, slow, or failing -> seen null,
  * missing [], and the picture goes out exactly as before.

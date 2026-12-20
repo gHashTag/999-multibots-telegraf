@@ -11,7 +11,7 @@
 #   tri traffic        # last 30 days
 #   tri traffic 7      # last 7 days
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?repo root required}"
 shift
 DAYS="${1:-30}"
@@ -22,7 +22,7 @@ if [ -z "$KEY" ]; then
   KEY=$(rvars vibee-render \
          | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
-[ -n "$KEY" ] || { echo "no agent key: export AGENT_KEY or run 'railway login'"; exit 2; }
+[ -n "$KEY" ] || { echo "no agent key: export AGENT_KEY or run 'platform login'"; exit 2; }
 BASE="${RENDER_BASE:-https://app.t27.ai}"
 
 RESP=$(curl -s --max-time 45 "$BASE/mcp" -H "X-Agent-Key: $KEY" \

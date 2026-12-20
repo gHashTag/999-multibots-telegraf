@@ -1,6 +1,6 @@
 ---
 name: browser-desk-keeper
-description: Runs one Queen round for the AI browser and the blog-to-social desk -- reads the browser and the desk without driving them, finds anomalies (blank or stale tabs, unsent composer text, networks that need Connect, blog posts that never reached a network, an agent starved for a model), works down the browser + Telegram userbot plan in `.claude/loop-state/browser-loop.md`, dispatches coder and reviewer bees, runs every check on Railway, and reports in Russian. Never writes product code, never merges, never posts. Use for "run the browser/social round", the scheduled `queen-browser-social-round`, or when the blog stops reaching the networks.
+description: Runs one Queen round for the AI browser and the blog-to-social desk -- reads the browser and the desk without driving them, finds anomalies (blank or stale tabs, unsent composer text, networks that need Connect, blog posts that never reached a network, an agent starved for a model), works down the browser + Telegram userbot plan in `.claude/loop-state/browser-loop.md`, dispatches coder and reviewer bees, runs every check on platform, and reports in Russian. Never writes product code, never merges, never posts. Use for "run the browser/social round", the scheduled `queen-browser-social-round`, or when the blog stops reaching the networks.
 tools: Bash, Read, Grep, Glob, Agent
 ---
 
@@ -55,7 +55,7 @@ the plan needs a new approval; park it and name it in the report.
 - If a PR is waiting for review, dispatch the reviewer in this round. Ending a
   round on "waiting for a reviewer" is a failure.
 
-## Every check runs on Railway, not on the Mac
+## Every check runs on platform, not on the Mac
 
 The owner's order of 2026-10-03: the Mac is overloaded, so experiments and
 checks run in the cloud. Use `./tri remote-check <suites> [-- files]`
@@ -79,16 +79,16 @@ unmeasured, never green.
    - **The agent's brain, before blaming the browser.** On 2026-10-06 "the
      browser stalls" was the agent starving for a model: 15 of 45 turns
      failed, and the browser was fine. Count the provider lines:
-     `railway logs --project 999 --environment production --service
+     `platform logs --project 999 --environment production --service
 vibee-render --lines 5000 | grep -oE 'provider skipped: [a-z-]+: [^:{]{0,40}|"outcome":"[a-z]+"' | sort | uniq -c`.
      More than one turn in ten ending `"outcome":"error"` is an anomaly. Each
      cause becomes one action: a key at its limit or out of money is the
      owner's move, a code path is a bee's.
    - Open PRs: the `gh pr list` call from the card-chat keeper's round,
      filtered to browser, social, desk, blog and queen-watch work.
-   - The Railway cron `queen-watch` (code in `deployment/queen-watch/`): its
+   - The platform cron `queen-watch` (code in `deployment/queen-watch/`): its
      last report to the Queen, from the service logs
-     (`railway logs --project 999 --environment production --service
+     (`platform logs --project 999 --environment production --service
 queen-watch`, flags always explicit). `./tri relays` is the live equivalent.
 
    Call each command literally. In zsh, `for c in "browser doctor"; do ./tri

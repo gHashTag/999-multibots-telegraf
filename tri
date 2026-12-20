@@ -27,7 +27,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-. "$ROOT/bin/helpers/rail.sh"  # Railway by explicit ids (tri rail)
+. "$ROOT/bin/helpers/rail.sh"  # platform by explicit ids (tri rail)
 TOOLS="$ROOT/.claude/loop-opus"
 
 # node 20 из nvm: системный 18 ломает Vite и половину прогонов.
@@ -45,26 +45,26 @@ _nvm20="$HOME/.nvm/versions/node/v20.19.0/bin"
 [ -d "$_nvm20" ] && export PATH="$_nvm20:$PATH"
 export PATH="/opt/homebrew/bin:$PATH"
 
-# The NEWEST railway CLI first. On 2026-10-02 /usr/local/bin held an old,
-# logged-out 4.5.4 ahead of nvm's 5.63: every railway call answered
-# "Unauthorized", and the deploy checks here printed "railway did not answer"
+# The NEWEST platform CLI first. On 2026-10-02 /usr/local/bin held an old,
+# logged-out 4.5.4 ahead of nvm's 5.63: every platform call answered
+# "Unauthorized", and the deploy checks here printed "platform did not answer"
 # -- a state unknown that was really a stale binary. Asking each one its
 # version took 23 s on a loaded Mac, so the pick is cached until that binary
 # disappears (rm the cache file to re-pick after an upgrade).
-_tri_railway_pick() {
-  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/tri/railway-bin" b best=''
+_tri_platform_pick() {
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/tri/platform-bin" b best=''
   if [ -s "$cache" ]; then
     best=$(cat "$cache")
     [ -x "$best" ] && { printf '%s' "$best"; return 0; }
   fi
-  best=$(type -ap railway | awk '!seen[$0]++' | while IFS= read -r b; do
+  best=$(type -ap platform | awk '!seen[$0]++' | while IFS= read -r b; do
     printf '%s\t%s\n' "$("$b" --version 2>/dev/null | awk '{print $2}')" "$b"
   done | sort -V -r | head -1 | cut -f2)
   [ -n "$best" ] || return 1
   mkdir -p "$(dirname "$cache")" && printf '%s' "$best" > "$cache"
   printf '%s' "$best"
 }
-_rw=$(_tri_railway_pick 2>/dev/null) && export PATH="$(dirname "$_rw"):$PATH"
+_rw=$(_tri_platform_pick 2>/dev/null) && export PATH="$(dirname "$_rw"):$PATH"
 
 RENDER="${TRI_RENDER_URL:-https://app.t27.ai}"
 
@@ -295,7 +295,7 @@ CHECKS THAT EACH COST A CYCLE
   tri player-deploy [--check]
         Redeploy app.t27.ai and WAIT for the served bundle hash to change.
         Merging the player deploys nothing on its own: the vibee-editor service
-        builds from the root railway.toml, which does not watch
+        builds from the root platform.toml, which does not watch
         apps/vibee-editor/**, and the dashboard keeps showing the previous
         build's SUCCESS. The hash the site actually serves is the only honest
         signal, so it is read before and polled after. --check only prints what
@@ -514,7 +514,7 @@ CHECKS THAT EACH COST A CYCLE
         Needs the same key as tri voice.
 
   tri road
-        Just that road line: which Railway edge answered, what a new
+        Just that road line: which platform edge answered, what a new
         connection costs (DNS + TCP/TLS), and the warm round trip every call
         still pays (median of 5 empty status calls). Over 0.4 s warm is SLOW
         (exit 2). On 2026-10-02: edge sin1, render in sfo, ~250-290 ms warm.
@@ -684,17 +684,17 @@ CHECKS THAT EACH COST A CYCLE
         Passing four times in five is not passing -- it is a coin.
 
   tri deploy-config [service ...]
-        Does each Railway service read ITS OWN railway.toml, and did a merge get
+        Does each platform service read ITS OWN platform.toml, and did a merge get
         stuck because of it.
 
         2026-09-17: the mini app (vibee-editor, Root Directory apps/vibee-editor)
-        had its config file set to /railway.toml. Railway resolves that path from
+        had its config file set to /platform.toml. platform resolves that path from
         the REPOSITORY root, so the service read the bot's file, watched src/**,
         and answered "No changes to watched files" to every merge that touched
         only the player. Four merges sat undeployed while the right file,
-        apps/vibee-editor/railway.toml, was in the repository.
+        apps/vibee-editor/platform.toml, was in the repository.
 
-        Railway does not expose the setting to the CLI, so this reads what each
+        platform does not expose the setting to the CLI, so this reads what each
         deployment RECORDED -- config file, Root Directory, applied patterns --
         and checks: the config is inside the Root Directory; its [service] name
         is this service; the running build applied that file's watchPatterns; no
@@ -702,8 +702,8 @@ CHECKS THAT EACH COST A CYCLE
         no commit since the running build is waiting on those files.
 
         After fixing the setting in the UI, the first three clear on the next
-        deployment Railway evaluates (even a skipped one records its config).
-        Exit: 0 fine, 1 a problem, 2 Railway or git unreadable.
+        deployment platform evaluates (even a skipped one records its config).
+        Exit: 0 fine, 1 a problem, 2 platform or git unreadable.
 
   tri watches [--limit N]
         Are the money watches alive, and when did each last look.
@@ -751,12 +751,12 @@ CHECKS THAT EACH COST A CYCLE
         have two sets of module-level flags, and a double tap lands one in
         each.
 
-        guardsAssumeOneProcess.test.ts checks what railway.toml DECLARES. This
-        reads what Railway ran: meta.serviceManifest.deploy. It adds
+        guardsAssumeOneProcess.test.ts checks what platform.toml DECLARES. This
+        reads what platform ran: meta.serviceManifest.deploy. It adds
         multiRegionConfig up, because one replica in each of two regions is two
         processes and the top-level number still says 1.
 
-        Exit: 0 one process, 1 more than one, 2 Railway unreadable -- never a
+        Exit: 0 one process, 1 more than one, 2 platform unreadable -- never a
         green answer from no data.
 
   tri map [--undocumented] [<substring>]
@@ -1072,7 +1072,7 @@ OTHER
   tri stuck [--gate|--detail]  top-ups pressed and never credited; --gate reds on fresh ones
   tri events              the dark segment: arrival to payment, step by step
   tri keys [--gate]       ask each provider whether the key still works, not whether it is set
-                          (needs a railway-linked checkout, not a worktree)
+                          (needs a platform-linked checkout, not a worktree)
   tri help
 СПРАВКА
 }
@@ -1350,7 +1350,7 @@ cmd_deployed() {
 
   # COMPARE AGAINST WHAT THIS SERVICE ACTUALLY BUILDS, not the head of main.
   #
-  # Railway rebuilds the render service only when a push touched its paths, so a
+  # platform rebuilds the render service only when a push touched its paths, so a
   # docs commit on top rebuilds nothing -- correctly. Comparing with the head
   # therefore reported "выкладка отстаёт" after every report commit, while the
   # service carried every line that affects it. The identical defect was found
@@ -2101,10 +2101,10 @@ processed_telegram() {
   fi
   local tok="${TRI_TG_TOKEN:-}" chat="${TRI_TG_CHAT:-}" vars=""
   # A STUBBED SENDER NEVER GETS THE REAL TOKEN. The #3500 reviewer stubbed curl,
-  # left TRI_TG_TOKEN unset, and tri fetched BOT_TOKEN_12 from Railway straight
+  # left TRI_TG_TOKEN unset, and tri fetched BOT_TOKEN_12 from platform straight
   # into the stub's log. With TRI_CURL set, only the TRI_TG_* values are used.
   if [ -n "${TRI_CURL:-}" ] && { [ -z "$tok" ] || [ -z "$chat" ]; }; then
-    warn "telegram: TRI_CURL is a stub, so Railway is not read -- set TRI_TG_TOKEN and TRI_TG_CHAT; nothing sent"
+    warn "telegram: TRI_CURL is a stub, so platform is not read -- set TRI_TG_TOKEN and TRI_TG_CHAT; nothing sent"
     return 0
   fi
   if [ -z "$tok" ] || [ -z "$chat" ]; then
@@ -2744,7 +2744,7 @@ except Exception as e:                        # DNS, TLS, timeout
 
 pods = answer.get('pods') or []
 if not pods:
-    # Not an outage. Railway cannot run pods, and the route says so by
+    # Not an outage. platform cannot run pods, and the route says so by
     # returning nothing rather than by failing.
     print('  no pods -- this deployment does not run one')
     sys.exit(2)
@@ -4087,8 +4087,8 @@ cmd_watches() {
 cmd_replicas() {
   # How many processes are actually running, which is what the money guards rest
   # on. Three mechanisms stop a double charge -- in-flight flags, step.run,
-  # consume-once -- and all three are per-process. railway.toml declaring one
-  # replica is not the same as Railway running one; this reads the deployment
+  # consume-once -- and all three are per-process. platform.toml declaring one
+  # replica is not the same as platform running one; this reads the deployment
   # manifest, and adds the regions up.
   #   tri replicas [service ...]
   ( cd "$ROOT" && node "$ROOT/scripts/replica-count.cjs" "$@" )
@@ -4203,7 +4203,7 @@ cmd_turn_log() {
   # separate process logs -- slow and often wrong when two people wrote at
   # once. This is the other half: given the id (from a client-error alert,
   # or asked of the person directly), pull both its lines out of the live log.
-  #   tri turn-log <id>              last 500 lines of `railway logs`, grepped
+  #   tri turn-log <id>              last 500 lines of `platform logs`, grepped
   #   tri turn-log <id> --lines 2000 widen the window for an older turn
   local id="${1:-}"
   if [ -z "$id" ]; then
@@ -4213,8 +4213,8 @@ cmd_turn_log() {
   shift
   local lines=500
   if [ "${1:-}" = "--lines" ] && [ -n "${2:-}" ]; then lines="$2"; fi
-  if ! command -v railway >/dev/null 2>&1; then
-    bad "railway CLI not found -- install it or grep your own log sink for: \"turn\":\"$id\""
+  if ! command -v platform >/dev/null 2>&1; then
+    bad "platform CLI not found -- install it or grep your own log sink for: \"turn\":\"$id\""
     return 1
   fi
   ( rlogs vibee-render -n "$lines" 2>&1 | grep -F "\"turn\":\"$id\"" )
@@ -4531,13 +4531,13 @@ cmd_pay() {
 }
 
 cmd_deploy_config() {
-  # Does each Railway service read ITS OWN railway.toml, and did anything get
-  # stuck. 2026-09-17: vibee-editor read the bot's /railway.toml (the path is
+  # Does each platform service read ITS OWN platform.toml, and did anything get
+  # stuck. 2026-09-17: vibee-editor read the bot's /platform.toml (the path is
   # resolved from the repo root, not the Root Directory), watched src/**, and
   # every mini-app merge was SKIPPED. Read-only.
-  #   tri deploy-config              every service named in a repo railway.toml
+  #   tri deploy-config              every service named in a repo platform.toml
   #   tri deploy-config vibee-editor just one
-  ( cd "$ROOT" && node "$ROOT/scripts/railway-config-check.cjs" "$@" )
+  ( cd "$ROOT" && node "$ROOT/scripts/platform-config-check.cjs" "$@" )
 }
 
 cmd_ratchets() {
@@ -5683,7 +5683,7 @@ cmd_falsify() {
   #
   # ВЫЖИЛ НЕ ЗНАЧИТ ВАКУУМЕН. Проба ломает чтение .ts/.js и щадит тесты,
   # node_modules и scripts/. Значит она НЕ судит: поведенческие тесты с
-  # vi.mock, предметы вида railway.toml и *.md, чтение через scripts/,
+  # vi.mock, предметы вида platform.toml и *.md, чтение через scripts/,
   # утверждения на литеральных образцах.
   #
   # it.192 по 99 денежным ратчетам: 312 из 369 утверждений покраснели, и все
@@ -6806,7 +6806,7 @@ cmd_disk() {
 
 # MERGING THE PLAYER IS NOT DEPLOYING IT, AND THE SERVICE WILL NOT TELL YOU.
 #
-# The vibee-editor service builds from the bot's root railway.toml, which does
+# The vibee-editor service builds from the bot's root platform.toml, which does
 # not watch apps/vibee-editor/**: a merge that only touches the player deploys
 # NOTHING and the dashboard still says SUCCESS -- the previous build's success.
 # The only honest signal is the bundle hash the site actually serves, so this
@@ -6820,15 +6820,15 @@ cmd_player_deploy () {
   printf '  live now: %s\n' "$before"
   if [ "${1:-}" = "--check" ]; then return 0; fi
   # DO NOT SWALLOW THE ERROR. The first version sent stderr to /dev/null and
-  # printed "railway redeploy failed", which is the same amount of information
-  # as silence: the real cause was that the Railway link lives in the main
+  # printed "platform redeploy failed", which is the same amount of information
+  # as silence: the real cause was that the platform link lives in the main
   # checkout, and this ran from a worktree. A command that hides its own
   # diagnosis makes the next person re-discover it.
   local out
-  if ! out="$(railway redeploy --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service vibee-editor --from-source -y 2>&1)"; then
-    bad "railway redeploy failed:"
+  if ! out="$(platform redeploy --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service vibee-editor --from-source -y 2>&1)"; then
+    bad "platform redeploy failed:"
     printf '%s\n' "$out" | tail -5
-    warn "ids come from bin/helpers/rail.sh, not the directory link -- check 'railway whoami'"
+    warn "ids come from bin/helpers/rail.sh, not the directory link -- check 'platform whoami'"
     return 1
   fi
   printf '  redeploy requested, waiting for the served bundle to change\n'
@@ -6861,7 +6861,7 @@ shift 2>/dev/null || true
 # SCAN THE PLACES NOTHING ELSE LOOKS.
 #
 # Two credential leaks landed on one machine on one day, and NEITHER was in the
-# repository: one was a session log, the other two `railway variables` dumps in
+# repository: one was a session log, the other two `platform variables` dumps in
 # a scratchpad. Every guard we own reads the repo or the diff, so both were
 # invisible to all of them.
 #
@@ -7025,7 +7025,7 @@ if code != 200:
 st = json.loads(body)
 pings = [ms] + [call('/api/voice/status')[2] for _ in range(4)]
 ping = int(statistics.median(pings))
-edge = last_headers.get('x-railway-edge', '?')
+edge = last_headers.get('x-platform-edge', '?')
 if dns is not None:
     print(f'  road: edge {edge}, new connection {dns + tls} ms (dns {dns} + tcp/tls {tls}), '
           f'warm round trip {ping} ms [{min(pings)}..{max(pings)}] -- every call pays the warm one')
@@ -7654,7 +7654,7 @@ cmd_vad() {
 # tri gigaam: the Russian ears of voice mode (deployment/gigaam).
 #
 # GigaAM is not wired to GitHub: it changes rarely and its image carries a
-# ~1 GB model, so it ships by `railway up` from a CLEAN tree -- a dirty one
+# ~1 GB model, so it ships by `platform up` from a CLEAN tree -- a dirty one
 # would put code on the network that no PR has seen. Everything else about it
 # is in deployment/gigaam/server.py and the voice-mode skill.
 #
@@ -7690,21 +7690,21 @@ cmd_ears() {
     for lang in $langs; do
       _ears_svc "$lang"
       dir=gigaam; [ "$lang" = mouth ] && dir=mouth
-      railway up "$ROOT/deployment/$dir" --path-as-root -p "$p" -e "$e" \
+      platform up "$ROOT/deployment/$dir" --path-as-root -p "$p" -e "$e" \
         -s "$svc" --detach --json --message "$name from $sha" 2>/dev/null || rc=1
     done
     return "$rc"
   fi
   for lang in $langs; do
     _ears_svc "$lang"
-    timeout 30 railway deployment list -p "$p" -e "$e" -s "$svc" \
+    timeout 30 platform deployment list -p "$p" -e "$e" -s "$svc" \
       --limit 1 --json 2>/dev/null | python3 -c '
 import json, sys
 name = sys.argv[1]
 try:
     d = json.load(sys.stdin)[0]
 except Exception:
-    print("  %s: deploy state unknown (railway did not answer)" % name); sys.exit(2)
+    print("  %s: deploy state unknown (platform did not answer)" % name); sys.exit(2)
 print("  %s: %s %s" % (name, d["status"], (d.get("meta") or {}).get("deploymentMessage") or ""))
 sys.exit(0 if d["status"] == "SUCCESS" else 1)' "$name" || rc=1
   done
@@ -7833,10 +7833,10 @@ cmd_board() {
 # commit that broke a test is never the one whose deploy fails: blame lands
 # on the next innocent source change.
 #
-# This answers it from Railway and git, in one screen:
+# This answers it from platform and git, in one screen:
 #   - the commit actually serving (newest SUCCESS deploy);
 #   - every commit on origin/main since then that touches what the image is
-#     built from (the watchPatterns of apps/vibee-editor/railway.toml), with
+#     built from (the watchPatterns of apps/vibee-editor/platform.toml), with
 #     its deploy status;
 #   - for the newest FAILED deploy: the failing test files and the vitest
 #     "x" lines, the tsc errors, the gate's REFUSED line, and the commit that
@@ -7855,9 +7855,9 @@ cmd_deploys() {
     esac
   done
   local list
-  list=$(timeout 40 railway deployment list -p "$p" -e "$e" -s "$s" --limit 60 --json 2>/dev/null)
+  list=$(timeout 40 platform deployment list -p "$p" -e "$e" -s "$s" --limit 60 --json 2>/dev/null)
   if [ -z "$list" ] || ! printf '%s' "$list" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
-    skip 'player: railway did not answer -- deploy state unknown'
+    skip 'player: platform did not answer -- deploy state unknown'
     return 2
   fi
   timeout 60 git -C "$ROOT" fetch -q origin main 2>/dev/null \
@@ -7876,16 +7876,16 @@ for d in json.load(sys.stdin):
   fi
   good "player serves $(git -C "$ROOT" log -1 --format='%h %s' "$live" | cut -c1-90)"
   if ! git -C "$ROOT" merge-base --is-ancestor "$live" origin/main; then
-    warn "the serving commit is not on origin/main (a manual 'railway up'?)"
+    warn "the serving commit is not on origin/main (a manual 'platform up'?)"
   fi
 
-  # Same set as watchPatterns in apps/vibee-editor/railway.toml: what the
+  # Same set as watchPatterns in apps/vibee-editor/platform.toml: what the
   # image is built from. Test files are excluded there, so here too.
   local behind
   behind=$(git -C "$ROOT" log --format='%H %s' "$live..origin/main" -- \
     apps/vibee-editor/player apps/vibee-editor/packages apps/vibee-editor/nginx \
     apps/vibee-editor/Dockerfile apps/vibee-editor/docker-entrypoint.sh \
-    apps/vibee-editor/railway.toml \
+    apps/vibee-editor/platform.toml \
     ':(glob,exclude)apps/vibee-editor/player/**/*.test.ts' \
     ':(glob,exclude)apps/vibee-editor/player/**/*.test.tsx')
   local verdict failed_id
@@ -7923,9 +7923,9 @@ print("STATE %s %s %d" % (state, failed or "-", len(rows)))')
 
   bad "player: $n commit(s) on main are NOT live -- the deploy $failed_id FAILED"
   local log
-  log=$(timeout 90 railway logs --project "$RAIL_PROJECT" --environment "$RAIL_ENV" "$failed_id" -b -n 3000 2>/dev/null)
+  log=$(timeout 90 platform logs --project "$RAIL_PROJECT" --environment "$RAIL_ENV" "$failed_id" -b -n 3000 2>/dev/null)
   if [ -z "$log" ]; then
-    skip 'the build log did not come back -- read it: railway logs '"$failed_id"' -b'
+    skip 'the build log did not come back -- read it: platform logs '"$failed_id"' -b'
     return 1
   fi
   printf '%s\n' "$log" | python3 -c '
@@ -8013,7 +8013,7 @@ cmd_loop() {
   local svc name
   for svc in 7aad4834-8ac0-4d6b-a031-44ec694ad8de:player 6339df9c-15b8-4f51-ba26-4af0b55c596a:render; do
     name=${svc#*:}
-    timeout 30 railway deployment list -p "$RAIL_PROJECT" \
+    timeout 30 platform deployment list -p "$RAIL_PROJECT" \
       -e "$RAIL_ENV" -s "${svc%%:*}" --limit 1 --json 2>/dev/null \
       | python3 -c '
 import json, sys
@@ -8021,7 +8021,7 @@ name = sys.argv[1]
 try:
     d = json.load(sys.stdin)[0]
 except Exception:
-    print("  " + name + ": deploy state unknown (railway did not answer)")
+    print("  " + name + ": deploy state unknown (platform did not answer)")
     sys.exit(2)
 m = d.get("meta") or {}
 msg = (m.get("commitMessage") or "").splitlines()[0][:60]
@@ -8132,16 +8132,16 @@ case "$action" in
   # a person sends TON with the invoice id in the comment and presses "check
   # payment". Nothing else ever looks, so coins can sit on the chain against a
   # PENDING row for ever. Read-only; credits nobody.
-  ton-pending)         railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/ton-pending-reconcile.cjs" "$@" ;;
-  reconcile)           railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/robokassa-reconcile.cjs" "$@" ;;
+  ton-pending)         platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/ton-pending-reconcile.cjs" "$@" ;;
+  reconcile)           platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/robokassa-reconcile.cjs" "$@" ;;
   lapsed)              node "$ROOT/scripts/lapsed-payers.cjs" "$@" ;;
   ledger)              node "$ROOT/scripts/ledger-integrity.cjs" "$@" ;;
   first-visit)         node "$ROOT/scripts/first-visit.cjs" "$@" ;;
   dashboard)           node "$ROOT/scripts/dashboard-audit.cjs" "$@" ;;
-  funnel)              railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/funnel.cjs" "$@" ;;
-  stuck)               railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/stuck-payments.cjs" "$@" ;;
-  events)              railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/events.cjs" "$@" ;;
-  keys)                railway run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/provider-liveness.cjs" "$@" ;;
+  funnel)              platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/funnel.cjs" "$@" ;;
+  stuck)               platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/stuck-payments.cjs" "$@" ;;
+  events)              platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/events.cjs" "$@" ;;
+  keys)                platform run --project "$RAIL_PROJECT" --environment "$RAIL_ENV" -s 999-multibots-telegraf node "$ROOT/scripts/provider-liveness.cjs" "$@" ;;
   colors)              cmd_colors "$@" ;;
   ci)                  cmd_ci ;;
   gate)                cmd_gate ;;

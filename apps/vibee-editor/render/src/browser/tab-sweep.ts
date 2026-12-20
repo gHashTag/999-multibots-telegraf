@@ -260,7 +260,7 @@ export function namesOfClosed(closed: readonly Doomed[]): string {
 /**
  * THE POD NOBODY IS NAMED ON.
  *
- * On Railway a pod is a service somebody provisioned once, and `stop` on that
+ * On platform a pod is a service somebody provisioned once, and `stop` on that
  * driver cannot stop anything (pod-driver.ts says so plainly). So the idle
  * reaper drops the session row after ten quiet minutes and the browser keeps
  * running -- with the person's logins still in it, and nothing left in the

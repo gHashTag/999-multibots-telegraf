@@ -7,7 +7,7 @@
  *
  *   - ZEP_AUTH_SECRET, when masking with `sed` on macOS silently did not
  *     substitute and the value went into a session log;
- *   - two full `railway variables` dumps -- 70 and 126 variables WITH VALUES,
+ *   - two full `platform variables` dumps -- 70 and 126 variables WITH VALUES,
  *     including every bot token, the AWS pair, DATABASE_URL, the Infisical
  *     client secret and a GitHub token -- written to a scratchpad file and
  *     left there.
@@ -70,8 +70,8 @@ const SHAPES = [
  * wolf gets switched off, and then it is not a scanner.
  *
  * The two shapes a real dump actually takes are `NAME=value` (shell, dotenv,
- * `railway variables --kv`) and `"NAME": "value"` (JSON, which is what
- * `railway variables --json` writes -- the form that leaked). A quoted key or
+ * `platform variables --kv`) and `"NAME": "value"` (JSON, which is what
+ * `platform variables --json` writes -- the form that leaked). A quoted key or
  * an equals sign is the difference between a dump and a program.
  */
 const ENV_DUMP =

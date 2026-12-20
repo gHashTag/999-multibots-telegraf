@@ -12,7 +12,7 @@
  * unanswered_press, and the club's four: club_card_shown,
  * club_invoice_created, club_paid, club_invoice_abandoned.
  *
- *   railway run -s 999-multibots-telegraf node scripts/events.cjs
+ *   platform run -s 999-multibots-telegraf node scripts/events.cjs
  *
  * Read-only.
  *
@@ -58,7 +58,7 @@ if (!url) {
     `Refusing to print an empty ${MODE}, which would be indistinguishable`
   )
   console.error(
-    `from a real one. Run: railway run -s 999-multibots-telegraf node scripts/events.cjs${MODE === 'heat' ? ' heat' : ''}`
+    `from a real one. Run: platform run -s 999-multibots-telegraf node scripts/events.cjs${MODE === 'heat' ? ' heat' : ''}`
   )
   process.exit(2)
 }

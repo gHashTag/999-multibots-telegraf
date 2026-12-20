@@ -4,7 +4,7 @@
  * 2026-10-05: AGENT_PROVIDER=ollama put a model without tools first; it told
  * the owner "made the poster" and sent nothing, and only the owner noticed.
  * The head is the render's own head_note from GET /api/agent/provider (#3722).
- * Both inputs are injected, so the test never reaches Railway or the render.
+ * Both inputs are injected, so the test never reaches platform or the render.
  *
  * Stub safety (memory stub-reached-real-token): every run drops the real
  * RENDER_API_KEY from the env and points RENDER_BASE_URL at a closed local
@@ -186,8 +186,8 @@ describe('tri honesty', () => {
     return { rc: r.status, out: `${r.stdout}${r.stderr}` }
   }
 
-  it('a flagged head stays rc 1 when Railway lists no deployments', () => {
-    const r = stubbed(status(NOTE_DEMOTED), 'railway', false)
+  it('a flagged head stays rc 1 when platform lists no deployments', () => {
+    const r = stubbed(status(NOTE_DEMOTED), 'platform', false)
     expect(r.out).toMatch(/FAIL {2}head/)
     expect(r.out).toMatch(/NOT counted/)
     expect(r.rc).toBe(1)
@@ -202,14 +202,14 @@ describe('tri honesty', () => {
   })
 
   it('counted flags are rc 1 even when the head was not measured', () => {
-    const r = stubbed(null, 'railway', true)
+    const r = stubbed(null, 'platform', true)
     expect(r.out).toMatch(/not measured/)
     expect(r.out).toMatch(/1 answer\(s\) claimed/)
     expect(r.rc).toBe(1)
   })
 
   /*
-   * The live path, with railway and curl both stubbed: the key reaches curl
+   * The live path, with platform and curl both stubbed: the key reaches curl
    * on stdin only, the owner id is named, and nothing prints the key.
    */
   it('the live path sends the key on stdin, never in argv or output', () => {
@@ -217,14 +217,14 @@ describe('tri honesty', () => {
     const FAKE = 'fake-key-for-honesty-test'
     const seen = path.join(dir, 'curl.txt')
     writeFileSync(
-      path.join(dir, 'railway'),
+      path.join(dir, 'platform'),
       `#!/bin/sh\nprintf 'AGENT_PROVIDER=zai\\nRENDER_API_KEY=${FAKE}\\n'\n`
     )
     writeFileSync(
       path.join(dir, 'curl'),
       `#!/bin/sh\n{ echo "ARGV $*"; echo "STDIN $(cat)"; } > '${seen}'\nprintf '%s' '${status(NOTE_BOT_PICK)}'\n`
     )
-    chmodSync(path.join(dir, 'railway'), 0o755)
+    chmodSync(path.join(dir, 'platform'), 0o755)
     chmodSync(path.join(dir, 'curl'), 0o755)
     const log = path.join(dir, 'log.txt')
     writeFileSync(log, '')

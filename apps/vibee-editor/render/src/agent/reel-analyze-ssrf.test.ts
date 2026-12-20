@@ -108,7 +108,7 @@ describe('reel_analyze: the url is refused before any socket opens', () => {
     'http://10.1.2.3/reel.mp4',
     'http://169.254.169.254/latest/meta-data/',
     'http://[::1]/reel.mp4',
-    'http://vibee-render.railway.internal/reel.mp4',
+    'http://vibee-render.platform.internal/reel.mp4',
   ]) {
     it(`refuses ${url}`, async () => {
       const fetchImpl = fakeFetch(() => mp4())
@@ -159,7 +159,7 @@ describe('reel_analyze: every redirect hop passes the guard', () => {
   for (const internal of [
     'http://169.254.169.254/latest/meta-data/iam/',
     'http://127.0.0.1:8080/admin',
-    'http://postgres.railway.internal/',
+    'http://postgres.platform.internal/',
     'file:///etc/passwd',
   ]) {
     it(`a public page that 302s to ${internal} is refused`, async () => {

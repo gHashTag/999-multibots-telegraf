@@ -27,7 +27,7 @@
 const fs = require('node:fs')
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production.up.platform.app'
 /*
  * COLOUR ONLY FOR A TERMINAL.
  *
@@ -65,10 +65,10 @@ function sh(cmd) {
   }
 }
 
-/** Variable NAMES on a Railway service. Values are never read or printed. */
+/** Variable NAMES on a platform service. Values are never read or printed. */
 function varsOf(service) {
   const out = sh(
-    `railway service ${service} >/dev/null 2>&1; railway variables --kv 2>/dev/null`
+    `platform service ${service} >/dev/null 2>&1; platform variables --kv 2>/dev/null`
   )
   return new Set(
     out
@@ -80,7 +80,7 @@ function varsOf(service) {
 
 function keyFrom(service, name, part) {
   const out = sh(
-    `railway service ${service} >/dev/null 2>&1; railway variables --kv 2>/dev/null`
+    `platform service ${service} >/dev/null 2>&1; platform variables --kv 2>/dev/null`
   )
   const line = out.split('\n').find(l => l.startsWith(`${name}=`))
   if (!line) return ''

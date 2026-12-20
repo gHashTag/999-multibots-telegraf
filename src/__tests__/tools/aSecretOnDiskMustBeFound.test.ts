@@ -7,7 +7,7 @@ import path from 'node:path'
  * TWO CREDENTIAL LEAKS ON ONE MACHINE, ON ONE DAY, FROM TWO DIFFERENT AGENTS.
  *
  * ZEP_AUTH_SECRET reached a session log because masking with `sed` on macOS
- * silently did not substitute. And two full `railway variables` dumps -- 70 and
+ * silently did not substitute. And two full `platform variables` dumps -- 70 and
  * 126 variables WITH VALUES, every bot token, the AWS pair, DATABASE_URL, the
  * Infisical client secret, a GitHub token -- sat in a scratchpad file for hours.
  *
@@ -74,7 +74,7 @@ describe('a secret on disk must be found before it is copied', () => {
   })
 
   it('recognises a whole env dump by shape, not by any single value', () => {
-    // The railway dump: individually unremarkable lines, damning together.
+    // The platform dump: individually unremarkable lines, damning together.
     const dump = Array.from(
       { length: 20 },
       (_, i) => `SOME_VARIABLE_${i}=some-value-that-is-long-enough`

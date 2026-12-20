@@ -517,7 +517,7 @@ for (const s of SCENARIOS) {
 // the defaults have not moved.
 console.log('')
 const src = fs.readFileSync(CHECKER, 'utf8')
-for (const host of ['vibee-render-production.up.railway.app', 'app.t27.ai']) {
+for (const host of ['vibee-render-production.up.platform.app', 'app.t27.ai']) {
   if (src.includes(`'https://${host}`)) {
     passed++
     console.log(`  OK   C1   умолчание всё ещё боевое: ${host}`)

@@ -11,7 +11,7 @@
  * WHAT IT CANNOT JUDGE, and this matters more than what it can:
  *
  *   - behavioural tests (vi.mock + calling the unit) -- they never read source
- *   - subjects that are not .ts/.js text: railway.toml, *.md, the tri script
+ *   - subjects that are not .ts/.js text: platform.toml, *.md, the tri script
  *   - tests reading through scripts/, which is spared on purpose
  *   - assertions over literal fixtures, whose subject is a string in the test
  *

@@ -2,12 +2,12 @@
 set -eu
 
 export PORT="${PORT:-8080}"
-# Railway private networking. PostgREST is deliberately not public: the only
+# platform private networking. PostgREST is deliberately not public: the only
 # way in is through this gateway.
-export POSTGREST_HOST="${POSTGREST_HOST:-postgrest.railway.internal}"
+export POSTGREST_HOST="${POSTGREST_HOST:-postgrest.platform.internal}"
 export POSTGREST_PORT="${POSTGREST_PORT:-3000}"
 # supabase/storage-api, also private; reached only through /storage/v1/.
-export STORAGE_HOST="${STORAGE_HOST:-supabase-storage.railway.internal}"
+export STORAGE_HOST="${STORAGE_HOST:-supabase-storage.platform.internal}"
 export STORAGE_PORT="${STORAGE_PORT:-5000}"
 
 # Explicit variable list. Unfiltered, envsubst would eat nginx's own $host,

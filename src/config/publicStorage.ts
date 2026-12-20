@@ -1,5 +1,5 @@
 /**
- * Public object base of the self-hosted storage behind the Railway
+ * Public object base of the self-hosted storage behind the platform
  * `supabase-gateway` (storage-api + MinIO, see apps/supabase-gateway/README.md).
  *
  * The bot switched off the cloud Supabase project on 2026-10-01 and every
@@ -11,7 +11,7 @@
  * module-level tables (model price lists) that load before secrets do.
  */
 export const PUBLIC_STORAGE_BASE =
-  'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public'
+  'https://supabase-gateway-production-122d.up.platform.app/storage/v1/object/public'
 
 export const publicStorageUrl = (bucket: string, path: string): string =>
   `${PUBLIC_STORAGE_BASE}/${bucket}/${path}`

@@ -10,9 +10,9 @@ import {
  *
  * Measured against the pod, the same request with two Host headers:
  *   Host: 127.0.0.1                         -> 200
- *   Host: browser-pod.railway.internal:9223 -> 500 "Host header is
+ *   Host: browser-pod.platform.internal:9223 -> 500 "Host header is
  *     specified and is not an IP address or localhost."
- * Locally the broker used 127.0.0.1 and everything worked; on Railway it
+ * Locally the broker used 127.0.0.1 and everything worked; on platform it
  * uses the private DNS name, and every CDP call came back 500.
  */
 
@@ -23,14 +23,14 @@ const v6 = async () => ({ address: 'fd12:3456::7', family: 6 })
 
 describe('the address Chromium will accept', () => {
   it('RESOLVES A NAME TO AN IP, so the Host header is one', async () => {
-    expect(await ipEndpoint('browser-pod.railway.internal:9223', v4)).toBe(
+    expect(await ipEndpoint('browser-pod.platform.internal:9223', v4)).toBe(
       '10.0.0.7:9223'
     )
   })
 
   it('brackets an IPv6 address, or the port would be read as part of it', async () => {
-    /* Railway's private network has been IPv6. */
-    expect(await ipEndpoint('browser-pod.railway.internal:9223', v6)).toBe(
+    /* platform's private network has been IPv6. */
+    expect(await ipEndpoint('browser-pod.platform.internal:9223', v6)).toBe(
       '[fd12:3456::7]:9223'
     )
   })
@@ -49,7 +49,7 @@ describe('the address Chromium will accept', () => {
 
   it('accepts the http:// form the drivers sometimes store', async () => {
     expect(
-      await ipEndpoint('http://browser-pod.railway.internal:9223/', v4)
+      await ipEndpoint('http://browser-pod.platform.internal:9223/', v4)
     ).toBe('10.0.0.7:9223')
   })
 
@@ -59,8 +59,8 @@ describe('the address Chromium will accept', () => {
       asked++
       return { address: '10.0.0.7', family: 4 }
     }
-    await ipEndpoint('browser-pod.railway.internal:9223', count)
-    await ipEndpoint('browser-pod.railway.internal:9223', count)
+    await ipEndpoint('browser-pod.platform.internal:9223', count)
+    await ipEndpoint('browser-pod.platform.internal:9223', count)
     expect(asked).toBe(1)
   })
 })

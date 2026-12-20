@@ -1229,7 +1229,7 @@ function systemFor(surface?: string): string {
  * и чата, и всех постов, которые агент публикует: изменил файл — изменился
  * голос everywhere. Читается лениво и один раз: файл редкий, а читать его
  * на каждый заход диалога — трата. Кандидаты путей покрывают локальный
- * запуск из исходников и Railway, где репо лежит целиком.
+ * запуск из исходников и platform, где репо лежит целиком.
  */
 let soulCache: string | null | undefined
 export function soul(): string | null {
@@ -1672,7 +1672,7 @@ export function marketplaceAgentPrompt(agentId?: string): string {
       'прогоны, t27b corpus --blockers даёт блокеры в порядке разблокировки. ' + // cyrillic-ok: prompt copy
       'Честный знаменатель — спеки, у которых сам эталонный путь (t27c gen + ' + // cyrillic-ok: prompt copy
       'zig test) проходит; спек, падающий на эталоне, вне знаменателя. Эпик, код ' + // cyrillic-ok: prompt copy
-      'и прогоны Railway-лаборатории читай web_read: её адрес — в комментариях ' + // cyrillic-ok: prompt copy
+      'и прогоны platform-лаборатории читай web_read: её адрес — в комментариях ' + // cyrillic-ok: prompt copy
       'эпика, она отдаёт /latest.json и /runs/<sha>.json. Справку по AArch64 ищи ' + // cyrillic-ok: prompt copy
       'web_search. Нет адреса или прогона — так и говори, не подставляй число. ' + // cyrillic-ok: prompt copy
       'Собрать и запустить t27b здесь нечем: code_run — ' + // cyrillic-ok: prompt copy
@@ -2046,7 +2046,7 @@ export async function* streamModel(
   if (!providers.length) {
     throw new Error(
       'Ключ модели не задан. Нужен GLM_API_KEY, NVIDIA_API_KEY или OLLAMA_BASE_URL. ' +
-        'Взять: railway variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
+        'Взять: platform variables --kv | grep -E "GLM_API_KEY|OPENAI_API_KEY"'
     )
   }
 

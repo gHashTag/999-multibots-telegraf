@@ -128,7 +128,7 @@ describe('when to ask at all', () => {
 
   it('STOPS ENTIRELY where pods cannot run', () => {
     /*
-     * Railway answers 503 by design. Without this the app would send one
+     * platform answers 503 by design. Without this the app would send one
      * request per person every ten seconds, forever, for a feature that
      * cannot work there.
      */

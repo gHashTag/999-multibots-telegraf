@@ -44,7 +44,7 @@ import {
  */
 
 // Every credential below is an obvious dummy built at runtime, so no
-// scanner reads a literal as a password. None comes from any env or Railway.
+// scanner reads a literal as a password. None comes from any env or platform.
 const P1 = ['test', 'only', 'p1'].join('-')
 const P2 = ['test', 'only', 'p2'].join('-')
 const NOT_P2 = ['test', 'only', 'nope'].join('-')

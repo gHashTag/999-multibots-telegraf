@@ -1516,7 +1516,7 @@ describe('reel_analyze reads the reference reel back into the spec', () => {
     // address, a port an internal service answers on. The answer names no
     // status, so it says nothing about which internal address is alive.
     for (const url of [
-      'http://vibee-render.railway.internal/reel.mp4',
+      'http://vibee-render.platform.internal/reel.mp4',
       'http://169.254.169.254/latest/meta-data/',
       'http://example.com:5432/reel.mp4',
     ]) {

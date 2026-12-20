@@ -29,7 +29,7 @@
 
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production.up.platform.app'
 const OWNER = '144022504'
 
 /** From hiveNote.ts: a holding seller writes one line per heartbeat. */
@@ -95,7 +95,7 @@ function judge(events, now, window) {
 function key() {
   try {
     const kv = execSync(
-      'railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/dev/null',
+      'platform service vibee-render >/dev/null 2>&1; platform variables --kv 2>/dev/null',
       { encoding: 'utf8', shell: '/bin/sh', maxBuffer: 8 * 1024 * 1024 }
     )
     const line = kv.split('\n').find(l => l.startsWith('RENDER_API_KEY='))
@@ -156,7 +156,7 @@ function main() {
 
   const apiKey = key()
   if (!apiKey) {
-    console.error('no RENDER_API_KEY reachable: railway service vibee-render')
+    console.error('no RENDER_API_KEY reachable: platform service vibee-render')
     process.exitCode = 2
     return
   }

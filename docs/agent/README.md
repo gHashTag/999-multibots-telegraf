@@ -33,7 +33,7 @@
 ### Шаг 1. Посмотреть карточку подключения (без ключа)
 
 ```bash
-curl -s https://vibee-render-production.up.railway.app/mcp
+curl -s https://vibee-render-production.up.platform.app/mcp
 ```
 
 Отдаёт список инструментов, модель, и честно — чего сервис НЕ умеет.
@@ -49,7 +49,7 @@ curl -s https://vibee-render-production.up.railway.app/mcp
 ### Шаг 3. Список инструментов
 
 ```bash
-curl -s https://vibee-render-production.up.railway.app/mcp \
+curl -s https://vibee-render-production.up.platform.app/mcp \
   -H 'X-Agent-Key: ТВОЙ_КЛЮЧ' -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
@@ -57,7 +57,7 @@ curl -s https://vibee-render-production.up.railway.app/mcp \
 ### Шаг 4. Вызвать инструмент
 
 ```bash
-curl -s https://vibee-render-production.up.railway.app/mcp \
+curl -s https://vibee-render-production.up.platform.app/mcp \
   -H 'X-Agent-Key: ТВОЙ_КЛЮЧ' -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"feed_stats","arguments":{}}}'
 ```
@@ -65,7 +65,7 @@ curl -s https://vibee-render-production.up.railway.app/mcp \
 ### Или поговорить с агентом целиком (модель + инструменты)
 
 ```bash
-curl -sN https://vibee-render-production.up.railway.app/api/agent/chat \
+curl -sN https://vibee-render-production.up.platform.app/api/agent/chat \
   -H 'X-Agent-Key: ТВОЙ_КЛЮЧ' -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"Что уже есть в ленте?"}]}'
 ```
@@ -76,14 +76,14 @@ curl -sN https://vibee-render-production.up.railway.app/api/agent/chat \
 
 ## Готовые конфиги для популярных клиентов
 
-Эндпоинт один и тот же: `https://vibee-render-production.up.railway.app/mcp`,
+Эндпоинт один и тот же: `https://vibee-render-production.up.platform.app/mcp`,
 авторизация — заголовок `X-Agent-Key: ТВОЙ_КЛЮЧ`.
 
 ### Claude Code
 
 ```bash
 claude mcp add --transport http t27-agent \
-  https://vibee-render-production.up.railway.app/mcp \
+  https://vibee-render-production.up.platform.app/mcp \
   --header "X-Agent-Key: ТВОЙ_КЛЮЧ"
 ```
 
@@ -95,7 +95,7 @@ claude mcp add --transport http t27-agent \
 
 ```toml
 [mcp_servers.t27-agent]
-url = "https://vibee-render-production.up.railway.app/mcp"
+url = "https://vibee-render-production.up.platform.app/mcp"
 http_headers = { "X-Agent-Key" = "ТВОЙ_КЛЮЧ" }
 ```
 
@@ -108,7 +108,7 @@ connected. Инструменты видны как `t27-agent__feed_stats` и �
 {
   "mcpServers": {
     "t27-agent": {
-      "httpUrl": "https://vibee-render-production.up.railway.app/mcp",
+      "httpUrl": "https://vibee-render-production.up.platform.app/mcp",
       "headers": { "X-Agent-Key": "ТВОЙ_КЛЮЧ" }
     }
   }
@@ -125,7 +125,7 @@ feed_stats».
   "mcpServers": {
     "t27-agent": {
       "type": "http",
-      "url": "https://vibee-render-production.up.railway.app/mcp",
+      "url": "https://vibee-render-production.up.platform.app/mcp",
       "headers": { "X-Agent-Key": "ТВОЙ_КЛЮЧ" }
     }
   }

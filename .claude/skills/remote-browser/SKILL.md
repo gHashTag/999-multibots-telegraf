@@ -93,7 +93,7 @@ WKWebView, он режет сторонние куки.
 
 |                   | может                                        | не может              |
 | ----------------- | -------------------------------------------- | --------------------- |
-| Railway           | держать под как сервис, TCP-прокси для медиа | машину на сессию, UDP |
+| platform           | держать под как сервис, TCP-прокси для медиа | машину на сессию, UDP |
 | docker (локально) | всё, драйвер `docker`                        | это не прод           |
 | Fly Machines      | машину на сессию, гашение                    | ещё не поднято        |
 
@@ -101,7 +101,7 @@ WKWebView, он режет сторонние куки.
 Не задан — маршрут честно отвечает 503, и сторож в мини-аппе перестаёт
 опрашивать.
 
-### Под на Railway (с 2026-09-21)
+### Под на platform (с 2026-09-21)
 
 - **Регион — Singapore** (`asia-southeast1-eqsg3a`): до пода ~300 мс из
   UTC+7 было в Калифорнии, это и было «всё виснет». Рендер остался в США:
@@ -110,13 +110,13 @@ WKWebView, он режет сторонние куки.
   редеплой стирал все входы. `own-profile.sh` (root) отдаёт том `neko` и
   запускает штатный `supervisord`.
 - **Выкатка пода — руками**, мерж её не делает:
-  `cd deployment/remote-browser && railway up --service browser-pod --detach`.
-- **Ловушка региона тома.** `railway volume add` создаёт том в СТАРОМ
+  `cd deployment/remote-browser && platform up --service browser-pod --detach`.
+- **Ловушка региона тома.** `platform volume add` создаёт том в СТАРОМ
   регионе сервиса (`sfo`), выкатка в новый регион падает на шаге
   `MIGRATE_VOLUMES` без логов. Причину видно только в
   `deploymentEvents` GraphQL API. Том создавать через `volumeCreate` с
-  явным `region`. Токен CLI: `~/.railway/config.json` → `user.accessToken`.
-- **Ловушка `railway scale`.** `us-west=0` не гасит ключ `sfo`: получится
+  явным `region`. Токен CLI: `~/.platform/config.json` → `user.accessToken`.
+- **Ловушка `platform scale`.** `us-west=0` не гасит ключ `sfo`: получится
   две реплики в двух регионах — два пода, два профиля. Гасить явно
   `sfo=0` и сверять `multiRegionConfig` в `deployment list --json`.
 - **Политику Chromium править только jq** и проверять `jq -e` в сборке:
@@ -344,8 +344,8 @@ each fell to one measurement.
   block (`scripts/pr_blog_report.py validate`) or the merge is refused.
   A panel over the hive must be `position: relative` or the hive paints over
   it; keep z-index under the HUD menu (5-9) and hide the scene instead.
-- **Merged is not shipped.** Railway lost the GitHub source of four
-  services the same night; later a build failed its healthcheck and Railway
+- **Merged is not shipped.** platform lost the GitHub source of four
+  services the same night; later a build failed its healthcheck and platform
   kept the old one. `tri drift` names UNWIRED / STALLED / FAILING per
   service; a daily task runs it.
 
@@ -484,7 +484,7 @@ or 'heal', and neither step counts as turn work (`isTurnWork` in report.ts).
 
 ## Если нажатия человека не доходят (22-23.09.2026)
 
-- Смотреть отчёт касания из окна: `railway logs --service vibee-render | grep browser-touch`.
+- Смотреть отчёт касания из окна: `platform logs --service vibee-render | grep browser-touch`.
   `at: "video"` — слой ввода neko скрыт или перекрыт; `at: "textarea.overlay"` — здорово.
 - Оболочка окна НЕ должна прятать `.overlay` по классу: `div.overlay` — заглушка звука,
   `textarea.overlay` — слой ввода. Тест: `render/src/browser/input-layer.test.ts`.
@@ -527,7 +527,7 @@ Threads joined X, LinkedIn and r/t27ai through its own web intent
 itself). Instagram is NOT there: it needs a photo/video uploaded through its
 web composer (file input via CDP), a separate piece of work.
 
-- **27.09.2026.** Под, на котором никто не записан, — корень трёх разных баг-репортов. На Railway под это заранее поднятый сервис, stop() у fixedDriver ничего не останавливает, жнец удаляет строку browser_sessions через 10 минут тишины — и браузер живёт с логинами, а в базе его никто не называет. Измерено 27.09.2026: 0 строк в таблице, 9 страниц и 192 куки в поде. Отсюда и 'ни одна сеть не подключена' (loginsOfPerson требует state=live), и слепой уборщик вкладок, и вера в HTTP 200 как в признак живости. Любой обход browser_sessions надо дополнять адресом BROWSER_POD_CDP (в коде — UNCLAIMED). Смотреть числом: tri tabs.
+- **27.09.2026.** Под, на котором никто не записан, — корень трёх разных баг-репортов. На platform под это заранее поднятый сервис, stop() у fixedDriver ничего не останавливает, жнец удаляет строку browser_sessions через 10 минут тишины — и браузер живёт с логинами, а в базе его никто не называет. Измерено 27.09.2026: 0 строк в таблице, 9 страниц и 192 куки в поде. Отсюда и 'ни одна сеть не подключена' (loginsOfPerson требует state=live), и слепой уборщик вкладок, и вера в HTTP 200 как в признак живости. Любой обход browser_sessions надо дополнять адресом BROWSER_POD_CDP (в коде — UNCLAIMED). Смотреть числом: tri tabs.
 
 - **27.09.2026.** Проверено живьём 27.09.2026 после мерджа PR #3110: tri tabs отвечает '144022504 — 9 вкладок из 12, 9 сайтов, убирать нечего'. То есть (а) число потолка теперь видно одной командой, (б) под в этот момент был записан на владельца, а не UNCLAIMED — значит переусыновление нужно не всегда, а именно после того, как жнец убрал строку. Порядок диагностики: сначала tri tabs, потом tri logins; если tabs показывает UNCLAIMED, а logins пуст — это ровно та дырка, а не разлогин.
 

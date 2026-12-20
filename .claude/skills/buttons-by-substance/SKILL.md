@@ -93,13 +93,13 @@ grep -n "surface === 'bot' ? BUTTON_MARKERS" apps/vibee-editor/render/src/agent/
   (the approve token decides once; meeting "later" inserts a reminder per press — no retry;
   a dropped send is "not sure", never retried). Live proof: `tri relays` (key parity by hash,
   guard 401, approve and meeting with junk tokens, failures across every deploy in the window —
-  `railway logs` without an id reads only the current deploy).
+  `platform logs` without an id reads only the current deploy).
 - **The probe runs itself every hour: `tri relays-watch`** (`bin/helpers/relays-watch.sh`,
   launchd `ai.t27.relays-watch`). Render down (000/5xx): it waits out a deploy swap, then
   redeploys `vibee-render` at most once per 6 h and reports what broke, what it did and the
   result. Key or 401 problems are reported with the next step, never touched. `tri relays-watch
-status` shows the state. Install from a shell where `railway whoami` works: launchd's PATH
-  once found an old railway 4.5.4 that was "Unauthorized", so every run said "not measured".
+status` shows the state. Install from a shell where `platform whoami` works: launchd's PATH
+  once found an old platform 4.5.4 that was "Unauthorized", so every run said "not measured".
   `install` now pins the logged-in CLI and refuses an install that could not measure.
 
 ## Mini-app: photo actions for the Blogger (2026-10-09)
@@ -113,9 +113,9 @@ photo (`lib/photoActions.ts`, `components/Chat/PhotoActionChips.tsx`); each ask
 names its tool, posters are 9:16. The words of the asks live in the host, the
 labels in `language.ts` (`chat.photo.*`).
 
-## Railway watch
+## platform watch
 
-The same probe runs every hour on Railway as the cron service `queen-watch`, so a
+The same probe runs every hour on platform as the cron service `queen-watch`, so a
 starved Mac no longer means a silent watch. It reports only on change -- to the Queen
 (`/queen/report`), to the owner's DM and, on red, to one open GitHub issue labelled
 `queen-watch`. What it probes, what it heals and what it never heals is written in one

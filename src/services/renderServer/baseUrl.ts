@@ -1,5 +1,5 @@
 /**
- * WHERE THE BOT REACHES THE RENDER (vibee-render on Railway).
+ * WHERE THE BOT REACHES THE RENDER (vibee-render on platform).
  *
  * One answer for the shelf (`contentFactory/storage.ts`) and the remote render
  * client (`renderServer/client.ts`). They used to read the same variables in
@@ -8,24 +8,24 @@
  * WHAT BROKE, 2026-09-23
  *
  * The bot sets neither RENDER_SERVER_URL nor VIBEE_RENDER_URL, so both callers
- * fell through to RAILWAY_SERVICE_VIBEE_RENDER_URL -- a variable RAILWAY fills
+ * fell through to platform_SERVICE_VIBEE_RENDER_URL -- a variable platform fills
  * in, not us. When the custom domain `auth.t27.ai` was added to vibee-render
- * for the refresh cookie, Railway started putting THAT host into it. On
+ * for the refresh cookie, platform started putting THAT host into it. On
  * `auth.t27.ai` the render answers only /api/auth/* and /health and returns
  * `404 {"error":"not found"}` for everything else (`authHostRefuses` in
  * apps/vibee-editor/render/src/auth/refresh-cookie.ts), on purpose.
  *
  * Measured in the render's http log: from 2026-09-23 07:23 UTC every
  * `POST /upload` from the bot went to auth.t27.ai and got 404, while the same
- * route on the dead Railway host answered 200. Every photo,
+ * route on the dead platform host answered 200. Every photo,
  * video and voice note a person sent the agent was refused with "did not save
  * on our side, try again" -- and trying again could never help.
  *
  * THE RULE
  *
  * A sign-in-only host is never the render's API, whoever named it. When the
- * Railway variable names one, the render service demonstrably exists in this
- * project, so its Railway-generated domain is used instead: the same address
+ * platform variable names one, the render service demonstrably exists in this
+ * project, so its platform-generated domain is used instead: the same address
  * the rest of the bot already calls (hiveNote, mediaLibrary, clubCash, the
  * payment handlers), and the one that answered 200 on /upload the same day.
  * With nothing configured at all the answer is still '' -- the callers refuse
@@ -40,13 +40,13 @@
  */
 export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
-/** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
-export const RENDER_RAILWAY_DOMAIN =
+/** vibee-render's own platform domain in project 999 (platform, 2026-09-24). */
+export const RENDER_platform_DOMAIN =
   'https://app.t27.ai'
 
 /**
- * Scheme added, trailing slashes dropped. Railway puts a BARE host in
- * RAILWAY_SERVICE_*_URL, and `fetch` cannot parse one.
+ * Scheme added, trailing slashes dropped. platform puts a BARE host in
+ * platform_SERVICE_*_URL, and `fetch` cannot parse one.
  */
 function normalized(raw: string | undefined): string {
   const trimmed = String(raw ?? '')
@@ -69,7 +69,7 @@ function isSignInOnly(url: string): boolean {
  * nothing names it.
  *
  * Explicit settings first (RENDER_SERVER_URL, then VIBEE_RENDER_URL), then the
- * variable Railway fills in. A sign-in-only host is skipped wherever it comes
+ * variable platform fills in. A sign-in-only host is skipped wherever it comes
  * from.
  */
 export function renderBaseUrl(): string {
@@ -77,7 +77,7 @@ export function renderBaseUrl(): string {
     const url = normalized(process.env[name])
     if (url && !isSignInOnly(url)) return url
   }
-  const railway = normalized(process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL)
-  if (!railway) return ''
-  return isSignInOnly(railway) ? RENDER_RAILWAY_DOMAIN : railway
+  const platform = normalized(process.env.platform_SERVICE_VIBEE_RENDER_URL)
+  if (!platform) return ''
+  return isSignInOnly(platform) ? RENDER_platform_DOMAIN : platform
 }

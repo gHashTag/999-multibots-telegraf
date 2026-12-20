@@ -2,7 +2,7 @@
 
 Produced by a 55-agent workflow (6 readers, one per payment surface; two adversarial refuters per reported gap; one synthesizer), read-only against this repository. Every claim carries the reader's file:line; "Confirmed" means neither refuter could refute it from the code. Owner's question behind it: "every payment must be tracked".
 
-Context for the reader: since 2026-09-09 the **new project's ledger is Railway Postgres-NFrq** (`user_tokens` + `token_ledger` + `star_payments` + `token_invoices`); Supabase `payments_v2` is the archived bot economy (see `.claude/skills/vibee-stack-hard-won/SKILL.md`, section «ДЕНЬГИ С 09.09.2026»). Gaps on the Supabase side are recorded for the archive; the ones worth acting on are the render/mini-app rows (#9–#12 in the table) — #9's "no ledger" half is closed by `src/token-ledger.ts`.
+Context for the reader: since 2026-09-09 the **new project's ledger is platform Postgres-NFrq** (`user_tokens` + `token_ledger` + `star_payments` + `token_invoices`); Supabase `payments_v2` is the archived bot economy (see `.claude/skills/vibee-stack-hard-won/SKILL.md`, section «ДЕНЬГИ С 09.09.2026»). Gaps on the Supabase side are recorded for the archive; the ones worth acting on are the render/mini-app rows (#9–#12 in the table) — #9's "no ledger" half is closed by `src/token-ledger.ts`.
 
 ---
 
@@ -97,7 +97,7 @@ Reported but not put to refuters (`gaps_unverified`, unchanged severity as reade
 **Environment**
 
 - ADMIN_IDS non-empty in production (config:352-360) — gates gaps #2, #4 and /addbalance, /admin_sub.
-- ROBOKASSA_PASSWORD_2 is prod or test password (decides whether IsTest=1 callbacks pass the signature, gap #5); ROBOKASSA_TEST_MODE in Railway; which Supabase project each dev/prod instance points at.
+- ROBOKASSA_PASSWORD_2 is prod or test password (decides whether IsTest=1 callbacks pass the signature, gap #5); ROBOKASSA_TEST_MODE in platform; which Supabase project each dev/prod instance points at.
 - TON_WALLET_ADDRESS / TON_API_KEY set (getTonConfig throws otherwise, core/ton/config.ts:44-46); REDIS_URL set (without it sessions are in-memory, sessionStore.ts:273-280); CRYPTOBOT_API_TOKEN; RENDER_API_KEY holder set.
 - Whether TOKENS_PAYMENT_BOT_TOKEN is also one of BOT_TOKEN_1..N polled by the bot service (src/core/bot/index.ts:26-43); if not, path A is dead and only /api/tokens/verify credits tokens. loop docs claim it equals BOT_TOKEN_12 — not provable from code.
 - Number of bot replicas (every lock/idempotency claim assumes one process, balanceLock.ts:14-16).

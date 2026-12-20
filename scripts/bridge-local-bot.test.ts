@@ -27,9 +27,9 @@ afterEach(() => {
 function env() {
   process.env.BOT_API_LOCAL_BOTS = 'Moved_test_bot=900000011'
   process.env.TELEGRAM_API_ROOT =
-    'http://telegram-bot-api.railway.internal:8081'
+    'http://telegram-bot-api.platform.internal:8081'
   process.env.TELEGRAM_API_FILES_ROOT =
-    'http://telegram-bot-api.railway.internal:8082'
+    'http://telegram-bot-api.platform.internal:8082'
 }
 
 describe('checkBot', () => {
@@ -47,7 +47,7 @@ describe('checkBot', () => {
     expect(b.why).toBe('ENOTFOUND')
     expect(hosts.length).toBeGreaterThan(0)
     expect(
-      hosts.every(h => h === 'telegram-bot-api.railway.internal:8081')
+      hosts.every(h => h === 'telegram-bot-api.platform.internal:8081')
     ).toBe(true)
     expect(JSON.stringify(b)).not.toContain('ZZmoved')
   })

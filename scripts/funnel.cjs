@@ -11,7 +11,7 @@
  * rather than a fact about people. When both fall together, it is people.
  *
  * MUST BE RUN WITH THE SERVICE'S ENVIRONMENT:
- *   railway run -s 999-multibots-telegraf node scripts/funnel.cjs
+ *   platform run -s 999-multibots-telegraf node scripts/funnel.cjs
  *
  * Read-only. Every query is a SELECT or an exact count.
  *
@@ -37,7 +37,7 @@ if (!url || !key) {
   )
   console.error('never ran is the failure this whole file exists to avoid.')
   console.error(
-    'Run it as:  railway run -s 999-multibots-telegraf node scripts/funnel.cjs'
+    'Run it as:  platform run -s 999-multibots-telegraf node scripts/funnel.cjs'
   )
   process.exit(2)
 }

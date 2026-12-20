@@ -451,7 +451,7 @@ describe('nginx serves the Queen board under /queen/ on this origin', () => {
  *
  * Pinned to a commit id and never a branch: a branch makes the image
  * unreproducible and lets a merge in ANOTHER repository silently change what
- * this origin serves. Railway's watchPatterns cannot see that repository
+ * this origin serves. platform's watchPatterns cannot see that repository
  * either, so bumping the pin here IS the commit that ships a new board.
  */
 describe('the Dockerfile builds the board from its own repository, pinned', () => {

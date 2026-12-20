@@ -9,7 +9,7 @@ function requireEnv(name) {
   const v = process.env[name]
   if (!v) {
     console.error(
-      `❌ ${name} не задан. Взять: railway variables --kv | grep ${name}`
+      `❌ ${name} не задан. Взять: platform variables --kv | grep ${name}`
     )
     process.exit(1)
   }
@@ -20,7 +20,7 @@ const https = require('https')
 
 // 🔐 Учётка Infisical (Machine Identity) — ТОЛЬКО из окружения.
 // Она открывает доступ ко ВСЕМ секретам проекта, в код её не зашивать.
-// Где взять: railway variables --kv | grep INFISICAL_
+// Где взять: platform variables --kv | grep INFISICAL_
 //   либо https://app.infisical.com → project "999" → Access Control
 //         → Machine Identities → Client ID / Client Secret
 const INFISICAL_CLIENT_ID = process.env.INFISICAL_CLIENT_ID
@@ -34,7 +34,7 @@ for (const [name, value] of [
 ]) {
   if (!value) {
     console.error(
-      `❌ ${name} не задан. Взять: railway variables --kv | grep INFISICAL_`
+      `❌ ${name} не задан. Взять: platform variables --kv | grep INFISICAL_`
     )
     process.exit(1)
   }

@@ -1,27 +1,27 @@
 /**
- * THE MINI APP READ THE BOT'S RAILWAY CONFIG, AND EVERY PLAYER CHANGE WAS SKIPPED.
+ * THE MINI APP READ THE BOT'S platform CONFIG, AND EVERY PLAYER CHANGE WAS SKIPPED.
  *
  * 2026-09-17: service `vibee-editor` (Root Directory `apps/vibee-editor`) had
- * its config file set to `/railway.toml`. Railway resolves that path from the
+ * its config file set to `/platform.toml`. platform resolves that path from the
  * repository root, so it read the bot's file, watched `src/**`, and answered
  * "No changes to watched files" to every merge that touched only the player.
  *
  * These pin the decisions the check makes, against the real files where it
  * matters: the pattern matcher must agree with how the repository's own
- * railway.toml files are written, or the check reports the wrong merges.
+ * platform.toml files are written, or the check reports the wrong merges.
  */
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const check = require('./railway-config-check.cjs')
+const check = require('./platform-config-check.cjs')
 
 const ROOT = path.resolve(__dirname, '..')
 const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8')
 
 describe('which config a service reads', () => {
   it('flags the exact mistake: a root config for a service with a Root Directory', () => {
-    const r = check.configInsideRoot('apps/vibee-editor', '/railway.toml')
+    const r = check.configInsideRoot('apps/vibee-editor', '/platform.toml')
     expect(r.ok).toBe(false)
     expect(r.why).toMatch(/outside Root Directory/)
   })
@@ -30,13 +30,13 @@ describe('which config a service reads', () => {
     expect(
       check.configInsideRoot(
         'apps/vibee-editor',
-        '/apps/vibee-editor/railway.toml'
+        '/apps/vibee-editor/platform.toml'
       ).ok
     ).toBe(true)
     expect(
       check.configInsideRoot(
         'apps/vibee-editor',
-        '/apps/vibee-editor/render/railway.toml'
+        '/apps/vibee-editor/render/platform.toml'
       ).ok
     ).toBe(true)
   })
@@ -46,13 +46,13 @@ describe('which config a service reads', () => {
    * is the [service] name check, not this one.
    */
   it('does not judge a service without a Root Directory by location', () => {
-    expect(check.configInsideRoot(null, '/railway.toml').ok).toBe(true)
-    expect(check.configInsideRoot('', '/railway.toml').ok).toBe(true)
+    expect(check.configInsideRoot(null, '/platform.toml').ok).toBe(true)
+    expect(check.configInsideRoot('', '/platform.toml').ok).toBe(true)
   })
 
   it('does not mistake a sibling folder with a shared prefix for the root', () => {
     expect(
-      check.configInsideRoot('apps/vibee', '/apps/vibee-editor/railway.toml').ok
+      check.configInsideRoot('apps/vibee', '/apps/vibee-editor/platform.toml').ok
     ).toBe(false)
   })
 
@@ -63,23 +63,23 @@ describe('which config a service reads', () => {
   })
 })
 
-describe('reading the repository railway.toml files', () => {
+describe('reading the repository platform.toml files', () => {
   it("reads the bot's file: its name and the src patterns that caused the skips", () => {
-    const bot = check.parseRailwayToml(read('railway.toml'))
+    const bot = check.parseplatformToml(read('platform.toml'))
     expect(bot.name).toBe('999-multibots-telegraf')
     expect(bot.patterns).toContain('src/**')
     expect(bot.patterns.some((p: string) => p.startsWith('apps/'))).toBe(false)
   })
 
   it("reads the mini app's own file, multi-line array and comments included", () => {
-    const app = check.parseRailwayToml(read('apps/vibee-editor/railway.toml'))
+    const app = check.parseplatformToml(read('apps/vibee-editor/platform.toml'))
     expect(app.name).toBe('vibee-editor')
     expect(app.patterns).toContain('apps/vibee-editor/player/**')
     expect(app.patterns).toContain('!apps/vibee-editor/player/**/*.test.ts')
   })
 
   /*
-   * Null and [] mean opposite things -- "Railway decides" versus "nothing
+   * Null and [] mean opposite things -- "platform decides" versus "nothing
    * rebuilds this" -- so the difference is pinned on an INVENTED file. It used
    * to be pinned on the render's own config, which was the repository's only
    * patternless service; the moment that service got patterns (2026-09-18,
@@ -88,7 +88,7 @@ describe('reading the repository railway.toml files', () => {
    * file as its example of an absence breaks when the absence is fixed.
    */
   it('says null, not an empty list, when a file sets no watchPatterns', () => {
-    const none = check.parseRailwayToml(
+    const none = check.parseplatformToml(
       ['[build]', 'builder = "DOCKERFILE"', '', '[service]', 'name = "x"'].join(
         '\n'
       )
@@ -98,8 +98,8 @@ describe('reading the repository railway.toml files', () => {
   })
 
   it('reads the render service, which now declares its own patterns', () => {
-    const render = check.parseRailwayToml(
-      read('apps/vibee-editor/render/railway.toml')
+    const render = check.parseplatformToml(
+      read('apps/vibee-editor/render/platform.toml')
     )
     expect(render.name).toBe('vibee-render')
     // Both trees the Dockerfile copies, in both spellings.
@@ -109,10 +109,10 @@ describe('reading the repository railway.toml files', () => {
 })
 
 describe('does a changed file trigger a deploy', () => {
-  const app = check.parseRailwayToml(
-    read('apps/vibee-editor/railway.toml')
+  const app = check.parseplatformToml(
+    read('apps/vibee-editor/platform.toml')
   ).patterns
-  const bot = check.parseRailwayToml(read('railway.toml')).patterns
+  const bot = check.parseplatformToml(read('platform.toml')).patterns
 
   /*
    * The files from #2516, which was skipped. Under the bot's patterns they
@@ -144,6 +144,6 @@ describe('does a changed file trigger a deploy', () => {
   })
 
   it('treats a dot as a dot, not as any character', () => {
-    expect(check.watched('railwayXtoml', ['railway.toml'])).toBe(false)
+    expect(check.watched('platformXtoml', ['platform.toml'])).toBe(false)
   })
 })

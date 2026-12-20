@@ -16,7 +16,7 @@
 #
 # Ничего не пишет и ничего не отправляет: только `crm_summary`, только цифры.
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?нужен корень репозитория}"
 BASE="${2:-https://app.t27.ai}"
 
@@ -24,7 +24,7 @@ BASE="${2:-https://app.t27.ai}"
 AK=$(rvars vibee-render |
       grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 if [ -z "$AK" ]; then
-  echo "нет ключа агента: railway недоступен или AGENT_KEYS пуст"
+  echo "нет ключа агента: platform недоступен или AGENT_KEYS пуст"
   echo "  (значение ключа не печатается никогда — только его наличие)"
   exit 2
 fi

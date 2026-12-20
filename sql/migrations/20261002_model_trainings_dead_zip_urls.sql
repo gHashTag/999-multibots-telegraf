@@ -8,7 +8,7 @@
 -- checks !zip_url), so the constraint is dropped and the dead links nulled.
 -- The original rows are kept in model_trainings_dead_zip_backup_20261002.
 --
--- Applied to the Railway Postgres (Postgres-NFrq) on 2026-10-02.
+-- Applied to the platform Postgres (Postgres-NFrq) on 2026-10-02.
 
 BEGIN;
 

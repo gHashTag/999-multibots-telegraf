@@ -1,7 +1,7 @@
 /**
  * QUEEN-WATCH: THE DATABASE SCHEMA AGAINST ITS BASELINE, ONCE A DAY.
  *
- * 2026-10-07: the Supabase -> Railway copy of 2026-10-01 had silently lost 14
+ * 2026-10-07: the Supabase -> platform copy of 2026-10-01 had silently lost 14
  * unique indexes and several column defaults (gen_random_uuid(), now(), 0).
  * Nothing failed until a person did: "there is no unique or exclusion
  * constraint matching the ON CONFLICT specification". Everything was restored
@@ -268,7 +268,7 @@ function loadPg() {
 /** The live rows, read-only, one connection, closed whatever happens. */
 export async function readLive(url) {
   const pg = loadPg()
-  const internal = /\.railway\.internal[:/]/.test(url)
+  const internal = /\.platform\.internal[:/]/.test(url)
   const client = new pg.Client({
     connectionString: url,
     ssl: internal ? false : { rejectUnauthorized: false },
@@ -293,7 +293,7 @@ export async function readLive(url) {
 
 /*
  * CLI: `node schema.mjs check` / `node schema.mjs baseline`, DATABASE_URL from
- * the environment (tri schema-drift reads it from Railway and never prints
+ * the environment (tri schema-drift reads it from platform and never prints
  * it). Exit codes as checkSchema.
  */
 /* realpath: /tmp is a symlink on macOS, and import.meta.url is resolved. */

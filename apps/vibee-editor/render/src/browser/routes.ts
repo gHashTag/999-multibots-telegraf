@@ -128,7 +128,7 @@ export interface BrowserDeps {
   getPool: () => Promise<Queryable>
   identity: (req: { url?: string; method?: string }) => string | null
   /**
-   * Null where this deployment cannot run pods -- Railway, for one. A missing
+   * Null where this deployment cannot run pods -- platform, for one. A missing
    * driver is answered as "not configured" rather than left to fail deeper
    * and look to the person like a browser that is broken.
    */
@@ -1164,7 +1164,7 @@ export async function restartBrowserAsAgent(
 
 /*
  * Each way a restart can fail says which one it was, because the remedies
- * differ: a pod the driver cannot restart needs a person at Railway, one that
+ * differ: a pod the driver cannot restart needs a person at platform, one that
  * did not come back needs another start, and one that came back silent with
  * the same boot identity was never restarted at all (boot.ts).
  */

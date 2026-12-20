@@ -1,7 +1,7 @@
 /**
- * QUEEN-WATCH: THE RELAYS PROBE, HOURLY, ON RAILWAY -- REPORTED THROUGH THE QUEEN.
+ * QUEEN-WATCH: THE RELAYS PROBE, HOURLY, ON platform -- REPORTED THROUGH THE QUEEN.
  *
- * Owner, 2026-10-03: run the experiments on Railway (the Mac sits at load
+ * Owner, 2026-10-03: run the experiments on platform (the Mac sits at load
  * 300+), make monitoring and self-repair go through the Queen, report through
  * her. Until now the bot -> render roads were watched by `tri relays-watch`, a
  * launchd job on that Mac: a starved Mac is a silent watch.
@@ -18,16 +18,16 @@
  * with public GETs and no secret. It never heals: a static page has nothing to
  * restart. Its long form sits above `probeBrowserPage`.
  *
- * Railway runs this as a CRON service (`0 * * * *`): it runs once and exits.
+ * platform runs this as a CRON service (`0 * * * *`): it runs once and exits.
  * Exit code = the worst of the watches: 0 every road and the page answer,
  * 1 something is broken, 2 nothing broken but something not measured. A cron
  * container has no memory, so the previous result lives in a JSON file on a
- * small Railway volume (STATE_DIR, /data); the page keeps its own key in it
+ * small platform volume (STATE_DIR, /data); the page keeps its own key in it
  * (`page`), so one watch's "already reported" never silences the other. A
  * volume and not a Postgres row: a file is the whole of what this needs, and
  * the one Postgres client here (the schema watch's) is read-only on purpose.
  *
- * Secrets: every value arrives as a Railway REFERENCE variable and is never
+ * Secrets: every value arrives as a platform REFERENCE variable and is never
  * printed. Keys are compared by sha256 and only the first 8 hex characters of
  * a hash are ever shown; every output line is scrubbed of every secret value
  * besides, so a future message that quotes a response cannot leak one. That
@@ -37,23 +37,23 @@
  * GitHub issue and comment alike. Headers and the URL are left alone: that is
  * where a token is meant to go.
  *
- * Variables, all Railway references -- no value is ever copied:
+ * Variables, all platform references -- no value is ever copied:
  *   BOT_RENDER_API_KEY   ${{999-multibots-telegraf.RENDER_API_KEY}}
  *   RENDER_API_KEY       ${{vibee-render.RENDER_API_KEY}}
- *   RAILWAY_API_TOKEN    ${{vibee-render.RAILWAY_API_TOKEN}}  (project token)
- *   BOT_SERVICE_ID       ${{999-multibots-telegraf.RAILWAY_SERVICE_ID}}
- *   RENDER_SERVICE_ID    ${{vibee-render.RAILWAY_SERVICE_ID}}
+ *   platform_API_TOKEN    ${{vibee-render.platform_API_TOKEN}}  (project token)
+ *   BOT_SERVICE_ID       ${{999-multibots-telegraf.platform_SERVICE_ID}}
+ *   RENDER_SERVICE_ID    ${{vibee-render.platform_SERVICE_ID}}
  *   TRIOS_API_TOKEN      ${{trios-agent-server.TRIOS_API_TOKEN}}
  *   OWNER_BOT_TOKEN      ${{vibee-render.BOT_TOKEN_12}}       (@t27ai_bot)
  *   GITHUB_TOKEN         ${{trios-agent-server.TRIOS_GITHUB_API_TOKEN}}
  *   TELEGRAM_API_ROOT    ${{vibee-render.TELEGRAM_API_ROOT}}
  *   TELEGRAM_API_FILES_ROOT ${{vibee-render.TELEGRAM_API_FILES_ROOT}}
  *   BOT_API_LOCAL_BOTS   ${{vibee-render.BOT_API_LOCAL_BOTS}}
- *   RAILWAY_ENVIRONMENT_ID is given to every Railway service.
+ *   platform_ENVIRONMENT_ID is given to every platform service.
  *   BROWSER_PAGE_URL     optional, a plain URL (not a secret); `off` stops
  *                        the page watch. Default: BROWSER_PAGE below.
  *
- * A THIRD WATCH, DAILY (2026-10-07: the Supabase -> Railway copy of 01.10
+ * A THIRD WATCH, DAILY (2026-10-07: the Supabase -> platform copy of 01.10
  * silently lost 14 unique indexes and several column defaults, found only when
  * ON CONFLICT and inserts started failing): `watchSchema` reads the live
  * Postgres-NFrq's unique indexes, column defaults and NOT NULL -- read-only,
@@ -85,7 +85,7 @@ import {
 } from './schema.mjs'
 
 export const OWNER_CHAT = '144022504'
-export const RAILWAY_API = 'https://backboard.railway.com/graphql/v2'
+export const platform_API = 'https://backboard.platform.com/graphql/v2'
 /*
  * Where the owner's bot answers. A bot moved to our own Bot API server must
  * never be called on the cloud again (the call logs it back in there and
@@ -124,13 +124,13 @@ export function config(env = process.env) {
     renderKey: env.RENDER_API_KEY || '',
     /* relays-watch runs `relays.sh 2`: two hours, so an hourly run overlaps. */
     hours: n(env.LOG_HOURS, 2),
-    railwayToken: env.RAILWAY_API_TOKEN || '',
-    railwayApi: env.RAILWAY_API_URL || RAILWAY_API,
-    environmentId: env.RAILWAY_ENVIRONMENT_ID || '',
+    platformToken: env.platform_API_TOKEN || '',
+    platformApi: env.platform_API_URL || platform_API,
+    environmentId: env.platform_ENVIRONMENT_ID || '',
     botServiceId: env.BOT_SERVICE_ID || '',
     renderServiceId: env.RENDER_SERVICE_ID || '',
     queenUrl:
-      env.QUEEN_URL || 'https://trios-agent-server-production.up.railway.app',
+      env.QUEEN_URL || 'https://trios-agent-server-production.up.platform.app',
     queenToken: env.TRIOS_API_TOKEN || '',
     tgToken: env.OWNER_BOT_TOKEN || '',
     /* The render's Bot API routing, by reference: the same answer it gets. */
@@ -169,8 +169,8 @@ export function config(env = process.env) {
      * secretsOf scrubs it if the owner leaves it set. */
     iglaGhToken: env.IGLA_GITHUB_TOKEN || '',
     /* igla-judge production project token: JUDGEUP, the loop runner, and
-     * the tick (igla.mjs sends it to RAILWAY_API only). */
-    iglaRailwayToken: env.IGLA_RAILWAY_TOKEN || '',
+     * the tick (igla.mjs sends it to platform_API only). */
+    iglaplatformToken: env.IGLA_platform_TOKEN || '',
   }
 }
 
@@ -179,13 +179,13 @@ export function secretsOf(cfg) {
   return [
     cfg.botKey,
     cfg.renderKey,
-    cfg.railwayToken,
+    cfg.platformToken,
     cfg.queenToken,
     cfg.tgToken,
     cfg.ghToken,
     cfg.runpodKey,
     cfg.iglaGhToken,
-    cfg.iglaRailwayToken,
+    cfg.iglaplatformToken,
     cfg.schemaUrl,
     ...passwordOf(cfg.schemaUrl),
   ].filter(s => typeof s === 'string' && s.length >= 6)
@@ -221,7 +221,7 @@ export function redact(text, secrets) {
 
 /**
  * A crash as ONE scrubbed log line: `<what> crashed: <Name>: <message> |
- * <first stack frame>`. A raw stack spans lines, and a log reader (Railway's
+ * <first stack frame>`. A raw stack spans lines, and a log reader (platform's
  * included) takes each line alone; a line break inside the message folds too.
  */
 export function crashLine(what, e, secrets) {
@@ -268,23 +268,23 @@ const json = text => {
   }
 }
 
-// --- Railway API --------------------------------------------------------
+// --- platform API --------------------------------------------------------
 
 /*
- * Two kinds of Railway token and the shape does not say which (pod-driver.ts
+ * Two kinds of platform token and the shape does not say which (pod-driver.ts
  * in the render learned it): the account header first, a refusal retried as
  * a project token. The one on vibee-render is a project token.
  */
-export async function railway(cfg, deps, query, variables) {
+export async function platform(cfg, deps, query, variables) {
   let refusal = 'refused'
   for (const auth of [
-    { authorization: `Bearer ${cfg.railwayToken}` },
-    { 'project-access-token': cfg.railwayToken },
+    { authorization: `Bearer ${cfg.platformToken}` },
+    { 'project-access-token': cfg.platformToken },
   ]) {
     const r = await call(
       cfg,
       deps,
-      cfg.railwayApi,
+      cfg.platformApi,
       {
         method: 'POST',
         /* Cloudflare in front of the API answers 1010 to an empty agent. */
@@ -301,17 +301,17 @@ export async function railway(cfg, deps, query, variables) {
       refusal = `HTTP ${r.status}`
       continue
     }
-    if (r.status !== 200) throw new Error(`railway API HTTP ${r.status}`)
+    if (r.status !== 200) throw new Error(`platform API HTTP ${r.status}`)
     const body = json(r.text) || {}
     const said = body.errors?.[0]?.message
     if (said && /not authorized|unauthorized|invalid token/i.test(said)) {
       refusal = said
       continue
     }
-    if (said) throw new Error(`railway API: ${said.slice(0, 120)}`)
+    if (said) throw new Error(`platform API: ${said.slice(0, 120)}`)
     return body.data || {}
   }
-  throw new Error(`railway API: ${refusal}`)
+  throw new Error(`platform API: ${refusal}`)
 }
 
 const DEPLOYMENTS = `query($input: DeploymentListInput!) {
@@ -323,7 +323,7 @@ const LOGS = `query($id: String!, $filter: String, $start: DateTime, $limit: Int
 const RESTART = `mutation($id: String!) { deploymentRestart(id: $id) }`
 
 async function deployments(cfg, deps, serviceId) {
-  const d = await railway(cfg, deps, DEPLOYMENTS, {
+  const d = await platform(cfg, deps, DEPLOYMENTS, {
     input: { serviceId, environmentId: cfg.environmentId },
   })
   return (d.deployments?.edges || []).map(e => e.node)
@@ -458,9 +458,9 @@ export async function probe(cfg, deps) {
     add('??', 'log', `bot log: ${why} -- failures NOT counted`)
     rc = rc > 0 ? rc : 2
   }
-  if (!cfg.railwayToken || !cfg.botServiceId || !cfg.environmentId) {
+  if (!cfg.platformToken || !cfg.botServiceId || !cfg.environmentId) {
     notCounted(
-      `no ${!cfg.railwayToken ? 'RAILWAY_API_TOKEN' : !cfg.botServiceId ? 'BOT_SERVICE_ID' : 'RAILWAY_ENVIRONMENT_ID'}`
+      `no ${!cfg.platformToken ? 'platform_API_TOKEN' : !cfg.botServiceId ? 'BOT_SERVICE_ID' : 'platform_ENVIRONMENT_ID'}`
     )
   } else {
     try {
@@ -469,11 +469,11 @@ export async function probe(cfg, deps) {
         await deployments(cfg, deps, cfg.botServiceId),
         cut
       )
-      if (!ids.length) notCounted('Railway listed no deployments')
+      if (!ids.length) notCounted('platform listed no deployments')
       else {
         const hits = []
         for (const d of ids) {
-          const got = await railway(cfg, deps, LOGS, {
+          const got = await platform(cfg, deps, LOGS, {
             id: d.id,
             filter: '"browser-approval" OR "meeting-answer"',
             start: new Date(cut).toISOString(),
@@ -576,9 +576,9 @@ const fails = result =>
  * `tri harness`'s finding, not this one's).
  *
  * Not measured vs broken, as in `probe`: a GET that got no answer at all
- * (status 0 -- DNS, TCP, timeout from Railway's side) is `??`, rc 2; an
+ * (status 0 -- DNS, TCP, timeout from platform's side) is `??`, rc 2; an
  * answer that is wrong (404, 5xx, a redirect, HTML for a script) is FAIL,
- * rc 1. A host that is really down answers 502 from Railway's edge, so a
+ * rc 1. A host that is really down answers 502 from platform's edge, so a
  * real outage is a FAIL, not a silence.
  */
 
@@ -835,14 +835,14 @@ export async function saveState(dir, st) {
  * code -- never touched here; secrets wait for the owner's "yes".
  */
 async function restartRender(cfg, deps) {
-  if (!cfg.railwayToken || !cfg.renderServiceId || !cfg.environmentId)
+  if (!cfg.platformToken || !cfg.renderServiceId || !cfg.environmentId)
     return false
   try {
     const live = (await deployments(cfg, deps, cfg.renderServiceId)).find(
       d => d.status === 'SUCCESS'
     )
     if (!live) return false
-    const d = await railway(cfg, deps, RESTART, { id: live.id })
+    const d = await platform(cfg, deps, RESTART, { id: live.id })
     return d.deploymentRestart === true
   } catch {
     return false
@@ -859,8 +859,8 @@ const NOTE = {
     en: 'Restarted vibee-render; it did not help, the roads still do not answer.',
   },
   refused: {
-    ru: 'Пытался перезапустить vibee-render — Railway отказал в перезапуске.', // cyrillic-ok
-    en: 'Tried to restart vibee-render; Railway refused the restart.',
+    ru: 'Пытался перезапустить vibee-render — platform отказал в перезапуске.', // cyrillic-ok
+    en: 'Tried to restart vibee-render; platform refused the restart.',
   },
   unsaved: {
     ru: 'Render не отвечает, но перезапускать не стал: состояние сторожа не сохраняется (нет тома), и без него перезапуск шёл бы каждый час.', // cyrillic-ok
@@ -941,7 +941,7 @@ export function issueSpec({ result, note, when }) {
   return [
     '## Context',
     '',
-    `queen-watch (Railway cron, \`deployment/queen-watch/watch.mjs\`) found a broken bot -> render road at ${when}.`,
+    `queen-watch (platform cron, \`deployment/queen-watch/watch.mjs\`) found a broken bot -> render road at ${when}.`,
     'A person who taps "Allow" or a meeting card in the bot reads "could not pass the answer on".',
     '',
     '```',
@@ -971,7 +971,7 @@ export function issueSpec({ result, note, when }) {
     '',
     '## Success Criteria',
     '',
-    '- `node deployment/queen-watch/watch.mjs` on Railway exits 0, and its log ends in "every road answers".',
+    '- `node deployment/queen-watch/watch.mjs` on platform exits 0, and its log ends in "every road answers".',
     '- `tri relays 2` exits 0 with no FAIL line.',
     '',
   ].join('\n')
@@ -986,7 +986,7 @@ export function pageIssueSpec({ result, note, when, url = BROWSER_PAGE }) {
   return [
     '## Context',
     '',
-    `queen-watch (Railway cron, \`deployment/queen-watch/watch.mjs\`, \`probeBrowserPage\`) found the BROWSER page broken at ${when}:`,
+    `queen-watch (platform cron, \`deployment/queen-watch/watch.mjs\`, \`probeBrowserPage\`) found the BROWSER page broken at ${when}:`,
     `${url}`,
     'A person who opens it sees a blank or half-drawn page: the app frames the Queen board at `/queen/` (built from gHashTag/trinity `apps/website` at the pinned `QUEEN_REF`), and a document or a file it names did not answer.',
     '',
@@ -1022,7 +1022,7 @@ export function pageIssueSpec({ result, note, when, url = BROWSER_PAGE }) {
     '',
     '## Success Criteria',
     '',
-    '- `node deployment/queen-watch/watch.mjs` on Railway exits 0, and its log ends in "the page, the board and every asset answer".',
+    '- `node deployment/queen-watch/watch.mjs` on platform exits 0, and its log ends in "the page, the board and every asset answer".',
     '- 0 FAIL lines from `probeBrowserPage` against the address above.',
     '',
   ].join('\n')
@@ -1037,8 +1037,8 @@ export function schemaIssueSpec({ result, note, when }) {
   return [
     '## Context',
     '',
-    `queen-watch (Railway cron, \`deployment/queen-watch/schema.mjs\`) found the production database (Railway Postgres-NFrq) drifted from its committed baseline at ${when}.`,
-    'The Supabase -> Railway copy of 2026-10-01 silently lost 14 unique indexes and several defaults: an upsert whose ON CONFLICT target has no unique index fails, and an insert that relied on a default writes NULL or fails.',
+    `queen-watch (platform cron, \`deployment/queen-watch/schema.mjs\`) found the production database (platform Postgres-NFrq) drifted from its committed baseline at ${when}.`,
+    'The Supabase -> platform copy of 2026-10-01 silently lost 14 unique indexes and several defaults: an upsert whose ON CONFLICT target has no unique index fails, and an insert that relied on a default writes NULL or fails.',
     '',
     '```',
     ...result.lines.map(l => `${l.mark.padEnd(4)}  ${l.text}`),
@@ -1227,7 +1227,7 @@ async function watchRelays(cfg, deps, { log, show, st, now, when, persist }) {
         headline: `the bot -> render roads could not be measured (${st.unmeasured} run(s) in a row)`,
         body: why.join('\n'),
         telegram: [
-          `⚠️ Проверка дорог бот → render на Railway не может измерить (${st.unmeasured} раз подряд).`, // cyrillic-ok
+          `⚠️ Проверка дорог бот → render на platform не может измерить (${st.unmeasured} раз подряд).`, // cyrillic-ok
           'Ничего не чинил: не знаю, что сломано.', // cyrillic-ok
           ...why,
         ].join('\n'),
@@ -1288,13 +1288,13 @@ async function watchRelays(cfg, deps, { log, show, st, now, when, persist }) {
         red: false,
         needsYou: false,
         headline: first
-          ? 'live on Railway: every bot -> render road answers'
+          ? 'live on platform: every bot -> render road answers'
           : 'the bot -> render roads work again',
         body: [note?.en, ...result.lines.map(l => `${l.mark}  ${l.text}`)]
           .filter(Boolean)
           .join('\n'),
         telegram: first
-          ? '✅ Сторож дорог бот → render теперь работает на Railway, каждый час. Сейчас все дороги отвечают.' // cyrillic-ok
+          ? '✅ Сторож дорог бот → render теперь работает на platform, каждый час. Сейчас все дороги отвечают.' // cyrillic-ok
           : [
               '✅ Дороги бот → render снова работают: кнопки «Разрешить» и карточки встреч доходят.', // cyrillic-ok
               note?.ru,
@@ -1404,7 +1404,7 @@ async function watchPage(cfg, deps, { log, show, st, now, when, persist }) {
         headline: `the BROWSER page could not be measured (${pg.unmeasured} run(s) in a row)`,
         body: [cfg.pageUrl, ...why].join('\n'),
         telegram: [
-          `⚠️ Сторож страницы BROWSER на Railway не может её измерить (${pg.unmeasured} раз подряд): ответа не было вовсе.`, // cyrillic-ok
+          `⚠️ Сторож страницы BROWSER на platform не может её измерить (${pg.unmeasured} раз подряд): ответа не было вовсе.`, // cyrillic-ok
           'Это не значит, что она сломана; ничего не чинил.', // cyrillic-ok
           ...why,
         ].join('\n'),
@@ -1423,14 +1423,14 @@ async function watchPage(cfg, deps, { log, show, st, now, when, persist }) {
         red: false,
         needsYou: false,
         headline: first
-          ? 'live on Railway: the BROWSER page watch -- the page, the board and every asset answer'
+          ? 'live on platform: the BROWSER page watch -- the page, the board and every asset answer'
           : 'the BROWSER page works again',
         body: [
           cfg.pageUrl,
           ...result.lines.map(l => `${l.mark}  ${l.text}`),
         ].join('\n'),
         telegram: first
-          ? '✅ Сторож страницы BROWSER теперь работает на Railway, каждый час. Сейчас страница, доска Королевы и все их файлы отвечают.' // cyrillic-ok
+          ? '✅ Сторож страницы BROWSER теперь работает на platform, каждый час. Сейчас страница, доска Королевы и все их файлы отвечают.' // cyrillic-ok
           : '✅ Страница BROWSER снова открывается: страница, доска Королевы и все их файлы отвечают.', // cyrillic-ok
       })
     }
@@ -1527,7 +1527,7 @@ async function watchSchema(cfg, deps, { log, show, st, now, when, persist }) {
         headline: `the database schema could not be measured (${sc.unmeasured} run(s) in a row)`,
         body: why.join('\n'),
         telegram: [
-          `⚠️ Сторож схемы базы на Railway не может её прочитать (${sc.unmeasured} раз подряд).`, // cyrillic-ok
+          `⚠️ Сторож схемы базы на platform не может её прочитать (${sc.unmeasured} раз подряд).`, // cyrillic-ok
           'Ничего не менял: схему только читаю.', // cyrillic-ok
           ...why,
         ].join('\n'),
@@ -1548,11 +1548,11 @@ async function watchSchema(cfg, deps, { log, show, st, now, when, persist }) {
         red: false,
         needsYou: false,
         headline: first
-          ? 'live on Railway: the database schema watch -- unique indexes and defaults match the baseline'
+          ? 'live on platform: the database schema watch -- unique indexes and defaults match the baseline'
           : 'the database schema matches its baseline again',
         body: all.join('\n'),
         telegram: first
-          ? '✅ Сторож схемы базы теперь работает на Railway, раз в сутки. Сейчас уникальные индексы и значения по умолчанию совпадают с эталоном.' // cyrillic-ok
+          ? '✅ Сторож схемы базы теперь работает на platform, раз в сутки. Сейчас уникальные индексы и значения по умолчанию совпадают с эталоном.' // cyrillic-ok
           : '✅ Схема базы снова совпадает с эталоном: уникальные индексы и значения по умолчанию на месте.', // cyrillic-ok
       })
     }
@@ -1589,7 +1589,7 @@ async function watchSchema(cfg, deps, { log, show, st, now, when, persist }) {
       headline: `the database schema drifted from its baseline (${drift.length} item(s))`,
       body: [...drift, enTail].join('\n'),
       telegram: [
-        '🔴 Схема базы на Railway разошлась с эталоном — upsert и вставки могут падать.', // cyrillic-ok
+        '🔴 Схема базы на platform разошлась с эталоном — upsert и вставки могут падать.', // cyrillic-ok
         ...drift.slice(0, 15),
         drift.length > 15 ? `... и ещё ${drift.length - 15}` : null, // cyrillic-ok
         ruTail,
@@ -1625,7 +1625,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const cfg = config()
   const deps = realDeps()
   deps.restartRender = c => restartRender(c, deps)
-  if (!process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.STATE_DIR) {
+  if (!process.env.platform_VOLUME_MOUNT_PATH && !process.env.STATE_DIR) {
     process.stdout.write(
       'queen-watch: no volume mounted -- every run will look like a first run\n'
     )

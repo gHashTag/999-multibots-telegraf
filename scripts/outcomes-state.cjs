@@ -11,7 +11,7 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://vibee-render-production.up.platform.app'
 
 function agentKey() {
   const fromEnv = (
@@ -22,7 +22,7 @@ function agentKey() {
   if (fromEnv) return fromEnv.split(',')[0].split(':')[0].trim()
   try {
     const kv = execFileSync(
-      'railway',
+      'platform',
       ['variables', '--service', 'vibee-render', '--kv'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
     )
@@ -40,7 +40,7 @@ async function main() {
   const key = agentKey()
   if (!key) {
     console.error(
-      'ключа нет: запусти из основной копии (там привязан railway) ' + // cyrillic-ok: operator-facing
+      'ключа нет: запусти из основной копии (там привязан platform) ' + // cyrillic-ok: operator-facing
         'или задай RENDER_AGENT_KEY.' // cyrillic-ok: operator-facing
     )
     process.exitCode = 2

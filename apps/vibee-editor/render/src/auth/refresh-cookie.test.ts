@@ -248,7 +248,7 @@ describe('auth.t27.ai answers the sign-in doors and nothing else', () => {
   })
 
   it("leaves the render's other hosts alone", () => {
-    expect(on('vibee-render-production.up.railway.app', '/s3/x.svg')).toBe(
+    expect(on('vibee-render-production.up.platform.app', '/s3/x.svg')).toBe(
       false
     )
     expect(on('app.t27.ai', '/s3/x.svg')).toBe(false)
@@ -269,7 +269,7 @@ describe('auth.t27.ai upgrades nothing', () => {
     ).toBe(true)
     expect(
       isAuthHost({
-        headers: { host: 'vibee-render-production.up.railway.app' },
+        headers: { host: 'vibee-render-production.up.platform.app' },
       })
     ).toBe(false)
   })

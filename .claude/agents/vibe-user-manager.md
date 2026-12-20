@@ -58,7 +58,7 @@ docker exec 999-multibots node -e "[database operations]"
 
 ### Granting access (not a subscription row)
 
-Add the person to `CLUB_GUESTS` on `vibee-render` -- `railway variables --service
+Add the person to `CLUB_GUESTS` on `vibee-render` -- `platform variables --service
 vibee-render --set "CLUB_GUESTS=<names and ids>"` (keep the existing entries; ids beside
 names, because outside the Mini App the name may be unknown). No `payments_v2` insert,
 no subscription_type. The old grant/top-up templates that inserted into `payments_v2`

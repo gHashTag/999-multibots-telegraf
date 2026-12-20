@@ -1,5 +1,5 @@
 # VPS deploy (givel-vps / 130.17.9.230) -- the production of record since the
-# Railway cutover. Two services ship from this repo:
+# platform cutover. Two services ship from this repo:
 #   bot    t27ai-bot.service   @t27ai_bot monolith, image t27ai-bot:<sha>/:local
 #   editor t27ai-editor        the mini-app player SPA at app.t27.ai (8099)
 # The render/ladder units deploy per apps/vibee-editor/render/deploy/vps/README.md

@@ -5,7 +5,7 @@
  * that matches: a second command under a taken name is dead code that looks
  * alive. Loop turn 11 (27.09.2026) added `tri drift` (did main move under
  * the gates?) while `tri drift` already meant "merged but not deployed";
- * the new command answered with the old one's Railway error. Nothing
+ * the new command answered with the old one's platform error. Nothing
  * failed -- the gate below is what would have.
  */
 import { describe, expect, it } from 'vitest'

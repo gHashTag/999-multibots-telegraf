@@ -1303,7 +1303,7 @@ export const CAPTION_STYLE_PRESETS = {
 
 // Все прежние адреса на fly.io мертвы: у vibee-render-server, vibee-api-server
 // и vibee-telegram-bridge рушится TLS-handshake, у vibee-player нет даже DNS.
-// Рендер переехал в Railway-проект 999 (сервис vibee-render).
+// Рендер переехал в platform-проект 999 (сервис vibee-render).
 //
 // Это значения по умолчанию на случай, если VITE_* не заданы при сборке.
 // Указывать здесь мёртвый хост опасно: сборка без переменных выглядела бы

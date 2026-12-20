@@ -20,15 +20,15 @@
 
 * Which seller each 502 landed on: a single step leaves no per-seller trace. That is exactly what
   the fix adds.
-* Whether the 15 s and 2 m failures were a redeploy under the request (Railway "upstream error" is
+* Whether the 15 s and 2 m failures were a redeploy under the request (platform "upstream error" is
   also what an edge returns while the container is not accepting connections) or an app crash.
-  Railway `/logs` rendered blank in the browser; not read.
-* The exact Railway edge request budget. 5m 0s to the second is the observed cut; treat it as the
+  platform `/logs` rendered blank in the browser; not read.
+* The exact platform edge request budget. 5m 0s to the second is the observed cut; treat it as the
   ceiling, do not rely on it.
 
 ## The rule
 
-1. A `step.run` is one HTTP request from the Inngest server to the app, through the Railway edge.
+1. A `step.run` is one HTTP request from the Inngest server to the app, through the platform edge.
    Anything that may take minutes -- a loop over tenants, a chain of provider calls -- goes one
    `step.run` per unit, so each request stays well under the edge budget and a finished unit is
    memoized when the run is retried or continued.
@@ -36,7 +36,7 @@
    the interrupted step and may push a second card. Per-unit steps limit what a 502 can take with
    it; they do not make a retry safe.
 3. Read the dashboard, not the counters. `/functions/status` said "3 FAILED"; only the run trace
-   said 502 and 5m 0s. The self-hosted UI at the `inngestinngest-*` Railway domain shows runs and
+   said 502 and 5m 0s. The self-hosted UI at the `inngestinngest-*` platform domain shows runs and
    traces in the browser; the `filterStatus` URL parameter is ignored -- use the Status dropdown
    and press Apply.
 

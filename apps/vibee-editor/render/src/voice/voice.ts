@@ -1,6 +1,6 @@
 /**
  * Voice mode: the agent hears through our own whisper and answers aloud
- * through the same self-hosted speaches service on Railway.
+ * through the same self-hosted speaches service on platform.
  *
  * WHY THIS STACK, measured inside the `whisper` pod on 2026-10-01 (48 CPU):
  *

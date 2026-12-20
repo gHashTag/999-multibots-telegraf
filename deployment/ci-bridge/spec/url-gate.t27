@@ -5,7 +5,7 @@
 // deployment/ci-bridge/url-gate.mjs beside deploy-gate.mjs.
 // Trace: owner 2026-12-07, the Mini App feed died twice in one day because
 // built bundles carried dead hosts (the SERVICE_ENDPOINTS defaults of the
-// Railway and fly.dev era, the numbered bucket host and the retired
+// platform and fly.dev era, the numbered bucket host and the retired
 // .shop VPS -- the byte-exact list lives in URL_GATE_DEAD_RE inside
 // bin/helpers/deploy-bot.sh, kept escaped so no definition self-match).
 // The shell can only grep; the verdict is this spec's own compiled answer.
@@ -58,7 +58,7 @@ module automation::url_gate {
     }
 
     // LAW 4. The pinned VITE_API_URL is the app origin. A pinned URL that
-    // points anywhere else is exactly the drift that put the dead Railway
+    // points anywhere else is exactly the drift that put the dead platform
     // host back into the bundle on 2026-12-07.
     pub fn pinned_url_ok(pinned_is_origin: bool) -> bool {
         return pinned_is_origin;

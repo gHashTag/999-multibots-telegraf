@@ -36,8 +36,8 @@ const saved = { ...process.env }
 beforeEach(() => {
   process.env = {
     ...saved,
-    TELEGRAM_API_ROOT: 'http://telegram-bot-api.railway.internal:8081',
-    TELEGRAM_API_FILES_ROOT: 'http://telegram-bot-api.railway.internal:8082',
+    TELEGRAM_API_ROOT: 'http://telegram-bot-api.platform.internal:8081',
+    TELEGRAM_API_FILES_ROOT: 'http://telegram-bot-api.platform.internal:8082',
     BOT_API_LOCAL_BOTS: '900000011',
   }
   return () => {
@@ -80,7 +80,7 @@ describe('the transcription step names the ceiling of the bot it runs in', () =>
  * AND WHEN IT SUCCEEDS, THE VIDEO GOES BACK BY ITS file_id.
  *
  * For a bot on our own server the download URL is the PRIVATE file endpoint
- * (railway.internal, the token in the path). It is fine for this process to
+ * (platform.internal, the token in the path). It is fine for this process to
  * download from; handed to Telegram as the video to send, Telegram's servers
  * fetch it, cannot reach it, the send throws -- and the person saw the
  * charge, a refund, and no transcript at all.
@@ -122,11 +122,11 @@ describe('a moved bot finishes the transcription', () => {
 
     // The transcription itself read the private endpoint, in this process.
     expect(vi.mocked(transcribeVideoFromDirectUrl).mock.calls[0][0]).toContain(
-      'telegram-bot-api.railway.internal:8082'
+      'telegram-bot-api.platform.internal:8082'
     )
     expect(ctx.replyWithVideo).toHaveBeenCalledTimes(1)
     expect(ctx.replyWithVideo.mock.calls[0][0]).toBe('VIDEO_FILE_ID')
-    expect(JSON.stringify(sent)).not.toContain('railway.internal')
+    expect(JSON.stringify(sent)).not.toContain('platform.internal')
     expect(JSON.stringify(sent)).toContain('hello from the video')
   })
 })

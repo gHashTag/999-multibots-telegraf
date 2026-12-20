@@ -336,7 +336,7 @@ async function main() {
    * THE DAILY CAP IS COUNTED FROM THE FEED, NOT FROM A LOCAL FILE.
    *
    * state.json lives in the container filesystem and this project has NO
-   * volumes (checked: 0 in the Railway project), so every redeploy wipes it and
+   * volumes (checked: 0 in the platform project), so every redeploy wipes it and
    * postsToday resets to 0. With the daemon now running in the render service,
    * which redeploys on every merge, the cap would reset several times a day and
    * the factory could publish far more than four posts -- into a public feed.
@@ -1045,7 +1045,7 @@ async function main() {
  * убивает процесс (внутренние process.exit заменены на return выше), поэтому
  * планировщик переживает сбой рендера/публикации и пробует снова.
  *
- * Развёртывание: как Railway-сервис/крон с этим модулем в качестве команды и
+ * Развёртывание: как platform-сервис/крон с этим модулем в качестве команды и
  * AUTOPILOT_LOOP=1. Однопроцессность (не два демона разом) — забота
  * развёртывания; guard из ветки fix/autopilot-singleton решает это на уровне
  * файлового лока, если демонов запустят несколько.

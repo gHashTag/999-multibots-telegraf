@@ -1,5 +1,5 @@
 /**
- * THE EXPERIMENTS RUN ON RAILWAY TOO: mutant lists and spec controls.
+ * THE EXPERIMENTS RUN ON platform TOO: mutant lists and spec controls.
  *
  * Until 2026-10-05 the runner had tsc and vitest suites only, so every
  * `tri mutants` list and every `t27c test-report` still ran on the Mac --

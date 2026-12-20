@@ -38,7 +38,7 @@ import { keepers } from './roles'
 import { checkSellerSilence } from './seller-silence'
 import { checkWaitingClients } from './clients-waiting'
 
-/** The cursor lives in the database: a Railway container does not survive a deploy. */
+/** The cursor lives in the database: a platform container does not survive a deploy. */
 async function ensureCursorTable(pool: JournalPool): Promise<void> {
   await pool.query(
     `CREATE TABLE IF NOT EXISTS hive_report_cursor (

@@ -32,7 +32,7 @@ The loop is now a Queen round, run by the profile agent
 `.claude/agents/queen-card-chat-keeper.md` (and the scheduled task
 `queen-card-chat-round`). The Queen manages: numbers rules go to the Queen's
 engine as gHashTag/t27 issues (#5700, #5701 so far), 999 code goes to coder
-bees, reviewer bees merge, and every check runs on Railway via
+bees, reviewer bees merge, and every check runs on platform via
 `tri remote-check`. How a round is run lives in that agent file only.
 
 ## The design in one screen
@@ -105,7 +105,7 @@ TRI_T27C=<t27c>` and add a `docs/now/<date>-<slug>.md` entry. A t27c with
 - **`tri`'s vault lookup:** logged-out `infisical` used to wait forever for an
   interactive login, or print a notice that went out as `X-Agent-Key`. It is
   now bounded (`TRI_VAULT_TIMEOUT_S`, 20 s) and shape-checked. Key for a run:
-  `railway variables -s vibee-render -e production --kv`, `AGENT_KEYS`, first
+  `platform variables -s vibee-render -e production --kv`, `AGENT_KEYS`, first
   entry up to `:`, into `AGENT_KEY` -- never printed.
 - **The sheet's work strip (v2) reads GitHub from the person's client.**
   Render has no GitHub token, so PRs and checks come from the public API (60

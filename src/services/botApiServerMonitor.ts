@@ -93,7 +93,7 @@ export function createBotApiWatch(listedIds: string[]) {
           alerts.push(
             `🔴 Our Bot API server: ${HALVES[half]} does not answer (${failure}). ` +
               `Bots on it (${listedIds.join(', ')}) are silent or cannot read files. ` +
-              'railway logs --service telegram-bot-api'
+              'platform logs --service telegram-bot-api'
           )
         }
       } else if (down[half]) {

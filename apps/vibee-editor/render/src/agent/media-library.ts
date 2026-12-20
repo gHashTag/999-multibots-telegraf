@@ -454,7 +454,7 @@ const PROMPTS: Record<'image' | 'audio', string> = {
  */
 /*
  * A hosted transcriber answers a 7 MB track in seconds; a self-hosted
- * CPU one (speaches / faster-whisper on Railway) needs minutes. The
+ * CPU one (speaches / faster-whisper on platform) needs minutes. The
  * deadline therefore comes from `MEDIA_WHISPER_TIMEOUT_MS` (default 180 s).
  */
 const WHISPER_TIMEOUT_MS = Math.max(
@@ -1391,7 +1391,7 @@ export async function describeMedia(
   } catch (e) {
     // A background ask that gave way to a live one is the vision lane doing
     // its job (media-vision.ts, VisionPreempted), not a failure: it goes to
-    // stdout, which Railway files as info. stderr is filed as error, and this
+    // stdout, which platform files as info. stderr is filed as error, and this
     // line there was noise burying real failures. The row stays pending
     // either way -- DescribeFailed below.
     const say = e instanceof VisionPreempted ? console.log : console.warn

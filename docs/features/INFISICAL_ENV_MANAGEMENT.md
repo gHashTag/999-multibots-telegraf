@@ -61,15 +61,15 @@ infisical export \
 #
 # Машинная учётка НЕ хранится в этом файле — она открывает доступ ко ВСЕМ
 # 50+ секретам проекта. Настоящие значения взять так:
-#   railway variables --kv | grep INFISICAL_
+#   platform variables --kv | grep INFISICAL_
 #   либо Infisical Dashboard → https://app.infisical.com → project "999"
 #        → Access Control → Machine Identities → Client ID / Client Secret
 #
 # Сначала экспортировать их в шелл. Проверки ниже падают ГРОМКО, если
 # переменная не задана, — так недозаполненный .env не уедет на production.
-: "${INFISICAL_CLIENT_ID:?INFISICAL_CLIENT_ID не задан. Взять: railway variables --kv | grep INFISICAL_CLIENT_ID}"
-: "${INFISICAL_CLIENT_SECRET:?INFISICAL_CLIENT_SECRET не задан. Взять: railway variables --kv | grep INFISICAL_CLIENT_SECRET}"
-: "${INFISICAL_PROJECT_ID:?INFISICAL_PROJECT_ID не задан. Взять: railway variables --kv | grep INFISICAL_PROJECT_ID}"
+: "${INFISICAL_CLIENT_ID:?INFISICAL_CLIENT_ID не задан. Взять: platform variables --kv | grep INFISICAL_CLIENT_ID}"
+: "${INFISICAL_CLIENT_SECRET:?INFISICAL_CLIENT_SECRET не задан. Взять: platform variables --kv | grep INFISICAL_CLIENT_SECRET}"
+: "${INFISICAL_PROJECT_ID:?INFISICAL_PROJECT_ID не задан. Взять: platform variables --kv | grep INFISICAL_PROJECT_ID}"
 
 cat >> /tmp/restored.env <<EOF
 

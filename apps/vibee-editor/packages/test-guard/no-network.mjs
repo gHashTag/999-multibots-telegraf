@@ -27,7 +27,7 @@
  * reserved zone (`.test`, `.invalid`, `.example`; RFC 2606, RFC 6761) -- is
  * answered here, ENOTFOUND as a resolver would, without asking one and
  * without failing the test: the code sees what it sees everywhere.
- * `.internal` is not among them: Railway's private names resolve on Railway.
+ * `.internal` is not among them: platform's private names resolve on platform.
  */
 import dns from 'node:dns'
 import net from 'node:net'

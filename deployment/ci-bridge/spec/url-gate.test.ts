@@ -1,7 +1,7 @@
 // Binding test for the url gate spec (corpus id automation/url-gate).
 // Order: owner 2026-12-07/08, the deploy-time gate that kills the dead-host
 // incident (twice on 2026-12-07 the Mini App feed died on bundles carrying
-// vibee-render-production.up.railway.app and friends). Every `it` title
+// vibee-render-production.up.platform.app and friends). Every `it` title
 // below is copied verbatim from a `test` in url-gate.t27; the vectors
 // mirror the spec asserts one for one. The "host binding" describe then
 // greps the real deploy scripts: both of them must gather the facts and
@@ -79,13 +79,13 @@ describe('host binding: both deploy scripts call the url gate', () => {
   const runner = host('deployment/ci-bridge/url-gate.mjs')
 
   // as written in the scripts' grep patterns: dots escaped, the bucket
-  // host by its numbered shape (bucket-production-<n>.up.railway.app)
+  // host by its numbered shape (bucket-production-<n>.up.platform.app)
   const BLOCKLIST = [
-    'vibee-render-production\\.up\\.railway\\.app',
+    'vibee-render-production\\.up\\.platform\\.app',
     'vibee-api-server\\.fly\\.dev',
     'vibee-telegram-bridge\\.fly\\.dev',
-    'vibee-editor-production\\.up\\.railway\\.app',
-    'bucket-production-[0-9]+\\.up\\.railway\\.app',
+    'vibee-editor-production\\.up\\.platform\\.app',
+    'bucket-production-[0-9]+\\.up\\.platform\\.app',
     'three-head-dragon\\.shop',
   ]
 

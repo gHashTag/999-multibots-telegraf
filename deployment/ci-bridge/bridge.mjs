@@ -1,20 +1,20 @@
 /**
- * CI FOR PULL REQUESTS ON RAILWAY, NOT ON GITHUB ACTIONS.
+ * CI FOR PULL REQUESTS ON platform, NOT ON GITHUB ACTIONS.
  *
  * Owner, 2026-10-09: "fix CI/CD", then "I have no money, find another way",
- * then "we have Railway, do it there". Measured that day: no GitHub Actions
+ * then "we have platform, do it there". Measured that day: no GitHub Actions
  * job in this repository has started since June -- "recent account payments
  * have failed or your spending limit needs to be increased" -- so every PR
  * showed red checks that never ran, and the only real gates were the local
  * hooks. The check-runner service (deployment/check-runner) already runs
- * those gates on Railway for `tri remote-check`; what was missing is the
+ * those gates on platform for `tri remote-check`; what was missing is the
  * road from GitHub to it.
  *
  * This is that road. Every POLL_S seconds:
  *   1. list the open pull requests whose head lives in this repository
  *      (a fork's code is never run here: it would run inside our project's
  *      private network);
- *   2. skip a head commit that already carries a `railway/checks` status,
+ *   2. skip a head commit that already carries a `platform/checks` status,
  *      unless that status is a `pending` older than STALE_MIN (a run this
  *      service lost to a restart);
  *   3. mark it pending, download the commit's tarball, drop the ballast no
@@ -27,7 +27,7 @@
  * The state lives on GitHub (the statuses themselves), so a restart loses
  * at most the run in flight, and that one is retried once it goes stale.
  *
- * Variables, all Railway references -- no value is ever copied or printed:
+ * Variables, all platform references -- no value is ever copied or printed:
  *   GITHUB_TOKEN       a token that reads code and pull requests and
  *                      writes commit statuses and issue comments, or
  *   GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY
@@ -38,13 +38,13 @@
  *                      2026-10-09: TRIOS_GITHUB_API_TOKEN answered 403 on
  *                      this private repository's pull requests.
  *   CHECK_RUNNER_KEY   ${{check-runner.CHECK_RUNNER_KEY}}
- *   CHECK_RUNNER_URL   http://${{check-runner.RAILWAY_PRIVATE_DOMAIN}}:${{check-runner.PORT}}
+ *   CHECK_RUNNER_URL   http://${{check-runner.platform_PRIVATE_DOMAIN}}:${{check-runner.PORT}}
  *   REPO               gHashTag/999-multibots-telegraf by default
- *   RAILWAY_API_TOKEN  ${{vibee-render.RAILWAY_API_TOKEN}} (project token), optional:
- *                      with it a bridge left on old code asks Railway to deploy
- *                      main (Railway skipped five of its auto-deploys on
- *                      2026-10-09). RAILWAY_GIT_COMMIT_SHA, RAILWAY_SERVICE_ID
- *                      and RAILWAY_ENVIRONMENT_ID are Railway's own.
+ *   platform_API_TOKEN  ${{vibee-render.platform_API_TOKEN}} (project token), optional:
+ *                      with it a bridge left on old code asks platform to deploy
+ *                      main (platform skipped five of its auto-deploys on
+ *                      2026-10-09). platform_GIT_COMMIT_SHA, platform_SERVICE_ID
+ *                      and platform_ENVIRONMENT_ID are platform's own.
  * Every number and decision -- when a head runs, how the mark is written,
  * the verdict, the token's renewal -- is spec automation/ci-bridge
  * (gHashTag/t27), vendored in spec/ with its compiled logic; this file
@@ -77,7 +77,7 @@ export const BALLAST = [
   '*.mov',
 ]
 const API = 'https://api.github.com'
-const RAILWAY_API = 'https://backboard.railway.com/graphql/v2'
+const platform_API = 'https://backboard.platform.com/graphql/v2'
 const TAIL_BYTES = 256 * 1024
 
 export function config(env = process.env) {
@@ -92,10 +92,10 @@ export function config(env = process.env) {
     pollMs: SPEC.POLL_S * 1000,
     work: env.WORK_DIR || '/tmp/ci-bridge',
     since: Date.parse(env.SINCE || '') || Date.now(),
-    ownSha: env.RAILWAY_GIT_COMMIT_SHA || '',
-    railwayToken: env.RAILWAY_API_TOKEN || '',
-    serviceId: env.RAILWAY_SERVICE_ID || '',
-    environmentId: env.RAILWAY_ENVIRONMENT_ID || '',
+    ownSha: env.platform_GIT_COMMIT_SHA || '',
+    platformToken: env.platform_API_TOKEN || '',
+    serviceId: env.platform_SERVICE_ID || '',
+    environmentId: env.platform_ENVIRONMENT_ID || '',
     startedAt: Date.now(),
     healed: false,
   }
@@ -197,7 +197,7 @@ export function commentBody(sha, v, tail) {
     'Run the same checks locally: `tri remote-check types render-types guard boots`.',
     '',
     '---',
-    '_Posted by the ci-bridge service on Railway (deployment/ci-bridge)_',
+    '_Posted by the ci-bridge service on platform (deployment/ci-bridge)_',
   ].join('\n')
 }
 
@@ -213,7 +213,7 @@ export function appJwt(appId, key, nowMs) {
 
 /* The token to call GitHub with: the given one, or a minted installation token. */
 export async function tokenOf(cfg, deps) {
-  /* An app, when configured, wins: Railway keeps a variable set to "". */
+  /* An app, when configured, wins: platform keeps a variable set to "". */
   if (cfg.token && (cfg.preferToken || !(cfg.appId && cfg.appKey)))
     return cfg.token
   if (cfg.minted && !LOGIC.renewDue(seconds(cfg.minted.until - deps.now())))
@@ -369,7 +369,7 @@ async function startMark(cfg, deps, mode, sha, pr) {
       {
         method: 'POST',
         body: JSON.stringify({
-          body: `${marker(sha, 'pending')}\n⏳ **${CONTEXT}**: running on \`${sha.slice(0, 9)}\` (Railway check-runner)`,
+          body: `${marker(sha, 'pending')}\n⏳ **${CONTEXT}**: running on \`${sha.slice(0, 9)}\` (platform check-runner)`,
         }),
       }
     )
@@ -382,7 +382,7 @@ async function startMark(cfg, deps, mode, sha, pr) {
       deps,
       sha,
       'pending',
-      'running on Railway check-runner'
+      'running on platform check-runner'
     )
     return null
   }
@@ -450,7 +450,7 @@ async function setStatus(cfg, deps, sha, state, description) {
 }
 
 const secretsOf = cfg => [
-  cfg.railwayToken,
+  cfg.platformToken,
   cfg.token,
   cfg.runnerKey,
   cfg.appKey,
@@ -612,15 +612,15 @@ export async function recheckAsked(cfg, deps, pr, mark) {
 }
 
 /*
- * A bridge Railway did not redeploy (spec heal_due): it does not contain
- * the latest commit touching its own directory. It asks Railway to deploy
+ * A bridge platform did not redeploy (spec heal_due): it does not contain
+ * the latest commit touching its own directory. It asks platform to deploy
  * main's head, once per process, after the grace. Returns what it did.
  */
 const DEPLOY = `mutation($s: String!, $e: String!, $c: String) {
   serviceInstanceDeployV2(serviceId: $s, environmentId: $e, commitSha: $c)
 }`
 export async function heal(cfg, deps) {
-  if (!cfg.ownSha || !cfg.railwayToken || !cfg.serviceId || !cfg.environmentId)
+  if (!cfg.ownSha || !cfg.platformToken || !cfg.serviceId || !cfg.environmentId)
     return 'off'
   const [latest] = await ghJson(
     cfg,
@@ -642,10 +642,10 @@ export async function heal(cfg, deps) {
   cfg.healed = true
   const head = await ghJson(cfg, deps, `/repos/${cfg.repo}/commits/main`)
   for (const auth of [
-    { authorization: `Bearer ${cfg.railwayToken}` },
-    { 'project-access-token': cfg.railwayToken },
+    { authorization: `Bearer ${cfg.platformToken}` },
+    { 'project-access-token': cfg.platformToken },
   ]) {
-    const res = await deps.fetch(RAILWAY_API, {
+    const res = await deps.fetch(platform_API, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -661,12 +661,12 @@ export async function heal(cfg, deps) {
     const body = await res.json().catch(() => ({}))
     if (res.ok && !body.errors) {
       deps.log(
-        `stale: running ${cfg.ownSha.slice(0, 9)}, asked Railway to deploy ${head.sha.slice(0, 9)}`
+        `stale: running ${cfg.ownSha.slice(0, 9)}, asked platform to deploy ${head.sha.slice(0, 9)}`
       )
       return 'healing'
     }
   }
-  deps.log('stale, and Railway refused the deploy: redeploy ci-bridge by hand')
+  deps.log('stale, and platform refused the deploy: redeploy ci-bridge by hand')
   return 'refused'
 }
 

@@ -6,7 +6,7 @@ import type { SweepOutcome } from './crmProactive'
  *
  * Owner, 2026-09-11: "write every sweep into the hive journal." Until now a
  * sweep had two voices -- an error alert in Telegram when it failed, and a
- * Railway log line nobody reads when it did not. Seventy quiet sweeps and
+ * platform log line nobody reads when it did not. Seventy quiet sweeps and
  * seventy broken ones looked the same from the owner's phone.
  *
  * Every outcome that means the sweep RAN (idle / card / failed) goes to the

@@ -238,12 +238,12 @@ bun run src/inngest_app/mcp-server.ts
 
 Теперь вы можете использовать MCP для тестирования Inngest функций через Claude Code.
 
-## Inngest на Railway (production dev-server) — MCP по HTTP
+## Inngest на platform (production dev-server) — MCP по HTTP
 
-Сервер `inngest/inngest` из проекта Railway отдаёт MCP прямо по HTTP, без локального `mcp-server.ts`:
+Сервер `inngest/inngest` из проекта platform отдаёт MCP прямо по HTTP, без локального `mcp-server.ts`:
 
 ```bash
-claude mcp add --transport http inngest-dev https://inngestinngest-production-c468.up.railway.app/mcp
+claude mcp add --transport http inngest-dev https://inngestinngest-production-c468.up.platform.app/mcp
 ```
 
 То же самое лежит в `.mcp.json` в корне репозитория — Claude Code подхватывает его сам. Инструменты: `get_apps`, `list_functions`, `list_function_runs`, `get_run_trace`, `invoke_function`, `rerun`, `cancel_run`, `grep_docs`.
@@ -255,7 +255,7 @@ claude mcp add --transport http inngest-dev https://inngestinngest-production-c4
 `src/inngest_app/mcp-rest-proxy.ts` — stdio MCP-сервер, который берёт тот же каталог инструментов с `${INNGEST_BASE_URL}/api/v2/operations` (открыт, 13 операций) и выполняет каждый вызов в REST API v2 с `Authorization: Bearer $INNGEST_SIGNING_KEY`. Без ключа не стартует (fail-closed). Записан в `.mcp.json` как `inngest-prod`; ключ подставляется из переменной окружения вашей оболочки — в репозитории его нет:
 
 ```bash
-# ключ — INNGEST_SIGNING_KEY сервиса inngest/inngest на Railway (Variables), тот же, что у бота
+# ключ — INNGEST_SIGNING_KEY сервиса inngest/inngest на platform (Variables), тот же, что у бота
 source scripts/inngest-mcp-enable.sh   # возьмёт ключ из env или ./.env, значение не печатает
 scripts/inngest-mcp-enable.sh --claude # или зарегистрирует inngest-prod в Claude Code; вручную:
 claude mcp add inngest-prod -e INNGEST_SIGNING_KEY=$INNGEST_SIGNING_KEY -- npx tsx src/inngest_app/mcp-rest-proxy.ts

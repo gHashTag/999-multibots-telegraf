@@ -41,7 +41,7 @@ export async function analyzeFace(videoUrl: string): Promise<FaceAnalysisResult>
 
   if (!response.ok) {
     /**
-     * Код и тело, а НЕ statusText: Railway отдаёт только HTTP/2, где
+     * Код и тело, а НЕ statusText: platform отдаёт только HTTP/2, где
      * statusText пуст по спецификации. Прошлый текст ошибки был буквально
      * «Face analysis failed: » — сообщение без единого факта.
      */

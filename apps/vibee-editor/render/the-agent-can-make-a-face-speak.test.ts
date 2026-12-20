@@ -586,7 +586,7 @@ describe('the real handler', () => {
   it(
     'the route is called in this process, never through the public edge that cuts at five minutes',
     async () => {
-      // 2026-09-26: through SELF_URL (the public host) Railway's edge closed the
+      // 2026-09-26: through SELF_URL (the public host) platform's edge closed the
       // owner's Kling reel at 300 013 ms. SELF_URL is set here to that kind of
       // address; the call must not use it.
       vi.stubEnv('PORT', '8080')

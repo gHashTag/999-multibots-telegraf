@@ -18,11 +18,11 @@
 # already in the feed. The pace and the feed are read by the desk's own code
 # (tsx: parseRss and the spec constants), not copied here.
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?repo root required}"
 shift
 cd "$ROOT" || exit 1
-# The database service by name, passed explicitly: never relink (railway-link-flapping).
+# The database service by name, passed explicitly: never relink (platform-link-flapping).
 URL=$(rvars postgres-nfrq | grep -E '^DATABASE_PUBLIC_URL=' | cut -d= -f2-)
 [ -n "$URL" ] || { echo "no DATABASE_PUBLIC_URL -- not checked"; exit 2; }
 # Closed by the timer, not by a person: the desk marked it declined while its

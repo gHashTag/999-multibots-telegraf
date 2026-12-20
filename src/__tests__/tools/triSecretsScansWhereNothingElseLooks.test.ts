@@ -8,7 +8,7 @@ const { sliceFrom } = require('../../../scripts/lib/anchored-slice.cjs')
  * THE GUARD HAS TO LOOK WHERE THE LEAK WAS.
  *
  * Two credential leaks on one machine on one day, and NEITHER was in the
- * repository: a session log, and two `railway variables` dumps in a scratchpad.
+ * repository: a session log, and two `platform variables` dumps in a scratchpad.
  * Every guard this repo owns reads the repo or the diff, so all of them were
  * blind to both.
  *

@@ -1,4 +1,4 @@
-# Inngest security notes (self-hosted server on Railway)
+# Inngest security notes (self-hosted server on platform)
 
 Status as of 2026-09-09. Applies to the self-hosted Inngest server that the
 `telegram-bot-client` app (`src/api_server`, `serve()` at `/api/inngest`)
@@ -8,7 +8,7 @@ registers with.
 
 | Surface | Auth today | Risk |
 |---|---|---|
-| Inngest server GraphQL `POST <public-railway-url>/v0/gql` | **none** | read *and* write: `runs`, `apps`, event payloads (user ids, texts), plus mutations (`invokeFunction`, `cancelRun`, `rerun`) reachable by anyone who knows the URL |
+| Inngest server GraphQL `POST <public-platform-url>/v0/gql` | **none** | read *and* write: `runs`, `apps`, event payloads (user ids, texts), plus mutations (`invokeFunction`, `cancelRun`, `rerun`) reachable by anyone who knows the URL |
 | Inngest server UI `/` | none | same data as above, visually |
 | Inngest server event ingest `/e/<key>` | event key | expected; keep `INNGEST_EVENT_KEY` secret |
 | Inngest server MCP `/mcp` | `Authorization: Bearer <INNGEST_SIGNING_KEY>` | fine as long as the signing key stays private |
@@ -16,7 +16,7 @@ registers with.
 | App `GET /api/inngest/functions/status` (this PR) | none, **read-only**, 30 s cache, CORS allow-list | exposes function ids, run counts, last error ids — no payloads, no mutations |
 
 The probe on 2026-09-09 used the unauthenticated GraphQL endpoint to enumerate
-runs for all 28 functions from outside Railway. That is the gap this document
+runs for all 28 functions from outside platform. That is the gap this document
 closes: once the public status endpoint exists on the app, **the Inngest
 service itself no longer needs a public URL**.
 
@@ -26,14 +26,14 @@ service itself no longer needs a public URL**.
            internet
               │
               ▼
-   ┌───────────────────────┐        private network (railway.internal)
+   ┌───────────────────────┐        private network (platform.internal)
    │ app: 999-multibots    │──────────────────────────────────────────┐
    │  /api/inngest (serve) │◄── Inngest server calls back here        │
    │  /api/inngest/functions/status  (public, read-only)              │
    └───────────────────────┘                                          ▼
                                                     ┌────────────────────────────┐
                                                     │ inngest (self-hosted)      │
-                                                    │ http://inngest.railway.    │
+                                                    │ http://inngest.platform.    │
                                                     │        internal:8288       │
                                                     │  /v0/gql, /e/<key>, /mcp   │
                                                     │  NO public domain          │
@@ -44,7 +44,7 @@ Consumers of run data (t27.ai «Функции» tab, log-monitor fallback, MCP
 health tools) read `GET /api/inngest/functions/status` on the app, which in
 turn queries GraphQL over the private network.
 
-## 3. Railway steps (private Inngest service)
+## 3. platform steps (private Inngest service)
 
 Do these in order; each step is reversible.
 
@@ -52,10 +52,10 @@ Do these in order; each step is reversible.
    `INNGEST_GQL_URL` / `INNGEST_BASE_URL`, and re-registers itself on boot
    (`src/inngest_app/status/syncOnBoot.ts`; disable with
    `INNGEST_SYNC_ON_BOOT=0`).
-2. **Set variables on the app service** (Railway → app → Variables):
-   - `INNGEST_BASE_URL=http://inngestinngest.railway.internal:8288`
+2. **Set variables on the app service** (platform → app → Variables):
+   - `INNGEST_BASE_URL=http://inngestinngest.platform.internal:8288`
      (the Inngest service's private hostname; its `INNGEST_PORT` is 8288).
-   - `INNGEST_GQL_URL=http://inngestinngest.railway.internal:8288/v0/gql`
+   - `INNGEST_GQL_URL=http://inngestinngest.platform.internal:8288/v0/gql`
      (explicit; default would be `${INNGEST_BASE_URL}/v0/gql`).
    - keep `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_SERVE_ORIGIN` unchanged.
      Note: the SDK's own variable is `INNGEST_SERVE_HOST`; the app passes
@@ -63,29 +63,29 @@ Do these in order; each step is reversible.
      always the public origin regardless of who sends the sync `PUT`.
    - **Precedence (verified 2026-09-09):** Infisical copies every secret into
      `process.env` at boot and *overwrote* `INNGEST_BASE_URL` with the public
-     Inngest URL, so a Railway-side value alone had no effect. Topology keys
+     Inngest URL, so a platform-side value alone had no effect. Topology keys
      (`INNGEST_SERVE_ORIGIN`, `BASE_WEBHOOK_URL`, `INNGEST_BASE_URL`,
      `INNGEST_GQL_URL`) are now platform-owned — see
      `src/core/infisical/platformEnv.ts`. If Infisical still holds
-     `INNGEST_BASE_URL`, it is ignored whenever Railway sets one; delete the
+     `INNGEST_BASE_URL`, it is ignored whenever platform sets one; delete the
      Infisical copy when convenient to avoid confusion.
 3. **Inngest server → app** keeps using the app's public URL
    (`INNGEST_SERVE_ORIGIN`); switching it to the app's private hostname is
    optional and independent of closing the Inngest domain.
 4. **Verify from the app** with the private URL before removing the public
    one: `curl -s https://<app-public-url>/api/inngest/functions/status | jq .source,.app`
-   must show `gqlUrl` on `railway.internal`, `connected: true` and
+   must show `gqlUrl` on `platform.internal`, `connected: true` and
    `functions[].deployed: true` for the 28 served functions.
-5. **Remove the public domain from the Inngest service** (Railway → inngest
+5. **Remove the public domain from the Inngest service** (platform → inngest
    service → Settings → Networking → delete the public domain). Keep only the
-   private `inngestinngest.railway.internal` hostname.
-6. **Operators' access to the Inngest UI** afterwards: `railway ssh` /
-   `railway run` port-forward, or a Tailscale/Cloudflare Access sidecar. Do
+   private `inngestinngest.platform.internal` hostname.
+6. **Operators' access to the Inngest UI** afterwards: `platform ssh` /
+   `platform run` port-forward, or a Tailscale/Cloudflare Access sidecar. Do
    **not** re-add a public domain "just for the UI".
 7. **MCP for Cursor/Claude**: use the app's stdio MCP server
    (`src/inngest_app/mcp-server.ts`, tools `inngest_health`,
    `inngest_functions`, `inngest_failed_runs`) with `INNGEST_GQL_URL` pointing
-   at the private URL through a Railway tunnel, or Inngest's own `/mcp` with
+   at the private URL through a platform tunnel, or Inngest's own `/mcp` with
    `Authorization: Bearer <INNGEST_SIGNING_KEY>` — never expose `/mcp` without
    the bearer token.
 

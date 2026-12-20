@@ -3,8 +3,8 @@
  * Очищает ссылки на объекты хранилища, которых больше нет ни в Supabase, ни в
  * MinIO.
  *
- *   railway run --service <Postgres> -- node scripts/clear-dead-storage-urls.cjs
- *   railway run --service <Postgres> -- node scripts/clear-dead-storage-urls.cjs --apply
+ *   platform run --service <Postgres> -- node scripts/clear-dead-storage-urls.cjs
+ *   platform run --service <Postgres> -- node scripts/clear-dead-storage-urls.cjs --apply
  *
  * ОБРАТИМО. Перед очисткой каждое значение уходит в таблицу
  * dead_storage_urls_backup вместе с таблицей, первичным ключом и колонкой,

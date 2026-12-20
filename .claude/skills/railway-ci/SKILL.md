@@ -1,9 +1,9 @@
 ---
-name: 'railway-ci'
-description: 'CI for this repository runs on Railway, not GitHub Actions: the ci-bridge service sends each new PR head to check-runner and marks it railway/checks. Load on «CI», «CI/CD», «чеки не идут», «Actions красные», «billing», «railway/checks», «ci-bridge», «почему PR без проверок», before touching .github/workflows or deployment/ci-bridge, and when a PR shows no mark.'
+name: 'platform-ci'
+description: 'CI for this repository runs on platform, not GitHub Actions: the ci-bridge service sends each new PR head to check-runner and marks it platform/checks. Load on «CI», «CI/CD», «чеки не идут», «Actions красные», «billing», «platform/checks», «ci-bridge», «почему PR без проверок», before touching .github/workflows or deployment/ci-bridge, and when a PR shows no mark.'
 ---
 
-# CI on Railway (ci-bridge)
+# CI on platform (ci-bridge)
 
 ## When to Use This Skill
 
@@ -18,12 +18,12 @@ description: 'CI for this repository runs on Railway, not GitHub Actions: the ci
   for it. Every automatic workflow job now waits for the repository variable
   `CI_ENABLED == 'true'` (#3944): skipped, not red. Set the variable when billing
   is back; nothing else changes.
-- **CD was never broken**: Railway deploys `main` on merge.
-- **CI is `ci-bridge`** (Railway service, project 999): every `POLL_S` it lists open
+- **CD was never broken**: platform deploys `main` on merge.
+- **CI is `ci-bridge`** (platform service, project 999): every `POLL_S` it lists open
   PRs, runs heads of THIS repo updated since `SINCE` (no backfill, no forks), sends
   the commit's tarball minus ballast plus the PR's changed files (`.check-files`) to
   `check-runner` with suites `types,render-types,guard,boots` (the local gates), and
-  writes `railway/checks`: a commit status, or a check run when the app may not
+  writes `platform/checks`: a commit status, or a check run when the app may not
   write statuses. A non-green run also gets one PR comment with the output tail.
 - **Every decision is spec `automation/ci-bridge`** (t27#8300), vendored in
   `deployment/ci-bridge/spec/` with its compiled logic; the host is Node 22 with
@@ -40,19 +40,19 @@ tri ci --recheck 3951     # run a finished head again (a /recheck comment)
 
 - **The live app may only comment** (logged 2026-10-09 20:10: `checks=read issues=write
 pull_requests=write`). Spec v3 `MARK_COMMENT`: the mark is ONE PR comment per head,
-  first line `<!-- railway/checks sha=<sha> state=<state> -->`, opened pending and edited
+  first line `<!-- platform/checks sha=<sha> state=<state> -->`, opened pending and edited
   to the verdict (with the output tail when red). Only a comment the app wrote
   (`performed_via_github_app.id`) counts. `tri ci` reads it too.
 - `/recheck` alone in a PR comment, from OWNER/MEMBER/COLLABORATOR, newer than the
   mark, runs that head on the next pass (spec v2 `recheck_due`).
-- **Self-healing deploy** (spec v2 `heal_due`): with `RAILWAY_API_TOKEN` set, a bridge
-  that does not contain the latest commit touching `deployment/ci-bridge` asks Railway
+- **Self-healing deploy** (spec v2 `heal_due`): with `platform_API_TOKEN` set, a bridge
+  that does not contain the latest commit touching `deployment/ci-bridge` asks platform
   (`serviceInstanceDeployV2`, main's head) to deploy, once per process, after 600 s.
-  Log line `stale: running X, asked Railway to deploy Y`. Railway skipped five of its
+  Log line `stale: running X, asked platform to deploy Y`. platform skipped five of its
   merge deploys on 2026-10-09 (the merge commit carries no files of its own; why one
   merge deploys and the next is SKIPPED was not found).
 
-Railway logs of `ci-bridge` (MCP `get-logs`, service id `899acae4-…`) say why a pass
+platform logs of `ci-bridge` (MCP `get-logs`, service id `899acae4-…`) say why a pass
 failed, with GitHub's own words:
 
 | log line                                               | meaning / fix                                                                                          |
@@ -65,8 +65,8 @@ failed, with GitHub's own words:
 
 ## Common Issues
 
-- **Railway SKIPPED the deploy after a merge**: it still happens with the watch
-  pattern `/deployment/ci-bridge/**` (Railway docs: patterns start at the repo
+- **platform SKIPPED the deploy after a merge**: it still happens with the watch
+  pattern `/deployment/ci-bridge/**` (platform docs: patterns start at the repo
   root `/`). The bridge heals itself (spec v2 `heal_due`: 10 min grace, once per
   process). The check-runner has no such heal: after a merge that changes BOTH,
   check its deploy (`list-deployments`) -- a bridge asking for a suite the old
@@ -78,7 +78,7 @@ failed, with GitHub's own words:
 - **`tri ci` said "no mark" for a running head**: `gh api` puts GitHub's 403 body
   on STDOUT, so `2>/dev/null` does not hide it and it was read as the status.
   Every read now drops its output on a non-zero exit.
-- **A Railway variable set to `""` keeps acting**: the app wins over a token when
+- **A platform variable set to `""` keeps acting**: the app wins over a token when
   both are configured (`tokenOf`), so an emptied token cannot shadow it.
 - **Do not backfill**: on day one there were 34 open PRs, mostly stale; the runner
   runs one request at a time and is shared with `tri remote-check`.

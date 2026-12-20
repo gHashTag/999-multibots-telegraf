@@ -1,7 +1,7 @@
 /**
  * Launch a bot, retrying on Telegram 409 Conflict.
  *
- * On Railway a redeploy overlaps the old and the new instance for a short
+ * On platform a redeploy overlaps the old and the new instance for a short
  * while; both poll getUpdates for the same token and Telegram answers the
  * newcomer with 409 "terminated by other getUpdates request". Until now that
  * rejection was logged once and the bot stayed DEAD until the next deploy

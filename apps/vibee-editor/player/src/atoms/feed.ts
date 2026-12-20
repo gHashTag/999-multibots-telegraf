@@ -191,7 +191,7 @@ async function fetchFeed(
   console.log('[Feed] Fetching:', url)
   const response = await fetch(url)
   if (!response.ok) {
-    // statusText пуст на HTTP/2 — стандарт убрал reason phrase, а Railway
+    // statusText пуст на HTTP/2 — стандарт убрал reason phrase, а platform
     // отдаёт всё по h2. Из-за этого в UI выводилось «Failed to fetch feed:»
     // с обрывом на двоеточии, то есть ровно без той информации, за которой
     // человек и смотрит на ошибку. Берём код и тело ответа.

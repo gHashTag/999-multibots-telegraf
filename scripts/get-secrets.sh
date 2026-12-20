@@ -2,12 +2,12 @@
 
 # 🔐 Учётка Infisical (Machine Identity) — ТОЛЬКО из окружения.
 # Она открывает доступ ко ВСЕМ секретам проекта, в скрипт её не зашивать.
-# Где взять: railway variables --kv | grep INFISICAL_
+# Где взять: platform variables --kv | grep INFISICAL_
 #   либо https://app.infisical.com → project "999" → Access Control
 #         → Machine Identities → Client ID / Client Secret
 for VAR in INFISICAL_CLIENT_ID INFISICAL_CLIENT_SECRET INFISICAL_PROJECT_ID; do
   if [ -z "${!VAR}" ]; then
-    echo "❌ $VAR не задан. Взять: railway variables --kv | grep INFISICAL_" >&2
+    echo "❌ $VAR не задан. Взять: platform variables --kv | grep INFISICAL_" >&2
     exit 1
   fi
 done

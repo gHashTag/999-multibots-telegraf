@@ -11,7 +11,7 @@ import path from 'node:path'
  * it. #3244 did that (crmInsets read bin/helpers/shot.mjs) and main stopped
  * shipping the player. scripts/test-gate.mjs keeps a list of such files; this
  * reads that list and every test's relative paths, so the next one fails here,
- * on the author's machine, and not on Railway.
+ * on the author's machine, and not on platform.
  *
  * It sees the two shapes the tests use: a literal '../../x' (import, require,
  * path.join(__dirname, '../../x')) and a run of '..' arguments

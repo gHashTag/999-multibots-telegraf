@@ -6,7 +6,7 @@ description: 'Hands work to the Queen''s bees, cheaper than doing it yourself: w
 # Bee Delegation
 
 Owner, 2026-10-11: "delegate tasks to the bees, through the bees it is
-cheaper." A bee is a Queen worker on `trios-agent-server` (Railway, project
+cheaper." A bee is a Queen worker on `trios-agent-server` (platform, project
 999). Its turn costs less than a Claude Code session turn, and the hive keeps
 working while the session sleeps. So everything a bee **can** do is issued to
 it, not written by hand. Bees are the first executor of the general in skill
@@ -58,7 +58,7 @@ the spec's `module automation::<module>`).
 ## Reading the board (no key needed)
 
 ```bash
-B=https://trios-agent-server-production.up.railway.app
+B=https://trios-agent-server-production.up.platform.app
 curl -s $B/queen/status          # swarmState, workers.active/capacity, lastTick.skipSummary
 curl -s $B/queen/public-board    # repo, columns, cards, pulse
 ```
@@ -133,7 +133,7 @@ only in the skill `t27-spec-first`: this is a pointer, not a copy.
 ## Related resources
 
 - `tri` -- the general: splitting work into orders and accepting it
-- `why-the-bees-are-silent` -- diagnosing a silent hive from Railway logs
+- `why-the-bees-are-silent` -- diagnosing a silent hive from platform logs
 - `agent-hive` -- the catalogue's agent bots and their chats
 - `vip-client-care` -- reports to the client, not to the owner
 - Memory `queen-takes-issues-not-logs` -- the board reads only t27 issues

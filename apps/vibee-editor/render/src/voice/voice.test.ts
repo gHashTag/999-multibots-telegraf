@@ -42,7 +42,7 @@ beforeEach(() => {
   delete process.env.VOICE_HEAR_EN_KEY
   delete process.env.VOICE_SPEAK_URL
   delete process.env.VOICE_SPEAK_KEY
-  process.env.WHISPER_BASE_URL = 'http://whisper.railway.internal:8000/v1'
+  process.env.WHISPER_BASE_URL = 'http://whisper.platform.internal:8000/v1'
   process.env.WHISPER_API_KEY = 'k'
   resetVoiceBudgetForTests()
 })
@@ -86,7 +86,7 @@ describe('speakable', () => {
 
 describe('ttsConfig', () => {
   it('uses our own speaches by default', () => {
-    expect(ttsConfig()?.base).toBe('http://whisper.railway.internal:8000/v1')
+    expect(ttsConfig()?.base).toBe('http://whisper.platform.internal:8000/v1')
   })
 
   it('refuses a hosted whisper as a voice engine', () => {
@@ -117,7 +117,7 @@ describe('speak', () => {
     expect(out.ok).toBe(true)
     if (out.ok) expect(out.audio.length).toBe(3)
     expect(seen!.url).toBe(
-      'http://whisper.railway.internal:8000/v1/audio/speech'
+      'http://whisper.platform.internal:8000/v1/audio/speech'
     )
     expect(JSON.parse(String(seen!.init.body))).toEqual({
       model: 'speaches-ai/piper-ru_RU-denis-medium',
@@ -152,7 +152,7 @@ describe('speak', () => {
 describe('the mouth (own Kokoro/Piper pool)', () => {
   const mp3 = () => new Response(new Uint8Array([7, 7]), { status: 200 })
   const set = () => {
-    process.env.VOICE_SPEAK_URL = 'http://mouth.railway.internal:8080/'
+    process.env.VOICE_SPEAK_URL = 'http://mouth.platform.internal:8080/'
     process.env.VOICE_SPEAK_KEY = 'mk'
   }
 
@@ -170,7 +170,7 @@ describe('the mouth (own Kokoro/Piper pool)', () => {
       fake
     )
     expect(out).toMatchObject({ ok: true, engine: 'mouth' })
-    expect(urls).toEqual(['http://mouth.railway.internal:8080/speak'])
+    expect(urls).toEqual(['http://mouth.platform.internal:8080/speak'])
     expect(JSON.parse(String(seen!.body))).toEqual({
       input: 'Hello there',
       lang: 'en',
@@ -199,8 +199,8 @@ describe('the mouth (own Kokoro/Piper pool)', () => {
       const out = await speak({ text: 'Привет', lang: 'ru' }, fake)
       expect(out).toMatchObject({ ok: true, engine: 'speaches' })
       expect(urls).toEqual([
-        'http://mouth.railway.internal:8080/speak',
-        'http://whisper.railway.internal:8000/v1/audio/speech',
+        'http://mouth.platform.internal:8080/speak',
+        'http://whisper.platform.internal:8000/v1/audio/speech',
       ])
     }
   })
@@ -231,7 +231,7 @@ describe('the mouth (own Kokoro/Piper pool)', () => {
   })
 
   it('without its URL and key, only speaches is asked', async () => {
-    process.env.VOICE_SPEAK_URL = 'http://mouth.railway.internal:8080'
+    process.env.VOICE_SPEAK_URL = 'http://mouth.platform.internal:8080'
     const urls: string[] = []
     const fake = (async (url: string) => {
       urls.push(url)
@@ -241,7 +241,7 @@ describe('the mouth (own Kokoro/Piper pool)', () => {
       engine: 'speaches',
     })
     expect(urls).toEqual([
-      'http://whisper.railway.internal:8000/v1/audio/speech',
+      'http://whisper.platform.internal:8000/v1/audio/speech',
     ])
     expect(voiceStatus().speakVia).toBe('speaches')
   })
@@ -329,7 +329,7 @@ describe('hear', () => {
       return { doors, keys }
     }
     beforeEach(() => {
-      process.env.VOICE_HEAR_RU_URL = 'http://gigaam.railway.internal:8080/'
+      process.env.VOICE_HEAR_RU_URL = 'http://gigaam.platform.internal:8080/'
       process.env.VOICE_HEAR_RU_KEY = 'gk'
     })
 
@@ -376,8 +376,8 @@ describe('hear', () => {
         engine: 'gigaam',
       })
       expect(urls).toEqual([
-        'http://gigaam.railway.internal:8080/hear?turn=1',
-        'http://gigaam.railway.internal:8080/hear',
+        'http://gigaam.platform.internal:8080/hear?turn=1',
+        'http://gigaam.platform.internal:8080/hear',
       ])
     })
 
@@ -491,9 +491,9 @@ describe('hear', () => {
       return { knocked, keys }
     }
     beforeEach(() => {
-      process.env.VOICE_HEAR_RU_URL = 'http://gigaam.railway.internal:8080'
+      process.env.VOICE_HEAR_RU_URL = 'http://gigaam.platform.internal:8080'
       process.env.VOICE_HEAR_RU_KEY = 'gk'
-      process.env.VOICE_HEAR_EN_URL = 'http://parakeet.railway.internal:8080/'
+      process.env.VOICE_HEAR_EN_URL = 'http://parakeet.platform.internal:8080/'
       process.env.VOICE_HEAR_EN_KEY = 'pk'
     })
 
@@ -563,8 +563,8 @@ describe('warm', () => {
       speak: 'loaded',
     })
     expect(r.urls.sort()).toEqual([
-      'http://whisper.railway.internal:8000/api/ps/deepdml/faster-whisper-large-v3-turbo-ct2',
-      'http://whisper.railway.internal:8000/api/ps/speaches-ai/piper-ru_RU-dmitri-medium',
+      'http://whisper.platform.internal:8000/api/ps/deepdml/faster-whisper-large-v3-turbo-ct2',
+      'http://whisper.platform.internal:8000/api/ps/speaches-ai/piper-ru_RU-dmitri-medium',
     ])
     expect(r.auth).toEqual(['Bearer k', 'Bearer k'])
   })

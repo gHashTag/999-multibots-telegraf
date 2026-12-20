@@ -16,7 +16,7 @@ export class VoiceHttpError extends Error {
 }
 
 /*
- * THE ROAD. Every request crosses Railway's edge, and the edge closes a
+ * THE ROAD. Every request crosses platform's edge, and the edge closes a
  * connection left idle for about a minute (measured 2026-10-02: alive after
  * 50 s, closed after 60 s). Opening a new one costs DNS + TCP + TLS, 150-400 ms
  * (tri road), and it used to be paid by the first phrase after a quiet spell

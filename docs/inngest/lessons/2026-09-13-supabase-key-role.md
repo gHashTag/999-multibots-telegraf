@@ -1,6 +1,6 @@
 # Lesson 2026-09-13: pick the Supabase key by its role, not by its name
 
-## What was observed (Railway production, read through the owner's browser)
+## What was observed (platform production, read through the owner's browser)
 
 * Log explorer, 7 days, service `999-multibots-telegraf`: every new user with a Telegram photo hit
   `[getUserPhotoUrl] Не удалось переложить фото — адрес с токеном не отдаём`, preceded by
@@ -27,7 +27,7 @@ says `service_role`; when neither decodes, it falls back to `SUPABASE_SERVICE_RO
 `SUPABASE_SERVICE_KEY`. `getSupabaseKey()` warns once when the chosen role is not `service_role`.
 `supabaseAdmin` uses the same selector. Tests: `src/__tests__/core/supabaseKeySelection.test.ts`.
 
-No Railway variable was changed; the code now tolerates the swapped names.
+No platform variable was changed; the code now tolerates the swapped names.
 
 ## Rules to keep
 
@@ -47,4 +47,4 @@ No Railway variable was changed; the code now tolerates the swapped names.
   `src/helpers/uploadTelegramFile.ts`, `voiceTrainingWizard/index.ts`, `cleanupOldArchives.ts`,
   `deleteFileFromSupabase.ts`) were also failing: they share the client, so the fix applies, but
   no log line for them was read.
-* The meaning of the warning badge "3" on the bot service in the Railway UI.
+* The meaning of the warning badge "3" on the bot service in the platform UI.

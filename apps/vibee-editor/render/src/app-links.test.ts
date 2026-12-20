@@ -94,7 +94,7 @@ describe('rewriteAppUrlsForToken -- the safety net on render notices', () => {
   it('turns raw app URLs into this bot’s t.me link', async () => {
     const f = getMe({ username: 'example_farm_bot', has_main_web_app: false })
     const out = await rewriteAppUrlsForToken(
-      'Готово: https://app.t27.ai/browser и vibee-editor-production.up.railway.app/hive',
+      'Готово: https://app.t27.ai/browser и vibee-editor-production.up.platform.app/hive',
       TOKEN,
       f
     )
@@ -152,7 +152,7 @@ describe('rewriteAppUrlsForToken -- the safety net on render notices', () => {
 
   it('leaves look-alike hosts alone', () => {
     const t =
-      'https://app.t27.ai.evil.example/x https://vibee-render-production.up.railway.app/s3/a'
+      'https://app.t27.ai.evil.example/x https://vibee-render-production.up.platform.app/s3/a'
     expect(rewriteAppUrls(t, 'example_farm_bot')).toBe(t)
   })
 })

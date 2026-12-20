@@ -88,7 +88,7 @@ describe('a note from the bot lands in the journal', () => {
       /*
        * Added 2026-09-20, on the owner's word that every bot error must reach
        * the board with the highest priority. Before it, an error went to a
-       * Railway log nobody reads and -- if it survived the alert throttle --
+       * platform log nobody reads and -- if it survived the alert throttle --
        * to a push. Neither is a record, so "what has been breaking this week"
        * had no answer anywhere. Rolled up by the bot into one line per ten
        * minutes, because one note per error turns an outage into a wall that

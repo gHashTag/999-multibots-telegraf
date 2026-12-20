@@ -30,7 +30,7 @@ function requireEnv(name) {
   const v = process.env[name]
   if (!v) {
     console.error(`❌ ${name} не задан — искать в базе нечем.`)
-    console.error(`   Взять: railway variables --kv | grep ${name}`)
+    console.error(`   Взять: platform variables --kv | grep ${name}`)
     console.error(`   либо: infisical secrets get ${name}`)
     console.error(
       '   Пустое значение здесь дало бы 401 и пустой отчёт, который читается'

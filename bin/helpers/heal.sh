@@ -20,7 +20,7 @@
 # Exit 0 браузер здоров или вылечен, 2 не смог спросить, 3 перезапустил и всё
 # равно молчит (Chromium надо поднимать внутри пода).
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="$1"; shift
 JSON="${1:-}"
 B="${RENDER_BASE:-https://app.t27.ai}"
@@ -30,7 +30,7 @@ if [ -z "$AK" ]; then
   AK=$(rvars vibee-render \
         | grep -E '^AGENT_KEYS=' | cut -d= -f2- | cut -d, -f1 | cut -d: -f1 )
 fi
-[ -n "$AK" ] || { echo "heal: нет ключа агента (railway login?) -- не спросил"; exit 2; }
+[ -n "$AK" ] || { echo "heal: нет ключа агента (platform login?) -- не спросил"; exit 2; }
 
 # A restart takes a while, and the route waits for the browser to come back.
 ANSWER=$(curl -s -m 240 -X POST "$B/api/browser/heal" -H "X-Agent-Key: $AK")

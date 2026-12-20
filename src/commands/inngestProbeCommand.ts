@@ -16,7 +16,7 @@
  * history, so the admin confirms once.
  *
  * Why in-process and not an Inngest function: the suite invokes functions
- * through the server's GraphQL API, which is private to the Railway network.
+ * through the server's GraphQL API, which is private to the platform network.
  * The bot is inside that network; an outside caller is not. Only one suite
  * runs at a time.
  */

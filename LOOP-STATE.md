@@ -232,5 +232,5 @@ remaining UI/UX surface is the mini-app (player/src) and long-job waiting.
 
 | kind | case           | expected                       | observed                                                                                         | delta  |
 | ---- | -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------ |
-| impl | widget domains | both mini app origins accepted | duplicate 'app.t27.ai' entry had dropped the Railway origin; restored, per botfather-main-app.md | merged |
+| impl | widget domains | both mini app origins accepted | duplicate 'app.t27.ai' entry had dropped the platform origin; restored, per botfather-main-app.md | merged |
 | test | suite honesty  | zero red in player suite       | loginFallback 4/4 (the last pre-existing red) green; Auth dir 22/22; types ratchet green         | rc=0   |

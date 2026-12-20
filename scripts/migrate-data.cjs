@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Copies data from Supabase (PostgREST) into Railway Postgres.
+ * Copies data from Supabase (PostgREST) into platform Postgres.
  *
- *   railway run --service <Postgres> -- node scripts/migrate-data.cjs [--apply]
+ *   platform run --service <Postgres> -- node scripts/migrate-data.cjs [--apply]
  *
  * Dry-run by default: reads everything, writes nothing, reports what it would do.
  *

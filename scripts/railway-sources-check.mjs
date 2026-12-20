@@ -8,15 +8,15 @@
  * repo's own statuses stayed green. Found hours later by noticing that fixes
  * were not on production. Reconnected by hand (serviceConnect).
  *
- * This asks Railway, for each service that must deploy from main, whether it
+ * This asks platform, for each service that must deploy from main, whether it
  * still has a repo trigger on gHashTag/999-multibots-telegraf@main. Exit 0
- * when all do, 1 when any does not (each named), 2 when Railway could not be
+ * when all do, 1 when any does not (each named), 2 when platform could not be
  * asked -- a check that could not run is not a pass.
  *
- * The token: RAILWAY_API_TOKEN, else the Railway CLI login in (secret-guard-ok: a variable name, no value)
- * ~/.railway/config.json. It is read, used in one header, never printed.
+ * The token: platform_API_TOKEN, else the platform CLI login in (secret-guard-ok: a variable name, no value)
+ * ~/.platform/config.json. It is read, used in one header, never printed.
  *
- *   node scripts/railway-sources-check.mjs
+ *   node scripts/platform-sources-check.mjs
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -62,14 +62,14 @@ export function unwired(services, required = MUST_DEPLOY_FROM_MAIN) {
  * The CLI keeps a short-lived accessToken (user.tokenExpiresAt, seconds) and
  * refreshes it itself on any command. Read raw from the file, it goes stale
  * overnight: on 2026-09-22 at 02:57 this check and tri drift both answered
- * "Not Authorized" -- "could not check" -- until `railway whoami` had run.
+ * "Not Authorized" -- "could not check" -- until `platform whoami` had run.
  * So: near or past expiry, let the CLI refresh it, then read again.
- * forceRefresh does the same after Railway refuses a token that looked fine.
+ * forceRefresh does the same after platform refuses a token that looked fine.
  */
 function readCliToken() {
   try {
     const cfg = JSON.parse(
-      readFileSync(path.join(homedir(), '.railway/config.json'), 'utf8')
+      readFileSync(path.join(homedir(), '.platform/config.json'), 'utf8')
     )
     return {
       token: cfg?.user?.accessToken || null,
@@ -82,14 +82,14 @@ function readCliToken() {
 
 function cliRefresh() {
   try {
-    execFileSync('railway', ['whoami'], { stdio: 'ignore', timeout: 30_000 })
+    execFileSync('platform', ['whoami'], { stdio: 'ignore', timeout: 30_000 })
   } catch {
     /* no CLI or no login: the caller reports "could not check" */
   }
 }
 
 export function freshToken({ forceRefresh = false, nowMs = Date.now() } = {}) {
-  if (process.env.RAILWAY_API_TOKEN) return process.env.RAILWAY_API_TOKEN // secret-guard-ok: a variable name, no value
+  if (process.env.platform_API_TOKEN) return process.env.platform_API_TOKEN // secret-guard-ok: a variable name, no value
   let t = readCliToken()
   if (
     forceRefresh ||
@@ -110,14 +110,14 @@ async function main() {
   const t = token()
   if (!t) {
     console.log(
-      'railway-sources: no token (RAILWAY_API_TOKEN or `railway login`) -- could not check'
+      'platform-sources: no token (platform_API_TOKEN or `platform login`) -- could not check'
     )
     process.exit(2)
   }
   const query = `query { project(id: "${PROJECT_ID}") { services { edges { node { name repoTriggers { edges { node { repository branch } } } } } } } }`
   let body
   try {
-    const res = await fetch('https://backboard.railway.com/graphql/v2', {
+    const res = await fetch('https://backboard.platform.com/graphql/v2', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -128,14 +128,14 @@ async function main() {
     body = await res.json()
   } catch (e) {
     console.log(
-      `railway-sources: Railway did not answer (${e?.message ?? e}) -- could not check`
+      `platform-sources: platform did not answer (${e?.message ?? e}) -- could not check`
     )
     process.exit(2)
   }
   const edges = body?.data?.project?.services?.edges
   if (!Array.isArray(edges)) {
     console.log(
-      `railway-sources: unexpected answer -- could not check: ${JSON.stringify(body?.errors ?? body).slice(0, 200)}`
+      `platform-sources: unexpected answer -- could not check: ${JSON.stringify(body?.errors ?? body).slice(0, 200)}`
     )
     process.exit(2)
   }
@@ -146,13 +146,13 @@ async function main() {
   const missing = unwired(services)
   if (missing.length === 0) {
     console.log(
-      `railway-sources: ok -- ${MUST_DEPLOY_FROM_MAIN.length} services deploy from ${REPO}@${BRANCH}`
+      `platform-sources: ok -- ${MUST_DEPLOY_FROM_MAIN.length} services deploy from ${REPO}@${BRANCH}`
     )
     process.exit(0)
   }
   console.log(
-    `railway-sources: NOT WIRED to ${REPO}@${BRANCH}: ${missing.join(', ')}.\n` +
-      'Merges to main will not reach them. Reconnect: Railway service Settings > Source, ' +
+    `platform-sources: NOT WIRED to ${REPO}@${BRANCH}: ${missing.join(', ')}.\n` +
+      'Merges to main will not reach them. Reconnect: platform service Settings > Source, ' +
       'or GraphQL serviceConnect(id, input: { repo, branch }).'
   )
   process.exit(1)

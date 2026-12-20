@@ -4,7 +4,7 @@
 # checks' own scripts; tar for the archive the request carries.
 #
 # Since 2026-10-04 it also runs gHashTag/trinity's website checks (suite
-# `website`; owner: "run all experiments on Railway, the computer here is
+# `website`; owner: "run all experiments on platform, the computer here is
 # choking"). Those want two more things:
 #   - Node 22, the version trinity's CI pins. A whole Node 22 -- node and its
 #     own npm -- sits in /opt/node22; server.mjs puts it first on PATH for the

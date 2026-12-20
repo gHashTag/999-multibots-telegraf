@@ -45,7 +45,7 @@ Hence:
 - A bee that would need hours (a long deploy, a slow suite) checks once,
   reports where it stopped, and ends. The next round picks the PR up as a jam.
 
-## Every check runs on Railway, not on the Mac
+## Every check runs on platform, not on the Mac
 
 `./tri remote-check <suites> [-- files]` (`./tri runner` for health,
 `./tri runner deploy` if it is down). Exit 2 means unmeasured, never green.
@@ -80,7 +80,7 @@ stands-after-deploy --state open`. A stand that is red on two deploys
      `mcp-owner-access`). Note each network's state. `needs-connect` is the
      owner's move: the "connect Threads and LinkedIn" card is already on his
      phone, so do not send a second one. `no-client-id` and `no-seal-key` are
-     the owner's Railway variables; name them.
+     the owner's platform variables; name them.
    - `./tri meta` and `./tri blog-share 5`.
    - The t27 master runs above. For each red workflow, open its newest failed
      run (`gh run view ID --repo gHashTag/t27 --log-failed | tail -40`) and
@@ -91,7 +91,7 @@ stands-after-deploy --state open`. A stand that is red on two deploys
    `.claude/agents/queen-card-chat-keeper.md` ("One round", step 2). A PR
    waiting for review gets a reviewer bee in THIS round.
 4. **One anomaly, one action.**
-   - **Owner's move** (Connect, OAuth, a Railway variable value, a password, a
+   - **Owner's move** (Connect, OAuth, a platform variable value, a password, a
      "yes"): name the exact button or variable. Never do it yourself.
    - **Code defect**: one coder bee, `isolation: "worktree"`, with the failing
      evidence (ledger line, issue, run log). The bee adds the pin that fails
@@ -104,12 +104,12 @@ stands-after-deploy --state open`. A stand that is red on two deploys
    - Paste the bee block from `.claude/agents/queen-card-chat-keeper.md`
      ("What every bee is told") into every bee prompt, plus: "Do not run
      anything in the background; finish, report, and end."
-5. **Report through the Queen.** Read `TRIOS_API_TOKEN` from the Railway
+5. **Report through the Queen.** Read `TRIOS_API_TOKEN` from the platform
    service `queen-watch` into a variable
-   (`railway variables --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d
+   (`platform variables --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d
 --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 --service queen-watch
 --json`, take the one key with `jq -r`), then POST exactly these four
-   fields to `https://trios-agent-server-production.up.railway.app/queen/report`:
+   fields to `https://trios-agent-server-production.up.platform.app/queen/report`:
    `source: "queen-autonomy"`, `headline` (at most 120 characters), `body`,
    `needs_you` (true only when an owner move is open). Then `unset` the
    variable. The route answers 400 to any other field. A non-2xx answer goes

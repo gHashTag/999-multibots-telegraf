@@ -11,13 +11,13 @@
 #   tri meta put K    # the OWNER copies secret K in the portal, then runs this:
 #                     # clipboard -> vibee-render by stdin, clipboard wiped
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?repo root required}"
 shift
 cd "$ROOT" || exit 1
 RENDER=https://app.t27.ai
 if [ "${1:-}" = put ]; then
-  # The value goes clipboard -> pipe -> Railway: never an argument (ps sees
+  # The value goes clipboard -> pipe -> platform: never an argument (ps sees
   # those), never a file, never shell history, never printed. Only its length.
   k="${2:-}"
   case "$k" in
@@ -46,12 +46,12 @@ if [ "${1:-}" = put ]; then
     echo "$k: refused -- the clipboard ($n chars) is not $want; copy the value itself, not the page"
     exit 1
   fi
-  if pbpaste | tr -d ' \t\r\n' | railway variable set "$k" --stdin --skip-deploys \
+  if pbpaste | tr -d ' \t\r\n' | platform variable set "$k" --stdin --skip-deploys \
     --project "$RAIL_PROJECT" --environment "$RAIL_ENV" --service vibee-render >/dev/null 2>&1; then
     printf '' | pbcopy
     echo "$k: set ($n chars), clipboard wiped; deploy once all are in: tri meta"
   else
-    echo "$k: railway refused -- nothing set (railway login?)"
+    echo "$k: platform refused -- nothing set (platform login?)"
     exit 1
   fi
   exit 0
@@ -62,9 +62,9 @@ if [ "${1:-}" = card ]; then
   echo "card $2: HTTP $code -> $out"
   exit 0
 fi
-# Explicit service and environment: never relink (railway-link-flapping).
+# Explicit service and environment: never relink (platform-link-flapping).
 VARS=$(rvars vibee-render)
-[ -n "$VARS" ] || { echo "railway variables unreadable -- apps not checked"; }
+[ -n "$VARS" ] || { echo "platform variables unreadable -- apps not checked"; }
 isset() { printf '%s\n' "$VARS" | grep -qE "^$1=.+"; }
 for k in THREADS_APP_ID THREADS_APP_SECRET META_APP_ID META_APP_SECRET META_PAGE_ID META_TOKEN_KEY \
   LINKEDIN_CLIENT_ID LINKEDIN_CLIENT_SECRET X_CLIENT_ID X_CLIENT_SECRET; do

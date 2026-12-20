@@ -97,12 +97,12 @@ docker-compose up -d --build
 
 ## Health Monitoring
 
-Деплой идёт в Railway (сервис `999-multibots-telegraf`), поэтому состояние
+Деплой идёт в platform (сервис `999-multibots-telegraf`), поэтому состояние
 смотрится его инструментами:
 
 ```bash
-railway deployment list   # состояние последних сборок
-railway logs              # логи сервиса
+platform deployment list   # состояние последних сборок
+platform logs              # логи сервиса
 ```
 
 Проверять после деплоя:
@@ -135,12 +135,12 @@ the merge will produce:
 
 It runs on the Node major nearest the image's (Node 26 has its own global
 Storage and fails a test the image passes). Under heavy swap it takes ~30 min;
-the Railway gate on the merged commit remains the final word.
+the platform gate on the merged commit remains the final word.
 
 ### Log Monitoring
 
 ```bash
-railway logs                                     # прод, стрим
+platform logs                                     # прод, стрим
 docker logs 999-multibots --tail 100 --follow    # локальный контейнер
 docker-compose logs -f --tail=100                # локальный стек
 ```
@@ -193,7 +193,7 @@ ssh root@188.137.250.69 "cd /root/bot-farm && docker-compose logs --tail=50"
 bun run typecheck
 
 # View detailed logs
-railway logs
+platform logs
 
 # If simple fix needed
 bunx eslint . --ext .ts --fix
@@ -314,7 +314,7 @@ These commands don't require user approval in Claude Code:
 ### Quick Rollback
 
 ```bash
-railway deployment list
+platform deployment list
 ```
 
 ### Manual Rollback
@@ -371,7 +371,7 @@ ssh root@188.137.250.69 "cd /root/bot-farm && docker-compose restart"
 npm run deploy
 
 # 5. If still issues, rollback
-railway deployment list
+platform deployment list
 ```
 
 ### Database Connection Issues
@@ -434,7 +434,7 @@ bun run typecheck
        ↓
 Test in Telegram
        ↓
-railway logs (monitor)
+platform logs (monitor)
        ↓
 Success ✅
 ```
@@ -446,10 +446,10 @@ Success ✅
 ssh root@188.137.250.69 "cd /root/bot-farm && docker-compose ps"
 
 # Full system check
-railway deployment list
+platform deployment list
 
 # View recent errors
-railway logs
+platform logs
 
 # Test bot responsiveness
 # Send /start command in Telegram

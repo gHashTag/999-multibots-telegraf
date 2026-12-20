@@ -1,6 +1,6 @@
 ---
 name: 'VIBEE stack: hard-won lessons'
-description: 'Read BEFORE touching the vibee editor, render server, Railway services or the Supabase→Railway migration. Encodes defects that a passing build does NOT catch, dead-code traps that made three separate fixes land in files nobody renders, and the verification rules that caught them. Use when editing apps/vibee-editor, deploying to Railway project 999, or changing anything the bot writes to the assets table.'
+description: 'Read BEFORE touching the vibee editor, render server, platform services or the Supabase→platform migration. Encodes defects that a passing build does NOT catch, dead-code traps that made three separate fixes land in files nobody renders, and the verification rules that caught them. Use when editing apps/vibee-editor, deploying to platform project 999, or changing anything the bot writes to the assets table.'
 ---
 
 # VIBEE stack: hard-won lessons
@@ -15,13 +15,13 @@ Every real defect in this stack passed `npm run build`. Every one was caught by
 loading the deployed page and measuring it. If a change is not verified against
 the running service, it is not done.
 
-## ДЕНЬГИ С 09.09.2026: учёт живёт на Railway, Supabase — архив. Забудь про старое.
+## ДЕНЬГИ С 09.09.2026: учёт живёт на platform, Supabase — архив. Забудь про старое.
 
-Владелец, 2026-09-09: «старая база на Supabase, новая на Railway, там Postgres,
+Владелец, 2026-09-09: «старая база на Supabase, новая на platform, там Postgres,
 своя таблица уже давно. Забудь про старое уже». Это решение, а не наблюдение.
 
-**Где новый учёт.** Railway-сервис `Postgres-NFrq` (в `vibee-render` это
-`DATABASE_URL`, хост `postgres-nfrq.railway.internal`; снаружи —
+**Где новый учёт.** platform-сервис `Postgres-NFrq` (в `vibee-render` это
+`DATABASE_URL`, хост `postgres-nfrq.platform.internal`; снаружи —
 `DATABASE_PUBLIC_URL` того же сервиса, `ballast.proxy.rlwy.net`). Таблицы:
 
 - `user_tokens` — остаток токенов человека (`telegram_id text PK, balance int`);
@@ -42,7 +42,7 @@ the running service, it is not done.
 **Что старое.** Supabase-проект `yuukfqcsdhkyxegfwlcb`, таблица `payments_v2`
 (17 140 строк, 629 человек, всё до 2026-09-07) — экономика ботов Telegram.
 Читать для истории можно, **строить на ней новое нельзя**. Её копия
-`payments_v2` в Railway `Postgres-NFrq` — снимок до 2026-08-27, не живая
+`payments_v2` в platform `Postgres-NFrq` — снимок до 2026-08-27, не живая
 (бот пишет только в Supabase). В той базе есть триггер, переписывающий
 `service_type` в белый список (замер 2026-09-09: записал 2286 строк, сохранилось
 696), и RPC, которых нет в репозитории (`get_user_balance_v3`,
@@ -56,8 +56,8 @@ the running service, it is not done.
 2. «Кто платил» для нового проекта — `star_payments` / `token_invoices`, а не
    Supabase `payments_v2` (в `src/agent/crm-tools.ts` `платившие()` ещё читает
    старое — долг).
-3. Для запроса к Railway-базе бери `DATABASE_PUBLIC_URL` сервиса
-   `Postgres-NFrq` из `railway variables --service Postgres-NFrq --json` в
+3. Для запроса к platform-базе бери `DATABASE_PUBLIC_URL` сервиса
+   `Postgres-NFrq` из `platform variables --service Postgres-NFrq --json` в
    переменную, значение не печатай; `psql` установлен в /opt/homebrew/bin.
 4. Раздел «В боевом реестре платежей лежат ТЕСТОВЫЕ данные» ниже — про
    архив; он верен исторически и больше не руководство к действию.
@@ -83,9 +83,9 @@ own folder, then confirm the element exists in the live DOM.
 
 ## Traps by area
 
-### Railway
+### platform
 
-- `railwayConfigFile` resolves against the **repo root**; service-level
+- `platformConfigFile` resolves against the **repo root**; service-level
   `dockerfilePath` resolves against the **Root Directory**. Two conventions.
 - A service's **first** deployment races the Root Directory setting and builds
   the repo-root Dockerfile. Push a commit to a watched path to get a correct one.
@@ -95,7 +95,7 @@ own folder, then confirm the element exists in the live DOM.
   BrowserOS neo.
 - Serve **both** `/health` and `/healthz`: which config wins is not obvious.
 
-### Supabase → Railway Postgres
+### Supabase → platform Postgres
 
 - `SUPABASE_SERVICE_KEY` is **misnamed**: its JWT decodes to `role=anon`. The
   real one is `SUPABASE_SERVICE_ROLE_KEY`. `getSupabaseKey()` prefers the former,
@@ -106,14 +106,14 @@ own folder, then confirm the element exists in the live DOM.
 - Fetch numerics as `::text`. `JSON.parse` collapses `"30.00"` to `30` and the
   scale is gone. `payments_v2.stars` is `numeric(12,2)`.
 - `storage_path`, `trigger_word`, `type` are **NOT NULL** in `assets`.
-- Cutover happens in **Infisical, not Railway**: `core/infisical/index.ts:172`
+- Cutover happens in **Infisical, not platform**: `core/infisical/index.ts:172`
   overwrites `process.env` with every secret at boot.
 
 ### The editor
 
 - `supabase-js` always appends `rest/v1` to the base URL (`SupabaseClient.js:78`).
   A bare PostgREST needs a path-stripping gateway.
-- `response.statusText` is **empty on HTTP/2**, which is all Railway serves.
+- `response.statusText` is **empty on HTTP/2**, which is all platform serves.
   Always include the status code and body in error messages.
 - `--touch-target: 44px` exists in `index.css`. Nine controls set height through
   `padding` alone and measured 28px. Use explicit lists, never
@@ -234,7 +234,7 @@ DELETE обнулил бы баланс каждого клиента.
 вызывается ли вообще функция, прежде чем объяснять через неё поведение
 системы.
 
-## Self-hosted Inngest на Railway: три отдельные причины 502
+## Self-hosted Inngest на platform: три отдельные причины 502
 
 Сервис `inngest/inngest` крутился в петле перезапуска. Три разные ошибки
 подряд, каждая видна только после починки предыдущей:
@@ -244,10 +244,10 @@ DELETE обнулил бы баланс каждого клиента.
    именно hex. `openssl rand -hex 32`.
 2. `at least one event-key is required` — `INNGEST_EVENT_KEY` не задан вовсе.
 3. Деплой уже SUCCESS, но домен всё ещё 502: у домена `targetPort: null`, а
-   Inngest слушает `INNGEST_PORT=8288`, которого Railway не знает. Помогает
+   Inngest слушает `INNGEST_PORT=8288`, которого platform не знает. Помогает
    `PORT=8288` — прокси ищет именно его.
 
-Вывод шире Inngest: «упало» на Railway — это часто очередь из нескольких
+Вывод шире Inngest: «упало» на platform — это часто очередь из нескольких
 независимых причин. Смотри логи ПОСЛЕ каждой правки, а не после всех сразу, и
 не считай зелёный статус деплоя ответом сервиса — статус был SUCCESS, пока
 домен отдавал 502.
@@ -349,7 +349,7 @@ PR #935; создаётся тем же клиентом `./client` (id `telegra
 ## Мёртвый домен three-head-dragon.shop в цепочках fallback
 
 `three-head-dragon.shop` резолвится в `188.137.250.69` — СТАРЫЙ сервер, с
-которого проект переехал на Railway. Он не отвечает: HTTP 000 по https, по
+которого проект переехал на platform. Он не отвечает: HTTP 000 по https, по
 http, по голому IP и по самому пути коллбэка.
 
 Домен стоит последним элементом в десятках цепочек вида
@@ -364,8 +364,8 @@ fallback, а в повторяющейся ошибке: **нужная пере
 | `webhookUrl` в AI Reels, `urls.get/cancel` в lipsync | Зашито вообще без альтернативы                                                                                                   |
 
 Правило: увидел `env.X || 'literal-домен'` — проверь, какие переменные РЕАЛЬНО
-заданы в Railway, а не какие выглядят правильными в коде. Одна команда:
-`railway variables -s <сервис> --kv | grep URL`.
+заданы в platform, а не какие выглядят правильными в коде. Одна команда:
+`platform variables -s <сервис> --kv | grep URL`.
 
 Трекер: `npm run check:dead-domain`. Он намеренно НЕ роняет сборку — деление
 «зашито / fallback» грубое и даёт ложные срабатывания на тексте предупреждений
@@ -425,8 +425,8 @@ SDK. Разница между «положено в мой объект» и «
 детектор в `diagnostic.routes.ts`, который предупреждает, что webhook указывает
 на мёртвый хост.
 
-В самой Railway три переменные были ЗАДАНЫ на мёртвый домен: `ORIGIN`,
-`SERVER_API_URL`, `WEBHOOK_DOMAIN`. Переставлены на Railway-домен, а не удалены:
+В самой platform три переменные были ЗАДАНЫ на мёртвый домен: `ORIGIN`,
+`SERVER_API_URL`, `WEBHOOK_DOMAIN`. Переставлены на platform-домен, а не удалены:
 удаление перевернуло бы ветки `if (!webhookDomain)`. И это обезвредило ловушку —
 `SERVER_API_URL` не читается ничем, поэтому «очевидное исправление опечатки» в
 `API_SERVER_URL` поставило бы мёртвый хост ПЕРВЫМ в платёжной цепочке Robokassa,
@@ -3380,11 +3380,11 @@ typecheck.
 Формат переменной — `ключ:telegram_id,ключ:telegram_id`. Ключ это часть ДО
 двоеточия; передать пару целиком в `X-Agent-Key` — получить `-32001`.
 
-    PAIR=$(railway variables -s vibee-render --kv | grep '^AGENT_KEYS=' \
+    PAIR=$(platform variables -s vibee-render --kv | grep '^AGENT_KEYS=' \
       | cut -d= -f2- | tr -d '"' | cut -d, -f1)
     KEY="${PAIR%%:*}"
 
-`railway` привязан к каталогу: без `cd` в `apps/vibee-editor/render` команда
+`platform` привязан к каталогу: без `cd` в `apps/vibee-editor/render` команда
 молча вернёт пустоту, и запрос уйдёт без ключа.
 
 Важнее самой команды: **`tools/list` без подписи отвечает отказом, а не
@@ -3448,16 +3448,16 @@ Telegram не работал ни разу), `get` вместо `_get` в обр
 
 ## Публичный адрес приложения — app.t27.ai (замер 2026-08-26)
 
-`app.t27.ai` отдаёт 200 и ТОТ ЖЕ бандл, что `vibee-editor-production.up.railway.app`;
+`app.t27.ai` отдаёт 200 и ТОТ ЖЕ бандл, что `vibee-editor-production.up.platform.app`;
 `/feed` на нём тоже 200. Это адрес, который видят ЛЮДИ: он уходит в подпись
 поста в канале.
 
 - `SERVICE_ENDPOINTS.player` в `render-server.ts` — умолчание `https://app.t27.ai`,
-  переопределяется `PLAYER_URL` (в Railway задана туда же).
+  переопределяется `PLAYER_URL` (в platform задана туда же).
 - `feedLink()` в `player/src/components/Modals/PublishModal.tsx` — `app.t27.ai/feed`.
 
 История этой строки: мёртвый `vibee-player.fly.dev` → `window.location.origin`
-(служебный адрес Railway, читается как мусор) → голый `t27.ai` (главная сайта,
+(служебный адрес platform, читается как мусор) → голый `t27.ai` (главная сайта,
 ленту надо искать) → `app.t27.ai/feed`. Каждый раз замечали не сразу. Теперь
 свойство держит тест `Modals/__tests__/publishCaption.test.ts`.
 
@@ -3668,7 +3668,7 @@ domain invalid» — и поймать это в коде НЕЛЬЗЯ: iframe �
 любого обзора кода. Ключ бывает валиден по форме и мёртв по балансу; код при
 этом не меняется и все проверки остаются зелёными.
 
-    V=$(railway variables -s vibee-render --kv)   # из apps/vibee-editor/render
+    V=$(platform variables -s vibee-render --kv)   # из apps/vibee-editor/render
     curl -H "Authorization: Key $FAL_KEY" -X POST https://queue.fal.run/fal-ai/flux/schnell -d '{"prompt":"a"}'
     curl -H "xi-api-key: $ELEVENLABS_API_KEY" https://api.elevenlabs.io/v1/voices
     curl -H "Authorization: Bearer $REPLICATE_API_TOKEN" https://api.replicate.com/v1/account
@@ -5171,7 +5171,7 @@ RULE. Every DISCOVERY surface must be public by construction and must have a
 test that fetches it with NO credentials at all. Auth on a discovery document is
 indistinguishable from not shipping the protocol.
 
-## Which Railway services this product actually uses: three of twelve
+## Which platform services this product actually uses: three of twelve
 
 Measured 2026-08-31 from the deployed variables, not from the topology picture.
 
@@ -5180,7 +5180,7 @@ vibee-render itself: /mcp, /a2a, /upload, /render, the feed, the money
 Bucket S3_PUBLIC_URL -> bucket-production-8259; every image, audio
 and render lands here, because provider links expire in about
 an hour
-Postgres-NFrq DATABASE_URL -> postgres-nfrq.railway.internal; tokens, the
+Postgres-NFrq DATABASE_URL -> postgres-nfrq.platform.internal; tokens, the
 feed, autopilot state
 
 USED BY THE BOT, which is a different service:
@@ -5222,7 +5222,7 @@ All three of its exports -- a2aCard, handleA2ACard, handleA2A -- are referenced
 ZERO times in render-server.ts. The only importer in the whole package is
 a2a-local.ts, whose first line reads "Локальный харнесс A2A/MCP -- НЕ
 коммитить" and which is not named in package.json, the Dockerfile or
-railway.json. So the protocol runs on a local harness that was marked
+platform.json. So the protocol runs on a local harness that was marked
 do-not-commit, was committed anyway, and is not what production serves.
 
 THE MEASUREMENT TRAP THAT HID IT. On this server a MISSING route and a
@@ -6362,7 +6362,7 @@ NaN, где совпасть не может ни с чем, — то есть �
 
 Но сравнивают они с `const ADMIN_TELEGRAM_ID = '144022504'` — **литералом**.
 Имя выглядит как переменная окружения, и во всех остальных файлах с этим именем
-это она и есть. Значит смена `ADMIN_IDS` в Railway **не влияет** на то, кто может
+это она и есть. Значит смена `ADMIN_IDS` в platform **не влияет** на то, кто может
 перезапустить контейнер. Направление безопасное (пускает одного), но право живёт
 вне конфигурации.
 
@@ -8692,7 +8692,7 @@ consume-once). Каждая перепись проверяет НАЛИЧИЕ. 
 человека и не разделяет ни одного флага с первым.
 
 Безопасно это делает **одна строка в конфиге развёртывания**:
-`railway.toml: numReplicas = 1`. И до сегодня ничто не связывало это число с
+`platform.toml: numReplicas = 1`. И до сегодня ничто не связывало это число с
 деньгами: поднявший его ради нагрузки сделал бы рутинную правку масштабирования,
 которая молча обесценивает двадцать один сторож.
 
@@ -9894,7 +9894,7 @@ it.188 стоила половины итерации на вопрос «поч
 
 Вакуумных не нашлось: все 57 оказались ВНЕ ДОСЯГАЕМОСТИ пробы, а не пустыми —
 поведенческие на `vi.mock` не читают исходники вовсе, `guardsAssumeOneProcess`
-читает `railway.toml`, карта инвариантов читает `*.md` и сам `tri`, часть
+читает `platform.toml`, карта инвариантов читает `*.md` и сам `tri`, часть
 читает через `scripts/`, который проба щадит намеренно.
 
 Отрицательный результат стоит ровно столько, сколько стоит его знаменатель.
@@ -10818,7 +10818,7 @@ safe-area-инсеты, а Apple HIG прямо включает в safe area в
 **Команды.** `tri reachable <url> [--size WxH] [--gate]` — перепись достижимости
 по живой странице (и `tri reachable-check` — самопроверка на заведомо закрытой
 кнопке). `tri player-deploy` — редеплой vibee-editor с ожиданием СМЕНЫ хеша
-бандла: мерж в main плеер не выкатывает, а панель Railway показывает SUCCESS от
+бандла: мерж в main плеер не выкатывает, а панель platform показывает SUCCESS от
 прошлой сборки.
 
 ## A FRESH CLONE RUNS NO HOOKS, AND THAT IS INVISIBLE
@@ -10863,7 +10863,7 @@ Caught before merging, only by re-reading `ToolContext`'s own field list.
 context object's own type for one first** — `ToolContext`, `ctx`, request
 handlers in this codebase already carry more of these than a skim suggests.
 
-**Commands.** `tri turn-log <id>` — grep live Railway logs for both ends of a
+**Commands.** `tri turn-log <id>` — grep live platform logs for both ends of a
 turn logged under `[agent:turn]` (added this same session).
 
 ## REPLACING `TabView` WITH YOUR OWN BAR DROPS TWO CONTRACTS SILENTLY (2026-10-02)

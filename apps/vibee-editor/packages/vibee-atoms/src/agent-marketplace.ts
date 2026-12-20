@@ -394,8 +394,8 @@ export const MARKETPLACE_AGENTS: readonly MarketplaceAgentListing[] = [
       ru: 'Доводит нативный AArch64-бэкенд t27 (без LLVM) до 100% корпуса спеков',
     },
     promise: {
-      en: 'Reads the blocker list from `t27b corpus --blockers` and the Railway lab, proposes the next construct family to lower, writes the change with a test, and reports the pass/reference numbers a run printed -- "not run" otherwise.',
-      ru: 'Читает список блокеров из `t27b corpus --blockers` и Railway-лаборатории, предлагает следующее семейство конструкций для опускания, пишет изменение вместе с тестом и сообщает числа pass/reference, которые напечатал прогон, — иначе «не запускалось».',
+      en: 'Reads the blocker list from `t27b corpus --blockers` and the platform lab, proposes the next construct family to lower, writes the change with a test, and reports the pass/reference numbers a run printed -- "not run" otherwise.',
+      ru: 'Читает список блокеров из `t27b corpus --blockers` и platform-лаборатории, предлагает следующее семейство конструкций для опускания, пишет изменение вместе с тестом и сообщает числа pass/reference, которые напечатал прогон, — иначе «не запускалось».',
     },
     status: 'training',
     creator: 'T27',

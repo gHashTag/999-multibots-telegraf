@@ -76,14 +76,14 @@ function resolveKey() {
   // The deployment is the most trustworthy source: it is what production uses.
   // Slow (a network round trip), so it comes after the cheap ones.
   const rail = sh(
-    "railway variables -s vibee-render --kv 2>/dev/null | grep '^KIE_AI_API_KEY=' | cut -d= -f2-"
+    "platform variables -s vibee-render --kv 2>/dev/null | grep '^KIE_AI_API_KEY=' | cut -d= -f2-"
   )
-  if (rail) return { key: rail, from: 'railway vibee-render' }
+  if (rail) return { key: rail, from: 'platform vibee-render' }
 
   const bot = sh(
-    "railway variables -s 999-multibots-telegraf --kv 2>/dev/null | grep '^KIE_AI_API_KEY=' | cut -d= -f2-"
+    "platform variables -s 999-multibots-telegraf --kv 2>/dev/null | grep '^KIE_AI_API_KEY=' | cut -d= -f2-"
   )
-  if (bot) return { key: bot, from: 'railway 999-multibots-telegraf' }
+  if (bot) return { key: bot, from: 'platform 999-multibots-telegraf' }
 
   const inf = sh('infisical secrets get KIE_AI_API_KEY --plain 2>/dev/null')
   if (inf) return { key: inf, from: 'infisical' }
@@ -274,7 +274,7 @@ const before = await credits()
 if (before === null) {
   const m = KEY
     ? `баланс не прочитан (ключ из: ${KEY_FROM})`
-    : 'ключ не найден: ни в окружении, ни в .env, ни в railway, ни в infisical'
+    : 'ключ не найден: ни в окружении, ни в .env, ни в platform, ни в infisical'
   if (JSON_OUT) console.log(JSON.stringify({ error: m }))
   else console.error(`\n  ?    НЕ ИЗМЕРЕНО: ${m}\n`)
   process.exit(2)

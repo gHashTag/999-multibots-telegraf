@@ -416,7 +416,7 @@ if [ $EXIT_CODE -eq 0 ]; then
   echo "✅ All tests passed. Safe to deploy."
   # The script moved out of the repository root into scripts/deploy/.
   # It builds locally and ships over SSH to 188.137.250.69; production today is
-  # deployed by Railway on merge to main (see CLAUDE.md, "Деплой (Railway)").
+  # deployed by platform on merge to main (see CLAUDE.md, "Деплой (platform)").
   ./scripts/deploy/deploy-local-build.sh
 else
   echo "❌ Tests failed. Deployment blocked."

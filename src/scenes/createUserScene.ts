@@ -167,7 +167,7 @@ const createUserStep = async (ctx: MyTextMessageContext) => {
       // OFF by default since 2026-10-12 (owner): the kie.ai balance was at
       // zero, every registration spent owner money on a portrait, and each
       // "Credits insufficient" failure paged the owner's phone twice. The
-      // default is deliberately OFF, not ON: Railway variables have drifted
+      // default is deliberately OFF, not ON: platform variables have drifted
       // between projects before, and a lost variable must never silently
       // re-enable an owner-paid gift. To turn it back on, set
       // WELCOME_GIFT_ENABLED=true (with the provider account funded).

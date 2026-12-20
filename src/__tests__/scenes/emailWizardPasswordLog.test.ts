@@ -3,7 +3,7 @@
  *
  * getInvoiceId received password1 (the real ROBOKASSA_PASSWORD_1) and logged it
  * verbatim in the 'Start getInvoiceId' object. The global setupSafeConsoleLogging
- * patch does not redact plain strings, so the secret reached stdout/Railway logs;
+ * patch does not redact plain strings, so the secret reached stdout/platform logs;
  * a log reader could forge valid Robokassa payment-initiation signatures. The
  * sibling getRuBillWizard already logs only hasPassword1 / a 5-char preview.
  *

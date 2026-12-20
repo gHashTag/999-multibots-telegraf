@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   fixedDriver,
   driverFromEnv,
-  railwayRestart,
+  platformRestart,
 } from './src/browser/pod-driver'
 import {
   browserAnswers,
@@ -103,7 +103,7 @@ describe('the driver restarts the pod for real, or admits it cannot', () => {
             : { data: { deploymentRestart: true } },
       }
     }) as unknown as typeof fetch
-    const ok = await railwayRestart({
+    const ok = await platformRestart({
       token: 't',
       serviceId: 's',
       environmentId: 'e',
@@ -135,7 +135,7 @@ describe('the driver restarts the pod for real, or admits it cannot', () => {
             : { data: { deploymentRestart: true } },
       }
     }) as unknown as typeof fetch
-    await railwayRestart({
+    await platformRestart({
       token: 't',
       serviceId: 'svc',
       environmentId: 'env',
@@ -168,7 +168,7 @@ describe('the driver restarts the pod for real, or admits it cannot', () => {
       }
     }) as unknown as typeof fetch
     expect(
-      await railwayRestart({
+      await platformRestart({
         token: 'proj',
         serviceId: 's',
         environmentId: 'e',
@@ -178,13 +178,13 @@ describe('the driver restarts the pod for real, or admits it cannot', () => {
     expect(headers.slice(0, 2)).toEqual(['account', 'project'])
   })
 
-  it('does not claim a restart when Railway refuses', async () => {
+  it('does not claim a restart when platform refuses', async () => {
     const fetchImpl = (async () => ({
       ok: true,
       json: async () => ({ errors: [{ message: 'Not Authorized' }] }),
     })) as unknown as typeof fetch
     await expect(
-      railwayRestart({
+      platformRestart({
         token: 't',
         serviceId: 's',
         environmentId: 'e',
@@ -199,15 +199,15 @@ describe('the driver restarts the pod for real, or admits it cannot', () => {
       BROWSER_POD_ENDPOINT: 'pod.internal:8080',
     }
     const exec = async () => ({ stdout: '' })
-    const half = driverFromEnv({ ...base, RAILWAY_API_TOKEN: 'tok' }, exec)!
+    const half = driverFromEnv({ ...base, platform_API_TOKEN: 'tok' }, exec)!
     const whole = driverFromEnv(
       {
         ...base,
-        RAILWAY_API_TOKEN: 'tok',
+        platform_API_TOKEN: 'tok',
         BROWSER_POD_SERVICE_ID: 'svc',
-        RAILWAY_ENVIRONMENT_ID: 'env',
+        platform_ENVIRONMENT_ID: 'env',
         /* Nowhere, so the test reaches no API at all. */
-        RAILWAY_API: 'http://127.0.0.1:9/graphql',
+        platform_API: 'http://127.0.0.1:9/graphql',
       },
       exec
     )!

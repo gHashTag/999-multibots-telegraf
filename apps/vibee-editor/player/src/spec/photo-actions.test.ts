@@ -19,7 +19,7 @@ import {
 import { translations } from '../atoms/language'
 
 const PIC =
-  'https://bucket-production-8259.up.railway.app/vibee-assets/assets/1-a-agent-edit-2.png'
+  'https://bucket-production-8259.up.platform.app/vibee-assets/assets/1-a-agent-edit-2.png'
 
 describe('spec photo-actions.t27 against the host', () => {
   it('the row shows for the Blogger with a photo, never without one or for another agent', () => {

@@ -601,7 +601,7 @@ apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: is the browser
 apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot accepts a PROJECT token, which the account header refuses
 apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot admits it when this deployment has no way to restart the service
 apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot asks for a SUCCESS deployment the way the API accepts it
-apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot does not claim a restart when Railway refuses
+apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot does not claim a restart when platform refuses
 apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot is wired ONLY when all three of token, service and environment are set
 apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: the driver restarts the pod for real, or admits it cannot restarts the deployment that exists, without rebuilding it
 apps/vibee-editor/render/a-restart-that-did-not-happen.test.ts :: what the broker reports RETURNS FALSE, AND STARTS NOTHING, when the pod could not be restarted
@@ -3325,8 +3325,8 @@ apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision en
 apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint a refused vision key falls back to the chat provider for photos and is not asked again
 apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint a video is sampled into frames with ffmpeg and described from those frames in ONE request
 apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint a video with no vision endpoint is still an honest null without any call
-apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint giving way to a live request is logged as info (stdout), never on stderr, which Railway files as error
-apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint visionConfig: no key -> null; defaults to the Railway private host; explicit base and model win
+apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint giving way to a live request is logged as info (stdout), never on stderr, which platform files as error
+apps/vibee-editor/render/media-library.test.ts :: describeMedia with a vision endpoint visionConfig: no key -> null; defaults to the platform private host; explicit base and model win
 apps/vibee-editor/render/media-library.test.ts :: describeMedia: every file the sweep meets keeps a PDF pending while its reader is not installed: the next deploy brings it
 apps/vibee-editor/render/media-library.test.ts :: describeMedia: every file the sweep meets keeps the words when the vision endpoint fails on the same video
 apps/vibee-editor/render/media-library.test.ts :: describeMedia: every file the sweep meets reads a PDF out of the bucket through pdftotext
@@ -5233,7 +5233,7 @@ apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: ev
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: every redirect hop passes the guard a public page that 302s to file:///etc/passwd is refused
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: every redirect hop passes the guard a public page that 302s to http://127.0.0.1:8080/admin is refused
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: every redirect hop passes the guard a public page that 302s to http://169.254.169.254/latest/meta-data/iam/ is refused
-apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: every redirect hop passes the guard a public page that 302s to http://postgres.railway.internal/ is refused
+apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: every redirect hop passes the guard a public page that 302s to http://postgres.platform.internal/ is refused
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: every redirect hop passes the guard downloads the FINAL url of a public chain, never following on its own
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: ffmpeg never sees a url ffprobe and every ffmpeg call get only the local temp file, and may open nothing else
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the download is capped by counting, not by believing a declared size over the cap is refused before the body is read
@@ -5245,7 +5245,7 @@ apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: th
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the url is refused before any socket opens refuses http://127.0.0.1/reel.mp4
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the url is refused before any socket opens refuses http://169.254.169.254/latest/meta-data/
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the url is refused before any socket opens refuses http://[::1]/reel.mp4
-apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the url is refused before any socket opens refuses http://vibee-render.railway.internal/reel.mp4
+apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the url is refused before any socket opens refuses http://vibee-render.platform.internal/reel.mp4
 apps/vibee-editor/render/src/agent/reel-analyze-ssrf.test.ts :: reel_analyze: the url is refused before any socket opens the tool refuses file:// too
 apps/vibee-editor/render/src/agent/reel-poster.test.ts :: drawing one poster answers null, never throws, when ffmpeg fails or draws nothing
 apps/vibee-editor/render/src/agent/reel-poster.test.ts :: drawing one poster never hands ffmpeg anything but a web address
@@ -7895,7 +7895,7 @@ deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen never 
 deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen never redeploys while the newest loop deployment is live
 deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen no journal time or no numeric balance is said, never passed silently
 deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen no secret reaches a request body or the log
-deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen not configured: says what it cannot measure, and only IGLA_RAILWAY_TOKEN ticks
+deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen not configured: says what it cannot measure, and only IGLA_platform_TOKEN ticks
 deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen reads every limit from the board: OVERRUN, LOWBAL, SPEND
 deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen stays quiet the next hour when nothing changed and no tick is due
 deployment/queen-watch/igla.test.mjs :: igla: the loop watch on the Queen the DM follows the anomaly codes; a blind line goes to the Queen only
@@ -7939,7 +7939,7 @@ deployment/queen-watch/watch.test.mjs :: secrets never appear in an issue commen
 deployment/queen-watch/watch.test.mjs :: secrets never appear in stdout, even when every road fails
 deployment/queen-watch/watch.test.mjs :: secrets never appear in the Telegram, Queen or issue payload (red, new issue)
 deployment/queen-watch/watch.test.mjs :: secrets never appear in the first-run green report
-deployment/queen-watch/watch.test.mjs :: secrets without RAILWAY_API_TOKEN the log is not measured, never ok
+deployment/queen-watch/watch.test.mjs :: secrets without platform_API_TOKEN the log is not measured, never ok
 deployment/queen-watch/watch.test.mjs :: secrets without both keys nothing is measured
 deployment/queen-watch/watch.test.mjs :: the BROWSER page a board that redirects the frame is broken, not the app answering twice
 deployment/queen-watch/watch.test.mjs :: the BROWSER page a crash in one watch does not silence the other
@@ -8032,7 +8032,7 @@ scripts/hive-failures.test.ts :: what counts as a lost picture counts a lost pic
 scripts/hive-failures.test.ts :: what counts as a lost picture does not count an ordinary card as a loss
 scripts/hive-failures.test.ts :: what counts as a lost picture reads the reason out of the note
 scripts/honesty.test.ts :: tri honesty a broken counter is "not measured", never "ok"
-scripts/honesty.test.ts :: tri honesty a flagged head stays rc 1 when Railway lists no deployments
+scripts/honesty.test.ts :: tri honesty a flagged head stays rc 1 when platform lists no deployments
 scripts/honesty.test.ts :: tri honesty a malformed line still counts as one flag
 scripts/honesty.test.ts :: tri honesty a silent endpoint is rc 2 "not measured", never ok
 scripts/honesty.test.ts :: tri honesty an unknown note is still a flag, printed verbatim
@@ -8111,20 +8111,20 @@ scripts/probe-worktrees.test.ts :: tri worktrees --apply removes an old branch i
 scripts/probe-worktrees.test.ts :: tri worktrees --apply removes an old tree on a merged PR name with no commits
 scripts/probe-worktrees.test.ts :: tri worktrees --apply removes build output whose names .gitignore does not list
 scripts/probe-worktrees.test.ts :: tri worktrees --apply treats an empty ignored folder as harmless
-scripts/railway-config-check.test.ts :: does a changed file trigger a deploy a bot test does not redeploy the bot, a bot source file does
-scripts/railway-config-check.test.ts :: does a changed file trigger a deploy a player source change deploys the mini app and not the bot
-scripts/railway-config-check.test.ts :: does a changed file trigger a deploy a player test alone deploys nothing: the later negation wins
-scripts/railway-config-check.test.ts :: does a changed file trigger a deploy reads single stars as one path segment
-scripts/railway-config-check.test.ts :: does a changed file trigger a deploy treats a dot as a dot, not as any character
-scripts/railway-config-check.test.ts :: reading the repository railway.toml files reads the bot's file: its name and the src patterns that caused the skips
-scripts/railway-config-check.test.ts :: reading the repository railway.toml files reads the mini app's own file, multi-line array and comments included
-scripts/railway-config-check.test.ts :: reading the repository railway.toml files reads the render service, which now declares its own patterns
-scripts/railway-config-check.test.ts :: reading the repository railway.toml files says null, not an empty list, when a file sets no watchPatterns
-scripts/railway-config-check.test.ts :: which config a service reads accepts the corrected setting and the render service as it is
-scripts/railway-config-check.test.ts :: which config a service reads does not judge a service without a Root Directory by location
-scripts/railway-config-check.test.ts :: which config a service reads does not mistake a sibling folder with a shared prefix for the root
-scripts/railway-config-check.test.ts :: which config a service reads flags the exact mistake: a root config for a service with a Root Directory
-scripts/railway-config-check.test.ts :: which config a service reads treats a missing config as a problem, not as fine
+scripts/platform-config-check.test.ts :: does a changed file trigger a deploy a bot test does not redeploy the bot, a bot source file does
+scripts/platform-config-check.test.ts :: does a changed file trigger a deploy a player source change deploys the mini app and not the bot
+scripts/platform-config-check.test.ts :: does a changed file trigger a deploy a player test alone deploys nothing: the later negation wins
+scripts/platform-config-check.test.ts :: does a changed file trigger a deploy reads single stars as one path segment
+scripts/platform-config-check.test.ts :: does a changed file trigger a deploy treats a dot as a dot, not as any character
+scripts/platform-config-check.test.ts :: reading the repository platform.toml files reads the bot's file: its name and the src patterns that caused the skips
+scripts/platform-config-check.test.ts :: reading the repository platform.toml files reads the mini app's own file, multi-line array and comments included
+scripts/platform-config-check.test.ts :: reading the repository platform.toml files reads the render service, which now declares its own patterns
+scripts/platform-config-check.test.ts :: reading the repository platform.toml files says null, not an empty list, when a file sets no watchPatterns
+scripts/platform-config-check.test.ts :: which config a service reads accepts the corrected setting and the render service as it is
+scripts/platform-config-check.test.ts :: which config a service reads does not judge a service without a Root Directory by location
+scripts/platform-config-check.test.ts :: which config a service reads does not mistake a sibling folder with a shared prefix for the root
+scripts/platform-config-check.test.ts :: which config a service reads flags the exact mistake: a root config for a service with a Root Directory
+scripts/platform-config-check.test.ts :: which config a service reads treats a missing config as a problem, not as fine
 scripts/replica-count.test.ts :: how many processes a deployment describes adds the regions up rather than believing the top-level number
 scripts/replica-count.test.ts :: how many processes a deployment describes judges the service whose guards depend on it
 scripts/replica-count.test.ts :: how many processes a deployment describes matches production shape: one region, one replica
@@ -8152,8 +8152,8 @@ scripts/stands-after-deploy.test.ts :: failingStands every stand NOT MEASURED an
 scripts/stands-after-deploy.test.ts :: failingStands groups failing runs by stand with the assertion and the screenshot
 scripts/stands-after-deploy.test.ts :: latestSuccess takes the newest SUCCESS deploy, never a SKIPPED one
 scripts/stands-after-deploy.test.ts :: planIssues never files the same stand + deploy twice, comments on an open one
-scripts/stands-after-deploy.test.ts :: tri stands-after-deploy install (PATH of the launchd job) a logged-out railway refuses loudly, writes no plist, prints no token
-scripts/stands-after-deploy.test.ts :: tri stands-after-deploy install (PATH of the launchd job) bakes the logged-in railway from the current PATH, not a login shell
+scripts/stands-after-deploy.test.ts :: tri stands-after-deploy install (PATH of the launchd job) a logged-out platform refuses loudly, writes no plist, prints no token
+scripts/stands-after-deploy.test.ts :: tri stands-after-deploy install (PATH of the launchd job) bakes the logged-in platform from the current PATH, not a login shell
 scripts/stands-after-deploy.test.ts :: tri stands-after-deploy run (CLI, seams) --dry files nothing and changes no state, even when nothing measured
 scripts/stands-after-deploy.test.ts :: tri stands-after-deploy run (CLI, seams) a new deploy with the stand still red comments on the open issue
 scripts/stands-after-deploy.test.ts :: tri stands-after-deploy run (CLI, seams) files one issue per failing stand, and nothing again for the same deploy
@@ -8301,9 +8301,9 @@ scripts/tri-holders.test.ts :: tri holders two worktrees on one branch = rc 1; a
 scripts/tri-holders.test.ts :: tri holders without a branch, a branch held twice is rc 1
 scripts/tri-inflight.test.ts :: tri inflight a deployment row is printed as is
 scripts/tri-inflight.test.ts :: tri inflight a failed gh says open PRs are unknown; an empty answer says none open
-scripts/tri-inflight.test.ts :: tri inflight a failed railway call says unknown, not a blank
+scripts/tri-inflight.test.ts :: tri inflight a failed platform call says unknown, not a blank
 scripts/tri-inflight.test.ts :: tri inflight ends with the tri jam summary, and a gh that cannot answer is UNMEASURED
-scripts/tri-inflight.test.ts :: tri inflight railway answering with no rows says so, apart from failure
+scripts/tri-inflight.test.ts :: tri inflight platform answering with no rows says so, apart from failure
 scripts/tri-iphone-processed.test.ts :: build_wait.rb beta records the number it uploaded, after the upload
 scripts/tri-iphone-processed.test.ts :: build_wait.rb keeps waiting on PROCESSING, and on an unlisted upload it knows of
 scripts/tri-iphone-processed.test.ts :: build_wait.rb maps every processing state, expired apart from ready
@@ -8326,7 +8326,7 @@ scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a final 
 scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a new answer after a sent one goes out too
 scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a refused send warns, keeps the exit code, and is retried next time
 scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a sent answer that cannot be recorded says it will be sent again
-scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a stubbed curl never makes tri read the real token from Railway
+scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a stubbed curl never makes tri read the real token from platform
 scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram a token outside the bot-token alphabet never reaches the curl config
 scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram still processing and nothing uploaded send nothing
 scripts/tri-iphone-processed.test.ts :: tri iphone processed --telegram without --telegram nothing is sent
@@ -8683,8 +8683,8 @@ src/__tests__/bot-api-resilience.test.ts :: a bot that does not answer is asked 
 src/__tests__/bot-api-resilience.test.ts :: a bot that does not answer is asked again, not dropped a listed bot: asked at once, then until it answers -- with no end
 src/__tests__/bot-api-resilience.test.ts :: a bot that does not answer is asked again, not dropped the bot service wires it: listed bots never inline, a failed check retried, not dropped
 src/__tests__/bot-api-resilience.test.ts :: the bots that must stay on the cloud BOT_TOKEN_1 carries the alerts: listing it stops the deploy
-src/__tests__/bot-api-resilience.test.ts :: tooling outside the service fails closed no BOT_API_LOCAL_BOTS and not on Railway: refuses, instead of assuming every bot is on the cloud
-src/__tests__/bot-api-resilience.test.ts :: tooling outside the service fails closed set (even empty), or run with a Railway service variables: known
+src/__tests__/bot-api-resilience.test.ts :: tooling outside the service fails closed no BOT_API_LOCAL_BOTS and not on platform: refuses, instead of assuming every bot is on the cloud
+src/__tests__/bot-api-resilience.test.ts :: tooling outside the service fails closed set (even empty), or run with a platform service variables: known
 src/__tests__/bot-api-resilience.test.ts :: when our server stops answering, the admin hears it a 404 at `/` is an answering server; only 5xx and silence are not
 src/__tests__/bot-api-resilience.test.ts :: when our server stops answering, the admin hears it every failure is logged; the admin is told once going down and once coming back
 src/__tests__/bot-api-resilience.test.ts :: when our server stops answering, the admin hears it nothing listed, nothing watched
@@ -9021,7 +9021,7 @@ src/__tests__/bot/shutdownDoesNotPageTheOwner.test.ts :: stopping the bots on a 
 src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: gracefulShutdown drains the agent lanes before it exits stops polling, then awaits the drain, then tells everyone left, then exits
 src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: gracefulShutdown drains the agent lanes before it exits the function and its boundary are where this test looks
 src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: the drain budget SHUTDOWN_DRAIN_MS: a number is used, anything else is the 25 s default -- never 0 by accident
-src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: the drain budget ends before Railway kills the container: drainingSeconds in [deploy] is longer than the drain
+src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: the drain budget ends before platform kills the container: drainingSeconds in [deploy] is longer than the drain
 src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: who was left unanswered is told to their seller a turn that outlives the drain is reported: one message to the seller naming the client
 src/__tests__/bot/shutdownDrainsAgentTurns.test.ts :: who was left unanswered is told to their seller nothing unfinished, nothing sent
 src/__tests__/bot/startGreeting.test.ts :: the greeting keyboard drops rubles where the bot hides them, and web_app buttons outside a private chat
@@ -9165,10 +9165,10 @@ src/__tests__/config/paymentUrl.test.ts :: BASE_PAYMENT_URL: цепочка не
 src/__tests__/config/paymentUrl.test.ts :: BASE_PAYMENT_URL: цепочка не должна падать на мёртвый домен в проде берёт BASE_WEBHOOK_URL, когда трёх других переменных нет
 src/__tests__/content-factory-storage.test.ts :: the file name in the header a Cyrillic name is percent-encoded, not thrown on
 src/__tests__/content-factory-storage.test.ts :: the file name in the header an ASCII name survives a round trip unchanged
-src/__tests__/content-factory-storage.test.ts :: the shelf address a bare Railway host still produces a usable URL
+src/__tests__/content-factory-storage.test.ts :: the shelf address a bare platform host still produces a usable URL
 src/__tests__/content-factory-storage.test.ts :: the shelf address a trailing slash does not become a double slash
 src/__tests__/content-factory-storage.test.ts :: the shelf address an address that already has a scheme is left alone
-src/__tests__/content-factory-storage.test.ts :: the shelf address the sign-in host from Railway is not where files go
+src/__tests__/content-factory-storage.test.ts :: the shelf address the sign-in host from platform is not where files go
 src/__tests__/core/agentHive/answer.test.ts :: an agent bot answers as its agent answers @all in the hive, in the room, replying in the same topic
 src/__tests__/core/agentHive/answer.test.ts :: an agent bot answers as its agent answers a hive bot by tag in the name of the person who started the chain, then waits out the cooldown
 src/__tests__/core/agentHive/answer.test.ts :: an agent bot answers as its agent answers a person in its own topic without a tag
@@ -9971,7 +9971,7 @@ src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: catalog → tools 
 src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: catalog → tools reads the catalog from /api/v2/operations without a key
 src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: execution carries the signing key content-type is set only when there is a body
 src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: execution carries the signing key sends Authorization: Bearer <signing key> and returns the body
-src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: fail-closed config defaults the base URL to the Railway Inngest service and trims overrides
+src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: fail-closed config defaults the base URL to the platform Inngest service and trims overrides
 src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: fail-closed config refuses to start without INNGEST_SIGNING_KEY
 src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: request shape mirrors upstream apiv2mcp.Request GET leftovers become the query string; POST leftovers become the JSON body
 src/__tests__/inngest/mcpRestProxy.test.ts :: mcp-rest-proxy: request shape mirrors upstream apiv2mcp.Request a missing path param is named, not sent as a literal brace
@@ -10032,7 +10032,7 @@ src/__tests__/inngest/p0Fixes2026-09-13.test.ts :: monitoring-logs-analyze reads
 src/__tests__/inngest/p0Fixes2026-09-13.test.ts :: monitoring-logs-analyze reads what the logger writes parses the winston printf line format
 src/__tests__/inngest/p0Fixes2026-09-13.test.ts :: monitoring-logs-analyze reads what the logger writes returns null for continuation lines
 src/__tests__/inngest/p0Fixes2026-09-13.test.ts :: monitoring-logs-analyze reads what the logger writes still parses the legacy JSON timestamp form
-src/__tests__/inngest/platformEnvAndSyncOnBoot.test.ts :: PLATFORM_ENV_PRECEDENCE lists the topology keys that Railway/Fly own
+src/__tests__/inngest/platformEnvAndSyncOnBoot.test.ts :: PLATFORM_ENV_PRECEDENCE lists the topology keys that platform/Fly own
 src/__tests__/inngest/platformEnvAndSyncOnBoot.test.ts :: applySecretsToEnv keeps platform-owned keys already set in env, applies the rest
 src/__tests__/inngest/platformEnvAndSyncOnBoot.test.ts :: applySecretsToEnv treats an empty platform value as unset
 src/__tests__/inngest/platformEnvAndSyncOnBoot.test.ts :: resolveInngestServeHost prefers the SDK name, falls back to the repo alias, strips trailing slash
@@ -10384,7 +10384,7 @@ src/__tests__/money/fluxMaxBatchRefundExactCharge.test.ts :: generateFluxKontext
 src/__tests__/money/geminiChargedNoRefund.test.ts :: generateGeminiImage refunds a failed paid generation (no charged-no-refund) also refunds a delivery failure (sendPhotoWithFallback returns false, never throws)
 src/__tests__/money/geminiChargedNoRefund.test.ts :: generateGeminiImage refunds a failed paid generation (no charged-no-refund) refunds the ACTUAL charged amount, gated so a free generation is never minted
 src/__tests__/money/geminiChargedNoRefund.test.ts :: generateGeminiImage refunds a failed paid generation (no charged-no-refund) refunds via refundAndTell on a generation error
-src/__tests__/money/guardsAssumeOneProcess.test.ts :: the money guards assume exactly one process railway.toml still pins a single replica
+src/__tests__/money/guardsAssumeOneProcess.test.ts :: the money guards assume exactly one process platform.toml still pins a single replica
 src/__tests__/money/guardsAssumeOneProcess.test.ts :: the money guards assume exactly one process the guards this protects are still the ones counted here
 src/__tests__/money/guardsAssumeOneProcess.test.ts :: the money guards assume exactly one process the session store is shared (Redis), and the locks deliberately are NOT
 src/__tests__/money/hedraRefundChecked.test.ts :: a failed refund on the no-voice path leaves a trace refunds exactly what it charged
@@ -11098,7 +11098,7 @@ src/__tests__/navigation/appLinks.test.ts :: a file on the app host is not a scr
 src/__tests__/navigation/appLinks.test.ts :: a file on the app host is not a screen https://app.t27.ai/manifest.json is left exactly as it was
 src/__tests__/navigation/appLinks.test.ts :: a file on the app host is not a screen https://app.t27.ai/sounds/ping.wav is left exactly as it was
 src/__tests__/navigation/appLinks.test.ts :: a file on the app host is not a screen https://app.t27.ai/t27-logo.svg is left exactly as it was
-src/__tests__/navigation/appLinks.test.ts :: a file on the app host is not a screen https://vibee-editor-production.up.railway.app/covers/cover.jpeg is left exactly as it was
+src/__tests__/navigation/appLinks.test.ts :: a file on the app host is not a screen https://vibee-editor-production.up.platform.app/covers/cover.jpeg is left exactly as it was
 src/__tests__/navigation/appLinks.test.ts :: a screen that mints a credential is not a destination /start refuses the app_pair payload and keeps every other route
 src/__tests__/navigation/appLinks.test.ts :: a screen that mints a credential is not a destination a raw /pair URL in model text becomes the chat, not the feed
 src/__tests__/navigation/appLinks.test.ts :: a screen that mints a credential is not a destination appLinkFor builds no link to pair, one tap or two
@@ -11847,16 +11847,16 @@ src/__tests__/observability/writers-have-callers.test.ts :: наблюдаемо
 src/__tests__/observability/writers-have-callers.test.ts :: наблюдаемость: у каждого писателя есть зовущий причина возврата — правка на месте
 src/__tests__/observability/writers-have-callers.test.ts :: наблюдаемость: у каждого писателя есть зовущий проверка признака записи — кто-то зовёт именно этот символ
 src/__tests__/observability/writers-have-callers.test.ts :: наблюдаемость: у каждого писателя есть зовущий проверка признака записи — правка на месте
-src/__tests__/ops/railwayDrift.test.ts :: freshToken a token that is expired
-src/__tests__/ops/railwayDrift.test.ts :: freshToken a token that is valid for an hour
-src/__tests__/ops/railwayDrift.test.ts :: railway drift FAILING: the newest build failed its healthcheck, prod stuck on the old one (#2741)
-src/__tests__/ops/railwayDrift.test.ts :: railway drift SKIPPED on main head is healthy: Railway saw it and nothing it watches changed
-src/__tests__/ops/railwayDrift.test.ts :: railway drift STALLED: main moved on and Railway never named it
-src/__tests__/ops/railwayDrift.test.ts :: railway drift a build in progress is not a stall
-src/__tests__/ops/railwayDrift.test.ts :: railway drift a failed build that a later success replaced is history, not an alarm
-src/__tests__/ops/railwayDrift.test.ts :: railway drift a fresh merge is not a stall yet
-src/__tests__/ops/railwayDrift.test.ts :: run from a temp copy, as the daily task does railway-drift.mjs speaks and exits 2 without a token -- never a silent 0
-src/__tests__/ops/railwayDrift.test.ts :: run from a temp copy, as the daily task does railway-sources-check.mjs speaks and exits 2 without a token -- never a silent 0
+src/__tests__/ops/platformDrift.test.ts :: freshToken a token that is expired
+src/__tests__/ops/platformDrift.test.ts :: freshToken a token that is valid for an hour
+src/__tests__/ops/platformDrift.test.ts :: platform drift FAILING: the newest build failed its healthcheck, prod stuck on the old one (#2741)
+src/__tests__/ops/platformDrift.test.ts :: platform drift SKIPPED on main head is healthy: platform saw it and nothing it watches changed
+src/__tests__/ops/platformDrift.test.ts :: platform drift STALLED: main moved on and platform never named it
+src/__tests__/ops/platformDrift.test.ts :: platform drift a build in progress is not a stall
+src/__tests__/ops/platformDrift.test.ts :: platform drift a failed build that a later success replaced is history, not an alarm
+src/__tests__/ops/platformDrift.test.ts :: platform drift a fresh merge is not a stall yet
+src/__tests__/ops/platformDrift.test.ts :: run from a temp copy, as the daily task does platform-drift.mjs speaks and exits 2 without a token -- never a silent 0
+src/__tests__/ops/platformDrift.test.ts :: run from a temp copy, as the daily task does platform-sources-check.mjs speaks and exits 2 without a token -- never a silent 0
 src/__tests__/payments/anUnreadableChainIsNotAnEmptyOne.test.ts :: a refusal from the TON API gives up rather than hanging forever
 src/__tests__/payments/anUnreadableChainIsNotAnEmptyOne.test.ts :: a refusal from the TON API is recognisable as "could not look", not as a defect of ours
 src/__tests__/payments/anUnreadableChainIsNotAnEmptyOne.test.ts :: a refusal from the TON API travels through the jetton reader too
@@ -14634,16 +14634,16 @@ src/__tests__/services/provider-health-monitor.test.ts :: provider health monito
 src/__tests__/services/provider-health-monitor.test.ts :: provider health monitor never probes or pages Replicate, which is off by design (kie-only)
 src/__tests__/services/provider-health-timeout.test.ts :: provider health probes time out instead of hanging checkAllProviders resolves and marks hung providers unavailable
 src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl VIBEE_RENDER_URL is read when RENDER_SERVER_URL is absent
-src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl an explicit setting wins over the Railway variable
+src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl an explicit setting wins over the platform variable
 src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl an explicit sign-in host is skipped, not obeyed
-src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl any other host from Railway is used as given, scheme added
+src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl any other host from platform is used as given, scheme added
 src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl nothing configured is an empty answer, not a guessed host
-src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl the Railway variable naming the sign-in host is not the render API
+src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl the platform variable naming the sign-in host is not the render API
 src/__tests__/services/renderBaseUrl.test.ts :: renderBaseUrl the sign-in host is recognised in any case and with a scheme
 src/__tests__/services/renderBaseUrl.test.ts :: the sign-in host agrees with the render AUTH_HOST in the render is in SIGN_IN_ONLY_HOSTS
 src/__tests__/services/renderServerClient.test.ts :: renderOnServer completed без ссылки на файл — отказ, а не успех
 src/__tests__/services/renderServerClient.test.ts :: renderOnServer completed со ссылкой — абсолютный адрес
-src/__tests__/services/renderServerClient.test.ts :: renderOnServer the sign-in host from Railway is not where a render is sent
+src/__tests__/services/renderServerClient.test.ts :: renderOnServer the sign-in host from platform is not where a render is sent
 src/__tests__/services/renderServerClient.test.ts :: renderOnServer без адреса сервера — отказ, а не мёртвый литерал
 src/__tests__/services/renderServerClient.test.ts :: renderOnServer отказ сервера на приёме — с кодом и телом
 src/__tests__/services/seedream-refund.test.ts :: SeeDream generators refund a post-charge delivery failure src/services/generateSeeDream4.ts arms the flag only after a real charge (not a welcome gift)
@@ -15107,8 +15107,8 @@ src/__tests__/tools/reflow-is-not-new-cyrillic.test.ts :: a line the formatter r
 src/__tests__/tools/registryMap.test.ts :: the map of registries that hold this audit memory recognises a liveness note and refuses an ordinary comment
 src/__tests__/tools/registryMap.test.ts :: the map of registries that hold this audit memory recognises a registry name and refuses an ordinary constant
 src/__tests__/tools/registryMap.test.ts :: the map of registries that hold this audit memory still finds them, so the map is not measuring an empty set
-src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch install puts the logged-in railway first on the job PATH
-src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch install refuses a watch whose railway is not logged in
+src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch install puts the logged-in platform first on the job PATH
+src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch install refuses a watch whose platform is not logged in
 src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch report host a bot not moved is told on the cloud
 src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch report host a bot on our own Bot API server is told on that server
 src/__tests__/tools/relaysWatchHealsAndReports.test.ts :: tri relays-watch report host variables that cannot be read mean nothing is sent, not the cloud

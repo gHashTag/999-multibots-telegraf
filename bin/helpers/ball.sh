@@ -3,7 +3,7 @@
 # The ball board: push the owner's open PRs and bugs to it, or read it.
 # Spec: specs/automation/ball-board.t27 (vendored in the render's src/spec).
 set -u
-. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: Railway by explicit ids
+. "$(dirname "${BASH_SOURCE[0]}")/rail.sh"  # rvars: platform by explicit ids
 ROOT="${1:?root}"; shift
 SUB="${1:-show}"; [ $# -gt 0 ] && shift
 case "$SUB" in
@@ -14,7 +14,7 @@ esac
 case " $* " in
   *" --dry "*) exec npx tsx "$ROOT/bin/helpers/ball-push.ts" "$@" ;;
 esac
-# The render's key, by explicit UUIDs: a bare `railway service` relinks the
+# The render's key, by explicit UUIDs: a bare `platform service` relinks the
 # directory and has sent variables to the wrong project before. Never printed.
 KEY=$(rvars vibee-render \
       | grep -E '^RENDER_API_KEY=' | cut -d= -f2-)

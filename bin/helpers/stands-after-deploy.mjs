@@ -2,7 +2,7 @@
 /**
  * tri stands-after-deploy run|install|status [--dry] [--force]
  *
- * After every SUCCESS deploy of the mini-app (Railway service vibee-editor)
+ * After every SUCCESS deploy of the mini-app (platform service vibee-editor)
  * the phone stands run again by themselves -- `tri shot all` on the DEPLOYED
  * commit, plus the read-only `tri browser doctor` -- and a stand that fails
  * gets ONE GitHub issue, written as a delegatable spec so a coder bee can be
@@ -13,7 +13,7 @@
  * until the next person happened to look (phone-shot skill).
  *
  * Per run (launchd, every INTERVAL_S):
- *   1. the newest SUCCESS deploy of vibee-editor (railway, ids from rail.sh);
+ *   1. the newest SUCCESS deploy of vibee-editor (platform, ids from rail.sh);
  *      the same id as ~/.local/state/stands/last-deploy -> nothing to do, rc 0.
  *   2. a detached worktree ~/.local/state/stands/tree at the deploy's commit,
  *      node_modules linked from the main checkout (`tri wt-deps` + player).
@@ -70,7 +70,7 @@ const STATE_LINE = /^(RED|ok)\s+(\S+): .* · (\S+\.png)\s*$/
 const ASSERT = /^\s+(small|cut|overlap|order|card|error|hint)\s+(.*)$/
 
 /**
- * The newest SUCCESS deploy in `railway deployment list --json` output.
+ * The newest SUCCESS deploy in `platform deployment list --json` output.
  * @param {Array<{id:string,status:string,createdAt:string,meta?:{commitHash?:string}}>} rows
  */
 export function latestSuccess(rows) {
@@ -254,7 +254,7 @@ function railIds() {
 function readDeploys(from) {
   if (from) return JSON.parse(readFileSync(from, 'utf8'))
   const { project, env } = railIds()
-  const r = sh('railway', [
+  const r = sh('platform', [
     'deployment',
     'list',
     '--json',
@@ -358,7 +358,7 @@ async function runLocked(opt, dir) {
   const deploy = rows && latestSuccess(rows)
   if (!deploy) {
     console.log(
-      `== stands NOT MEASURED -- railway gave no SUCCESS deploy of ${SERVICE}`
+      `== stands NOT MEASURED -- platform gave no SUCCESS deploy of ${SERVICE}`
     )
     return 2
   }
@@ -554,18 +554,18 @@ async function runLocked(opt, dir) {
 
 /**
  * The launchd job runs the installed copy against the main checkout. PATH is
- * pinned to the railway, node and gh found here (launchd's bare PATH once
- * found an old, logged-out railway -- relays-watch.sh, 2026-10-03).
+ * pinned to the platform, node and gh found here (launchd's bare PATH once
+ * found an old, logged-out platform -- relays-watch.sh, 2026-10-03).
  * The lookup uses THIS process's PATH (`bash -c`, as relays-watch does), not
- * a login shell: on this Mac `bash -lc` finds /usr/local/bin/railway 4.5.4,
+ * a login shell: on this Mac `bash -lc` finds /usr/local/bin/platform 4.5.4,
  * logged out, ahead of the working nvm one, and install refused (2026-10-07).
  */
 function install(opt) {
   const which = c => sh('bash', ['-c', `command -v ${c}`]).stdout.trim()
-  const bins = ['railway', 'node', 'gh', 'git'].map(which)
+  const bins = ['platform', 'node', 'gh', 'git'].map(which)
   if (bins.some(b => !b)) {
     console.log(
-      `stands: missing on PATH: ${['railway', 'node', 'gh', 'git'].filter((_, i) => !bins[i]).join(' ')} -- not installed`
+      `stands: missing on PATH: ${['platform', 'node', 'gh', 'git'].filter((_, i) => !bins[i]).join(' ')} -- not installed`
     )
     return 1
   }
@@ -573,11 +573,11 @@ function install(opt) {
     [...new Set(bins.map(b => dirname(b)))].join(':') +
     ':/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin'
   if (
-    sh('railway', ['whoami'], { env: { HOME: homedir(), PATH: path } })
+    sh('platform', ['whoami'], { env: { HOME: homedir(), PATH: path } })
       .status !== 0
   ) {
     console.log(
-      `stands: ${bins[0]} is not logged in under the job PATH -- run railway login; not installed`
+      `stands: ${bins[0]} is not logged in under the job PATH -- run platform login; not installed`
     )
     return 1
   }

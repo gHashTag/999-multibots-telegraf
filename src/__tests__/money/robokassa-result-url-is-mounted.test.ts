@@ -105,7 +105,7 @@ async function resultUrlFor(base: string | undefined) {
    * dotenv fills in variables that are ABSENT from process.env from `.env` on
    * disk. Deleting a key here therefore did nothing on any machine with a
    * `.env` -- the module re-import put RESULT_URL2 straight back, and the
-   * "nothing configured" case read a real Railway URL and failed. It passed
+   * "nothing configured" case read a real platform URL and failed. It passed
    * in CI, where there is no `.env`, which is how it went unnoticed.
    *
    * dotenv does not override a variable that is PRESENT, and the code under

@@ -3,7 +3,7 @@
 #
 # Can the render's own vision read the text on a picture, and how fast? Ships
 # vision-bench.mjs into the vibee-render container (base64 in the ssh
-# argument -- nothing is written to Railway) and runs it there, where
+# argument -- nothing is written to platform) and runs it there, where
 # VISION_* live; no variable value ever reaches this Mac's screen.
 #
 # Default: synthetic posters (four lines, three font sizes) at a 448 px
@@ -12,7 +12,7 @@
 # slot just before the read: busy = the media sweep or a chat turn held it.
 #
 # rc 0 = every read found every expected string, 1 = a miss or a failed
-# call, 2 = could not measure (bad args, Railway silent, picture unreachable).
+# call, 2 = could not measure (bad args, platform silent, picture unreachable).
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -56,14 +56,14 @@ import json, os
 print(json.dumps({k: os.environ[k] for k in ("VB_SIZES", "VB_FONTS", "VB_IMAGE", "VB_EXPECT")}))')
 script=$({ printf 'Object.assign(process.env, %s)\n' "$cfg"; cat "$HERE/vision-bench.mjs"; } | base64 | tr -d '\n')
 
-out=$(railway ssh -p "$RAIL_PROJECT" -e "$RAIL_ENV" -s vibee-render -- \
+out=$(platform ssh -p "$RAIL_PROJECT" -e "$RAIL_ENV" -s vibee-render -- \
   "echo $script | base64 -d > /tmp/tri-vision-bench.mjs && node /tmp/tri-vision-bench.mjs" 2>&1 |
   tr -d '\r')
 # Keep only the bench's own lines: the CLI adds its key and deprecation
 # notices, and a node crash prints a stack that the rc check below reports.
 rcline=$(printf '%s\n' "$out" | grep -E '^rc [0-9]$' | tail -1)
 if [ -z "$rcline" ]; then
-  echo "  ??    vibee-render did not run the bench (railway ssh silent or node failed) -- NOT measured"
+  echo "  ??    vibee-render did not run the bench (platform ssh silent or node failed) -- NOT measured"
   exit 2
 fi
 printf '%s\n' "$out" | grep -E "$(printf '\t')|^could not" | column -t -s "$(printf '\t')"

@@ -47,7 +47,7 @@ export function supabaseKeyRole(key: string | undefined): string | null {
  * Picks the key for the server-side client by the role inside the JWT, not by
  * the variable name.
  *
- * WHY. On Railway production (checked by decoding the JWT on 2026-09-13)
+ * WHY. On platform production (checked by decoding the JWT on 2026-09-13)
  * `SUPABASE_SERVICE_KEY` held an anon key while `SUPABASE_SERVICE_ROLE_KEY`
  * held service_role; the old code took `SUPABASE_SERVICE_KEY` first. Under the
  * anon role storage.upload failed with `new row violates row-level security

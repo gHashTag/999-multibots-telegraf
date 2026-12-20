@@ -59,7 +59,7 @@ describe('the wiring actually moves the screen', () => {
 describe('it gives up where pods cannot run', () => {
   it('latches "unavailable" instead of asking forever', () => {
     /*
-     * Railway answers 503 by design. Without the latch this is one request
+     * platform answers 503 by design. Without the latch this is one request
      * per person every ten seconds, forever, for a feature that cannot work
      * there -- found before shipping, not after.
      */

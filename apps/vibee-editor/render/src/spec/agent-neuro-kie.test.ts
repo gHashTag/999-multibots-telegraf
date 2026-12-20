@@ -119,7 +119,7 @@ function wallet(start: number) {
 }
 
 const BUYER = '900000777'
-const SRC = 'https://vibee-render-production.up.railway.app/s3/assets/a.png'
+const SRC = 'https://vibee-render-production.up.platform.app/s3/assets/a.png'
 
 describe('the source tools are the rows of the table (#3924)', () => {
   let calls: { url: string; body: any }[]

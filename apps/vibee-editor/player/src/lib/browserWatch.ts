@@ -65,7 +65,7 @@ export const WATCH_INTERVAL_MS = 10_000
 
 export interface PollConditions {
   /**
-   * This deployment cannot run pods at all -- Railway answers 503 by design
+   * This deployment cannot run pods at all -- platform answers 503 by design
    * (no Docker, no machine API, no UDP range). Polling on regardless would
    * be one request per person every ten seconds forever, for a feature that
    * cannot work there. Found before shipping, not after.

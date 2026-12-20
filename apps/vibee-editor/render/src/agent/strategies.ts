@@ -3,7 +3,7 @@
  *
  * Owner, 2026-09-23: "how do we update strategies without redeploying the
  * repository? setting things up will take forever this way." He is right:
- * a pull request through the gates is fifteen minutes, a Railway variable is
+ * a pull request through the gates is fifteen minutes, a platform variable is
  * a restart, and neither is the speed at which somebody tunes what their
  * agent does. Anything we may want to change while watching the agent work
  * -- which sites a round walks, how often, how long a page is given -- lives

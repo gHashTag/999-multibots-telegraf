@@ -71,7 +71,7 @@ describe('the invited-side bonus', () => {
   })
 
   it('does not turn garbage in the variable into a payment', async () => {
-    // A typo in the Railway panel must not hand out stars, and must not hand
+    // A typo in the platform panel must not hand out stars, and must not hand
     // out NaN either: both would reach the database in silence.
     for (const bad of ['', 'сто', '-50', 'NaN']) {
       const m = await loadInvited(bad as unknown as number)

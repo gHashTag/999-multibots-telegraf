@@ -4,7 +4,7 @@
 # WHY THIS EXISTS. neko puts its TCP-mux LISTEN port into the ICE candidate,
 # so the number the browser dials is the number neko listens on -- nothing
 # in between may remap it (neko's own docs: "expose the same ports to the
-# host machine, without any remapping"). Railway's TCP proxy does exactly
+# host machine, without any remapping"). platform's TCP proxy does exactly
 # what that forbids: it publishes one platform-chosen port (19409) and
 # delivers to another inside the pod (52000). A pod configured the obvious
 # way -- mux on 52000 -- advertises 52000, the browser dials 52000 at the

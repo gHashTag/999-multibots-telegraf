@@ -110,7 +110,7 @@ from '../../../inngest_app/client'  // 3 уровня вверх
 ### 🎯 ФУНКЦИОНАЛЬНОСТЬ
 1. **Callback endpoint** - `/api/telegram/ai-reels-callback`
    - GET: Health check (200 OK)
-   - POST: Принимает webhook от Railway
+   - POST: Принимает webhook от platform
    - Логи: Полное логирование процесса
 
 2. **Inngest API** - `/api/inngest`
@@ -185,7 +185,7 @@ curl -X POST https://three-head-dragon.shop/api/telegram/ai-reels-callback \
 ✅ **Проблема решена:**
 - Все неправильные импорты `@/core/inngest/clients` исправлены
 - Сервер запускается без ошибок MODULE_NOT_FOUND
-- Call-бэк обрабатывает webhook'и от Railway
+- Call-бэк обрабатывает webhook'и от platform
 - Все Inngest функции доступны
 
 ✅ **Готов к продакшену:**

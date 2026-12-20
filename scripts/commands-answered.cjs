@@ -31,7 +31,7 @@
  * is a command for a person to tap -- the rainbow bridge -- after which the
  * next run turns it green or red.
  *
- *   railway run -s 999-multibots-telegraf node scripts/commands-answered.cjs
+ *   platform run -s 999-multibots-telegraf node scripts/commands-answered.cjs
  *
  * Exit: 0 nothing silent, 1 something silent, 2 could not look.
  */
@@ -46,7 +46,7 @@ const {
 
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://vibee-render-production.up.platform.app'
 /** Whose correspondence: the first admin, as every other owner-side tool. */
 const OWNER =
   process.env.OWNER_TELEGRAM_ID ||

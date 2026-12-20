@@ -92,7 +92,7 @@ const PATTERNS: Rule[] = [
    * being absent from the file is their whole point. Waiving them by NAME
    * instead, as this file used to, teaches the next reader that an entry in
    * the debt list is how you quiet this guard. One such entry then outlived
-   * its reason and shielded a live Railway password for weeks.
+   * its reason and shielded a live platform password for weeks.
    */
   [
     'строка подключения с паролем',
@@ -195,10 +195,10 @@ const KNOWN_DEBT: Record<string, string> = {
    */
   /*
    * `apps/vibee-editor/player/api-server.js` used to be waived here, with the
-   * note "a REAL Railway password as the fallback -- owner item 19". It sat
+   * note "a REAL platform password as the fallback -- owner item 19". It sat
    * waived long enough for a security sweep to find it on 2026-09-20 and call
    * it critical: the file is tracked, Dockerfile-copied, and the host in that
-   * fallback is Railway's PUBLIC TCP proxy.
+   * fallback is platform's PUBLIC TCP proxy.
    *
    * The entry is gone because the credential is gone: the line now throws when
    * DATABASE_URL is unset. The VALUE still lives in this repository's history

@@ -4,7 +4,7 @@
 # 2026-10-03: every render-types hook was sent to the cloud, answered
 # "unknown suite: render-types", and ran locally anyway. The case had been on
 # main since 09-27 (f81287871); the service was last deployed 09-22. Nothing
-# redeploys it: it is uploaded with `railway up`, not linked to the repo, so a
+# redeploys it: it is uploaded with `platform up`, not linked to the repo, so a
 # change to deployment/check-runner sits on main until somebody notices.
 #
 #   tri runner           # health, last deploy vs last change on main (1 = stale, 2 = cannot tell)
@@ -15,17 +15,17 @@ set -u
 ROOT="${1:?repo root required}"
 shift
 cd "$ROOT" || exit 2
-# Explicit IDs on every call: a bare `railway` follows whatever is linked
-# (railway-link-flapping).
+# Explicit IDs on every call: a bare `platform` follows whatever is linked
+# (platform-link-flapping).
 . "$(dirname "${BASH_SOURCE[0]}")/rail.sh"
 P=$RAIL_PROJECT
 E=$RAIL_ENV
 S=1c27f8e4-ecc8-48fe-a6cd-556e5b50365a
-URL=https://check-runner-production.up.railway.app
+URL=https://check-runner-production.up.platform.app
 
 if [ "${1:-}" = "deploy" ]; then
   tfetch origin || { echo "cannot fetch origin -- not deployed"; exit 2; }
-  # `railway up` uploads the directory as it lies on disk, so an untracked
+  # `platform up` uploads the directory as it lies on disk, so an untracked
   # file counts as much as a changed one (bee review of #3415).
   if ! git diff --quiet origin/main -- deployment/check-runner/ ||
     [ -n "$(git status --porcelain --untracked-files=all -- deployment/check-runner/)" ]; then
@@ -35,17 +35,17 @@ if [ "${1:-}" = "deploy" ]; then
   # Newest deployment id BEFORE the upload: the wait below must see a NEW one,
   # or it would report the old deploy's SUCCESS as this one's.
   newest() {
-    railway deployment list --project "$P" --environment "$E" --service "$S" 2>/dev/null |
+    platform deployment list --project "$P" --environment "$E" --service "$S" 2>/dev/null |
       grep -m1 -E 'SUCCESS|FAILED|CRASHED|REMOVED|BUILDING|DEPLOYING|INITIALIZING|QUEUED|WAITING' |
       sed 's/^[^A-Za-z0-9]*//'
   }
   before=$(newest | awk '{print $1}')
-  out=$(railway up deployment/check-runner --path-as-root --detach \
+  out=$(platform up deployment/check-runner --path-as-root --detach \
     --project "$P" --environment "$E" --service "$S" 2>&1)
   rc=$?
   echo "$out" | grep -v -i 'config as code\|migrate\|keep working'
   if [ $rc -ne 0 ]; then
-    echo "upload FAILED (railway exit $rc) -- nothing was deployed"
+    echo "upload FAILED (platform exit $rc) -- nothing was deployed"
     exit 1
   fi
   if [ "${2:-}" != "--wait" ]; then
@@ -67,7 +67,7 @@ if [ "${1:-}" = "deploy" ]; then
           fi
           echo "deploy $id is SUCCESS but /health says: ${health:-no answer}" ;;
         *FAILED*|*CRASHED*|*REMOVED*)
-          echo "deploy $id ended badly: $line  -> railway logs --deployment $id"; exit 1 ;;
+          echo "deploy $id ended badly: $line  -> platform logs --deployment $id"; exit 1 ;;
       esac
     fi
     [ $(( $(date +%s) - t0 )) -ge "$limit" ] && { echo "still not healthy after ${limit}s (newest: ${line:-none}) -- tri runner"; exit 1; }
@@ -77,7 +77,7 @@ fi
 
 health=$(curl -s -m 10 "$URL/health" || true)
 echo "health: ${health:-no answer}"
-line=$(railway deployment list --project "$P" --environment "$E" --service "$S" 2>/dev/null | grep -m1 SUCCESS)
+line=$(platform deployment list --project "$P" --environment "$E" --service "$S" 2>/dev/null | grep -m1 SUCCESS)
 [ -n "$line" ] || { echo "no SUCCESS deploy listed -- cannot tell"; exit 2; }
 deployed=$(echo "$line" | awk -F'|' '{gsub(/^ +| +$/,"",$3); print $3}')
 tfetch origin

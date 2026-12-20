@@ -608,7 +608,7 @@ describe('starting the service', () => {
     const c = {
       ...cfg,
       ownSha: 'a',
-      railwayToken: 'r',
+      platformToken: 'r',
       serviceId: 's',
       environmentId: 'e',
     }
@@ -731,7 +731,7 @@ describe('a bridge left on old code heals itself', () => {
   const base = {
     ...cfg,
     ownSha: 'old0000',
-    railwayToken: 'railway-token-value-1', // secret-guard-ok: test fake, not a credential
+    platformToken: 'platform-token-value-1', // secret-guard-ok: test fake, not a credential
     serviceId: 'svc',
     environmentId: 'env',
     startedAt: Date.parse('2026-10-09T12:00:00Z'),
@@ -740,14 +740,14 @@ describe('a bridge left on old code heals itself', () => {
   function rail({
     latest = 'new1111',
     compare = 'behind',
-    railwayOk = true,
+    platformOk = true,
   } = {}) {
     const calls = []
     const fetch = async (url, init = {}) => {
       const u = new URL(url)
       calls.push({ url: u.pathname + u.search, init })
-      if (u.hostname === 'backboard.railway.com')
-        return railwayOk
+      if (u.hostname === 'backboard.platform.com')
+        return platformOk
           ? ok({ data: { serviceInstanceDeployV2: 'dep-1' } })
           : ok({ errors: [{ message: 'Not Authorized' }] })
       if (u.pathname.endsWith('/commits'))
@@ -760,7 +760,7 @@ describe('a bridge left on old code heals itself', () => {
   }
   const at = min => Date.parse('2026-10-09T12:00:00Z') + min * 60_000
 
-  it('stale after the grace: asks Railway to deploy main, once', async () => {
+  it('stale after the grace: asks platform to deploy main, once', async () => {
     const r = rail()
     const logs = []
     const c = { ...base }
@@ -774,7 +774,7 @@ describe('a bridge left on old code heals itself', () => {
     })
     assert.equal(await heal(c, deps), 'stale, waiting', 'once per process')
     assert.equal(r.calls.filter(x => x.url === '/graphql/v2').length, 1)
-    assert.ok(!logs.join('').includes('railway-token-value-1'))
+    assert.ok(!logs.join('').includes('platform-token-value-1'))
   })
 
   it('within the grace it waits; containing the latest it is fresh', async () => {
@@ -808,10 +808,10 @@ describe('a bridge left on old code heals itself', () => {
     )
   })
 
-  it('without Railway variables it is off; a refused deploy says so', async () => {
+  it('without platform variables it is off; a refused deploy says so', async () => {
     assert.equal(
       await heal(
-        { ...base, railwayToken: '' },
+        { ...base, platformToken: '' },
         { fetch: rail().fetch, now: () => at(30), log() {} }
       ),
       'off'
@@ -821,7 +821,7 @@ describe('a bridge left on old code heals itself', () => {
       await heal(
         { ...base },
         {
-          fetch: rail({ railwayOk: false }).fetch,
+          fetch: rail({ platformOk: false }).fetch,
           now: () => at(30),
           log: m => logs.push(m),
         }

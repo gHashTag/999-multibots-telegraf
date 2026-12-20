@@ -2,7 +2,7 @@
 /**
  * Proves the migration arrived intact.
  *
- *   railway run --service <Postgres> -- node scripts/migrate-verify.cjs
+ *   platform run --service <Postgres> -- node scripts/migrate-verify.cjs
  *
  * Row counts alone are not proof. Money is compared as TEXT sums per bot_name
  * and per currency, because a numeric that lost its scale still counts the same

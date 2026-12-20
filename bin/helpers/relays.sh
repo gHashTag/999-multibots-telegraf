@@ -80,13 +80,13 @@ fi
 
 # EVERY DEPLOY IN THE WINDOW, NOT THE LATEST ONE.
 #
-# `railway logs` without an id reads only the current deployment. The first
+# `platform logs` without an id reads only the current deployment. The first
 # run of this probe said "no relay failures in 24 h" eight hours after the
 # 401s of 04:31 -- they lived in the deployment before #3494. So each deploy
 # that ran inside the window is asked by id, filtered server-side.
 ids=$(rdeploy_ids 999-multibots-telegraf "$HOURS")
 if [ -z "$ids" ]; then
-  echo "  ??    bot log: Railway listed no deployments -- failures NOT counted"
+  echo "  ??    bot log: platform listed no deployments -- failures NOT counted"
   fail=$(( fail > 0 ? fail : 2 ))
 else
   logs=""

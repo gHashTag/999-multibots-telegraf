@@ -46,7 +46,7 @@ function fail(msg) {
 }
 
 /*
- * On the Railway runner a skip would read as green: nothing linted, exit 0.
+ * On the platform runner a skip would read as green: nothing linted, exit 0.
  * There the player is always installed, so a missing eslint is a failure.
  */
 if (!fs.existsSync(BIN) && process.env.PLAYER_LINT_REQUIRED === '1')

@@ -43,11 +43,11 @@ Hard rules from the epic:
   runs on every push to `main`). Merge only on the client's explicit "yes".
 - Every approval request goes to the client as **one yes/no list**, in one
   message.
-- The new `BOT_TOKEN` value never goes through chat -- only into Railway.
+- The new `BOT_TOKEN` value never goes through chat -- only into platform.
 - Asking the client to run the agent next to the board is **forbidden** (it
   happened in TRINITY DEV; being corrected). Keep or take back the board -- the
   owner decides.
-- The client has no Railway access: T27 executes, the client approves.
+- The client has no platform access: T27 executes, the client approves.
 - Phase 3 ("fix the platform", F02/F03/F10/F12, N2) is work in THIS repository
   and may proceed without the client's consent, on test data.
 
@@ -124,7 +124,7 @@ and why, and tell him in one line.
    `owner_id IS NULL` filter, session logout, idempotency) -- separate PRs, each
    with a test that fails without the fix.
 4. **Whatever needs his "yes"** (deploy to his service, `BOT_TOKEN` change,
-   move to a separate Railway project, moving real data) -- prepare it and put
+   move to a separate platform project, moving real data) -- prepare it and put
    it in the plan as "awaiting confirmation"; do not do it.
 5. **Draft the reply** to the client: plan table + three answers + one line
    "what we need from you: nothing / one word 'ok'". Hand it to the owner,

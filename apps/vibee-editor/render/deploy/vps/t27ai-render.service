@@ -1,5 +1,5 @@
 # /etc/systemd/system/t27ai-render.service
-# The render server (render/Dockerfile, the same image Railway built) for the
+# The render server (render/Dockerfile, the same image platform built) for the
 # @t27ai_bot backend and the t27.ai course ladder. Loopback only: Caddy
 # terminates TLS in front of 127.0.0.1:8090.
 # Roll back with `systemctl disable --now t27ai-render t27ai-render-db`; no

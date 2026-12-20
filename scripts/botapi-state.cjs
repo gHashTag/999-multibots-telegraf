@@ -14,7 +14,7 @@
  * (deployment/telegram-bot-api/README.md, 4 and 4b).
  *
  * Read-only and token-free: it reads those three variables through
- * `railway variables --kv` (envFromKv keeps only them; nothing else is kept or
+ * `platform variables --kv` (envFromKv keeps only them; nothing else is kept or
  * printed) and the boot lines of the three logs. It calls no Telegram server
  * -- a call to the cloud for a moved bot logs it back in there.
  */
@@ -69,8 +69,8 @@ function botApiFindings({ bot, render, admitted }) {
   return { rows, worst }
 }
 
-function railway(args) {
-  return execFileSync('railway', args, {
+function platform(args) {
+  return execFileSync('platform', args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
     maxBuffer: 32 * 1024 * 1024,
@@ -79,7 +79,7 @@ function railway(args) {
 
 /** BOT_API_LOCAL_BOTS of one service, parsed as that service parses it. */
 function localBotsOf(service) {
-  const env = envFromKv(railway(['variables', '--service', service, '--kv']))
+  const env = envFromKv(platform(['variables', '--service', service, '--kv']))
   const out = new Map()
   for (const [id, b] of readBotApiConfig(env).local) out.set(id, b.username)
   return out
@@ -87,7 +87,7 @@ function localBotsOf(service) {
 
 /** BOT_API_ALLOWED_IDS on the server, as its proxy reads it. */
 function admittedIds() {
-  const kv = railway(['variables', '--service', 'telegram-bot-api', '--kv'])
+  const kv = platform(['variables', '--service', 'telegram-bot-api', '--kv'])
   if (!kv.trim())
     throw new Error('telegram-bot-api variables could not be read')
   const line = kv.split('\n').find(l => l.startsWith(`${allowed.VARIABLE}=`))
@@ -104,7 +104,7 @@ const masked = s =>
 function lastLine(service, pattern) {
   let text = ''
   try {
-    text = railway(['logs', '--service', service, '--lines', '1500'])
+    text = platform(['logs', '--service', service, '--lines', '1500'])
   } catch {
     return null
   }

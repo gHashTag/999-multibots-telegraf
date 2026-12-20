@@ -76,7 +76,7 @@ export async function getInvoiceId(
 ): Promise<string> {
   // Do NOT log password1 (the Robokassa merchant secret): plain-string values are
   // not redacted by setupSafeConsoleLogging, so the verbatim secret would hit
-  // stdout/Railway logs and let a log reader forge payment signatures. Log only a
+  // stdout/platform logs and let a log reader forge payment signatures. Log only a
   // presence flag, matching getRuBillWizard.
   console.log('Start getInvoiceId', {
     merchantLogin,
