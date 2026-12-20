@@ -122,7 +122,7 @@ export async function initInfisical(): Promise<void> {
         key &&
         value &&
         !key.startsWith('INFISICAL_') &&
-        !key.startsWith('external-hosting_')
+        !key.startsWith('RAILWAY_')
       ) {
         secretCache[key] = value
       }

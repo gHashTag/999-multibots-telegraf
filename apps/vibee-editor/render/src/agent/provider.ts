@@ -109,7 +109,7 @@ const OLLAMA_PRIVATE = 'http://queen-ollama:11434/v1'
 function ollamaEnabled(): boolean {
   return Boolean(
     process.env.OLLAMA_BASE_URL ||
-      process.env.external-hosting_SERVICE_QUEEN_OLLAMA_URL ||
+      process.env.RAILWAY_SERVICE_QUEEN_OLLAMA_URL ||
       process.env.OLLAMA_ENABLED
   )
 }

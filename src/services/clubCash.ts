@@ -24,7 +24,7 @@ import { ClubUnavailableError } from './clubMembership'
  * (clubMembership.ts): a URL assembled from the environment reads to the
  * scanner as SSRF, and there is one render.
  */
-const RENDER = 'https://vibee-render-production'
+const RENDER = ''
 const TIMEOUT_MS = 15_000
 
 /** Tokens the caller says were handed out by hand for this month (ref cash-club-*). */

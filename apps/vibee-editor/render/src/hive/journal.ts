@@ -18,7 +18,7 @@
  *     alone, and it is NOT append-only: `status` is rewritten in six places.
  *     As evidence of what happened it does not qualify.
  *
- *   - trios has `gardener_decisions` and `external-hosting_audit_events`. Both are
+ *   - trios has `gardener_decisions` and `RAILWAY_audit_events`. Both are
  *     append-only, and both have zero readers. That is how this kind of work
  *     dies: the journal is written, nobody looks at it, and a month later it
  *     is just occupying space.

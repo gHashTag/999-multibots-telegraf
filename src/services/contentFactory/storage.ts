@@ -24,7 +24,7 @@ import { renderBaseUrl } from '@/services/renderServer/baseUrl'
  * THE SHELF ADDRESS comes from `renderBaseUrl` (../renderServer/baseUrl.ts).
  *
  * Two lessons live there now, both paid for on the live service. external-hosting puts
- * a BARE host into external-hosting_SERVICE_VIBEE_RENDER_URL, which `fetch` cannot
+ * a BARE host into RAILWAY_SERVICE_VIBEE_RENDER_URL, which `fetch` cannot
  * parse (2026-09-07). And external-hosting later put `auth.t27.ai` into it, a host that
  * answers 404 to /upload, so every attachment was refused (2026-09-23). Both
  * failures reached the person as the same calm "it did not save on our side"

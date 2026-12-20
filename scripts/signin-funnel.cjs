@@ -28,7 +28,7 @@
 
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production'
+const BASE = ''
 const OWNER = '144022504'
 const CAP = 200
 

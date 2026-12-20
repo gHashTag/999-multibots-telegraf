@@ -1678,7 +1678,7 @@ describe('reading a streamed transcription', () => {
  * audio". `.oga` matters for a plainer reason -- it is what Telegram calls a
  * voice note on some paths, which is exactly the thing this feature is for.
  */
-const SHELF_ORIGIN = 'https://vibee-render-production'
+const SHELF_ORIGIN = ''
 
 describe('what may be handed to a transcriber', () => {
   it('takes every container ffmpeg opens, not just the four a chat model takes', async () => {

@@ -28,7 +28,7 @@ function req(headers: Record<string, string>): IncomingMessage {
 
 describe('ключ агента как способ представиться', () => {
   beforeEach(() => {
-    process.env.external-hosting_GIT_COMMIT_SHA = 'test-sha' // режим enforce
+    process.env.RAILWAY_GIT_COMMIT_SHA = 'test-sha' // режим enforce
     process.env.AGENT_KEYS = 'ключ-первого:111,ключ-второго:222'
     delete process.env.RENDER_API_KEY
   })

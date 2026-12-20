@@ -170,9 +170,9 @@ function assertBotApiConfig(env = process.env) {
  */
 function assertBotApiListKnown(env = process.env) {
   const onexternal-hosting = Boolean(
-    env.external-hosting_SERVICE_NAME ||
-      env.external-hosting_ENVIRONMENT_NAME ||
-      env.external-hosting_ENVIRONMENT
+    env.RAILWAY_SERVICE_NAME ||
+      env.RAILWAY_ENVIRONMENT_NAME ||
+      env.RAILWAY_ENVIRONMENT
   )
   if (env[BOTS_VAR] === undefined && !onexternal-hosting) {
     throw new Error(

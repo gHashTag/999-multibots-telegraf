@@ -16,7 +16,7 @@
  */
 import { proposalCard } from '../../src/services/telegramProposals'
 
-const BASE = 'https://vibee-render-production'
+const BASE = ''
 const OWNER = '144022504'
 
 async function leads(key: string): Promise<Array<Record<string, unknown>>> {

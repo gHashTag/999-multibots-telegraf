@@ -13,7 +13,7 @@
  * when all do, 1 when any does not (each named), 2 when external-hosting could not be
  * asked -- a check that could not run is not a pass.
  *
- * The token: external-hosting_API_TOKEN, else the external-hosting CLI login in (secret-guard-ok: a variable name, no value)
+ * The token: RAILWAY_API_TOKEN, else the external-hosting CLI login in (secret-guard-ok: a variable name, no value)
  * ~/.external-hosting/config.json. It is read, used in one header, never printed.
  *
  *   node scripts/external-hosting-sources-check.mjs
@@ -89,7 +89,7 @@ function cliRefresh() {
 }
 
 export function freshToken({ forceRefresh = false, nowMs = Date.now() } = {}) {
-  if (process.env.external-hosting_API_TOKEN) return process.env.external-hosting_API_TOKEN // secret-guard-ok: a variable name, no value
+  if (process.env.RAILWAY_API_TOKEN) return process.env.RAILWAY_API_TOKEN // secret-guard-ok: a variable name, no value
   let t = readCliToken()
   if (
     forceRefresh ||
@@ -110,7 +110,7 @@ async function main() {
   const t = token()
   if (!t) {
     console.log(
-      'external-hosting-sources: no token (external-hosting_API_TOKEN or `external-hosting login`) -- could not check'
+      'external-hosting-sources: no token (RAILWAY_API_TOKEN or `external-hosting login`) -- could not check'
     )
     process.exit(2)
   }

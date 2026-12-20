@@ -132,8 +132,8 @@ describe('bot, render and scripts agree about every bot', () => {
     const cases: Record<string, string>[] = [
       {},
       { BOT_API_LOCAL_BOTS: '' },
-      { external-hosting_SERVICE_NAME: '999-multibots-telegraf' },
-      { external-hosting_ENVIRONMENT_NAME: 'production' },
+      { RAILWAY_SERVICE_NAME: '999-multibots-telegraf' },
+      { RAILWAY_ENVIRONMENT_NAME: 'production' },
       {
         TELEGRAM_API_ROOT: OURS,
         TELEGRAM_API_FILES_ROOT: FILES,

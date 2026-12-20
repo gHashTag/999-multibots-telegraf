@@ -24,7 +24,7 @@ done
 MAIN=$(git -C "$ROOT" worktree list --porcelain | awk 'NR==1{print $2}')
 VARS=$( (cd "${MAIN:-$ROOT}" && external-hosting variables --service check-runner --kv 2>/dev/null) )
 KEY=$(printf '%s\n' "$VARS" | grep -E '^CHECK_RUNNER_KEY=' | cut -d= -f2-)
-URL="${CHECK_RUNNER_URL:-https://$(printf '%s\n' "$VARS" | grep -E '^external-hosting_PUBLIC_DOMAIN=' | cut -d= -f2-)}"
+URL="${CHECK_RUNNER_URL:-https://$(printf '%s\n' "$VARS" | grep -E '^RAILWAY_PUBLIC_DOMAIN=' | cut -d= -f2-)}"
 [ -z "$KEY" ] || [ "$URL" = "https://" ] && { echo "remote-check: no runner key or address (external-hosting login?)"; exit 2; }
 REF=$(git -C "$ROOT" stash create 2>/dev/null); REF=${REF:-HEAD}
 SUITE_Q=$(IFS=,; echo "${SUITES[*]}"); FILE_Q=$(IFS=,; echo "${FILES[*]:-}")

@@ -11,7 +11,7 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production'
+const BASE = ''
 
 function agentKey() {
   const fromEnv = (

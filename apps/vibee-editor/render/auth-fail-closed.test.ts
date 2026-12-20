@@ -30,8 +30,8 @@ const protectedRequest = () =>
 
 const KEYS = [
   'RENDER_AUTH_MODE',
-  'external-hosting_GIT_COMMIT_SHA',
-  'external-hosting_ENVIRONMENT',
+  'RAILWAY_GIT_COMMIT_SHA',
+  'RAILWAY_ENVIRONMENT',
 ] as const
 
 describe('auth mode is fail-closed wherever it is deployed', () => {
@@ -54,21 +54,21 @@ describe('auth mode is fail-closed wherever it is deployed', () => {
   it('deployed + RENDER_AUTH_MODE=warn still rejects a protected request', () => {
     // The acceptance criterion from #902, stated as a test: setting warn at
     // runtime in production must not reopen anything.
-    process.env.external-hosting_GIT_COMMIT_SHA = 'deadbee'
+    process.env.RAILWAY_GIT_COMMIT_SHA = 'deadbee'
     process.env.RENDER_AUTH_MODE = 'warn'
     expect(authenticate(protectedRequest()).allowed).toBe(false)
   })
 
   it('deployed with no RENDER_AUTH_MODE at all rejects a protected request', () => {
     // The original defect: a missing variable meant 'warn', which meant open.
-    process.env.external-hosting_GIT_COMMIT_SHA = 'deadbee'
+    process.env.RAILWAY_GIT_COMMIT_SHA = 'deadbee'
     expect(authenticate(protectedRequest()).allowed).toBe(false)
   })
 
   it('deployed with a misspelled mode rejects a protected request', () => {
     // `mode() !== 'enforce'` opened for every value that was not exactly
     // 'enforce', so a typo was indistinguishable from asking for warn.
-    process.env.external-hosting_ENVIRONMENT = 'production'
+    process.env.RAILWAY_ENVIRONMENT = 'production'
     process.env.RENDER_AUTH_MODE = 'enfroce'
     expect(authenticate(protectedRequest()).allowed).toBe(false)
   })

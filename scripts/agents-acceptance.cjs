@@ -28,7 +28,7 @@
 const { execFileSync } = require('node:child_process')
 
 const BASE =
-  process.env.RENDER_BASE || 'https://vibee-render-production'
+  process.env.RENDER_BASE || ''
 
 /*
  * THE TABLE LIVES IN ONE PLACE: render/src/agent/acceptance-canaries.json.

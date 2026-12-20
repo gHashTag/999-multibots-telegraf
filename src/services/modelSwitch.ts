@@ -4,7 +4,7 @@
  */
 import { RenderDidNotAnswer } from './renderTimeout'
 
-const BASE = 'https://vibee-render-production'
+const BASE = ''
 const apiKey = () => process.env.RENDER_API_KEY || ''
 
 export type ProviderId = 'zai' | 'zai-lite' | 'nemotron' | 'ollama'

@@ -213,7 +213,7 @@ describe('tooling outside the service fails closed', () => {
       assertBotApiListKnown({ BOT_API_LOCAL_BOTS: '' })
     ).not.toThrow()
     expect(() =>
-      assertBotApiListKnown({ external-hosting_SERVICE_NAME: '999-multibots-telegraf' })
+      assertBotApiListKnown({ RAILWAY_SERVICE_NAME: '999-multibots-telegraf' })
     ).not.toThrow()
     expect(assertBotApiListKnown(LISTED_ENV).local.has('900000011')).toBe(true)
   })

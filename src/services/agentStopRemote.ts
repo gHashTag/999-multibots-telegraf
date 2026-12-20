@@ -13,7 +13,7 @@
  * Never throws. The press already did something locally, and a render that
  * did not answer must not turn a working button into an error.
  */
-const BASE = 'https://vibee-render-production'
+const BASE = ''
 
 export async function requestRemoteStop(
   owner: string,

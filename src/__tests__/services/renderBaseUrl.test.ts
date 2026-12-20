@@ -2,7 +2,7 @@
  * WHERE THE BOT REACHES THE RENDER.
  *
  * The incident this pins, 2026-09-23: external-hosting filled
- * external-hosting_SERVICE_VIBEE_RENDER_URL with `auth.t27.ai`, a custom domain of the
+ * RAILWAY_SERVICE_VIBEE_RENDER_URL with `auth.t27.ai`, a custom domain of the
  * render that answers only the sign-in doors. Every attachment a person sent
  * the agent got `404 {"error":"not found"}` from /upload and was reported as
  * "did not save on our side, try again".
@@ -12,7 +12,7 @@ import path from 'node:path'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 
 import {
-  RENDER_external-hosting_DOMAIN,
+  RENDER_RAILWAY_DOMAIN,
   SIGN_IN_ONLY_HOSTS,
   renderBaseUrl,
 } from '@/services/renderServer/baseUrl'
@@ -20,7 +20,7 @@ import {
 const ENV_KEYS = [
   'RENDER_SERVER_URL',
   'VIBEE_RENDER_URL',
-  'external-hosting_SERVICE_VIBEE_RENDER_URL',
+  'RAILWAY_SERVICE_VIBEE_RENDER_URL',
 ] as const
 const saved: Record<string, string | undefined> = {}
 
@@ -40,37 +40,37 @@ afterEach(() => {
 describe('renderBaseUrl', () => {
   it('the external-hosting variable naming the sign-in host is not the render API', () => {
     // Exactly what production held on 2026-09-23: a bare host, no scheme.
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
-    expect(renderBaseUrl()).toBe(RENDER_external-hosting_DOMAIN)
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
+    expect(renderBaseUrl()).toBe(RENDER_RAILWAY_DOMAIN)
   })
 
   it('the sign-in host is recognised in any case and with a scheme', () => {
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'https://AUTH.t27.ai/'
-    expect(renderBaseUrl()).toBe(RENDER_external-hosting_DOMAIN)
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'https://AUTH.t27.ai/'
+    expect(renderBaseUrl()).toBe(RENDER_RAILWAY_DOMAIN)
   })
 
   it('any other host from external-hosting is used as given, scheme added', () => {
     // A second custom domain that serves the whole render must keep working:
     // the rule is about the sign-in host, not about custom domains.
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'render.example.org'
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'render.example.org'
     expect(renderBaseUrl()).toBe('https://render.example.org')
   })
 
   it('an explicit setting wins over the external-hosting variable', () => {
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
     process.env.RENDER_SERVER_URL = 'http://localhost:4000/'
     expect(renderBaseUrl()).toBe('http://localhost:4000')
   })
 
   it('VIBEE_RENDER_URL is read when RENDER_SERVER_URL is absent', () => {
     process.env.VIBEE_RENDER_URL = 'https://render.test'
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'other.test'
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'other.test'
     expect(renderBaseUrl()).toBe('https://render.test')
   })
 
   it('an explicit sign-in host is skipped, not obeyed', () => {
     process.env.RENDER_SERVER_URL = 'https://auth.t27.ai'
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'render.example.org'
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'render.example.org'
     expect(renderBaseUrl()).toBe('https://render.example.org')
   })
 

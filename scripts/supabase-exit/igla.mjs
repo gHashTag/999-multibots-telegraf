@@ -46,7 +46,7 @@
  * CLI only if the environment is silent:
  *
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   -- the source
- *   external-hosting_PG_URL                            -- the destination
+ *   RAILWAY_PG_URL                            -- the destination
  *
  * NOTE ON THE SERVICE KEY. `SUPABASE_SERVICE_KEY` is MISNAMED in this project:
  * its JWT decodes to `role=anon`. The one that can read everything is
@@ -122,14 +122,14 @@ const SRC_KEY =
   external-hostingVar('999-multibots-telegraf', 'SUPABASE_SERVICE_ROLE_KEY') ||
   ''
 const DST_URL =
-  process.env.external-hosting_PG_URL ||
+  process.env.RAILWAY_PG_URL ||
   external-hostingVar('Postgres-NFrq', 'DATABASE_PUBLIC_URL') ||
   ''
 
 if (!SRC_URL || !SRC_KEY || !DST_URL) {
   console.error(
     'Не хватает доступов. Нужны SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY и\n' +
-      'external-hosting_PG_URL — в окружении или через залогиненный external-hosting CLI.'
+      'RAILWAY_PG_URL — в окружении или через залогиненный external-hosting CLI.'
   )
   process.exit(2)
 }

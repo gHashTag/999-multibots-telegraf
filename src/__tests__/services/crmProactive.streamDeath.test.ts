@@ -32,7 +32,7 @@ import { спроситьАгента } from '@/services/trinityAgent' // cyrill
  */
 const OWNER = '144022504'
 const OTHER_SELLER = '987654321'
-const UPSTREAM = 'https://vibee-render-production'
+const UPSTREAM = ''
 
 const draft = {
   id: 'p1',

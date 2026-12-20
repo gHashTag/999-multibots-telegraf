@@ -116,7 +116,7 @@ async function main() {
   const t = freshToken()
   if (!t) {
     console.log(
-      'drift: no external-hosting token (external-hosting_API_TOKEN or `external-hosting login`) -- could not look'
+      'drift: no external-hosting token (RAILWAY_API_TOKEN or `external-hosting login`) -- could not look'
     )
     process.exit(2)
   }

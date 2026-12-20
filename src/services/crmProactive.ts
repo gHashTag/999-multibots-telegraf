@@ -1431,7 +1431,7 @@ export async function pushCard(
   await telegram.sendMessage(ownerId, closed + card.text, card.markup)
 }
 
-const BASE = 'https://vibee-render-production'
+const BASE = ''
 
 /**
  * Is a card already waiting for this owner, and until when.

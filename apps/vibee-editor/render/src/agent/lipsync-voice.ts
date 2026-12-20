@@ -178,7 +178,7 @@ export function publicShelfUrl(key: string): string {
 /** The render's `/s3/` address for a key: what the by-key readers take. */
 export function proxyShelfUrl(key: string): string {
   const base = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production'
+    process.env.PUBLIC_URL || ''
   ).replace(/\/+$/, '')
   return `${base}/s3/${key.split('/').map(encodeURIComponent).join('/')}`
 }

@@ -722,9 +722,9 @@ const CANONICAL_SITE = process.env.CANONICAL_SITE || 't27.ai'
 
 const SERVICE_ENDPOINTS = {
   remotion:
-    process.env.PUBLIC_URL || 'https://vibee-render-production',
+    process.env.PUBLIC_URL || '',
   mcp:
-    process.env.PUBLIC_URL || 'https://vibee-render-production',
+    process.env.PUBLIC_URL || '',
   // dead-domain-ok: замены нет, отказ теперь виден в ответе публикации
   bridge:
     process.env.TELEGRAM_BRIDGE_URL || 'https://vibee-telegram-bridge.fly.dev',
@@ -1042,7 +1042,7 @@ const SESSION_REVOCATION_POLL_MS = 5_000
 async function startSessionRevocationSync(): Promise<void> {
   const signingKey = process.env.SESSION_SIGNING_KEY || ''
   const deployed =
-    !!process.env.external-hosting_GIT_COMMIT_SHA || !!process.env.external-hosting_ENVIRONMENT
+    !!process.env.RAILWAY_GIT_COMMIT_SHA || !!process.env.RAILWAY_ENVIRONMENT
   if (signingKey.length < 32) {
     if (deployed) {
       throw new Error(
@@ -1698,7 +1698,7 @@ async function getBotBranding(botId: string) {
  * восстанавливать по совпадению времён в журнале деплоев.
  *
  * Почему хеш исходников, а не номер коммита: коммит пришлось бы получать от
- * external-hosting (переменных external-hosting_GIT_* у сервиса нет) или прокидывать через
+ * external-hosting (переменных RAILWAY_GIT_* у сервиса нет) или прокидывать через
  * build-arg, то есть зависеть от механизма, который сам может отвалиться
  * молча. Хеш сервер считает по файлам, которые у него РЕАЛЬНО лежат, и
  * ответ означает ровно то, что нужно: «вот из этих исходников я рисую».
@@ -1822,7 +1822,7 @@ async function uploadedAssetResult(key: string): Promise<UploadedAsset> {
    * already used for the remotion and mcp URLs above.
    */
   const PUBLIC_BASE = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production'
+    process.env.PUBLIC_URL || ''
   ).replace(/\/+$/, '')
   const proxyUrl = `${PUBLIC_BASE}/s3/${key}`
   const directUrl = `${S3_PUBLIC_URL}/${key}`
@@ -3751,11 +3751,11 @@ const server = createServer(async (req, res) => {
          * поломки лежало на main и не существовало для людей, а снаружи
          * отличить «выложено» от «зелёный мерж» было НЕЧЕМ.
          *
-         * external-hosting кладёт коммит в external-hosting_GIT_COMMIT_SHA. Если его нет —
+         * external-hosting кладёт коммит в RAILWAY_GIT_COMMIT_SHA. Если его нет —
          * говорим `unknown`, а не молчим: проверяющий должен видеть разницу
          * между «отстали» и «нечем сверить».
          */
-        version: (process.env.external-hosting_GIT_COMMIT_SHA || 'unknown').slice(0, 7),
+        version: (process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown').slice(0, 7),
         /**
          * Which enforcement mode the guard is actually in.
          *
@@ -11052,7 +11052,7 @@ const server = createServer(async (req, res) => {
         // fly.dev мёртв давно: проксируем своим путём, он публичен.
         const self =
           process.env.SELF_URL ||
-          'https://vibee-render-production'
+          ''
         avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
       }
       res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -11502,7 +11502,7 @@ const server = createServer(async (req, res) => {
           if (avatarUrl && avatarUrl.includes('t.me/')) {
             const self =
               process.env.SELF_URL ||
-              'https://vibee-render-production'
+              ''
             avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
@@ -11566,7 +11566,7 @@ const server = createServer(async (req, res) => {
           const row = fallbackResult.rows[0]
           let avatarUrl = row.creator_avatar
           if (avatarUrl && avatarUrl.includes('t.me/')) {
-            avatarUrl = `${process.env.SELF_URL || 'https://vibee-render-production'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
+            avatarUrl = `${process.env.SELF_URL || ''}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
             id: String(row.telegram_id),

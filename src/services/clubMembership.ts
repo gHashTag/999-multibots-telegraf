@@ -30,7 +30,7 @@ import { logger } from '@/utils/logger'
  * paymentHandlers): a URL assembled from the environment reads to the
  * scanner as SSRF, and there is one render.
  */
-const RENDER = 'https://vibee-render-production'
+const RENDER = ''
 const TIMEOUT_MS = 12_000
 
 /** Why a club call could not be answered -- never confused with "not a member". */

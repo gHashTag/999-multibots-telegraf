@@ -32,7 +32,7 @@ export async function renderOnServer(params: {
   const base = renderBaseUrl()
   if (!base) {
     throw new Error(
-      'Рендер-сервер не настроен: нет ни RENDER_SERVER_URL, ни external-hosting_SERVICE_VIBEE_RENDER_URL'
+      'Рендер-сервер не настроен: нет ни RENDER_SERVER_URL, ни RAILWAY_SERVICE_VIBEE_RENDER_URL'
     )
   }
 

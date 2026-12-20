@@ -21,7 +21,7 @@ import { USER_MEDIA_TABLE_SQL } from './src/agent/media-library'
 import { handleAgentChat } from './src/agent/routes'
 
 const PERSON = '900000031'
-const SHELF = 'https://vibee-render-production'
+const SHELF = ''
 /** A document as the app uploads it today: `assetKeyFor`'s random part. */
 const BRIEF = 'assets/1758000000000-0123456789abcdef-brief.pdf'
 

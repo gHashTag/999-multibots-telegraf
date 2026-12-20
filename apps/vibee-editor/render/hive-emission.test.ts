@@ -7,8 +7,8 @@ import path from 'node:path'
  *
  * A journal with no writers is the same failure as a journal with no readers,
  * and this repository already has both kinds next door: trios has
- * `gardener_decisions` and `external-hosting_audit_events`, append-only, zero readers,
- * and `external-hosting_audit_events` also has zero writers.
+ * `gardener_decisions` and `RAILWAY_audit_events`, append-only, zero readers,
+ * and `RAILWAY_audit_events` also has zero writers.
  *
  * These checks are about WIRING, not logic. The behaviour of the journal is
  * covered in hive-journal.test.ts with a fake pool and mutations. What can

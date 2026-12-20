@@ -51,7 +51,7 @@ const bold = s => wrap(1, s)
 
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production'
+  ''
 const MINI_APP = /t27\.ai|external-hosting\.app/i
 
 /** How many checks run at once. Enough to be fast, few enough to be polite. */

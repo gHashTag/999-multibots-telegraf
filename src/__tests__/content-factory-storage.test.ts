@@ -22,7 +22,7 @@ beforeEach(() => {
   process.env.RENDER_API_KEY = 'k'
   delete process.env.RENDER_SERVER_URL
   delete process.env.VIBEE_RENDER_URL
-  delete process.env.external-hosting_SERVICE_VIBEE_RENDER_URL
+  delete process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL
 })
 
 afterEach(() => {
@@ -47,12 +47,12 @@ function captureFetch() {
 
 describe('the shelf address', () => {
   /*
-   * external-hosting sets external-hosting_SERVICE_VIBEE_RENDER_URL to a BARE HOST, with no
+   * external-hosting sets RAILWAY_SERVICE_VIBEE_RENDER_URL to a BARE HOST, with no
    * scheme, and it is the only one of the three set on the bot's service.
    * `fetch` cannot parse that: "Failed to parse URL from vibee-render-…".
    */
   it('a bare external-hosting host still produces a usable URL', async () => {
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL =
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL =
       'vibee-render-production'
     const calls = captureFetch()
     await putBytes(Buffer.from([1]), 'a.jpg')
@@ -70,7 +70,7 @@ describe('the shelf address', () => {
    * on auth.t27.ai would be a 404 for whoever opens it.
    */
   it('the sign-in host from external-hosting is not where files go', async () => {
-    process.env.external-hosting_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
+    process.env.RAILWAY_SERVICE_VIBEE_RENDER_URL = 'auth.t27.ai'
     const calls = captureFetch()
     const artifact = await putBytes(Buffer.from([1]), 'a.jpg')
     expect(calls[0].url).toBe(

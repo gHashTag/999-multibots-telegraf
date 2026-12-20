@@ -12,7 +12,7 @@
  * through an App Store release.
  *
  * The second reason matters more. trios holds two append-only journals --
- * `gardener_decisions` and `external-hosting_audit_events` -- and both have zero
+ * `gardener_decisions` and `RAILWAY_audit_events` -- and both have zero
  * readers. A journal with no screen attached is not "waiting for its moment":
  * it is dead from day one. So the reader ships with the writer.
  *

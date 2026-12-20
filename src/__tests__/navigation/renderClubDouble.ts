@@ -19,7 +19,7 @@ import { clubIdentity } from '../../../apps/vibee-editor/render/src/agent/club-i
  * verify route); contract-tested against the real handleClub in
  * theBotsClubRequestReachesTheRender.test.ts.
  */
-export const RENDER_ORIGIN = 'https://vibee-render-production'
+export const RENDER_ORIGIN = ''
 
 export interface ClubRenderScript {
   key: string
