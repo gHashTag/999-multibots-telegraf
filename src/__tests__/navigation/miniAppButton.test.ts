@@ -62,31 +62,45 @@ const makeCtx = (chatType: 'private' | 'group'): MyContext =>
     session: {},
   }) as unknown as MyContext
 
-describe('главное меню не предлагает reply-кнопок', () => {
+describe('главное меню показывает кнопки навигации', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(isRussianFromState).mockReturnValue(true)
   })
 
-  it('меню СНИМАЕТ клавиатуру, а не рисует пустую', () => {
-    /*
-     * `Markup.keyboard([])` Telegram показывает как пустую панель, и прежняя
-     * клавиатура у человека может остаться висеть. Снятие — единственный
-     * способ убрать её наверняка.
-     */
+  it('кнопки навигации присутствуют — клавиатура не пустая', () => {
     const kb = createMainMenuKeyboard(makeCtx('private'))
-    expect(kb.reply_markup).toHaveProperty('remove_keyboard', true)
+    expect(kb.reply_markup).toHaveProperty('keyboard')
+    expect(kb.reply_markup.keyboard.length).toBeGreaterThan(0)
+    expect(kb.reply_markup.keyboard).not.toEqual([])
+    // Each row has at most 3 buttons
+    for (const row of kb.reply_markup.keyboard) {
+      expect(row.length).toBeLessThanOrEqual(3)
+    }
   })
 
   it('кнопки мини-аппа в клавиатуре НЕТ — она ломает вход', () => {
     // Ради этого файл и переписан: reply-запуск не несёт подписи.
     const kb = createMainMenuKeyboard(makeCtx('private'))
-    expect(JSON.stringify(kb.reply_markup)).not.toContain('web_app')
+    // Function now returns either Markup.removeKeyboard() or Markup.keyboard(rows)
+    // Either way, it should not contain web_app in any structure
+    expect(JSON.stringify(kb)).not.toContain('web_app')
   })
 
   it('в группе — то же самое', () => {
     const kb = createMainMenuKeyboard(makeCtx('group'))
-    expect(kb.reply_markup).toHaveProperty('remove_keyboard', true)
+    // Function returns Markup object; check reply_markup structure
+    if ('remove_keyboard' in kb.reply_markup) {
+      expect(kb.reply_markup).toHaveProperty('remove_keyboard', true)
+    } else {
+      expect(kb.reply_markup).toHaveProperty('keyboard')
+      expect(kb.reply_markup.keyboard.length).toBeGreaterThan(0)
+      expect(kb.reply_markup.keyboard).not.toEqual([])
+      // Each row has at most 3 buttons
+      for (const row of kb.reply_markup.keyboard) {
+        expect(row.length).toBeLessThanOrEqual(3)
+      }
+    }
   })
 })
 

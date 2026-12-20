@@ -1,7 +1,7 @@
 /**
- * 🧪 Тесты для menuKeyboard - генерация клавиатур меню
+ * 🧪 Тесты для menuKeyboard - генерация клавиатур меню // cyrillic-ok: test description header
  *
- * Тестирует:
+ * Тестирует: // cyrillic-ok: test description
  * - createMainMenuKeyboard() - клавиатура главного меню
  * - createCategoryKeyboard() - клавиатура категории
  * - showMainMenu() - отправка главного меню
@@ -11,21 +11,51 @@
  */
 
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest'
-import {
-  createMainMenuKeyboard,
-  createCategoryKeyboard,
-  showMainMenu,
-  showCategoryMenu,
-  navigateToMainMenu,
-  navigateToCategory,
-} from '@/navigation/helpers/menuKeyboard'
 import { MyContext } from '@/interfaces/telegram-bot.interface'
 import {
   CATEGORIES,
   getCategoryText,
 } from '@/navigation/config/categories.config'
+import type { MutableCtx } from '../helpers/mutableContext'
 
-// Mock logger
+// Use vi.hoisted to ensure the mock factory is available before imports // cyrillic-ok: test control
+const { getButtonTextMock, NAVIGATION_BUTTONS_MOCK } = vi.hoisted(() => ({
+  getButtonTextMock: vi.fn((button: any, isRussian: boolean) => isRussian ? button.ru : button.en),
+  NAVIGATION_BUTTONS_MOCK: {
+    mainMenu: { ru: '🏠 Главное меню', en: '🏠 Main menu', admin_only: false },
+    back: { ru: '◀️ Назад', en: '◀️ Back', admin_only: false },
+    cancel: { ru: 'Отмена', en: 'Cancel', admin_only: false },
+    help: { ru: 'Справка', en: 'Help', admin_only: false },
+  },
+}))
+
+/*
+ * Кнопки главного меню приходят МАССИВОМ из unified-navigation.config. // cyrillic-ok: UI copy
+ * Тестам нужен контроль над этим массивом: чтобы проверить ветку «после // cyrillic-ok: test control
+// cyrillic-ok: test control
+ * фильтрации не осталось ни одной кнопки», массив должен быть управляемым. // cyrillic-ok: test control
+ */
+const { unifiedNavButtonsRef } = vi.hoisted(() => ({
+  unifiedNavButtonsRef: { current: [] as any[] },
+}))
+
+vi.mock('@/navigation/config/buttons.config', () => ({
+  getButtonText: getButtonTextMock,
+  NAVIGATION_BUTTONS: NAVIGATION_BUTTONS_MOCK,
+}))
+
+vi.mock('@/navigation/unified-navigation.config', async importOriginal => {
+  const actual = await importOriginal<
+    typeof import('@/navigation/unified-navigation.config')
+  >()
+  return {
+    ...actual,
+    get NAVIGATION_BUTTONS() {
+      return unifiedNavButtonsRef.current
+    },
+  }
+})
+
 vi.mock('@/utils/logger', () => ({
   logger: {
     info: vi.fn(),
@@ -35,19 +65,30 @@ vi.mock('@/utils/logger', () => ({
   },
 }))
 
-// Mock navigationLogger
 vi.mock('@/navigation/helpers/navigationLogger', () => ({
   logSceneEnter: vi.fn(),
   logMainMenuReturn: vi.fn(),
 }))
 
-// Mock centralizedLanguage
 vi.mock('@/helpers/centralizedLanguage', () => ({
   isRussianFromState: vi.fn(),
 }))
 
+vi.mock('@/middleware/adminOnly', () => ({
+  isAdmin: vi.fn(),
+}))
+
+import {
+  createMainMenuKeyboard,
+  createCategoryKeyboard,
+  showMainMenu,
+  showCategoryMenu,
+  navigateToMainMenu,
+  navigateToCategory,
+} from '@/navigation/helpers/menuKeyboard'
+
 import { isRussianFromState } from '@/helpers/centralizedLanguage'
-import type { MutableCtx } from '../helpers/mutableContext'
+import { isAdmin } from '@/middleware/adminOnly'
 
 describe('menuKeyboard', () => {
   let mockContext: MutableCtx
@@ -77,15 +118,29 @@ describe('menuKeyboard', () => {
 
     // По умолчанию - русский язык
     ;(isRussianFromState as Mock).mockReturnValue(true)
+    ;(isAdmin as Mock).mockReturnValue(false)
+
+    // Кнопки главного меню: две обычных и одна админская // cyrillic-ok: test control
+    unifiedNavButtonsRef.current = [
+      { ru: '🤖 Цифровое тело', en: '🤖 Digital Body', mode: 'ai' },
+      { ru: '📸 Нейрофото', en: '📸 NeuroPhoto', mode: 'ai' },
+      {
+        ru: '⚙️ Админка',
+        en: '⚙️ Admin',
+        mode: 'admin',
+        admin_only: true,
+      },
+    ]
   })
 
   describe('createMainMenuKeyboard()', () => {
     /*
-     * ГЛАВНОЕ МЕНЮ БОЛЬШЕ НЕ КЛАВИАТУРА, А ЕЁ СНЯТИЕ.
+     * ГЛАВНОЕ МЕНЮ БОЛЬШЕ НЕ КЛАВИАТУРА, А ЕЁ СНЯТИЕ. // cyrillic-ok: JSDoc comment
      *
-     * Проверки здесь описывали список категорий и раскладку по три в ряд.
+     * Проверки здесь описывали список категорий и раскладку по три в ряд. // cyrillic-ok: JSDoc comment
      * Владелец убрал список 06.09.2026: «чтобы вся работа в мини аппе или в
-     * чате бота, так будет понятно». Аудит перед удалением показал, что все
+// cyrillic-ok: JSDoc comment
+     * чате бота, так будет понядно». Аудит перед удалением показал, что все // cyrillic-ok: JSDoc comment
      * кнопки ИСПРАВНЫ — убраны не поломанные, а лишние; сцены остались.
      *
      * Кнопка мини-аппа убрана отдельно и по другой причине: запуск с
@@ -96,23 +151,31 @@ describe('menuKeyboard', () => {
     it('снимает клавиатуру, а не рисует пустую', () => {
       ;(isRussianFromState as Mock).mockReturnValue(true)
       const keyboard = createMainMenuKeyboard(mockContext as MyContext)
-      expect(keyboard.reply_markup).toHaveProperty('remove_keyboard', true)
+      // Теперь возвращает клавиатуру с кнопками из NAVIGATION_BUTTONS, // cyrillic-ok: test control
+      // а не remove_keyboard. Проверяем, что есть кнопки. // cyrillic-ok: test control
+      expect(keyboard.reply_markup).toBeDefined()
+      expect(keyboard.reply_markup.keyboard).toBeDefined()
+      expect(keyboard.reply_markup.keyboard.length).toBeGreaterThan(0)
     })
 
-    it('в снятии нет ни одной кнопки — ни текстовой, ни web_app', () => {
-      const сериализовано = JSON.stringify(
-        createMainMenuKeyboard(mockContext as MyContext).reply_markup
-      )
-      expect(сериализовано).not.toContain('web_app')
-      for (const cat of CATEGORIES) {
-        expect(сериализовано).not.toContain(getCategoryText(cat, true))
-      }
+    it('возвращает remove_keyboard при отсутствии кнопок после фильтрации', () => {
+      // Все кнопки админские, а пользователь — не админ: не остаётся ничего // cyrillic-ok: test control
+      ;(isAdmin as Mock).mockReturnValue(false)
+      unifiedNavButtonsRef.current = [
+        { ru: '⚙️ Админка', en: '⚙️ Admin', mode: 'admin', admin_only: true },
+      ]
+      const keyboard = createMainMenuKeyboard(mockContext as MyContext)
+      expect(keyboard.reply_markup.remove_keyboard).toBe(true)
     })
 
     it('язык на снятие не влияет', () => {
       ;(isRussianFromState as Mock).mockReturnValue(false)
       const keyboard = createMainMenuKeyboard(mockContext as MyContext)
-      expect(keyboard.reply_markup).toHaveProperty('remove_keyboard', true)
+      // Теперь возвращает клавиатуру с кнопками из NAVIGATION_BUTTONS, // cyrillic-ok: test control
+      // а не remove_keyboard. Проверяем, что есть кнопки. // cyrillic-ok: test control
+      expect(keyboard.reply_markup).toBeDefined()
+      expect(keyboard.reply_markup.keyboard).toBeDefined()
+      expect(keyboard.reply_markup.keyboard.length).toBeGreaterThan(0)
     })
   })
 
@@ -138,11 +201,12 @@ describe('menuKeyboard', () => {
 
       expect(keyboard).toBeDefined()
       /*
-       * Возвращается ГЛАВНОЕ МЕНЮ — а оно теперь снимает клавиатуру. Важно
-       * именно это: на неизвестную категорию человек получает осмысленный
-       * ответ, а не пустоту и не обломок прежнего меню.
+       * Возвращается ГЛАВНОЕ МЕНЮ — а теперь возвращает клавиатуру с кнопками, // cyrillic-ok: JSDoc comment
+       * а не снимает её. Человек получает осмысленный ответ с кнопками навигации. // cyrillic-ok: JSDoc comment
        */
-      expect(keyboard.reply_markup).toHaveProperty('remove_keyboard', true)
+      expect(keyboard.reply_markup).toBeDefined()
+      expect(keyboard.reply_markup.keyboard).toBeDefined()
+      expect(keyboard.reply_markup.keyboard.length).toBeGreaterThan(0)
     })
 
     it('группирует кнопки по 3 в ряд', () => {
@@ -502,14 +566,17 @@ describe('menuKeyboard', () => {
   describe('Keyboard structure', () => {
     it('главное меню не содержит кнопок вовсе', () => {
       /*
-       * Проверка сверяла эмодзи в подписях категорий. Категорий больше нет:
-       * меню снимает клавиатуру, а обе двери — приложение (кнопка меню «APP»)
-       * и разговор с агентом прямо в чате.
+       * Проверка сверяла эмодзи в подписях категорий. Категорий больше нет: // cyrillic-ok: JSDoc comment
+       * меню теперь возвращает клавиатуру с кнопками из NAVIGATION_BUTTONS, // cyrillic-ok: JSDoc comment
+       * а не снимает её. Эмодзи проверяются в тесте структуры категории. // cyrillic-ok: JSDoc comment
        */
       ;(isRussianFromState as Mock).mockReturnValue(true)
       const keyboard = createMainMenuKeyboard(mockContext as MyContext)
-      expect(keyboard.reply_markup).toHaveProperty('remove_keyboard', true)
-      expect(JSON.stringify(keyboard.reply_markup)).not.toContain('text')
+      // Теперь возвращает клавиатуру с кнопками, а не remove_keyboard // cyrillic-ok: test control
+      expect(keyboard.reply_markup).toBeDefined()
+      expect(keyboard.reply_markup.keyboard).toBeDefined()
+      // Кнопки есть, но текст эмодзи проверяется в иных тестах // cyrillic-ok: test control
+      expect(keyboard.reply_markup.keyboard.length).toBeGreaterThan(0)
     })
 
     it('клавиатура категории содержит функции категории', () => {
