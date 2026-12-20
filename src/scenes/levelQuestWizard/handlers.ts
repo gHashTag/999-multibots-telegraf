@@ -61,6 +61,7 @@ In this bot, you will discover the world of neural networks and learn how to use
 }
 
 export async function handleLevel1(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     // ✅ ИСПОЛЬЗУЕМ НОВУЮ ЦЕНТРАЛИЗОВАННУЮ СИСТЕМУ (БЕЗ ЗАПРОСОВ К БД!)
     const isRu = isRussianFromState(ctx)
@@ -129,6 +130,7 @@ Creating a digital avatar body is an important step in personalizing your digita
 }
 
 export async function handleLevel2(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     // ✅ ИСПОЛЬЗУЕМ НОВУЮ ЦЕНТРАЛИЗОВАННУЮ СИСТЕМУ (БЕЗ ЗАПРОСОВ К БД!)
     const isRu = isRussianFromState(ctx)
@@ -183,6 +185,7 @@ After the process is complete, you will receive your <b>neurophoto</b>. This ima
 }
 
 export async function handleLevel3(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     // ✅ ИСПОЛЬЗУЕМ НОВУЮ ЦЕНТРАЛИЗОВАННУЮ СИСТЕМУ (БЕЗ ЗАПРОСОВ К БД!)
     const isRu = isRussianFromState(ctx)
@@ -242,6 +245,7 @@ Using the "Image to Prompt" function opens up new possibilities for creativity a
 }
 
 export async function handleLevel4(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     // ✅ ИСПОЛЬЗУЕМ НОВУЮ ЦЕНТРАЛИЗОВАННУЮ СИСТЕМУ (БЕЗ ЗАПРОСОВ К БД!)
     const isRu = isRussianFromState(ctx)
@@ -297,6 +301,7 @@ Once you provide all the necessary information, our bot will process the data an
 }
 
 export async function handleLevel5(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -333,6 +338,7 @@ We are proud to offer you such an innovative tool and hope it becomes an indispe
 }
 
 export async function handleLevel6(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -387,6 +393,7 @@ The "Select AI Model" function opens up the possibility of more flexible and eff
 }
 
 export async function handleLevel7(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -461,6 +468,7 @@ The "Voice for Avatar" function allows you to personalize your digital image, ma
 }
 
 export async function handleLevel8(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -515,6 +523,7 @@ The "Text to Voice" function makes your digital content more lively and expressi
 }
 
 export async function handleLevel9(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -565,6 +574,7 @@ The "Image to Video" function allows you to bring your ideas to life in dynamic 
 }
 
 export async function handleLevel10(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -647,6 +657,7 @@ But this is just the beginning. You can experiment with different descriptions t
 }
 
 export async function handleLevel11(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -713,6 +724,7 @@ After selecting a model, the next step is to create a text description or prompt
 }
 
 export async function handleLevel12(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -761,6 +773,7 @@ Using the "Change Size" function allows you to easily adapt your avatar images t
 }
 
 export async function handleLevel13(ctx: MyContext) {
+  await ctx.answerCbQuery()
   try {
     const isRu = isRussianFromState(ctx)
     const message = isRu
@@ -822,6 +835,7 @@ Expand the user community and open new horizons together!`
 }
 
 export async function handleQuestComplete(ctx: MyContext) {
+  await ctx.answerCbQuery()
   const telegram_id = ctx.from?.id?.toString() || ''
   console.warn('TODO: Implement user level update to 12 in handleQuestComplete')
 

@@ -30,7 +30,7 @@ import { logger } from '@/utils/logger'
  * paymentHandlers): a URL assembled from the environment reads to the
  * scanner as SSRF, and there is one render.
  */
-const RENDER = 'https://vibee-render-production.up.railway.app'
+const RENDER = ''
 const TIMEOUT_MS = 12_000
 
 /** Why a club call could not be answered -- never confused with "not a member". */
@@ -109,6 +109,61 @@ async function callClub(
         signal: ac.signal,
       }
     )
+    let body: Record<string, any>
+    try {
+      body = (await res.json()) as Record<string, any>
+    } catch {
+      throw new ClubUnavailableError(`${path}: ${res.status}, not JSON`)
+    }
+    if (res.status >= 400) {
+      throw new ClubUnavailableError(
+        `${path}: ${res.status} ${String(body?.error ?? '').slice(0, 120)}`
+      )
+    }
+    return body
+  } catch (e) {
+    if (e instanceof ClubUnavailableError) throw e
+    throw new ClubUnavailableError(
+      `${path}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200)
+    )
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Ask the render's cashier about an agent package (invoice / verify).
+ * Same transport as callClub, but for arbitrary agent-package paths and with
+ * an optional extra JSON body.
+ */
+export async function callCashier(
+  path: string,
+  method: 'GET' | 'POST',
+  telegramId: string,
+  opts: ClubCallOptions,
+  extraBody?: Record<string, unknown>
+): Promise<Record<string, any>> {
+  const id = String(telegramId ?? '').trim()
+  if (!/^\d{5,15}$/.test(id)) {
+    throw new ClubUnavailableError(`not a telegram id: ${id.slice(0, 20)}`)
+  }
+  const key = opts.key ?? process.env.RENDER_API_KEY ?? ''
+  if (!key) {
+    throw new ClubUnavailableError(
+      'RENDER_API_KEY is not set: the bot cannot reach the club cashier'
+    )
+  }
+  const doFetch = opts.fetchImpl ?? fetch
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), TIMEOUT_MS)
+  try {
+    const url = `${RENDER}${path}?telegram_id=${encodeURIComponent(id)}`
+    const res = await doFetch(url, {
+      method,
+      headers: { 'X-Api-Key': key, 'Content-Type': 'application/json' },
+      ...(extraBody ? { body: JSON.stringify(extraBody) } : {}),
+      signal: ac.signal,
+    })
     let body: Record<string, any>
     try {
       body = (await res.json()) as Record<string, any>
