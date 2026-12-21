@@ -877,7 +877,7 @@ export const BALL_BOARD_TOOLS: AgentTool[] = [
     },
   },
   {
-    name: SPEC.PUSH_TOOL,
+    name: 'ball_work_push',
     description:
       'Owner only. Replace the open-work snapshot of the given repositories (PRs and issues).',
     parameters: {
