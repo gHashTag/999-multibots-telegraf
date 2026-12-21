@@ -34,7 +34,7 @@ import Foundation
  screen distinguishes the two and says which.
  */
 enum HiveAPI {
-  private static let queen = "https://trios-agent-server-production.up.railway.app"
+  private static let queen = "${TRIOS_AGENT_URL}"
   private static let t27 = "https://t27.ai"
 
   /**

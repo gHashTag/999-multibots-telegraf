@@ -58,7 +58,7 @@ the spec's `module automation::<module>`).
 ## Reading the board (no key needed)
 
 ```bash
-B=https://trios-agent-server-production.up.railway.app
+B=${TRIOS_AGENT_URL}
 curl -s $B/queen/status          # swarmState, workers.active/capacity, lastTick.skipSummary
 curl -s $B/queen/public-board    # repo, columns, cards, pulse
 ```

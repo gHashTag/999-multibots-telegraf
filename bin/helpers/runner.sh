@@ -21,7 +21,8 @@ cd "$ROOT" || exit 2
 P=$RAIL_PROJECT
 E=$RAIL_ENV
 S=1c27f8e4-ecc8-48fe-a6cd-556e5b50365a
-URL=https://check-runner-production.up.railway.app
+# TODO: set CHECK_RUNNER_URL on the VPS; the literal is a migration fallback.
+URL=${CHECK_RUNNER_URL:-https://check-runner-production.up.railway.app}
 
 if [ "${1:-}" = "deploy" ]; then
   tfetch origin || { echo "cannot fetch origin -- not deployed"; exit 2; }

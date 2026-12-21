@@ -11,7 +11,8 @@
  * module-level tables (model price lists) that load before secrets do.
  */
 export const PUBLIC_STORAGE_BASE =
-  'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public'
+  process.env.PUBLIC_STORAGE_BASE ||
+  /* TODO: set PUBLIC_STORAGE_BASE on the VPS */ 'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public'
 
 export const publicStorageUrl = (bucket: string, path: string): string =>
   `${PUBLIC_STORAGE_BASE}/${bucket}/${path}`

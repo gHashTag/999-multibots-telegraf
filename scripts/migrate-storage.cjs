@@ -23,9 +23,7 @@ const KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY
 const APPLY = process.argv.includes('--apply')
 
-const MINIO_ENDPOINT =
-  process.env.AWS_ENDPOINT_URL_S3 ||
-  'https://bucket-production-8259.up.railway.app'
+const MINIO_ENDPOINT = process.env.AWS_ENDPOINT_URL_S3 || '${BUCKET_URL}'
 const MINIO_BUCKET = process.env.BUCKET_NAME || 'vibee-assets'
 
 const BUCKETS = [

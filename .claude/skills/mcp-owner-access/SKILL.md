@@ -20,7 +20,7 @@ server-to-server вход, и владелец ожидает, что им по�
 ## Облачная сессия Claude Code: рендер как MCP-сервер (27.09.2026)
 
 Владелец: «настрой mcp для удалённой настройки». В `.mcp.json` репозитория
-есть сервер `vibee-render`: `https://vibee-render-production.up.railway.app/mcp`,
+есть сервер `vibee-render`: `${VIBEE_RENDER_URL}/mcp`,
 заголовок `X-Agent-Key: ${VIBEE_AGENT_KEY:-}`. Сессия, у которой есть и сеть,
 и ключ, видит все инструменты агента как `mcp__vibee-render__*`
 (`crm_story_reel`, `whoami`, `feed_list`…) и работает через них, а не через
@@ -105,7 +105,7 @@ AK=$( (railway service vibee-render >/dev/null 2>&1; railway variables --kv 2>/d
 ## Что через это можно
 
 ```bash
-BASE="https://vibee-render-production.up.railway.app"
+BASE="${VIBEE_RENDER_URL}"
 OWNER=144022504     # telegram_id владельца
 
 # инструменты агента (тот же реестр, что у Claude/Codex снаружи)

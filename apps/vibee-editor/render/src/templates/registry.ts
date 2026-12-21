@@ -55,7 +55,8 @@ export interface TemplateCard {
 // Self-hosted storage behind the Railway supabase-gateway; the cloud Supabase
 // project was switched off on 2026-10-01 with every object path unchanged.
 const STORAGE =
-  'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/images/relaunch'
+  process.env.SUPABASE_GATEWAY_URL ||
+  /* TODO: SUPABASE_GATEWAY_URL set on VPS */ 'https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/images/relaunch'
 
 export const TEMPLATE_CARDS: TemplateCard[] = [
   {

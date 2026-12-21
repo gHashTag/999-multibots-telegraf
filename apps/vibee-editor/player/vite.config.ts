@@ -253,7 +253,9 @@ export default defineConfig({
        * an iframe here and a separate tab there.
        */
       '/live': {
-        target: 'https://vibee-render-production.up.railway.app',
+        target:
+          process.env.VIBEE_RENDER_URL ||
+          /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app',
         changeOrigin: true,
         secure: true,
         ws: true,

@@ -89,7 +89,9 @@ import {
   tellOwner,
 } from './watch.mjs'
 
-export const IGLA_BOARD = 'https://board-production-2dec.up.railway.app'
+export const IGLA_BOARD =
+  process.env.BOARD_URL ||
+  /* TODO: set BOARD_URL on the VPS */ 'https://board-production-2dec.up.railway.app'
 export const IGLA_REPO = 'gHashTag/igla-coder-gpu'
 /* The executor the board must name (queen_igla.py board_block `executor`). */
 export const EXECUTOR = 'railway'

@@ -18,7 +18,7 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = '${VIBEE_RENDER_URL}'
 
 function agentKey() {
   /*

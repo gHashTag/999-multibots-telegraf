@@ -27,7 +27,7 @@
 const fs = require('node:fs')
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = '${VIBEE_RENDER_URL}'
 /*
  * COLOUR ONLY FOR A TERMINAL.
  *

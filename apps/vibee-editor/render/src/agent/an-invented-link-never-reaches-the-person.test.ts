@@ -27,7 +27,11 @@ const SPLICED = `${BASE}/assets/1789924443235674-agent-edit-1789924443235613.png
 
 beforeEach(() => {
   vi.stubEnv('S3_PUBLIC_URL', BASE)
-  vi.stubEnv('PUBLIC_URL', 'https://vibee-render-production.up.railway.app')
+  vi.stubEnv(
+    'PUBLIC_URL',
+    process.env.VIBEE_RENDER_URL ||
+      /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
+  )
 })
 afterEach(() => vi.unstubAllEnvs())
 

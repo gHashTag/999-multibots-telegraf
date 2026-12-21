@@ -68,12 +68,12 @@ const SERVICES = [
   {
     id: 'render',
     название: 'Рендер-сервер',
-    url: 'https://vibee-render-production.up.railway.app/health',
+    url: '${VIBEE_RENDER_URL}/health',
   },
   {
     id: 'player',
     название: 'Мини-апп',
-    url: 'https://vibee-editor-production.up.railway.app/',
+    url: '${VIBEE_EDITOR_URL}/',
   },
 ]
 
@@ -91,7 +91,7 @@ function measureServices() {
 // ─────────────────────────────────────────────────────────────
 // 2. Маршруты ленты — проверяются ЗАПРОСОМ, а не чтением кода
 // ─────────────────────────────────────────────────────────────
-const R = 'https://vibee-render-production.up.railway.app'
+const R = '${VIBEE_RENDER_URL}'
 
 function measureFeed() {
   const out = []

@@ -46,15 +46,27 @@ const videoModelsConfigCount = Object.keys(VIDEO_MODELS_CONFIG).length
 log('blue', `UNIFIED_VIDEO_MODELS: ${videoModelsConfigCount} models`)
 
 if (videoModelsConfigCount !== EXPECTED_MODELS_COUNT) {
-  log('red', `❌ Expected ${EXPECTED_MODELS_COUNT} models, found ${videoModelsConfigCount}`)
+  log(
+    'red',
+    `❌ Expected ${EXPECTED_MODELS_COUNT} models, found ${videoModelsConfigCount}`
+  )
 } else {
-  log('green', `✅ UNIFIED_VIDEO_MODELS has correct count (${EXPECTED_MODELS_COUNT})`)
+  log(
+    'green',
+    `✅ UNIFIED_VIDEO_MODELS has correct count (${EXPECTED_MODELS_COUNT})`
+  )
 }
 
 if (videoModelsConfigCount !== EXPECTED_MODELS_COUNT) {
-  log('red', `❌ Expected ${EXPECTED_MODELS_COUNT} models in VIDEO_MODELS_CONFIG, found ${videoModelsConfigCount}`)
+  log(
+    'red',
+    `❌ Expected ${EXPECTED_MODELS_COUNT} models in VIDEO_MODELS_CONFIG, found ${videoModelsConfigCount}`
+  )
 } else {
-  log('green', `✅ VIDEO_MODELS_CONFIG has correct count (${EXPECTED_MODELS_COUNT})`)
+  log(
+    'green',
+    `✅ VIDEO_MODELS_CONFIG has correct count (${EXPECTED_MODELS_COUNT})`
+  )
 }
 
 // List all models
@@ -66,7 +78,10 @@ Object.keys(VIDEO_MODELS_CONFIG).forEach((modelId, index) => {
   log('white', `${index + 1}. ${modelId}`)
   log('white', `   Name: ${model.name} (${model.nameRu})`)
   log('white', `   Input Types: ${model.inputTypes.join(', ')}`)
-  log('white', `   Price: ${model.priceFixed !== undefined ? `${model.priceFixed}⭐ (fixed)` : `$${model.pricePerSecond}/sec (dynamic)`}`)
+  log(
+    'white',
+    `   Price: ${model.priceFixed !== undefined ? `${model.priceFixed}⭐ (fixed)` : `$${model.pricePerSecond}/sec (dynamic)`}`
+  )
   log('white', `   Has Config: ${config ? '✅' : '❌'}`)
   console.log()
 })
@@ -91,7 +106,9 @@ for (const [modelId, model] of Object.entries(VIDEO_MODELS_CONFIG)) {
 
   // Validate pricing
   if (model.priceFixed === undefined && model.pricePerSecond === undefined) {
-    issues.push('No pricing information (neither priceFixed nor pricePerSecond)')
+    issues.push(
+      'No pricing information (neither priceFixed nor pricePerSecond)'
+    )
   } else if (model.priceFixed !== undefined) {
     details.pricingType = 'fixed'
     details.price = `${model.priceFixed}⭐`
@@ -108,7 +125,13 @@ for (const [modelId, model] of Object.entries(VIDEO_MODELS_CONFIG)) {
   }
 
   // Validate provider
-  const isKieAiModel = ['veo3', 'veo3_fast', 'runway-aleph', 'sora-2', 'sora-2-pro'].includes(modelId)
+  const isKieAiModel = [
+    'veo3',
+    'veo3_fast',
+    'runway-aleph',
+    'sora-2',
+    'sora-2-pro',
+  ].includes(modelId)
   const isReplicateModel = !isKieAiModel
 
   details.provider = isKieAiModel ? 'Kie.ai' : 'Replicate'
@@ -148,8 +171,12 @@ for (const [modelId, model] of Object.entries(VIDEO_MODELS_CONFIG)) {
   }
 
   // Determine status
-  const status: 'PASS' | 'FAIL' | 'WARNING' = issues.length === 0 ? 'PASS' :
-                                               issues.some(i => i.includes('Missing')) ? 'FAIL' : 'WARNING'
+  const status: 'PASS' | 'FAIL' | 'WARNING' =
+    issues.length === 0
+      ? 'PASS'
+      : issues.some(i => i.includes('Missing'))
+        ? 'FAIL'
+        : 'WARNING'
 
   results.push({
     model: modelId,
@@ -159,15 +186,22 @@ for (const [modelId, model] of Object.entries(VIDEO_MODELS_CONFIG)) {
   })
 
   // Log result
-  const statusColor = status === 'PASS' ? 'green' : status === 'FAIL' ? 'red' : 'yellow'
-  log(statusColor, `${status === 'PASS' ? '✅' : status === 'FAIL' ? '❌' : '⚠️'} ${modelId} - ${status}`)
+  const statusColor =
+    status === 'PASS' ? 'green' : status === 'FAIL' ? 'red' : 'yellow'
+  log(
+    statusColor,
+    `${status === 'PASS' ? '✅' : status === 'FAIL' ? '❌' : '⚠️'} ${modelId} - ${status}`
+  )
 
   if (issues.length > 0) {
     issues.forEach(issue => log('red', `   - ${issue}`))
   }
 
   Object.entries(details).forEach(([key, value]) => {
-    log('white', `   ${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
+    log(
+      'white',
+      `   ${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`
+    )
   })
   console.log()
 }
@@ -178,7 +212,9 @@ for (const [modelId, model] of Object.entries(VIDEO_MODELS_CONFIG)) {
 
 log('cyan', '\n=== 3. WEBHOOK VALIDATION ===\n')
 
-const BASE_WEBHOOK_URL = process.env.BASE_WEBHOOK_URL || 'https://ai-server-production-production-8e2d.up.railway.app'
+const BASE_WEBHOOK_URL =
+  process.env.BASE_WEBHOOK_URL ||
+  /* TODO: set BASE_WEBHOOK_URL on the VPS */ 'https://ai-server-production-production-8e2d.up.railway.app'
 const KIE_AI_WEBHOOK = `${BASE_WEBHOOK_URL}/api/kie-ai/callback`
 const SORA_WEBHOOK = `${BASE_WEBHOOK_URL}/api/kie-ai/sora-callback`
 
@@ -187,13 +223,16 @@ log('blue', `Kie.ai Webhook: ${KIE_AI_WEBHOOK}`)
 log('blue', `Sora Webhook: ${SORA_WEBHOOK}`)
 
 // Test webhook accessibility (HEAD request only, no actual call)
-async function testWebhookAccessibility(url: string, name: string): Promise<boolean> {
+async function testWebhookAccessibility(
+  url: string,
+  name: string
+): Promise<boolean> {
   try {
     log('white', `\nTesting ${name} accessibility...`)
     // Using HEAD to check if endpoint exists without making a full request
     const response = await axios.head(url, {
       timeout: 5000,
-      validateStatus: (status) => status < 500 // Accept any non-500 status
+      validateStatus: status => status < 500, // Accept any non-500 status
     })
     log('green', `✅ ${name} is accessible (status: ${response.status})`)
     return true
@@ -203,7 +242,10 @@ async function testWebhookAccessibility(url: string, name: string): Promise<bool
       return false
     } else if (error.response) {
       // Got a response, endpoint exists
-      log('green', `✅ ${name} endpoint exists (status: ${error.response.status})`)
+      log(
+        'green',
+        `✅ ${name} endpoint exists (status: ${error.response.status})`
+      )
       return true
     } else {
       log('yellow', `⚠️ ${name} test inconclusive: ${error.message}`)
@@ -224,112 +266,139 @@ async function runWebhookTests() {
   }
 }
 
-runWebhookTests().then(() => {
-  // Continue with rest of validation
-  continueValidation()
-}).catch(err => {
-  log('red', `Webhook test error: ${err.message}`)
-  continueValidation()
-})
+runWebhookTests()
+  .then(() => {
+    // Continue with rest of validation
+    continueValidation()
+  })
+  .catch(err => {
+    log('red', `Webhook test error: ${err.message}`)
+    continueValidation()
+  })
 
 function continueValidation() {
+  // ============================================
+  // 4. PROVIDER VALIDATION
+  // ============================================
 
-// ============================================
-// 4. PROVIDER VALIDATION
-// ============================================
+  log('cyan', '\n=== 4. PROVIDER VALIDATION ===\n')
 
-log('cyan', '\n=== 4. PROVIDER VALIDATION ===\n')
+  const kieAiModels = Object.keys(VIDEO_MODELS_CONFIG).filter(id =>
+    ['veo3', 'veo3_fast', 'runway-aleph', 'sora-2', 'sora-2-pro'].includes(id)
+  )
 
-const kieAiModels = Object.keys(VIDEO_MODELS_CONFIG).filter(id =>
-  ['veo3', 'veo3_fast', 'runway-aleph', 'sora-2', 'sora-2-pro'].includes(id)
-)
+  const replicateModels = Object.keys(VIDEO_MODELS_CONFIG).filter(
+    id =>
+      !['veo3', 'veo3_fast', 'runway-aleph', 'sora-2', 'sora-2-pro'].includes(
+        id
+      )
+  )
 
-const replicateModels = Object.keys(VIDEO_MODELS_CONFIG).filter(id =>
-  !['veo3', 'veo3_fast', 'runway-aleph', 'sora-2', 'sora-2-pro'].includes(id)
-)
+  log('blue', `Kie.ai Models (${kieAiModels.length}):`)
+  kieAiModels.forEach(id => log('white', `  - ${id}`))
 
-log('blue', `Kie.ai Models (${kieAiModels.length}):`)
-kieAiModels.forEach(id => log('white', `  - ${id}`))
+  log('blue', `\nReplicate Models (${replicateModels.length}):`)
+  replicateModels.forEach(id => log('white', `  - ${id}`))
 
-log('blue', `\nReplicate Models (${replicateModels.length}):`)
-replicateModels.forEach(id => log('white', `  - ${id}`))
+  // ============================================
+  // 5. PARAMETER VALIDATION
+  // ============================================
 
-// ============================================
-// 5. PARAMETER VALIDATION
-// ============================================
+  log('cyan', '\n=== 5. PARAMETER VALIDATION ===\n')
 
-log('cyan', '\n=== 5. PARAMETER VALIDATION ===\n')
+  const imageToVideoModels = Object.entries(VIDEO_MODELS)
+    .filter(([_, model]) => model.inputTypes.includes('image'))
+    .map(([id]) => id)
 
-const imageToVideoModels = Object.entries(VIDEO_MODELS)
-  .filter(([_, model]) => model.inputTypes.includes('image'))
-  .map(([id]) => id)
-
-log('blue', `Image-to-Video Models (${imageToVideoModels.length}):`)
-imageToVideoModels.forEach(id => {
-  const config = VIDEO_MODELS_CONFIG[id]
-  const hasImageKey = config && config.imageKey
-  log(hasImageKey ? 'green' : 'red', `  ${hasImageKey ? '✅' : '❌'} ${id}${hasImageKey ? ` (imageKey: ${config.imageKey})` : ' - MISSING imageKey'}`)
-})
-
-// ============================================
-// 6. SUMMARY REPORT
-// ============================================
-
-log('cyan', '\n=== 6. VALIDATION SUMMARY ===\n')
-
-const passCount = results.filter(r => r.status === 'PASS').length
-const failCount = results.filter(r => r.status === 'FAIL').length
-const warningCount = results.filter(r => r.status === 'WARNING').length
-
-log('green', `✅ PASSED: ${passCount}/${EXPECTED_MODELS_COUNT}`)
-log('red', `❌ FAILED: ${failCount}/${EXPECTED_MODELS_COUNT}`)
-log('yellow', `⚠️ WARNINGS: ${warningCount}/${EXPECTED_MODELS_COUNT}`)
-
-if (failCount > 0) {
-  log('red', '\n❌ CRITICAL ISSUES FOUND:')
-  results.filter(r => r.status === 'FAIL').forEach(result => {
-    log('red', `\n${result.model}:`)
-    result.issues.forEach(issue => log('red', `  - ${issue}`))
+  log('blue', `Image-to-Video Models (${imageToVideoModels.length}):`)
+  imageToVideoModels.forEach(id => {
+    const config = VIDEO_MODELS_CONFIG[id]
+    const hasImageKey = config && config.imageKey
+    log(
+      hasImageKey ? 'green' : 'red',
+      `  ${hasImageKey ? '✅' : '❌'} ${id}${hasImageKey ? ` (imageKey: ${config.imageKey})` : ' - MISSING imageKey'}`
+    )
   })
-}
 
-if (warningCount > 0) {
-  log('yellow', '\n⚠️ WARNINGS:')
-  results.filter(r => r.status === 'WARNING').forEach(result => {
-    log('yellow', `\n${result.model}:`)
-    result.issues.forEach(issue => log('yellow', `  - ${issue}`))
-  })
-}
+  // ============================================
+  // 6. SUMMARY REPORT
+  // ============================================
 
-// ============================================
-// 7. RECOMMENDATIONS
-// ============================================
+  log('cyan', '\n=== 6. VALIDATION SUMMARY ===\n')
 
-log('cyan', '\n=== 7. RECOMMENDATIONS ===\n')
+  const passCount = results.filter(r => r.status === 'PASS').length
+  const failCount = results.filter(r => r.status === 'FAIL').length
+  const warningCount = results.filter(r => r.status === 'WARNING').length
 
-if (failCount === 0 && warningCount === 0) {
-  log('green', '🎉 All validations passed! No issues found.')
-} else {
-  log('yellow', '📝 Recommendations for fixes:')
+  log('green', `✅ PASSED: ${passCount}/${EXPECTED_MODELS_COUNT}`)
+  log('red', `❌ FAILED: ${failCount}/${EXPECTED_MODELS_COUNT}`)
+  log('yellow', `⚠️ WARNINGS: ${warningCount}/${EXPECTED_MODELS_COUNT}`)
 
-  if (videoModelsCount !== EXPECTED_MODELS_COUNT) {
-    log('yellow', `  1. Add missing models to VIDEO_MODELS to reach ${EXPECTED_MODELS_COUNT}`)
+  if (failCount > 0) {
+    log('red', '\n❌ CRITICAL ISSUES FOUND:')
+    results
+      .filter(r => r.status === 'FAIL')
+      .forEach(result => {
+        log('red', `\n${result.model}:`)
+        result.issues.forEach(issue => log('red', `  - ${issue}`))
+      })
   }
 
-  if (videoModelsConfigCount !== EXPECTED_MODELS_COUNT) {
-    log('yellow', `  2. Add missing models to VIDEO_MODELS_CONFIG to reach ${EXPECTED_MODELS_COUNT}`)
+  if (warningCount > 0) {
+    log('yellow', '\n⚠️ WARNINGS:')
+    results
+      .filter(r => r.status === 'WARNING')
+      .forEach(result => {
+        log('yellow', `\n${result.model}:`)
+        result.issues.forEach(issue => log('yellow', `  - ${issue}`))
+      })
   }
 
-  const missingImageKeys = results.filter(r => r.issues.some(i => i.includes('imageKey')))
-  if (missingImageKeys.length > 0) {
-    log('yellow', `  3. Add imageKey to config for: ${missingImageKeys.map(r => r.model).join(', ')}`)
-  }
+  // ============================================
+  // 7. RECOMMENDATIONS
+  // ============================================
 
-  const missingKieConfig = results.filter(r => r.issues.some(i => i.includes('KIE_AI_MODELS_PRICING')))
-  if (missingKieConfig.length > 0) {
-    log('yellow', `  4. Add Kie.ai pricing config for: ${missingKieConfig.map(r => r.model).join(', ')}`)
+  log('cyan', '\n=== 7. RECOMMENDATIONS ===\n')
+
+  if (failCount === 0 && warningCount === 0) {
+    log('green', '🎉 All validations passed! No issues found.')
+  } else {
+    log('yellow', '📝 Recommendations for fixes:')
+
+    if (videoModelsCount !== EXPECTED_MODELS_COUNT) {
+      log(
+        'yellow',
+        `  1. Add missing models to VIDEO_MODELS to reach ${EXPECTED_MODELS_COUNT}`
+      )
+    }
+
+    if (videoModelsConfigCount !== EXPECTED_MODELS_COUNT) {
+      log(
+        'yellow',
+        `  2. Add missing models to VIDEO_MODELS_CONFIG to reach ${EXPECTED_MODELS_COUNT}`
+      )
+    }
+
+    const missingImageKeys = results.filter(r =>
+      r.issues.some(i => i.includes('imageKey'))
+    )
+    if (missingImageKeys.length > 0) {
+      log(
+        'yellow',
+        `  3. Add imageKey to config for: ${missingImageKeys.map(r => r.model).join(', ')}`
+      )
+    }
+
+    const missingKieConfig = results.filter(r =>
+      r.issues.some(i => i.includes('KIE_AI_MODELS_PRICING'))
+    )
+    if (missingKieConfig.length > 0) {
+      log(
+        'yellow',
+        `  4. Add Kie.ai pricing config for: ${missingKieConfig.map(r => r.model).join(', ')}`
+      )
+    }
   }
-}
 
   log('cyan', '\n=== VALIDATION COMPLETE ===\n')
 

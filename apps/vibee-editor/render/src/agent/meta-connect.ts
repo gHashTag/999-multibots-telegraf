@@ -116,7 +116,9 @@ export function graphVersion(env: Env = process.env): string {
 
 export function redirectUri(env: Env = process.env): string {
   const base = (
-    env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
+    env.PUBLIC_URL ||
+    process.env.VIBEE_RENDER_URL ||
+    /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
   ).replace(/\/+$/, '')
   return `${base}/api/social/meta/callback`
 }

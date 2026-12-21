@@ -28,7 +28,9 @@ import { docxOf, pdfOf, zipOf } from './test-support/files'
  * provider takes.
  */
 
-const SHELF = 'https://vibee-render-production.up.railway.app'
+const SHELF =
+  process.env.VIBEE_RENDER_URL ||
+  /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
 const DOC = `${SHELF}/s3/assets/1788-plan.txt`
 const PDF = `${SHELF}/s3/assets/1788-report.pdf`
 const DOCX = `${SHELF}/s3/assets/1788-deck.docx`

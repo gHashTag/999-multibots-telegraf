@@ -757,9 +757,13 @@ const CANONICAL_SITE = process.env.CANONICAL_SITE || 't27.ai'
 
 const SERVICE_ENDPOINTS = {
   remotion:
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app',
+    process.env.PUBLIC_URL ||
+    process.env.VIBEE_RENDER_URL ||
+    /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app',
   mcp:
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app',
+    process.env.PUBLIC_URL ||
+    process.env.VIBEE_RENDER_URL ||
+    /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app',
   // dead-domain-ok: замены нет, отказ теперь виден в ответе публикации
   bridge:
     process.env.TELEGRAM_BRIDGE_URL || 'https://vibee-telegram-bridge.fly.dev',
@@ -1882,7 +1886,9 @@ async function uploadedAssetResult(key: string): Promise<UploadedAsset> {
    * already used for the remotion and mcp URLs above.
    */
   const PUBLIC_BASE = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
+    process.env.PUBLIC_URL ||
+    process.env.VIBEE_RENDER_URL ||
+    /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
   ).replace(/\/+$/, '')
   const proxyUrl = `${PUBLIC_BASE}/s3/${key}`
   const directUrl = `${S3_PUBLIC_URL}/${key}`
@@ -6470,7 +6476,8 @@ const server = createServer(async (req, res) => {
     // из него не было видно, ни почему файла нет, ни куда идти.
     const MEDIA_HINT =
       process.env.MEDIA_ORIGIN ||
-      'https://vibee-editor-production.up.railway.app' // app-link-ok: a 404 hint for a developer, not a link to a person
+      process.env.VIBEE_EDITOR_URL ||
+      /* TODO: VIBEE_EDITOR_URL set on VPS */ 'https://vibee-editor-production.up.railway.app' // app-link-ok: a 404 hint for a developer, not a link to a person
     console.log(
       `❌ Media requested from the render server: ${filePath}\n` +
         `   Этот сервер не хранит public/. Правильный адрес: ${MEDIA_HINT}${req.url}\n` +
@@ -11738,7 +11745,8 @@ const server = createServer(async (req, res) => {
         // fly.dev мёртв давно: проксируем своим путём, он публичен.
         const self =
           process.env.SELF_URL ||
-          'https://vibee-render-production.up.railway.app'
+          process.env.VIBEE_RENDER_URL ||
+          /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
         avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
       }
       res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -12188,7 +12196,8 @@ const server = createServer(async (req, res) => {
           if (avatarUrl && avatarUrl.includes('t.me/')) {
             const self =
               process.env.SELF_URL ||
-              'https://vibee-render-production.up.railway.app'
+              process.env.VIBEE_RENDER_URL ||
+              /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
             avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
@@ -12252,7 +12261,7 @@ const server = createServer(async (req, res) => {
           const row = fallbackResult.rows[0]
           let avatarUrl = row.creator_avatar
           if (avatarUrl && avatarUrl.includes('t.me/')) {
-            avatarUrl = `${process.env.SELF_URL || 'https://vibee-render-production.up.railway.app'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
+            avatarUrl = `${process.env.SELF_URL || process.env.VIBEE_RENDER_URL || /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
             id: String(row.telegram_id),

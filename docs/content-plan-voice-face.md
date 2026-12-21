@@ -24,20 +24,20 @@
 
 ## 0. Что именно измерено (чтобы не верить на слово)
 
-| Что                                                          | Команда                                                                 | Результат 2026-08-31                                                                                                                                    |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Размер и отклик ленты                                        | `curl -s https://vibee-render-production.up.railway.app/api/feed/stats` | `{"creators_count":2,"reels_count":38,"total_views":82,"total_likes":0}`                                                                                |
-| Последние 20 заголовков                                      | `curl -s '…/api/feed?limit=20'`                                         | см. §1                                                                                                                                                  |
-| Платные провайдеры                                           | `curl -s …/api/providers`                                               | FAL — HTTP 403 «Exhausted balance»; ElevenLabs — «в переменной идентификатор ключа, а не ключ»; OpenAI — HTTP 401; Replicate — HTTP 200; GLM — HTTP 200 |
-| Звук последнего рилса                                        | `ffprobe` + `ffmpeg -af volumedetect` на `renders/1788161314769-…mp4`   | 30.058667 с, 1080×1920; `mean_volume: -91.0 dB`, `max_volume: -91.0 dB`                                                                                 |
-| Портреты владельца в storage                                 | `curl -I …/images/relaunch/noir-{close,tux2,desk,wide}.jpg`             | все четыре HTTP 200                                                                                                                                     |
-| Готовый нуар-рилс                                            | `ffprobe` на `…/relaunch/sample-noir.mp4`                               | 26.45 с, 1080×1920, дорожка AAC — лицо и голос в кадре                                                                                                  |
-| Транскрипция на проде                                        | `curl -X POST …/transcribe`                                             | HTTP 401; обработчика в коде нет вовсе (см. §2.4)                                                                                                       |
-| Медиа в образе рендера                                       | `git ls-files apps/vibee-editor/render/public`                          | **0 файлов**                                                                                                                                            |
-| Реальный темп ленты                                          | `/api/feed?limit=100`, счёт по `createdAt`                              | 25–31 августа: 5, 6, 1, 3, 4, 4, 3 → **26 постов за 7 суток, 3.7 в день**                                                                               |
-| Самый длинный заголовок, который фабрика реально отрендерила | `max(len(name))` по 38 записям ленты                                    | **58 символов** — это и есть предел, проверенный практикой                                                                                              |
-| Отклик по формату                                            | `viewsCount` из ленты, разбивка по `compositionId`/`props`              | с лицом: **4 поста, среднее 3.00**; гравюры: **34 поста, среднее 2.06**                                                                                 |
-| Вес готовой гравюры                                          | `curl -I` на видео поста id 40                                          | 1 724 957 байт (**1.7 МБ**) — до потолка Telegram в 20 МБ далеко                                                                                        |
+| Что                                                          | Команда                                                               | Результат 2026-08-31                                                                                                                                    |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Размер и отклик ленты                                        | `curl -s ${VIBEE_RENDER_URL}/api/feed/stats`                          | `{"creators_count":2,"reels_count":38,"total_views":82,"total_likes":0}`                                                                                |
+| Последние 20 заголовков                                      | `curl -s '…/api/feed?limit=20'`                                       | см. §1                                                                                                                                                  |
+| Платные провайдеры                                           | `curl -s …/api/providers`                                             | FAL — HTTP 403 «Exhausted balance»; ElevenLabs — «в переменной идентификатор ключа, а не ключ»; OpenAI — HTTP 401; Replicate — HTTP 200; GLM — HTTP 200 |
+| Звук последнего рилса                                        | `ffprobe` + `ffmpeg -af volumedetect` на `renders/1788161314769-…mp4` | 30.058667 с, 1080×1920; `mean_volume: -91.0 dB`, `max_volume: -91.0 dB`                                                                                 |
+| Портреты владельца в storage                                 | `curl -I …/images/relaunch/noir-{close,tux2,desk,wide}.jpg`           | все четыре HTTP 200                                                                                                                                     |
+| Готовый нуар-рилс                                            | `ffprobe` на `…/relaunch/sample-noir.mp4`                             | 26.45 с, 1080×1920, дорожка AAC — лицо и голос в кадре                                                                                                  |
+| Транскрипция на проде                                        | `curl -X POST …/transcribe`                                           | HTTP 401; обработчика в коде нет вовсе (см. §2.4)                                                                                                       |
+| Медиа в образе рендера                                       | `git ls-files apps/vibee-editor/render/public`                        | **0 файлов**                                                                                                                                            |
+| Реальный темп ленты                                          | `/api/feed?limit=100`, счёт по `createdAt`                            | 25–31 августа: 5, 6, 1, 3, 4, 4, 3 → **26 постов за 7 суток, 3.7 в день**                                                                               |
+| Самый длинный заголовок, который фабрика реально отрендерила | `max(len(name))` по 38 записям ленты                                  | **58 символов** — это и есть предел, проверенный практикой                                                                                              |
+| Отклик по формату                                            | `viewsCount` из ленты, разбивка по `compositionId`/`props`            | с лицом: **4 поста, среднее 3.00**; гравюры: **34 поста, среднее 2.06**                                                                                 |
+| Вес готовой гравюры                                          | `curl -I` на видео поста id 40                                        | 1 724 957 байт (**1.7 МБ**) — до потолка Telegram в 20 МБ далеко                                                                                        |
 
 Все семь строк выше пересняты повторно 2026-08-31 в рамках этой правки:
 `/api/feed/stats` снова вернул `{"creators_count":2,"reels_count":38,`
@@ -187,7 +187,7 @@ supabase `relaunch/`), а не производство. Реальных пос
 **Четыре портрета владельца уже лежат в публичном storage и отвечают
 HTTP 200**: `noir-close.jpg` (193 569 байт), `noir-tux2.jpg`,
 `noir-desk.jpg`, `noir-wide.jpg` по адресу
-`https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/images/relaunch/`.
+`${SUPABASE_GATEWAY_URL}/storage/v1/object/public/images/relaunch/`.
 Значит **лицо в ленте можно включить сегодня, одной строкой в props, без
 единого платного вызова и без участия владельца**.
 
@@ -451,7 +451,7 @@ ElevenLabs. Любой синтезированный голос — чужой,
 
 - Назвать `take-01.mp4` … `take-12.mp4`. Порядок в имени = порядок в
   таблице выше.
-- Загрузить через редактор `https://vibee-editor-production.up.railway.app`,
+- Загрузить через редактор `${VIBEE_EDITOR_URL}`,
   панель Assets (`AssetsPanel.tsx:130` шлёт `POST /upload`). Предел —
   **100 МБ на файл**.
 - Дальше владелец не делает ничего: остальное — работа фабрики, и она
@@ -474,7 +474,7 @@ ElevenLabs. Любой синтезированный голос — чужой,
 нужно:
 
 ```bash
-curl -s 'https://vibee-render-production.up.railway.app/api/feed?limit=100'
+curl -s '${VIBEE_RENDER_URL}/api/feed?limit=100'
 ```
 
 В ответе у каждой записи есть `viewsCount` и `templateSettings`, а в них —
@@ -486,7 +486,7 @@ curl -s 'https://vibee-render-production.up.railway.app/api/feed?limit=100'
 Разбивка считается вот этим — прогонялось 2026-08-31, числа ниже из него:
 
 ```bash
-curl -s 'https://vibee-render-production.up.railway.app/api/feed?limit=100' -o /tmp/feed.json
+curl -s '${VIBEE_RENDER_URL}/api/feed?limit=100' -o /tmp/feed.json
 python3 - <<'PY'
 import json, statistics
 d = json.load(open('/tmp/feed.json'))['templates']
@@ -602,7 +602,7 @@ b-roll от 2026-08-30) имеет **0 просмотров**. Это отпра
 ## 8. Первый шаг, который ничего не стоит
 
 Ф1 не требует ни съёмки, ни кода, ни денег: одна строка
-`avatarVideo: "https://supabase-gateway-production-122d.up.railway.app/storage/v1/object/public/images/relaunch/noir-close.jpg"`
+`avatarVideo: "${SUPABASE_GATEWAY_URL}/storage/v1/object/public/images/relaunch/noir-close.jpg"`
 в props автопилота — и в 52 % длины каждого рилса появляется лицо. Портрет
 проверен живым запросом (HTTP 200, 193 569 байт), медальон принимает
 изображения (`TrinityBlogReel.tsx:604-624`), платных вызовов ноль.

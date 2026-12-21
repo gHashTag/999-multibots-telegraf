@@ -67,7 +67,9 @@ export type Fetcher = (
   init?: { method?: string; headers?: Record<string, string>; body?: string }
 ) => Promise<{ status: number; text(): Promise<string> }>
 
-const DEFAULT_BASE_URL = 'https://inngestinngest-production-c468.up.railway.app'
+const DEFAULT_BASE_URL =
+  process.env.INNGEST_URL ||
+  /* TODO: INNGEST_URL set on VPS */ 'https://inngestinngest-production-c468.up.railway.app'
 
 /** `{run_id}` → `runId`, matching the tool's camelCase input schema. */
 export function pathParamToArg(param: string): string {

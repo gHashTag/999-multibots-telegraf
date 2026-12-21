@@ -18,7 +18,9 @@ import type { ChatMessage } from './src/agent/chat'
  *   the loop length.
  */
 
-const SHELF = 'https://vibee-render-production.up.railway.app'
+const SHELF =
+  process.env.VIBEE_RENDER_URL ||
+  /* TODO: VIBEE_RENDER_URL set on VPS */ 'https://vibee-render-production.up.railway.app'
 const IMG = `${SHELF}/s3/assets/1788-cat.jpg`
 const VOICE = `${SHELF}/s3/assets/1788-voice.ogg`
 const VOICE_LINE = `[attached audio: voice.ogg; mime=audio/ogg; url=${VOICE}]`

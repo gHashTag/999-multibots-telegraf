@@ -48,7 +48,8 @@ import { botsOwnedBy } from './hive-tools'
 import type { AgentTool, ToolContext } from './tools'
 
 export const DEFAULT_INNGEST_BASE_URL =
-  'https://inngestinngest-production-c468.up.railway.app'
+  process.env.INNGEST_URL ||
+  /* TODO: INNGEST_URL set on VPS */ 'https://inngestinngest-production-c468.up.railway.app'
 
 /** Event-name prefixes (and function-name words) that `inngest_invoke` refuses. */
 export const GUARDED_TRIGGERS = /^(broadcast|payment|training|model)\//i

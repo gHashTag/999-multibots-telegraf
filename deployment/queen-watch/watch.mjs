@@ -118,8 +118,7 @@ export const SCHEMA_ISSUE_TITLE =
 export function config(env = process.env) {
   const n = (v, d) => (v !== undefined && v !== '' ? Number(v) : d)
   return {
-    base:
-      env.RENDER_BASE_URL || 'https://app.t27.ai',
+    base: env.RENDER_BASE_URL || 'https://app.t27.ai',
     botKey: env.BOT_RENDER_API_KEY || '',
     renderKey: env.RENDER_API_KEY || '',
     /* relays-watch runs `relays.sh 2`: two hours, so an hourly run overlaps. */
@@ -129,8 +128,7 @@ export function config(env = process.env) {
     environmentId: env.RAILWAY_ENVIRONMENT_ID || '',
     botServiceId: env.BOT_SERVICE_ID || '',
     renderServiceId: env.RENDER_SERVICE_ID || '',
-    queenUrl:
-      env.QUEEN_URL || 'https://trios-agent-server-production.up.railway.app',
+    queenUrl: env.QUEEN_URL || '${TRIOS_AGENT_URL}',
     queenToken: env.TRIOS_API_TOKEN || '',
     tgToken: env.OWNER_BOT_TOKEN || '',
     /* The render's Bot API routing, by reference: the same answer it gets. */

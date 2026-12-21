@@ -13,7 +13,7 @@ INSERT INTO avatars (
 ) VALUES (
     '7669741878',
     'HaimGroupMedia_bot',
-    'https://bucket-production-8259.up.railway.app/vibee-assets/landingpage/avatars/HaimGroupMedia_bot/coco-age.jpeg',
+    '${BUCKET_URL}/vibee-assets/landingpage/avatars/HaimGroupMedia_bot/coco-age.jpeg',
     'ai_stars',
     NOW(),
     NOW()

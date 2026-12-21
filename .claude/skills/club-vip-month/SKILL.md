@@ -55,7 +55,7 @@ DIRECT_CALL_ONLY — дословно «be reachable by a sentence somebody else
 cd apps/vibee-editor/render
 KEY=$(railway variables --service vibee-render --kv \
   | sed -n 's/^AGENT_KEYS=\(.*\):144022504$/\1/p' | head -1)   # не печатать KEY
-curl -s https://vibee-render-production.up.railway.app/mcp \
+curl -s ${VIBEE_RENDER_URL}/mcp \
   -H "X-Agent-Key: $KEY" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
         "name":"club_cash_month","arguments":{"telegram_id":"6716532024"}}}'

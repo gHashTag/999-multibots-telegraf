@@ -109,7 +109,7 @@ stands-after-deploy --state open`. A stand that is red on two deploys
    (`railway variables --project 564d9ebd-7aa8-44fe-93ec-e0b03c87158d
 --environment e4d200ad-b8a9-4edf-9b25-190a32613b32 --service queen-watch
 --json`, take the one key with `jq -r`), then POST exactly these four
-   fields to `https://trios-agent-server-production.up.railway.app/queen/report`:
+   fields to `${TRIOS_AGENT_URL}/queen/report`:
    `source: "queen-autonomy"`, `headline` (at most 120 characters), `body`,
    `needs_you` (true only when an owner move is open). Then `unset` the
    variable. The route answers 400 to any other field. A non-2xx answer goes

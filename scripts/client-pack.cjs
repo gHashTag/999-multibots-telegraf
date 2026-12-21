@@ -25,9 +25,7 @@
  */
 'use strict'
 
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+const BASE = process.env.RENDER_BASE_URL || '${VIBEE_RENDER_URL}'
 
 /** The parts no tool can do for the person. Printed, never skipped. */
 const HUMAN_ONLY = [

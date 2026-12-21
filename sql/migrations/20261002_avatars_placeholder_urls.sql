@@ -13,7 +13,7 @@ WHERE avatar_url LIKE 'https://via.placeholder.com/%'
    OR avatar_url LIKE 'https://example.com/%';
 
 UPDATE avatars
-SET avatar_url = 'https://bucket-production-8259.up.railway.app/vibee-assets/landingpage/avatars/neuro_blogger_bot/levels/1.jpg',
+SET avatar_url = '${BUCKET_URL}/vibee-assets/landingpage/avatars/neuro_blogger_bot/levels/1.jpg',
     updated_at = now()
 WHERE (telegram_id, bot_name) IN (
   SELECT telegram_id, bot_name FROM avatars_placeholder_url_backup_20261002

@@ -2,7 +2,7 @@ import Foundation
 
 enum API {
   /// Тот же сервер, в который ходит веб-клиент. Ничего не форкаем.
-  static let base = URL(string: "https://vibee-render-production.up.railway.app")!
+  static let base = URL(string: "${VIBEE_RENDER_URL}")!
 
   /// Поля названы ровно так, как их отдаёт сервер — проверено живым запросом,
   /// а не выведено из типов веб-клиента. Необязательные поля действительно

@@ -8,7 +8,7 @@ description: Quick health check of Railway production deployment
 ### 1. Health Endpoints
 
 ```bash
-BASE="https://999-multibots-telegraf-production-2008.up.railway.app"
+BASE="${MULTIBOTS_TELEGRAPH_URL}"
 curl -s "$BASE/health"
 curl -s "$BASE/api/health"
 ```
@@ -80,7 +80,7 @@ curl -s "$BASE/api/payment-success"
 ## Deployment Info
 
 - **Platform:** Railway (railway.com)
-- **App URL:** https://999-multibots-telegraf-production-2008.up.railway.app
+- **App URL:** ${MULTIBOTS_TELEGRAPH_URL}
 - **Project:** aware-art (564d9ebd-7aa8-44fe-93ec-e0b03c87158d)
 - **Deploy:** Push to `main` branch → auto-deploy
 - **Logs:** `railway logs -n 100`

@@ -35,7 +35,7 @@ console.log('локальный отпечаток:', local ?? 'НЕ ПОСЧИ�
 
 if (!compare) process.exit(local ? 0 : 2)
 
-const res = await fetch('https://vibee-render-production.up.railway.app/health')
+const res = await fetch('\${VIBEE_RENDER_URL}/health')
   .then(r => r.json())
   .catch(e => ({ error: String(e) }))
 
@@ -44,7 +44,10 @@ if (res.error) {
   process.exit(2)
 }
 
-console.log('отпечаток прода: ', res.compositions ?? 'ПОЛЕ ОТСУТСТВУЕТ (правка ещё не задеплоена)')
+console.log(
+  'отпечаток прода: ',
+  res.compositions ?? 'ПОЛЕ ОТСУТСТВУЕТ (правка ещё не задеплоена)'
+)
 console.log('поднят:          ', res.startedAt ?? '—')
 
 if (res.compositions == null) {

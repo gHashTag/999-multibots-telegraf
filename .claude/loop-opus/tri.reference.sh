@@ -15,7 +15,7 @@ case "${1:-}" in
   status)
     echo "== render health =="; curl -s -m 5 http://127.0.0.1:3333/health || echo "RENDER DOWN"
     echo; echo "== player =="; curl -s -m 5 -o /dev/null -w "5173:%{http_code}\n" http://localhost:5173/ 2>/dev/null || echo "player down"
-    echo; echo "== feed stats =="; curl -s -m 8 https://vibee-render-production.up.railway.app/api/feed/stats 2>/dev/null | head -c 300
+    echo; echo "== feed stats =="; curl -s -m 8 \${VIBEE_RENDER_URL}/api/feed/stats 2>/dev/null | head -c 300
     echo; echo "== loop state =="; cat "$REPO/loop/state.json" 2>/dev/null
     echo; echo "== последние витки =="; tail -5 "$REPO/loop/LOOP_STATE.md" 2>/dev/null
     ;;
@@ -29,7 +29,7 @@ case "${1:-}" in
     tail -60 "$REPO/loop/LOOP_REPORT.md" 2>/dev/null
     ;;
   feed)
-    curl -s -m 8 "https://vibee-render-production.up.railway.app/api/feed?limit=${2:-5}" \
+    curl -s -m 8 "\${VIBEE_RENDER_URL}/api/feed?limit=${2:-5}" \
       | python3 -c "import sys,json; d=json.load(sys.stdin); [print(t['id'], t.get('name','')[:50], '| ⭐', t.get('starsCount',0), '| 👁', t.get('viewsCount',0)) for t in d.get('templates',[])]" 2>/dev/null \
       || echo "лента недоступна"
     ;;
@@ -37,7 +37,7 @@ case "${1:-}" in
     shift
     KEY=$(railway variables list -s vibee-render -e production --kv 2>/dev/null | grep ^AGENT_KEYS= | cut -d= -f2- | cut -d, -f1 | cut -d: -f1)
     if [ -z "$KEY" ] || [ -z "${1:-}" ]; then echo "нужен текст: tri chat \"вопрос\"; $KEY_HELP"; exit 1; fi
-    curl -sN -m 120 https://vibee-render-production.up.railway.app/api/agent/chat \
+    curl -sN -m 120 \${VIBEE_RENDER_URL}/api/agent/chat \
       -H "X-Agent-Key: $KEY" -H 'Content-Type: application/json' \
       -d "$(python3 -c 'import json,sys; print(json.dumps({"messages":[{"role":"user","content":sys.argv[1]}]}))' "$*")" \
       | python3 -c "
@@ -182,7 +182,7 @@ except Exception as e: print("iterations.jsonl не читается:", e)'
     # Ключ (для закрытых маршрутов) тянем из Railway сам; для публичных путей
     # (/health, /mcp) он не нужен.
     #   tri deploy-wait <путь> <маркер> [попыток]
-    RENDER="https://vibee-render-production.up.railway.app"
+    RENDER="\${VIBEE_RENDER_URL}"
     PATHQ="${2:-/health}"; MARK="${3:-}"; TRIES="${4:-40}"
     K=$(railway variables list -s vibee-render -e production --kv 2>/dev/null | grep '^RENDER_API_KEY=' | cut -d= -f2-)
     for i in $(seq 1 "$TRIES"); do

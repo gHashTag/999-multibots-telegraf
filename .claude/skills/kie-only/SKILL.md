@@ -59,7 +59,7 @@ That service now exists: the owner's generated voice comes from our own `voice-c
 ## The owner's face
 
 The default face for the owner's reels is **studio-lab**:
-`https://vibee-render-production.up.railway.app/s3/assets/1790937535160-f8483d683486b9ec-studio-lab.jpg`
+`${VIBEE_RENDER_URL}/s3/assets/1790937535160-f8483d683486b9ec-studio-lab.jpg`
 (blue lab, oscilloscope, FPGA board). Not studio-noir (the black wall with the
 ▽ lamp). Before re-using ANY older lipsync clip, look at one frame of it next
 to studio-lab: reel 1 (2026-10-03) was re-rendered from an old noir lipsync

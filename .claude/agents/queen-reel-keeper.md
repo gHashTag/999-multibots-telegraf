@@ -92,7 +92,7 @@ afterwards.
      mock-selfcheck, fpga scratch or the disk watcher, plus the in-flight
      table below. For each one, read the last comments with
      `gh pr view N --json comments,commits`.
-   - What is live: `curl -s -m 10 https://vibee-render-production.up.railway.app/health`
+   - What is live: `curl -s -m 10 ${VIBEE_RENDER_URL}/health`
      (the `version` field is the short SHA running) and `./tri drift`
      (merged but not shipped).
    - Whether render is busy: `./tri busy` on a log window of the current
@@ -149,7 +149,7 @@ afterwards.
    curl -s -m 20 -o /dev/null -w '%{http_code}\n' -X POST \
      -H "Authorization: Bearer $T" -H 'content-type: application/json' \
      --data @/tmp/queen-reel-report.json \
-     https://trios-agent-server-production.up.railway.app/queen/report
+     ${TRIOS_AGENT_URL}/queen/report
    unset T; rm -f /tmp/queen-reel-report.json
    ```
 

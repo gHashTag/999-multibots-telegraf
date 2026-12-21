@@ -398,7 +398,7 @@ fallback `glm-4.5-flash`; платный `glm-5.3` отвечает 1113 на н
 - Пулы ключей с ротацией: `GLM_API_KEYS`, `KIE_AI_API_KEYS`, `*_2.._9`
   (`:37-45`, `:453-467`).
 - Транспорт к боту: `src/services/trinityAgent.ts` — base
-  `https://vibee-render-production.up.railway.app` (`:37`), `X-Api-Key` =
+  `${VIBEE_RENDER_URL}` (`:37`), `X-Api-Key` =
   `RENDER_API_KEY` (`:171-173`), история `GET /api/agent/history?limit=40`
   (`:60`), чат — NDJSON-стрим `POST /api/agent/chat` (`:587-628+`), ответ несёт
   `provider` как `provider/model` (`:69-73`), таймауты 90 с тишины / 420 с ход.

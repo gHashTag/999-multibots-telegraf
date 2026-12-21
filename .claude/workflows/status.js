@@ -34,8 +34,8 @@ export const meta = {
 // ─────────────────────────────────────────────────────────────────────────
 
 const REPO = '.' // the workflow runs in the repo root; agents run commands in cwd
-const RENDER = 'https://vibee-render-production.up.railway.app'
-const PLAYER = 'https://vibee-editor-production.up.railway.app'
+const RENDER = '\${VIBEE_RENDER_URL}'
+const PLAYER = '\${VIBEE_EDITOR_URL}'
 
 const RULES = `
 РАБОТАЕШЬ В ${REPO}. ТОЛЬКО ЧИТАЕШЬ И ПРОВЕРЯЕШЬ — ничего не правь, не коммить,

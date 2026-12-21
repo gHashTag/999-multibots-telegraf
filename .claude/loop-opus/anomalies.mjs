@@ -52,9 +52,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const MEMORY =
   process.env.ANOMALIES_MEMORY || path.join(HERE, 'anomalies-last.json')
 
-const RENDER =
-  process.env.ANOMALIES_RENDER_URL ||
-  'https://vibee-render-production.up.railway.app'
+const RENDER = process.env.ANOMALIES_RENDER_URL || '\${VIBEE_RENDER_URL}'
 const APP = process.env.ANOMALIES_APP_URL || 'https://app.t27.ai'
 
 /** Сколько часов без нового ролика считаем остановкой конвейера. */

@@ -156,7 +156,7 @@ there each time is the expensive road.
 1. Create the Meta apps: a Threads use case, plus Facebook Login with the
    Pages and Instagram use cases.
 2. Register the callback
-   `https://vibee-render-production.up.railway.app/api/social/meta/callback`.
+   `${VIBEE_RENDER_URL}/api/social/meta/callback`.
 3. Put `THREADS_APP_ID/SECRET` and `META_APP_ID/SECRET` on `vibee-render`,
    and `META_TOKEN_KEY` -- required: it is the only key that seals tokens at
    rest (it used to fall back to an app secret, so regenerating that secret

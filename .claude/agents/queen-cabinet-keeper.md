@@ -48,7 +48,7 @@ Read it first; the previous round's in-flight work is not redone.
    check out a branch in the main checkout `/Users/playra/999-multibots-telegraf`.
 2. **Read live state, read-only.**
    - Tabs: MCP `tabs_status` (server `vibee-render`; raw HTTP if the tools are
-     not loaded: `POST https://vibee-render-production.up.railway.app/mcp`,
+     not loaded: `POST ${VIBEE_RENDER_URL}/mcp`,
      header `X-Agent-Key: $VIBEE_AGENT_KEY`, JSON-RPC `tools/call`). Expected
      for the owner on @t27ai_bot: six tabs, `repair` would create none.
    - Never call `tabs_setup` for anyone but the owner without his "yes": it

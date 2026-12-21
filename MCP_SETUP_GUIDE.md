@@ -243,7 +243,7 @@ bun run src/inngest_app/mcp-server.ts
 Сервер `inngest/inngest` из проекта Railway отдаёт MCP прямо по HTTP, без локального `mcp-server.ts`:
 
 ```bash
-claude mcp add --transport http inngest-dev https://inngestinngest-production-c468.up.railway.app/mcp
+claude mcp add --transport http inngest-dev ${INNGEST_URL}/mcp
 ```
 
 То же самое лежит в `.mcp.json` в корне репозитория — Claude Code подхватывает его сам. Инструменты: `get_apps`, `list_functions`, `list_function_runs`, `get_run_trace`, `invoke_function`, `rerun`, `cancel_run`, `grep_docs`.

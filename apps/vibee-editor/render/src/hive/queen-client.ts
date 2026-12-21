@@ -46,7 +46,8 @@
 
 export const QUEEN_BASE =
   process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
+  process.env.TRIOS_AGENT_URL ||
+  /* TODO: TRIOS_AGENT_URL set on VPS */ 'https://trios-agent-server-production.up.railway.app'
 
 /**
  * How long to wait for her.

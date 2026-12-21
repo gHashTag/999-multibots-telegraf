@@ -15,7 +15,7 @@ not merge it.
 ## The loop
 
 1. **Read what is already measured.** Do not re-measure on the Mac.
-   - The Queen's own list: `GET https://trios-agent-server-production.up.railway.app/queen/needs-you`
+   - The Queen's own list: `GET ${TRIOS_AGENT_URL}/queen/needs-you`
      (Bearer `TRIOS_API_TOKEN`, read from Railway, never printed).
    - Open issues labelled `queen-watch`:
      `gh issue list --repo gHashTag/999-multibots-telegraf --label queen-watch --state open`.

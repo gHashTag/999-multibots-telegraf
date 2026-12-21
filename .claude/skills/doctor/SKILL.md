@@ -29,7 +29,7 @@ Expected: latest deployment is `SUCCESS` and health returns `200`.
 ### 2. Health endpoint
 
 ```bash
-BASE="https://999-multibots-telegraf-production-2008.up.railway.app"
+BASE="${MULTIBOTS_TELEGRAPH_URL}"
 curl -s "$BASE/health"
 curl -s "$BASE/api/health"
 ```
@@ -125,7 +125,7 @@ railway logs --lines 200 2>&1 | grep -iE "error|❌|CRITICAL|fail|unhandled|reje
 If `BASE_WEBHOOK_URL` still points to old Fly.io URL:
 
 ```bash
-railway variables --set "BASE_WEBHOOK_URL=https://999-multibots-telegraf-production-2008.up.railway.app"
+railway variables --set "BASE_WEBHOOK_URL=${MULTIBOTS_TELEGRAPH_URL}"
 ```
 
 ### Fix missing Inngest webhook
@@ -133,7 +133,7 @@ railway variables --set "BASE_WEBHOOK_URL=https://999-multibots-telegraf-product
 Update Inngest Cloud endpoint to:
 
 ```text
-https://999-multibots-telegraf-production-2008.up.railway.app/api/inngest
+${MULTIBOTS_TELEGRAPH_URL}/api/inngest
 ```
 
 ## Output Template
@@ -165,6 +165,6 @@ Action items:
 ## Related Resources
 
 - Railway dashboard: https://railway.com/project/564d9ebd-7aa8-44fe-93ec-e0b03c87158d
-- Production URL: https://999-multibots-telegraf-production-2008.up.railway.app
+- Production URL: ${MULTIBOTS_TELEGRAPH_URL}
 - Fly.io backup (currently suspended): `flyctl status --app 999-multibots-telegraf`
 - See also: [[autonomous-monitor]], [[error-recovery-debugging]], [[production-deployment]]
