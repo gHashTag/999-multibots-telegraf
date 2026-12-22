@@ -32,6 +32,8 @@
  * honestly rather than guess a host.
  */
 
+import { VIBEE_RENDER_ENV } from '../../spec/endpoints.gen'
+
 /**
  * Hosts of the render that serve the sign-in doors and nothing else.
  *
@@ -41,8 +43,7 @@
 export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
 /** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
-export const RENDER_RAILWAY_DOMAIN =
-  'https://app.t27.ai'
+export const RENDER_RAILWAY_DOMAIN = 'https://app.t27.ai'
 
 /**
  * Scheme added, trailing slashes dropped. Railway puts a BARE host in
@@ -73,7 +74,7 @@ function isSignInOnly(url: string): boolean {
  * from.
  */
 export function renderBaseUrl(): string {
-  for (const name of ['RENDER_SERVER_URL', 'VIBEE_RENDER_URL']) {
+  for (const name of ['RENDER_SERVER_URL', VIBEE_RENDER_ENV]) {
     const url = normalized(process.env[name])
     if (url && !isSignInOnly(url)) return url
   }
