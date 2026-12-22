@@ -2870,6 +2870,32 @@ export const TOOLS: AgentTool[] = [
       )
     },
   },
+  {
+    name: 'ball_work_push',
+    description:
+      'DSH шаг: создать или обновить запись на доске мяча. Если топик есть — добавить запись в него, иначе создать новый.',
+    parameters: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'текст сообщения на доске' },
+        topic: { type: 'string', description: 'имя топика/доски' },
+        members: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'участники (опционально)',
+        },
+        image_url: {
+          type: 'string',
+          description: 'ссылка на картинку (опционально)',
+        },
+      },
+      required: ['text', 'topic'],
+      additionalProperties: false,
+    },
+    async handler(args, ctx) {
+      return { сделано: false, причина: 'not implemented' }
+    },
+  },
 
   {
     name: 'video_generate',
