@@ -19,6 +19,13 @@ vi.mock('@/services/skillManager', () => ({
   listSkills: vi.fn(async () => []),
 }))
 
+// The Replicate path must run under the mock, not depend on REPLICATE_LIVE=1
+// being set in the caller's environment (every push would otherwise hit the
+// real API for developers who keep REPLICATE_API_TOKEN in their env).
+vi.mock('@/core/replicate/replicateLive', () => ({
+  replicateLive: () => true,
+}))
+
 import { chatWithAI } from '@/services/aiChatService'
 
 const saved = process.env.REPLICATE_API_TOKEN
