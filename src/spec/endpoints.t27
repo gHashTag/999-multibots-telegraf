@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/port/endpoints.t27 -- the Railway service hosts of 999-multibots-telegraf
+// that the VPS move replaces with environment variables. Each env name maps to
+// exactly one host; an unset variable falls through to a TODO placeholder, not
+// to a Railway host. Hosts 8 (ai-server -> BASE_WEBHOOK_URL) and 9
+// (board -> BOARD_URL) are example fixtures and are deliberately NOT in this spec.
+// Trace: owner handoff 2026-12-21, Railway removal branch.
+// Generated: t27c gen-ts; vendored spec and generated constants in src/spec/.
+// Claim status: tool contract. The env name of each host is the source of
+// truth; host code must import these constants and never restate a host.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module endpoints::endpoints {
+    pub const KIND : str = "endpoints";
+    pub const ID : str = "endpoints";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The environment variable each Railway host reads its address from.
+    pub const VIBEE_RENDER_ENV : str = "VIBEE_RENDER_URL";
+    pub const VIBEE_EDITOR_ENV : str = "VIBEE_EDITOR_URL";
+    pub const BUCKET_ENV : str = "BUCKET_URL";
+    pub const SUPABASE_GATEWAY_ENV : str = "SUPABASE_GATEWAY_URL";
+    pub const MULTIBOTS_TELEGRAPH_ENV : str = "MULTIBOTS_TELEGRAPH_URL";
+    pub const TRIOS_AGENT_ENV : str = "TRIOS_AGENT_URL";
+    pub const INNGEST_ENV : str = "INNGEST_URL";
+
+    // The Railway hosts each env name points at (VPS move replaces these).
+    pub const VIBEE_RENDER_HOST : str = "vibee-render-production.up.railway.app";
+    pub const VIBEE_EDITOR_HOST : str = "vibee-editor-production.up.railway.app";
+    pub const BUCKET_HOST : str = "bucket-production-8259.up.railway.app";
+    pub const SUPABASE_GATEWAY_HOST : str = "supabase-gateway-production-122d.up.railway.app";
+    pub const MULTIBOTS_TELEGRAPH_HOST : str = "999-multibots-telegraf-production.up.railway.app";
+    pub const TRIOS_AGENT_HOST : str = "trios-agent-server-production.up.railway.app";
+    pub const INNGEST_HOST : str = "inngestinngest-production-c468.up.railway.app";
+
+    test "every host has exactly one env name" {
+        assert(VIBEE_RENDER_ENV == "VIBEE_RENDER_URL");
+        assert(VIBEE_EDITOR_ENV == "VIBEE_EDITOR_URL");
+        assert(BUCKET_ENV == "BUCKET_URL");
+        assert(SUPABASE_GATEWAY_ENV == "SUPABASE_GATEWAY_URL");
+        assert(MULTIBOTS_TELEGRAPH_ENV == "MULTIBOTS_TELEGRAPH_URL");
+        assert(TRIOS_AGENT_ENV == "TRIOS_AGENT_URL");
+        assert(INNGEST_ENV == "INNGEST_URL");
+    }
+
+    test "every env name maps to its Railway host" {
+        assert(VIBEE_RENDER_HOST == "vibee-render-production.up.railway.app");
+        assert(VIBEE_EDITOR_HOST == "vibee-editor-production.up.railway.app");
+        assert(BUCKET_HOST == "bucket-production-8259.up.railway.app");
+        assert(SUPABASE_GATEWAY_HOST == "supabase-gateway-production-122d.up.railway.app");
+        assert(MULTIBOTS_TELEGRAPH_HOST == "999-multibots-telegraf-production.up.railway.app");
+        assert(TRIOS_AGENT_HOST == "trios-agent-server-production.up.railway.app");
+        assert(INNGEST_HOST == "inngestinngest-production-c468.up.railway.app");
+    }
+
+    test "no two hosts share one env name" {
+        assert(VIBEE_RENDER_ENV != VIBEE_EDITOR_ENV);
+        assert(VIBEE_RENDER_ENV != BUCKET_ENV);
+        assert(VIBEE_RENDER_ENV != SUPABASE_GATEWAY_ENV);
+        assert(VIBEE_RENDER_ENV != MULTIBOTS_TELEGRAPH_ENV);
+        assert(VIBEE_RENDER_ENV != TRIOS_AGENT_ENV);
+        assert(VIBEE_RENDER_ENV != INNGEST_ENV);
+        assert(VIBEE_EDITOR_ENV != BUCKET_ENV);
+        assert(VIBEE_EDITOR_ENV != SUPABASE_GATEWAY_ENV);
+        assert(VIBEE_EDITOR_ENV != MULTIBOTS_TELEGRAPH_ENV);
+        assert(VIBEE_EDITOR_ENV != TRIOS_AGENT_ENV);
+        assert(VIBEE_EDITOR_ENV != INNGEST_ENV);
+        assert(BUCKET_ENV != SUPABASE_GATEWAY_ENV);
+        assert(BUCKET_ENV != MULTIBOTS_TELEGRAPH_ENV);
+        assert(BUCKET_ENV != TRIOS_AGENT_ENV);
+        assert(BUCKET_ENV != INNGEST_ENV);
+        assert(SUPABASE_GATEWAY_ENV != MULTIBOTS_TELEGRAPH_ENV);
+        assert(SUPABASE_GATEWAY_ENV != TRIOS_AGENT_ENV);
+        assert(SUPABASE_GATEWAY_ENV != INNGEST_ENV);
+        assert(MULTIBOTS_TELEGRAPH_ENV != TRIOS_AGENT_ENV);
+        assert(MULTIBOTS_TELEGRAPH_ENV != INNGEST_ENV);
+        assert(TRIOS_AGENT_ENV != INNGEST_ENV);
+    }
+
+    test "excluded hosts are not in this spec" {
+        // example fixtures, not Railway service hosts
+        assert(VIBEE_RENDER_HOST != "ai-server-production-production-8e2d.up.railway.app");
+        assert(VIBEE_RENDER_HOST != "board-production-2dec.up.railway.app");
+        // non-service hosts
+        assert(VIBEE_RENDER_HOST != "queen-ollama-production.up.railway.app");
+        assert(VIBEE_RENDER_HOST != "t27b-lab-production.up.railway.app");
+        assert(VIBEE_RENDER_HOST != "example.railway.app");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
