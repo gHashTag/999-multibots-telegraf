@@ -535,14 +535,20 @@ export function isPublic(req: IncomingMessage): boolean {
  * где data_check_string — все пары кроме hash, отсортированные по ключу,
  * склеенные через \n.
  */
-export function verifyTelegramInitData(initData: string): {
+export function verifyTelegramInitData(
+  initData: string,
+  allowedBotIds?: string[]
+): {
   ok: boolean
   reason?: string
   /** id бота, чьей подписью initData сошлась — для журнала и атрибуции. */
   botId?: string
 } {
   const tokens = botTokens()
-  if (!tokens.length) {
+  const tokensToCheck = allowedBotIds
+    ? tokens.filter(t => allowedBotIds.includes(token.split(':')[0]))
+    : tokens
+  if (!tokensToCheck.length) {
     return { ok: false, reason: 'no bot tokens configured on the server' }
   }
   if (!initData) return { ok: false, reason: 'empty initData' }
@@ -566,7 +572,7 @@ export function verifyTelegramInitData(initData: string): {
   // Подпись сверяется с КАЖДЫМ известным токеном: initData подписан ботом, из
   // которого открыли мини-апп, и заранее неизвестно каким именно.
   let matchedBotId: string | undefined
-  for (const token of tokens) {
+  for (const token of tokensToCheck) {
     const secret = crypto
       .createHmac('sha256', 'WebAppData')
       .update(token)
