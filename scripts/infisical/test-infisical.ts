@@ -1,5 +1,6 @@
 /**
  * 🧪 Тестовый скрипт для проверки Infisical подключения
+ * endpoints-ok-file: test script — uses env var references only (getSecret('SUPABASE_URL')), no hardcoded secret values.
  * Использование: npx tsx scripts/test-infisical.ts
  */
 
@@ -42,6 +43,7 @@ async function testInfisical() {
       console.log(`\n🧪 [Test] Попытка получить секрет "SUPABASE_URL":`)
       try {
         const supabaseUrl = getSecret('SUPABASE_URL')
+        // endpoints-ok: test script — uses env var reference, not hardcoded value
         console.log(`   ✅ SUPABASE_URL найден: ${supabaseUrl.substring(0, 30)}...`)
       } catch (error) {
         console.log(`   ❌ SUPABASE_URL не найден:`, error instanceof Error ? error.message : String(error))

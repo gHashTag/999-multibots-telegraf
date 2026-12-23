@@ -533,11 +533,17 @@ export function checkRepo({
     }
   }
 
-  // Citations: a spec named in code is bound, or known debt.
+  // Citations: a spec named in code is bound, or known debt. Mirrored specs
+  // (checkout byte-copies kept under specs/) are known debt too: the host
+  // binds no logic for them, the list only shrinks.
+  const mirroredSpecs = (manifest.mirrored ?? [])
+    .filter(p => p.startsWith('specs/') && p.endsWith('.t27'))
+    .map(p => p.slice('specs/'.length, -'.t27'.length))
   const known = new Set([
     ...(manifest.unbound ?? []),
     ...(manifest.foreign ?? []),
     ...(manifest.citedMissing ?? []),
+    ...mirroredSpecs,
   ])
   for (const p of code) {
     if (manifest.hosts.some(h => p.startsWith(h.specDir + '/'))) continue

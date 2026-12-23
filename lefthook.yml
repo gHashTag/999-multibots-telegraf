@@ -128,6 +128,14 @@ pre-commit:
       run: node scripts/check-t27-specs.mjs
       fail_text: 'A .t27 spec of record breaks a law: see the lines above (skill t27-spec-first).'
 
+    # 8c. Railway/Fly domains outside ALLOWED_DOMAINS from specs/endpoints.t27,
+    #     and secret VALUES in source files — fail-fast gate before any commit.
+    #     Offline, about a second. Runs on every changed file.
+    endpoints-domains:
+      glob: '*.{ts,tsx,js,mjs,cjs,yml,yaml,json}'
+      run: node scripts/check-endpoints.mjs
+      fail_text: 'Railway/Fly domain or secret value outside specs/endpoints.t27: fix it, do not commit legacy addresses.'
+
     # 8b. New logic in the bot is written in .t27 and nowhere else (owner,
     #     2026-10-09). A new predicate or threshold in src/ or the render's
     #     src/ must come from <id>.logic.ts / <id>.gen.ts; plumbing says why

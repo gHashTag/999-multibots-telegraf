@@ -1,5 +1,6 @@
 /**
  * 🔄 Автоматическое копирование секретов из Infisical в Fly.io
+ * endpoints-ok-file: intentional tooling — flyctl CLI wrapper; mentions of Fly.io are tool names, no Railway/Fly app URLs committed.
  */
 
 import { InfisicalSDK } from '@infisical/sdk'

@@ -127,6 +127,15 @@ export default defineConfig({
       // comments on purpose: a literal glob inside a block comment closes it.)
       '**/worktrees/**',
       '**/.worktrees/**',
+      // Lane inventories are full nested checkouts (a `.git` file pointing at
+      // the shared git dir), created by agent lanes inside a session worktree.
+      // They are git-ignored, so they never reach a commit, but the root run
+      // still collects their tests: a copy carries its own week-old baseline
+      // and reports failures against the tree that owns the source. The guard
+      // src/__tests__/tools/no-foreign-test-copies.test.ts walks for any
+      // nested `.git` and demands each one is excluded, so the exclusion lives
+      // here, next to the worktree patterns, not beside them in a second home.
+      '.lane/**',
       // Three more files fail at MODULE LOAD, so not one assertion in them
       // ever runs — the same reason as the list below:
       //   plugin-neurophoto/**/generateImage.test.ts imports 'bun:test';
