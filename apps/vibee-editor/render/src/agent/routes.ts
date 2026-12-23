@@ -959,6 +959,28 @@ export function identityWithSource(
   return owner ? { id: owner, source: 'agent-key' } : null
 }
 
+export function identityWithReason(
+  req: IncomingMessage,
+  verified: string | null
+): string | { reason: string } | null {
+  if (verified) return verified
+
+  const bearer = (req.headers['authorization'] as string | undefined) || ''
+  if (bearer.startsWith('Bearer ')) {
+    try {
+      return verifyAppSession(bearer.slice(7).trim()).sub
+    } catch (error) {
+      if (error instanceof SessionError) {
+        return { reason: error.code }
+      }
+      /* Down to the next door; explaining the failure is authenticate's job. */
+    }
+  }
+  const key = (req.headers['x-agent-key'] as string | undefined) || ''
+  const owner = key ? agentKeyOwner(key) : null
+  return owner ? owner : null
+}
+
 /**
  * The person's OWN credential only: a mini-app initData signature or the app
  * session. Not an agent key, not the server key with a named telegram_id, not

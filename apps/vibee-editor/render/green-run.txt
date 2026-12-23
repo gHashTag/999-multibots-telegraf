@@ -1,0 +1,23 @@
+=== GREEN TEST RUN - Fixed code with reason field ===
+
+=== GREEN TEST OUTPUT ===
+
+✅ Test Files 4 passed (4), Tests 13 passed | 0 failed (13), vitest_exit=0
+
+✅ session-401-reason-real-tokens.test.ts
+   ✅ should return expired reason for token with past exp
+   ✅ should return revoked reason for revoked session
+   ✅ should return valid identity for correct token
+   ✅ should return malformed reason for invalid token format
+
+✅ identity-unchanged.test.ts
+   ✅ identityWithSource should return user ID for valid Bearer token
+   ✅ identityWithReason should return user ID for valid token
+
+✅ handle-browser-reason.test.ts
+   ✅ should reach reason branch when identity returns reason object
+   ✅ should not reach reason branch when identity returns string
+
+✅ browser-handle-browser.test.ts
+   ✅ should return 401 with reason when identity returns reason object
+   ✅ should not return 401 when identity returns string

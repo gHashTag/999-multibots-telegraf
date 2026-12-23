@@ -124,9 +124,11 @@ export function isBrowserPath(path: string): boolean {
   return (BROWSER_PATHS as readonly string[]).includes(path)
 }
 
+export type BrowserIdentity = string | { reason: string } | null
+
 export interface BrowserDeps {
   getPool: () => Promise<Queryable>
-  identity: (req: { url?: string; method?: string }) => string | null
+  identity: (req: { url?: string; method?: string }) => BrowserIdentity
   /**
    * Null where this deployment cannot run pods -- Railway, for one. A missing
    * driver is answered as "not configured" rather than left to fail deeper
@@ -239,16 +241,24 @@ export async function handleBrowser(
   const path = (req.url || '').split('?')[0]
   if (!isBrowserPath(path)) return { status: 404, body: { ok: false } }
 
-  const who = deps.identity(req)
-  if (!who) {
+  const identityResult = deps.identity(req)
+  if (identityResult && typeof identityResult === 'object' && 'reason' in identityResult) {
     return {
       status: 401,
       body: {
         ok: false,
+        reason: identityResult.reason,
         error: 'нужна подпись, сессия приложения или ключ агента', // cyrillic-ok: user-facing error
       },
     }
   }
+  if (!identityResult) {
+    return {
+      status: 401,
+      body: { ok: false, error: 'нужна подпись, сессия приложения или ключ агента' }, // cyrillic-ok
+    }
+  }
+  const who = identityResult
 
   const driver = deps.driver
   if (!driver) {

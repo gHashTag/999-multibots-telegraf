@@ -290,7 +290,16 @@ let revoked = new Set<string>()
 let notBefore = new Map<string, number>()
 let revocationsSyncedAt = 0
 let staleCutoffLoggedAt = 0
-const REVOCATION_SYNC_MAX_AGE_MS = 15_000
+export const REVOCATION_SYNC_MAX_AGE_MS = 15_000
+
+/**
+ * Returns the age of the last revocation sync in milliseconds.
+ * Returns REVOCATION_SYNC_MAX_AGE_MS + 1 if never synced.
+ */
+export function getRevocationSyncAgeMs(): number {
+  if (!revocationsSyncedAt) return REVOCATION_SYNC_MAX_AGE_MS + 1
+  return Date.now() - revocationsSyncedAt
+}
 
 /*
  * Marks made in this process (revokeNow, markNotBefore), numbered in order.
