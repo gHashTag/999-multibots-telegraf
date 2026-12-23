@@ -839,3 +839,5 @@ export async function consumeStreamTicket(
     telegramId: String(r.rows[0].telegram_id),
   }
 }
+
+

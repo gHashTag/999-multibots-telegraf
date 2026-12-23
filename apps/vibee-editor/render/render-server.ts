@@ -48,6 +48,8 @@ import {
   isAuthHost,
 } from './src/auth/refresh-cookie'
 import { ensureAuthTables, pollRevocations } from './session-store'
+import { getRevocationSyncAgeMs, REVOCATION_SYNC_MAX_AGE_MS } from './session'
+import { identityWithReason } from './src/agent/routes'
 import { report } from './src/hive/queen-report'
 import { record } from './src/hive/journal'
 import { sendToTelegram } from './src/auth/telegram-sender'
@@ -142,7 +144,7 @@ import {
 function browserBrokerDeps(): BrowserDeps {
   return {
     getPool: async () => (await getPool()) as any,
-    identity: r => chatIdentity(r as any, verifiedTelegramId(r as any)),
+    identity: r => identityWithReason(r as any, verifiedTelegramId(r as any)),
     driver: podDriver(),
     newToken: newSessionToken,
     actor: r => {
@@ -4052,6 +4054,14 @@ const server = createServer(async (req, res) => {
          */
         authMode: authMode(),
         startedAt: startedAtIso,
+        /**
+         * Session revocation sync status.
+         *
+         * Shows how fresh the revocation data is. If older than 15 seconds,
+         * session verification will fail with 'revocation_unavailable'.
+         */
+        revocation_sync_age_ms: getRevocationSyncAgeMs(),
+        session_verifier_ready: getRevocationSyncAgeMs() <= REVOCATION_SYNC_MAX_AGE_MS,
       })
     )
     return
