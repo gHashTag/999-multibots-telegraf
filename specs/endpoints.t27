@@ -50,6 +50,9 @@ module endpoints::endpoints {
       "vibee-ai-server.fly.dev",
       // Test / example fixtures — Railway / Fly domains used only in tests
       "999-multibots-telegraf.fly.dev",
+      // sslip.io VPS pattern — new VPS, owner GO
+      "130-17-9-230.sslip.io",
+      "130-17-9-230.sslip.io/*",
     ];
 
     // ----------------------------------------------------------------
@@ -240,6 +243,16 @@ module endpoints::endpoints {
         desc: "Z.ai (GLM) API — free flash models",
         owner: "t27_dev",
         storage_ref: "INFISICAL_ZAI_API_KEY",
+
+      "https://good-time-agency-130-17-9-230.sslip.io/",
+        desc: "Mini App / web_app on owner's VPS via sslip.io",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_EDITOR_URL",
+
+      "https://130-17-9-230.sslip.io/health",
+        desc: "Health check endpoint",
+        owner: "t27_dev",
+        storage_ref: "INFISICAL_EDITOR_URL",
     ];
 
     // ----------------------------------------------------------------
