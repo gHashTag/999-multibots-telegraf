@@ -4,7 +4,7 @@ import { signAccessToken, setRevokedSessions } from '../../session'
 
 describe('Identity functions behavior unchanged', () => {
   const sessionId = 'test-session'
-  const telegramId = '123456789'
+  const telegramId = '900000012'
   const deviceKeyThumbprint = 'test-device'
 
   beforeEach(() => {
