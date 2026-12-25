@@ -1,0 +1,60 @@
+--- a/src/scenes/subscriptionScene/index.ts
++++ b/src/scenes/subscriptionScene/index.ts
+@@ -37,14 +37,41 @@ export function isValidPaymentSubscription(value: string): boolean {
+ export const subscriptionScene = new Scenes.WizardScene<MyContext>(
+   ModeEnum.SubscriptionScene,
+   async ctx => {
+-    // !!! САМОЕ ПЕРВОЕ ЛОГИРОВАНИЕ !!!
++    // КРИТИЧЕСКАЯ ЗАЩИТА: Оборачиваем весь первый шаг в try-catch
+     logger.info(`[${ModeEnum.SubscriptionScene}] STEP 1 ENTERED`, {
+       telegram_id: ctx.from?.id,
+     })
+-    // !!! КОНЕЦ САМОГО ПЕРВОГО ЛОГИРОВАНИЯ !!!
+ 
+-    const userDetails = await getUserDetailsSubscription(
+-      ctx.from?.id.toString()
++    try {
++      // Проверяем наличие telegram_id
++      if (!ctx.from?.id) {
++        logger.error(`[${ModeEnum.SubscriptionScene}] CRITICAL: No telegram_id in context`)
++        const isRu = ctx.from?.language_code === 'ru'
++        await ctx.reply(isRu 
++          ? '❌ Ошибка: не удалось определить ваш ID. Попробуйте перезапустить бота командой /start'
++          : '❌ Error: could not determine your ID. Try restarting the bot with /start command')
++        return ctx.scene.leave()
++      }
++
++      const userDetails = await getUserDetailsSubscription(
++        ctx.from.id.toString()
++      )
++      
++      logger.info(`[${ModeEnum.SubscriptionScene}] STEP 1 getUserDetailsSubscription SUCCESS`, {
++        telegram_id: ctx.from?.id,
++        userDetails: {
++          isExist: userDetails.isExist,
++          stars: userDetails.stars,
++          subscriptionType: userDetails.subscriptionType,
++          isSubscriptionActive: userDetails.isSubscriptionActive
++        }
++      })
++    } catch (error) {
++      logger.error(`[${ModeEnum.SubscriptionScene}] CRITICAL ERROR in step 1:`, {
++        telegram_id: ctx.from?.id,
++        error: error instanceof Error ? error.message : String(error),
++        stack: error instanceof Error ? error.stack : undefined
++      })
++      
++      const isRu = ctx.from?.language_code === 'ru'
++      await ctx.reply(isRu 
++        ? '❌ Произошла техническая ошибка при загрузке информации о подписке. Попробуйте позже или обратитесь в поддержку.'
++        : '❌ A technical error occurred while loading subscription information. Please try again later or contact support.')
++      
++      return ctx.scene.leave()
++    }
++
++    // Получаем userDetails - теперь это безопасно, так как ошибки перехвачены выше
++    const userDetails = await getUserDetailsSubscription(
++      ctx.from!.id.toString()
+     )
+     logger.info({
+       message: `[SubscriptionScene] User: ${ctx.from?.id}, Mode: ${ModeEnum.CheckBalanceScene}`,

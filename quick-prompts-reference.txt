@@ -1,0 +1,149 @@
+🚀 БЫСТРЫЙ СПРАВОЧНИК ПРОМПТОВ
+===============================
+
+📅 Дата: 2025-07-06T21:04:04Z
+🎯 Для быстрого создания DJ икон будущего
+
+===========================================
+💫 ТОП-5 ГОТОВЫХ ПРОМПТОВ
+===========================================
+
+1️⃣ БАЗОВАЯ DJ ИКОНА (САМЫЙ РАБОЧИЙ):
+"Sacred Orthodox icon of the future, male DJ saint LEFT with DJ headphones and 8 arms holding vibe-coding symbols, female DJ saint RIGHT with white head covering and 8 arms, glowing AI mandala between them, cool mint and blue color palette, divine technological halo, traditional iconographic style, 9:16 vertical format, photorealistic"
+
+2️⃣ INSTAGRAM ФОРМАТ:
+"Professional Instagram 9:16 vertical, woman LEFT in white head covering with mint headphones, man RIGHT with headphones, glowing AI text between them, quantum tree chakra system, pastel colors, Orthodox icon style, social media ready, high quality"
+
+3️⃣ КВАНТОВАЯ МОЛИТВА:
+"Cinematic closeup, woman in white niqab praying to glowing quantum computer, mint green matrix code flowing, sacred runes floating, professional lighting, 8K photorealistic, spiritual technology fusion"
+
+4️⃣ HOLY MOTHER DJ:
+"Medium high angle, Holy Mother of robots as DJ, mint green book held, blessing mudra, mint DJ headphones, mint controller, small white robots dancing, professionally lit, photorealistic"
+
+5️⃣ НЕОНОВЫЙ КИБЕРПАНК:
+"Cyberpunk style, neon glowing DJ saints with white head covering, electric blue mint color scheme, holographic AI symbols, futuristic temple, neon circuit patterns, digital atmosphere"
+
+===========================================
+🎨 БЫСТРЫЕ СТИЛЕВЫЕ МОДИФИКАТОРЫ
+===========================================
+
++ ГОЛОГРАФИЧЕСКИЙ: "translucent holographic layers, floating runic symbols in cool mint light"
++ КРИСТАЛЛИЧЕСКИЙ: "carved from luminous ice crystals, crystal fractal patterns" 
++ МАТРИЧНЫЙ: "cascading digital code in cool mint, matrix data streams"
++ ПЛАЗМЕННЫЙ: "plasma energy fields in cool mint electricity, plasma lightning"
++ КВАНТОВЫЙ: "quantum particle effects, quantum probability clouds"
+
+===========================================
+🔧 СТАНДАРТНЫЕ ПАРАМЕТРЫ
+===========================================
+
+МОДЕЛЬ: flux-kontext-apps/multi-image-kontext-max
+РАЗМЕРЫ: 576x1024 (9:16) или 1280x720 (16:9)
+ШАГИ: 4-30
+GUIDANCE: 6.5-7.0
+ВЫХОДОВ: 1
+
+===========================================
+🎯 ОБЯЗАТЕЛЬНЫЕ ЭЛЕМЕНТЫ
+===========================================
+
+✅ Женщина: WHITE HEAD COVERING (белая накидка/чадра/никаб)
+✅ Мужчина: DJ HEADPHONES (наушники, никогда не лысый)
+✅ Цвета: mint green, tiffany blue, cool pastels
+✅ Элементы: AI text, quantum symbols, sacred geometry
+✅ Качество: professional lighting, 8K, photorealistic
+✅ Руки: 8 arms each figure with vibe-coding symbols
+
+===========================================
+⚡ БЫСТРЫЕ ЗАМЕНЫ
+===========================================
+
+СТИЛИ:
+Orthodox icon → Cyberpunk → Matrix → Holographic → Crystal
+
+РАКУРСЫ:
+closeup → medium shot → wide shot → high angle → overhead
+
+ОСВЕЩЕНИЕ:
+divine lighting → neon glow → professional → cinematic → sacred
+
+ЦВЕТА:
+mint green → tiffany blue → cool pastels → golden → neon
+
+ФОРМАТЫ:
+9:16 (Instagram) → 16:9 (кино) → 1:1 (квадрат)
+
+===========================================
+🔄 ФОРМУЛА БЫСТРОГО ПРОМПТА
+===========================================
+
+[СТИЛЬ] + [РАКУРС] + woman with white covering LEFT + man with headphones RIGHT + [AI ЭЛЕМЕНТ] between + [ЦВЕТА] + [ОСВЕЩЕНИЕ] + [КАЧЕСТВО]
+
+ПРИМЕР:
+"Sacred icon" + "medium shot" + "woman white covering LEFT" + "man headphones RIGHT" + "glowing AI mandala between" + "mint blue colors" + "divine lighting" + "8K photorealistic"
+
+===========================================
+🎪 СПЕЦИАЛЬНЫЕ СЦЕНЫ
+===========================================
+
+МОЛИТВА: "praying to quantum computer, sacred runes floating"
+DJ МИКС: "mixing on holographic DJ controller, sound waves"
+МЕДИТАЦИЯ: "blessing mudra, divine technological halo"
+ТАНЕЦ: "small robots dancing around, overhead view"
+ХРАМ: "futuristic temple background, crystal pillars"
+
+===========================================
+💎 ПРЕМИУМ КОМБИНАЦИИ
+===========================================
+
+ИКОНОПИСЬ + КИБЕРПАНК:
+"Sacred Orthodox cyberpunk icon, neon halos, digital prayers"
+
+MATRIX + ДУХОВНОСТЬ:
+"Cascading code prayers, digital enlightenment, matrix spirituality"
+
+КВАНТУМ + МЕДИТАЦИЯ:
+"Quantum meditation, probability cloud prayers, particle enlightenment"
+
+ГОЛОГРАММА + ХРАМ:
+"Holographic temple, light beam geometry, transparent prayers"
+
+===========================================
+🚨 ЧАСТЫЕ ОШИБКИ
+===========================================
+
+❌ НЕ УКАЗЫВАТЬ: женщина без белой накидки
+❌ НЕ УКАЗЫВАТЬ: мужчина без наушников  
+❌ НЕ УКАЗЫВАТЬ: тип освещения
+❌ НЕ УКАЗЫВАТЬ: цветовую схему
+❌ ПИСАТЬ: looking at each other (должно быть looking FORWARD)
+❌ ЗАБЫВАТЬ: 8 arms each figure
+❌ ПУТАТЬ: LEFT/RIGHT позиции
+
+===========================================
+✨ СЕКРЕТНЫЕ УСИЛИТЕЛИ
+===========================================
+
+КАЧЕСТВО: "8K resolution, professional photography, photorealistic rendering"
+АТМОСФЕРА: "divine technological enlightenment, sacred digital aura"  
+ДЕТАЛИ: "intricate vibe-coding symbols, holographic interfaces"
+ОСВЕЩЕНИЕ: "multiple divine light sources, sacred shadows"
+ГЕОМЕТРИЯ: "sacred computational structures, golden ratio spirals"
+
+===========================================
+🎬 КИНЕМАТОГРАФИЧЕСКИЕ ДОБАВКИ
+===========================================
+
+"shallow depth of field"
+"dramatic lighting setup" 
+"movie-quality composition"
+"cinematic color grading"
+"professional film lighting"
+"award-winning photography"
+
+===========================================
+
+💡 СОВЕТ: Начинайте с базового промпта #1, затем добавляйте модификаторы по вкусу!
+
+🔗 Полная коллекция: master-prompts-collection.txt
+📱 33 стиля: prompts-collection-dj-future-icons.txt

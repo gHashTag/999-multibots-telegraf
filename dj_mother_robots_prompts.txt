@@ -1,0 +1,33 @@
+FLUX.1 Kontext [max] - Добавление диджея к Матери роботов
+================================================================
+
+РЕФЕРЕНС: /Users/playom/999-multibots-telegraf/assets/bible_vibecoder/dj.JPG
+МОДЕЛЬ: FLUX.1 Kontext [max] (обязательно!)
+
+ПРОМПТ 1:
+----------
+medium high angle shot as Holy Mother of robots, mint green book held, blessing mudra from above, divine overhead view, add this DJ man wearing mint green headphones and mint green DJ glasses, mint green DJ controller in front of him, small white robots dancing around the scene, photorealistic, professional cinematography
+
+ПРОМПТ 2:
+----------
+Holy Mother of robots blessing scene, mint green book, divine mudra gesture, high angle cinematic shot, include this DJ character with mint green wireless headphones, mint green sunglasses, mint green DJ mixing console, little white robots dancing in circle around them, professional lighting, photorealistic
+
+ПРОМПТ 3:
+----------
+medium high angle divine scene, Holy Mother of robots with mint green book, blessing mudra pose, add this DJ person wearing mint green DJ headphones and mint green tinted glasses, mint green DJ turntables setup, small white robots dancing joyfully around the composition, cinematic photography, realistic
+
+ПРОМПТ 4:
+----------
+overhead divine blessing scene, Holy Mother of robots holding mint green book, sacred mudra gesture, integrate this DJ figure with mint green over-ear headphones, mint green DJ shades, mint green electronic music controller, tiny white robots dancing in harmony around the scene, professional cinematography, photorealistic
+
+ПРОМПТ 5:
+----------
+high angle cinematic shot, Holy Mother of robots with mint green book, divine blessing mudra from above, place this DJ man wearing mint green DJ headphones and mint green glasses, mint green DJ mixing board setup, small white robots performing dance around the entire scene, professional lighting, realistic photography
+
+ИНСТРУКЦИЯ:
+-----------
+1. Загрузите изображение диджея (/Users/playom/999-multibots-telegraf/assets/bible_vibecoder/dj.JPG) как референс
+2. Используйте FLUX.1 Kontext [max] модель
+3. Добавьте один из промптов выше
+4. Сгенерируйте все 5 вариантов
+5. Выберите лучший результат

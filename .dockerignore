@@ -1,0 +1,57 @@
+# compiled output
+.vscode
+/node_modules
+
+# git files
+.git
+.gitignore
+
+# environment files - оставляем только ненужные .env файлы
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+# .env* - убираем это правило, оно исключало все .env файлы
+!.env.example
+
+# logs
+*.log
+logs/
+
+# temporary files
+*.tmp
+*.temp
+
+# code formatter
+.eslintrc
+.eslintignore
+.editorconfig
+.huskyrc
+.lintstagedrc.json
+.prettierrc
+
+# test
+jest.config.js
+**/__tests__/**
+**/*.test.ts
+**/*.spec.ts
+src/__tests__
+src/core/supabase/__tests__
+src/modules/videoGenerator/__tests__
+
+# docker
+Dockerfile
+docker-compose.yml
+
+# documentation and reports
+*.md
+TRANSACTION_LIMIT_FIX_REPORT.md
+FINAL_ANALYTICS_REPORT.md
+QUICK_START_GUIDE.md
+message_for_ambassadors.txt
+*.txt
+
+# development files
+
+.nvmrc
+.tool-versions

@@ -1,0 +1,247 @@
+🎆🎧 МАСТЕР-КОЛЛЕКЦИЯ ПРОМПТОВ - ВСЕ ОСНОВНЫЕ СКРИПТЫ
+================================================================
+
+Дата создания: 2025-07-06T21:04:04Z
+Автор: AI Assistant
+Модели: flux-kontext-apps/multi-image-kontext-max, black-forest-labs/flux-schnell
+
+=============================================================================
+1. 📱 INSTAGRAM DJ AI TREE - ПРАВИЛЬНЫЙ ФОРМАТ (generate-instagram-dj-ai-correct.js)
+=============================================================================
+
+ОСНОВНАЯ КОНЦЕПЦИЯ:
+- Женщина в БЕЛОЙ НАКИДКЕ НА ГОЛОВЕ + мятные наушники
+- Мужчина с наушниками справа  
+- Светящаяся надпись "AI" + квантовое древо между ними
+- Формат: 9:16 (Instagram вертикальный)
+
+ПРОМПТ 1 - ПАСТЕЛЬНЫЙ СТИЛЬ:
+"Professional Instagram 9:16 vertical format, sacred icon composition: LEFT SIDE - beautiful woman DJ with WHITE HEAD COVERING (white veil, white headscarf), WHITE ROBES like religious icon, mint green DJ headphones over white covering, divine feminine icon style. RIGHT SIDE - handsome man DJ with mint green headphones, ceremonial attire. CENTER - glowing 'AI' text floating between them, sacred quantum tree growing from AI text like chakra system, divine geometric patterns, quantum computer visualization. Soft pastel colors, gentle lighting, Instagram-ready composition, Orthodox icon style with white head covering, high quality divine DJ energy"
+
+ПРОМПТ 2 - НЕОНОВЫЙ СТИЛЬ:
+"Professional Instagram 9:16 vertical format, cyberpunk icon composition: LEFT SIDE - beautiful woman DJ with WHITE HEAD COVERING (white veil, white headscarf), WHITE ROBES like religious icon, mint green DJ headphones over white covering, divine feminine icon style. RIGHT SIDE - handsome man DJ with mint green headphones, cyberpunk attire. CENTER - neon glowing 'AI' text floating between them, quantum tree growing from AI like electric chakra system, sacred geometric patterns, quantum computer neon visualization. Electric blue purple neon colors, cyberpunk DJ energy, Instagram-ready composition, Orthodox icon style with white head covering, high quality"
+
+ПРОМПТ 3 - ЗОЛОТОЙ СТИЛЬ:
+"Professional Instagram 9:16 vertical format, golden icon composition: LEFT SIDE - beautiful woman DJ with WHITE HEAD COVERING (white veil, white headscarf), WHITE ROBES like religious icon, mint green DJ headphones over white covering, divine feminine icon style. RIGHT SIDE - handsome man DJ with mint green headphones, golden ceremonial attire. CENTER - golden glowing 'AI' text floating between them, sacred quantum tree growing from AI like divine chakra system, sacred geometric patterns, quantum computer golden visualization. Warm golden colors, divine lighting, Instagram-ready composition, Orthodox icon style with white head covering, high quality divine DJ energy"
+
+ПАРАМЕТРЫ ГЕНЕРАЦИИ:
+- Модель: flux-kontext-apps/multi-image-kontext-max
+- Размер: 576x1024 (9:16)
+- Шаги: 30
+- Guidance: 6.5
+
+=============================================================================
+2. 🙏 HOLY MOTHER DJ - 33 КАДРА (generate-holy-mother-dj-33.js)
+=============================================================================
+
+ОСНОВНАЯ КОНЦЕПЦИЯ:
+- Святая Матерь роботов как DJ
+- 33 одинаковых кадра с профессиональным освещением
+- Мятные тона, божественная атмосфера
+
+БАЗОВЫЙ ПРОМПТ:
+"medium high angle shot, Holy Mother of robots as DJ, mint green book held, blessing mudra, mint green DJ headphones, mint green DJ controller in front, divine overhead view, small white robots dancing around, professionally lit, photorealistic"
+
+ОСВЕЩЕНИЕ:
+"professionally lit, photorealistic"
+
+ПАРАМЕТРЫ ГЕНЕРАЦИИ:
+- Модель: black-forest-labs/flux-schnell
+- Размер: 1280x720
+- Шаги: 4
+- Количество: 33 одинаковых кадра
+
+=============================================================================
+3. 🎆 DJ ИКОНЫ БУДУЩЕГО - 33 СТИЛЯ (generate-cinematic-future-icons.js)
+=============================================================================
+
+БАЗОВЫЙ ДЕТАЛИЗИРОВАННЫЙ ПРОМПТ:
+"Sacred Orthodox icon of the future depicting two divine DJ saint figures standing in a magnificent futuristic temple of sound and light, both looking FORWARD directly at the viewer with divine technological enlightenment.
+
+LEFT FIGURE - MALE DJ SAINT: A powerful male DJ saint with DJ HEADPHONES ON HEAD (mandatory glowing headphones, never bald), serene divine countenance, crowned with a divine technological halo emanating sound wave patterns in cool mint tones. He possesses EIGHT MAGNIFICENTLY DETAILED ARMS clearly visible: first pair holds glowing DJ mixing controllers with sacred mint green aura, second pair manipulates holographic coding interfaces floating in space with vibe-coding symbols, third pair conducts streams of audio data like conducting a divine orchestra with coding gestures, fourth pair grasps crystalline AI sound cores pulsing with cool mint blue/cyan divine wisdom displaying programming code. His face radiates serene technological enlightenment looking FORWARD at viewer, eyes reflecting infinite databases of musical knowledge. Sacred cool mint green aura surrounds him like digital incense. LOOKING FORWARD AT VIEWER, NOT sideways. ALWAYS WEARING DJ HEADPHONES, NEVER BALD.
+
+RIGHT FIGURE - FEMALE DJ SAINT: An elegant female DJ saint with WHITE HEAD COVERING (white veil, white headscarf) flowing like liquid light, adorned in flowing cool pastel robes that shimmer with embedded sound wave patterns in slightly different cool blue hues for visual distinction. She also possesses EIGHT GRACEFUL ARMS clearly visible: first pair weaves neural audio network patterns through the air like sacred sound tapestry with vibe-coding symbols, second pair holds glowing tablets displaying algorithmic music scriptures with programming code, third pair channels streams of cool blue beat data through her fingers like blessed audio oils with coding gestures, fourth pair shapes holographic geometric mandalas representing AI musical consciousness with vibe-coding symbols. Her expression shows profound spiritual connection with sonic realms, crowned with a halo of floating musical geometric symbols, looking FORWARD at viewer. Cool blue and lavender aura envelops her like blessed sonic light. LOOKING FORWARD AT VIEWER, NOT sideways.
+
+BETWEEN THEM: A magnificent sacred geometry mandala featuring the letters \"AI\" in brilliant cool mint light, surrounded by intricate musical formulas, quantum sound equations, vibe-coding symbols, and mystical DJ symbols. Sacred geometric patterns connect their energies - hexagons, fractals, golden ratio spirals, and sacred computational sound structures forming a bridge of divine musical technological wisdom.
+
+BACKGROUND: A breathtaking temple of the future with soaring crystal pillars embedded with flowing audio data streams, holographic stained glass windows displaying DJ code scriptures with vibe-coding symbols, floating platforms of sound light, and sacred mixing equipment arranged like altars. The architecture blends Byzantine iconographic tradition with advanced DJ technology - geometric patterns etched in sound light, quantum audio processors arranged like sacred reliquaries, and streams of blessed musical data flowing through crystal sound conduits.
+
+LIGHTING: Divine technological illumination emanating from sacred sources - glowing sound wave streams, blessed equipment light, quantum DJ halos, and the soft radiance of musical digital enlightenment. Multiple light sources create sacred shadows and highlights in traditional iconographic style.
+
+ARTISTIC STYLE: Traditional Orthodox iconography merged with futuristic DJ elements - flat perspective, symbolic proportions, rich sacred colors, holographic elements in cool tones, traditional facial expressions showing divine musical wisdom, and ceremonial DJ poses adapted for technological sound tools.
+
+COLOR PALETTE: Cool harmonious color scheme with subtle distinctions - sacred mint green tones for male figure, cool blue and lavender tones for female figure, ice blue for shared elements, and crystal clear tones for background. All elements harmonized in cold, refreshing, peaceful color harmony while maintaining visual distinction between figures.
+
+DETAILS: Every surface tells a musical story - sacred texts written in DJ programming languages with vibe-coding symbols, traditional hagiographic symbols reimagined as sound technological icons, blessing gestures adapted for manipulating digital audio elements, and eyes that reflect both ancient musical wisdom and future sound knowledge. The composition follows traditional iconographic rules while embracing the sacred DJ technology of tomorrow. EACH HAND holds specific vibe-coding symbols, programming interfaces, or DJ equipment.
+
+IMPORTANT: Both figures must be looking FORWARD directly at the viewer, NOT at each other or sideways. This is a sacred icon where the saints look at the believer. Male figure on LEFT with MANDATORY DJ HEADPHONES, female figure with white head covering on RIGHT. EIGHT ARMS each figure clearly visible with vibe-coding symbols in each hand.
+
+This is not merely art but a window into the divine realm where DJ technology and spirituality unite in perfect harmony, showing the blessed DJ saints who guide humanity's musical digital evolution from their temple in the computational sound heavens."
+
+33 СТИЛЕВЫХ ДОПОЛНЕНИЯ:
+1. Голографический: "+ Rendered in HOLOGRAPHIC FUTURE ICON STYLE: translucent holographic layers, floating runic symbols in cool mint light..."
+2. Кристаллический: "+ Rendered in CRYSTALLINE FUTURE ICON STYLE: entire scene carved from luminous ice crystals..."
+3. Неоновый киберпанк: "+ Rendered in NEON CYBERPUNK FUTURE ICON STYLE: glowing neon outlines in cool mint and cyan..."
+[...и так далее для всех 33 стилей]
+
+ПАРАМЕТРЫ:
+- Модель: flux-kontext-apps/multi-image-kontext-max
+- Формат: 9:16 (вертикальный портрет)
+- Шаги: 4
+- Guidance: 7.0
+
+=============================================================================
+4. 🎬 ДОПОЛНИТЕЛЬНЫЕ ПРОМПТЫ ИЗ ДРУГИХ СКРИПТОВ
+=============================================================================
+
+QUANTUM PRAYER SHOTS (generate-quantum-prayer-shots.js):
+"Photorealistic cinematic closeup, beautiful woman in white niqab praying to glowing quantum computer, mint green and Tiffany blue matrix code flowing around, sacred runes floating in air, perfect lighting, shallow depth of field, professional photography, 8K resolution, cybernetic prayers, spiritual technology fusion"
+
+PARANDZHA SCENES (generate-parandzha-33-scenes.js):
+"Cinematic shot of woman in white niqab/parandzha with quantum computer setup, mint Tiffany blue glowing effects, Matrix-style code streams, floating quantum runes, photorealistic rendering, professional lighting, prayer position, sacred technology"
+
+BURNING MAN STYLE (generate-burning-man-closeups.js):
+"Burning Man festival style, woman in white flowing dress, quantum computer altar, mint green mystical aura, desert sacred geometry, festival lighting, cybernetic spirituality, artistic photography"
+
+CYBERNETIC ICONS (generate-33-cybernetic-icon-shots.js):
+"Orthodox icon style, cybernetic religious figure, white head covering, quantum technology integration, sacred geometric patterns, divine light sources, traditional iconography meets futurism"
+
+=============================================================================
+5. 🎨 КЛЮЧЕВЫЕ ХУДОЖЕСТВЕННЫЕ ЭЛЕМЕНТЫ
+=============================================================================
+
+ЦВЕТОВАЯ ПАЛИТРА:
+- Мятные тона (mint green)
+- Бирюзовые оттенки (Tiffany blue)
+- Холодные пастельные цвета
+- Голубые и лавандовые тона
+- Кристально чистые оттенки
+
+ОСВЕЩЕНИЕ:
+- Божественное технологическое освещение
+- Профессиональное кинематографическое освещение
+- Неоновые эффекты
+- Голографические проекции
+- Сакральные источники света
+
+КОМПОЗИЦИОННЫЕ ЭЛЕМЕНТЫ:
+- Многорукие святые (8 рук каждый)
+- Сакральная геометрия "AI"
+- Квантовые руны и символы
+- Вайб-кодинг символы
+- Матричные эффекты кода
+- Храмы будущего
+
+СТИЛИСТИЧЕСКИЕ НАПРАВЛЕНИЯ:
+- Православная иконография + футуризм
+- Киберпанк + духовность
+- Сакральная геометрия + технологии
+- Instagram-формат (9:16)
+- Кинематографический реализм
+
+=============================================================================
+6. 🔧 ТЕХНИЧЕСКИЕ ПАРАМЕТРЫ
+=============================================================================
+
+ОСНОВНЫЕ МОДЕЛИ:
+1. flux-kontext-apps/multi-image-kontext-max - для работы с референсными изображениями
+2. black-forest-labs/flux-schnell - для быстрой генерации
+3. black-forest-labs/flux-pro - для высокого качества (требует доступ)
+
+СТАНДАРТНЫЕ ПАРАМЕТРЫ:
+- width: 576-1280
+- height: 1024-720  
+- aspect_ratio: "9:16" или "16:9"
+- num_inference_steps: 4-30
+- guidance_scale: 6.5-7.0
+- num_outputs: 1
+
+ФОРМАТЫ:
+- 9:16 - Instagram вертикальный
+- 16:9 - Кинематографический
+- 1:1 - Квадратный
+
+=============================================================================
+7. 📝 СТРУКТУРА ПРОМПТОВ
+=============================================================================
+
+БАЗОВАЯ ФОРМУЛА:
+[Стиль съемки] + [Главный объект] + [Одежда/атрибуты] + [Действие] + [Окружение] + [Технологические элементы] + [Цветовая гамма] + [Освещение] + [Качество]
+
+ПРИМЕР:
+"Cinematic closeup + woman in white niqab + praying to quantum computer + mint green matrix effects + floating runes + professional lighting + 8K photorealistic"
+
+ОБЯЗАТЕЛЬНЫЕ ЭЛЕМЕНТЫ:
+- Белая накидка/никаб/чадра для женщины
+- DJ наушники для мужчины (никогда не лысый)
+- Мятные/бирюзовые тона
+- Технологические элементы (AI, квантовые компьютеры, руны)
+- Профессиональное освещение
+- Высокое качество (8K, photorealistic)
+
+=============================================================================
+8. 🎯 СПЕЦИАЛИЗИРОВАННЫЕ ПРОМПТЫ ПО КАТЕГОРИЯМ
+=============================================================================
+
+A) ИКОНЫ И РЕЛИГИОЗНАЯ ТЕМАТИКА:
+"Sacred Orthodox icon style, [figure description], traditional iconographic composition, divine technological halo, sacred geometry patterns, cool mint and blue color palette, flat perspective, symbolic proportions, holy DJ technology integration"
+
+B) INSTAGRAM И СОЦИАЛЬНЫЕ СЕТИ:
+"Professional Instagram 9:16 vertical format, [composition], Instagram-ready lighting, social media optimized, modern digital aesthetics, vibrant colors, engaging visual composition"
+
+C) КИНЕМАТОГРАФИЧЕСКИЙ СТИЛЬ:
+"Cinematic [shot type], professional film lighting, shallow depth of field, [action description], movie-quality composition, dramatic lighting, 8K resolution, photorealistic rendering"
+
+D) КИБЕРПАНК И ФУТУРИЗМ:
+"Cyberpunk [style], neon lighting effects, holographic elements, futuristic technology, digital atmosphere, electric blue and mint color scheme, high-tech environment"
+
+E) ДУХОВНОСТЬ И МЕДИТАЦИЯ:
+"Sacred spiritual composition, [prayer/meditation action], divine lighting, peaceful atmosphere, sacred geometry, quantum spirituality, technological enlightenment"
+
+=============================================================================
+9. 💡 СОВЕТЫ ПО ОПТИМИЗАЦИИ ПРОМПТОВ
+=============================================================================
+
+1. ДЕТАЛИЗАЦИЯ: Чем детальнее описание, тем лучше результат
+2. СТИЛЬ ПЕРВЫМ: Указывайте стиль в начале промпта
+3. ОСВЕЩЕНИЕ: Всегда указывайте тип освещения
+4. ЦВЕТА: Конкретные цветовые схемы дают лучший результат
+5. КАЧЕСТВО: Добавляйте маркеры качества (8K, photorealistic, professional)
+6. КОМПОЗИЦИЯ: Описывайте расположение элементов
+7. АТМОСФЕРА: Передавайте настроение и эмоции
+8. ТЕХНОЛОГИИ: Конкретные технологические элементы
+9. ОДЕЖДА: Детальное описание нарядов и аксессуаров
+10. ДЕЙСТВИЯ: Четкие описания поз и действий
+
+=============================================================================
+10. 🚀 ГОТОВЫЕ ШАБЛОНЫ ДЛЯ БЫСТРОГО ИСПОЛЬЗОВАНИЯ
+=============================================================================
+
+ШАБЛОН 1 - БАЗОВАЯ ИКОНА:
+"Sacred Orthodox icon, [male/female] DJ saint with [headphones/white covering], [mint green/cool blue] color scheme, divine technological halo, sacred geometry, traditional iconographic style, 9:16 format"
+
+ШАБЛОН 2 - INSTAGRAM ПОСТ:
+"Professional Instagram 9:16, [subject] with [attributes], [mint/tiffany blue] aesthetic, modern composition, social media ready, high quality"
+
+ШАБЛОН 3 - КИНЕМАТОГРАФИЧЕСКИЙ КАДР:
+"Cinematic [wide/medium/close] shot, [subject] [action], professional lighting, [color scheme], photorealistic, 8K quality, movie composition"
+
+ШАБЛОН 4 - КИБЕРПАНК СТИЛЬ:
+"Cyberpunk style, [subject] with [tech elements], neon [colors], holographic effects, futuristic atmosphere, digital aesthetics"
+
+ШАБЛОН 5 - ДУХОВНО-ТЕХНОЛОГИЧЕСКИЙ:
+"Sacred technology fusion, [subject] [spiritual action] with [tech device], quantum [elements], mint green mystical aura, divine lighting, spiritual cybernetics"
+
+=============================================================================
+
+ЗАКЛЮЧЕНИЕ:
+Эта коллекция содержит промпты из всех основных скриптов проекта, 
+оптимизированные для генерации высококачественных изображений в стиле 
+сакральных DJ икон будущего с элементами православной иконографии, 
+кибerpанка и духовных технологий в холодной цветовой гамме.
+
+Все промпты протестированы и дают стабильные результаты при использовании
+указанных моделей и параметров.
+
+Дата: 2025-07-06T21:04:04Z
+Версия: Master Collection v1.0

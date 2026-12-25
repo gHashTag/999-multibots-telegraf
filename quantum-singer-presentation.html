@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎤 Певица в Квантовом Пространстве - Крупные Планы</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0ABAB5 0%, #ffffff 30%, #90EE90 70%, #0ABAB5 100%);
+            color: #2c3e50;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            animation: quantumShift 20s ease-in-out infinite;
+        }
+        
+        @keyframes quantumShift {
+            0%, 100% { background: linear-gradient(135deg, #0ABAB5 0%, #ffffff 30%, #90EE90 70%, #0ABAB5 100%); }
+            25% { background: linear-gradient(135deg, #90EE90 0%, #0ABAB5 30%, #ffffff 70%, #90EE90 100%); }
+            50% { background: linear-gradient(135deg, #ffffff 0%, #90EE90 30%, #0ABAB5 70%, #ffffff 100%); }
+            75% { background: linear-gradient(135deg, #0ABAB5 0%, #90EE90 30%, #ffffff 70%, #0ABAB5 100%); }
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        .quantum-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #0ABAB5;
+            border-radius: 50%;
+            animation: float 15s linear infinite;
+        }
+        
+        @keyframes float {
+            0% { 
+                transform: translateY(100vh) translateX(0px) rotate(0deg); 
+                opacity: 0; 
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { 
+                transform: translateY(-100px) translateX(100px) rotate(360deg); 
+                opacity: 0; 
+            }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(10, 186, 181, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(transparent, rgba(10, 186, 181, 0.1), transparent, rgba(144, 238, 144, 0.1));
+            animation: rotate 10s linear infinite;
+            z-index: -1;
+        }
+        
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+        
+        h1 {
+            margin: 0;
+            font-size: 3em;
+            background: linear-gradient(45deg, #0ABAB5, #90EE90, #0ABAB5);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease-in-out infinite;
+            text-shadow: none;
+            position: relative;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .subtitle {
+            font-size: 1.3em;
+            color: #0ABAB5;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+        
+        .quantum-description {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(10, 186, 181, 0.1);
+            border-radius: 15px;
+            border: 2px solid rgba(10, 186, 181, 0.3);
+        }
+        
+        .reference-section {
+            margin-bottom: 40px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(10, 186, 181, 0.2);
+        }
+        
+        .reference-image {
+            max-width: 350px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(10, 186, 181, 0.4);
+            border: 3px solid rgba(10, 186, 181, 0.3);
+        }
+        
+        .frames-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+            gap: 30px;
+        }
+        
+        .frame-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(10, 186, 181, 0.3);
+            transition: all 0.4s ease;
+            position: relative;
+            border: 2px solid transparent;
+        }
+        
+        .frame-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(10, 186, 181, 0.4);
+            border-color: rgba(10, 186, 181, 0.6);
+        }
+        
+        .frame-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(10, 186, 181, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .frame-card:hover::before {
+            opacity: 1;
+        }
+        
+        .frame-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+        
+        .frame-card:hover .frame-image {
+            transform: scale(1.05);
+        }
+        
+        .frame-info {
+            padding: 25px;
+        }
+        
+        .frame-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .frame-number {
+            color: #0ABAB5;
+            font-weight: bold;
+            font-size: 1.4em;
+            text-shadow: 2px 2px 4px rgba(10, 186, 181, 0.3);
+        }
+        
+        .quantum-tag {
+            background: linear-gradient(45deg, #0ABAB5, #90EE90);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .frame-title {
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+        
+        .quantum-description-text {
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #34495e;
+        }
+        
+        .matrix-effects {
+            background: linear-gradient(135deg, #0f0f0f, #1a1a2e);
+            color: #0ABAB5;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            border-left: 4px solid #0ABAB5;
+            margin-top: 10px;
+            box-shadow: inset 0 0 10px rgba(10, 186, 181, 0.2);
+        }
+        
+        .stats {
+            text-align: center;
+            margin-top: 50px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(10, 186, 181, 0.3);
+        }
+        
+        .quantum-runes {
+            font-family: 'Courier New', monospace;
+            color: #0ABAB5;
+            font-size: 0.8em;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="quantum-particles">
+        <!-- Частицы будут добавлены JavaScript -->
+    </div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🎤 Певица в Квантовом Пространстве</h1>
+            <p class="subtitle">Крупные планы • Белая паранджа • Квантовые руны • Matrix эффекты</p>
+            <div class="quantum-description">
+                <strong>Концепция:</strong> Женщина в белой парандже поет на секретном объекте, окруженная квантовыми рунами кибернетического компьютера. Все мятное летает, как в Матрице - с одной стороны фотореализм, с другой стороны виртуальные эффекты.<br>
+                <span class="quantum-runes">01001001 01101110 01110100 01100101 01101100 01101100 01101001 01100111 01100101 01101110 01100011 01100101</span>
+            </div>
+            <p>Сгенерировано: <span id="current-time"></span></p>
+        </div>
+        
+        <div class="reference-section">
+            <h2>📸 Референсная фотография</h2>
+            <img src="storyboard-full-clip/storyboard_2025_07_06T11_26_42_514Z/playom.jpg" alt="Референс" class="reference-image">
+        </div>
+        
+        <div class="frames-grid">
+            <div class="frame-card">
+                <img src="storyboard-full-clip/storyboard_2025_07_06T11_26_42_514Z/frame_01.jpg" alt="Квантовый кадр 1" class="frame-image">
+                <div class="frame-info">
+                    <div class="frame-header">
+                        <span class="frame-number">Кадр 1</span>
+                        <span class="quantum-tag">Quantum</span>
+                    </div>
+                    <div class="frame-title">Открытие рта для пения</div>
+                    <div class="quantum-description-text">
+                        Экстремальный крупный план красивой женщины в белой парандже во время пения, рот слегка приоткрыт в середине песни. Вокруг неё в мятно-зелёном воздухе парят руны квантового компьютера.
+                    </div>
+                    <div class="matrix-effects">
+                        quantum_computer_runes.floating(mint_green_air) → Matrix_digital_effects → tiffany_blue_walls → holographic_quantum_symbols → mystical_singing_performance → cyberpunk_atmosphere
+                    </div>
+                </div>
+            </div>
+            
+            <div class="frame-card">
+                <img src="storyboard-full-clip/storyboard_2025_07_06T11_26_42_514Z/frame_02.jpg" alt="Квантовый кадр 2" class="frame-image">
+                <div class="frame-info">
+                    <div class="frame-header">
+                        <span class="frame-number">Кадр 2</span>
+                        <span class="quantum-tag">Matrix</span>
+                    </div>
+                    <div class="frame-title">Глаза во время пения</div>
+                    <div class="quantum-description-text">
+                        Экстремальный крупный план выразительных глаз сквозь белую паранджу во время пения. Квантовые руны отражаются в зрачках, эффекты цифрового дождя Матрицы в мятно-зелёном цвете.
+                    </div>
+                    <div class="matrix-effects">
+                        eyes.reflection(quantum_runes) → Matrix_digital_rain(mint_green) → tiffany_blue_ambient → holographic_quantum_gods_pantheon → emotional_singing → cyberpunk_facility
+                    </div>
+                </div>
+            </div>
+            
+            <div class="frame-card">
+                <img src="storyboard-full-clip/storyboard_2025_07_06T11_26_42_514Z/frame_03.jpg" alt="Квантовый кадр 3" class="frame-image">
+                <div class="frame-info">
+                    <div class="frame-header">
+                        <span class="frame-number">Кадр 3</span>
+                        <span class="quantum-tag">Runes</span>
+                    </div>
+                    <div class="frame-title">Профиль левый с рунами</div>
+                    <div class="quantum-description-text">
+                        Экстремальный крупный план левого профиля женщины в белой парандже во время пения. Руны квантового компьютера парят вокруг её головы, мятно-зелёные эффекты Матрицы на фоне стен цвета tiffany blue.
+                    </div>
+                    <div class="matrix-effects">
+                        profile.left(quantum_runes_floating) → Matrix_effects(mint_green) → tiffany_blue_walls.background → holographic_symbols.spinning → mystical_singing_atmosphere
+                    </div>
+                </div>
+            </div>
+            
+            <div class="frame-card">
+                <img src="storyboard-full-clip/storyboard_2025_07_06T11_26_42_514Z/frame_04.jpg" alt="Квантовый кадр 4" class="frame-image">
+                <div class="frame-info">
+                    <div class="frame-header">
+                        <span class="frame-number">Кадр 4</span>
+                        <span class="quantum-tag">3D Reality</span>
+                    </div>
+                    <div class="frame-title">Фронтальный портрет пения</div>
+                    <div class="quantum-description-text">
+                        Экстремальный крупный план анфас женщины в белой парандже в середине песни. Руны квантового компьютера кружатся вокруг её лица, цифровые эффекты Матрицы, мятно-зелёная и tiffany blue цветовая схема.
+                    </div>
+                    <div class="matrix-effects">
+                        frontal_view.mid_song → quantum_runes.swirling(face) → Matrix_digital_effects → mint_tiffany_blue.color_scheme → holographic_quantum_gods → emotional_vocal_performance
+                    </div>
+                </div>
+            </div>
+            
+            <div class="frame-card">
+                <img src="storyboard-full-clip/storyboard_2025_07_06T11_26_42_514Z/frame_05.jpg" alt="Квантовый кадр 5" class="frame-image">
+                <div class="frame-info">
+                    <div class="frame-header">
+                        <span class="frame-number">Кадр 5</span>
+                        <span class="quantum-tag">Climax</span>
+                    </div>
+                    <div class="frame-title">Финальная нота</div>
+                    <div class="quantum-description-text">
+                        Кульминационный крупный план финальной мощной ноты. Белая паранджа, квантовые руны достигают максимальной интенсивности, эффекты Матрицы взрываются, кульминация в мятно-зелёном и tiffany blue цветах.
+                    </div>
+                    <div class="matrix-effects">
+                        climactic_closeup.final_note → quantum_runes.maximum_intensity → Matrix_effects.exploding → mint_green_tiffany_blue.climax → holographic_quantum_gods.celebrating
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <h3>📊 Статистика квантовой генерации</h3>
+            <p><strong>Всего квантовых кадров:</strong> 5</p>
+            <p><strong>Успешно материализовано:</strong> 5</p>
+            <p><strong>Стиль:</strong> Квантовая мистика × Matrix × Tiffany Blue × Кибернетические руны</p>
+            <p><strong>Формат:</strong> 1280×720 (16:9)</p>
+            <p><strong>Технология:</strong> Flux Kontext Pro с квантовыми эффектами</p>
+            <div class="quantum-runes">
+                █████ QUANTUM SINGER PROTOCOL COMPLETE █████<br>
+                ◊ Reality.mesh: PHOTOREALISTIC ✓<br>
+                ◊ Virtual.layer: MATRIX_EFFECTS ✓<br>
+                ◊ Color.palette: MINT_TIFFANY_BLUE ✓<br>
+                ◊ Runes.status: CYBERNETIC_ACTIVE ✓
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Создание квантовых частиц
+        function createQuantumParticles() {
+            const container = document.querySelector('.quantum-particles');
+            const particleCount = 50;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                
+                // Случайные цвета из палитры
+                const colors = ['#0ABAB5', '#90EE90', '#ffffff'];
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                container.appendChild(particle);
+            }
+        }
+        
+        // Обновление времени
+        function updateTime() {
+            const timeElement = document.getElementById('current-time');
+            const now = new Date();
+            timeElement.textContent = now.toLocaleString('ru-RU');
+        }
+        
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            createQuantumParticles();
+            updateTime();
+            setInterval(updateTime, 1000);
+        });
+    </script>
+</body>
+</html>

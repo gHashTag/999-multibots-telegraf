@@ -1,0 +1,10 @@
+{
+  "name": "neuroblogger-ai-reels",
+  "sdk-url": ["http://localhost:2999/api/inngest"],
+  "dev": {
+    "port": 8288,
+    "no-discovery": false
+  },
+  "description": "NeuroBlogger AI Reels Framework - Система генерации AI релсов",
+  "version": "1.0.0"
+} 

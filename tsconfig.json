@@ -1,0 +1,58 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["esnext", "dom"],
+    "types": [],
+    "allowSyntheticDefaultImports": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "forceConsistentCasingInFileNames": true,
+    "moduleResolution": "node",
+    "module": "commonjs",
+    "pretty": true,
+    "sourceMap": true,
+    "declaration": true,
+    "outDir": "./dist",
+    "allowJs": true,
+    "noEmit": false,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "importHelpers": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "noImplicitAny": false,
+    "baseUrl": "src",
+    "paths": {
+      "@/*": ["./*"],
+      "@/config": ["config"],
+      "@/controllers/*": ["controllers/*"],
+      "@/dtos/*": ["dtos/*"],
+      "@/exceptions/*": ["exceptions/*"],
+      "@/interfaces/*": ["interfaces/*"],
+      "@/middlewares/*": ["middlewares/*"],
+      "@/models/*": ["models/*"],
+      "@/routes/*": ["routes/*"],
+      "@/services/*": ["services/*"],
+      "@/utils/*": ["utils/*"],
+      "@/core/*": ["core/*"],
+      "@/axios/*": ["axios/*"],
+      "@/price/*": ["price/*"],
+      "@/store/*": ["store/*"],
+      "@/handlers/*": ["handlers/*"],
+      "@/helpers/*": ["helpers/*"],
+      "@/scripts/*": ["scripts/*"]
+    },
+    "typeRoots": ["./src/types", "./node_modules/@types"],
+    "rootDir": "./src"
+  },
+  "typeAcquisition": {
+    "enable": true
+  },
+  "ts-node": {
+    "require": ["tsconfig-paths/register"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.json"],
+  "exclude": ["node_modules", "src/node_modules", "dist", "**/*.d.ts", "__tests__/**/*", "src/__tests__/**/*"]
+}
