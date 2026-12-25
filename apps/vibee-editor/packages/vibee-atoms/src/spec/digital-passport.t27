@@ -16,6 +16,11 @@ module automation::digital_passport {
     pub const REPO : str = "999-multibots-telegraf";
     pub const VERSION : u8 = 1;
 
+    // ---- Release: closed to everyone but the admins until the flag says so ---------------
+    pub const RELEASE_FLAG : str = "DIGITAL_PASSPORT";
+    pub const RELEASE_FLAG_OPEN : str = "on";
+    pub const OPEN_WITHOUT_FLAG : bool = false;
+
     // ---- The three steps, in the order they are shown ---------------------------------
     pub const STEP_COUNT : u32 = 3;
     pub const STEPS : [3]str = ["soul", "voice", "face"];
@@ -92,6 +97,7 @@ module automation::digital_passport {
         assert(DEFAULT_SHOW_VOICE == false);
         assert(SOUL_EVER_PUBLIC == false);
         assert(PAUSED_HIDES_MEDIA == true);
+        assert(OPEN_WITHOUT_FLAG == false);
     }
 
     test "a number is two groups of four characters after the prefix" {

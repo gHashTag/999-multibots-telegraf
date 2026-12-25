@@ -49,6 +49,7 @@ describe('digital-passport.t27 against the host', () => {
       spec.SOUL_EVER_PUBLIC,
     ]).toEqual([false, false, false, false])
     expect(spec.PAUSED_HIDES_MEDIA).toBe(true)
+    expect(spec.OPEN_WITHOUT_FLAG).toBe(false)
     expect(spec.PUBLIC_FIELDS).not.toContain('soul')
   })
 

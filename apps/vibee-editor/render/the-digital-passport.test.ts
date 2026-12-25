@@ -28,8 +28,10 @@ let server: Server
 let pool: Pool
 let close: () => Promise<void>
 let at = ''
+let released = true
 
 beforeEach(async () => {
+  released = true
   const test = await passportTestPool()
   pool = test.pool
   close = test.close
@@ -39,6 +41,7 @@ beforeEach(async () => {
       getPool: () => pool,
       numberKey: () => Buffer.alloc(32, 1),
       isAdmin: async who => who === boris,
+      released: () => released,
       fetchPhoto: async () => jpg,
     }).then(mine => {
       if (!mine) res.writeHead(418).end()
@@ -147,6 +150,32 @@ describe('a passport is assembled from its steps', () => {
   })
 })
 
+describe('before the release', () => {
+  it('is open to an admin and closed to everybody else, without a trace', async () => {
+    await finish(anna)
+    await settings(anna, { is_public: true })
+    const { token } = await passport(anna)
+    expect((await call(null, 'GET', `/public/${token}`)).status).toBe(200)
+
+    released = false
+    const r = await call(anna, 'GET', '')
+    expect([r.status, (await r.json()).error]).toEqual([404, 'closed'])
+    expect((await call(null, 'GET', `/public/${token}`)).status).toBe(404)
+
+    await finish(boris)
+    await settings(boris, { is_public: true })
+    const admin = await passport(boris)
+    expect((await call(null, 'GET', `/public/${admin.token}`)).status).toBe(200)
+
+    expect((await call('900000003', 'GET', '')).status).toBe(404)
+    const left = await pool.query(
+      `SELECT * FROM digital_passports WHERE telegram_id = $1`,
+      ['900000003']
+    )
+    expect(left.rows).toEqual([])
+  })
+})
+
 describe('the number', () => {
   it('is stable, personal, and does not carry the Telegram id', async () => {
     const [a, again, b] = [
@@ -160,6 +189,8 @@ describe('the number', () => {
     expect(again.number).toBe(a.number)
     expect(b.number).not.toBe(a.number)
     expect(JSON.stringify(a)).not.toContain(anna)
+    // No file has an address on the open shelf, for its owner or anybody.
+    expect(JSON.stringify(a)).not.toContain('/s3/')
   })
 })
 
@@ -313,7 +344,12 @@ describe('deleting', () => {
       await seedOutside(who)
     }
     await settings(anna, { is_public: true })
+    await settings(anna, { show_face: true, show_voice: true })
     const before = await passport(anna)
+    for (const kind of ['face', 'voice'])
+      expect(
+        (await call(null, 'GET', `/public/${before.token}/${kind}`)).status
+      ).toBe(200)
     expect((await call(anna, 'DELETE', '?confirm=erase')).status).toBe(200)
 
     for (const table of [
@@ -333,6 +369,11 @@ describe('deleting', () => {
     expect((await call(null, 'GET', `/public/${before.token}`)).status).toBe(
       404
     )
+
+    for (const kind of ['face', 'voice'])
+      expect(
+        (await call(null, 'GET', `/public/${before.token}/${kind}`)).status
+      ).toBe(404)
 
     expect((await passport(boris)).status).toBe('active')
     expect(await outside(boris)).toEqual({ voice: 'v', clones: 1, photos: 2 })

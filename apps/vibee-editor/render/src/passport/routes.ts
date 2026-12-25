@@ -58,6 +58,8 @@ export interface PassportDeps {
   /** Keys the passport number. Throws when the server has no signing key. */
   numberKey: () => Buffer
   isAdmin: (owner: string) => Promise<boolean>
+  /** False: only admins have passports, and only theirs open to strangers. */
+  released: () => boolean
   fetchPhoto?: (link: string) => Promise<Buffer | null>
 }
 
@@ -112,6 +114,9 @@ export async function handlePassportRoute(
       return await answerStranger(req, res, path, deps)
     const owner = deps.owner(req)
     if (!owner) return refuse(res, 401, 'sign_in')
+    // Before anything is created: a closed page leaves no row behind.
+    if (!deps.released() && !(await deps.isAdmin(owner)))
+      return refuse(res, 404, 'closed')
     return await answerOwner(req, res, url, owner, deps)
   } catch (e) {
     if (e instanceof BodyTooLarge) {
@@ -141,7 +146,8 @@ async function answerStranger(
   const pool = deps.getPool()
   // A page that is off and a token that never was answer the same.
   const found = await publicPassport(pool, m[1])
-  if (!found) return refuse(res, 404, 'not_found')
+  if (!found || !(deps.released() || (await deps.isAdmin(found.owner))))
+    return refuse(res, 404, 'not_found')
   if (!m[2]) {
     res.setHeader('X-Robots-Tag', 'noindex')
     return json(res, 200, { ok: true, passport: found.card })

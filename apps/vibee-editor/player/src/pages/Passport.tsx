@@ -43,7 +43,9 @@ export function PassportPage() {
   const loadClub = useSetAtom(loadClubStatusAtom)
 
   const [data, setData] = useState<api.PassportAnswer | null>(null)
-  const [gate, setGate] = useState<'signIn' | 'failed' | 'deleted' | null>(null)
+  const [gate, setGate] = useState<
+    'signIn' | 'closed' | 'failed' | 'deleted' | null
+  >(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [question, setQuestion] = useState<Question | null>(null)
@@ -92,7 +94,14 @@ export function PassportPage() {
           setData(d)
           setGate(null)
         },
-        e => setGate((e as ApiError)?.status === 401 ? 'signIn' : 'failed')
+        e =>
+          setGate(
+            (e as ApiError)?.status === 401
+              ? 'signIn'
+              : (e as ApiError)?.code === 'closed'
+                ? 'closed'
+                : 'failed'
+          )
       ),
     []
   )
@@ -168,6 +177,11 @@ export function PassportPage() {
               >
                 {t.signInButton}
               </button>
+            </>
+          ) : gate === 'closed' ? (
+            <>
+              <h1>{t.closed}</h1>
+              <p>{t.closedWhy}</p>
             </>
           ) : gate ? (
             <>

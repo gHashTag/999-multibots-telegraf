@@ -33,6 +33,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedTelegramId } from './auth'
 import { derivedSigningKey, verifyAppSession } from './session'
 import { handlePassportRoute } from './src/passport/routes'
+import {
+  RELEASE_FLAG,
+  RELEASE_FLAG_OPEN,
+} from '../packages/vibee-atoms/src/spec/digital-passport.gen'
 
 type Pool = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>
@@ -212,6 +216,7 @@ export async function handleProjectRoute(
       numberKey: () => derivedSigningKey('digital-passport-number-v1'),
       isAdmin: async owner =>
         (await import('./src/agent/billing-shared')).владелец(owner), // cyrillic-ok: existing export name
+      released: () => process.env[RELEASE_FLAG] === RELEASE_FLAG_OPEN,
     })
   )
     return true

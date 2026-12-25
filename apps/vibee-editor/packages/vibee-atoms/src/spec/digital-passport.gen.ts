@@ -7,6 +7,9 @@ export const KIND = "automation" satisfies string;
 export const ID = "digital-passport" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
 export const VERSION = 1 satisfies number;
+export const RELEASE_FLAG = "DIGITAL_PASSPORT" satisfies string;
+export const RELEASE_FLAG_OPEN = "on" satisfies string;
+export const OPEN_WITHOUT_FLAG = false satisfies boolean;
 export const STEP_COUNT = 3 satisfies number;
 export const STEPS = ["soul", "voice", "face"] as const satisfies readonly [string, string, string];
 export const STEP_NEEDS_CONSENT = [false, true, true] as const satisfies readonly [boolean, boolean, boolean];
@@ -46,7 +49,7 @@ export const ERASE_NEEDS_TYPED_WORD = true satisfies boolean;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "STEP_COUNT", "STEPS", "STEP_NEEDS_CONSENT", "CONSENT_SCOPES", "CONSENT_VERSION", "STEP_STATES", "STEP_STATE_BY", "STATUSES", "STATUS_BY", "NUMBER_PREFIX", "NUMBER_ALPHABET", "NUMBER_GROUPS", "NUMBER_GROUP_CHARS", "NUMBER_TRIES", "DEFAULT_PUBLIC", "DEFAULT_SHOW_FACE", "DEFAULT_SHOW_VOICE", "PUBLIC_FIELDS", "SOUL_EVER_PUBLIC", "PAUSED_HIDES_MEDIA", "FACE_MAX_BYTES", "VOICE_MAX_BYTES", "VOICE_RECORD_MAX_SECONDS", "TELEGRAM_PHOTO_WAIT_MS", "TELEGRAM_PHOTO_HOPS", "SOUL_PREVIEW_LINES", "SOUL_MAX_CHARS", "COPIED_MS", "WAVE_BARS", "MRZ_CHARS", "ERASE_NEEDS_TYPED_WORD"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "RELEASE_FLAG", "RELEASE_FLAG_OPEN", "OPEN_WITHOUT_FLAG", "STEP_COUNT", "STEPS", "STEP_NEEDS_CONSENT", "CONSENT_SCOPES", "CONSENT_VERSION", "STEP_STATES", "STEP_STATE_BY", "STATUSES", "STATUS_BY", "NUMBER_PREFIX", "NUMBER_ALPHABET", "NUMBER_GROUPS", "NUMBER_GROUP_CHARS", "NUMBER_TRIES", "DEFAULT_PUBLIC", "DEFAULT_SHOW_FACE", "DEFAULT_SHOW_VOICE", "PUBLIC_FIELDS", "SOUL_EVER_PUBLIC", "PAUSED_HIDES_MEDIA", "FACE_MAX_BYTES", "VOICE_MAX_BYTES", "VOICE_RECORD_MAX_SECONDS", "TELEGRAM_PHOTO_WAIT_MS", "TELEGRAM_PHOTO_HOPS", "SOUL_PREVIEW_LINES", "SOUL_MAX_CHARS", "COPIED_MS", "WAVE_BARS", "MRZ_CHARS", "ERASE_NEEDS_TYPED_WORD"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

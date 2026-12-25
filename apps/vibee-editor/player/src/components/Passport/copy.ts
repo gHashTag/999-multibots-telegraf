@@ -111,8 +111,9 @@ const en = {
   pauseNote:
     'A paused passport shows “Paused” on its public page and hides the photo and the voice. The bot keeps working.',
   danger: 'Deletion',
-  dangerNote: 'This cannot be undone.',
-  deleteAll: 'Delete passport and all data',
+  dangerNote:
+    'This cannot be undone. Some things stay: a voice trained in the bot is kept by the voice provider (ElevenLabs or MiniMax), and photos and videos you made or uploaded earlier in the app still open by their direct links.',
+  deleteAll: 'Delete passport and its data',
   confirmStep: {
     soul: {
       title: 'Delete SOUL.md?',
@@ -120,30 +121,32 @@ const en = {
     },
     voice: {
       title: 'Delete the voice?',
-      body: 'The sample goes, and so does the link to the voice trained in the bot. You will have to record it again.',
+      body: 'The sample goes, and the bot forgets your trained voice. The voice provider keeps its own copy of it. You will have to record it again.',
     },
     face: {
       title: 'Delete the face?',
-      body: 'The passport photo goes, and so do the photos in your avatar profile. New videos with your face will need a new photo.',
+      body: 'The passport photo goes, and your avatar profile is emptied. Photos uploaded there earlier still open by their direct links. New videos with your face will need a new photo.',
     },
   },
   confirmWithdraw: {
     voice: {
       title: 'Withdraw the voice consent?',
-      body: 'The sample and the link to the voice trained in the bot are deleted at once.',
+      body: 'The sample is deleted at once and the bot forgets your trained voice. The voice provider keeps its own copy of it.',
     },
     face: {
       title: 'Withdraw the face consent?',
-      body: 'The passport photo and the photos in your avatar profile are deleted at once.',
+      body: 'The passport photo is deleted at once and your avatar profile is emptied. Photos uploaded there earlier still open by their direct links.',
     },
   },
   confirmAll: {
-    title: 'Delete the passport and all data?',
-    body: 'SOUL.md, the voice, the photos, the consents and the passport number are deleted. The public link stops working.',
+    title: 'Delete the passport and its data?',
+    body: 'SOUL.md, the voice, the photos, the consents and the passport number are deleted. The public link stops working. The trained voice at the voice provider and earlier uploads in the app are not deleted.',
   },
   goOn: 'Continue',
   word: 'DELETE',
   typeWord: (w: string) => `Type ${w} to confirm`,
+  closed: 'The digital passport is not open yet',
+  closedWhy: 'We are testing it. It will appear in your profile.',
   deleted: 'The passport and its data are deleted.',
   startOver: 'Create a new passport',
   signIn: 'Sign in to open your passport',
@@ -280,8 +283,9 @@ const ru: Copy = {
   pauseNote:
     'На публичной странице появится «Приостановлен», фото и голос скроются. Бот продолжит работать.',
   danger: 'Удаление',
-  dangerNote: 'Вернуть данные будет нельзя.',
-  deleteAll: 'Удалить паспорт и все данные',
+  dangerNote:
+    'Вернуть данные будет нельзя. Кое-что останется: голос, обученный в боте, хранится у сервиса озвучки (ElevenLabs или MiniMax), а фото и ролики, загруженные или созданные в приложении раньше, открываются по своим прямым ссылкам.',
+  deleteAll: 'Удалить паспорт и его данные',
   confirmStep: {
     soul: {
       title: 'Удалить SOUL.md?',
@@ -289,30 +293,32 @@ const ru: Copy = {
     },
     voice: {
       title: 'Удалить голос?',
-      body: 'Удалятся образец и привязка голоса, обученного в боте. Голос придётся записать заново.',
+      body: 'Образец удалится, а бот забудет ваш обученный голос. У сервиса озвучки его копия останется. Голос придётся записать заново.',
     },
     face: {
       title: 'Удалить лицо?',
-      body: 'Удалятся фото паспорта и фото из профиля аватара. Для новых роликов с вашим лицом понадобится новое фото.',
+      body: 'Фото паспорта удалится, а профиль аватара опустеет. Фото, загруженные туда раньше, останутся доступны по прямым ссылкам. Для новых роликов с вашим лицом понадобится новое фото.',
     },
   },
   confirmWithdraw: {
     voice: {
       title: 'Отозвать согласие на голос?',
-      body: 'Образец и привязка голоса, обученного в боте, удалятся сразу.',
+      body: 'Образец удалится сразу, а бот забудет ваш обученный голос. У сервиса озвучки его копия останется.',
     },
     face: {
       title: 'Отозвать согласие на лицо?',
-      body: 'Фото паспорта и фото из профиля аватара удалятся сразу.',
+      body: 'Фото паспорта удалится сразу, а профиль аватара опустеет. Фото, загруженные туда раньше, останутся доступны по прямым ссылкам.',
     },
   },
   confirmAll: {
-    title: 'Удалить паспорт и все данные?',
-    body: 'Удалятся SOUL.md, голос, фото, согласия и номер паспорта. Публичная ссылка перестанет работать.',
+    title: 'Удалить паспорт и его данные?',
+    body: 'Удалятся SOUL.md, голос, фото, согласия и номер паспорта. Публичная ссылка перестанет работать. Обученный голос у сервиса озвучки и прежние загрузки в приложении не удаляются.',
   },
   goOn: 'Продолжить',
   word: 'УДАЛИТЬ',
   typeWord: w => `Введите ${w}, чтобы подтвердить`,
+  closed: 'Цифровой паспорт ещё не открыт',
+  closedWhy: 'Мы его проверяем. Он появится в вашем профиле.',
   deleted: 'Паспорт и его данные удалены.',
   startOver: 'Создать новый паспорт',
   signIn: 'Войдите, чтобы открыть паспорт',
