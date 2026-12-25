@@ -90,7 +90,8 @@
 
 .connect-tg input:focus {
   border-color: var(--vibee-green, #00ff88);
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.18);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--vibee-green, #00ff88) 18%, transparent);
 }
 
 /* The code is short, fixed-width and read back digit by digit off another
@@ -124,7 +125,7 @@
  * and "this screen is broken" looked the same. Dimmed, not erased.
  */
 .connect-tg button:disabled {
-  background: rgba(0, 255, 136, 0.28);
+  background: color-mix(in srgb, var(--vibee-green, #00ff88) 28%, transparent);
   color: rgba(0, 0, 0, 0.55);
   cursor: not-allowed;
 }
@@ -133,7 +134,8 @@
 .connect-tg button.connect-tg__off {
   background: transparent;
   color: var(--vibee-gold, #ffd700);
-  border: 1px solid rgba(255, 215, 0, 0.45);
+  border: 1px solid
+    color-mix(in srgb, var(--vibee-gold, #ffd700) 45%, transparent);
 }
 
 .connect-tg__facts {
@@ -168,8 +170,9 @@
   font-size: 15px;
   line-height: 1.45;
   color: var(--vibee-gold, #ffd700);
-  background: rgba(255, 215, 0, 0.08);
-  border: 1px solid rgba(255, 215, 0, 0.35);
+  background: color-mix(in srgb, var(--vibee-gold, #ffd700) 8%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--vibee-gold, #ffd700) 35%, transparent);
   border-radius: 12px;
   /* Telegram errors arrive as one long unbroken token
      (PHONE_CODE_INVALID...). Without this they push the panel sideways. */

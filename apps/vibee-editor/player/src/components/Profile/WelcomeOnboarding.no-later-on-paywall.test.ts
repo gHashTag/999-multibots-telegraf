@@ -3,6 +3,9 @@
  * "until paid the profile does not open; every step is mandatory; we do not
  * move on until the step is done". This test reads the component source so a
  * future "let me just add a small skip link" is caught before it ships.
+ *
+ * One exception (owner, 2026-12-25): an ADMIN may pass a step. The last tests
+ * pin that the button exists only behind `admin` and defaults to absent.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -29,6 +32,21 @@ describe('WelcomeOnboarding: every step is mandatory', () => {
 
   it('leaves no skip/later strings in the dictionary', () => {
     expect(dict).not.toMatch(/'welcome\.(skip|later|soul\.later)'/)
+  })
+
+  it('lets only an admin pass a step, and not by default', () => {
+    expect(src).toMatch(/admin = false/)
+    expect(src).toMatch(/\{admin && step !== 'done' && \(/)
+    // One button, inside that guard and nowhere else.
+    expect(src.match(/welcome__btn--admin/g)?.length).toBe(1)
+    expect(src.match(/'welcome\.admin\.pass'/g)?.length).toBe(1)
+    const guarded = sliceBetween(
+      src,
+      "{admin && step !== 'done' && (",
+      '</section>'
+    )
+    expect(guarded).toMatch(/welcome__btn--admin/)
+    expect(guarded).toMatch(/setStep\(welcomeNext\(step\)\)/)
   })
 
   it('opens the profile only from the last card', () => {

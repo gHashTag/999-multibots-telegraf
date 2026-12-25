@@ -28,6 +28,7 @@ import { AdminScreenBadge } from '@/components/Profile/AdminScreenBadge'
 import type { WelcomeStep } from '@/components/Profile/welcomeSteps'
 import { shouldAskClubPrice } from '@/components/Profile/profileGate'
 import { screenVerdict } from '@/components/Profile/screenVerdict'
+import { isAdmin } from '@/config/admin'
 import {
   agentTelegramConnectedAtom,
   loadAgentTelegramStatusAtom,
@@ -79,9 +80,18 @@ export function ProfilePage() {
    * override, and it is the only thing that reads it.
    */
   const [forcedStep, setForcedStep] = useState<WelcomeStep | null>(null)
+  /*
+   * AN ADMIN WHO PASSED STEPS STILL GETS THE PROFILE. The facts did not change
+   * (nothing was paid or connected), so the gate would put the road straight
+   * back. Kept for this visit only; the server's list or the launch user says
+   * who is an admin.
+   */
+  const viewerIsAdmin = club?.admin === true || isAdmin()
+  const [roadClosed, setRoadClosed] = useState(false)
   const finishWelcome = () => {
     setOnRoad(false)
     setForcedStep(null)
+    if (viewerIsAdmin) setRoadClosed(true)
   }
 
   useEffect(() => {
@@ -163,7 +173,11 @@ export function ProfilePage() {
       new URLSearchParams(window.location.search).has('свой'),
   }
   const verdict = screenVerdict(verdictInput)
-  const screen = forcedStep ? 'welcome' : verdict.screen
+  const screen = forcedStep
+    ? 'welcome'
+    : roadClosed && verdict.screen === 'welcome'
+      ? 'profile'
+      : verdict.screen
   const badge = (
     <AdminScreenBadge
       facts={verdictInput}
@@ -308,6 +322,7 @@ export function ProfilePage() {
                 voice: cloneReady.voice,
               }}
               startAt={forcedStep ?? undefined}
+              admin={viewerIsAdmin}
               onDone={finishWelcome}
             />
           </div>
