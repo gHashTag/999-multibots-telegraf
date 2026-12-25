@@ -193,7 +193,7 @@ describe('.mcp.json: a Claude Code session reaches the render', () => {
     )
     const s = cfg.mcpServers['vibee-render']
     expect(s.type).toBe('http')
-    expect(s.url).toBe('https://vibee-render-production.up.railway.app/mcp')
+    expect(s.url).toBe('https://app.t27.ai/mcp')
     // ${VAR:-} so a checkout without the variable still parses the file.
     expect(s.headers['X-Agent-Key']).toBe('${VIBEE_AGENT_KEY:-}')
   })
