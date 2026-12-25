@@ -59,6 +59,8 @@ const InstagramCallbackPage = lazy(() => import('@/pages/InstagramCallback'))
 const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicy'))
 const TermsServicePage = lazy(() => import('@/pages/TermsService'))
 const LearnPage = lazy(() => import('@/pages/Learn'))
+const PassportPage = lazy(() => import('@/pages/Passport'))
+const PublicPassportPage = lazy(() => import('@/pages/PublicPassport'))
 const PairPage = lazy(() => import('@/pages/Pair'))
 const TriBindPage = lazy(() => import('@/pages/TriBind'))
 
@@ -417,6 +419,10 @@ function RouteTable() {
           answering with a bill. Declared before `/:username`, like /crm above,
           or a profile named "pair" would swallow it. */}
       <Route path="/pair" element={<PairPage />} />
+      {/* The digital passport: the owner's page, and what a stranger with the
+          link sees. Before `/:username`, or a profile would swallow it. */}
+      <Route path="/passport" element={<PassportPage />} />
+      <Route path="/passport/p/:token" element={<PublicPassportPage />} />
       {/* The TRI wallet from a wallet app's own browser: no person needed,
           it only proposes (pages/TriBind.tsx). */}
       <Route path="/tri/bind" element={<TriBindPage />} />

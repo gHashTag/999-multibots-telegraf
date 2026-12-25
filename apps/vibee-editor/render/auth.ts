@@ -477,6 +477,11 @@ const PUBLIC_PREFIXES = [
 const НЕ_ПУБЛИЧНЫЕ = ['/api/feed/pending']
 
 const PUBLIC_GET_PREFIXES = [
+  /*
+   * A passport page its owner switched on (src/passport). The link carries a
+   * random token, and the handler answers 404 for a page that is off.
+   */
+  '/api/passport/public/',
   // The blog card Instagram fetches by URL (src/agent/meta-card.ts).
   '/api/social/card/',
   '/api/feed',

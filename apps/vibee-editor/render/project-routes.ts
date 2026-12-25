@@ -31,7 +31,8 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedTelegramId } from './auth'
-import { verifyAppSession } from './session'
+import { derivedSigningKey, verifyAppSession } from './session'
+import { handlePassportRoute } from './src/passport/routes'
 
 type Pool = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>
@@ -202,6 +203,19 @@ export async function handleProjectRoute(
   res: ServerResponse,
   getPool: () => Pool
 ): Promise<boolean> {
+  // The passport rides on the same mount: it needs the raw request and response
+  // (it carries files) and the same two proofs of who is asking.
+  if (
+    await handlePassportRoute(req, res, {
+      owner: projectOwner,
+      getPool,
+      numberKey: () => derivedSigningKey('digital-passport-number-v1'),
+      isAdmin: async owner =>
+        (await import('./src/agent/billing-shared')).владелец(owner), // cyrillic-ok: existing export name
+    })
+  )
+    return true
+
   const path = req.url?.split('?')[0] ?? ''
   if (path !== '/api/projects' && !path.startsWith('/api/projects/'))
     return false
