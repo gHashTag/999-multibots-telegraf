@@ -22,8 +22,8 @@ const tool = () => {
 }
 
 describe('app-tabs.t27, its own tests', () => {
-  it('twelve tabs, the seven destinations first in navigation order, the CRM last', () => {
-    expect(SPEC.TAB_COUNT).toBe(12)
+  it('thirteen tabs, the seven destinations first in navigation order, the passport last', () => {
+    expect(SPEC.TAB_COUNT).toBe(13)
     expect(SPEC.TAB_KEYS[0]).toBe('hive')
     expect(SPEC.TAB_ROUTES[0]).toBe('/game')
     expect(SPEC.TAB_KEYS[1]).toBe('tasks')
@@ -31,6 +31,8 @@ describe('app-tabs.t27, its own tests', () => {
     expect(SPEC.TAB_KEYS[10]).toBe('keys_xp')
     expect(SPEC.TAB_KEYS[11]).toBe('crm')
     expect(SPEC.TAB_ROUTES[11]).toBe('/crm')
+    expect(SPEC.TAB_KEYS[12]).toBe('digital_passport')
+    expect(SPEC.TAB_ROUTES[12]).toBe('/passport')
   })
 
   it('the kanban reads the board, the ball and the public board, all three exact', () => {
@@ -65,12 +67,12 @@ describe('app-tabs.t27, its own tests', () => {
     }
   })
 
-  it('the research view and Keys and XP have no tool yet, and say so as gaps', () => {
-    expect(SPEC.GAP_TAB[5]).toBe(4)
-    expect(SPEC.GAP_ROUTE[5]).toBe('/queen/public-research')
-    expect(SPEC.GAP_TAB[14]).toBe(10)
-    expect(SPEC.GAP_ROUTE[14]).toBe('/api/hive/keys')
-    expect(SPEC.GAP_LABEL[4]).toBe(SPEC.L_UNKNOWN)
+  it('the only gaps left are the two closed on purpose', () => {
+    expect(SPEC.GAP_COUNT).toBe(2)
+    expect(SPEC.GAP_ROUTE[0]).toBe('/api/tri/wallet')
+    expect(SPEC.GAP_ON_PURPOSE[0]).toBe(true)
+    expect(SPEC.GAP_ROUTE[1]).toBe('/api/hive/keys')
+    expect(SPEC.GAP_ON_PURPOSE[1]).toBe(true)
   })
 
   it('the unmapped views are the HUD views with no row', () => {
@@ -87,14 +89,20 @@ describe('the map against this service', () => {
   })
 
   it('the seven destinations are the ones navigation.json serves, in its order', () => {
-    const dest = (navigation as any).destinations.map((d: any) => [d.id, d.route])
+    const dest = (navigation as any).destinations.map((d: any) => [
+      d.id,
+      d.route,
+    ])
     const destTabs = [0, 1, 5, 6, 7, 8, 9]
-    expect(dest).toEqual(destTabs.map(i => [SPEC.TAB_KEYS[i], SPEC.TAB_ROUTES[i]]))
+    expect(dest).toEqual(
+      destTabs.map(i => [SPEC.TAB_KEYS[i], SPEC.TAB_ROUTES[i]])
+    )
   })
 
   it('every tab is served by a tool or declares the route it still reads', () => {
     for (let i = 0; i < SPEC.TAB_COUNT; i += 1) {
-      const served = SPEC.LINK_TAB.some(t => t === i) || SPEC.GAP_TAB.some(t => t === i)
+      const served =
+        SPEC.LINK_TAB.some(t => t === i) || SPEC.GAP_TAB.some(t => t === i)
       expect([SPEC.TAB_KEYS[i], served]).toEqual([SPEC.TAB_KEYS[i], true])
     }
   })
@@ -104,12 +112,15 @@ describe('the map against this service', () => {
     expect(r.tabs).toHaveLength(1)
     expect(r.tabs[0].route).toBe('/crm')
     expect(r.tabs[0].tools.map((t: any) => t.name)).toContain('crm_clients')
-    expect(r.tabs[0].tools.every((t: any) => t.registered && t.label === 'exact')).toBe(true)
+    expect(
+      r.tabs[0].tools.every((t: any) => t.registered && t.label === 'exact')
+    ).toBe(true)
   })
 
-  it('app_tabs answers the kanban with its gaps, and the whole map without a tab', async () => {
+  it('app_tabs answers the kanban with its card tools, and the whole map without a tab', async () => {
     const one: any = await tool().handler({ tab: 'tasks' }, {} as any)
-    expect(one.tabs[0].gaps.map((g: any) => g.route)).toContain('/api/card-move')
+    expect(one.tabs[0].gaps).toEqual([])
+    expect(one.tabs[0].tools.map((t: any) => t.name)).toContain('card_move')
     const all: any = await tool().handler({}, {} as any)
     expect(all.tabs.map((t: any) => t.key)).toEqual([...SPEC.TAB_KEYS])
     expect(all.unmapped).toEqual([...SPEC.UNMAPPED_VIEWS])

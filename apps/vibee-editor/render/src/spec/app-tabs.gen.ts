@@ -6,28 +6,29 @@
 export const KIND = "automation" satisfies string;
 export const ID = "app-tabs" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
+export const VERSION = 2 satisfies number;
 export const TOOL = "app_tabs" satisfies string;
 export const DOOR = "/mcp" satisfies string;
-export const TAB_COUNT = 12 satisfies number;
-export const TAB_KEYS = ["hive", "tasks", "map", "factory", "research", "feed", "chat", "browser", "ai", "profile", "keys_xp", "crm"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string];
-export const TAB_ROUTES = ["/game", "/game/kanban", "/game?tab=map", "/game?tab=factory", "/game?tab=research", "/feed", "/agents", "/browser", "/generate/script", "/profile", "/game/account", "/crm"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string];
+export const TAB_COUNT = 13 satisfies number;
+export const TAB_KEYS = ["hive", "tasks", "map", "factory", "research", "feed", "chat", "browser", "ai", "profile", "keys_xp", "crm", "digital_passport"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string];
+export const TAB_ROUTES = ["/game", "/game/kanban", "/game?tab=map", "/game?tab=factory", "/game?tab=research", "/feed", "/agents", "/browser", "/generate/script", "/profile", "/game/account", "/crm", "/passport"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string];
 export const L_EXACT = 0 satisfies number;
 export const L_DERIVED = 1 satisfies number;
 export const L_SUGGESTED = 2 satisfies number;
 export const L_UNKNOWN = 3 satisfies number;
 export const LABEL_NAMES = ["exact", "derived", "suggested", "unknown"] as const satisfies readonly [string, string, string, string];
-export const LINK_COUNT = 51 satisfies number;
-// t27c gen-ts: [51]u32 is longer than 32 elements, so its length is not carried into the type
-export const LINK_TAB = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 11, 11, 11, 11, 11, 11, 11, 11, 11] as const satisfies readonly number[];
-// t27c gen-ts: [51]str is longer than 32 elements, so its length is not carried into the type
-export const LINK_TOOL = ["t27_game", "hive_pulse", "hive_events", "hive_queen", "hive_board", "ball_board", "t27_game", "ball_work_push", "ball_link", "t27_issues", "t27_game", "feed_list", "feed_get", "feed_publish", "feed_unpublish", "feed_stats", "feed_analytics", "agent_clients", "agent_avatars_make", "skills_market", "soul_get", "soul_edit", "browser_open", "browser_read", "browser_screenshot", "browser_click", "browser_type", "browser_status", "browser_close_tab", "image_generate", "video_generate", "image_edit", "audio_generate", "lipsync_generate", "voice_clone_speak", "reel_render", "my_balance", "skills_list", "whoami", "my_assets", "my_renders", "tokens_invoice", "crm_clients", "crm_client_profile", "crm_client_timeline", "crm_groups", "crm_client_group", "crm_waiting", "crm_overview", "crm_revenue", "crm_touch"] as const satisfies readonly string[];
-// t27c gen-ts: [51]u32 is longer than 32 elements, so its length is not carried into the type
-export const LINK_LABEL = [2, 2, 2, 2, 0, 0, 0, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0] as const satisfies readonly number[];
-export const GAP_COUNT = 15 satisfies number;
-export const GAP_TAB = [1, 1, 1, 1, 3, 4, 5, 6, 6, 8, 9, 9, 9, 9, 10] as const satisfies readonly [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
-export const GAP_ROUTE = ["/api/card-status", "/api/card-move", "/api/card-work", "/api/agent/history/live", "/queen/public-hardware", "/queen/public-research", "/api/feed/pending", "/api/agents/acceptance", "/api/agents/packages/status", "/api/voices", "/api/tri/wallet", "/api/tg/connect/status", "/api/social/meta/status", "/api/clone/status", "/api/hive/keys"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
-export const GAP_LABEL = [0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as const satisfies readonly [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+export const LINK_COUNT = 66 satisfies number;
+// t27c gen-ts: [66]u32 is longer than 32 elements, so its length is not carried into the type
+export const LINK_TAB = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 11, 11, 11, 11, 11, 11, 11, 11, 11, 1, 1, 1, 1, 3, 4, 5, 6, 6, 8, 9, 9, 9, 12, 12] as const satisfies readonly number[];
+// t27c gen-ts: [66]str is longer than 32 elements, so its length is not carried into the type
+export const LINK_TOOL = ["t27_game", "hive_pulse", "hive_events", "hive_queen", "hive_board", "ball_board", "t27_game", "ball_work_push", "ball_link", "t27_issues", "t27_game", "feed_list", "feed_get", "feed_publish", "feed_unpublish", "feed_stats", "feed_analytics", "agent_clients", "agent_avatars_make", "skills_market", "soul_get", "soul_edit", "browser_open", "browser_read", "browser_screenshot", "browser_click", "browser_type", "browser_status", "browser_close_tab", "image_generate", "video_generate", "image_edit", "audio_generate", "lipsync_generate", "voice_clone_speak", "reel_render", "my_balance", "skills_list", "whoami", "my_assets", "my_renders", "tokens_invoice", "crm_clients", "crm_client_profile", "crm_client_timeline", "crm_groups", "crm_client_group", "crm_waiting", "crm_overview", "crm_revenue", "crm_touch", "card_status", "card_move", "card_work", "card_thread", "hive_factory", "hive_research", "feed_pending", "agents_acceptance", "agent_packages", "voices_list", "telegram_connected", "social_status", "clone_status", "passport_get", "passport_set"] as const satisfies readonly string[];
+// t27c gen-ts: [66]u32 is longer than 32 elements, so its length is not carried into the type
+export const LINK_LABEL = [2, 2, 2, 2, 0, 0, 0, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] as const satisfies readonly number[];
+export const GAP_COUNT = 2 satisfies number;
+export const GAP_TAB = [9, 10] as const satisfies readonly [number, number];
+export const GAP_ROUTE = ["/api/tri/wallet", "/api/hive/keys"] as const satisfies readonly [string, string];
+export const GAP_LABEL = [0, 0] as const satisfies readonly [number, number];
+export const GAP_ON_PURPOSE = [true, true] as const satisfies readonly [boolean, boolean];
 export const UNMAPPED_COUNT = 16 satisfies number;
 export const UNMAPPED_VIEWS = ["comb", "specs", "skills", "crons", "agents", "functions", "tools", "project", "tri", "passport", "roadmap", "leaderboard", "wars", "token", "providers", "widgets"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -39,7 +40,7 @@ export const UNMAPPED_VIEWS = ["comb", "specs", "skills", "crons", "agents", "fu
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOOL", "DOOR", "TAB_COUNT", "TAB_KEYS", "TAB_ROUTES", "L_EXACT", "L_DERIVED", "L_SUGGESTED", "L_UNKNOWN", "LABEL_NAMES", "LINK_COUNT", "LINK_TAB", "LINK_TOOL", "LINK_LABEL", "GAP_COUNT", "GAP_TAB", "GAP_ROUTE", "GAP_LABEL", "UNMAPPED_COUNT", "UNMAPPED_VIEWS"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOOL", "DOOR", "TAB_COUNT", "TAB_KEYS", "TAB_ROUTES", "L_EXACT", "L_DERIVED", "L_SUGGESTED", "L_UNKNOWN", "LABEL_NAMES", "LINK_COUNT", "LINK_TAB", "LINK_TOOL", "LINK_LABEL", "GAP_COUNT", "GAP_TAB", "GAP_ROUTE", "GAP_LABEL", "GAP_ON_PURPOSE", "UNMAPPED_COUNT", "UNMAPPED_VIEWS"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

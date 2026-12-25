@@ -32,7 +32,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedTelegramId } from './auth'
 import { derivedSigningKey, verifyAppSession } from './session'
-import { handlePassportRoute } from './src/passport/routes'
+import { handlePassportRoute, type PassportDeps } from './src/passport/routes'
 import {
   RELEASE_FLAG,
   RELEASE_FLAG_OPEN,
@@ -198,6 +198,19 @@ function isComposition(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** The passport's wiring, one for its routes and its MCP tools (app-doors.ts). */
+export const passportDeps = (
+  owner: PassportDeps['owner'],
+  getPool: () => Pool
+): PassportDeps => ({
+  owner,
+  getPool,
+  numberKey: () => derivedSigningKey('digital-passport-number-v1'),
+  isAdmin: async id =>
+    (await import('./src/agent/billing-shared')).владелец(id), // cyrillic-ok: existing export name
+  released: () => process.env[RELEASE_FLAG] === RELEASE_FLAG_OPEN,
+})
+
 /**
  * Handle a project route. Returns false when the path is not ours, so the
  * caller's if-cascade goes on looking — the same shape `handleAuthRoute` uses.
@@ -209,16 +222,7 @@ export async function handleProjectRoute(
 ): Promise<boolean> {
   // The passport rides on the same mount: it needs the raw request and response
   // (it carries files) and the same two proofs of who is asking.
-  if (
-    await handlePassportRoute(req, res, {
-      owner: projectOwner,
-      getPool,
-      numberKey: () => derivedSigningKey('digital-passport-number-v1'),
-      isAdmin: async owner =>
-        (await import('./src/agent/billing-shared')).владелец(owner), // cyrillic-ok: existing export name
-      released: () => process.env[RELEASE_FLAG] === RELEASE_FLAG_OPEN,
-    })
-  )
+  if (await handlePassportRoute(req, res, passportDeps(projectOwner, getPool)))
     return true
 
   const path = req.url?.split('?')[0] ?? ''

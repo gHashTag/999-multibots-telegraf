@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/app-doors.t27 -- the app's routes that had no tool, opened as tools at TRI CLAW's one /mcp.
+// Host: 999-multibots-telegraf apps/vibee-editor/render (src/agent/app-doors.ts): builds one MCP tool per
+// row of the table below and calls the route's own handler as the caller; it declares no tool by hand.
+// Trace: owner 2026-12-25 (translated): "create an MCP to work with the whole application, on .t27".
+// The app already has one MCP endpoint, so this adds to it instead of standing a second one beside it:
+// app-tabs.t27 listed fifteen routes no tool served, and this table closes them.
+// Generated: t27c gen-ts; vendored spec and generated constants in src/spec/.
+// Claim status: a table. A row says which tool opens which route and whether it writes. Two routes stay
+// closed on purpose (CLOSED_ROUTES): they accept a person's own credential only, and an agent key is not one.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::app_doors {
+    pub const KIND : str = "automation";
+    pub const ID : str = "app-doors";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- The doors: one row per tool ---------------------------------------------------
+    pub const DOOR_COUNT : u32 = 14;
+    pub const DOOR_TOOL : [14]str = [
+        "card_status", "card_move", "card_work", "card_thread",
+        "hive_factory", "hive_research",
+        "feed_pending", "agents_acceptance", "agent_packages", "voices_list",
+        "telegram_connected", "clone_status",
+        "passport_get", "passport_set"
+    ];
+    pub const DOOR_METHOD : [14]str = [
+        "GET", "POST", "GET", "GET",
+        "GET", "GET",
+        "GET", "GET", "GET", "GET",
+        "GET", "GET",
+        "GET", "PUT"
+    ];
+    pub const DOOR_ROUTE : [14]str = [
+        "/api/card-status", "/api/card-move", "/api/card-work", "/api/agent/history",
+        "/queen/public-hardware", "/queen/public-research",
+        "/api/feed/pending", "/api/agents/acceptance", "/api/agents/packages/status", "/api/voices",
+        "/api/tg/connect/status", "/api/clone/status",
+        "/api/passport", "/api/passport/settings"
+    ];
+    pub const DOOR_WRITES : [14]bool = [
+        false, true, false, false,
+        false, false,
+        false, false, false, false,
+        false, false,
+        false, true
+    ];
+    pub const DOOR_ABOUT : [14]str = [
+        "A kanban card's pull requests and checks. Reads only.",
+        "Move one kanban card through the Queen's door. Hive keepers only. `from` must be the column the card is in now.",
+        "The Queen's worker on a card, live: its tool calls and their outcome. Reads only.",
+        "Your own conversation about a kanban card. Reads only.",
+        "The Factory tab's public hardware figures, as the Queen publishes them. Reads only.",
+        "The Tech Tree tab's public research figures, as the Queen publishes them. Reads only.",
+        "Your feed posts still waiting for approval. Reads only.",
+        "The last acceptance verdict of every marketplace agent. Reads only.",
+        "The agent packages, their prices and where you stand with each. Reads only.",
+        "The voices speech can be generated with. Reads only.",
+        "Whether your own Telegram account is connected to the app. Never the session, never the number.",
+        "Which pieces of your digital clone are in place: soul, voice, face, accounts. Reads only.",
+        "Your digital passport: number, status, steps, consents and what a stranger may see. Reads only.",
+        "Close parts of your digital passport: pause it, take the public page down, hide the face or the voice. Opening them is done by the person on the passport page."
+    ];
+    // A door is for a caller who asks for it by name. It is never offered to the render's own
+    // model turn, which reads other people's words while holding the owner's identity.
+    pub const DIRECT_CALL_ONLY : bool = true;
+
+    // ---- Parameters: one row per parameter, PARAM_DOOR is the row of its door ------------
+    pub const PARAM_COUNT : u32 = 12;
+    pub const PARAM_DOOR : [12]u32 = [0, 1, 1, 1, 1, 2, 3, 3, 13, 13, 13, 13];
+    pub const PARAM_NAME : [12]str = [
+        "task", "number", "from", "to", "reason", "task", "task", "limit",
+        "paused", "is_public", "show_face", "show_voice"
+    ];
+    pub const PARAM_TYPE : [12]str = [
+        "string", "number", "string", "string", "string", "string", "string", "number",
+        "boolean", "boolean", "boolean", "boolean"
+    ];
+    pub const PARAM_REQUIRED : [12]bool = [
+        true, true, true, true, false, true, true, false,
+        false, false, false, false
+    ];
+    pub const PARAM_ABOUT : [12]str = [
+        "The card as repo#number, for example t27#123.",
+        "The card's issue number on the board.",
+        "The column the card is in now.",
+        "The column to move it to.",
+        "Why, in one sentence.",
+        "The card as repo#number, for example t27#123.",
+        "The card as repo#number, for example t27#123.",
+        "How many of the last turns to return.",
+        "Only true is accepted here.",
+        "Only false is accepted here.",
+        "Only false is accepted here.",
+        "Only false is accepted here."
+    ];
+
+    // ---- The passport: an agent may close, only the person opens -------------------------
+    // CLOSING_VALUE is the one value passport_set accepts for each switch.
+    pub const SWITCH_COUNT : u32 = 4;
+    pub const SWITCHES : [4]str = ["paused", "is_public", "show_face", "show_voice"];
+    pub const CLOSING_VALUE : [4]bool = [true, false, false, false];
+
+    // ---- Closed on purpose: a person's own credential only ------------------------------
+    pub const CLOSED_COUNT : u32 = 2;
+    pub const CLOSED_ROUTES : [2]str = ["/api/tri/wallet", "/api/hive/keys"];
+    pub const CLOSED_WHY : [2]str = [
+        "whoever can act here can redirect the person's payout",
+        "the person's own provider keys: a delegated credential must not manage credentials"
+    ];
+
+    test "only the card move and the passport switches write" {
+        assert(DOOR_WRITES[1] == true);
+        assert(DOOR_WRITES[13] == true);
+        var i : u32 = 0;
+        var writes : u32 = 0;
+        while (i < DOOR_COUNT) {
+            if (DOOR_WRITES[i]) { writes += 1; }
+            i += 1;
+        }
+        assert(writes == 2);
+    }
+
+    test "an agent can take a passport down and cannot put one up" {
+        assert(SWITCHES[0] == "paused");
+        assert(CLOSING_VALUE[0] == true);
+        assert(CLOSING_VALUE[1] == false);
+        assert(CLOSING_VALUE[2] == false);
+        assert(CLOSING_VALUE[3] == false);
+    }
+
+    test "every parameter belongs to a door that exists" {
+        var i : u32 = 0;
+        while (i < PARAM_COUNT) {
+            assert(PARAM_DOOR[i] < DOOR_COUNT);
+            i += 1;
+        }
+    }
+
+    test "the wallet and the provider keys stay with the person" {
+        assert(CLOSED_COUNT == 2);
+        assert(CLOSED_ROUTES[0] == "/api/tri/wallet");
+        assert(CLOSED_ROUTES[1] == "/api/hive/keys");
+        assert(DIRECT_CALL_ONLY == true);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

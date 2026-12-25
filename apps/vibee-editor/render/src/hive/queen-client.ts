@@ -69,6 +69,9 @@ async function ask<T>(path: string): Promise<T> {
   }
 }
 
+/** One of the Queen's public pages, as she publishes it (app-doors.t27). */
+export const queenPublic = (path: string) => ask<Record<string, unknown>>(path)
+
 /** Defang a string that came from another system, and keep it to `max`. */
 function clean(raw: unknown, max: number): string {
   const cleaned = (raw == null ? '' : String(raw))

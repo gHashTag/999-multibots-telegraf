@@ -16,13 +16,15 @@
 // suggested link is right; it is a claim that the tool exists and is the candidate.
 // v1 (2026-10-18): twelve tabs (the seven destinations of navigation.json, the three board views
 //       beside KANBAN, Keys & XP and the CRM), fifty-one links, fifteen gaps, sixteen unmapped views.
+// v2 (2026-12-25): app-doors.t27 opened thirteen of the fifteen gaps as tools and added the digital
+//       passport as a tab. The two left are closed on purpose, and GAP_ON_PURPOSE says so.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::app_tabs {
     pub const KIND : str = "automation";
     pub const ID : str = "app-tabs";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // ---- The door -------------------------------------------------------------------
     pub const TOOL : str = "app_tabs";  // read: this map, as data, at the one endpoint
@@ -32,14 +34,16 @@ module automation::app_tabs {
     // The seven destinations of render src/navigation.json (ids and routes as written there),
     // then the board views beside KANBAN (trinity queenHud.ts BOARD_VIEWS, addressed as
     // ?tab=), then the two screens the rail does not draw: Keys & XP and the CRM.
-    pub const TAB_COUNT : u32 = 12;
-    pub const TAB_KEYS : [12]str = [
+    pub const TAB_COUNT : u32 = 13;
+    pub const TAB_KEYS : [13]str = [
         "hive", "tasks", "map", "factory", "research", "feed",
-        "chat", "browser", "ai", "profile", "keys_xp", "crm"
+        "chat", "browser", "ai", "profile", "keys_xp", "crm",
+        "digital_passport"
     ];
-    pub const TAB_ROUTES : [12]str = [
+    pub const TAB_ROUTES : [13]str = [
         "/game", "/game/kanban", "/game?tab=map", "/game?tab=factory", "/game?tab=research", "/feed",
-        "/agents", "/browser", "/generate/script", "/profile", "/game/account", "/crm"
+        "/agents", "/browser", "/generate/script", "/profile", "/game/account", "/crm",
+        "/passport"
     ];
 
     // ---- Labels (T27F) --------------------------------------------------------------
@@ -50,14 +54,17 @@ module automation::app_tabs {
     pub const LABEL_NAMES : [4]str = ["exact", "derived", "suggested", "unknown"];
 
     // ---- Links: tab -> tool ---------------------------------------------------------
-    // Three parallel arrays, one row per link, grouped by tab in TAB_KEYS order.
+    // Three parallel arrays, one row per link: v1's rows grouped by tab in TAB_KEYS order, then
+    // the doors of app-doors.t27. DERIVED there: card_thread reads the history whose live stream
+    // the tab follows, and social_status answers from the same tokens as the tab's own route.
+    // The factory's source is still not traced, so hive_factory is UNKNOWN.
     // EXACT rows and where the app names them: tasks reads hive_board (useHiveBoard) and
     // ball_board (useBallBoard) and the public board t27_game reads; map draws the same board's
     // columns and cards (MissionMapView); ai calls image_generate and video_generate
     // (GeneratePanel); profile calls my_balance (useTokenTopUp) and skills_list (ProfileSkills);
     // the CRM's nine calls are in player lib/crm.ts.
-    pub const LINK_COUNT : u32 = 51;
-    pub const LINK_TAB : [51]u32 = [
+    pub const LINK_COUNT : u32 = 66;
+    pub const LINK_TAB : [66]u32 = [
         0, 0, 0, 0,
         1, 1, 1, 1, 1, 1,
         2,
@@ -66,9 +73,11 @@ module automation::app_tabs {
         7, 7, 7, 7, 7, 7, 7,
         8, 8, 8, 8, 8, 8, 8,
         9, 9, 9, 9, 9, 9,
-        11, 11, 11, 11, 11, 11, 11, 11, 11
+        11, 11, 11, 11, 11, 11, 11, 11, 11,
+        1, 1, 1, 1, 3, 4, 5, 6, 6, 8, 9, 9, 9,
+        12, 12
     ];
-    pub const LINK_TOOL : [51]str = [
+    pub const LINK_TOOL : [66]str = [
         "t27_game", "hive_pulse", "hive_events", "hive_queen",
         "hive_board", "ball_board", "t27_game", "ball_work_push", "ball_link", "t27_issues",
         "t27_game",
@@ -80,9 +89,13 @@ module automation::app_tabs {
         "voice_clone_speak", "reel_render",
         "my_balance", "skills_list", "whoami", "my_assets", "my_renders", "tokens_invoice",
         "crm_clients", "crm_client_profile", "crm_client_timeline", "crm_groups", "crm_client_group",
-        "crm_waiting", "crm_overview", "crm_revenue", "crm_touch"
+        "crm_waiting", "crm_overview", "crm_revenue", "crm_touch",
+        "card_status", "card_move", "card_work", "card_thread", "hive_factory", "hive_research",
+        "feed_pending", "agents_acceptance", "agent_packages", "voices_list",
+        "telegram_connected", "social_status", "clone_status",
+        "passport_get", "passport_set"
     ];
-    pub const LINK_LABEL : [51]u32 = [
+    pub const LINK_LABEL : [66]u32 = [
         2, 2, 2, 2,
         0, 0, 0, 2, 2, 2,
         0,
@@ -91,23 +104,20 @@ module automation::app_tabs {
         2, 2, 2, 2, 2, 2, 2,
         0, 0, 2, 2, 2, 2, 2,
         0, 0, 2, 2, 2, 2,
-        0, 0, 0, 0, 0, 0, 0, 0, 0
+        0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 1, 0,
+        0, 0
     ];
 
     // ---- Gaps: a tab's route that no tool serves --------------------------------------
     // Each is a REST route the tab reads (render src or the Queen service) with no tool behind
     // it at /mcp. A gap closes by adding a tool and a link, never by dropping the row.
-    pub const GAP_COUNT : u32 = 15;
-    pub const GAP_TAB : [15]u32 = [1, 1, 1, 1, 3, 4, 5, 6, 6, 8, 9, 9, 9, 9, 10];
-    pub const GAP_ROUTE : [15]str = [
-        "/api/card-status", "/api/card-move", "/api/card-work", "/api/agent/history/live",
-        "/queen/public-hardware", "/queen/public-research", "/api/feed/pending",
-        "/api/agents/acceptance", "/api/agents/packages/status", "/api/voices",
-        "/api/tri/wallet", "/api/tg/connect/status", "/api/social/meta/status", "/api/clone/status",
-        "/api/hive/keys"
-    ];
-    // The factory's source is not traced: public-hardware is the candidate, so UNKNOWN.
-    pub const GAP_LABEL : [15]u32 = [0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    pub const GAP_COUNT : u32 = 2;
+    pub const GAP_TAB : [2]u32 = [9, 10];
+    pub const GAP_ROUTE : [2]str = ["/api/tri/wallet", "/api/hive/keys"];
+    pub const GAP_LABEL : [2]u32 = [0, 0];
+    // Not waiting for a tool: these take a person's own credential only (app-doors.t27 CLOSED_ROUTES).
+    pub const GAP_ON_PURPOSE : [2]bool = [true, true];
 
     // ---- Unmapped: HUD views this map does not cover yet ------------------------------
     // trinity queenHud.ts HUD_VIEWS, less the board views above. Listed so the map's reach is
@@ -120,8 +130,8 @@ module automation::app_tabs {
 
     // ---- tests ----
 
-    test "twelve tabs, the seven destinations first in navigation order, the CRM last" {
-        assert(TAB_COUNT == 12);
+    test "thirteen tabs, the seven destinations first in navigation order, the passport last" {
+        assert(TAB_COUNT == 13);
         assert(TAB_KEYS[0] == "hive");
         assert(TAB_ROUTES[0] == "/game");
         assert(TAB_KEYS[1] == "tasks");
@@ -129,6 +139,8 @@ module automation::app_tabs {
         assert(TAB_KEYS[10] == "keys_xp");
         assert(TAB_KEYS[11] == "crm");
         assert(TAB_ROUTES[11] == "/crm");
+        assert(TAB_KEYS[12] == "digital_passport");
+        assert(TAB_ROUTES[12] == "/passport");
     }
 
     test "the kanban reads the board, the ball and the public board, all three exact" {
@@ -164,12 +176,12 @@ module automation::app_tabs {
         }
     }
 
-    test "the research view and Keys and XP have no tool yet, and say so as gaps" {
-        assert(GAP_TAB[5] == 4);
-        assert(GAP_ROUTE[5] == "/queen/public-research");
-        assert(GAP_TAB[14] == 10);
-        assert(GAP_ROUTE[14] == "/api/hive/keys");
-        assert(GAP_LABEL[4] == L_UNKNOWN);
+    test "the only gaps left are the two closed on purpose" {
+        assert(GAP_COUNT == 2);
+        assert(GAP_ROUTE[0] == "/api/tri/wallet");
+        assert(GAP_ON_PURPOSE[0] == true);
+        assert(GAP_ROUTE[1] == "/api/hive/keys");
+        assert(GAP_ON_PURPOSE[1] == true);
     }
 
     test "the unmapped views are the HUD views with no row" {

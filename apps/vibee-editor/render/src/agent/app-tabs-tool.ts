@@ -20,7 +20,7 @@ export function makeAppTabsTool(has: (name: string) => boolean): AgentTool {
     name: SPEC.TOOL,
     description:
       'Map of the app: every tab (Hive, Tasks/kanban, Map, Factory, Tech Tree, Feed, Agents, Browser, AI, ' +
-      'Profile, Keys & XP, CRM), its route, the tools on this endpoint that serve it (each labelled exact ' +
+      'Profile, Keys & XP, CRM, Digital passport), its route, the tools on this endpoint that serve it (each labelled exact ' +
       'or suggested), and the routes no tool serves yet. Optional `tab` narrows to one. Sends nothing.',
     parameters: {
       type: 'object',
@@ -35,11 +35,25 @@ export function makeAppTabsTool(has: (name: string) => boolean): AgentTool {
         route: SPEC.TAB_ROUTES[i],
         tools: SPEC.LINK_TOOL.flatMap((name, l) =>
           SPEC.LINK_TAB[l] === i
-            ? [{ name, label: SPEC.LABEL_NAMES[SPEC.LINK_LABEL[l]], registered: has(name) }]
+            ? [
+                {
+                  name,
+                  label: SPEC.LABEL_NAMES[SPEC.LINK_LABEL[l]],
+                  registered: has(name),
+                },
+              ]
             : []
         ),
         gaps: SPEC.GAP_ROUTE.flatMap((route, g) =>
-          SPEC.GAP_TAB[g] === i ? [{ route, label: SPEC.LABEL_NAMES[SPEC.GAP_LABEL[g]] }] : []
+          SPEC.GAP_TAB[g] === i
+            ? [
+                {
+                  route,
+                  label: SPEC.LABEL_NAMES[SPEC.GAP_LABEL[g]],
+                  on_purpose: SPEC.GAP_ON_PURPOSE[g],
+                },
+              ]
+            : []
         ),
       }))
       const wanted = typeof args.tab === 'string' ? args.tab : null

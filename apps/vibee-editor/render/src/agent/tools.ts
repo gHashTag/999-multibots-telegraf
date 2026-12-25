@@ -43,6 +43,11 @@ import {
   H_TRI_CLAW,
 } from './t27-tools'
 import { makeAppTabsTool } from './app-tabs-tool'
+import { makeAppDoorTools } from './app-doors'
+import {
+  DIRECT_CALL_ONLY as APP_DOORS_DIRECT,
+  DOOR_TOOL as APP_DOORS,
+} from '../spec/app-doors.gen'
 import { JOB_TOOLS } from './job-tools'
 import { COURSE_OUTREACH_TOOLS } from './course-outreach-tool'
 import { MAIL_TOOLS } from './mail-tools'
@@ -4790,6 +4795,10 @@ for (let i = TOOLS.length - 1; i >= 0; i -= 1) {
   }
 }
 TOOLS.push(...T27_TOOLS)
+// The app's routes that had no tool (specs/automation/app-doors.t27).
+TOOLS.push(
+  ...makeAppDoorTools({ self: path => selfFetch(`${loopbackBase()}${path}`) })
+)
 /*
  * The app's tabs and the tools above that serve each one
  * (specs/automation/app-tabs.t27): one answer for "which tool reads the CRM,
@@ -4969,6 +4978,8 @@ export function toolsForProvider<T extends { name: string }>(
  * month the owner was paid for in cash (club-cash.ts).
  */
 export const DIRECT_CALL_ONLY: ReadonlySet<string> = new Set([
+  // Every door of app-doors.t27, by its own rule.
+  ...(APP_DOORS_DIRECT ? APP_DOORS : []),
   'club_cash_month',
   /*
    * Presses buttons in @BotFather as the owner and changes how a farm bot
