@@ -8,7 +8,8 @@
     "foreign: specs of OTHER repos that our comments cite for reference; nothing to bind.",
     "citedMissing: specs our comments cite that gHashTag/t27 does not have. Debt too: write the spec or drop the citation.",
     "mirrored: bound specs whose fns still run from a hand-written host copy, not from <id>.logic.ts (scripts/t27-logic.mjs). Owner 2026-10-09: logic only in .t27. Debt: the list only shrinks, and a new spec cannot join it.",
-    "mirrored: also full repo paths under specs/ that byte-mirror gHashTag/t27 specs (specs/functions cards, specs/automation ops specs) too new-genre to bind into a host specDir: bytes == the checkout, compared on every mirror sync; these keep no host logic."
+    "mirrored: also full repo paths under specs/ that byte-mirror gHashTag/t27 specs (specs/functions cards, specs/automation ops specs) too new-genre to bind into a host specDir: bytes == the checkout, compared on every mirror sync; these keep no host logic.",
+    "Three Inngest job cards (functions/broadcast-message-send, functions/content-scripts-generate, functions/reels-loop-generate) joined 2026-12-26: cited by src/__tests__/inngest/*.test.ts and src/inngest_app/functions/existing/generateAdvancedLoopingVideoFunction.ts, kept as mirrors under specs/functions/ with the checkout's own bytes. Binding one into a host specDir needs the card written in the vendored schema first -- 'pub const VERSION', a braced 'module ... { }' block, braced tests and the TRINITY footer as the last line -- which is a rewrite in gHashTag/t27 with a version bump and a seal, not a sync; a plain 't27c gen-ts' copy fails header-path, frame, module, braced-tests, binding-test and host-imports. Next step: rewrite the three cards in t27, bind them, import the generated numbers in the Inngest registrations, drop them from this list."
   ],
   "hosts": [
     {
@@ -43,9 +44,12 @@
     "automation/inngest-functions-status",
     "automation/inngest-probe-suite",
     "automation/leela-agent-link",
+    "functions/broadcast-message-send",
+    "functions/content-scripts-generate",
     "functions/crm-proactive-sweep",
     "functions/morph-images-generate",
     "functions/payment-ai-server-process",
+    "functions/reels-loop-generate",
     "functions/render-job-run"
   ],
   "foreign": [
