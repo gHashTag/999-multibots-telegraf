@@ -29,8 +29,32 @@
   /* Safe area support for notch devices */
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  background: var(--bg-darkest);
-  border-bottom: 1px solid var(--bg-elevated);
+  /* UI Kit (t27-ui-kit kitTokens.ts): black, metal white, hairlines. The
+     tokens are pointed at metal here, so nothing in the header is green. */
+  --vibee-green: #f8f8f8;
+  --vibee-green-light: #fff;
+  --vibee-green-dark: #d0d0d0;
+  background: #000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.header .telegram-login-btn.small,
+.header .telegram-login-btn.small:hover:not(:disabled) {
+  border: 1px solid #f8f8f8;
+  border-radius: 999px;
+  background: #f8f8f8;
+  color: #000;
+  box-shadow: none;
+}
+
+.header :is(a, button):focus-visible {
+  outline: 2px solid #f8f8f8;
+  outline-offset: 2px;
+}
+
+/* The tiles touch, so their ring goes inside. */
+.header .header-tab:focus-visible {
+  outline-offset: -4px;
 }
 
 /* Mobile responsive header */
@@ -60,7 +84,7 @@
   position: relative;
 }
 
-/* Header Emoji Tabs - Desktop: centered in header, no container */
+/* Header tabs - Desktop: centered in header, no container */
 .header-tabs {
   position: absolute;
   left: 50%;
@@ -97,12 +121,9 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px;
-  background: rgba(26, 26, 26, 0.95);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: none;
+  background: #000;
+  border: 1px solid #333;
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   min-width: 140px;
   z-index: calc(var(--z-dropdown) + 100);
   animation: submenuFadeIn 0.15s ease-out;
@@ -127,18 +148,14 @@
   background: transparent;
   border: none;
   border-radius: 8px;
-  color: #999;
+  color: #a6a6a6;
   text-decoration: none;
   cursor: pointer;
 }
 
 .header-submenu-item:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: #1a1a1a;
   color: #fff;
-}
-
-.submenu-emoji {
-  font-size: 18px;
 }
 
 .submenu-label {
@@ -158,9 +175,9 @@
     justify-content: stretch;
     padding: 8px 0;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
-    background: var(--bg-darker);
+    background: #000;
     border: none;
-    border-top: 1px solid var(--bg-elevated);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 0;
     box-shadow: none;
     z-index: var(--z-dropdown);
@@ -208,37 +225,43 @@
   justify-content: center;
   gap: 2px;
   min-width: 56px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  padding: 5px 12px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  color: #a6a6a6;
   text-decoration: none;
   background: transparent;
-  border: none;
   cursor: pointer;
   font-family: inherit;
 }
 
-.header-tab.active {
-  background: rgba(0, 255, 136, 0.15);
+.header-tab:hover {
+  color: #f8f8f8;
 }
 
-/* Tab emoji */
-.header-tab-emoji {
-  font-size: 20px;
-  line-height: 1;
+/* The kit's active tile: a metal edge, no fill. */
+.header-tab.active {
+  color: #fff;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    linear-gradient(135deg, #f8f8f8, #777 45%, #e8eef6 70%, #888) border-box;
+}
+
+.header-tab-icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
 }
 
 /* Tab label */
 .header-tab-label {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font:
+    500 10px/1.3 'JetBrains Mono',
+    ui-monospace,
+    Menlo,
+    monospace;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
   white-space: nowrap;
-}
-
-.header-tab.active .header-tab-label {
-  color: var(--vibee-green);
 }
 
 /* Mobile/Tablet: bottom nav tabs - 5 tabs */
@@ -249,16 +272,6 @@
     max-width: none;
     padding: 8px 4px;
     gap: 2px;
-    border-radius: 10px;
-  }
-
-  .header-tab-emoji {
-    font-size: 20px;
-  }
-
-  .header-tab-label {
-    font-size: 10px;
-    letter-spacing: 0;
   }
 }
 
@@ -273,8 +286,9 @@
     max-width: none;
   }
 
-  .header-tab-emoji {
-    font-size: 22px;
+  .header-tab-icon {
+    width: 22px;
+    height: 22px;
   }
 }
 

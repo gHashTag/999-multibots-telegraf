@@ -22,6 +22,18 @@ import {
   hasUnlimitedRendersAtom,
 } from '@/atoms'
 import {
+  AudioLines,
+  Bot,
+  Clapperboard,
+  FileText,
+  Film,
+  Image,
+  Newspaper,
+  ScanFace,
+  Scissors,
+  Search,
+  Sparkles,
+  UserRound,
   X,
   Zap,
   Keyboard,
@@ -29,6 +41,7 @@ import {
   Link2,
   Unlink,
   Loader2,
+  type LucideIcon,
 } from 'lucide-react'
 import { UserAvatar, PaywallModal } from '@/components/Auth'
 import { RemixBadge } from '@/components/RemixBadge'
@@ -40,32 +53,42 @@ import {
   getAppAccessToken,
   logoutAllAppSessions,
 } from '@/lib/appSession'
-import { AI_PIPELINE_STAGES } from '@/lib/aiPipeline'
+import { AI_PIPELINE_STAGES, type AiPipelineStageId } from '@/lib/aiPipeline'
 import { IS_EMBED } from '@/lib/embed'
 import { LevelSwitch } from '@/components/Level/LevelSwitch'
 import { chatTabHref, readChatTabMemory } from '@/lib/chatTabMemory'
 
 // Page navigation tabs. Editor belongs to the AI creation pipeline.
 const NAV_TABS = [
-  { id: 'feed', emoji: '🌐', labelKey: 'tabs.feed', route: '/feed' },
-  { id: 'blog', emoji: '📜', labelKey: 'tabs.blog', route: '/blog' },
-  { id: 'agents', emoji: '✦', labelKey: 'tabs.agents', route: '/agents' },
-  { id: 'search', emoji: '🔍', labelKey: 'tabs.search', route: '/search' },
+  { id: 'feed', icon: Film, labelKey: 'tabs.feed', route: '/feed' },
+  { id: 'blog', icon: Newspaper, labelKey: 'tabs.blog', route: '/blog' },
+  { id: 'agents', icon: Bot, labelKey: 'tabs.agents', route: '/agents' },
+  { id: 'search', icon: Search, labelKey: 'tabs.search', route: '/search' },
   {
     id: 'ai',
-    emoji: '✨',
+    icon: Sparkles,
     labelKey: 'tabs.ai',
     route: '/generate',
     hasSubmenu: true,
   },
   {
     id: 'profile',
-    emoji: '👤',
+    icon: UserRound,
     labelKey: 'tabs.profile',
     route: '/profile',
     isDynamic: true,
   },
 ] as const
+
+// The steps of the AI menu, drawn in the same line as the tabs.
+const STAGE_ICONS: Record<AiPipelineStageId, LucideIcon> = {
+  script: FileText,
+  audio: AudioLines,
+  image: Image,
+  avatar: ScanFace,
+  video: Clapperboard,
+  editor: Scissors,
+}
 
 // Route patterns to match for active state
 const ROUTE_PATTERNS: Record<string, RegExp> = {
@@ -350,7 +373,7 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Centered Navigation Tabs with Glassmorphism */}
+        {/* The navigation tiles of the UI Kit: a line icon over a mono caption */}
         <nav className="header-tabs" aria-label="Main navigation">
           {/* Slide indicator */}
           {activeTabIndex >= 0 && (
@@ -366,6 +389,7 @@ export function Header() {
             const isActive = ROUTE_PATTERNS[tab.id]?.test(location.pathname)
             const tabRoute = getTabRoute(tab)
             const hasSubmenu = 'hasSubmenu' in tab && tab.hasSubmenu
+            const Icon = tab.icon
 
             // AI tab with click submenu
             if (hasSubmenu) {
@@ -379,6 +403,7 @@ export function Header() {
                     to={tabRoute}
                     className={`header-tab ${isActive ? 'active' : ''}`}
                     title={t(tab.labelKey)}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={e => {
                       e.preventDefault()
                       e.stopPropagation()
@@ -386,7 +411,7 @@ export function Header() {
                       setShowAiSubmenu(!showAiSubmenu)
                     }}
                   >
-                    <span className="header-tab-emoji">{tab.emoji}</span>
+                    <Icon className="header-tab-icon" aria-hidden="true" />
                     <span className="header-tab-label">{t(tab.labelKey)}</span>
                   </Link>
 
@@ -396,22 +421,29 @@ export function Header() {
                       className="header-submenu"
                       onClick={e => e.stopPropagation()}
                     >
-                      {AI_PIPELINE_STAGES.map(item => (
-                        <Link
-                          key={item.id}
-                          to={item.route}
-                          className="header-submenu-item"
-                          onClick={() => {
-                            triggerHaptic()
-                            setShowAiSubmenu(false)
-                          }}
-                        >
-                          <span className="submenu-emoji">{item.emoji}</span>
-                          <span className="submenu-label">
-                            {lang === 'ru' ? item.labelRu : item.labelEn}
-                          </span>
-                        </Link>
-                      ))}
+                      {AI_PIPELINE_STAGES.map(item => {
+                        const StageIcon = STAGE_ICONS[item.id]
+                        return (
+                          <Link
+                            key={item.id}
+                            to={item.route}
+                            className="header-submenu-item"
+                            onClick={() => {
+                              triggerHaptic()
+                              setShowAiSubmenu(false)
+                            }}
+                          >
+                            <StageIcon
+                              size={18}
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                            />
+                            <span className="submenu-label">
+                              {lang === 'ru' ? item.labelRu : item.labelEn}
+                            </span>
+                          </Link>
+                        )
+                      })}
                     </div>
                   )}
                 </div>
@@ -424,9 +456,10 @@ export function Header() {
                 to={tabRoute}
                 className={`header-tab ${isActive ? 'active' : ''}`}
                 title={t(tab.labelKey)}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={e => handleTabClick(e, tab)}
               >
-                <span className="header-tab-emoji">{tab.emoji}</span>
+                <Icon className="header-tab-icon" aria-hidden="true" />
                 <span className="header-tab-label">{t(tab.labelKey)}</span>
               </Link>
             )
