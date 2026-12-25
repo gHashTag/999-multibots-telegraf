@@ -95,10 +95,11 @@
 .admin-badge__act {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--tg-theme-button-color, #2ea6ff);
+  margin-top: 8px;
+  border: 1px solid #f8f8f8;
   border-radius: 8px;
   background: none;
-  color: var(--tg-theme-button-color, #2ea6ff);
+  color: #f8f8f8;
   font: inherit;
   cursor: pointer;
 }

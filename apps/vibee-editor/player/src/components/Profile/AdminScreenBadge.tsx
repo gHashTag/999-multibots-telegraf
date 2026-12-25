@@ -37,11 +37,17 @@ const META_SCREEN = 'экран: ' // cyrillic-ok: badge text
 const META_STEP = ' · шаг: ' // cyrillic-ok: badge text
 const META_DECIDED = ' · решил: ' // cyrillic-ok: badge text
 const OPEN_PAYMENT = 'Открыть шаг оплаты' // cyrillic-ok: button label
+const OPEN_WELCOME = 'Открыть первый экран' // cyrillic-ok: button label
+const OPEN_ROAD = 'Открыть все шаги знакомства' // cyrillic-ok: button label
 
 export function AdminScreenBadge(props: {
   facts: VerdictInput
   /** Open the paywall step anyway. Absent = no button. */
   onOpenPayment?: () => void
+  /** The first-launch screen, which a device shows by itself only once. */
+  onOpenWelcome?: () => void
+  /** The welcome road from its first step, whatever is already done. */
+  onOpenRoad?: () => void
 }) {
   const [open, setOpen] = useState(false)
   if (!isAdmin()) return null
@@ -91,6 +97,24 @@ export function AdminScreenBadge(props: {
             <b>{v.decidedBy}</b>
           </p>
 
+          {props.onOpenWelcome && (
+            <button
+              type="button"
+              className="admin-badge__act"
+              onClick={props.onOpenWelcome}
+            >
+              {OPEN_WELCOME}
+            </button>
+          )}
+          {props.onOpenRoad && (
+            <button
+              type="button"
+              className="admin-badge__act"
+              onClick={props.onOpenRoad}
+            >
+              {OPEN_ROAD}
+            </button>
+          )}
           {payable && props.onOpenPayment && (
             <button
               type="button"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { UserX, Lock } from 'lucide-react'
 import {
@@ -44,6 +44,7 @@ import '@/components/Profile/Profile.css'
 
 export function ProfilePage() {
   const { t } = useLanguage()
+  const navigate = useNavigate()
   const { username } = useParams<{ username: string }>()
 
   const profile = useAtomValue(viewedProfileAtom)
@@ -181,6 +182,11 @@ export function ProfilePage() {
   const badge = (
     <AdminScreenBadge
       facts={verdictInput}
+      onOpenWelcome={() => navigate('/welcome')}
+      onOpenRoad={() => {
+        setForcedStep('value')
+        setOnRoad(true)
+      }}
       onOpenPayment={() => {
         setForcedStep('club')
         setOnRoad(true)
