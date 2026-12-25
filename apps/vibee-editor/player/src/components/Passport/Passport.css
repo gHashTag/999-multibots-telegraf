@@ -1,0 +1,705 @@
+/*
+ * THE DIGITAL PASSPORT, IN THE UI KIT (t27-ui-kit kitTokens.ts): black, metal
+ * white, greys, Outfit, and JetBrains Mono for data. No green, no gold: a
+ * status is a word. Read inside a frame from 360px, so nothing here relies on
+ * the page's own fonts, and every flex child may shrink.
+ */
+.pass-page {
+  --pass-metal: #f8f8f8;
+  --pass-muted: #a6a6a6;
+  --pass-line: #333;
+  --pass-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  /* The shared header inside this page follows the kit as well. */
+  --vibee-green: var(--pass-metal);
+  --vibee-green-light: #fff;
+  --vibee-gold: var(--pass-metal);
+
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #000;
+  color: var(--pass-metal);
+  font:
+    400 16px/1.5 'Outfit',
+    system-ui,
+    sans-serif;
+}
+
+.pass-page *,
+.pass-page *::before,
+.pass-page *::after {
+  box-sizing: border-box;
+}
+
+.pass-page main {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px 16px calc(var(--app-safe-bottom, 0px) + 96px);
+}
+
+.pass-page button,
+.pass-page input,
+.pass-page textarea {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.pass-page :is(h1, h2, h3, p, dl, dd, ol, ul, pre) {
+  margin: 0;
+}
+
+.pass-page :is(ol, ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.pass-page
+  :is(a, button, input, textarea, .pass-file):is(
+    :focus-visible,
+    :focus-within
+  ) {
+  outline: 2px solid var(--pass-metal);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.pass-page section:focus {
+  outline: none;
+}
+
+.pass-mono {
+  font-family: var(--pass-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shared header's green lives in its own rules, not only in the tokens. */
+.pass-page .header .telegram-login-btn {
+  border-color: var(--pass-metal);
+  background: var(--pass-metal);
+  color: #000;
+  box-shadow: none;
+}
+
+.pass-page .header :is(.header-tab.active, .header-tabs-indicator) {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+/* ---- the card ------------------------------------------------------------- */
+
+.pass-card {
+  position: relative;
+  border: 1px solid var(--pass-line);
+  border-radius: 16px;
+  background: #0a0a0a;
+  animation: pass-in 0.4s ease-out;
+}
+
+.pass-card::before,
+.pass-card::after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 0 solid var(--pass-metal);
+  pointer-events: none;
+}
+
+.pass-card::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 16px;
+}
+
+.pass-card::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 16px;
+}
+
+.pass-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 24px 20px;
+}
+
+.pass-card__photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  overflow: hidden;
+  border: 1px solid var(--pass-metal);
+  border-radius: 50%;
+  background: #1a1a1a;
+  font-size: 44px;
+  font-weight: 700;
+}
+
+.pass-card__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pass-card__who {
+  width: 100%;
+  min-width: 0;
+}
+
+.pass-card__kind {
+  font: 500 12px/1.4 var(--pass-mono);
+  color: var(--pass-muted);
+}
+
+.pass-card h1 {
+  /* Two lines, then an ellipsis; the whole name is in the title. */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.pass-card__handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pass-muted);
+}
+
+.pass-card dl {
+  display: grid;
+  gap: 12px 32px;
+  margin-top: 20px;
+}
+
+.pass-card dt {
+  font-size: 13px;
+  color: var(--pass-muted);
+}
+
+.pass-card dd {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pass-card__qr {
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border-radius: 8px;
+}
+
+.pass-card__zone {
+  overflow: hidden;
+  padding: 14px 20px;
+  border-top: 1px solid var(--pass-line);
+  /* 32 characters, 0.6em each, always fit the card's width. */
+  font: 400 clamp(12px, 3.9vw, 20px) / 1.5 var(--pass-mono);
+  color: var(--pass-muted);
+}
+
+.pass-card__zone span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* ---- sections -------------------------------------------------------------- */
+
+.pass-page section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 40px;
+  scroll-margin-top: 72px;
+}
+
+.pass-page h2 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.pass-page h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.pass-note,
+.pass-notes {
+  max-width: 64ch;
+  font-size: 14px;
+  color: var(--pass-muted);
+}
+
+.pass-notes {
+  display: grid;
+  gap: 4px;
+}
+
+.pass-card + .pass-note {
+  margin-top: 12px;
+}
+
+.pass-page .pass-error {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--pass-metal);
+  border-radius: 8px;
+}
+
+.pass-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pass-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.pass-steps {
+  display: grid;
+  gap: 12px;
+}
+
+.pass-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--pass-line);
+  border-radius: 12px;
+}
+
+.pass-steps li[data-state='ready'] {
+  border-color: #888;
+}
+
+.pass-steps li > svg {
+  grid-row: 1 / 3;
+}
+
+.pass-steps li > p {
+  grid-column: 2;
+  font-size: 14px;
+  color: var(--pass-muted);
+}
+
+.pass-steps li > .pass-row {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.pass-steps small {
+  display: block;
+  font-size: 13px;
+}
+
+/* ---- controls ---------------------------------------------------------------- */
+
+.pass-page .pass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid #777;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pass-metal);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pass-page .pass-btn:hover {
+  border-color: var(--pass-metal);
+}
+
+.pass-page .pass-btn--main {
+  min-height: 52px;
+  border-color: var(--pass-metal);
+  background: var(--pass-metal);
+  color: #000;
+}
+
+.pass-page .pass-btn--admin {
+  border-style: dashed;
+}
+
+.pass-page .pass-btn--danger {
+  border-width: 2px;
+  border-color: var(--pass-metal);
+}
+
+.pass-page .pass-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pass-metal);
+  font-size: 15px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.pass-page :is(.pass-btn, .pass-link):is(:disabled, [aria-disabled='true']) {
+  border-color: var(--pass-line);
+  background: transparent;
+  color: #8a8a8a;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.pass-file {
+  position: relative;
+}
+
+.pass-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.pass-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 64ch;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.pass-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--pass-metal);
+}
+
+.pass-switch,
+.pass-consents li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--pass-line);
+}
+
+.pass-switch {
+  cursor: pointer;
+}
+
+.pass-consents {
+  display: grid;
+  gap: 16px;
+}
+
+:is(.pass-switch, .pass-consents) span {
+  min-width: 0;
+}
+
+:is(.pass-switch, .pass-consents) strong {
+  display: block;
+  font-weight: 500;
+}
+
+:is(.pass-switch, .pass-consents) small {
+  display: block;
+  font-size: 14px;
+  color: var(--pass-muted);
+}
+
+.pass-page .pass-switch input {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid #888;
+  border-radius: 999px;
+  background: #000;
+  cursor: pointer;
+}
+
+.pass-page .pass-switch input::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #888;
+  transition: transform 0.15s ease;
+}
+
+.pass-page .pass-switch input:checked {
+  border-color: var(--pass-metal);
+  background: var(--pass-metal);
+}
+
+.pass-page .pass-switch input:checked::before {
+  background: #000;
+  transform: translateX(22px);
+}
+
+.pass-page .pass-switch input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pass-page textarea,
+.pass-dialog input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #777;
+  border-radius: 8px;
+  background: #0a0a0a;
+  color: #fff;
+  resize: vertical;
+}
+
+.pass-page textarea::placeholder {
+  color: #8a8a8a;
+}
+
+.pass-soul {
+  padding: 16px;
+  border: 1px solid var(--pass-line);
+  border-radius: 12px;
+  font: 400 14px/1.6 var(--pass-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the voice player --------------------------------------------------------- */
+
+.pass-player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--pass-line);
+  border-radius: 12px;
+}
+
+.pass-page .pass-player__play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pass-metal);
+  color: #000;
+  cursor: pointer;
+}
+
+.pass-player__wave {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.pass-player__wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The slider is the control; the wave under it is its picture. */
+.pass-page .pass-player__wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pass-player__wave:focus-within {
+  outline: 2px solid var(--pass-metal);
+  outline-offset: 3px;
+}
+
+.pass-player__time {
+  flex: none;
+  font-size: 14px;
+  color: var(--pass-muted);
+}
+
+/* ---- deletion, set apart --------------------------------------------------------- */
+
+.pass-page .pass-danger {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--pass-line);
+}
+
+.pass-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px 20px;
+  border: 1px solid #777;
+  border-radius: 16px;
+  background: #000;
+  color: var(--pass-metal);
+}
+
+.pass-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.pass-dialog form,
+.pass-dialog label {
+  display: grid;
+  gap: 12px;
+}
+
+.pass-dialog form {
+  gap: 20px;
+}
+
+.pass-dialog p {
+  color: var(--pass-muted);
+}
+
+/* ---- gates ------------------------------------------------------------------------- */
+
+.pass-gate {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 48ch;
+  margin: 15dvh auto 0;
+}
+
+.pass-gate h1 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.pass-gate p {
+  color: var(--pass-muted);
+}
+
+.pass-spin {
+  vertical-align: -4px;
+  animation: pass-spin 0.9s linear infinite;
+}
+
+@keyframes pass-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pass-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 640px) {
+  .pass-page main {
+    padding: 32px 32px 96px;
+  }
+
+  .pass-card__body {
+    flex-direction: row;
+    gap: 28px;
+    padding: 32px;
+  }
+
+  .pass-card__photo {
+    width: 160px;
+    height: 160px;
+    font-size: 56px;
+  }
+
+  .pass-card__who {
+    flex: 1;
+    width: auto;
+  }
+
+  .pass-card dl {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .pass-card__zone {
+    padding: 16px 32px;
+  }
+
+  .pass-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pass-steps li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: 20px;
+  }
+
+  .pass-steps li > :is(svg, p, .pass-row) {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .pass-steps li > .pass-row {
+    flex-direction: row;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pass-page *,
+  .pass-page *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -55,6 +55,8 @@ import {
   SESSION_TUNING,
   SessionError,
 } from './session'
+import { rememberTelegramIdentity } from './src/passport/store'
+import { identityFromTelegramUser } from './src/passport/telegram-identity'
 import { countInitDataBot } from './src/auth/initdata-bot-counts'
 import {
   ensureAuthTables,
@@ -964,6 +966,12 @@ export async function handleAuthRoute(
        * subject, as every sign-in row does; the console line names no one.
        */
       console.log('[widget] outcome=sign-in')
+      // The verified name and photo link, for the digital passport. A passport
+      // without them shows a monogram; the sign-in never fails over it.
+      void rememberTelegramIdentity(
+        pool,
+        identityFromTelegramUser(verified.user)
+      ).catch(() => console.error('[passport] identity not saved'))
       void record(pool, {
         kind: 'sign-in',
         who: verified.telegramId,

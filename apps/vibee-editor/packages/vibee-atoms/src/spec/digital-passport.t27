@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/digital-passport.t27 -- the digital twin's passport: steps, status, privacy, consent.
+// Host: 999-multibots-telegraf apps/vibee-editor/packages/vibee-atoms (src/digital-passport.ts), read by
+// the render service (src/passport) that keeps the passport and by the mini app that draws it.
+// Trace: owner 2026-12-25 (translated): "the page 'Digital passport' of the digital twin; everything is
+// off by default; the files are for the owner only; without consent a step is not finished; the number
+// cannot be turned back into a Telegram ID".
+// Generated: t27c gen-ts; vendored spec and generated constants in src/spec/.
+// Claim status: rules as TABLES, on purpose. The host looks a decision up by index and writes no
+// condition of its own, so there is no body to mirror by hand.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::digital_passport {
+    pub const KIND : str = "automation";
+    pub const ID : str = "digital-passport";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- The three steps, in the order they are shown ---------------------------------
+    pub const STEP_COUNT : u32 = 3;
+    pub const STEPS : [3]str = ["soul", "voice", "face"];
+    // A step with a consent is finished only while that consent stands.
+    pub const STEP_NEEDS_CONSENT : [3]bool = [false, true, true];
+    pub const CONSENT_SCOPES : [3]str = ["", "passport-voice-sample", "passport-face-photo"];
+    pub const CONSENT_VERSION : u32 = 1;
+
+    // ---- Step state: STEP_STATE_BY[has_data + 2 * consent_ok] --------------------------
+    // consent_ok is true for a step that needs none.
+    pub const STEP_STATES : [3]str = ["missing", "needs_consent", "ready"];
+    pub const STEP_STATE_BY : [4]u32 = [0, 1, 0, 2];
+
+    // ---- Status: STATUS_BY[soul + 2 * voice + 4 * face + 8 * paused] -------------------
+    pub const STATUSES : [3]str = ["draft", "active", "paused"];
+    pub const STATUS_BY : [16]u32 = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2];
+
+    // ---- Number: a keyed digest of the id, never the id --------------------------------
+    pub const NUMBER_PREFIX : str = "T27";
+    pub const NUMBER_ALPHABET : str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    pub const NUMBER_GROUPS : u32 = 2;
+    pub const NUMBER_GROUP_CHARS : u32 = 4;
+    pub const NUMBER_TRIES : u32 = 8;
+
+    // ---- Privacy: off until the person turns it on -------------------------------------
+    pub const DEFAULT_PUBLIC : bool = false;
+    pub const DEFAULT_SHOW_FACE : bool = false;
+    pub const DEFAULT_SHOW_VOICE : bool = false;
+    pub const PUBLIC_FIELDS : [5]str = ["number", "name", "username", "status", "issued_at"];
+    pub const SOUL_EVER_PUBLIC : bool = false;
+    pub const PAUSED_HIDES_MEDIA : bool = true;
+
+    // ---- Files -------------------------------------------------------------------------
+    pub const FACE_MAX_BYTES : u32 = 5242880;
+    pub const VOICE_MAX_BYTES : u32 = 10485760;
+    pub const VOICE_RECORD_MAX_SECONDS : u32 = 60;
+    pub const TELEGRAM_PHOTO_WAIT_MS : u32 = 5000;
+    pub const TELEGRAM_PHOTO_HOPS : u32 = 3;
+
+    // ---- Screen ------------------------------------------------------------------------
+    pub const SOUL_PREVIEW_LINES : u32 = 6;
+    pub const SOUL_MAX_CHARS : u32 = 32768;
+    pub const COPIED_MS : u32 = 2000;
+    pub const WAVE_BARS : u32 = 48;
+    pub const MRZ_CHARS : u32 = 32;
+    pub const ERASE_NEEDS_TYPED_WORD : bool = true;
+
+    test "a passport is active only when soul, voice and face are all ready" {
+        assert(STATUS_BY[7] == 1);
+        assert(STATUS_BY[3] == 0);
+        assert(STATUS_BY[5] == 0);
+        assert(STATUS_BY[6] == 0);
+        assert(STATUS_BY[0] == 0);
+    }
+
+    test "a paused passport says so whatever its steps are" {
+        assert(STATUS_BY[8] == 2);
+        assert(STATUS_BY[15] == 2);
+    }
+
+    test "data without consent does not finish a step, and consent without data does not either" {
+        assert(STEP_STATE_BY[0] == 0);
+        assert(STEP_STATE_BY[1] == 1);
+        assert(STEP_STATE_BY[2] == 0);
+        assert(STEP_STATE_BY[3] == 2);
+        assert(STEP_NEEDS_CONSENT[0] == false);
+        assert(STEP_NEEDS_CONSENT[1] == true);
+        assert(STEP_NEEDS_CONSENT[2] == true);
+    }
+
+    test "nothing is public until the person says so, and the soul never is" {
+        assert(DEFAULT_PUBLIC == false);
+        assert(DEFAULT_SHOW_FACE == false);
+        assert(DEFAULT_SHOW_VOICE == false);
+        assert(SOUL_EVER_PUBLIC == false);
+        assert(PAUSED_HIDES_MEDIA == true);
+    }
+
+    test "a number is two groups of four characters after the prefix" {
+        assert(NUMBER_GROUPS * NUMBER_GROUP_CHARS == 8);
+        assert(NUMBER_TRIES > 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
