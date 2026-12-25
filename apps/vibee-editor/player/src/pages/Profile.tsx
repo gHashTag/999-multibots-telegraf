@@ -29,6 +29,7 @@ import type { WelcomeStep } from '@/components/Profile/welcomeSteps'
 import { shouldAskClubPrice } from '@/components/Profile/profileGate'
 import { screenVerdict } from '@/components/Profile/screenVerdict'
 import { isAdmin } from '@/config/admin'
+import { WELCOME_ADMIN_TOOLS } from '@/config/serverDoors'
 import {
   agentTelegramConnectedAtom,
   loadAgentTelegramStatusAtom,
@@ -182,11 +183,21 @@ export function ProfilePage() {
   const badge = (
     <AdminScreenBadge
       facts={verdictInput}
-      onOpenWelcome={() => navigate('/welcome')}
-      onOpenRoad={() => {
-        setForcedStep('value')
-        setOnRoad(true)
-      }}
+      // The admin's welcome controls ride on the welcome road, whose saving
+      // routes live on the render server. The mini app ships ahead of that
+      // build, so the buttons are not passed at all while it is missing:
+      // AdminScreenBadge draws none. src/config/serverDoors.ts
+      onOpenWelcome={
+        WELCOME_ADMIN_TOOLS ? () => navigate('/welcome') : undefined
+      }
+      onOpenRoad={
+        WELCOME_ADMIN_TOOLS
+          ? () => {
+              setForcedStep('value')
+              setOnRoad(true)
+            }
+          : undefined
+      }
       onOpenPayment={() => {
         setForcedStep('club')
         setOnRoad(true)
@@ -328,7 +339,7 @@ export function ProfilePage() {
                 voice: cloneReady.voice,
               }}
               startAt={forcedStep ?? undefined}
-              admin={viewerIsAdmin}
+              admin={viewerIsAdmin && WELCOME_ADMIN_TOOLS}
               onDone={finishWelcome}
             />
           </div>
