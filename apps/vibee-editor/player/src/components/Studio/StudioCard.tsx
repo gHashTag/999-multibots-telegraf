@@ -32,9 +32,6 @@ const plain = (s: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 48) || 't27'
 
-export const giftLink = (item: StudioItem, size: Size): string =>
-  `${window.location.origin}/gift.html?size=${size.w}x${size.h}#${item.code}`
-
 export function StudioCard({
   item,
   lang,
@@ -169,7 +166,7 @@ export function StudioCard({
   }
 
   const share = async () => {
-    const url = giftLink(item, size)
+    const url = `${window.location.origin}/gift.html?size=${size.w}x${size.h}#${code}`
     if (
       isTelegram() &&
       openTelegramLink(

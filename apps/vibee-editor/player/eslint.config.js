@@ -12,7 +12,8 @@ export default defineConfig([
   // 1.142.0 bump made its directives severity-2 errors ("rule not found",
   // the config registers rules for ts/tsx only) and broke the lint ratchet
   // for everybody pushing off main. Lint sources, not their output.
-  globalIgnores(['dist', '.tamagui']),
+  // src/vendor is another repository of ours, linted there and carried here byte for byte.
+  globalIgnores(['dist', '.tamagui', 'src/vendor']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
