@@ -57,7 +57,7 @@
 .upload-zone-compact:hover {
   border-color: var(--vibee-green);
   color: var(--vibee-green);
-  background: rgba(0, 255, 136, 0.05);
+  background: rgba(255, 255, 255, 0.033);
 }
 
 /* Empty state */
@@ -444,7 +444,7 @@
 }
 
 .asset-card-remove:hover {
-  background: rgba(239, 68, 68, 0.8);
+  background: rgba(255, 255, 255, 0.52);
   color: #fff;
 }
 
@@ -521,17 +521,17 @@
 
 .asset-remove:hover {
   background: var(--bg-input);
-  color: #f87171;
+  color: #d0d0d0;
 }
 
 /* Blob URL Warning */
 .asset-item.blob-warning {
   border: 1px solid var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .asset-item.blob-warning:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .blob-badge {
@@ -551,7 +551,7 @@
 
 .upload-btn:hover:not(:disabled) {
   transform: translateY(-1px) scale(1.05);
-  box-shadow: 0 4px 8px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 8px rgba(255, 255, 255, 0.195);
 }
 
 .upload-btn:active:not(:disabled) {
@@ -579,7 +579,7 @@
 
 .upload-zone-compact:hover {
   border-color: var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
   transform: scale(1.02);
 }
 

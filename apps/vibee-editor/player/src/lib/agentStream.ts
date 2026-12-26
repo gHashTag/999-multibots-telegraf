@@ -517,7 +517,7 @@ export async function sendToAgent(
           })
           patch(agentId, m => ({
             ...m,
-            text: m.text + `\n\n⚠️ ${failure}`,
+            text: m.text + `\n\n${failure}`,
           }))
         } else if (kind === 'proposal') {
           // A message prepared for somebody else, waiting for the press:
@@ -548,7 +548,7 @@ export async function sendToAgent(
     } else if (текстОбрыва) {
       // Текст был, но ответ оборван на пределе — дописываем причину, чтобы
       // человек понимал, почему мысль не закончена.
-      patch(agentId, m => ({ ...m, text: `${m.text}\n\n⚠️ ${текстОбрыва}` }))
+      patch(agentId, m => ({ ...m, text: `${m.text}\n\n${текстОбрыва}` }))
     }
   }
   try {

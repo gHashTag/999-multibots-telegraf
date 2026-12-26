@@ -1,20 +1,20 @@
 // Script Preview Component
 // Shows estimated output before generation
 
-import { Mic, Image, Film, MessageSquare, Clock, FileText } from 'lucide-react';
-import type { ScriptInput } from '@/atoms/script';
-import './ScriptPreview.css';
+import { Mic, Image, Film, MessageSquare, Clock, FileText } from 'lucide-react'
+import type { ScriptInput } from '@/atoms/script'
+import './ScriptPreview.css'
 
 interface ScriptPreviewProps {
-  input: ScriptInput;
-  lang: 'ru' | 'en';
+  input: ScriptInput
+  lang: 'ru' | 'en'
 }
 
 export function ScriptPreview({ input, lang }: ScriptPreviewProps) {
   // Calculate estimates
-  const estimatedWordCount = calculateWordCount(input.duration);
-  const estimatedBrollCount = calculateBrollCount(input.duration);
-  const estimatedDuration = `${input.duration}s`;
+  const estimatedWordCount = calculateWordCount(input.duration)
+  const estimatedBrollCount = calculateBrollCount(input.duration)
+  const estimatedDuration = `${input.duration}s`
 
   return (
     <div className="script-preview">
@@ -30,7 +30,9 @@ export function ScriptPreview({ input, lang }: ScriptPreviewProps) {
         </div>
         <div className="script-preview-stat">
           <Mic size={14} />
-          <span>~{estimatedWordCount} {lang === 'ru' ? 'слов' : 'words'}</span>
+          <span>
+            ~{estimatedWordCount} {lang === 'ru' ? 'слов' : 'words'}
+          </span>
         </div>
         <div className="script-preview-stat">
           <Film size={14} />
@@ -97,7 +99,6 @@ export function ScriptPreview({ input, lang }: ScriptPreviewProps) {
       </div>
 
       <div className="script-preview-note">
-        <span>💡</span>
         <p>
           {lang === 'ru'
             ? 'Генерация займёт 10-30 секунд в зависимости от загрузки сервера'
@@ -105,7 +106,7 @@ export function ScriptPreview({ input, lang }: ScriptPreviewProps) {
         </p>
       </div>
     </div>
-  );
+  )
 }
 
 // Helper functions
@@ -115,13 +116,13 @@ function calculateWordCount(duration: number): string {
     30: '50-70',
     60: '100-130',
     90: '150-200',
-  };
-  return counts[duration] || '50-70';
+  }
+  return counts[duration] || '50-70'
 }
 
 function calculateBrollCount(duration: number): string {
-  if (duration <= 15) return '2-3';
-  if (duration <= 30) return '3-4';
-  if (duration <= 60) return '4-5';
-  return '5-6';
+  if (duration <= 15) return '2-3'
+  if (duration <= 30) return '3-4'
+  if (duration <= 60) return '4-5'
+  return '5-6'
 }

@@ -187,7 +187,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.45;
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 
 .welcome__consent {
@@ -215,11 +215,11 @@
     conic-gradient(
         from var(--welcome-beam),
         #2a2a2a 0deg,
-        #a8b0ba 48deg,
+        #afafaf 48deg,
         #f8f8f8 78deg,
-        #c8d0da 112deg,
+        #cfcfcf 112deg,
         #2a2a2a 210deg,
-        #d5deea 300deg,
+        #dddddd 300deg,
         #2a2a2a 360deg
       )
       border-box;

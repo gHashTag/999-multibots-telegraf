@@ -68,11 +68,11 @@
   color: #000;
   cursor: pointer;
   transition: all 0.15s;
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
 }
 
 .tablet-play-btn:hover {
-  background: linear-gradient(135deg, var(--vibee-green-light), #fcd34d);
+  background: linear-gradient(135deg, var(--vibee-green-light), #e6e6e6);
   transform: scale(1.05);
 }
 
@@ -89,7 +89,7 @@
 
 .tablet-time {
   font-size: 12px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
   color: #888;
   min-width: 36px;
   text-align: center;

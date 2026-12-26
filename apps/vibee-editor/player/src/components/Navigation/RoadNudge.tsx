@@ -13,7 +13,15 @@ import './RoadNudge.css'
  */
 const KEY = 'road:nudge-quiet-until'
 const DAY = 86_400_000
-const QUIET = [/^\/welcome/, /^\/profile/, /^\/passport/, /^\/game/, /^\/pair/]
+// The chat's own foot is the message field: nothing may stand over it.
+const QUIET = [
+  /^\/chat/,
+  /^\/welcome/,
+  /^\/profile/,
+  /^\/passport/,
+  /^\/game/,
+  /^\/pair/,
+]
 
 const quiet = () => {
   try {

@@ -6,11 +6,11 @@
   margin-top: 10px;
   padding: 14px;
   border-radius: 16px;
-  border: 1px solid rgba(0, 255, 136, 0.45);
-  background: rgba(0, 255, 136, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.293);
+  background: rgba(255, 255, 255, 0.033);
 }
 .send-card[data-state='sent'] {
-  border-color: rgba(0, 255, 136, 0.25);
+  border-color: rgba(255, 255, 255, 0.163);
   background: transparent;
 }
 .send-card[data-state='cancelled'],
@@ -29,7 +29,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #00ff88;
+  color: #f8f8f8;
 }
 .send-card__media img,
 .send-card__media video {
@@ -78,8 +78,8 @@
 .send-card__send {
   flex: 1;
   border: 0;
-  background: #00ff88;
-  color: #002a16;
+  background: #f8f8f8;
+  color: #202020;
 }
 .send-card__acts button:disabled {
   opacity: 0.6;
@@ -87,7 +87,7 @@
 }
 .send-card__done {
   margin: 0;
-  color: #00ff88;
+  color: #f8f8f8;
   font-weight: 600;
 }
 .send-card__muted {
@@ -97,6 +97,6 @@
 }
 .send-card__error {
   margin: 0;
-  color: #ff9a9a;
+  color: #c8c8c8;
   font-size: 13px;
 }

@@ -123,7 +123,7 @@ export function PaywallModal({ onClose }: PaywallModalProps) {
                 <h3 className="plan-name">{t(plan.nameKey)}</h3>
                 <div className="plan-price">
                   <span className="price-amount">
-                    {plan.price.toLocaleString('en-US')} ⭐
+                    {plan.price.toLocaleString('en-US')} ★
                   </span>
                   <span className="price-period">{t('paywall.perPeriod')}</span>
                 </div>

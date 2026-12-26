@@ -13,7 +13,7 @@
   left: -6px;
   width: 13px;
   height: 13px;
-  background: #f43f5e;
+  background: #333333;
   clip-path: polygon(50% 100%, 0 0, 100% 0);
 }
 
@@ -23,5 +23,5 @@
   bottom: 0;
   left: 0;
   width: 1px;
-  background: #f43f5e;
+  background: #333333;
 }

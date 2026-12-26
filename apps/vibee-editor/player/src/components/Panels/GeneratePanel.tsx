@@ -920,10 +920,10 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
 
   const tabs = useMemo(
     () => [
-      { id: 'image' as const, emoji: '🖼️', label: t('generate.image') },
-      { id: 'video' as const, emoji: '🎬', label: t('generate.video') },
-      { id: 'audio' as const, emoji: '🎤', label: t('generate.audio') },
-      { id: 'lipsync' as const, emoji: '👄', label: t('generate.lipsync') },
+      { id: 'image' as const, label: t('generate.image') },
+      { id: 'video' as const, label: t('generate.video') },
+      { id: 'audio' as const, label: t('generate.audio') },
+      { id: 'lipsync' as const, label: t('generate.lipsync') },
     ],
     [t]
   )
@@ -950,7 +950,6 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                 setError(null)
               }}
             >
-              <span className="tab-emoji">{tab.emoji}</span>
               <span className="tab-label">{tab.label}</span>
             </button>
           ))}
@@ -1427,7 +1426,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                     <span className="model-name">
                       {voice.name}
                       {voice.category === 'cloned' && (
-                        <span className="voice-badge">✨</span>
+                        <span className="voice-badge">CLONE</span>
                       )}
                     </span>
                     <span className="model-desc">

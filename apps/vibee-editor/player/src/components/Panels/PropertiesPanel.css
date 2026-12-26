@@ -105,7 +105,7 @@
 .property-value {
   font-size: 11px;
   color: var(--text-muted-light);
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .property-slider input[type='range'] {
@@ -194,7 +194,7 @@
   border-radius: 6px;
   color: #fff;
   font-size: 12px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .property-color-hex:focus {
@@ -259,7 +259,7 @@
   border-radius: 6px;
   color: #fff;
   font-size: 11px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .property-file-input:focus {
@@ -507,12 +507,12 @@
 }
 
 .caption-action-btn.transcribe {
-  background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+  background: linear-gradient(135deg, #333333, #333333);
   color: #fff;
 }
 
 .caption-action-btn.transcribe:hover:not(:disabled) {
-  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+  background: linear-gradient(135deg, #333333, #333333);
 }
 
 .caption-action-btn:disabled {
@@ -552,7 +552,7 @@
 
 .caption-item-mini.current {
   border-color: var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .caption-timing-mini {
@@ -571,7 +571,7 @@
   border-radius: 6px;
   color: #fff;
   font-size: 10px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .time-input-mini:focus {
@@ -591,7 +591,7 @@
 }
 
 .caption-delete-mini:hover {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--status-error);
 }
 
@@ -667,7 +667,7 @@
 }
 
 .layout-btn.active {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   border-color: var(--vibee-green);
   color: var(--vibee-green);
 }
@@ -880,12 +880,12 @@
 }
 
 .font-list-mini button:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
   color: #fff;
 }
 
 .font-list-mini button.selected {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 
@@ -1197,7 +1197,7 @@
 
 .property-input-wrapper:focus-within {
   border-color: var(--vibee-green);
-  box-shadow: 0 0 0 2px rgba(0, 255, 136, 0.1);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.065);
 }
 
 /* Sliders */

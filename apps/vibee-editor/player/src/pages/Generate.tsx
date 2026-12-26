@@ -37,7 +37,7 @@ function GenerateContent() {
   const resultsTab = activeTab === 'lipsync' ? 'lipsync' : activeTab
 
   return (
-    <div className="generate-page">
+    <div className="generate-page kit-sky">
       <Header />
 
       <AiPipelineNav />

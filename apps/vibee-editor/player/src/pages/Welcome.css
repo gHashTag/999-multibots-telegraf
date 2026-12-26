@@ -27,7 +27,8 @@
   margin: 0;
   color: #f8f8f8;
   font:
-    700 11px/1.2 ui-monospace,
+    700 11px/1.2 'JetBrains Mono',
+    ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -152,11 +153,11 @@
 }
 /* A failed check: the summary and each reason in the failure's colour. */
 .welcome-agent__calls[data-tone='fail'] summary {
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 .welcome-agent__proof .checked-tools__reasons li::before {
   content: '✗';
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 .checked-tools__head {
   margin: 8px 0 4px;
@@ -197,7 +198,7 @@
   font-weight: 600;
 }
 .welcome-agent__checked[data-tone='fail'] {
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 .welcome-agent__checked[data-tone='stale'] {
   color: #8f8f8f;

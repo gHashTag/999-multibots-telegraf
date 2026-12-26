@@ -4,8 +4,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 10px 16px;
-  border-bottom: 1px solid rgba(139, 92, 246, 0.34);
-  background: rgba(139, 92, 246, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.221);
+  background: rgba(255, 255, 255, 0.052);
 }
 
 .ai-assembly__copy {
@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #ddd6fe;
+  color: #dadada;
 }
 
 .ai-assembly__copy > div {
@@ -41,9 +41,9 @@
   justify-content: center;
   gap: 7px;
   padding: 0 14px;
-  border: 1px solid #8b5cf6;
+  border: 1px solid #c8c8c8;
   border-radius: 9px;
-  background: #8b5cf6;
+  background: #333333;
   color: #fff;
   font: inherit;
   font-size: 12px;

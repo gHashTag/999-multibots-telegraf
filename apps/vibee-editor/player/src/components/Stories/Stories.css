@@ -84,8 +84,8 @@
   background: linear-gradient(
     135deg,
     var(--vibee-green) 0%,
-    #ff6b35 50%,
-    #f72585 100%
+    #d0d0d0 50%,
+    #333333 100%
   );
 }
 

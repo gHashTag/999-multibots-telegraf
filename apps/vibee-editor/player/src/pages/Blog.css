@@ -35,13 +35,13 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #cfc8b8; /* кремовый, не белый */
+  color: #c8c8c8; /* кремовый, не белый */
 }
 
 .blog-loading {
   padding: 48px 0;
   text-align: center;
-  color: #8a8578;
+  color: #858585;
   font-size: 14px;
 }
 
@@ -56,12 +56,14 @@
   margin-top: 12px;
   padding: 10px 28px;
   background: transparent;
-  border: 1px solid #cfc8b8;
+  border: 1px solid #c8c8c8;
   border-radius: 999px;
-  color: #cfc8b8;
+  color: #c8c8c8;
   font-size: 14px;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .blog-retry:hover {
@@ -79,14 +81,16 @@
 }
 
 .blog-item {
-  border: 1px solid #1c1b18;
+  border: 1px solid #1b1b1b;
   border-radius: 14px;
   background: #0d0d0c;
-  transition: border-color 0.2s, transform 0.2s;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
 }
 
 .blog-item:hover {
-  border-color: #3a372e;
+  border-color: #373737;
   transform: translateY(-1px);
 }
 
@@ -102,14 +106,14 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8a8578;
+  color: #858585;
 }
 
 .blog-item-title {
   font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
-  color: #e6e0d2;
+  color: #e0e0e0;
 }
 
 .blog-item:hover .blog-item-title {
@@ -119,7 +123,7 @@
 .blog-item-description {
   font-size: 13.5px;
   line-height: 1.55;
-  color: #a39d8d;
+  color: #9d9d9d;
   /* Три строки и ни строчкой больше: блог читают на сайте */
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -129,9 +133,9 @@
 
 .blog-item-read {
   font-size: 13px;
-  color: #8a8578;
+  color: #858585;
 }
 
 .blog-item:hover .blog-item-read {
-  color: #cfc8b8;
+  color: #c8c8c8;
 }

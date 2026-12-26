@@ -87,22 +87,22 @@
 }
 
 .event-stream-demo-btn {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 
 .event-stream-demo-btn:hover {
-  background: rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 .event-stream-clear-btn {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-error);
   padding: 6px;
 }
 
 .event-stream-clear-btn:hover {
-  background: rgba(239, 68, 68, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 /* Event List */
@@ -154,7 +154,7 @@
 .event-stream-demo-btn-large {
   margin-top: 12px;
   padding: 10px 20px;
-  background: linear-gradient(135deg, var(--vibee-green), #00cc66);
+  background: linear-gradient(135deg, var(--vibee-green), #c8c8c8);
   color: #000;
   border: none;
   border-radius: 8px;
@@ -166,7 +166,7 @@
 
 .event-stream-demo-btn-large:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.4);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.26);
 }
 
 /* Event Item */
@@ -207,37 +207,37 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: rgba(var(--event-color-rgb, 0, 255, 136), 0.15);
+  background: rgba(var(--event-color-rgb, 248, 248, 248), 0.15);
   flex-shrink: 0;
 }
 
 .event-stream-item--new_lead .event-stream-item-icon {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .event-stream-item--message .event-stream-item-icon {
-  background: rgba(59, 130, 246, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .event-stream-item--trigger_match .event-stream-item-icon {
-  background: rgba(34, 197, 94, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .event-stream-item--session_status .event-stream-item-icon {
-  background: rgba(139, 92, 246, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .event-stream-item--ws_connected .event-stream-item-icon {
-  background: rgba(34, 197, 94, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .event-stream-item--ws_disconnected .event-stream-item-icon,
 .event-stream-item--error .event-stream-item-icon {
-  background: rgba(239, 68, 68, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .event-stream-item--action_sent .event-stream-item-icon {
-  background: rgba(6, 182, 212, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 /* Item Content */
@@ -274,7 +274,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--color-status-success);
-  background: rgba(34, 197, 94, 0.15);
+  background: rgba(255, 255, 255, 0.098);
   padding: 2px 6px;
   border-radius: 4px;
 }

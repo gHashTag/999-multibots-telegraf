@@ -21,15 +21,15 @@
 /* ---- tokens ------------------------------------------------------------- */
 
 html[data-shell='board'] {
-  --board-green: #00ff88;
-  --board-green-soft: rgba(0, 255, 136, 0.08);
-  --board-gold: #ffd700;
-  --board-cold: #ff6b6b;
-  --board-line: rgba(0, 255, 136, 0.22);
-  --board-line-strong: rgba(0, 255, 136, 0.5);
-  --board-panel: rgba(2, 8, 6, 0.88);
+  --board-green: #f8f8f8;
+  --board-green-soft: rgba(255, 255, 255, 0.052);
+  --board-gold: #e6e6e6;
+  --board-cold: #d0d0d0;
+  --board-line: rgba(255, 255, 255, 0.143);
+  --board-line-strong: rgba(255, 255, 255, 0.325);
+  --board-panel: rgba(7, 7, 7, 0.88);
   --board-muted: rgba(255, 255, 255, 0.78);
-  --board-dim: #8b9490;
+  --board-dim: #929292;
   --board-mono:
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --board-notch: polygon(
@@ -43,12 +43,12 @@ html[data-shell='board'] {
 
   /* The app's own tokens, pointed at the board's. */
   --vibee-green: var(--board-green);
-  --vibee-green-light: #4dffaa;
-  --vibee-green-dark: #00cc66;
+  --vibee-green-light: #ffffff;
+  --vibee-green-dark: #c8c8c8;
   --vibee-gold: var(--board-gold);
   --color-primary: var(--board-green);
   --accent: var(--board-green);
-  --color-brand-amber-rgb: 0, 255, 136;
+  --color-brand-amber-rgb: 248, 248, 248;
   --color-bg-primary: #000;
   --color-bg-primary-rgb: 0, 0, 0;
   --color-bg-elevated: var(--board-panel);
@@ -155,7 +155,7 @@ html[data-shell='board'] .profile-header__avatar {
   height: 88px;
   padding: 2px;
   background: var(--board-line-strong);
-  box-shadow: 0 0 18px rgba(0, 255, 136, 0.18);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.117);
 }
 
 html[data-shell='board'] .profile-header__avatar::before {
@@ -418,7 +418,7 @@ html[data-shell='board'] .profile-tabs__tab {
   padding: 0 12px;
   border: 1px solid var(--board-line);
   border-radius: 6px;
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   color: var(--board-dim);
   font-family: var(--board-mono);
   font-size: 12px;
@@ -507,7 +507,7 @@ html[data-shell='board'] .ai-pipeline {
 html[data-shell='board'] .ai-pipeline__item {
   border: 1px solid var(--board-line);
   border-radius: 6px;
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   color: var(--board-dim);
   font-family: var(--board-mono);
   font-size: 12px;
@@ -575,7 +575,7 @@ html[data-shell='board'] .embed-guest__cta {
 }
 
 html[data-shell='board'] .embed-guest__cta:hover {
-  background: #4dffaa;
+  background: #ffffff;
 }
 
 /* ======================================================================
@@ -815,7 +815,7 @@ html[data-shell='board'] .profile-templates__group-head {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--board-line);
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   color: var(--board-dim);
   font-family: var(--board-mono);
   font-size: 12px;
@@ -898,7 +898,7 @@ html[data-shell='board']
 html[data-shell='board']
   .profile-templates__social-action--delete:focus-visible {
   border-color: var(--board-cold);
-  background: rgba(255, 107, 107, 0.14);
+  background: rgba(255, 255, 255, 0.091);
 }
 
 html[data-shell='board'] .profile-templates__confirm > svg {
@@ -1032,8 +1032,8 @@ html[data-shell='board']
     .profile-edit__save
   ):hover:not(:disabled),
 html[data-shell='board'] .connect-tg button:hover:not(:disabled) {
-  border-color: #4dffaa;
-  background: #4dffaa;
+  border-color: #ffffff;
+  background: #ffffff;
   color: #000;
   filter: none;
   transform: none;
@@ -1124,7 +1124,7 @@ html[data-shell='board'] .connect-tg button.connect-tg__off,
 html[data-shell='board']
   .connect-tg
   button.connect-tg__off:hover:not(:disabled) {
-  border: 1px solid rgba(255, 215, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.293);
   background: transparent;
   color: var(--board-gold);
 }
@@ -1152,7 +1152,7 @@ html[data-shell='board'] .profile-edit__remove-link {
 
 html[data-shell='board'] .profile-edit__remove-link:hover {
   border-color: var(--board-cold);
-  background: rgba(255, 107, 107, 0.14);
+  background: rgba(255, 255, 255, 0.091);
   color: var(--board-cold);
   transform: none;
 }
@@ -1240,7 +1240,7 @@ html[data-shell='board'] .profile-skills__install {
 }
 
 html[data-shell='board'] .profile-plan__status--doing {
-  border-color: rgba(255, 215, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.293);
   color: var(--board-gold);
 }
 
@@ -1346,9 +1346,9 @@ html[data-shell='board'] .tg-qr__error,
 html[data-shell='board'] .profile-templates__error,
 html[data-shell='board'] .profile-edit__error {
   padding: 10px 12px;
-  border: 1px solid rgba(255, 215, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.227);
   border-radius: 0;
-  background: rgba(255, 215, 0, 0.06);
+  background: rgba(255, 255, 255, 0.039);
   color: var(--board-gold);
 }
 
@@ -1538,7 +1538,7 @@ html[data-shell='board'] .feed-panel.fullscreen .feed-sort {
 html[data-shell='board'] .feed-panel.fullscreen .feed-sort .sort-btn {
   border: 1px solid var(--board-line);
   border-radius: 6px;
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   color: var(--board-dim);
   font-family: var(--board-mono);
   font-size: 12px;
@@ -1574,7 +1574,7 @@ html[data-shell='board']
 html[data-shell='board'] .feed-panel.fullscreen .feed-card-info {
   padding-top: 12px;
   border: 1px solid var(--board-line);
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   clip-path: var(--board-notch);
 }
 
@@ -1726,7 +1726,7 @@ html[data-shell='board'] .feed-card .delete-confirm-buttons .confirm-btn {
 }
 
 html[data-shell='board'] .feed-card .delete-confirm-buttons .confirm-btn:hover {
-  background: rgba(255, 107, 107, 0.12);
+  background: rgba(255, 255, 255, 0.078);
 }
 
 /* Block panels: the two modals, the error box, the not-found notice. */
@@ -2041,7 +2041,7 @@ html[data-shell='board'] .agent-card__yes {
 }
 
 html[data-shell='board'] .agent-card__yes:hover {
-  background: #4dffaa;
+  background: #ffffff;
 }
 
 html[data-shell='board'] .agent-card__no {
@@ -2140,7 +2140,7 @@ html[data-shell='board'] .send-btn {
 }
 
 html[data-shell='board'] .send-btn:hover:not(:disabled) {
-  background: #4dffaa;
+  background: #ffffff;
   filter: none;
 }
 
@@ -2442,7 +2442,7 @@ html[data-shell='board'] .script-voice-btn:hover {
 
 html[data-shell='board'] .script-voice-btn.listening {
   border-color: var(--board-cold);
-  background: rgba(255, 107, 107, 0.08);
+  background: rgba(255, 255, 255, 0.052);
   color: var(--board-cold);
 }
 
@@ -2536,7 +2536,7 @@ html[data-shell='board']
 html[data-shell='board'] .sidebar-left .sidebar-content-tabs .content-tab {
   border: 1px solid var(--board-line);
   border-radius: 6px;
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   color: var(--board-dim);
   font-family: var(--board-mono);
   font-size: 12px;
@@ -2618,7 +2618,7 @@ html[data-shell='board'] .sidebar-content-tabs {
 
 html[data-shell='board'] .model-btn {
   border: 1px solid var(--board-line);
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   box-shadow: none;
 }
 
@@ -2680,8 +2680,8 @@ html[data-shell='board'] .generate-btn:hover:not(:disabled),
 html[data-shell='board'] .script-output-cta:hover,
 html[data-shell='board'] .script-action-btn.primary:hover:not(:disabled),
 html[data-shell='board'] .ai-assembly__button:hover:not(:disabled) {
-  border-color: #4dffaa;
-  background: #4dffaa;
+  border-color: #ffffff;
+  background: #ffffff;
   box-shadow: none;
   color: #000;
   filter: none;
@@ -2757,7 +2757,7 @@ html[data-shell='board'] .script-clear-btn:hover {
    in the label already says it is live). */
 html[data-shell='board'] .audio-source-btn.recording {
   border-color: var(--board-cold);
-  background: rgba(255, 107, 107, 0.1);
+  background: rgba(255, 255, 255, 0.065);
   color: var(--board-cold);
   animation: none;
 }
@@ -2823,7 +2823,7 @@ html[data-shell='board'] .results-gallery .result-add-timeline-btn {
 html[data-shell='board'] .result-add-btn:hover,
 html[data-shell='board'] .result-publish-btn:hover,
 html[data-shell='board'] .results-gallery .result-add-timeline-btn:hover {
-  background: #4dffaa;
+  background: #ffffff;
   filter: none;
   transform: none;
 }
@@ -3060,9 +3060,9 @@ html[data-shell='board'] .generate-hint {
 html[data-shell='board'] .script-error,
 html[data-shell='board'] .generate-error,
 html[data-shell='board'] .voices-error {
-  border: 1px solid rgba(255, 107, 107, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 0;
-  background: rgba(255, 107, 107, 0.06);
+  background: rgba(255, 255, 255, 0.039);
   color: var(--board-cold);
 }
 
@@ -3232,7 +3232,7 @@ html[data-shell='board'] .template-empty {
 }
 
 html[data-shell='board'] .template-error {
-  border-color: rgba(255, 107, 107, 0.4);
+  border-color: rgba(255, 255, 255, 0.26);
   color: var(--board-cold);
 }
 
@@ -3386,7 +3386,7 @@ html[data-shell='board'] .crm__acts button:hover {
 html[data-shell='board'] .crm__acts button.crm-client__duet-yes,
 html[data-shell='board'] .crm__acts button.crm-client__duet-yes:hover {
   border-color: var(--board-gold);
-  background: rgba(255, 215, 0, 0.06);
+  background: rgba(255, 255, 255, 0.039);
   color: var(--board-gold);
 }
 
@@ -3433,7 +3433,7 @@ html[data-shell='board'] .crm__filter[role='group'] button.crm__chip {
   padding: 0 12px;
   border: 1px solid var(--board-line);
   border-radius: 6px;
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
   color: var(--board-dim);
   font-family: var(--board-mono);
   font-size: 12px;
@@ -3496,8 +3496,8 @@ html[data-shell='board'] .crm-client__chat {
 }
 
 html[data-shell='board'] .crm-client__chat:hover {
-  border-color: #4dffaa;
-  background: #4dffaa;
+  border-color: #ffffff;
+  background: #ffffff;
 }
 
 html[data-shell='board'] .crm-client__chips li {
@@ -3615,7 +3615,7 @@ html[data-shell='board'] .crm-client__duet-confirm {
 /* ---- CRM client thread (/crm/:id/chat, the chat page in client mode) ----- */
 
 html[data-shell='board'] .chat-page:has(> .chat-client) {
-  --t27-surface: rgba(2, 8, 6, 0.6);
+  --t27-surface: rgba(7, 7, 7, 0.6);
   --t27-surface-2: var(--board-green-soft);
   --t27-border: var(--board-line);
   --t27-muted: var(--board-dim);
@@ -3686,7 +3686,7 @@ html[data-shell='board'] .chat-page:has(> .chat-client) .chat-topup__note {
 }
 
 html[data-shell='board'] .chat-page:has(> .chat-client) .suggestion-btn {
-  background: rgba(2, 8, 6, 0.6);
+  background: rgba(7, 7, 7, 0.6);
 }
 
 html[data-shell='board'] .chat-page:has(> .chat-client) .suggestion-btn:hover {

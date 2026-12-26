@@ -121,7 +121,7 @@
 }
 
 .quick-action-item.primary:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
   color: var(--vibee-green-light);
 }
 
@@ -131,7 +131,7 @@
 }
 
 .quick-action-item.danger:hover {
-  background: rgba(239, 68, 68, 0.15);
+  background: rgba(255, 255, 255, 0.098);
   color: var(--color-status-error);
 }
 

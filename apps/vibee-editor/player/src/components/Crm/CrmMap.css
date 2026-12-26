@@ -35,8 +35,8 @@
 }
 .crm-map__chip.is-on,
 .crm-map__actions .is-on {
-  border-color: var(--t27-accent, #00ff88);
-  color: var(--t27-accent, #00ff88);
+  border-color: var(--t27-accent, #f8f8f8);
+  color: var(--t27-accent, #f8f8f8);
 }
 .crm-map__zoom {
   margin-left: auto;
@@ -54,7 +54,7 @@
   border-radius: 14px;
   background: radial-gradient(
     circle at center,
-    rgba(0, 255, 136, 0.06),
+    rgba(255, 255, 255, 0.039),
     transparent 70%
   );
 }
@@ -64,13 +64,13 @@
   margin: 0 auto;
 }
 .crm-map__spoke {
-  stroke: var(--t27-accent, #00ff88);
+  stroke: var(--t27-accent, #f8f8f8);
 }
 .crm-map__edge {
-  stroke: #9aa7ff;
+  stroke: #c8c8c8;
 }
 .crm-map__edge.is-lit {
-  stroke: var(--t27-accent, #00ff88);
+  stroke: var(--t27-accent, #f8f8f8);
 }
 .crm-map__label {
   fill: var(--t27-muted, #9a9a9a);
@@ -92,7 +92,7 @@
   outline: none;
 }
 .crm-map__disc {
-  fill: #23262d;
+  fill: #262626;
 }
 .crm-map__ring {
   fill: none;
@@ -100,33 +100,33 @@
   stroke-width: 2;
 }
 .crm-map__node[data-sphere='business'] .crm-map__ring {
-  stroke: #ffc75a;
+  stroke: #d0d0d0;
 }
 .crm-map__node[data-sphere='content'] .crm-map__ring {
-  stroke: #ff6fb5;
+  stroke: #c8c8c8;
 }
 .crm-map__node[data-sphere='tech'] .crm-map__ring {
-  stroke: #5ab8ff;
+  stroke: #c8c8c8;
 }
 .crm-map__node[data-sphere='beauty'] .crm-map__ring {
-  stroke: #e38cff;
+  stroke: #c8c8c8;
 }
 .crm-map__node[data-sphere='health'] .crm-map__ring {
-  stroke: #6fe39a;
+  stroke: #ffffff;
 }
 .crm-map__node[data-sphere='education'] .crm-map__ring {
-  stroke: #ffa46b;
+  stroke: #d0d0d0;
 }
 .crm-map__node[data-sphere='art'] .crm-map__ring {
-  stroke: #b0a4ff;
+  stroke: #c8c8c8;
 }
 .crm-map__node.is-picked .crm-map__ring,
 .crm-map__node:focus-visible .crm-map__ring {
-  stroke: var(--t27-accent, #00ff88);
+  stroke: var(--t27-accent, #f8f8f8);
   stroke-width: 4;
 }
 .crm-map__owner .crm-map__ring {
-  stroke: var(--t27-accent, #00ff88);
+  stroke: var(--t27-accent, #f8f8f8);
   stroke-width: 3;
 }
 .crm-map__initials {
@@ -135,7 +135,7 @@
   pointer-events: none;
 }
 .crm-map__auto {
-  fill: var(--t27-accent, #00ff88);
+  fill: var(--t27-accent, #f8f8f8);
   stroke: #111;
   stroke-width: 2;
 }
@@ -148,7 +148,7 @@
   padding: 12px;
   border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.14));
   border-radius: 14px;
-  background: #17191e;
+  background: #191919;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
 }
 .crm-map__menu header {

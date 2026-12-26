@@ -14,7 +14,7 @@
   justify-content: center;
   width: 64px;
   height: 64px;
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(255, 255, 255, 0.065);
   border-radius: 50%;
   color: var(--color-status-error);
   margin-bottom: 16px;
@@ -55,7 +55,7 @@
 
 .panel-error__btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
 }
 
 /* ========================================

@@ -202,11 +202,11 @@
     conic-gradient(
         from var(--kit-turn),
         #2a2a2a 0deg,
-        #a8b0ba 48deg,
+        #afafaf 48deg,
         #f8f8f8 78deg,
-        #c8d0da 112deg,
+        #cfcfcf 112deg,
         #2a2a2a 210deg,
-        #d5deea 300deg,
+        #dddddd 300deg,
         #2a2a2a 360deg
       )
       border-box;

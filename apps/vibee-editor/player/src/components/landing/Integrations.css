@@ -4,7 +4,7 @@
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(0, 255, 136, 0.05) 50%,
+    rgba(255, 255, 255, 0.033) 50%,
     transparent 100%
   );
 }
@@ -29,7 +29,7 @@
 
 .integrations-subtitle {
   font-size: 16px;
-  color: #9ca3af;
+  color: #a2a2a2;
   margin: 0;
 }
 
@@ -76,7 +76,7 @@
 
 .integration-card:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(0, 255, 136, 0.3);
+  border-color: rgba(255, 255, 255, 0.195);
 }
 
 .integration-name {
@@ -88,7 +88,7 @@
 
 .integration-category {
   font-size: 12px;
-  color: #9ca3af;
+  color: #a2a2a2;
   text-transform: uppercase;
   letter-spacing: 1px;
 }

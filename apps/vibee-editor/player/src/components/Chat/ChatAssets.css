@@ -19,7 +19,7 @@
 .chat-assets__text a {
   color: var(--vibee-gold);
   text-decoration: none;
-  border-bottom: 1px dotted rgba(255, 215, 0, 0.4);
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.26);
 }
 
 .chat-assets__text a:hover {
@@ -32,12 +32,12 @@
   display: block;
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid #2a2820;
+  border: 1px solid #282828;
   transition: border-color 0.2s;
 }
 
 .chat-assets__image-link:hover {
-  border-color: rgba(255, 215, 0, 0.5);
+  border-color: rgba(255, 255, 255, 0.325);
 }
 
 .chat-assets__image {
@@ -54,7 +54,7 @@
   width: 100%;
   max-height: 420px;
   border-radius: 14px;
-  border: 1px solid #2a2820;
+  border: 1px solid #282828;
   background: #000;
 }
 
@@ -70,10 +70,10 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 8px;
-  background: #1a1916;
-  border: 1px solid #2a2820;
-  color: #cfc8b8;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  background: #191919;
+  border: 1px solid #282828;
+  color: #c8c8c8;
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 13px;
   max-width: 100%;
   overflow: hidden;
@@ -87,7 +87,7 @@
   color: var(--vibee-gold);
   text-decoration: none;
   font-size: 13px;
-  border-bottom: 1px dotted rgba(255, 215, 0, 0.4);
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.26);
   word-break: break-all;
 }
 
@@ -102,7 +102,7 @@
   margin: 10px 0 4px;
   font-weight: 700;
   font-size: 15px;
-  color: var(--vibee-cream, #f2ede1);
+  color: var(--vibee-cream, #ededed);
 }
 
 .chat-assets__heading:first-child {
@@ -127,7 +127,7 @@
   content: '·';
   position: absolute;
   left: -12px;
-  color: #8a8578;
+  color: #858585;
 }
 
 /* A fenced code block: monospace, its own scroll, a bar with language + copy. */
@@ -150,12 +150,12 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-muted, #9aa);
+  color: var(--text-muted, #a6a6a6);
 }
 .chat-assets__codecopy {
   border: 0;
   background: transparent;
-  color: var(--text-muted, #9aa);
+  color: var(--text-muted, #a6a6a6);
   font-size: 12px;
   cursor: pointer;
   padding: 2px 6px;
@@ -169,7 +169,8 @@
   margin: 0;
   padding: 12px;
   overflow-x: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
   line-height: 1.5;
   white-space: pre;

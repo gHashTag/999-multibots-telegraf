@@ -38,7 +38,7 @@
 }
 
 .remote-browser__error {
-  background: rgba(220, 60, 60, 0.14);
+  background: rgba(255, 255, 255, 0.091);
 }
 
 .remote-browser__start,
@@ -73,7 +73,7 @@
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000;
   text-decoration: none;
   box-sizing: border-box;
@@ -102,8 +102,8 @@
 }
 
 .remote-browser__danger {
-  border-color: rgba(220, 60, 60, 0.55);
-  color: #d24b4b;
+  border-color: rgba(255, 255, 255, 0.358);
+  color: #c8c8c8;
 }
 
 /*
@@ -153,16 +153,16 @@
 .remote-browser__stage--working {
   background: linear-gradient(
     120deg,
-    rgba(25, 189, 156, 0.9),
-    rgba(120, 200, 255, 0.85),
-    rgba(255, 226, 150, 0.9),
-    rgba(25, 189, 156, 0.9)
+    rgba(255, 255, 255, 0.585),
+    rgba(255, 255, 255, 0.552),
+    rgba(255, 255, 255, 0.585),
+    rgba(255, 255, 255, 0.585)
   );
   background-size: 300% 300%;
   animation: remote-browser-aura 5.5s ease-in-out infinite;
   box-shadow:
-    0 0 18px rgba(25, 189, 156, 0.45),
-    0 0 44px rgba(120, 200, 255, 0.28);
+    0 0 18px rgba(255, 255, 255, 0.293),
+    0 0 44px rgba(255, 255, 255, 0.182);
 }
 
 @keyframes remote-browser-aura {
@@ -214,8 +214,8 @@
 }
 
 .remote-browser__working--agent::before {
-  background: #00ff88;
-  box-shadow: 0 0 6px rgba(0, 255, 136, 0.7);
+  background: #f8f8f8;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.455);
 }
 
 /*
@@ -433,11 +433,11 @@
 
 .remote-browser__secondary:active,
 .remote-browser__danger:active {
-  border-color: #00ff88;
+  border-color: #f8f8f8;
 }
 
 .remote-browser__danger {
-  border-color: rgba(220, 60, 60, 0.45);
+  border-color: rgba(255, 255, 255, 0.293);
 }
 
 .remote-browser__journal-wrap {
@@ -461,7 +461,7 @@
 
 .remote-browser__journal-toggle::before {
   content: '▸ ';
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 .remote-browser__journal-toggle[aria-expanded='true']::before {
@@ -491,16 +491,16 @@
   min-width: 0;
 }
 .remote-browser__journal time {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   opacity: 0.7;
 }
 .remote-browser__journal b {
-  color: var(--accent, #00ff88);
+  color: var(--accent, #f8f8f8);
   font-weight: 500;
 }
 .remote-browser__journal li.is-error b,
 .remote-browser__journal li.is-error span {
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 .remote-browser__journal em {
   font-style: normal;
@@ -541,17 +541,17 @@
 }
 
 .remote-browser__peek--agent::before {
-  background: #00ff88;
-  box-shadow: 0 0 8px rgba(0, 255, 136, 0.8);
+  background: #f8f8f8;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.52);
 }
 
 .remote-browser__peek--asks {
-  color: #f5c542;
+  color: #d0d0d0;
 }
 
 .remote-browser__peek--asks::before {
-  background: #f5c542;
-  box-shadow: 0 0 8px rgba(245, 197, 66, 0.8);
+  background: #d0d0d0;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.52);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -584,19 +584,19 @@
 
 .remote-browser--minimal .remote-browser__stage--working::after {
   border-width: 5px;
-  border-color: rgba(0, 255, 136, 0.9);
+  border-color: rgba(255, 255, 255, 0.585);
   box-shadow:
-    inset 0 0 36px rgba(0, 255, 136, 0.3),
-    inset 0 0 4px rgba(0, 255, 136, 0.55);
+    inset 0 0 36px rgba(255, 255, 255, 0.195),
+    inset 0 0 4px rgba(255, 255, 255, 0.358);
   animation: remote-browser-edge 2.4s ease-in-out infinite;
 }
 
 @keyframes remote-browser-edge {
   50% {
-    border-color: rgba(0, 255, 136, 0.45);
+    border-color: rgba(255, 255, 255, 0.293);
     box-shadow:
-      inset 0 0 20px rgba(0, 255, 136, 0.16),
-      inset 0 0 3px rgba(0, 255, 136, 0.3);
+      inset 0 0 20px rgba(255, 255, 255, 0.104),
+      inset 0 0 3px rgba(255, 255, 255, 0.195);
   }
 }
 
@@ -611,7 +611,7 @@
   z-index: calc(var(--z-tabbar, 900) + 20);
   margin: 0;
   color: #fff;
-  background: rgba(14, 17, 15, 0.62);
+  background: rgba(16, 16, 16, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   backdrop-filter: blur(28px) saturate(1.8);
@@ -619,7 +619,7 @@
 }
 
 .remote-browser--minimal .remote-browser__error {
-  border-color: rgba(255, 90, 90, 0.5);
+  border-color: rgba(255, 255, 255, 0.325);
 }
 
 /* The page's own title is under the picture anyway; say nothing twice. */
@@ -640,19 +640,19 @@
 
 /* The island says it too: a green edge and a brighter line while it works. */
 .detent-sheet--working {
-  border-color: rgba(0, 255, 136, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.358) !important;
   box-shadow:
     0 12px 40px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(0, 255, 136, 0.25),
-    0 0 28px rgba(0, 255, 136, 0.22) !important;
+    0 0 0 1px rgba(255, 255, 255, 0.163),
+    0 0 28px rgba(255, 255, 255, 0.143) !important;
 }
 
 .detent-sheet--working .detent-sheet__grabber {
-  background: rgba(0, 255, 136, 0.7);
+  background: rgba(255, 255, 255, 0.455);
 }
 
 .remote-browser__peek--agent {
-  color: #00ff88;
+  color: #f8f8f8;
   font-weight: 600;
   letter-spacing: 0.02em;
 }

@@ -10,12 +10,12 @@ import './BeeLog.css'
 
 const ICONS: Record<string, string> = {
   bash: '$',
-  read: '📄',
+  read: '→',
   write: '✎',
   edit: '✎',
-  ls: '📁',
-  grep: '🔎',
-  search: '🔎',
+  ls: '/',
+  grep: '?',
+  search: '?',
 }
 
 function clock(at: string, seconds = true): string {
@@ -39,7 +39,7 @@ function Row({ row }: { row: BeeRow }) {
     return (
       <li className="bee-log__row bee-log__row--tool" data-tool={row.tool}>
         <span className="bee-log__icon" aria-label={row.tool}>
-          {ICONS[row.tool ?? ''] ?? '⚙'}
+          {ICONS[row.tool ?? ''] ?? '·'}
         </span>
         <code className="bee-log__cmd">
           {row.tool !== 'bash' && (
@@ -76,7 +76,7 @@ function Row({ row }: { row: BeeRow }) {
     return (
       <li className="bee-log__row bee-log__row--thought">
         <span className="bee-log__icon" aria-hidden="true">
-          💭
+          …
         </span>
         <span className="bee-log__words">
           {row.text || t('cardChat.bee.thinking')}
@@ -87,7 +87,7 @@ function Row({ row }: { row: BeeRow }) {
   return (
     <li className={`bee-log__row bee-log__row--${row.kind}`}>
       <span className="bee-log__icon" aria-hidden="true">
-        {row.kind === 'error' ? '⚠' : 'Σ'}
+        {row.kind === 'error' ? '!' : 'Σ'}
       </span>
       <code className="bee-log__out">{row.text}</code>
     </li>

@@ -9,7 +9,7 @@
 }
 
 .agent-skills-line--error {
-  color: var(--t27-danger, #d9534f);
+  color: var(--t27-danger, #c8c8c8);
   opacity: 1;
 }
 

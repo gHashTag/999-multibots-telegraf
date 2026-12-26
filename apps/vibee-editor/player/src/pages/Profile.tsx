@@ -241,7 +241,7 @@ export function ProfilePage() {
       <>
         <Header />
         <HiveAccountLink isOwn={isOwn} />
-        <div className="profile-page">
+        <div className="profile-page kit-sky">
           <div className="profile-page__container">
             {/* Skeleton Cover */}
             <div
@@ -313,7 +313,7 @@ export function ProfilePage() {
       <>
         <Header />
         <HiveAccountLink isOwn={isOwn} />
-        <div className="profile-page">
+        <div className="profile-page kit-sky">
           <div className="profile-page__container">
             <div className="profile-page__error profile-page__club">
               <Lock size={64} />
@@ -334,7 +334,7 @@ export function ProfilePage() {
       <>
         <Header />
         <HiveAccountLink isOwn={isOwn} />
-        <div className="profile-page">
+        <div className="profile-page kit-sky">
           <div className="profile-page__container">
             <div className="profile-page__error">
               <UserX size={64} />
@@ -381,7 +381,7 @@ export function ProfilePage() {
     <>
       <Header />
       <HiveAccountLink isOwn={isOwn} />
-      <div className="profile-page">
+      <div className="profile-page kit-sky">
         <div className="profile-page__container">
           {badge}
           {/*

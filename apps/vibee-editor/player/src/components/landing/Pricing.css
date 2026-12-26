@@ -3,7 +3,7 @@
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(0, 255, 136, 0.03) 100%
+    rgba(255, 255, 255, 0.019) 100%
   );
 }
 
@@ -20,8 +20,8 @@
 .pricing-header-badge {
   display: inline-block;
   padding: 6px 14px;
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 100px;
   font-size: 12px;
   font-weight: 600;
@@ -48,7 +48,7 @@
 
 .pricing-subtitle {
   font-size: 16px;
-  color: #9ca3af;
+  color: #a2a2a2;
   margin: 0;
 }
 
@@ -76,10 +76,10 @@
 .pricing-card.highlighted {
   background: linear-gradient(
     135deg,
-    rgba(0, 255, 136, 0.15) 0%,
-    rgba(77, 255, 170, 0.1) 100%
+    rgba(255, 255, 255, 0.098) 0%,
+    rgba(255, 255, 255, 0.065) 100%
   );
-  border-color: rgba(0, 255, 136, 0.3);
+  border-color: rgba(255, 255, 255, 0.195);
   transform: scale(1.02);
 }
 
@@ -109,7 +109,7 @@
 .pricing-name {
   font-size: 18px;
   font-weight: 600;
-  color: #9ca3af;
+  color: #a2a2a2;
   margin-bottom: 16px;
 }
 
@@ -125,7 +125,7 @@
 
 .price-period {
   font-size: 16px;
-  color: #6b7280;
+  color: #727272;
 }
 
 .pricing-features {
@@ -139,7 +139,7 @@
   align-items: center;
   gap: 10px;
   font-size: 14px;
-  color: #d1d5db;
+  color: #d5d5d5;
   padding: 8px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
@@ -149,7 +149,7 @@
 }
 
 .pricing-features svg {
-  color: #10b981;
+  color: #c8c8c8;
   flex-shrink: 0;
 }
 
@@ -175,7 +175,7 @@
 }
 
 .pricing-cta.primary:hover {
-  box-shadow: 0 4px 20px rgba(0, 255, 136, 0.4);
+  box-shadow: 0 4px 20px rgba(255, 255, 255, 0.26);
   text-decoration: none;
 }
 

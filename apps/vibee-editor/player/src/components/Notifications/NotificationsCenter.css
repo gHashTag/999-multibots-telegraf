@@ -75,7 +75,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  background: #ff2d55;
+  background: #333333;
   border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
@@ -211,7 +211,7 @@
 }
 
 .notification-item--unread {
-  background: rgba(0, 255, 136, 0.05);
+  background: rgba(255, 255, 255, 0.033);
 }
 
 .notification-item--unread::before {
@@ -249,11 +249,11 @@
 }
 
 .notification-icon--like {
-  color: #ff2d55;
+  color: #c8c8c8;
 }
 
 .notification-icon--comment {
-  color: #00a3ff;
+  color: #c8c8c8;
 }
 
 .notification-icon--follow {
@@ -261,7 +261,7 @@
 }
 
 .notification-icon--video {
-  color: #10b981;
+  color: #c8c8c8;
 }
 
 .notification-item__content {
@@ -374,7 +374,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: #ff2d55;
+  background: #333333;
   border-radius: 9px;
   font-size: 11px;
   font-weight: 700;

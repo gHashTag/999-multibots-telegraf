@@ -23,10 +23,10 @@ const DECK_DOOR = { en: 'https://t27.ai/', ru: 'https://t27.ai/ru/' } as const
 
 const copy = {
   en: {
-    eyebrow: 'T27 · AGENT MARKET',
+    eyebrow: 'T27',
     title: 'All agents for one price.',
     outcome: (price: string) => `${price} ★ a month for all agents.`,
-    lead: 'Hire an outcome, not a chat. The agents work for you around the clock.',
+    lead: 'The agents work for you around the clock.',
     points: [
       [
         'Its own bot',
@@ -75,10 +75,10 @@ const copy = {
     lang: 'Русский',
   },
   ru: {
-    eyebrow: 'T27 · РЫНОК АГЕНТОВ',
+    eyebrow: 'T27',
     title: 'Все агенты по одной цене.',
     outcome: (price: string) => `${price} ★ в месяц за всех агентов.`,
-    lead: 'Нанимай результат, а не чат. Агенты работают на тебя круглосуточно.',
+    lead: 'Агенты работают на тебя круглосуточно.',
     points: [
       [
         'Свой бот',

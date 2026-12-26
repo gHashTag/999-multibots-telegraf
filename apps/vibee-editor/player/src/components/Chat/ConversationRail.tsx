@@ -1,3 +1,4 @@
+import { Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useAtomValue } from 'jotai'
 import { useLanguage } from '@/hooks/useLanguage'
@@ -203,14 +204,14 @@ export function ConversationRail({
                             setDraft(row.title ?? '')
                           }}
                         >
-                          ✎
+                          <Pencil size={14} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           aria-label={t('chat.conv.delete')}
                           onClick={() => void remove(id)}
                         >
-                          🗑
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </span>
                     ) : null}

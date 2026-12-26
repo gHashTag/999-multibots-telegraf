@@ -15,7 +15,7 @@
   height: 1200px;
   background: radial-gradient(
     circle,
-    rgba(0, 255, 136, 0.1) 0%,
+    rgba(255, 255, 255, 0.065) 0%,
     transparent 70%
   );
   pointer-events: none;
@@ -37,10 +37,10 @@
 .technology-badge {
   display: inline-block;
   padding: 8px 16px;
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 100px;
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 14px;
   font-weight: 600;
   text-transform: uppercase;
@@ -84,9 +84,9 @@
 
 .technology-card:hover {
   transform: translateY(-8px);
-  border-color: rgba(0, 255, 136, 0.3);
+  border-color: rgba(255, 255, 255, 0.195);
   background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 20px 40px rgba(0, 255, 136, 0.1);
+  box-shadow: 0 20px 40px rgba(255, 255, 255, 0.065);
 }
 
 .technology-icon {
@@ -97,7 +97,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 24px;
-  box-shadow: 0 8px 24px rgba(0, 255, 136, 0.2);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.13);
 }
 
 .technology-emoji {
@@ -135,7 +135,7 @@
 }
 
 .technology-feature svg {
-  color: #00ff88;
+  color: #f8f8f8;
   flex-shrink: 0;
 }
 
@@ -145,8 +145,8 @@
   gap: 32px;
   margin-bottom: 64px;
   padding: 48px;
-  background: rgba(0, 255, 136, 0.05);
-  border: 1px solid rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.033);
+  border: 1px solid rgba(255, 255, 255, 0.065);
   border-radius: 16px;
 }
 
@@ -157,7 +157,7 @@
 .technology-stat-value {
   font-size: 48px;
   font-weight: 800;
-  color: #00ff88;
+  color: #f8f8f8;
   margin-bottom: 8px;
   line-height: 1;
 }
@@ -182,24 +182,24 @@
   align-items: center;
   gap: 12px;
   padding: 16px 32px;
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000000;
   font-size: 16px;
   font-weight: 600;
   border-radius: 12px;
   text-decoration: none;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 16px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.195);
 }
 
 .technology-cta-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 255, 136, 0.4);
-  background: #4dffab;
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.26);
+  background: #ffffff;
 }
 
 .technology-cta-link {
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 16px;
   font-weight: 600;
   text-decoration: none;
@@ -207,7 +207,7 @@
 }
 
 .technology-cta-link:hover {
-  color: #4dffab;
+  color: #ffffff;
   text-decoration: underline;
 }
 

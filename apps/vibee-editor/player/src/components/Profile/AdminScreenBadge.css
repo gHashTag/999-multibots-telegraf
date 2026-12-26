@@ -11,7 +11,7 @@
   /* The app is black in every Telegram theme, so this line is too. */
   background: #111;
   color: #f8f8f8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   line-height: 1.45;
 }
@@ -82,7 +82,7 @@
 }
 
 .admin-badge__mark.is-no {
-  color: #e2574c;
+  color: #c8c8c8;
 }
 
 .admin-badge__mark.is-unknown {

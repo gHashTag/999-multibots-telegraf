@@ -43,7 +43,7 @@
 }
 
 .crm-funnel__chip--client .crm-funnel__count {
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
 }
 
 .crm-funnel__people {

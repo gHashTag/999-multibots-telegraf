@@ -159,14 +159,14 @@ export async function askQueen(
         } else if (kind === 'ошибка') {
           // cyrillic-ok: the stream's own event name
           const e = String(ev['текст'] ?? '') // cyrillic-ok: the stream's own field name
-          patch(m => ({ ...m, text: `${m.text}\n\n⚠️ ${e}` }))
+          patch(m => ({ ...m, text: `${m.text}\n\n${e}` }))
         }
       }
     }
     if (!full.trim()) patch(m => ({ ...m, text: m.text || '…' }))
   } catch (e) {
     const why = String((e as Error)?.message ?? e).slice(0, 200)
-    patch(m => ({ ...m, text: `${m.text}\n\n⚠️ ${why}`.trim() }))
+    patch(m => ({ ...m, text: `${m.text}\n\n${why}`.trim() }))
   } finally {
     editorStore.set(queenBusyAtom, b => ({ ...b, [client]: false }))
   }

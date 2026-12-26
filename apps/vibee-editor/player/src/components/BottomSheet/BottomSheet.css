@@ -223,7 +223,7 @@
   width: 44px;
   height: 4px;
   border-radius: 999px;
-  background: var(--vibee-accent, #f5a623);
+  background: var(--vibee-accent, #d0d0d0);
   opacity: 0.9;
 }
 

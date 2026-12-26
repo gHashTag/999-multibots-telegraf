@@ -73,7 +73,7 @@
 }
 
 .site-rules__list li[data-rule='block'] .site-rules__rule {
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 
 .site-rules p.site-rules__muted {
@@ -81,5 +81,5 @@
 }
 
 .site-rules p.site-rules__fail {
-  color: #ff6b6b;
+  color: #d0d0d0;
 }

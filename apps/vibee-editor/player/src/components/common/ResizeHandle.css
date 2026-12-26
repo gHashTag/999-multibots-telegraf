@@ -25,12 +25,12 @@
 
 /* Hover state */
 .resize-handle:hover {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 /* Dragging state */
 .resize-handle.dragging {
-  background: rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 /* Grip icon container */

@@ -218,7 +218,7 @@ export function MyStoryWidget({
       open={!foldedIn}
       data-testid="chat-story"
     >
-      <summary>🎬 {t('story.title')}</summary>
+      <summary>{t('story.title')}</summary>
       {body}
     </details>
   )

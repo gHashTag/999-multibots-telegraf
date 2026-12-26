@@ -11,14 +11,14 @@
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.03);
   color: rgba(255, 255, 255, 0.85);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 13px;
   cursor: pointer;
 }
 
 .browser-keys button:active {
-  border-color: #00ff88;
-  color: #00ff88;
+  border-color: #f8f8f8;
+  color: #f8f8f8;
 }
 
 .browser-keys button:disabled {
@@ -28,11 +28,15 @@
 /* The agent's question: amber, because it is waiting on a person. */
 .asked-permission {
   padding: 12px 14px 14px;
-  border: 1px solid rgba(245, 197, 66, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.358);
   border-radius: 14px;
   background:
-    linear-gradient(180deg, rgba(245, 197, 66, 0.1), rgba(245, 197, 66, 0) 70%),
-    #0f0d07;
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.065),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    #0d0d0d;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -44,7 +48,7 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #f5c542;
+  color: #d0d0d0;
 }
 
 .asked-permission__what {
@@ -79,7 +83,7 @@
 
 .asked-permission__yes {
   border: 0;
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000;
 }
 
@@ -96,14 +100,18 @@
 
 /* A decision the agent waits on: the house green, not the warning amber. */
 .asked-choice {
-  border-color: rgba(0, 255, 136, 0.45);
+  border-color: rgba(255, 255, 255, 0.293);
   background:
-    linear-gradient(180deg, rgba(0, 255, 136, 0.08), rgba(0, 255, 136, 0) 70%),
-    #0b0f0d;
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.052),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    #0e0e0e;
 }
 
 .asked-choice h2 {
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 /* More than two options: one per row, so long words are not cut. */
@@ -121,6 +129,6 @@
 }
 
 .browser-keys .browser-keys__enter {
-  border-color: rgba(0, 255, 136, 0.45);
-  color: #00ff88;
+  border-color: rgba(255, 255, 255, 0.293);
+  color: #f8f8f8;
 }

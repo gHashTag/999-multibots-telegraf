@@ -33,14 +33,14 @@
 }
 
 .story-reel__chips li[data-mark='yes'] {
-  color: var(--vibee-green, #00ff88);
-  border-color: rgba(0, 255, 136, 0.35);
-  background: rgba(0, 255, 136, 0.06);
+  color: var(--vibee-green, #f8f8f8);
+  border-color: rgba(255, 255, 255, 0.227);
+  background: rgba(255, 255, 255, 0.039);
 }
 
 .story-reel__chips li[data-mark='vip'] {
-  color: var(--vibee-gold, #ffd700);
-  border-color: rgba(255, 215, 0, 0.35);
+  color: var(--vibee-gold, #e6e6e6);
+  border-color: rgba(255, 255, 255, 0.227);
 }
 
 /* The storyboard: 9:16 tiles, her face in each, the call at the end. */
@@ -96,7 +96,7 @@
   gap: 6px;
   padding: 6px;
   text-align: center;
-  border-color: rgba(0, 255, 136, 0.35);
+  border-color: rgba(255, 255, 255, 0.227);
 }
 
 .story-reel__frame--cta strong {
@@ -180,7 +180,7 @@
   text-align: center;
   font-weight: 700;
   font-size: 17px;
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
 }
 
 .story-reel__hint {
@@ -205,7 +205,7 @@
 .story-reel textarea:focus,
 .story-reel input[type='text']:focus {
   outline: none;
-  border-color: var(--vibee-green, #00ff88);
+  border-color: var(--vibee-green, #f8f8f8);
 }
 
 .story-reel textarea::placeholder,
@@ -253,7 +253,7 @@
   white-space: normal;
   border: 0;
   border-radius: 14px;
-  background: var(--vibee-green, #00ff88);
+  background: var(--vibee-green, #f8f8f8);
   color: #000;
   font-size: 16px;
   font-weight: 700;
@@ -268,14 +268,14 @@
 .story-reel__why {
   margin: 0;
   font-size: 14px;
-  color: var(--vibee-gold, #ffd700);
+  color: var(--vibee-gold, #e6e6e6);
   overflow-wrap: anywhere;
 }
 
 .story-reel__ok {
   margin: 0;
   font-size: 14px;
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
 }
 
 .story-reel__link {
@@ -338,15 +338,15 @@
 }
 
 .story-reel__jobs li[data-status='done'] .story-reel__job-state {
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
 }
 
 .story-reel__jobs li[data-status='failed'] .story-reel__job-state {
-  color: #ff5c5c;
+  color: #c8c8c8;
 }
 
 .story-reel__jobs a {
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
   font-size: 13px;
 }
 
@@ -370,9 +370,9 @@
 }
 
 .story-reel__quick button[aria-pressed='true'] {
-  border-color: #00ff88;
-  color: #00ff88;
-  background: rgba(0, 255, 136, 0.1);
+  border-color: #f8f8f8;
+  color: #f8f8f8;
+  background: rgba(255, 255, 255, 0.065);
 }
 
 /* The end-card palette, inside the black panel: one tile per colour. */
@@ -468,7 +468,7 @@
 }
 
 .story-reel__dm input {
-  accent-color: #00ff88;
+  accent-color: #f8f8f8;
   width: 18px;
   height: 18px;
 }
@@ -576,8 +576,8 @@
   cursor: pointer;
 }
 .story-reel__template[aria-pressed='true'] {
-  border-color: #ffd700;
-  background: rgba(255, 215, 0, 0.08);
+  border-color: #e6e6e6;
+  background: rgba(255, 255, 255, 0.052);
 }
 .story-reel__template-head {
   display: flex;
@@ -654,7 +654,7 @@
   cursor: pointer;
 }
 .story-reel__frame-tap:focus-visible {
-  outline: 2px solid var(--accent, #19e68c);
+  outline: 2px solid var(--accent, #f8f8f8);
   outline-offset: -2px;
   border-radius: 10px;
 }
@@ -683,7 +683,7 @@
   padding: 0 4px;
   border: none;
   background: none;
-  color: var(--accent, #19e68c);
+  color: var(--accent, #f8f8f8);
   font-size: 13px;
   cursor: pointer;
 }

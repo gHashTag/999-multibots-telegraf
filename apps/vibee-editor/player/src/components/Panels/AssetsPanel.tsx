@@ -560,7 +560,7 @@ function VideoAssetCard({
             </span>
           )}
         </div>
-        {isBlobUrl && <span className="asset-card-warning">⚠️</span>}
+        {isBlobUrl && <span className="asset-card-warning">!</span>}
       </div>
       <button
         className="asset-card-remove"
@@ -624,7 +624,7 @@ function ImageAssetCard({
             </span>
           )}
         </div>
-        {isBlobUrl && <span className="asset-card-warning">⚠️</span>}
+        {isBlobUrl && <span className="asset-card-warning">!</span>}
       </div>
       <button
         className="asset-card-remove"
@@ -681,7 +681,7 @@ function AudioAssetCard({
           </span>
         )}
       </div>
-      {isBlobUrl && <span className="asset-card-warning">⚠️</span>}
+      {isBlobUrl && <span className="asset-card-warning">!</span>}
       <button
         className="asset-card-remove"
         onClick={e => {

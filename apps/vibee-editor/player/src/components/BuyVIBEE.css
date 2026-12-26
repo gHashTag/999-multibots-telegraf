@@ -4,12 +4,12 @@
   padding: 32px;
   background: linear-gradient(
     135deg,
-    rgba(77, 255, 170, 0.05) 0%,
-    rgba(0, 255, 136, 0.05) 100%
+    rgba(255, 255, 255, 0.033) 0%,
+    rgba(255, 255, 255, 0.033) 100%
   );
-  border: 1px solid rgba(77, 255, 170, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(77, 255, 170, 0.1);
+  box-shadow: 0 8px 32px rgba(255, 255, 255, 0.065);
 }
 
 .buy-vibee-header {
@@ -20,13 +20,13 @@
 .buy-vibee-header h2 {
   font-size: 2rem;
   font-weight: 700;
-  color: #4dffab;
+  color: #ffffff;
   margin: 0 0 8px 0;
 }
 
 .buy-vibee-subtitle {
   font-size: 1rem;
-  color: #9ca3af;
+  color: #a2a2a2;
   margin: 0;
 }
 
@@ -42,13 +42,13 @@
   flex-direction: column;
   padding: 16px;
   background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(77, 255, 170, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 8px;
 }
 
 .stat-label {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: #a2a2a2;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 4px;
@@ -57,7 +57,7 @@
 .stat-value {
   font-size: 1rem;
   font-weight: 600;
-  color: #4dffab;
+  color: #ffffff;
 }
 
 .buy-vibee-calculator {
@@ -74,7 +74,7 @@
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #d1d5db;
+  color: #d5d5d5;
   margin-bottom: 8px;
 }
 
@@ -83,17 +83,17 @@
   padding: 12px 16px;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #4dffab;
+  color: #ffffff;
   background: rgba(0, 0, 0, 0.5);
-  border: 2px solid rgba(77, 255, 170, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.195);
   border-radius: 8px;
   outline: none;
   transition: all 0.2s;
 }
 
 .input-group input:focus {
-  border-color: #4dffab;
-  box-shadow: 0 0 0 3px rgba(77, 255, 170, 0.1);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.065);
 }
 
 .input-group input::-webkit-inner-spin-button,
@@ -106,13 +106,13 @@
   display: block;
   margin-top: 8px;
   font-size: 0.75rem;
-  color: #ef4444;
+  color: #c8c8c8;
 }
 
 .conversion-arrow {
   text-align: center;
   font-size: 1.5rem;
-  color: #4dffab;
+  color: #ffffff;
   margin: 8px 0;
 }
 
@@ -120,9 +120,9 @@
   padding: 12px 16px;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #4dffab;
-  background: rgba(77, 255, 170, 0.1);
-  border: 2px solid rgba(77, 255, 170, 0.3);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.065);
+  border: 2px solid rgba(255, 255, 255, 0.195);
   border-radius: 8px;
   text-align: center;
 }
@@ -137,17 +137,17 @@
   font-size: 1.125rem;
   font-weight: 700;
   color: #000;
-  background: linear-gradient(135deg, #4dffab 0%, #00ff88 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f8f8f8 100%);
   border: none;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 4px 16px rgba(77, 255, 170, 0.3);
+  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.195);
 }
 
 .btn-buy-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(77, 255, 170, 0.4);
+  box-shadow: 0 6px 24px rgba(255, 255, 255, 0.26);
 }
 
 .btn-buy-primary:active:not(:disabled) {
@@ -162,14 +162,14 @@
 .buy-vibee-note {
   margin-top: 16px;
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: #a2a2a2;
   text-align: center;
 }
 
 .buy-vibee-info {
   padding: 24px;
   background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(77, 255, 170, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 8px;
   margin-bottom: 24px;
 }
@@ -177,7 +177,7 @@
 .buy-vibee-info h3 {
   font-size: 1.125rem;
   font-weight: 600;
-  color: #4dffab;
+  color: #ffffff;
   margin: 0 0 16px 0;
 }
 
@@ -190,8 +190,8 @@
 .buy-vibee-info li {
   padding: 8px 0;
   font-size: 0.875rem;
-  color: #d1d5db;
-  border-bottom: 1px solid rgba(77, 255, 170, 0.1);
+  color: #d5d5d5;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
 }
 
 .buy-vibee-info li:last-child {
@@ -199,7 +199,7 @@
 }
 
 .buy-vibee-info strong {
-  color: #4dffab;
+  color: #ffffff;
   font-weight: 600;
 }
 
@@ -212,13 +212,13 @@
 
 .link-secondary {
   font-size: 0.875rem;
-  color: #4dffab;
+  color: #ffffff;
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .link-secondary:hover {
-  color: #00ff88;
+  color: #f8f8f8;
   text-decoration: underline;
 }
 

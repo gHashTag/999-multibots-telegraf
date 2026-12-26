@@ -119,7 +119,7 @@ export function SendCardView({
             </div>
           ) : (
             <a href={toAbsoluteUrl(m.url)} target="_blank" rel="noreferrer">
-              📎 {(m.kind === 'document' && m.fileName) || t('sendCard.file')}
+              {(m.kind === 'document' && m.fileName) || t('sendCard.file')}
             </a>
           )}
         </div>

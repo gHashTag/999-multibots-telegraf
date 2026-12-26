@@ -12,15 +12,15 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  border-top: 1px solid rgba(0, 255, 136, 0.35);
+  border-top: 1px solid rgba(255, 255, 255, 0.227);
   border-radius: 18px 18px 0 0;
   background:
     linear-gradient(
       180deg,
-      rgba(0, 255, 136, 0.06),
-      rgba(0, 255, 136, 0) 120px
+      rgba(255, 255, 255, 0.039),
+      rgba(255, 255, 255, 0) 120px
     ),
-    rgba(10, 13, 11, 0.96);
+    rgba(12, 12, 12, 0.96);
   backdrop-filter: blur(18px) saturate(1.2);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
@@ -51,7 +51,7 @@
 }
 
 .detent-sheet--dragging .detent-sheet__grabber {
-  background: #00ff88;
+  background: #f8f8f8;
 }
 
 .detent-sheet--compact .detent-sheet__handle {
@@ -106,7 +106,7 @@
       rgba(255, 255, 255, 0.1),
       rgba(255, 255, 255, 0.02) 64px
     ),
-    rgba(14, 17, 15, 0.62);
+    rgba(16, 16, 16, 0.62);
   backdrop-filter: blur(28px) saturate(1.8);
   -webkit-backdrop-filter: blur(28px) saturate(1.8);
   box-shadow:
@@ -143,6 +143,6 @@
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .detent-sheet--glass {
-    background: rgba(14, 17, 15, 0.94);
+    background: rgba(16, 16, 16, 0.94);
   }
 }

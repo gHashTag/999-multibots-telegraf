@@ -11,8 +11,8 @@
   max-width: 100%;
 }
 .auto-chip--on {
-  border-color: rgba(0, 255, 136, 0.45);
-  background: rgba(0, 255, 136, 0.06);
+  border-color: rgba(255, 255, 255, 0.293);
+  background: rgba(255, 255, 255, 0.039);
   color: #fff;
 }
 .auto-chip__state {
@@ -33,22 +33,22 @@
   background: #555;
 }
 .auto-chip--on .auto-chip__state i {
-  background: #00ff88;
-  box-shadow: 0 0 6px #00ff88;
+  background: #f8f8f8;
+  box-shadow: 0 0 6px #f8f8f8;
 }
 .auto-chip__flip {
   flex: 0 0 auto;
   padding: 3px 9px;
-  border: 1px solid rgba(0, 255, 136, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 999px;
   background: transparent;
-  color: #00ff88;
+  color: #f8f8f8;
   font: inherit;
   cursor: pointer;
 }
 .auto-chip--on .auto-chip__flip {
-  border-color: rgba(255, 120, 120, 0.5);
-  color: #ff9a9a;
+  border-color: rgba(255, 255, 255, 0.325);
+  color: #c8c8c8;
 }
 .auto-chip__flip:disabled {
   opacity: 0.5;

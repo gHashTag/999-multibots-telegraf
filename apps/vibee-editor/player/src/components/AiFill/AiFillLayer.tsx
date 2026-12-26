@@ -133,7 +133,8 @@ export function AiFillLayer() {
         onMouseDown={e => e.preventDefault()}
         onClick={() => void fill()}
       >
-        {busy ? '…' : '✨'} {busy ? t('aiFill.busy') : t('aiFill.short')}
+        {busy ? '… ' : ''}
+        {busy ? t('aiFill.busy') : t('aiFill.short')}
       </button>
       {error ? <span className="ai-fill__error">{error}</span> : null}
     </div>

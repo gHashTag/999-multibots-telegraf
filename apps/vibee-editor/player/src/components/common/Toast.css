@@ -132,7 +132,7 @@
 }
 
 .toast__action:hover {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .toast__close {

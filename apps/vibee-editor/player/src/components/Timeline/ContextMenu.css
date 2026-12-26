@@ -46,11 +46,11 @@
 }
 
 .context-menu-item.danger {
-  color: #f87171;
+  color: #d0d0d0;
 }
 
 .context-menu-item.danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .context-menu-item span:first-of-type {
@@ -90,7 +90,9 @@
   border: none;
   border-radius: 3px;
   cursor: pointer;
-  transition: transform 0.1s, box-shadow 0.1s;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
 }
 
 .color-swatch:hover {

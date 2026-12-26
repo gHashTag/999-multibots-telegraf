@@ -70,7 +70,7 @@
 }
 
 .account-selector-status.offline {
-  background: #6b7280;
+  background: #727272;
 }
 
 /* Info */
@@ -216,7 +216,7 @@
 }
 
 .account-selector-item.active {
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .account-selector-item-info {
@@ -247,7 +247,7 @@
 .account-selector-active-badge {
   font-size: 10px;
   padding: 2px 6px;
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--status-success);
   border-radius: 4px;
   text-transform: uppercase;
@@ -273,23 +273,23 @@
 .account-selector-count {
   font-size: 11px;
   padding: 2px 6px;
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
   border-radius: 4px;
   font-weight: 600;
 }
 
 .account-selector-item-all {
-  background: rgba(0, 255, 136, 0.05);
-  border-bottom: 1px solid rgba(0, 255, 136, 0.2) !important;
+  background: rgba(255, 255, 255, 0.033);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13) !important;
 }
 
 .account-selector-item-all:hover {
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .account-selector-item-all.active {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .account-selector-all-icon {
@@ -298,8 +298,8 @@
   border-radius: 50%;
   background: linear-gradient(
     135deg,
-    rgba(0, 255, 136, 0.3),
-    rgba(217, 119, 6, 0.3)
+    rgba(255, 255, 255, 0.195),
+    rgba(255, 255, 255, 0.195)
   );
   display: flex;
   align-items: center;
@@ -311,7 +311,7 @@
 .account-selector-all-badge {
   font-size: 11px;
   padding: 2px 8px;
-  background: linear-gradient(135deg, var(--vibee-green), #00cc66);
+  background: linear-gradient(135deg, var(--vibee-green), #c8c8c8);
   color: #000;
   border-radius: 10px;
   font-weight: 700;
@@ -358,12 +358,12 @@
 }
 
 .account-selector-add {
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
   color: var(--vibee-green, var(--vibee-green));
 }
 
 .account-selector-add:hover {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 /* ===============================

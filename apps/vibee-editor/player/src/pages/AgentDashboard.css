@@ -49,8 +49,8 @@
 }
 
 .agent-dash__switch-face.is-current {
-  border-color: rgba(0, 255, 136, 0.6);
-  color: var(--t27-accent, #00ff88);
+  border-color: rgba(255, 255, 255, 0.39);
+  color: var(--t27-accent, #f8f8f8);
   cursor: default;
 }
 
@@ -202,10 +202,10 @@
   font-weight: 600;
 }
 .agent-dash__bench-ran--yes {
-  color: var(--ok, #48c774);
+  color: var(--ok, #ffffff);
   font-weight: 400;
 }
 .agent-dash__bench-ran--no {
-  color: var(--text-muted, #9aa);
+  color: var(--text-muted, #a6a6a6);
   font-weight: 400;
 }

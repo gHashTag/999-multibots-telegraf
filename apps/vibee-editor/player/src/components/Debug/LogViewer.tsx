@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import type { LogEntry, LogLevel, LogFilter } from '../../lib/logStream';
-import { getLogStream, getLevelColor, formatTimestamp } from '../../lib/logStream';
-import { STATUS_COLORS, BG_COLORS } from '@vibee/atoms';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
+import type { LogEntry, LogLevel, LogFilter } from '../../lib/logStream'
+import {
+  getLogStream,
+  getLevelColor,
+  formatTimestamp,
+} from '../../lib/logStream'
+import { STATUS_COLORS, BG_COLORS } from '@vibee/atoms'
 
 // =============================================================================
 // Types
 // =============================================================================
 
 interface LogViewerProps {
-  className?: string;
-  maxHeight?: string;
-  onTraceClick?: (traceId: string) => void;
+  className?: string
+  maxHeight?: string
+  onTraceClick?: (traceId: string) => void
 }
 
 // =============================================================================
@@ -24,7 +28,8 @@ const styles = {
     height: '100%',
     backgroundColor: BG_COLORS.elevated,
     color: '#e0e0e0',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+    fontFamily:
+      'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     fontSize: '12px',
   },
   toolbar: {
@@ -139,23 +144,27 @@ const styles = {
     color: '#6B7280',
     padding: '20px',
   },
-};
+}
 
 // =============================================================================
 // Component
 // =============================================================================
 
-export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps) {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [connected, setConnected] = useState(false);
-  const [filter, setFilter] = useState<LogFilter>({});
-  const [search, setSearch] = useState('');
-  const [activeLevel, setActiveLevel] = useState<LogLevel | null>(null);
-  const [autoScroll, setAutoScroll] = useState(true);
-  const [hoveredLine, setHoveredLine] = useState<number | null>(null);
+export function LogViewer({
+  className,
+  maxHeight,
+  onTraceClick,
+}: LogViewerProps) {
+  const [logs, setLogs] = useState<LogEntry[]>([])
+  const [connected, setConnected] = useState(false)
+  const [filter, setFilter] = useState<LogFilter>({})
+  const [search, setSearch] = useState('')
+  const [activeLevel, setActiveLevel] = useState<LogLevel | null>(null)
+  const [autoScroll, setAutoScroll] = useState(true)
+  const [hoveredLine, setHoveredLine] = useState<number | null>(null)
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const logStream = useMemo(() => getLogStream(), []);
+  const containerRef = useRef<HTMLDivElement>(null)
+  const logStream = useMemo(() => getLogStream(), [])
 
   // ---------------------------------------------------------------------------
   // Effects
@@ -163,114 +172,124 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
 
   useEffect(() => {
     // Connect to log stream
-    logStream.connect();
+    logStream.connect()
 
     // Subscribe to logs
-    const unsubscribeLog = logStream.onLog((log) => {
-      setLogs((prev) => [log, ...prev].slice(0, 500));
-    });
+    const unsubscribeLog = logStream.onLog(log => {
+      setLogs(prev => [log, ...prev].slice(0, 500))
+    })
 
     // Subscribe to connection status
-    const unsubscribeConnection = logStream.onConnection((isConnected) => {
-      setConnected(isConnected);
-    });
+    const unsubscribeConnection = logStream.onConnection(isConnected => {
+      setConnected(isConnected)
+    })
 
     return () => {
-      unsubscribeLog();
-      unsubscribeConnection();
-    };
-  }, [logStream]);
+      unsubscribeLog()
+      unsubscribeConnection()
+    }
+  }, [logStream])
 
   // Auto-scroll to bottom when new logs arrive
   useEffect(() => {
     if (autoScroll && containerRef.current) {
-      containerRef.current.scrollTop = 0; // Logs are reversed, so scroll to top
+      containerRef.current.scrollTop = 0 // Logs are reversed, so scroll to top
     }
-  }, [logs, autoScroll]);
+  }, [logs, autoScroll])
 
   // ---------------------------------------------------------------------------
   // Handlers
   // ---------------------------------------------------------------------------
 
   const handleLevelClick = useCallback((level: LogLevel) => {
-    setActiveLevel((prev) => (prev === level ? null : level));
-    setFilter((prev) => ({
+    setActiveLevel(prev => (prev === level ? null : level))
+    setFilter(prev => ({
       ...prev,
       levels: prev.levels?.includes(level)
-        ? prev.levels.filter((l) => l !== level)
+        ? prev.levels.filter(l => l !== level)
         : [...(prev.levels || []), level],
-    }));
-  }, []);
+    }))
+  }, [])
 
-  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setSearch(value);
-    setFilter((prev) => ({ ...prev, search: value || undefined }));
-  }, []);
+  const handleSearchChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value
+      setSearch(value)
+      setFilter(prev => ({ ...prev, search: value || undefined }))
+    },
+    []
+  )
 
   const handleClear = useCallback(() => {
-    setLogs([]);
-    logStream.clear();
-  }, [logStream]);
+    setLogs([])
+    logStream.clear()
+  }, [logStream])
 
-  const handleTraceClick = useCallback((traceId: string) => {
-    if (onTraceClick) {
-      onTraceClick(traceId);
-    } else {
-      // Default: filter by trace
-      setFilter((prev) => ({
-        ...prev,
-        trace_id: prev.trace_id === traceId ? undefined : traceId,
-      }));
-    }
-  }, [onTraceClick]);
+  const handleTraceClick = useCallback(
+    (traceId: string) => {
+      if (onTraceClick) {
+        onTraceClick(traceId)
+      } else {
+        // Default: filter by trace
+        setFilter(prev => ({
+          ...prev,
+          trace_id: prev.trace_id === traceId ? undefined : traceId,
+        }))
+      }
+    },
+    [onTraceClick]
+  )
 
   // ---------------------------------------------------------------------------
   // Filtering
   // ---------------------------------------------------------------------------
 
   const filteredLogs = useMemo(() => {
-    return logs.filter((log) => {
+    return logs.filter(log => {
       // Level filter
       if (filter.levels && filter.levels.length > 0) {
-        if (!filter.levels.includes(log.level)) return false;
+        if (!filter.levels.includes(log.level)) return false
       }
 
       // Trace filter
       if (filter.trace_id && log.trace_id !== filter.trace_id) {
-        return false;
+        return false
       }
 
       // Search filter
       if (filter.search) {
-        const searchLower = filter.search.toLowerCase();
-        const messageMatch = log.message.toLowerCase().includes(searchLower);
-        const toolMatch = log.tool?.toLowerCase().includes(searchLower);
-        const loggerMatch = log.logger.toLowerCase().includes(searchLower);
-        if (!messageMatch && !toolMatch && !loggerMatch) return false;
+        const searchLower = filter.search.toLowerCase()
+        const messageMatch = log.message.toLowerCase().includes(searchLower)
+        const toolMatch = log.tool?.toLowerCase().includes(searchLower)
+        const loggerMatch = log.logger.toLowerCase().includes(searchLower)
+        if (!messageMatch && !toolMatch && !loggerMatch) return false
       }
 
-      return true;
-    });
-  }, [logs, filter]);
+      return true
+    })
+  }, [logs, filter])
 
   // ---------------------------------------------------------------------------
   // Render
   // ---------------------------------------------------------------------------
 
-  const levels: LogLevel[] = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
+  const levels: LogLevel[] = ['DEBUG', 'INFO', 'WARN', 'ERROR']
 
   return (
     <div style={{ ...styles.container, maxHeight }} className={className}>
       {/* Toolbar */}
       <div style={styles.toolbar}>
-        {levels.map((level) => (
+        {levels.map(level => (
           <button
             key={level}
             style={{
               ...styles.filterButton,
-              ...(filter.levels?.includes(level) ? styles.filterButtonActive : {}),
-              color: filter.levels?.includes(level) ? 'white' : getLevelColor(level),
+              ...(filter.levels?.includes(level)
+                ? styles.filterButtonActive
+                : {}),
+              color: filter.levels?.includes(level)
+                ? 'white'
+                : getLevelColor(level),
             }}
             onClick={() => handleLevelClick(level)}
           >
@@ -287,7 +306,9 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
         {filter.trace_id && (
           <button
             style={{ ...styles.filterButton, backgroundColor: '#8B5CF6' }}
-            onClick={() => setFilter((prev) => ({ ...prev, trace_id: undefined }))}
+            onClick={() =>
+              setFilter(prev => ({ ...prev, trace_id: undefined }))
+            }
           >
             Trace: {filter.trace_id.slice(0, 8)}... x
           </button>
@@ -302,7 +323,7 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
         {filteredLogs.length === 0 ? (
           <div style={styles.emptyState}>
             <div style={{ fontSize: '24px', marginBottom: '8px' }}>
-              {connected ? '📋' : '🔌'}
+              {connected ? '●' : '○'}
             </div>
             <div>
               {connected
@@ -321,8 +342,12 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
               onMouseEnter={() => setHoveredLine(index)}
               onMouseLeave={() => setHoveredLine(null)}
             >
-              <span style={styles.timestamp}>{formatTimestamp(log.timestamp)}</span>
-              <span style={{ ...styles.level, color: getLevelColor(log.level) }}>
+              <span style={styles.timestamp}>
+                {formatTimestamp(log.timestamp)}
+              </span>
+              <span
+                style={{ ...styles.level, color: getLevelColor(log.level) }}
+              >
                 {log.level}
               </span>
               <span style={styles.logger}>[{log.logger}]</span>
@@ -348,7 +373,9 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
           <div
             style={{
               ...styles.connectionDot,
-              backgroundColor: connected ? STATUS_COLORS.success : STATUS_COLORS.error,
+              backgroundColor: connected
+                ? STATUS_COLORS.success
+                : STATUS_COLORS.error,
             }}
           />
           <span>{connected ? 'Connected' : 'Disconnected'}</span>
@@ -362,7 +389,7 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
             <input
               type="checkbox"
               checked={autoScroll}
-              onChange={(e) => setAutoScroll(e.target.checked)}
+              onChange={e => setAutoScroll(e.target.checked)}
               style={{ marginRight: '4px' }}
             />
             Auto-scroll
@@ -370,7 +397,7 @@ export function LogViewer({ className, maxHeight, onTraceClick }: LogViewerProps
         </div>
       </div>
     </div>
-  );
+  )
 }
 
-export default LogViewer;
+export default LogViewer

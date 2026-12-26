@@ -76,7 +76,7 @@
 
 .analytics-tab--active {
   color: var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 /* Stats Grid */
@@ -113,22 +113,22 @@
 }
 
 .analytics-stat__icon--views {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 
 .analytics-stat__icon--likes {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-error);
 }
 
 .analytics-stat__icon--comments {
-  background: rgba(16, 185, 129, 0.2);
-  color: #10b981;
+  background: rgba(255, 255, 255, 0.13);
+  color: #c8c8c8;
 }
 
 .analytics-stat__icon--followers {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 
@@ -160,7 +160,7 @@
 }
 
 .analytics-stat__change.positive {
-  color: #10b981;
+  color: #c8c8c8;
 }
 
 .analytics-stat__change.negative {
@@ -339,7 +339,7 @@
 }
 
 .analytics-video__engagement {
-  color: #10b981;
+  color: #c8c8c8;
 }
 
 /* Audience Tab */

@@ -98,8 +98,8 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.195);
   border-radius: 6px;
   color: var(--vibee-green, var(--vibee-green));
   font-size: 12px;
@@ -108,7 +108,7 @@
 }
 
 .lead-feed-mark-read:hover {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .lead-feed-unread-count {

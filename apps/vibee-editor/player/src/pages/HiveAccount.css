@@ -1,25 +1,25 @@
 .hive-account {
-  --account-line: var(--vibee-border, #32343a);
-  --account-muted: var(--vibee-text-secondary, #b2b5be);
+  --account-line: var(--vibee-border, #343434);
+  --account-muted: var(--vibee-text-secondary, #b5b5b5);
   max-width: 1120px;
   margin: 0 auto;
   padding: 24px 28px 48px;
   color: var(--vibee-text, #f4f4f6);
   font-size: 15px;
   line-height: 1.5;
-  accent-color: var(--vibee-accent, #00ff88);
+  accent-color: var(--vibee-accent, #f8f8f8);
   scrollbar-color: var(--account-muted) transparent;
 }
 .hive-account ::selection {
-  background: #22583c;
+  background: #4a4a4a;
   color: #fff;
 }
 .hive-account :is(input, select) {
-  caret-color: var(--vibee-accent, #00ff88);
+  caret-color: var(--vibee-accent, #f8f8f8);
 }
 .hive-account :is(a, button, input, select):focus-visible,
 .hive-account-entry:focus-visible {
-  outline: 2px solid var(--vibee-accent, #00ff88);
+  outline: 2px solid var(--vibee-accent, #f8f8f8);
   outline-offset: 4px;
 }
 .hive-account :is(button, input, select) {
@@ -37,12 +37,12 @@
   gap: 8px;
   padding: 9px 14px;
   color: inherit;
-  background: var(--vibee-bg-elevated, #1c1d22);
+  background: var(--vibee-bg-elevated, #1d1d1d);
   border: 1px solid var(--account-line);
   cursor: pointer;
 }
 .hive-account button:hover:not(:disabled) {
-  background: var(--vibee-bg-hover, #292b31);
+  background: var(--vibee-bg-hover, #2b2b2b);
 }
 .hive-account button:disabled,
 .hive-account fieldset:disabled {
@@ -90,14 +90,14 @@
 .hive-account__status {
   min-height: 28px;
   margin: 12px 0;
-  color: var(--vibee-accent, #00ff88);
+  color: var(--vibee-accent, #f8f8f8);
 }
 .hive-account__message {
   padding: 16px;
   margin: 20px 0;
-  background: #2d2025;
+  background: #232323;
   border-radius: 12px;
-  color: #ffc2c9;
+  color: #e6e6e6;
 }
 .hive-account__message p {
   margin: 0 0 12px;
@@ -164,13 +164,13 @@
   font-weight: 600;
 }
 .hive-account__probe.is-ok {
-  color: #73e6a7;
+  color: #ffffff;
 }
 .hive-account__probe:is(.is-invalid, .is-unavailable) {
-  color: #ffc2c9;
+  color: #e6e6e6;
 }
 .hive-account__probe.is-rate_limited {
-  color: #edd08c;
+  color: #e6e6e6;
 }
 .hive-account__actions {
   display: flex;
@@ -238,7 +238,7 @@
   box-sizing: border-box;
   padding: 10px 12px;
   color: inherit;
-  background: var(--vibee-bg-elevated, #1c1d22);
+  background: var(--vibee-bg-elevated, #1d1d1d);
   border: 1px solid var(--account-line);
 }
 .hive-account__secret {
@@ -246,12 +246,12 @@
 }
 .hive-account button.hive-account__primary {
   justify-self: start;
-  background: var(--vibee-accent, #00ff88);
-  color: #092417;
+  background: var(--vibee-accent, #f8f8f8);
+  color: #1d1d1d;
   border: 0;
 }
 .hive-account button.hive-account__primary:hover:not(:disabled) {
-  background: #69ffad;
+  background: #ffffff;
 }
 .hive-account-entry {
   display: flex;
@@ -263,14 +263,14 @@
   padding: 10px 20px;
   color: var(--vibee-text, #f4f4f6);
   text-decoration: none;
-  background: var(--vibee-bg-elevated, #1c1d22);
+  background: var(--vibee-bg-elevated, #1d1d1d);
   border-radius: 12px;
 }
 .hive-account-entry span {
   flex: 1;
 }
 .hive-account-entry:hover {
-  background: var(--vibee-bg-hover, #292b31);
+  background: var(--vibee-bg-hover, #2b2b2b);
 }
 @media (max-width: 850px) {
   .hive-account__key {

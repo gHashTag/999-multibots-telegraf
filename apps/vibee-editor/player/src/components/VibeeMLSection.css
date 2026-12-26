@@ -12,12 +12,12 @@
 .vibee-ml-tagline {
   font-size: 2rem;
   margin-bottom: 0.5rem;
-  color: #2563eb;
+  color: #c8c8c8;
 }
 
 .vibee-ml-subtitle {
   font-size: 1.25rem;
-  color: #64748b;
+  color: #727272;
 }
 
 /* Stats Grid */
@@ -36,18 +36,18 @@
 }
 
 .vibee-ml-stat-card.success {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: white;
+  background: linear-gradient(135deg, #c8c8c8 0%, #747474 100%);
+  color: #000;
 }
 
 .vibee-ml-stat-card.info {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #333333 0%, #333333 100%);
   color: white;
 }
 
 .vibee-ml-stat-card.warning {
-  background: linear-gradient(135deg, #00ff88 0%, #00cc66 100%);
-  color: white;
+  background: linear-gradient(135deg, #f8f8f8 0%, #c8c8c8 100%);
+  color: #000;
 }
 
 .vibee-ml-stat-value {
@@ -82,14 +82,14 @@
 
 .advantage-card {
   padding: 1.5rem;
-  border: 2px solid #e2e8f0;
+  border: 2px solid #e7e7e7;
   border-radius: 12px;
   transition: all 0.3s ease;
 }
 
 .advantage-card:hover {
-  border-color: #3b82f6;
-  box-shadow: 0 8px 16px rgba(59, 130, 246, 0.2);
+  border-color: #c8c8c8;
+  box-shadow: 0 8px 16px rgba(255, 255, 255, 0.13);
   transform: translateY(-4px);
 }
 
@@ -101,11 +101,11 @@
 .advantage-card h4 {
   font-size: 1.25rem;
   margin-bottom: 0.5rem;
-  color: #1e293b;
+  color: #282828;
 }
 
 .advantage-card p {
-  color: #64748b;
+  color: #727272;
   line-height: 1.6;
 }
 
@@ -130,7 +130,7 @@
 }
 
 .performance-table th {
-  background: #1e293b;
+  background: #282828;
   color: white;
   padding: 1rem;
   text-align: left;
@@ -139,7 +139,7 @@
 
 .performance-table td {
   padding: 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e7e7e7;
 }
 
 .performance-table tr:last-child td {
@@ -147,13 +147,13 @@
 }
 
 .performance-table .highlight {
-  background: #dbeafe;
+  background: #e8e8e8;
   font-weight: bold;
-  color: #1e40af;
+  color: #000;
 }
 
 .performance-table .success {
-  color: #059669;
+  color: #747474;
   font-weight: bold;
 }
 
@@ -169,12 +169,12 @@
 }
 
 .code-block {
-  background: #1e293b;
-  color: #e2e8f0;
+  background: #282828;
+  color: #e7e7e7;
   padding: 2rem;
   border-radius: 12px;
   overflow-x: auto;
-  font-family: 'Fira Code', 'Courier New', monospace;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -198,19 +198,19 @@
 
 .use-case-card {
   padding: 1.5rem;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: linear-gradient(135deg, #fafafa 0%, #e7e7e7 100%);
   border-radius: 12px;
-  border-left: 4px solid #3b82f6;
+  border-left: 4px solid #c8c8c8;
 }
 
 .use-case-card h4 {
   font-size: 1.25rem;
   margin-bottom: 0.5rem;
-  color: #1e293b;
+  color: #282828;
 }
 
 .use-case-card p {
-  color: #64748b;
+  color: #727272;
   line-height: 1.6;
 }
 
@@ -242,13 +242,13 @@
 }
 
 .tradeoff-item.speed {
-  background: #fef3c7;
-  border-left: 4px solid #00ff88;
+  background: #f2f2f2;
+  border-left: 4px solid #f8f8f8;
 }
 
 .tradeoff-item.reliability {
-  background: #d1fae5;
-  border-left: 4px solid #10b981;
+  background: #f0f0f0;
+  border-left: 4px solid #c8c8c8;
 }
 
 .tradeoff-label {
@@ -264,7 +264,7 @@
 .vibee-ml-cta {
   text-align: center;
   padding: 3rem;
-  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  background: linear-gradient(135deg, #282828 0%, #3f3f3f 100%);
   border-radius: 12px;
   color: white;
 }
@@ -293,25 +293,25 @@
 }
 
 .cta-button.primary {
-  background: #3b82f6;
+  background: #333333;
   color: white;
 }
 
 .cta-button.primary:hover {
-  background: #2563eb;
+  background: #333333;
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 8px 16px rgba(255, 255, 255, 0.195);
 }
 
 .cta-button.secondary {
-  background: #10b981;
-  color: white;
+  background: #c8c8c8;
+  color: #000;
 }
 
 .cta-button.secondary:hover {
-  background: #059669;
+  background: #747474;
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 8px 16px rgba(255, 255, 255, 0.195);
 }
 
 .cta-note {

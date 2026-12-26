@@ -60,7 +60,7 @@ export function ClientSummary({ timeline }: { timeline: Timeline | null }) {
           }
         >
           {s.revenue
-            ? `⭐ ${s.revenue.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB')}`
+            ? `★ ${s.revenue.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB')}`
             : s.paid === null
               ? '—'
               : s.paid

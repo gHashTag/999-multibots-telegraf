@@ -25,10 +25,10 @@
 :root {
   /* Type colors - used for both cards and items */
   --type-video: var(--vibee-green);
-  --type-audio: #10b981;
-  --type-image: #ec4899;
+  --type-audio: #c8c8c8;
+  --type-image: #c8c8c8;
   --type-avatar: var(--vibee-green);
-  --type-text: #8b5cf6;
+  --type-text: #c8c8c8;
 
   /* Shared styling */
   --item-radius: 6px;
@@ -48,7 +48,7 @@
 
 .timeline-browser.drag-over {
   background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 2px rgba(0, 255, 136, 0.3);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.195);
 }
 
 /* Browser Header - Filter bar */
@@ -184,8 +184,8 @@
 }
 
 .browser-category-chip.active {
-  background: rgba(0, 255, 136, 0.15);
-  border-color: rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.098);
+  border-color: rgba(255, 255, 255, 0.195);
   color: var(--vibee-green);
 }
 
@@ -206,7 +206,7 @@
 }
 
 .browser-category-chip.active .chip-count {
-  background: rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.195);
   color: var(--vibee-green-light);
 }
 
@@ -544,7 +544,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 13px;
 }
 
@@ -606,7 +606,7 @@
   min-width: 40px;
   text-align: center;
   font-size: 11px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
   color: var(--text-muted-light);
   transition: color 0.15s;
 }
@@ -628,7 +628,7 @@
   text-align: center;
   font-size: 11px;
   color: var(--text-muted);
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 /* Canvas Zoom Controls (Preview) */
@@ -688,7 +688,7 @@
 }
 
 .track-label.locked {
-  background: rgba(239, 68, 68, 0.05);
+  background: rgba(255, 255, 255, 0.033);
 }
 
 .track-name {
@@ -734,7 +734,7 @@
 }
 
 .track-lock-btn.active:hover {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 /* Track Controls Container */
@@ -767,7 +767,7 @@
 
 .track-mute-btn.active {
   color: var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 /* Track Solo Button */
@@ -795,7 +795,7 @@
 
 .track-solo-btn.active {
   color: var(--status-success);
-  background: rgba(34, 197, 94, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 /* Track label muted state */
@@ -839,11 +839,11 @@
 /* Track Drag States */
 .track-label.dragging {
   opacity: 0.5;
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .track-label.drop-target {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   border-top: 2px solid var(--vibee-green);
 }
 
@@ -855,7 +855,7 @@
   top: -2px;
   height: 2px;
   background: var(--vibee-green);
-  box-shadow: 0 0 8px rgba(0, 255, 136, 0.5);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.325);
 }
 
 /* Timeline Tracks Wrapper */
@@ -896,7 +896,7 @@
 }
 
 .track-row.drop-rejected {
-  background: #3a1a1a;
+  background: #212121;
   outline: 2px solid var(--timeline-playhead);
   outline-offset: -2px;
   animation: shake 0.3s ease-in-out;
@@ -952,7 +952,7 @@
 .track-item.drag-replace {
   box-shadow:
     0 0 0 2px var(--vibee-green),
-    inset 0 0 20px rgba(0, 255, 136, 0.3);
+    inset 0 0 20px rgba(255, 255, 255, 0.195);
   transform: scale(1.02);
   transition: all 0.15s ease;
 }
@@ -964,7 +964,7 @@
   background: linear-gradient(
     45deg,
     transparent 30%,
-    rgba(0, 255, 136, 0.2) 50%,
+    rgba(255, 255, 255, 0.13) 50%,
     transparent 70%
   );
   animation: shine 1s infinite;
@@ -993,22 +993,22 @@
 }
 
 .ghost-item--video {
-  background: rgba(59, 130, 246, 0.25);
+  background: rgba(255, 255, 255, 0.163);
   color: var(--vibee-green);
 }
 
 .ghost-item--audio {
-  background: rgba(16, 185, 129, 0.25);
-  color: #10b981;
+  background: rgba(255, 255, 255, 0.163);
+  color: #c8c8c8;
 }
 
 .ghost-item--image {
-  background: rgba(236, 72, 153, 0.25);
-  color: #ec4899;
+  background: rgba(255, 255, 255, 0.163);
+  color: #c8c8c8;
 }
 
 .ghost-item--avatar {
-  background: rgba(0, 255, 136, 0.25);
+  background: rgba(255, 255, 255, 0.163);
   color: var(--vibee-green);
 }
 
@@ -1080,7 +1080,7 @@
    * Не `black`, а почти-чёрный с уклоном в тёплый: чистый чёрный на
    * насыщенной заливке выглядит дырой, а этот садится на цвет мягко.
    */
-  color: #14120f;
+  color: #121212;
   /* Тень светлая — она приподнимает тёмную букву над заливкой, а не топит. */
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.25);
   font-weight: 600;
@@ -1099,7 +1099,7 @@
 }
 
 .track-item[data-type='video']:hover {
-  background: #60a5fa;
+  background: #333333;
 }
 
 .track-item[data-type='avatar'] {
@@ -1111,7 +1111,7 @@
 }
 
 .track-item[data-type='avatar']:hover {
-  background: linear-gradient(135deg, var(--vibee-green-light), #fcd34d);
+  background: linear-gradient(135deg, var(--vibee-green-light), #e6e6e6);
 }
 
 .track-item[data-type='text'] {
@@ -1123,19 +1123,19 @@
 }
 
 .track-item[data-type='audio'] {
-  background: #10b981;
+  background: #c8c8c8;
 }
 
 .track-item[data-type='audio']:hover {
-  background: #34d399;
+  background: #c8c8c8;
 }
 
 .track-item[data-type='image'] {
-  background: #ec4899;
+  background: #333333;
 }
 
 .track-item[data-type='image']:hover {
-  background: #f472b6;
+  background: #333333;
 }
 
 /* Resize Handles */
@@ -1196,7 +1196,7 @@
   border-radius: 3px;
   font-size: 8px;
   font-weight: 700;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
   /**
    * Фон значка НЕПРОЗРАЧНЫЙ, и это суть правки, а не оттенок.
    *
@@ -1221,22 +1221,22 @@
 
 .track-badge.speed.fast {
   /* белый на этом фоне: 8.31:1 (было ниже порога) */
-  background: #991b1b;
+  background: #333333;
 }
 
 .track-badge.speed.slow {
   /* белый на этом фоне: 10.36:1 (было ниже порога) */
-  background: #1e3a8a;
+  background: #3a3a3a;
 }
 
 .track-badge.volume {
   /* белый на этом фоне: 7.68:1 (было ниже порога) */
-  background: #065f46;
+  background: #4a4a4a;
 }
 
 .track-badge.volume.muted {
   /* белый на этом фоне: 10.31:1 (было ниже порога) */
-  background: #374151;
+  background: #404040;
 }
 
 .track-badge.clickable {
@@ -1249,7 +1249,7 @@
 .track-badge.clickable:hover {
   transform: scale(1.1);
   /* Наведение осветляет, но остаётся непрозрачным — по той же причине. */
-  background: #0a7d5c;
+  background: #626262;
 }
 
 /* Volume Popup */
@@ -1378,7 +1378,7 @@
 
 .in-out-marker.in-marker {
   background: var(--status-success);
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.39);
 }
 
 .in-out-marker.in-marker::before {
@@ -1394,7 +1394,7 @@
 
 .in-out-marker.out-marker {
   background: var(--status-error);
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.39);
 }
 
 .in-out-marker.out-marker::before {
@@ -1412,9 +1412,9 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(77, 255, 170, 0.15);
-  border-top: 1px solid rgba(77, 255, 170, 0.4);
-  border-bottom: 1px solid rgba(77, 255, 170, 0.4);
+  background: rgba(255, 255, 255, 0.098);
+  border-top: 1px solid rgba(255, 255, 255, 0.26);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.26);
   z-index: calc(var(--z-base) + 3);
 }
 
@@ -1434,11 +1434,11 @@
 }
 
 .track-item[data-color='orange'] .track-item-color-tag {
-  background: #f97316;
+  background: #d0d0d0;
 }
 
 .track-item[data-color='yellow'] .track-item-color-tag {
-  background: #eab308;
+  background: #d0d0d0;
 }
 
 .track-item[data-color='green'] .track-item-color-tag {
@@ -1450,11 +1450,11 @@
 }
 
 .track-item[data-color='purple'] .track-item-color-tag {
-  background: #a855f7;
+  background: #333333;
 }
 
 .track-item[data-color='pink'] .track-item-color-tag {
-  background: #ec4899;
+  background: #333333;
 }
 
 /* Timeline Markers */
@@ -1482,15 +1482,15 @@
 
 /* Marker colors */
 .timeline-marker.marker-yellow {
-  background: rgba(234, 179, 8, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 .timeline-marker.marker-yellow .marker-flag {
-  background: #eab308;
+  background: #d0d0d0;
 }
 
 .timeline-marker.marker-red {
-  background: rgba(239, 68, 68, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 .timeline-marker.marker-red .marker-flag {
@@ -1498,7 +1498,7 @@
 }
 
 .timeline-marker.marker-green {
-  background: rgba(34, 197, 94, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 .timeline-marker.marker-green .marker-flag {
@@ -1506,7 +1506,7 @@
 }
 
 .timeline-marker.marker-blue {
-  background: rgba(59, 130, 246, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 .timeline-marker.marker-blue .marker-flag {
@@ -1514,11 +1514,11 @@
 }
 
 .timeline-marker.marker-purple {
-  background: rgba(168, 85, 247, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 .timeline-marker.marker-purple .marker-flag {
-  background: #a855f7;
+  background: #333333;
 }
 
 /* Lasso Selection */
@@ -1530,7 +1530,7 @@
 .lasso-rectangle {
   position: absolute;
   border: 2px dashed var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
   pointer-events: none;
   z-index: var(--z-dropdown);
   border-radius: 4px;
@@ -1539,12 +1539,12 @@
 
 @keyframes lassoPulse {
   from {
-    border-color: rgba(0, 255, 136, 0.8);
-    background: rgba(0, 255, 136, 0.1);
+    border-color: rgba(255, 255, 255, 0.52);
+    background: rgba(255, 255, 255, 0.065);
   }
   to {
-    border-color: rgba(0, 255, 136, 1);
-    background: rgba(0, 255, 136, 0.15);
+    border-color: #f8f8f8;
+    background: rgba(255, 255, 255, 0.098);
   }
 }
 
@@ -1626,7 +1626,7 @@
     var(--vibee-green-dark),
     var(--vibee-green)
   ) !important;
-  box-shadow: 0 2px 12px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 2px 12px rgba(255, 255, 255, 0.195);
 }
 
 .export-btn:disabled {
@@ -1672,7 +1672,7 @@
 .export-btn-large:hover {
   /* На наведении заливка появляется — это подтверждение, что кнопка живая,
      а не заявка на первенство: в покое она остаётся контурной. */
-  background: rgba(255, 215, 0, 0.12);
+  background: rgba(255, 255, 255, 0.078);
   border-color: var(--vibee-green-light);
   transform: translateY(-1px);
 }
@@ -1695,7 +1695,7 @@
 .export-progress {
   font-size: 10px;
   font-weight: 600;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 @keyframes spin {
@@ -1723,7 +1723,7 @@
 }
 
 .blob-warning-dialog {
-  background: #1a1a2e;
+  background: #1b1b1b;
   border: 1px solid var(--bg-input);
   border-radius: 16px;
   padding: 24px;
@@ -1752,7 +1752,7 @@
 }
 
 .blob-warning-text {
-  color: #9ca3af;
+  color: #a2a2a2;
   font-size: 14px;
   margin-bottom: 12px;
   line-height: 1.5;
@@ -1777,7 +1777,7 @@
 }
 
 .blob-warning-hint {
-  color: #6b7280;
+  color: #727272;
   font-size: 12px;
   margin-bottom: 20px;
   line-height: 1.5;
@@ -1814,12 +1814,12 @@
     var(--vibee-green-dark),
     var(--vibee-green)
   );
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
 }
 
 .blob-warning-btn.secondary {
   background: transparent;
-  color: #9ca3af;
+  color: #a2a2a2;
   border: 1px solid var(--bg-hover);
 }
 
@@ -1844,7 +1844,7 @@
 }
 
 .reset-dialog {
-  background: #1a1a2e;
+  background: #1b1b1b;
   border: 1px solid var(--bg-input);
   border-radius: 16px;
   padding: 24px;
@@ -1873,7 +1873,7 @@
 }
 
 .reset-text {
-  color: #9ca3af;
+  color: #a2a2a2;
   font-size: 14px;
   margin-bottom: 8px;
   line-height: 1.5;
@@ -1900,7 +1900,7 @@
   cursor: pointer;
   transition: all 0.15s;
   background: transparent;
-  color: #9ca3af;
+  color: #a2a2a2;
   border: 1px solid var(--bg-hover);
 }
 
@@ -1917,13 +1917,13 @@
   cursor: pointer;
   transition: all 0.15s;
   background: var(--status-error);
-  color: #fff;
+  color: #000;
   border: none;
 }
 
 .reset-btn-danger:hover {
-  background: #dc2626;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  background: #333333;
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
 }
 
 /* Save Template Dialog */
@@ -1942,7 +1942,7 @@
 }
 
 .save-template-dialog {
-  background: #1a1a2e;
+  background: #1b1b1b;
   border: 1px solid var(--bg-input);
   border-radius: 16px;
   padding: 24px;
@@ -1967,7 +1967,7 @@
 }
 
 .save-template-text {
-  color: #9ca3af;
+  color: #a2a2a2;
   font-size: 14px;
   margin-bottom: 16px;
   line-height: 1.5;
@@ -2025,7 +2025,7 @@
     var(--vibee-green-dark),
     var(--vibee-green)
   );
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
 }
 
 .save-template-btn.primary:disabled {
@@ -2035,7 +2035,7 @@
 
 .save-template-btn.secondary {
   background: transparent;
-  color: #9ca3af;
+  color: #a2a2a2;
   border: 1px solid var(--bg-hover);
 }
 
@@ -2230,7 +2230,7 @@
 
 .play-btn:hover {
   transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.4);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.26);
 }
 
 .play-btn:active {
@@ -2244,7 +2244,7 @@
 
 .export-btn-large:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.26);
 }
 
 .export-btn-large:active:not(:disabled) {
@@ -2258,7 +2258,7 @@
 
 .browser-upload-btn:hover:not(:disabled) {
   transform: scale(1.1);
-  box-shadow: 0 2px 8px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.195);
 }
 
 /* Category chips */

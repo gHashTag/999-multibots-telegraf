@@ -28,11 +28,11 @@
 
 .leads-ws-dot.connected {
   background: var(--status-success);
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.26);
 }
 
 .leads-ws-dot.disconnected {
-  background: #6b7280;
+  background: #727272;
   animation: blink 1.5s infinite;
 }
 
@@ -223,7 +223,7 @@
 }
 
 .leads-reply-send:hover {
-  background: #4dffab;
+  background: #ffffff;
 }
 
 .leads-reply-send:disabled {

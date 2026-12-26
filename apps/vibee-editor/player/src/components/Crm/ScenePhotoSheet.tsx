@@ -1,3 +1,4 @@
+import { Camera } from 'lucide-react'
 import { useState } from 'react'
 import { BottomSheet } from '@/components/BottomSheet/BottomSheet'
 import { useLanguage } from '@/hooks/useLanguage'
@@ -131,7 +132,7 @@ export function ScenePhotoSheet({
                   e.target.value = ''
                 }}
               />
-              <span aria-hidden>📷</span>
+              <Camera size={20} aria-hidden="true" />
               <small>
                 {uploading
                   ? t('crm.client.story.photo.uploading')

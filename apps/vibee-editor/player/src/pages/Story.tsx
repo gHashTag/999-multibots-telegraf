@@ -17,7 +17,7 @@ export default function StoryPage() {
       <MyStoryWidget />
       {/* The same reels live in the chat, next to the agent who makes them. */}
       <Link className="story-to-chat" to="/chat" data-testid="story-to-chat">
-        💬 {t('story.toChat')}
+        {t('story.toChat')}
       </Link>
     </div>
   )

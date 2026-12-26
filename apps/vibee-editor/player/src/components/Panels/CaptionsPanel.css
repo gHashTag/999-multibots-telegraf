@@ -117,7 +117,7 @@
     var(--vibee-green-dark),
     var(--vibee-green)
   );
-  box-shadow: 0 2px 8px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.195);
 }
 
 .upload-caption-btn {
@@ -181,7 +181,7 @@
 
 .caption-item.current {
   border-color: var(--vibee-green);
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
 }
 
 .caption-timing {
@@ -198,7 +198,7 @@
   border-radius: 4px;
   color: #fff;
   font-size: 11px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .time-input:focus {
@@ -243,7 +243,7 @@
 }
 
 .caption-delete:hover {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--status-error);
 }
 
@@ -497,12 +497,12 @@
 }
 
 .font-option:hover {
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
   color: #fff;
 }
 
 .font-option.selected {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 

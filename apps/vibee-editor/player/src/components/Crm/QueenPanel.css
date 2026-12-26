@@ -5,7 +5,7 @@
   gap: 8px;
   min-height: 0;
   padding: 12px;
-  background: #07070a;
+  background: #070707;
   color: #fff;
   font-size: 13px;
 }
@@ -23,8 +23,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 215, 0, 0.6);
-  color: #ffd700;
+  border: 1px solid rgba(255, 255, 255, 0.39);
+  color: #e6e6e6;
   font-size: 18px;
 }
 .queen__who {
@@ -78,9 +78,9 @@
   height: auto;
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 215, 0, 0.3);
-  background: rgba(255, 215, 0, 0.04);
-  color: #f3e7a8;
+  border: 1px solid rgba(255, 255, 255, 0.195);
+  background: rgba(255, 255, 255, 0.026);
+  color: #e6e6e6;
   font: inherit;
   text-align: left;
   white-space: normal;
@@ -98,8 +98,8 @@
 .queen__msg--assistant .queen__text {
   padding: 8px 10px;
   border-radius: 12px;
-  border-left: 2px solid #ffd700;
-  background: rgba(255, 215, 0, 0.04);
+  border-left: 2px solid #e6e6e6;
+  background: rgba(255, 255, 255, 0.026);
 }
 .queen__text {
   white-space: pre-wrap;
@@ -119,7 +119,7 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px dashed rgba(0, 255, 136, 0.45);
+  border: 1px dashed rgba(255, 255, 255, 0.293);
 }
 .queen__tasks li span {
   flex: 1;
@@ -130,9 +130,9 @@
   flex: 0 0 auto;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(0, 255, 136, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.293);
   background: transparent;
-  color: #00ff88;
+  color: #f8f8f8;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -165,7 +165,7 @@
   bottom: var(--app-tabbar-total, 56px);
   height: calc(85dvh - var(--app-tabbar-total, 56px));
   border-radius: 18px 18px 0 0;
-  border-top: 1px solid rgba(255, 215, 0, 0.35);
+  border-top: 1px solid rgba(255, 255, 255, 0.227);
   z-index: 60;
 }
 

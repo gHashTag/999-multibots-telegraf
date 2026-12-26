@@ -42,7 +42,7 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   border-radius: 12px;
   color: var(--vibee-green);
 }
@@ -251,7 +251,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 255, 136, 0.15);
+  background: rgba(255, 255, 255, 0.098);
   border-radius: 50%;
   margin-bottom: 32px;
   color: var(--vibee-green);

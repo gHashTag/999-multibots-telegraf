@@ -105,7 +105,11 @@
   height: 100%;
   padding: 24px;
   gap: 16px;
-  background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-secondary) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bg-elevated) 0%,
+    var(--bg-secondary) 100%
+  );
 }
 
 .result-audio-icon {
@@ -158,12 +162,12 @@
 
 /* Add to Timeline Button - Green */
 .result-add-timeline-btn {
-  background: linear-gradient(135deg, var(--status-success), #16a34a);
-  color: #fff;
+  background: linear-gradient(135deg, var(--status-success), #c8c8c8);
+  color: #000;
 }
 
 .result-add-timeline-btn:hover {
-  background: linear-gradient(135deg, #16a34a, #15803d);
+  background: linear-gradient(135deg, #c8c8c8, #646464);
   transform: scale(1.05);
 }
 
@@ -178,16 +182,24 @@
 
 .result-remove-btn:hover {
   background: var(--status-error);
-  color: #fff;
+  color: #000;
 }
 
 .result-share-btn {
-  background: linear-gradient(135deg, var(--vibee-green) 0%, var(--vibee-green-dark) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--vibee-green) 0%,
+    var(--vibee-green-dark) 100%
+  );
   color: #000;
 }
 
 .result-share-btn:hover {
-  background: linear-gradient(135deg, var(--vibee-green-light) 0%, var(--vibee-green) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--vibee-green-light) 0%,
+    var(--vibee-green) 100%
+  );
   transform: scale(1.05);
 }
 

@@ -88,11 +88,11 @@ const OUTPUT_TABS: {
 ]
 
 // Platform configuration
-const PLATFORM_CONFIG: { id: Platform; label: string; emoji: string }[] = [
-  { id: 'instagram', label: 'Instagram', emoji: '📸' },
-  { id: 'tiktok', label: 'TikTok', emoji: '🎵' },
-  { id: 'youtube', label: 'YouTube', emoji: '📺' },
-  { id: 'telegram', label: 'Telegram', emoji: '📨' },
+const PLATFORM_CONFIG: { id: Platform; label: string }[] = [
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'tiktok', label: 'TikTok' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'telegram', label: 'Telegram' },
 ]
 
 function ScriptContent() {
@@ -325,16 +325,16 @@ function ScriptContent() {
     const caption = output.captions['instagram']
 
     const fullScript = `
-📝 VOICEOVER
+VOICEOVER
 ${getCurrentVoiceover()}
 
-🖼️ COVER PROMPT
+COVER PROMPT
 ${output.coverPrompt}
 
-🎬 B-ROLL
+B-ROLL
 ${output.broll.map((b, i) => `${i + 1}. [${b.startSec}s-${b.endSec}s] ${b.prompt}`).join('\n')}
 
-📱 CAPTION (Instagram)
+CAPTION (Instagram)
 ${caption?.text || ''}
 ${caption?.hashtags?.join(' ') || ''}
 `.trim()
@@ -625,7 +625,6 @@ ${caption?.hashtags?.join(' ') || ''}
                     className={`script-platform-tab ${selectedPlatform === platform.id ? 'active' : ''}`}
                     onClick={() => setSelectedPlatform(platform.id)}
                   >
-                    <span>{platform.emoji}</span>
                     <span>{platform.label}</span>
                   </button>
                 ))}
@@ -711,7 +710,7 @@ ${caption?.hashtags?.join(' ') || ''}
   }
 
   return (
-    <div className="script-page">
+    <div className="script-page kit-sky">
       <Header />
       <AiPipelineNav />
 
@@ -791,7 +790,7 @@ ${caption?.hashtags?.join(' ') || ''}
               >
                 {NICHE_OPTIONS.map(opt => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.emoji} {getLabel(opt)}
+                    {getLabel(opt)}
                   </option>
                 ))}
               </select>
@@ -809,7 +808,7 @@ ${caption?.hashtags?.join(' ') || ''}
                       setInput({ ...input, style: opt.value as ScriptStyle })
                     }
                   >
-                    {opt.emoji} {getLabel(opt)}
+                    {getLabel(opt)}
                   </button>
                 ))}
               </div>
@@ -846,13 +845,13 @@ ${caption?.hashtags?.join(' ') || ''}
                   className={`script-chip ${input.language === 'ru' ? 'active' : ''}`}
                   onClick={() => setInput({ ...input, language: 'ru' })}
                 >
-                  🇷🇺 {lang === 'ru' ? 'Русский' : 'Russian'}
+                  {lang === 'ru' ? 'Русский' : 'Russian'}
                 </button>
                 <button
                   className={`script-chip ${input.language === 'en' ? 'active' : ''}`}
                   onClick={() => setInput({ ...input, language: 'en' })}
                 >
-                  🇺🇸 {lang === 'ru' ? 'Английский' : 'English'}
+                  {lang === 'ru' ? 'Английский' : 'English'}
                 </button>
               </div>
             </div>
@@ -1036,12 +1035,14 @@ ${caption?.hashtags?.join(' ') || ''}
                         </span>
                         <span className="script-template-meta">
                           {
-                            NICHE_OPTIONS.find(n => n.value === template.niche)
-                              ?.emoji
+                            NICHE_OPTIONS.find(
+                              n => n.value === template.niche
+                            )?.[lang === 'ru' ? 'labelRu' : 'labelEn']
                           }{' '}
                           {
-                            STYLE_OPTIONS.find(s => s.value === template.style)
-                              ?.emoji
+                            STYLE_OPTIONS.find(
+                              s => s.value === template.style
+                            )?.[lang === 'ru' ? 'labelRu' : 'labelEn']
                           }{' '}
                           {template.duration}s
                         </span>
@@ -1105,8 +1106,9 @@ ${caption?.hashtags?.join(' ') || ''}
                       </span>
                       <span className="script-history-niche">
                         {
-                          NICHE_OPTIONS.find(n => n.value === item.input.niche)
-                            ?.emoji
+                          NICHE_OPTIONS.find(
+                            n => n.value === item.input.niche
+                          )?.[lang === 'ru' ? 'labelRu' : 'labelEn']
                         }
                       </span>
                     </div>

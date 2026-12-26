@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { useAtom } from 'jotai'
+import { useAtom, useSetAtom } from 'jotai'
+import { Globe } from 'lucide-react'
+import { Header } from '@/components/Header'
+import { openLoginAtom } from '@/atoms/user'
 import './Browser.css'
 import { useLanguage } from '@/hooks/useLanguage'
 import {
@@ -101,6 +104,7 @@ const TYPE_PARAM = 'type'
  */
 export default function BrowserPage() {
   const { t, lang } = useLanguage()
+  const openLogin = useSetAtom(openLoginAtom)
   const [view, setView] = useState<BrowserSessionView | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -332,7 +336,7 @@ export default function BrowserPage() {
   const sheetStyle = { ['--sheet-peek' as string]: `${peekPx}px` }
 
   const rootClass = [
-    'remote-browser',
+    'remote-browser kit-sky',
     embedded ? 'remote-browser--live remote-browser--tabs' : '',
     /* The minimal view reuses full screen's stage: fixed, over the app. */
     minimal ? 'remote-browser--full remote-browser--minimal' : '',
@@ -618,129 +622,143 @@ export default function BrowserPage() {
   )
 
   return (
-    <div className={rootClass} style={sheetStyle}>
-      <header className="remote-browser__head">
-        <h1>{t('browser.title')}</h1>
-        <p className="remote-browser__lead">{t('browser.lead')}</p>
-      </header>
+    <>
+      {/* While the picture is not up, the page has the app's own top line. */}
+      {live ? null : <Header />}
+      <div className={rootClass} style={sheetStyle}>
+        <header className="remote-browser__head">
+          <h1>{t('browser.title')}</h1>
+          <p className="remote-browser__lead">{t('browser.lead')}</p>
+        </header>
 
-      {view === null && !error ? (
-        <BrandLoader label={t('browser.loading')} />
-      ) : null}
+        {view === null && !error ? (
+          <BrandLoader label={t('browser.loading')} />
+        ) : null}
 
-      {/* It did not forget them: the profile is where they left it. */}
-      {explainGone ? (
-        <p className="remote-browser__notice">{t('browser.wentOut')}</p>
-      ) : null}
+        {/* It did not forget them: the profile is where they left it. */}
+        {explainGone ? (
+          <p className="remote-browser__notice">{t('browser.wentOut')}</p>
+        ) : null}
 
-      {state === 'unavailable' ? (
-        <p className="remote-browser__notice">{t('browser.unavailable')}</p>
-      ) : null}
+        {state === 'unavailable' ? (
+          <p className="remote-browser__notice">{t('browser.unavailable')}</p>
+        ) : null}
 
-      {/* Not an error: the ordinary state of somebody who has not signed in. */}
-      {state === 'signin' ? (
-        <p className="remote-browser__notice">{t('browser.signInFirst')}</p>
-      ) : null}
-
-      {error ? (
-        <p className="remote-browser__error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {state === 'none' && view !== null ? (
-        <section className="remote-browser__start">
-          {/* The promise, before the button, not after it. */}
-          <p className="remote-browser__promise">{t('browser.youSignIn')}</p>
-          <button
-            type="button"
-            className="remote-browser__cta"
-            disabled={busy}
-            onClick={() => void act(openBrowserSession)}
-          >
-            {busy ? t('browser.opening') : t('browser.open')}
-          </button>
-          <p className="remote-browser__muted">{t('browser.startsIn')}</p>
-        </section>
-      ) : null}
-
-      {live ? (
-        <section className="remote-browser__live">
-          {/* Every page of the pod, one tap away (components/Browser/TabStrip). */}
-          {embedded ? <TabStrip live={live && onThisTab} /> : null}
-
-          {embedded ? (
-            /*
-             * The glow says an agent is working in here. It stops the moment
-             * the person touches the frame: from then on THEY are driving,
-             * and a screen that kept claiming otherwise would be lying.
-             */
-            <div
-              ref={stage}
-              className={
-                agentWorking
-                  ? 'remote-browser__stage remote-browser__stage--working'
-                  : 'remote-browser__stage'
-              }
-              /* A click, not a passing pointer (lib/deliberateTouch.ts). */
-              onClick={takeTheWheel}
-              onKeyDownCapture={takeTheWheel}
+        {/* Not an error: the ordinary state of somebody who has not signed in. */}
+        {state === 'signin' ? (
+          <section className="kit-empty">
+            <Globe size={40} strokeWidth={1.25} aria-hidden="true" />
+            <p>{t('browser.signInFirst')}</p>
+            <button
+              type="button"
+              className="remote-browser__cta"
+              onClick={() => openLogin(null)}
             >
-              <iframe
-                ref={frame}
-                className="remote-browser__frame"
-                src={absoluteViewUrl(view!.viewUrl!, lang)}
-                title={t('browser.title')}
-                allow="clipboard-read; clipboard-write; fullscreen"
-                onLoad={e => {
-                  /* Every load is a new window inside: listen to that one. */
-                  unlistenFrame.current?.()
-                  unlistenFrame.current = listenForTouchInside(
-                    e.currentTarget,
-                    window,
-                    takeTheWheel
-                  )
-                }}
-              />
-            </div>
-          ) : (
-            <div className="remote-browser__elsewhere">
-              <a
-                className="remote-browser__cta"
-                href={absoluteViewUrl(view!.viewUrl!)}
-                target="_blank"
-                rel="noreferrer"
+              {t('login.button')}
+            </button>
+          </section>
+        ) : null}
+
+        {error ? (
+          <p className="remote-browser__error" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        {state === 'none' && view !== null ? (
+          <section className="remote-browser__start">
+            {/* The promise, before the button, not after it. */}
+            <p className="remote-browser__promise">{t('browser.youSignIn')}</p>
+            <button
+              type="button"
+              className="remote-browser__cta"
+              disabled={busy}
+              onClick={() => void act(openBrowserSession)}
+            >
+              {busy ? t('browser.opening') : t('browser.open')}
+            </button>
+            <p className="remote-browser__muted">{t('browser.startsIn')}</p>
+          </section>
+        ) : null}
+
+        {live ? (
+          <section className="remote-browser__live">
+            {/* Every page of the pod, one tap away (components/Browser/TabStrip). */}
+            {embedded ? <TabStrip live={live && onThisTab} /> : null}
+
+            {embedded ? (
+              /*
+               * The glow says an agent is working in here. It stops the moment
+               * the person touches the frame: from then on THEY are driving,
+               * and a screen that kept claiming otherwise would be lying.
+               */
+              <div
+                ref={stage}
+                className={
+                  agentWorking
+                    ? 'remote-browser__stage remote-browser__stage--working'
+                    : 'remote-browser__stage'
+                }
+                /* A click, not a passing pointer (lib/deliberateTouch.ts). */
+                onClick={takeTheWheel}
+                onKeyDownCapture={takeTheWheel}
               >
-                {t('browser.openTab')}
-              </a>
-              <p className="remote-browser__muted">{t('browser.whyTab')}</p>
-            </div>
-          )}
+                <iframe
+                  ref={frame}
+                  className="remote-browser__frame"
+                  src={absoluteViewUrl(view!.viewUrl!, lang)}
+                  title={t('browser.title')}
+                  allow="clipboard-read; clipboard-write; fullscreen"
+                  onLoad={e => {
+                    /* Every load is a new window inside: listen to that one. */
+                    unlistenFrame.current?.()
+                    unlistenFrame.current = listenForTouchInside(
+                      e.currentTarget,
+                      window,
+                      takeTheWheel
+                    )
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="remote-browser__elsewhere">
+                <a
+                  className="remote-browser__cta"
+                  href={absoluteViewUrl(view!.viewUrl!)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t('browser.openTab')}
+                </a>
+                <p className="remote-browser__muted">{t('browser.whyTab')}</p>
+              </div>
+            )}
 
-          {minimal || layout === 'sheet' ? (
-            <DetentSheet
-              detent={sheet}
-              onDetent={setSheet}
-              label={t('browser.sheet.label')}
-              peek={peekLine}
-              peekPx={peekPx}
-              className={
-                [
-                  minimal ? 'detent-sheet--glass' : '',
-                  /* The sheet glows too while the agent works. */
-                  agentWorking ? 'detent-sheet--working' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ') || undefined
-              }
-            >
-              {underPicture}
-            </DetentSheet>
-          ) : (
-            underPicture
-          )}
-        </section>
-      ) : null}
-    </div>
+            {minimal || layout === 'sheet' ? (
+              <DetentSheet
+                detent={sheet}
+                onDetent={setSheet}
+                label={t('browser.sheet.label')}
+                peek={peekLine}
+                peekPx={peekPx}
+                className={
+                  [
+                    minimal ? 'detent-sheet--glass' : '',
+                    /* The sheet glows too while the agent works. */
+                    agentWorking ? 'detent-sheet--working' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+              >
+                {underPicture}
+              </DetentSheet>
+            ) : (
+              underPicture
+            )}
+          </section>
+        ) : null}
+      </div>
+    </>
   )
 }

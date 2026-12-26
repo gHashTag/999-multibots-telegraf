@@ -82,9 +82,9 @@
   cursor: pointer;
 }
 .client-picker__filters button.is-on {
-  border-color: rgba(0, 255, 136, 0.5);
-  background: rgba(0, 255, 136, 0.08);
-  color: #00ff88;
+  border-color: rgba(255, 255, 255, 0.325);
+  background: rgba(255, 255, 255, 0.052);
+  color: #f8f8f8;
 }
 .client-picker__count {
   margin-left: auto;
@@ -144,8 +144,8 @@
   flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(0, 255, 136, 0.4);
-  color: #00ff88;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #f8f8f8;
   font-size: 11px;
 }
 .client-picker__empty {

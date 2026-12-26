@@ -215,7 +215,7 @@
 }
 
 .feed-card-error span {
-  color: #fca5a5;
+  color: #c8c8c8;
 }
 
 /* Retry button in error state */
@@ -277,7 +277,7 @@
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  background: rgba(168, 85, 247, 0.9); /* Purple gradient */
+  background: rgba(255, 255, 255, 0.585); /* Purple gradient */
   color: #fff;
   font-size: 10px;
   font-weight: 600;
@@ -291,7 +291,7 @@
 
 .feed-card-remix:hover {
   transform: scale(1.05);
-  background: rgba(168, 85, 247, 1);
+  background: #333333;
 }
 
 /* Remix Info Modal */
@@ -345,7 +345,7 @@
 }
 
 .remix-icon {
-  color: #a855f7; /* Purple */
+  color: #c8c8c8; /* Purple */
 }
 
 .remix-info-content {
@@ -367,7 +367,7 @@
   height: 64px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #a855f7;
+  border: 3px solid #c8c8c8;
 }
 
 .remix-info-actions {
@@ -515,7 +515,7 @@
 }
 
 .like-btn.liked {
-  color: #e30b5c;
+  color: #c8c8c8;
 }
 
 /* Use button */
@@ -565,8 +565,8 @@
   gap: 8px;
   padding: 12px;
   margin: 8px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.195);
   border-radius: 6px;
   color: var(--status-error);
   font-size: 12px;
@@ -574,8 +574,8 @@
 
 .feed-error button {
   padding: 4px 12px;
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 4px;
   color: var(--status-error);
   font-size: 11px;
@@ -583,7 +583,7 @@
 }
 
 .feed-error button:hover {
-  background: rgba(239, 68, 68, 0.3);
+  background: rgba(255, 255, 255, 0.195);
 }
 
 /* Load more */
@@ -993,11 +993,11 @@
 
 /* Like button - red when liked */
 .action-btn.like-btn.liked {
-  color: #e30b5c;
+  color: #c8c8c8;
 }
 
 .action-btn.like-btn.liked svg {
-  filter: drop-shadow(0 2px 8px rgba(227, 11, 92, 0.6));
+  filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.39));
   animation: heartPop 0.3s ease;
 }
 
@@ -1005,15 +1005,15 @@
    Золото бренда t27: #FFD700 — единственное золотое пятно в экшн-баре.
    Не подарена — контур (полу-прозрачное золото); подарена — залита. */
 .action-btn.star-btn {
-  color: rgba(255, 215, 0, 0.55);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .action-btn.star-btn.starred {
-  color: #ffd700;
+  color: #e6e6e6;
 }
 
 .action-btn.star-btn.starred svg {
-  filter: drop-shadow(0 2px 8px rgba(255, 215, 0, 0.45));
+  filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.293));
 }
 
 .action-btn.star-btn:disabled {
@@ -1055,7 +1055,7 @@
 }
 
 .action-btn.sound-btn.unmuted svg {
-  filter: drop-shadow(0 2px 8px rgba(34, 197, 94, 0.5));
+  filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.325));
 }
 
 /* Remix button - golden accent */
@@ -1064,7 +1064,7 @@
 }
 
 .action-btn.remix-btn svg {
-  filter: drop-shadow(0 2px 8px rgba(0, 255, 136, 0.5));
+  filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.325));
 }
 
 .action-btn.remix-btn:hover {
@@ -1084,7 +1084,7 @@
 
 .action-btn.delete-btn:hover {
   color: var(--status-error);
-  background: rgba(239, 68, 68, 0.15);
+  background: rgba(255, 255, 255, 0.098);
 }
 
 .action-btn.delete-btn:disabled {
@@ -1553,11 +1553,11 @@
 
 .delete-confirm-buttons .confirm-btn {
   background: var(--status-error);
-  color: #fff;
+  color: #000;
 }
 
 .delete-confirm-buttons .confirm-btn:hover {
-  background: #dc2626;
+  background: #333333;
 }
 
 @keyframes fadeIn {

@@ -4,7 +4,7 @@
   background: linear-gradient(
     180deg,
     transparent,
-    rgba(0, 255, 136, 0.02),
+    rgba(255, 255, 255, 0.013),
     transparent
   );
 }
@@ -22,8 +22,8 @@
 .creator-showcase-badge {
   display: inline-block;
   padding: 6px 14px;
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 100px;
   font-size: 12px;
   font-weight: 600;
@@ -50,7 +50,7 @@
 
 .creator-showcase-subtitle {
   font-size: 16px;
-  color: #9ca3af;
+  color: #a2a2a2;
   margin: 0;
   max-width: 500px;
   margin-left: auto;
@@ -78,7 +78,7 @@
 
 .creator-card:hover {
   background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(0, 255, 136, 0.2);
+  border-color: rgba(255, 255, 255, 0.13);
   transform: translateY(-4px);
 }
 
@@ -140,7 +140,7 @@
 
 .creator-username {
   font-size: 13px;
-  color: #6b7280;
+  color: #727272;
 }
 
 /* Stats */
@@ -175,7 +175,7 @@
 
 .creator-stat-label {
   font-size: 11px;
-  color: #6b7280;
+  color: #727272;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -189,7 +189,7 @@
 /* Quote */
 .creator-quote {
   font-size: 14px;
-  color: #9ca3af;
+  color: #a2a2a2;
   font-style: italic;
   line-height: 1.6;
   margin: 0;

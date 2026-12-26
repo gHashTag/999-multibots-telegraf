@@ -63,8 +63,8 @@
 }
 
 .tab-strip__tab.is-active {
-  border-color: #00ff88;
-  background: rgba(0, 255, 136, 0.08);
+  border-color: #f8f8f8;
+  background: rgba(255, 255, 255, 0.052);
 }
 
 .tab-strip__pick {
@@ -118,13 +118,13 @@
 }
 
 .tab-strip__host {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 10px;
   color: rgba(255, 255, 255, 0.5);
 }
 
 .tab-strip__tab.is-active .tab-strip__title {
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 .tab-strip__close,
@@ -152,7 +152,7 @@
 
 .tab-strip__close:active,
 .tab-strip__new:active {
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 .tab-strip button:disabled {
@@ -162,18 +162,18 @@
 .tab-strip__refused {
   margin: 0;
   font-size: 12px;
-  color: #f5c542;
+  color: #d0d0d0;
 }
 
 /* v2: the agent's mark beside the title, and the confirm before closing. */
 .tab-strip__agent {
   margin-right: 4px;
   font-size: 12px;
-  color: #f5c542;
+  color: #d0d0d0;
 }
 
 .tab-strip__agent.is-chat {
-  color: #7fd4ff;
+  color: #c8c8c8;
 }
 
 .tab-strip__confirm {
@@ -181,9 +181,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid rgba(245, 197, 66, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.325);
   border-radius: 10px;
-  background: rgba(245, 197, 66, 0.08);
+  background: rgba(255, 255, 255, 0.052);
 }
 
 .tab-strip__confirm-text {
@@ -208,9 +208,9 @@
 }
 
 .tab-strip__confirm-close {
-  border: 1px solid #f5c542;
-  background: rgba(245, 197, 66, 0.15);
-  color: #f5c542;
+  border: 1px solid #d0d0d0;
+  background: rgba(255, 255, 255, 0.098);
+  color: #d0d0d0;
 }
 
 .tab-strip__confirm-keep {

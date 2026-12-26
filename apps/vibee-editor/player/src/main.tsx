@@ -7,6 +7,8 @@ import './styles/design-system.css'
 // runtime hook only ever overrides them. Must load after the base sheets.
 import './styles/telegram.css'
 import './styles/board-shell.css'
+import './components/Kit/kit.css'
+import './components/Kit/controls.css'
 import App from './App.tsx'
 import { initSentry } from './lib/sentry'
 import { captureReturnTarget } from './lib/returnTarget'
@@ -18,6 +20,7 @@ import { startAppSessionHealing } from './lib/appSession'
 import { IS_EMBED, announceStorageBlocked } from './lib/embed'
 import { applyShell, shellOf } from './lib/shell'
 import { isTelegram } from './lib/telegram'
+import { keepAppFresh } from './lib/freshApp'
 import { survivesStorageReset } from '@/lib/storageReset'
 
 // Initialize Sentry error tracking
@@ -93,6 +96,9 @@ if (storedVersion !== STORAGE_VERSION) {
 }
 
 // Register Service Workers
+// A folded mini app lives for days: it looks for a newer build by itself.
+if (!import.meta.env.DEV && !IS_EMBED) keepAppFresh()
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     // Video Cache Service Worker (Phase 12 optimization)

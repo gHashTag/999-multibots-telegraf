@@ -26,8 +26,8 @@
 }
 
 .level-switch__chip.is-on {
-  background: var(--accent, #7c5cff);
-  border-color: var(--accent, #7c5cff);
+  background: var(--accent, #333333);
+  border-color: var(--accent, #c8c8c8);
   color: #fff;
 }
 
@@ -83,7 +83,7 @@
 .level-dashboard__shortcut {
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--accent, #7c5cff);
+  background: var(--accent, #333333);
   color: #fff;
   font-size: 13px;
   text-decoration: none;

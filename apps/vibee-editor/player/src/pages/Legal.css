@@ -21,7 +21,7 @@
   font-size: 2.5rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
-  background: linear-gradient(135deg, var(--vibee-green), #4dffab);
+  background: linear-gradient(135deg, var(--vibee-green), #ffffff);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -81,7 +81,7 @@
 }
 
 .legal-container a:hover {
-  color: #4dffab;
+  color: #ffffff;
   text-decoration: underline;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .legal-back a:hover {
-  color: #4dffab;
+  color: #ffffff;
 }
 
 /* Responsive */

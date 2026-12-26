@@ -182,7 +182,9 @@ export function FeedPanel({ fullscreen = false }: FeedPanelProps) {
               t() на неизвестном ключе вернул бы аргумент как есть, скрыв
               ошибку в цепочке. */}
           {error}
-          <button onClick={handleRefresh}>{t('feed.retry')}</button>
+          <button className="feed-error__retry" onClick={handleRefresh}>
+            {t('feed.retry')}
+          </button>
         </div>
       )}
 

@@ -108,7 +108,7 @@
   left: 50%;
   width: 32px;
   height: 2px;
-  background: linear-gradient(90deg, #555, #f8f8f8 45%, #d5deea 60%, #555);
+  background: linear-gradient(90deg, #555, #f8f8f8 45%, #dddddd 60%, #555);
   transform: translateX(-50%);
 }
 

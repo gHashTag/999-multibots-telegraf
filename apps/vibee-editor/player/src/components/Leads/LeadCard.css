@@ -26,18 +26,18 @@
 
 /* Unread state */
 .lead-card--unread {
-  background: rgba(0, 255, 136, 0.08);
-  border-color: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.052);
+  border-color: rgba(255, 255, 255, 0.13);
 }
 
 .lead-card--unread:hover {
-  background: rgba(0, 255, 136, 0.12);
+  background: rgba(255, 255, 255, 0.078);
 }
 
 /* Blocked state */
 .lead-card--blocked {
   opacity: 0.5;
-  background: rgba(239, 68, 68, 0.05);
+  background: rgba(255, 255, 255, 0.033);
 }
 
 /* ===============================
@@ -52,7 +52,7 @@
   background: linear-gradient(
     135deg,
     var(--vibee-green, var(--vibee-green)) 0%,
-    #00cc66 100%
+    #c8c8c8 100%
   );
   display: flex;
   align-items: center;
@@ -185,60 +185,60 @@
 
 /* Quality badges */
 .lead-card-badge--quality-high {
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-success);
 }
 
 .lead-card-badge--quality-medium {
-  background: rgba(234, 179, 8, 0.2);
-  color: #eab308;
+  background: rgba(255, 255, 255, 0.13);
+  color: #d0d0d0;
 }
 
 .lead-card-badge--quality-low {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-error);
 }
 
 /* Intent badge */
 .lead-card-badge--intent {
-  background: rgba(99, 102, 241, 0.2);
-  color: #6366f1;
+  background: rgba(255, 255, 255, 0.13);
+  color: #c8c8c8;
 }
 
 /* Trigger badge */
 .lead-card-badge--trigger {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green, var(--vibee-green));
 }
 
 /* Status badges */
 .lead-card-badge--status-new {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 
 .lead-card-badge--status-contacted {
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-success);
 }
 
 .lead-card-badge--status-qualified {
-  background: rgba(168, 85, 247, 0.2);
-  color: #a855f7;
+  background: rgba(255, 255, 255, 0.13);
+  color: #c8c8c8;
 }
 
 .lead-card-badge--status-won {
-  background: rgba(34, 197, 94, 0.3);
+  background: rgba(255, 255, 255, 0.195);
   color: var(--color-status-success);
 }
 
 .lead-card-badge--status-lost {
-  background: rgba(107, 114, 128, 0.2);
-  color: #6b7280;
+  background: rgba(114, 114, 114, 0.2);
+  color: #727272;
 }
 
 .lead-card-badge--status-blocked {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-error);
 }
 
@@ -298,28 +298,28 @@
 
 /* Action variants */
 .lead-card-action--allow:hover {
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-success);
 }
 
 .lead-card-action--block:hover {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--color-status-error);
 }
 
 .lead-card-action--reply:hover {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   color: var(--vibee-green);
 }
 
 .lead-card-action--mute:hover {
-  background: rgba(234, 179, 8, 0.2);
-  color: #eab308;
+  background: rgba(255, 255, 255, 0.13);
+  color: #d0d0d0;
 }
 
 .lead-card-action--open:hover {
-  background: rgba(168, 85, 247, 0.2);
-  color: #a855f7;
+  background: rgba(255, 255, 255, 0.13);
+  color: #c8c8c8;
 }
 
 /* Loading spinner */

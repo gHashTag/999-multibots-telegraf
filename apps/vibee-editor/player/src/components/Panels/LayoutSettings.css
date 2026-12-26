@@ -52,7 +52,7 @@
 }
 
 .layout-option.active {
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(255, 255, 255, 0.065);
   border-color: var(--vibee-green);
   color: var(--vibee-green);
 }

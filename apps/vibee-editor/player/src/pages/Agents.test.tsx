@@ -58,7 +58,7 @@ afterEach(() => {
 })
 
 describe('agent labour market', () => {
-  it('shows Blogger as hireable and trainees as unavailable', () => {
+  it('shows what can be opened today and one price, nothing in training', () => {
     act(() =>
       root.render(
         <MemoryRouter>
@@ -69,18 +69,17 @@ describe('agent labour market', () => {
     expect(
       host.querySelector<HTMLAnchorElement>('a[href="/agents/blogger/work"]')
         ?.textContent
-    ).toContain('Hire this agent')
-    expect(
-      [...host.querySelectorAll('.agent-card__cta--disabled')].filter(node =>
-        node.textContent?.includes('Training — join later')
-      )
-    ).toHaveLength(TRAINING)
+    ).toContain('Open')
+    // Owner, 2026-12-26: "delete the old information, do not confuse people".
     expect(TRAINING).toBeGreaterThan(0)
-    expect(host.textContent).toContain('designed, not active yet')
+    expect(host.querySelectorAll('.agent-card')).toHaveLength(
+      MARKETPLACE_AGENTS.length - TRAINING
+    )
+    expect(host.textContent).not.toMatch(/70%|training|in design|escrow/i)
+    expect(host.querySelectorAll('[data-testid="all-agents"]')).toHaveLength(1)
     expect(
       host.querySelector<HTMLAnchorElement>('a[href="/agents/connect"]')
-        ?.textContent
-    ).toContain('Connect a harness')
+    ).not.toBeNull()
   })
 })
 
@@ -102,7 +101,7 @@ describe('owner preview (#2957)', () => {
       const link = host.querySelector<HTMLAnchorElement>(
         `a.agent-card__cta--preview[href="/agents/${a.id}/work"]`
       )
-      expect(link?.textContent, a.id).toContain('Owner preview')
+      expect(link?.textContent, a.id).toContain('Open as the owner')
     }
     expect(host.querySelectorAll('.agent-card__cta--disabled')).toHaveLength(0)
   })
@@ -127,6 +126,7 @@ describe('what was measured, next to what is promised', () => {
     )
 
   it('shows the last verdict and its day, a failure as plainly as a pass', () => {
+    keeperAnswer = true // the failing one is a trainee, a keeper's card
     verdictsAnswer = {
       blogger: {
         agent: 'blogger',
@@ -204,17 +204,16 @@ describe('hire by evidence', () => {
     const link = host.querySelector<HTMLAnchorElement>(
       'a.agent-card__cta[href="/agents/job/work"]'
     )
-    expect(link?.textContent).toContain('Hire this agent')
-    expect(host.textContent).toContain('earned by 7 days of checks')
+    expect(link?.textContent).toContain('Open')
   })
 
-  it('short of seven, the card says how far, and hiring stays closed', () => {
+  it('short of seven it is not shown to people, and a keeper sees how far', () => {
     keeperAnswer = false
     verdictsAnswer = { job: verdict('job', 3) }
     draw()
+    expect(host.querySelector('a[href="/agents/job/work"]')).toBeNull()
+    keeperAnswer = true
+    draw()
     expect(host.textContent).toContain('3 of 7')
-    expect(
-      host.querySelector('a.agent-card__cta[href="/agents/job/work"]')
-    ).toBeNull()
   })
 })

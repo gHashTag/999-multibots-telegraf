@@ -321,7 +321,7 @@ function ProfileTokens({ isOwn }: { isOwn: boolean }) {
     .join('')
   return (
     <div className="profile-tokens">
-      💰 {tokens} токенов{priceCaption}
+      {tokens} токенов{priceCaption}
     </div>
   )
 }

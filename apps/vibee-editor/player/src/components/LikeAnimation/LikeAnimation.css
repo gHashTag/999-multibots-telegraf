@@ -12,7 +12,7 @@
   pointer-events: none;
   z-index: var(--z-dropdown);
   animation: heart-pop 1s ease-out forwards;
-  filter: drop-shadow(0 4px 12px rgba(239, 68, 68, 0.5));
+  filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.325));
 }
 
 @keyframes heart-pop {

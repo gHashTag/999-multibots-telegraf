@@ -21,17 +21,17 @@
   background:
     radial-gradient(
       ellipse 80% 50% at 50% -20%,
-      rgba(0, 255, 136, 0.3),
+      rgba(255, 255, 255, 0.195),
       transparent
     ),
     radial-gradient(
       ellipse 60% 40% at 80% 60%,
-      rgba(77, 255, 170, 0.15),
+      rgba(255, 255, 255, 0.098),
       transparent
     ),
     radial-gradient(
       ellipse 50% 30% at 20% 80%,
-      rgba(0, 255, 136, 0.1),
+      rgba(255, 255, 255, 0.065),
       transparent
     );
 }
@@ -84,8 +84,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px 6px 6px;
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.195);
   border-radius: 100px;
   width: fit-content;
 }
@@ -106,7 +106,7 @@
 
 .hero-badge-text {
   font-size: 13px;
-  color: #d1d5db;
+  color: #d5d5d5;
 }
 
 .hero-title {
@@ -128,7 +128,7 @@
 
 .hero-subtitle {
   font-size: clamp(14px, 2vw, 18px);
-  color: #9ca3af;
+  color: #a2a2a2;
   margin: 0;
   line-height: 1.6;
   max-width: 480px;
@@ -156,12 +156,12 @@
   font-weight: 600;
   font-size: 16px;
   transition: all 0.3s;
-  box-shadow: 0 4px 24px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 24px rgba(255, 255, 255, 0.195);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(0, 255, 136, 0.5);
+  box-shadow: 0 8px 32px rgba(255, 255, 255, 0.325);
   text-decoration: none;
 }
 
@@ -221,7 +221,7 @@
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: #727272;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
@@ -251,7 +251,7 @@
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.1),
     0 25px 50px -12px rgba(0, 0, 0, 0.5),
-    0 0 80px rgba(0, 255, 136, 0.15);
+    0 0 80px rgba(255, 255, 255, 0.098);
 }
 
 .hero-video-glow {
@@ -431,7 +431,7 @@
 
 .hero-trust-label {
   font-size: 12px;
-  color: #6b7280;
+  color: #727272;
   text-transform: uppercase;
   letter-spacing: 2px;
 }
@@ -447,12 +447,12 @@
 .trust-logo {
   font-size: 16px;
   font-weight: 600;
-  color: #4b5563;
+  color: #545454;
   transition: color 0.3s;
 }
 
 .trust-logo:hover {
-  color: #9ca3af;
+  color: #a2a2a2;
 }
 
 /* ============================================

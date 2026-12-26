@@ -89,9 +89,9 @@
 }
 
 .connect-tg input:focus {
-  border-color: var(--vibee-green, #00ff88);
+  border-color: var(--vibee-green, #f8f8f8);
   box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--vibee-green, #00ff88) 18%, transparent);
+    color-mix(in srgb, var(--vibee-green, #f8f8f8) 18%, transparent);
 }
 
 /* The code is short, fixed-width and read back digit by digit off another
@@ -108,7 +108,7 @@
   font-size: 17px;
   font-weight: 600;
   color: #000;
-  background: var(--vibee-green, #00ff88);
+  background: var(--vibee-green, #f8f8f8);
   border: 0;
   border-radius: 12px;
   cursor: pointer;
@@ -125,7 +125,7 @@
  * and "this screen is broken" looked the same. Dimmed, not erased.
  */
 .connect-tg button:disabled {
-  background: color-mix(in srgb, var(--vibee-green, #00ff88) 28%, transparent);
+  background: color-mix(in srgb, var(--vibee-green, #f8f8f8) 28%, transparent);
   color: rgba(0, 0, 0, 0.55);
   cursor: not-allowed;
 }
@@ -133,9 +133,9 @@
 /* Disconnect is destructive and must not wear the same green as "connect". */
 .connect-tg button.connect-tg__off {
   background: transparent;
-  color: var(--vibee-gold, #ffd700);
+  color: var(--vibee-gold, #e6e6e6);
   border: 1px solid
-    color-mix(in srgb, var(--vibee-gold, #ffd700) 45%, transparent);
+    color-mix(in srgb, var(--vibee-gold, #e6e6e6) 45%, transparent);
 }
 
 .connect-tg__facts {
@@ -169,10 +169,10 @@
   padding: 12px 14px;
   font-size: 15px;
   line-height: 1.45;
-  color: var(--vibee-gold, #ffd700);
-  background: color-mix(in srgb, var(--vibee-gold, #ffd700) 8%, transparent);
+  color: #000;
+  background: color-mix(in srgb, var(--vibee-gold, #e6e6e6) 8%, transparent);
   border: 1px solid
-    color-mix(in srgb, var(--vibee-gold, #ffd700) 35%, transparent);
+    color-mix(in srgb, var(--vibee-gold, #e6e6e6) 35%, transparent);
   border-radius: 12px;
   /* Telegram errors arrive as one long unbroken token
      (PHONE_CODE_INVALID...). Without this they push the panel sideways. */
@@ -184,7 +184,7 @@
   min-height: var(--touch-target, 44px);
   padding: 10px 16px;
   font-size: 16px;
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
   background: transparent;
   border: 1px solid currentColor;
   border-radius: 12px;

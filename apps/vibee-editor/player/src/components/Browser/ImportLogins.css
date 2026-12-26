@@ -46,7 +46,8 @@
   background: #000;
   color: #fff;
   font:
-    12px/1.4 ui-monospace,
+    12px/1.4 'JetBrains Mono',
+    ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -55,22 +56,22 @@
 
 .import-logins__paste:focus {
   outline: none;
-  border-color: #00ff88;
+  border-color: #f8f8f8;
 }
 
 .import-logins .remote-browser__cta {
   align-self: flex-start;
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000;
   border-radius: 20px;
 }
 
 .import-logins__ok {
-  color: #00ff88 !important;
+  color: #f8f8f8 !important;
 }
 
 .import-logins__fail {
-  color: #ff6b6b !important;
+  color: #d0d0d0 !important;
 }
 
 .import-logins__warn {

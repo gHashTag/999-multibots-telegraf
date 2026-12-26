@@ -67,14 +67,14 @@
   font-size: 16px;
   font-weight: 600;
   color: #000;
-  background: var(--vibee-green, #00ff88);
+  background: var(--vibee-green, #f8f8f8);
   border: 0;
   border-radius: 12px;
   cursor: pointer;
 }
 
 .crm__top button:disabled {
-  background: rgba(0, 255, 136, 0.28);
+  background: rgba(255, 255, 255, 0.182);
   color: rgba(0, 0, 0, 0.55);
   cursor: not-allowed;
 }
@@ -100,7 +100,7 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.45;
-  color: var(--vibee-gold, #ffd700);
+  color: var(--vibee-gold, #e6e6e6);
   overflow-wrap: anywhere;
 }
 
@@ -142,8 +142,8 @@
  * distinction would carry nothing.
  */
 .crm__row--ours {
-  border-color: rgba(0, 255, 136, 0.45);
-  background: rgba(0, 255, 136, 0.06);
+  border-color: rgba(255, 255, 255, 0.293);
+  background: rgba(255, 255, 255, 0.039);
 }
 
 .crm__who {
@@ -157,7 +157,7 @@
 }
 
 .crm__who a {
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
   text-decoration: none;
 }
 
@@ -224,8 +224,8 @@
 
 .crm__acts button.crm__prepare,
 .crm__acts button.crm__return {
-  border-color: var(--accent, #2f9e6b);
-  color: var(--accent, #2f9e6b);
+  border-color: var(--accent, #c8c8c8);
+  color: var(--accent, #c8c8c8);
   font-weight: 600;
 }
 
@@ -265,7 +265,7 @@
   display: flex;
   align-items: center;
   min-height: var(--touch-target, 44px);
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
   text-decoration: none;
 }
 
@@ -334,8 +334,8 @@
 
 .crm__chip--on {
   color: #000;
-  background: var(--vibee-green, #00ff88);
-  border-color: var(--vibee-green, #00ff88);
+  background: var(--vibee-green, #f8f8f8);
+  border-color: var(--vibee-green, #f8f8f8);
 }
 
 /* Paid is a fact from payments, not a stage from touches, so it is a small
@@ -353,13 +353,13 @@
 
 .crm__badge--paid {
   color: #000;
-  background: var(--vibee-green, #00ff88);
+  background: var(--vibee-green, #f8f8f8);
 }
 
 /* Payments could not be read: every "paid" mark is missing for lack of data.
    Gold, the colour this app uses for "look here". */
 .crm__paid-unknown {
-  color: var(--vibee-gold, #ffd700);
+  color: var(--vibee-gold, #e6e6e6);
 }
 
 /* ── AUTO MODE ────────────────────────────────────────────────────────────
@@ -398,7 +398,7 @@
 }
 
 .crm-auto__lamp--on {
-  background: var(--t27-accent, #00ff88);
+  background: var(--t27-accent, #f8f8f8);
 }
 
 .crm-auto__state {
@@ -556,8 +556,8 @@
 }
 
 .crm__search:focus-within {
-  border-color: var(--vibee-green, #00ff88);
-  box-shadow: 0 0 0 2px rgba(0, 255, 136, 0.1);
+  border-color: var(--vibee-green, #f8f8f8);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.065);
 }
 
 .crm__glyph {
@@ -627,7 +627,7 @@
 }
 
 .crm__danger {
-  border-color: rgba(255, 90, 90, 0.4);
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 /* The measured figure, under the switch it is about. */
@@ -659,7 +659,7 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--vibee-green, #00ff88);
+  accent-color: var(--vibee-green, #f8f8f8);
 }
 
 /* Only a phone's rows drop the word; elsewhere the pill says it itself. */
@@ -668,9 +668,9 @@
 }
 
 .crm__auto--on {
-  color: var(--vibee-green, #00ff88);
-  border-color: rgba(0, 255, 136, 0.45);
-  background: rgba(0, 255, 136, 0.08);
+  color: var(--vibee-green, #f8f8f8);
+  border-color: rgba(255, 255, 255, 0.293);
+  background: rgba(255, 255, 255, 0.052);
 }
 
 @media (pointer: coarse) {
@@ -769,7 +769,7 @@
 .crm__contact-name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--vibee-green, #00ff88);
+  color: var(--vibee-green, #f8f8f8);
 }
 
 .crm__contact-facts {
@@ -781,7 +781,7 @@
    in the grey facts line the found part is the one bright thing. */
 .crm__hit {
   color: inherit;
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(255, 255, 255, 0.13);
   border-radius: 3px;
 }
 
@@ -890,9 +890,9 @@
   .crm__top button {
     padding: 8px 14px;
     font-size: 15px;
-    color: var(--vibee-green, #00ff88);
+    color: var(--vibee-green, #f8f8f8);
     background: transparent;
-    border: 1px solid rgba(0, 255, 136, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.293);
   }
 
   .crm__top button:disabled {

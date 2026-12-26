@@ -120,11 +120,11 @@ const en: Translations = {
   'chat.cards.approve': '✓ Approve',
   'chat.cards.decline': 'Decline',
   'chat.cards.approved': '✓ Approved',
-  'chat.cards.declined': '✖ Declined',
+  'chat.cards.declined': 'Declined',
   'chat.cards.skipped': 'Not chosen',
   'chat.cards.approveAll': 'Approve all · {n}',
-  'browser.choice.title': '🤔 The agent needs your decision',
-  'browser.choice.actionTitle': '🙋 The agent needs your hand',
+  'browser.choice.title': 'The agent needs your decision',
+  'browser.choice.actionTitle': 'The agent needs your hand',
   'browser.choice.actionHint': 'Do it in the window above, then press Done.',
   'browser.choice.done': '✓ Done',
   'browser.choice.cannot': 'Cannot',
@@ -144,16 +144,16 @@ const en: Translations = {
   'browser.tabs.keep': 'Keep it',
   'browser.keys.up': 'Scroll up',
   'browser.keys.down': 'Scroll down',
-  'browser.ask.title': '🛡 The agent asks your permission',
+  'browser.ask.title': 'The agent asks your permission',
   'browser.ask.allow': 'Allow',
   'browser.ask.deny': 'Decline',
   'browser.ask.note':
     'Allow lets the agent act on this page for a few minutes.',
   'browser.ask.failed': 'Did not go through: the question may have expired.',
-  'browser.type.ask.password': '🤖 The agent needs your password',
-  'browser.type.ask.email': '🤖 The agent needs your email',
-  'browser.type.ask.code': '🤖 The agent needs a code',
-  'browser.type.ask.text': '🤖 The agent needs you to type',
+  'browser.type.ask.password': 'The agent needs your password',
+  'browser.type.ask.email': 'The agent needs your email',
+  'browser.type.ask.code': 'The agent needs a code',
+  'browser.type.ask.text': 'The agent needs you to type',
   'browser.type.title': 'Type from your phone',
   'browser.type.close': 'Close',
   'browser.type.noField':
@@ -374,7 +374,7 @@ const en: Translations = {
   'crm.error.code.game_token_scope':
     'the game sign-in does not open the CRM — open the app from Telegram',
   'sendCard.previewBroken':
-    '⚠️ The preview did not open — check the attachment before sending:',
+    'The preview did not open — check the attachment before sending:',
   'sendCard.previewOpen': 'open the file',
   'crm.allRefused.signIn':
     'Your session was refused — open the app again from the bot, with the "Open the app" button.',
@@ -413,7 +413,7 @@ const en: Translations = {
   'crm.stage.winback': 'win back',
   'crm.stage.new': 'new',
   'crm.wait.ours': 'waiting on US',
-  'crm.wait.prepare': '✍ Prepare',
+  'crm.wait.prepare': 'Prepare',
   'crm.wait.prepareAsk':
     'Prepare the next message to {name}: {why}. Make it a send card — I will press Send myself.',
   'crm.funnel.title': 'Funnel by stage',
@@ -554,14 +554,14 @@ const en: Translations = {
   'picker.filter.leads': 'Not yet bought',
   'chat.queue.title': 'Waiting to be sent',
   'chat.photo.title': 'Photo actions',
-  'chat.photo.poster_plain': '🪧 Poster, no people',
-  'chat.photo.poster_face': '🪧 Poster with the face',
-  'chat.photo.studio': '📸 Studio',
-  'chat.photo.variant': '🔁 Another version',
+  'chat.photo.poster_plain': 'Poster, no people',
+  'chat.photo.poster_face': 'Poster with the face',
+  'chat.photo.studio': 'Studio',
+  'chat.photo.variant': 'Another version',
   'chat.photo.upscale': '⬆️ Sharper',
-  'chat.photo.remove_bg': '✂️ No background',
-  'chat.photo.video': '🎬 Bring to life',
-  'chat.photo.lipsync': '🗣 Talking video',
+  'chat.photo.remove_bg': 'No background',
+  'chat.photo.video': 'Bring to life',
+  'chat.photo.lipsync': 'Talking video',
   'chat.queue.remove': 'Remove from the queue',
   'chat.queue.hint': 'Sent in order as soon as the agent finishes answering',
   'aiFill.short': 'AI',
@@ -579,7 +579,7 @@ const en: Translations = {
   'crm.aside.silent': 'Last wrote',
   'crm.aside.ago.today': 'today',
   'crm.aside.ago.days': '{n} d ago',
-  'crm.aside.temp.hot': '🔥 hot',
+  'crm.aside.temp.hot': 'hot',
   'crm.aside.temp.warm': 'warm',
   'crm.aside.temp.cold': 'cold',
   'crm.aside.assistantOff':
@@ -740,7 +740,7 @@ const en: Translations = {
   'crm.client.story.photo.avatar': 'Photo: their avatar',
   'crm.client.story.photo.own': 'Photo: your own',
   'crm.client.story.photo.avatarSelf': 'Photo: your avatar',
-  'crm.client.story.photo.replace': '📷 Replace photo',
+  'crm.client.story.photo.replace': 'Replace photo',
   'crm.client.story.scene.title': 'Scene {n}',
   'crm.client.story.scene.open': 'Scene {n}: choose its photo',
   'crm.client.story.scene.pick': 'Choose the photo for this scene',
@@ -818,7 +818,7 @@ const en: Translations = {
   'story.topic': 'Topic: anything. Empty = the next one from your plan',
   'story.price': 'About {n} tokens a reel',
   'story.gift': 'Your reels are a gift: the owner pays for them',
-  'story.make': '🎬 Make a reel',
+  'story.make': 'Make a reel',
   'story.making': 'Starting…',
   'story.started':
     'Started: «{topic}». The reel comes to your bot in 5–10 minutes.',
@@ -961,23 +961,23 @@ const en: Translations = {
 
   // Hero
   // CRM console entry, own profile only (components/Profile/CrmCard.tsx)
-  'bots.card.title': '🤖 My bots',
+  'bots.card.title': 'My bots',
   'bots.card.alive': 'answering',
   'bots.card.down': 'not answering',
   'bots.card.queue': 'answering, {n} messages waiting',
-  'crm.card.title': '🗂️ Clients and plan',
+  'crm.card.title': 'Clients and plan',
   'crm.card.note':
     'Who wrote and is waiting, who is warm, the content plan and the launch tasks.',
   'crm.card.open': 'Open CRM',
   // The person's own story reels, own profile only (components/Profile/StoryCard.tsx)
-  'story.card.title': '🎬 My story reels',
+  'story.card.title': 'My story reels',
   'story.card.note':
     'My face, my voice, any topic: a reel in one press, when both halves are set.',
   'story.card.open': 'Open story reels',
   'story.card.recent': 'Latest reels',
   'story.watch': 'Watch the reel: {topic}',
   // A plan card one press from its reel (plan-reel.t27, ProfilePlan.tsx)
-  'plan.reel.make': '🎬 Reel',
+  'plan.reel.make': 'Reel',
   'plan.reel.making': 'making…',
   'plan.reel.trial':
     'A reel from a card: your face, your voice, the story template. The first one is a trial: {scenes} scene · {price}',
@@ -991,7 +991,7 @@ const en: Translations = {
   'plan.course.added': 'Course in the plan: {n} new cards',
   'plan.course.refused': 'Course not added: {why}',
   // The clone's networks, own profile only (components/Profile/CloneNetworksCard.tsx)
-  'clone.networks.title': "🌐 My clone's networks",
+  'clone.networks.title': "My clone's networks",
   'clone.networks.note':
     'Where your browser is already signed in, read from its logins. Nobody sees your passwords, not even the agent.',
   'clone.networks.count': '{n} connected',
@@ -1004,7 +1004,7 @@ const en: Translations = {
     'To connect the rest, tell the agent: "connect my networks". You type passwords yourself.',
   'clone.networks.open': 'Open the browser',
   // The Meta API connector, owner only (components/Profile/MetaConnectCard.tsx)
-  'meta.card.title': '🔗 Threads, Instagram, Facebook, LinkedIn, X by API',
+  'meta.card.title': 'Threads, Instagram, Facebook, LinkedIn, X by API',
   'meta.card.note':
     "Connect each network once through its own login, and the blog desk posts there by the API, with the post's id as a receipt. The token stays on the server.",
   'meta.card.connect': 'Connect',
@@ -1017,7 +1017,7 @@ const en: Translations = {
   'meta.card.waiting':
     'Waiting for {name} to confirm -- this line updates by itself',
   // The TRI payout wallet, own profile only (components/Profile/TriWalletCard.tsx)
-  'tri.wallet.title': '💎 TRI wallet',
+  'tri.wallet.title': 'TRI wallet',
   'tri.wallet.note':
     "Where your TRI is paid, on every chain you hold: TON, EVM (Ethereum, Base, BNB Chain, Polygon, Arbitrum and the rest), Solana and TRON, each proved by the wallet's own signature. TRI is paid on TON testnet only today; on the other chains it arrives once the bridge is live.",
   'tri.wallet.bind': 'Bind a TON wallet',
@@ -1067,7 +1067,7 @@ const en: Translations = {
     "No {chain} wallet in this browser. Open this page in your wallet app's browser.",
   'tri.bind.broken': 'This link is incomplete. Start again from your profile.',
   // Claiming TRI for accepted specs, own profile only (components/Profile/TriClaimCard.tsx)
-  'tri.claim.title': '🪙 TRI for accepted specs',
+  'tri.claim.title': 'TRI for accepted specs',
   'tri.claim.status':
     'TON testnet only. V1, signer quorum, NOT trustless: independent attestors check each spec and co-sign the mint; your wallet sends it and pays the gas.',
   'tri.claim.github.why':
@@ -1174,12 +1174,12 @@ const en: Translations = {
     'No tagged visits yet. Every link the agents publish carries its channel; the first visit shows here.',
   // Revenue from the owner's clients (components/Crm/RevenuePanel.tsx)
   'crm.revenue.title': 'Revenue',
-  'crm.revenue.total': '⭐ all time',
-  'crm.revenue.last30': '⭐ last 30 days',
+  'crm.revenue.total': '★ all time',
+  'crm.revenue.last30': '★ last 30 days',
   'crm.revenue.paying': 'Paying clients',
-  'crm.revenue.ltv': '⭐ per paying client',
+  'crm.revenue.ltv': '★ per paying client',
   'crm.revenue.top': 'Top clients',
-  'crm.revenue.stars': '{n} ⭐',
+  'crm.revenue.stars': '{n} ★',
   'crm.revenue.none': 'No purchases from your clients yet.',
   'crm.social.title': 'Social networks',
   'crm.social.connected': 'connected',
@@ -2608,7 +2608,7 @@ const en: Translations = {
   'token.hero.cta.demo': 'Try Demo',
 
   // Killer Feature Section
-  'token.killer.badge': '🚀 KILLER FEATURE',
+  'token.killer.badge': 'KILLER FEATURE',
   'token.killer.title': 'spec.yml → Complete Plugin with 100% Test Coverage',
   'token.killer.subtitle':
     'One YAML file → Production-ready code automatically',
@@ -2712,11 +2712,11 @@ types:
     balance: int`,
   'token.spec.output.title': 'Output: Complete Plugin (5,000+ lines)',
   'token.spec.output.files': 'Generated files:',
-  'token.spec.output.file1': '✅ src/telegram_bot.gleam - Function signatures',
-  'token.spec.output.file2': '✅ test/telegram_bot_test.gleam - 75 unit tests',
-  'token.spec.output.file3': '✅ README.md - Complete documentation',
-  'token.spec.output.file4': '✅ manifest.json - Plugin metadata',
-  'token.spec.output.file5': '✅ types.gleam - Type definitions',
+  'token.spec.output.file1': 'src/telegram_bot.gleam - Function signatures',
+  'token.spec.output.file2': 'test/telegram_bot_test.gleam - 75 unit tests',
+  'token.spec.output.file3': 'README.md - Complete documentation',
+  'token.spec.output.file4': 'manifest.json - Plugin metadata',
+  'token.spec.output.file5': 'types.gleam - Type definitions',
 
   // Vibe Coding Section
   'token.vibe.title': 'What is Vibe Coding?',
@@ -2732,10 +2732,10 @@ types:
   'token.vibe.flow.without': 'Vibe Coding without Trinity S³AI',
   'token.vibe.flow.with': 'Vibe Coding with Trinity S³AI',
   'token.vibe.flow.acceptAll': '✓ Accept All',
-  'token.vibe.flow.securityBugs': '⚠️ Security bugs',
-  'token.vibe.flow.productionIncident': '💥 Production incident',
-  'token.vibe.flow.specCheck': '🔒 @spec check',
-  'token.vibe.flow.safeDeployment': '✅ Safe deployment',
+  'token.vibe.flow.securityBugs': 'Security bugs',
+  'token.vibe.flow.productionIncident': 'Production incident',
+  'token.vibe.flow.specCheck': '@spec check',
+  'token.vibe.flow.safeDeployment': 'Safe deployment',
   'token.vibe.conclusion.bold': 'Trinity S³AI is built for this reality.',
   'token.vibe.conclusion.text':
     'Rules are embedded in the language grammar, not in prompts.',
@@ -2818,15 +2818,15 @@ types:
     '10 lines of Trinity S³AI become ~30 lines of typed Gleam code with retry, cache, timeout and error handling. Output: fault-tolerant BEAM process.',
 
   // Syntax Comparison
-  'token.syntax.title': '🔬 Trinity S³AI Language Syntax Comparison',
+  'token.syntax.title': 'Trinity S³AI Language Syntax Comparison',
   'token.syntax.subtitle':
     'All 25 syntax features with real code examples - Click tabs to explore',
-  'token.syntax.tabs.all': '🌟 All (25)',
-  'token.syntax.tabs.core': '🎯 Core (5)',
-  'token.syntax.tabs.operators': '⚡ Operators (5)',
-  'token.syntax.tabs.patterns': '🎨 Patterns (5)',
-  'token.syntax.tabs.advanced': '🚀 Advanced (5)',
-  'token.syntax.tabs.types': '📦 Types (5)',
+  'token.syntax.tabs.all': 'All (25)',
+  'token.syntax.tabs.core': 'Core (5)',
+  'token.syntax.tabs.operators': 'Operators (5)',
+  'token.syntax.tabs.patterns': 'Patterns (5)',
+  'token.syntax.tabs.advanced': 'Advanced (5)',
+  'token.syntax.tabs.types': 'Types (5)',
 
   // Syntax Features Showcase
   'token.syntaxShowcase.badge': '7 Unique Features',
@@ -2839,11 +2839,11 @@ types:
   'token.allFeatures.title':
     'Complete List: All 25 Trinity S³AI Syntax Features',
   'token.allFeatures.subtitle': 'Every feature that makes Trinity S³AI unique',
-  'token.allFeatures.core': '🎯 Core Features (5)',
-  'token.allFeatures.operators': '⚡ Operators (5)',
-  'token.allFeatures.patterns': '🎨 Patterns (5)',
-  'token.allFeatures.advanced': '🚀 Advanced (5)',
-  'token.allFeatures.types': '📦 Types (5)',
+  'token.allFeatures.core': 'Core Features (5)',
+  'token.allFeatures.operators': 'Operators (5)',
+  'token.allFeatures.patterns': 'Patterns (5)',
+  'token.allFeatures.advanced': 'Advanced (5)',
+  'token.allFeatures.types': 'Types (5)',
 
   // 25 Syntax Features
   'token.feature.1.title': '1. Pipe Operator',
@@ -3287,11 +3287,11 @@ const ru: Translations = {
   'chat.cards.approve': '✓ Одобрить', // cyrillic-ok
   'chat.cards.decline': 'Не надо', // cyrillic-ok
   'chat.cards.approved': '✓ Одобрено', // cyrillic-ok
-  'chat.cards.declined': '✖ Отклонено', // cyrillic-ok
+  'chat.cards.declined': 'Отклонено', // cyrillic-ok
   'chat.cards.skipped': 'Не выбрано', // cyrillic-ok
   'chat.cards.approveAll': 'Одобрить все · {n}', // cyrillic-ok
-  'browser.choice.title': '🤔 Агенту нужно ваше решение', // cyrillic-ok
-  'browser.choice.actionTitle': '🙋 Агенту нужна ваша рука', // cyrillic-ok
+  'browser.choice.title': 'Агенту нужно ваше решение', // cyrillic-ok
+  'browser.choice.actionTitle': 'Агенту нужна ваша рука', // cyrillic-ok
   'browser.choice.actionHint': 'Сделайте это в окне выше и нажмите «Готово».', // cyrillic-ok
   'browser.choice.done': '✓ Готово', // cyrillic-ok
   'browser.choice.cannot': 'Не получается', // cyrillic-ok
@@ -3311,16 +3311,16 @@ const ru: Translations = {
   'browser.tabs.keep': 'Оставить', // cyrillic-ok
   'browser.keys.up': 'Прокрутить вверх', // cyrillic-ok
   'browser.keys.down': 'Прокрутить вниз', // cyrillic-ok
-  'browser.ask.title': '🛡 Агент просит разрешения', // cyrillic-ok
+  'browser.ask.title': 'Агент просит разрешения', // cyrillic-ok
   'browser.ask.allow': 'Разрешить', // cyrillic-ok
   'browser.ask.deny': 'Отклонить', // cyrillic-ok
   'browser.ask.note':
     '«Разрешить» даёт агенту действовать на этой странице несколько минут.', // cyrillic-ok
   'browser.ask.failed': 'Не получилось: вопрос мог устареть.', // cyrillic-ok
-  'browser.type.ask.password': '🤖 Агенту нужен ваш пароль', // cyrillic-ok
-  'browser.type.ask.email': '🤖 Агенту нужна ваша почта', // cyrillic-ok
-  'browser.type.ask.code': '🤖 Агенту нужен код', // cyrillic-ok
-  'browser.type.ask.text': '🤖 Агент просит ввести текст', // cyrillic-ok
+  'browser.type.ask.password': 'Агенту нужен ваш пароль', // cyrillic-ok
+  'browser.type.ask.email': 'Агенту нужна ваша почта', // cyrillic-ok
+  'browser.type.ask.code': 'Агенту нужен код', // cyrillic-ok
+  'browser.type.ask.text': 'Агент просит ввести текст', // cyrillic-ok
   'browser.type.title': 'Ввод с телефона', // cyrillic-ok
   'browser.type.close': 'Закрыть', // cyrillic-ok
   'browser.type.noField': 'Нажмите в поле на странице выше — текст пойдёт туда', // cyrillic-ok
@@ -3538,7 +3538,7 @@ const ru: Translations = {
   'crm.error.code.game_token_scope':
     'вход из игры не открывает CRM — откройте приложение из Telegram',
   'sendCard.previewBroken':
-    '⚠️ Превью не открылось — проверьте вложение перед отправкой:', // cyrillic-ok
+    'Превью не открылось — проверьте вложение перед отправкой:', // cyrillic-ok
   'sendCard.previewOpen': 'открыть файл', // cyrillic-ok
   'crm.allRefused.signIn':
     'Сессия не принята — откройте приложение заново из бота, кнопкой «Открыть приложение».', // cyrillic-ok
@@ -3577,7 +3577,7 @@ const ru: Translations = {
   'crm.stage.winback': 'вернуть',
   'crm.stage.new': 'новый',
   'crm.wait.ours': 'ждёт НАС',
-  'crm.wait.prepare': '✍ Подготовить',
+  'crm.wait.prepare': 'Подготовить',
   'crm.wait.prepareAsk':
     'Подготовь следующее сообщение для {name}: {why}. Сделай карточкой на отправку — «Отправить» нажму сам.',
   'crm.funnel.title': 'Воронка по этапам',
@@ -3713,14 +3713,14 @@ const ru: Translations = {
   'picker.filter.leads': 'Ещё не купили',
   'chat.queue.title': 'Ждут отправки',
   'chat.photo.title': 'Действия с фото',
-  'chat.photo.poster_plain': '🪧 Афиша без людей',
-  'chat.photo.poster_face': '🪧 Афиша с лицом',
-  'chat.photo.studio': '📸 Студия',
-  'chat.photo.variant': '🔁 Ещё вариант',
+  'chat.photo.poster_plain': 'Афиша без людей',
+  'chat.photo.poster_face': 'Афиша с лицом',
+  'chat.photo.studio': 'Студия',
+  'chat.photo.variant': 'Ещё вариант',
   'chat.photo.upscale': '⬆️ Чётче',
-  'chat.photo.remove_bg': '✂️ Без фона',
-  'chat.photo.video': '🎬 Оживить',
-  'chat.photo.lipsync': '🗣 Говорящее видео',
+  'chat.photo.remove_bg': 'Без фона',
+  'chat.photo.video': 'Оживить',
+  'chat.photo.lipsync': 'Говорящее видео',
   'chat.queue.remove': 'Убрать из очереди',
   'chat.queue.hint': 'Уйдут по порядку, как только агент закончит ответ',
   'aiFill.short': 'ИИ',
@@ -3738,7 +3738,7 @@ const ru: Translations = {
   'crm.aside.silent': 'Писал',
   'crm.aside.ago.today': 'сегодня',
   'crm.aside.ago.days': '{n} дн. назад',
-  'crm.aside.temp.hot': '🔥 горячий',
+  'crm.aside.temp.hot': 'горячий',
   'crm.aside.temp.warm': 'тёплый',
   'crm.aside.temp.cold': 'холодный',
   'crm.aside.assistantOff': 'Попросил выключить ассистента. Пишешь только ты.',
@@ -3895,7 +3895,7 @@ const ru: Translations = {
   'crm.client.story.photo.avatar': 'Фото: аватарка клиента',
   'crm.client.story.photo.own': 'Фото: своё',
   'crm.client.story.photo.avatarSelf': 'Фото: ваша аватарка',
-  'crm.client.story.photo.replace': '📷 Заменить фото',
+  'crm.client.story.photo.replace': 'Заменить фото',
   'crm.client.story.scene.title': 'Кадр {n}',
   'crm.client.story.scene.open': 'Кадр {n}: выбрать фото',
   'crm.client.story.scene.pick': 'Выберите фото для этого кадра',
@@ -3972,7 +3972,7 @@ const ru: Translations = {
   'story.topic': 'Тема — любая. Пусто = следующая из вашего плана',
   'story.price': 'Около {n} токенов за рилс',
   'story.gift': 'Ваши рилсы — подарок: их оплачивает владелец',
-  'story.make': '🎬 Сделать рилс',
+  'story.make': 'Сделать рилс',
   'story.making': 'Запускаю…',
   'story.started':
     'Запущен: «{topic}». Рилс придёт в ваш бот через 5–10 минут.',
@@ -4108,21 +4108,21 @@ const ru: Translations = {
 
   // Hero
   // CRM console entry, own profile only (components/Profile/CrmCard.tsx)
-  'bots.card.title': '🤖 Мои боты',
+  'bots.card.title': 'Мои боты',
   'bots.card.alive': 'отвечает',
   'bots.card.down': 'не отвечает',
   'bots.card.queue': 'отвечает, {n} сообщений ждут разбора',
-  'crm.card.title': '🗂️ Клиенты и план',
+  'crm.card.title': 'Клиенты и план',
   'crm.card.note':
     'Кто написал и ждёт, кто горячий, контент-план и задачи запуска.',
   'crm.card.open': 'Открыть CRM',
-  'story.card.title': '🎬 Мои рилсы-истории',
+  'story.card.title': 'Мои рилсы-истории',
   'story.card.note':
     'Моё лицо, мой голос, любая тема: рилс одним нажатием, когда обе половины готовы.',
   'story.card.open': 'Открыть рилсы',
   'story.card.recent': 'Последние рилсы',
   'story.watch': 'Смотреть рилс: {topic}',
-  'plan.reel.make': '🎬 Рилс',
+  'plan.reel.make': 'Рилс',
   'plan.reel.making': 'делается…',
   'plan.reel.trial':
     'Рилс по карточке: твоё лицо, твой голос, шаблон рилса-истории. Первый — пробный: {scenes} сцена · {price}',
@@ -4135,7 +4135,7 @@ const ru: Translations = {
   'plan.course.add': '+ Курс t27',
   'plan.course.added': 'Курс в плане: новых карточек {n}',
   'plan.course.refused': 'Курс не добавлен: {why}',
-  'clone.networks.title': '🌐 Сети моего клона',
+  'clone.networks.title': 'Сети моего клона',
   'clone.networks.note':
     'Где ваш браузер уже вошёл — по его входам. Пароли не видит никто, даже агент.',
   'clone.networks.count': 'подключено: {n}',
@@ -4147,7 +4147,7 @@ const ru: Translations = {
   'clone.networks.ask':
     'Чтобы подключить остальные, скажите агенту: «подключи мои сети». Пароли вводите вы сами.',
   'clone.networks.open': 'Открыть браузер',
-  'meta.card.title': '🔗 Threads, Instagram, Facebook, LinkedIn, X через API',
+  'meta.card.title': 'Threads, Instagram, Facebook, LinkedIn, X через API',
   'meta.card.note':
     'Подключите каждую сеть один раз через её собственный вход — и блог будет публиковаться там через API, с номером поста как квитанцией. Токен остаётся на сервере.',
   'meta.card.connect': 'Подключить',
@@ -4158,7 +4158,7 @@ const ru: Translations = {
   'meta.card.soon': 'LinkedIn закончится через {n} дн. — переподключите',
   'meta.card.renews': 'продлевается сам',
   'meta.card.waiting': 'Ждём подтверждения от {name} — строка обновится сама',
-  'tri.wallet.title': '💎 Кошелёк TRI',
+  'tri.wallet.title': 'Кошелёк TRI',
   'tri.wallet.note':
     'Куда приходят ваши TRI, во всех сетях, где у вас есть кошелёк: TON, EVM (Ethereum, Base, BNB Chain, Polygon, Arbitrum и остальные), Solana и TRON. Каждый адрес подтверждён подписью самого кошелька. Сейчас TRI выплачиваются только в тестовой сети TON; в остальные сети они придут, когда заработает мост.',
   'tri.wallet.bind': 'Привязать TON-кошелёк',
@@ -4204,7 +4204,7 @@ const ru: Translations = {
   'tri.bind.nowallet':
     'В этом браузере нет {chain}-кошелька. Откройте эту страницу в браузере приложения кошелька.',
   'tri.bind.broken': 'Ссылка неполная. Начните заново из профиля.',
-  'tri.claim.title': '🪙 TRI за принятые спеки',
+  'tri.claim.title': 'TRI за принятые спеки',
   'tri.claim.status':
     'Только тестовая сеть TON. V1, кворум подписантов, НЕ trustless: независимые аттесторы проверяют каждую спеку и подписывают выпуск; отправляет его ваш кошелёк и платит газ.',
   'tri.claim.github.why':
@@ -4303,12 +4303,12 @@ const ru: Translations = {
   'crm.traffic.empty':
     'Помеченных переходов пока нет. Каждая ссылка, которую публикуют агенты, несёт свой канал — первый переход появится здесь.',
   'crm.revenue.title': 'Выручка',
-  'crm.revenue.total': '⭐ за всё время',
-  'crm.revenue.last30': '⭐ за 30 дней',
+  'crm.revenue.total': '★ за всё время',
+  'crm.revenue.last30': '★ за 30 дней',
   'crm.revenue.paying': 'Платящих клиентов',
-  'crm.revenue.ltv': '⭐ на платящего клиента',
+  'crm.revenue.ltv': '★ на платящего клиента',
   'crm.revenue.top': 'Лучшие клиенты',
-  'crm.revenue.stars': '{n} ⭐',
+  'crm.revenue.stars': '{n} ★',
   'crm.revenue.none': 'Покупок от ваших клиентов пока нет.',
   'crm.social.title': 'Соцсети',
   'crm.social.connected': 'подключено',
@@ -5710,7 +5710,7 @@ const ru: Translations = {
   'token.hero.cta.demo': 'Попробовать демо',
 
   // Killer Feature Section
-  'token.killer.badge': '🚀 KILLER FEATURE',
+  'token.killer.badge': 'KILLER FEATURE',
   'token.killer.title': 'spec.yml → Готовый плагин со 100% покрытием тестами',
   'token.killer.subtitle': 'Один YAML файл → Продакшн-код автоматически',
   'token.killer.description':
@@ -5814,11 +5814,11 @@ types:
     balance: int`,
   'token.spec.output.title': 'Выход: Готовый плагин (5,000+ строк)',
   'token.spec.output.files': 'Сгенерированные файлы:',
-  'token.spec.output.file1': '✅ src/telegram_bot.gleam - Сигнатуры функций',
-  'token.spec.output.file2': '✅ test/telegram_bot_test.gleam - 75 юнит-тестов',
-  'token.spec.output.file3': '✅ README.md - Полная документация',
-  'token.spec.output.file4': '✅ manifest.json - Метаданные плагина',
-  'token.spec.output.file5': '✅ types.gleam - Определения типов',
+  'token.spec.output.file1': 'src/telegram_bot.gleam - Сигнатуры функций',
+  'token.spec.output.file2': 'test/telegram_bot_test.gleam - 75 юнит-тестов',
+  'token.spec.output.file3': 'README.md - Полная документация',
+  'token.spec.output.file4': 'manifest.json - Метаданные плагина',
+  'token.spec.output.file5': 'types.gleam - Определения типов',
 
   // Vibe Coding Section
   'token.vibe.title': 'Что такое Vibe Coding?',
@@ -5834,10 +5834,10 @@ types:
   'token.vibe.flow.without': 'Vibe Coding без Trinity S³AI',
   'token.vibe.flow.with': 'Vibe Coding с Trinity S³AI',
   'token.vibe.flow.acceptAll': '✓ Accept All',
-  'token.vibe.flow.securityBugs': '⚠️ Уязвимости',
-  'token.vibe.flow.productionIncident': '💥 Авария в проде',
-  'token.vibe.flow.specCheck': '🔒 @spec проверка',
-  'token.vibe.flow.safeDeployment': '✅ Безопасный деплой',
+  'token.vibe.flow.securityBugs': 'Уязвимости',
+  'token.vibe.flow.productionIncident': 'Авария в проде',
+  'token.vibe.flow.specCheck': '@spec проверка',
+  'token.vibe.flow.safeDeployment': 'Безопасный деплой',
   'token.vibe.conclusion.bold': 'Trinity S³AI создан для этой реальности.',
   'token.vibe.conclusion.text':
     'Правила встроены в грамматику языка, не в промпты.',
@@ -5921,15 +5921,15 @@ types:
     '10 строк Trinity S³AI превращаются в ~30 строк типизированного Gleam кода с retry, cache, timeout и error handling. На выходе — отказоустойчивый BEAM процесс.',
 
   // Syntax Comparison
-  'token.syntax.title': '🔬 Сравнение синтаксиса языка Trinity S³AI',
+  'token.syntax.title': 'Сравнение синтаксиса языка Trinity S³AI',
   'token.syntax.subtitle':
     'Все 25 синтаксических возможностей с реальными примерами кода - Нажмите на вкладки для изучения',
-  'token.syntax.tabs.all': '🌟 Все (25)',
-  'token.syntax.tabs.core': '🎯 Основные (5)',
-  'token.syntax.tabs.operators': '⚡ Операторы (5)',
-  'token.syntax.tabs.patterns': '🎨 Паттерны (5)',
-  'token.syntax.tabs.advanced': '🚀 Продвинутые (5)',
-  'token.syntax.tabs.types': '📦 Типы (5)',
+  'token.syntax.tabs.all': 'Все (25)',
+  'token.syntax.tabs.core': 'Основные (5)',
+  'token.syntax.tabs.operators': 'Операторы (5)',
+  'token.syntax.tabs.patterns': 'Паттерны (5)',
+  'token.syntax.tabs.advanced': 'Продвинутые (5)',
+  'token.syntax.tabs.types': 'Типы (5)',
 
   // Syntax Features Showcase
   'token.syntaxShowcase.badge': '7 Уникальных Возможностей',
@@ -5943,11 +5943,11 @@ types:
     'Полный список: Все 25 синтаксических возможностей Trinity S³AI',
   'token.allFeatures.subtitle':
     'Каждая возможность, которая делает Trinity S³AI уникальным',
-  'token.allFeatures.core': '🎯 Основные возможности (5)',
-  'token.allFeatures.operators': '⚡ Операторы (5)',
-  'token.allFeatures.patterns': '🎨 Паттерны (5)',
-  'token.allFeatures.advanced': '🚀 Продвинутые (5)',
-  'token.allFeatures.types': '📦 Типы (5)',
+  'token.allFeatures.core': 'Основные возможности (5)',
+  'token.allFeatures.operators': 'Операторы (5)',
+  'token.allFeatures.patterns': 'Паттерны (5)',
+  'token.allFeatures.advanced': 'Продвинутые (5)',
+  'token.allFeatures.types': 'Типы (5)',
 
   // 25 Syntax Features
   'token.feature.1.title': '1. Pipe Оператор',

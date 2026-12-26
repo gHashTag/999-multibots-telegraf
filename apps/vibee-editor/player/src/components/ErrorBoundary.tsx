@@ -251,7 +251,7 @@ function ErrorFallback({
     <div style={styles.container}>
       <div style={styles.card}>
         <div style={styles.iconContainer}>
-          <span style={styles.beeEmoji}>🐝</span>
+          <img src="/t27-mark.svg" alt="" width={44} height={44} />
         </div>
 
         <h2 style={styles.title}>Oops! Something went wrong</h2>
@@ -269,7 +269,7 @@ function ErrorFallback({
             e.currentTarget.style.boxShadow = `0 4px 14px ${BRAND_COLORS.amber}4d`
           }}
         >
-          🔄 Try Again
+          Try Again
         </button>
 
         <button
@@ -282,7 +282,7 @@ function ErrorFallback({
             e.currentTarget.style.background = 'rgba(55, 65, 81, 0.5)'
           }}
         >
-          🔃 Reload Page
+          Reload Page
         </button>
 
         <button
@@ -295,7 +295,7 @@ function ErrorFallback({
             e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'
           }}
         >
-          🗑️ Clear Data & Reload
+          Clear Data & Reload
         </button>
 
         <button

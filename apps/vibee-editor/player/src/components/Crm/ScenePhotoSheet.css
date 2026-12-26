@@ -72,7 +72,7 @@
   object-fit: cover;
 }
 .scene-photo__opt[aria-selected='true'] {
-  border-color: var(--accent, #19e68c);
+  border-color: var(--accent, #f8f8f8);
 }
 .scene-photo__upload {
   border: 1px dashed rgba(255, 255, 255, 0.3);

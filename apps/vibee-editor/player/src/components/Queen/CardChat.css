@@ -29,7 +29,7 @@
 .card-chat__no {
   flex: 0 0 auto;
   font-weight: 700;
-  color: #00ff88;
+  color: #f8f8f8;
   font-variant-numeric: tabular-nums;
 }
 .card-chat__title {
@@ -71,8 +71,8 @@
   color: rgba(255, 255, 255, 0.75);
 }
 .card-chat__column {
-  background: rgba(0, 255, 136, 0.14);
-  color: #00ff88;
+  background: rgba(255, 255, 255, 0.091);
+  color: #f8f8f8;
 }
 
 .card-chat__heading {
@@ -160,7 +160,7 @@
 }
 .card-chat__msg--user {
   align-self: flex-end;
-  background: rgba(0, 255, 136, 0.18);
+  background: rgba(255, 255, 255, 0.117);
   border-bottom-right-radius: 4px;
 }
 .card-chat__msg--assistant {
@@ -188,7 +188,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4ade80;
+  background: #ffffff;
   animation: card-chat-doing-pulse 1.2s ease-in-out infinite;
 }
 @keyframes card-chat-doing-pulse {
@@ -221,7 +221,7 @@
 .card-chat__starter {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid rgba(0, 255, 136, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.227);
   border-radius: 999px;
   background: transparent;
   color: #fff;
@@ -255,7 +255,7 @@
 }
 .card-chat__input:focus {
   outline: none;
-  border-color: rgba(0, 255, 136, 0.6);
+  border-color: rgba(255, 255, 255, 0.39);
 }
 .card-chat__send {
   flex: 0 0 auto;
@@ -263,7 +263,7 @@
   height: 44px;
   border: 0;
   border-radius: 50%;
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000;
   font-size: 20px;
   font-weight: 700;
@@ -302,7 +302,7 @@
   color: rgba(255, 255, 255, 0.6);
 }
 .card-chat__work-note--unmeasured {
-  color: #ffcc66;
+  color: #e6e6e6;
 }
 .card-chat__pr {
   flex: 0 1 auto;
@@ -332,7 +332,7 @@
   color: rgba(255, 255, 255, 0.6);
 }
 .card-chat__pr--merged {
-  border-color: rgba(170, 120, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.325);
 }
 .card-chat__pr--closed {
   opacity: 0.6;
@@ -347,13 +347,13 @@
   background: rgba(255, 255, 255, 0.3);
 }
 .card-chat__checks--pass {
-  background: #00ff88;
+  background: #f8f8f8;
 }
 .card-chat__checks--fail {
-  background: #ff5566;
+  background: #333333;
 }
 .card-chat__checks--pending {
-  background: #ffcc66;
+  background: #e6e6e6;
 }
 /* Not read is a ring, not a colour: it claims nothing. */
 .card-chat__checks--unknown {
@@ -389,8 +389,8 @@
   font-size: 14px;
 }
 .card-chat__move-btn--armed {
-  border-color: #ffcc66;
-  color: #ffcc66;
+  border-color: #e6e6e6;
+  color: #e6e6e6;
 }
 .card-chat__move-btn:disabled {
   opacity: 0.6;
@@ -400,5 +400,5 @@
   color: rgba(255, 255, 255, 0.7);
 }
 .card-chat__move-said--no {
-  color: #ffcc66;
+  color: #e6e6e6;
 }

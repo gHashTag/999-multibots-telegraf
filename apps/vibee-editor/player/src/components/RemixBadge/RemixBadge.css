@@ -7,10 +7,10 @@
   padding: 6px 12px;
   background: linear-gradient(
     135deg,
-    rgba(0, 255, 136, 0.15) 0%,
-    rgba(217, 119, 6, 0.15) 100%
+    rgba(255, 255, 255, 0.098) 0%,
+    rgba(255, 255, 255, 0.098) 100%
   );
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.195);
   border-radius: 20px;
   font-size: 12px;
   color: var(--primary-color, var(--vibee-green));

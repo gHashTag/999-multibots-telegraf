@@ -31,20 +31,20 @@
     border-color 0.15s ease;
 }
 .chat-threads__chip:hover {
-  background: rgba(0, 255, 136, 0.06);
-  border-color: rgba(0, 255, 136, 0.3);
+  background: rgba(255, 255, 255, 0.039);
+  border-color: rgba(255, 255, 255, 0.195);
 }
 .chat-threads__chip.is-agent {
-  border-color: rgba(0, 255, 136, 0.35);
-  color: #00ff88;
+  border-color: rgba(255, 255, 255, 0.227);
+  color: #f8f8f8;
 }
 .chat-threads__chip.is-paid::before {
   content: '\2605  ';
-  color: #ffd700;
+  color: #e6e6e6;
 }
 .chat-threads__chip.is-current {
-  background: rgba(0, 255, 136, 0.14);
-  border-color: #00ff88;
+  background: rgba(255, 255, 255, 0.091);
+  border-color: #f8f8f8;
   color: #ffffff;
 }
 
@@ -102,18 +102,18 @@
 
 /* The one being read is the one with the ring. */
 .chat-threads__dot.is-current .chat-threads__circle {
-  border-color: #00ff88;
-  box-shadow: 0 0 0 2px rgba(0, 255, 136, 0.25);
+  border-color: #f8f8f8;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.163);
 }
 
 .chat-threads__dot.is-paid .chat-threads__circle {
-  border-color: rgba(255, 215, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.39);
 }
 
 .chat-threads__dot.is-agent .chat-threads__circle,
 .chat-threads__dot.is-specialist .chat-threads__circle {
-  background: rgba(0, 255, 136, 0.08);
-  color: #00ff88;
+  background: rgba(255, 255, 255, 0.052);
+  color: #f8f8f8;
 }
 
 /* An agent still in training: visible, and visibly not ready. */
@@ -138,7 +138,7 @@ button.chat-threads__dot {
 }
 .chat-threads__dot.is-all .chat-threads__circle {
   border-style: dashed;
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 22px;
 }
 

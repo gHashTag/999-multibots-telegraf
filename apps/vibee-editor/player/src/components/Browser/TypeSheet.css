@@ -7,11 +7,15 @@
   width: 100%;
   box-sizing: border-box;
   padding: 12px 14px 14px;
-  border: 1px solid rgba(0, 255, 136, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.227);
   border-radius: 14px;
   background:
-    linear-gradient(180deg, rgba(0, 255, 136, 0.06), rgba(0, 255, 136, 0) 60%),
-    #0b0f0d;
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.039),
+      rgba(255, 255, 255, 0) 60%
+    ),
+    #0e0e0e;
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.6),
     0 8px 28px rgba(0, 0, 0, 0.45);
@@ -32,7 +36,7 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 .type-sheet__close {
@@ -49,7 +53,7 @@
 
 .type-sheet__target {
   margin: 0;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.82);
@@ -58,16 +62,16 @@
 
 .type-sheet__target::before {
   content: '→ ';
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 .type-sheet__target--none {
-  color: #f5c542;
+  color: #d0d0d0;
 }
 
 .type-sheet__target--none::before {
   content: '◌ ';
-  color: #f5c542;
+  color: #d0d0d0;
 }
 
 .type-sheet__row {
@@ -92,8 +96,8 @@
 }
 
 .type-sheet__input:focus {
-  border-color: #00ff88;
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.15);
+  border-color: #f8f8f8;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.098);
 }
 
 .type-sheet__eye {
@@ -102,7 +106,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 12px;
   background: #050706;
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 18px;
   cursor: pointer;
 }
@@ -128,7 +132,7 @@
 
 .type-sheet__btn--go {
   border: 0;
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000;
 }
 
@@ -146,20 +150,20 @@
 }
 
 .type-sheet__said {
-  color: #00ff88;
+  color: #f8f8f8;
 }
 
 .type-sheet__said.is-error {
-  color: #ff6b6b;
+  color: #d0d0d0;
 }
 
 /* The agent's request: what it needs and why, in its own words. */
 .type-sheet__ask {
   margin: 0;
   padding: 10px 12px;
-  border-left: 2px solid #00ff88;
+  border-left: 2px solid #f8f8f8;
   border-radius: 8px;
-  background: rgba(0, 255, 136, 0.08);
+  background: rgba(255, 255, 255, 0.052);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -173,5 +177,5 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #00ff88;
+  color: #f8f8f8;
 }

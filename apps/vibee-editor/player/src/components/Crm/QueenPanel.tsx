@@ -112,7 +112,7 @@ export function QueenPanel({
     >
       <header className="queen__head">
         <span className="queen__crown" aria-hidden="true">
-          ♛
+          T27
         </span>
         <div className="queen__who">
           <b>{t('queen.title')}</b>

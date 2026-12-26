@@ -107,7 +107,7 @@ const WELCOME: Message = {
     // and never reached this greeting. A static string cannot know a price,
     // so it no longer names one -- the balance in the header and the price on
     // each button come from the server, and the agent quotes my_balance.
-    '💰 Платные — генерации: картинка, рилс, озвучка, видео. Цена каждой ' +
+    'Платные — генерации: картинка, рилс, озвучка, видео. Цена каждой ' +
     'стоит на её кнопке, баланс виден вверху, а точный прайс я назову ' +
     'по первому вопросу. Бесплатно: лента, файлы, SOUL, аналитика, ' +
     'публикация.\n\n' +
@@ -720,7 +720,7 @@ function ChatThread({
   )
 
   return (
-    <div className={`chat-page${client ? ' chat-page--client' : ''}`}>
+    <div className={`chat-page kit-sky${client ? ' chat-page--client' : ''}`}>
       <Header />
       <ChatThreads current={client} />
       {/* The person's team of agents, the same as the bot's tabs
@@ -797,7 +797,7 @@ function ChatThread({
                   aria-expanded={queenOpen}
                   onClick={() => setQueenOpen(v => !v)}
                 >
-                  ♛ {t('queen.button')}
+                  {t('queen.button')}
                 </button>
               </nav>
             ) : null}
@@ -849,7 +849,7 @@ function ChatThread({
                     data-testid="conv-toggle"
                     onClick={() => setRailOpen(v => !v)}
                   >
-                    ☰ {t('chat.conv.open')}
+                    {t('chat.conv.open')}
                   </button>
                   <button
                     type="button"
@@ -910,7 +910,7 @@ function ChatThread({
                   className="chat-tokens"
                   onClick={() => setTopUp(v => !v)}
                 >
-                  💰 {tokens} токенов · пополнить
+                  {tokens} токенов · пополнить
                 </button>
               )}
               {topUp && (
@@ -926,7 +926,7 @@ function ChatThread({
                     >
                       {p} токенов{p === 150 ? ' · выгоднее всех' : ''}
                       <span>
-                        {p === 10 ? '15 ⭐' : p === 50 ? '65 ⭐' : '175 ⭐'}
+                        {p === 10 ? '15 ★' : p === 50 ? '65 ★' : '175 ★'}
                       </span>
                     </button>
                   ))}
@@ -976,7 +976,7 @@ function ChatThread({
                     <div className="tool-chips">
                       {m.tools.map((tc, i) => (
                         <span key={i} className="tool-chip">
-                          ⚙ {tc.name}
+                          {tc.name}
                           {tc.ms != null ? ` · ${tc.ms}мс` : '…'}
                         </span>
                       ))}
@@ -1119,13 +1119,6 @@ function ChatThread({
               <div className="chat-attachment-tray">
                 {attachments.map(attachment => (
                   <span className="chat-attachment-chip" key={attachment.id}>
-                    {attachment.kind === 'image'
-                      ? '🖼'
-                      : attachment.kind === 'video'
-                        ? '🎬'
-                        : attachment.kind === 'audio'
-                          ? '🎧'
-                          : '📎'}{' '}
                     {attachment.name}
                     <button
                       type="button"

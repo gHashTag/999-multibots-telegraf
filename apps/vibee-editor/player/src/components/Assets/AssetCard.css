@@ -8,11 +8,11 @@
 
   /* Type colors */
   --asset-type-video: var(--vibee-green);
-  --asset-type-audio: #10b981;
-  --asset-type-image: #ec4899;
+  --asset-type-audio: #c8c8c8;
+  --asset-type-image: #c8c8c8;
   --asset-type-avatar: var(--vibee-green);
-  --asset-type-text: #8b5cf6;
-  --asset-type-fx: #f97316;
+  --asset-type-text: #c8c8c8;
+  --asset-type-fx: #d0d0d0;
 }
 
 /* Base Card */
@@ -25,7 +25,10 @@
   overflow: hidden;
   cursor: grab;
   user-select: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -55,7 +58,7 @@
 
 /* Blob URL warning */
 .asset-card-unified.blob-warning {
-  border: 1px solid rgba(234, 179, 8, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.195);
 }
 
 /* Type Badge */
@@ -100,8 +103,8 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: white;
+  background: linear-gradient(135deg, #c8c8c8 0%, #747474 100%);
+  color: #000;
 }
 
 .asset-card-placeholder {
@@ -122,7 +125,7 @@
   font-size: 10px;
   font-weight: 600;
   color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 /* Info Section */

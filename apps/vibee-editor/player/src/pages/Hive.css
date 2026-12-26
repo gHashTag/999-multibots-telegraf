@@ -24,7 +24,7 @@
     calc(var(--nav-height, 64px) + env(safe-area-inset-bottom, 0px))
   );
   overflow: hidden;
-  background: #05080a; /* her page's own background, so the load is not a white flash */
+  background: #080808; /* her page's own background, so the load is not a white flash */
 }
 
 .hive-stage {
