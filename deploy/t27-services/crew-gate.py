@@ -45,7 +45,8 @@ DSH_PATCH = f"""- id: llm-pi-ai
     model: {MODEL}
 """
 RUN = {
-    "hermes": ["hermes", "-p", "t27coder", "chat", "-Q", "--source", "t27-app", "--query-file", "-"],
+    # "-z" is its one-shot door; "chat --query-file" answered invalid_params with the same profile.
+    "hermes": ["hermes", "-p", "t27coder", "-z", "{text}"],
     "dsh": ["dsh", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
 }
 ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
@@ -63,7 +64,9 @@ def ask(name, text):
     if not turn[name].acquire(timeout=5):
         return {"ok": False, "error": "busy"}
     try:
-        r = subprocess.run(RUN[name], input=text[:TEXT_MAX], capture_output=True, text=True, timeout=WAIT_S, cwd=HOME, env=ENV)
+        text = text[:TEXT_MAX].replace("\0", "")
+        line = [text if x == "{text}" else x for x in RUN[name]]
+        r = subprocess.run(line, input="" if text in line else text, capture_output=True, text=True, timeout=WAIT_S, cwd=HOME, env=ENV)
         said = clean(r.stdout)
         good = r.returncode == 0 and bool(said)
         why = "" if good else (clean(r.stderr) or said or f"exit {r.returncode}")[-300:]
