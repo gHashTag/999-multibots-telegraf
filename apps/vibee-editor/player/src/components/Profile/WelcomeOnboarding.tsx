@@ -109,6 +109,11 @@ export function WelcomeOnboarding({
   const navigate = useNavigate()
   // The last card leads into the game (welcomeSteps.ts, the fast road):
   // the road is closed first, so coming back to the profile shows the profile.
+  const goPassport = () => {
+    onDone()
+    navigate('/passport')
+  }
+
   const goPlay = () => {
     onDone()
     navigate(WELCOME_EXIT_ROUTE)
@@ -250,10 +255,7 @@ export function WelcomeOnboarding({
               <button
                 type="button"
                 className="welcome__btn welcome__btn--secondary"
-                onClick={() => {
-                  onDone()
-                  navigate('/passport')
-                }}
+                onClick={goPassport}
               >
                 <IdCard size={18} aria-hidden="true" />
                 {t('welcome.done.passport')}

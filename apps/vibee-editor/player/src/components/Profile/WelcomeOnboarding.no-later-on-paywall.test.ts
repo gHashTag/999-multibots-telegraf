@@ -57,10 +57,13 @@ describe('WelcomeOnboarding: every step is mandatory', () => {
     const done = src.slice(at)
     expect(done).toMatch(/onClick=\{onDone\}/)
     expect(done).toMatch(/onClick=\{goPlay\}/)
-    // Declared once, destructured once, called twice: from the last card's
-    // own button and from goPlay -- the fast road's exit into the hive
-    // (owner, 2026-09-12), which closes the road first. Nowhere else.
-    expect(src.match(/onDone\b/g)?.length).toBe(4)
+    // Declared once, destructured once, called three times: from the last
+    // card's own button, from goPlay -- the fast road's exit into the hive
+    // (owner, 2026-09-12) -- and from goPassport, the last card's door to the
+    // passport (2026-12-26). Both close the road first. Nowhere else.
+    expect(src.match(/onDone\b/g)?.length).toBe(5)
+    expect(done).toMatch(/onClick=\{goPassport\}/)
+    expect(src.match(/goPassport\b/g)?.length).toBe(2)
     // sliceBetween: a missing CLOSING anchor does not shrink this region to
     // nothing, it runs it to the end of the file, and the positive match below
     // then passes over text that is not goPlay.

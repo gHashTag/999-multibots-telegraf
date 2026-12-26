@@ -16,7 +16,9 @@ CADDY="$ROOT/etc/caddy/Caddyfile"
 RENDER_ENV="$ROOT/opt/t27ai-render/.env"
 fails=0
 bad() { echo "NOT DONE: $*"; fails=1; }
-up() { local i; for i in $(seq 1 "${TRIES:-20}"); do curl -fsS -m 5 "$1" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+up() { local i; for i in $(seq 1 "${TRIES:-45}"); do curl -fsS -m 5 "$1" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+# The last lines of a service that did not start, with addresses and long values masked.
+why() { journalctl -u "$1" -n 40 --no-pager -o cat 2>/dev/null | sed -E 's#[a-z]+://[^ ]*#<address>#g; s#[A-Za-z0-9_-]{32,}#<value>#g' | sort -u | tail -15; }
 code() { curl -s -m 10 -o /dev/null -w '%{http_code}' "$@"; }
 
 echo "-- the agent of the chat"
@@ -90,8 +92,8 @@ UNIT
 systemctl daemon-reload
 for s in t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
 AGENT=no; PASS=no
-up http://127.0.0.1:8093/health && AGENT=yes || { bad "t27-agent does not answer"; journalctl -u t27-agent -n 5 --no-pager -o cat 2>/dev/null; }
-up http://127.0.0.1:8094/health && [ "$(code http://127.0.0.1:8094/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; journalctl -u t27-passport -n 8 --no-pager -o cat 2>/dev/null | grep -a '\[passport\]'; }
+up http://127.0.0.1:8093/health && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
+up http://127.0.0.1:8094/health && [ "$(code http://127.0.0.1:8094/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
 
 echo "-- the addresses"
 AUTH=no
