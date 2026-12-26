@@ -12,7 +12,7 @@ module automation::onboarding_road {
     pub const KIND : str = "automation";
     pub const ID : str = "onboarding-road";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // ---- The road, in the owner's order ------------------------------------------------
     pub const ROAD_COUNT : u32 = 8;
@@ -35,6 +35,14 @@ module automation::onboarding_road {
     pub const MAP_DAYS : u32 = 30;
     pub const MAP_DAYS_MAX : u32 = 180;
 
+    // ---- SOUL.md written ahead for the person --------------------------------------------
+    // Only what the person shows anyone or told us: the profile, the public channel, the bot.
+    pub const SOUL_SOURCES : [3]str = ["profile", "channel", "bot"];
+    pub const SOUL_POSTS_MIN : u32 = 3;
+    // Words in a sentence: up to the first is short, from the second on is long.
+    pub const SOUL_SHORT_WORDS : u32 = 9;
+    pub const SOUL_LONG_WORDS : u32 = 18;
+
     // ---- Walking through a bot with the person's own account ----------------------------
     pub const TALK_STEPS_MAX : u32 = 20;
     pub const TALK_WAIT_S : u32 = 20;
@@ -51,6 +59,10 @@ module automation::onboarding_road {
     }
     test "a call leaves only by a press" {
         assert(CALL_BY_PRESS_ONLY);
+    }
+    test "a style is judged by more than one post" {
+        assert(SOUL_POSTS_MIN > 1);
+        assert(SOUL_SHORT_WORDS < SOUL_LONG_WORDS);
     }
     test "a walk through a bot ends" {
         assert(TALK_WAIT_S < TALK_WAIT_S_MAX);

@@ -54,7 +54,8 @@ import { PASSPORT_DOOR } from '@/config/serverDoors'
 import { useLanguage } from '@/hooks/useLanguage'
 import '@/components/Kit/kit.css'
 import { rosette } from '@/components/Kit/guilloche'
-import { reportRoad } from '@/lib/road'
+import { drawingOf, starStage } from '@/components/Kit/starArt'
+import { loadSoulDraft, reportRoad, type SoulDraft } from '@/lib/road'
 import { uploadToS3 } from '@/lib/s3Upload'
 import {
   avatarPhotosErrorAtom,
@@ -349,17 +350,42 @@ export function WelcomeOnboarding({
 
 /* ────────────────────────────────────────────────────────────────────────── */
 
-/** The engraving of the step, woven from its name as a passport's is from its number. */
+/**
+ * The engraving of the step, woven from its name as a passport's is from its
+ * number, and gathered out of star particles by the Kit's factory. The still
+ * drawing stays where the factory cannot run or less motion was asked for.
+ */
 function StepArt({ step, icon }: { step: WelcomeStep; icon: ReactNode }) {
   const lines = useMemo(() => rosette(`t27-${step}`), [step])
+  const box = useRef<HTMLDivElement>(null)
+  const mark = useRef<HTMLSpanElement>(null)
+  const [alive, setAlive] = useState(false)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let live = true
+    void starStage().then(async stage => {
+      const drawing = mark.current?.querySelector('svg')?.innerHTML
+      if (!stage || !live || !box.current || !drawing) return
+      box.current.append(stage.canvas)
+      try {
+        await stage.show(drawingOf(lines, drawing))
+        if (live) setAlive(true)
+      } catch {
+        stage.canvas.remove()
+      }
+    })
+    return () => {
+      live = false
+    }
+  }, [lines])
   return (
-    <div className="welcome__art">
+    <div ref={box} className={alive ? 'welcome__art is-alive' : 'welcome__art'}>
       <svg viewBox="-100 -100 200 200" aria-hidden="true">
         {lines.map((d, i) => (
           <path key={i} d={d} style={{ opacity: 0.22 + 0.055 * i }} />
         ))}
       </svg>
-      <span>{icon}</span>
+      <span ref={mark}>{icon}</span>
     </div>
   )
 }
@@ -612,7 +638,7 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
 /* ────────────────────────────────────────────────────────────────────────── */
 
 function SoulStep(props: { onSaved: () => void }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const save = useSetAtom(saveSoulAtom)
   const saving = useAtomValue(soulSavingAtom)
   const error = useAtomValue(soulErrorAtom)
@@ -620,9 +646,33 @@ function SoulStep(props: { onSaved: () => void }) {
   // the person arrived with (welcomeSteps.ts soulSeed): the button is live
   // at once; the other three can be refined later in the SOUL tab.
   const [answers, setAnswers] = useState(() => soulSeed(getTelegramUser()))
+  const touched = useRef(new Set<string>())
   const set =
-    (k: keyof typeof answers) => (e: ChangeEvent<HTMLTextAreaElement>) =>
+    (k: keyof typeof answers) => (e: ChangeEvent<HTMLTextAreaElement>) => {
+      touched.current.add(k)
       setAnswers(a => ({ ...a, [k]: e.target.value }))
+    }
+
+  // The server writes the rest ahead from the person's own profile and channel.
+  // A field they already typed in stays theirs.
+  const [draft, setDraft] = useState<SoulDraft | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    void loadSoulDraft(lang).then(d => {
+      if (!live) return
+      setDraft(d)
+      if (!d) return
+      setAnswers(a => {
+        const next = { ...a }
+        for (const k of ['who', 'sell', 'voice', 'forbidden'] as const)
+          if (d[k] && !touched.current.has(k)) next[k] = d[k]
+        return next
+      })
+    })
+    return () => {
+      live = false
+    }
+  }, [lang])
 
   const submit = async () => {
     const ok = await save(composeSoul(answers))
@@ -664,11 +714,34 @@ function SoulStep(props: { onSaved: () => void }) {
         <h2>{t('welcome.soul.title')}</h2>
         <p>{t('welcome.soul.lead')}</p>
       </div>
+      <p className="welcome__drafted" role="status">
+        {draft === undefined ? (
+          <>
+            <Loader2 size={16} className="welcome__spin" aria-hidden="true" />
+            {t('welcome.soul.collecting')}
+          </>
+        ) : draft?.from.length ? (
+          <>
+            <CheckCircle2 size={16} aria-hidden="true" />
+            {t('welcome.soul.drafted', {
+              from: draft.from
+                .map(s =>
+                  s === 'channel' && draft.channel
+                    ? `${t('welcome.soul.from.channel')} @${draft.channel}`
+                    : t(`welcome.soul.from.${s}`)
+                )
+                .join(', '),
+            })}
+          </>
+        ) : (
+          t('welcome.soul.nothing')
+        )}
+      </p>
       {fields.map(f => (
         <label key={f.k} className="welcome__field">
           <span>{f.label}</span>
           <textarea
-            rows={2}
+            rows={Math.min(8, Math.max(2, Math.ceil(answers[f.k].length / 30)))}
             value={answers[f.k]}
             onChange={set(f.k)}
             placeholder={f.hint}

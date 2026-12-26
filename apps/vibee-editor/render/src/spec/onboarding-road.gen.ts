@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "onboarding-road" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
+export const VERSION = 2 satisfies number;
 export const ROAD_COUNT = 8 satisfies number;
 export const ROAD_STEPS = ["value", "how", "club", "connect", "soul", "voice", "photo", "done"] as const satisfies readonly [string, string, string, string, string, string, string, string];
 export const ROAD_STATES = ["seen", "done", "skipped", "trouble"] as const satisfies readonly [string, string, string, string];
@@ -19,6 +19,10 @@ export const CALL_BY_PRESS_ONLY = true satisfies boolean;
 export const CALL_AT_ONCE_MAX = 30 satisfies number;
 export const MAP_DAYS = 30 satisfies number;
 export const MAP_DAYS_MAX = 180 satisfies number;
+export const SOUL_SOURCES = ["profile", "channel", "bot"] as const satisfies readonly [string, string, string];
+export const SOUL_POSTS_MIN = 3 satisfies number;
+export const SOUL_SHORT_WORDS = 9 satisfies number;
+export const SOUL_LONG_WORDS = 18 satisfies number;
 export const TALK_STEPS_MAX = 20 satisfies number;
 export const TALK_WAIT_S = 20 satisfies number;
 export const TALK_WAIT_S_MAX = 60 satisfies number;
@@ -27,10 +31,11 @@ export const TALK_BUDGET_S = 150 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROAD_COUNT", "ROAD_STEPS", "ROAD_STATES", "BOT_COUNT", "BOT_EVENTS", "STUCK_AFTER_MIN", "CALL_QUIET_HOURS", "CALLS_MAX", "CALL_BY_PRESS_ONLY", "CALL_AT_ONCE_MAX", "MAP_DAYS", "MAP_DAYS_MAX", "TALK_STEPS_MAX", "TALK_WAIT_S", "TALK_WAIT_S_MAX", "TALK_BUDGET_S"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROAD_COUNT", "ROAD_STEPS", "ROAD_STATES", "BOT_COUNT", "BOT_EVENTS", "STUCK_AFTER_MIN", "CALL_QUIET_HOURS", "CALLS_MAX", "CALL_BY_PRESS_ONLY", "CALL_AT_ONCE_MAX", "MAP_DAYS", "MAP_DAYS_MAX", "SOUL_SOURCES", "SOUL_POSTS_MIN", "SOUL_SHORT_WORDS", "SOUL_LONG_WORDS", "TALK_STEPS_MAX", "TALK_WAIT_S", "TALK_WAIT_S_MAX", "TALK_BUDGET_S"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

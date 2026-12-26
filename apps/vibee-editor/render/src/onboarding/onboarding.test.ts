@@ -7,6 +7,7 @@ import { callFor } from './calls'
 import { GATE_TOOLS, handleMcp } from './mcp-gate'
 import { median, roadMap, stepOf, whyNotCalled, type EventRow } from './road'
 import { handleRoad, type RoadDeps } from './routes'
+import { collect, draftOf, voiceOf } from './soul-draft'
 import { methodOf, plain } from './tg-api'
 
 const T0 = Date.parse('2026-12-26T10:00:00Z')
@@ -154,6 +155,79 @@ describe('a walk through a bot', () => {
     expect(() =>
       stepsOf(Array(SPEC.TALK_STEPS_MAX + 1).fill({ send: 'a' }))
     ).toThrow('at most')
+  })
+})
+
+describe('SOUL.md written ahead', () => {
+  const POSTS = [
+    'Сегодня собрали новый станок. Работает тихо. А ты бы такой взял?', // cyrillic-ok: a Russian post
+    'Показываю, как точим вал. Это быстро. Тебе понравится?', // cyrillic-ok: a Russian post
+    'Три ошибки новичка в цехе. Смотри и не повторяй. Что у тебя?', // cyrillic-ok: a Russian post
+  ]
+  it('uses the words of the person and counts how they write', () => {
+    const d = draftOf(
+      {
+        name: 'Ann Lee',
+        username: 'ann',
+        bio: 'I make lathes',
+        position: 'Founder',
+        channel: {
+          title: 'Lathes',
+          username: 'lathes',
+          about: 'Lathes to order',
+        },
+        posts: POSTS,
+      },
+      'ru'
+    )
+    expect(d.who).toBe('Ann Lee (@ann). Founder. I make lathes')
+    expect(d.sell).toContain('Lathes to order')
+    expect(d.voice).toContain('на ты') // cyrillic-ok: the informal address was found
+    expect(d.voice).toContain('без эмодзи') // cyrillic-ok: and no emoji
+    expect(d.from).toEqual(
+      expect.arrayContaining(['profile', 'channel', 'bot'])
+    )
+  })
+  it('invents nothing about the work of a person it knows nothing about', () => {
+    const d = draftOf({}, 'en')
+    expect(d).toMatchObject({ who: '', sell: '', from: [] })
+    expect(d.forbidden).toBeTruthy()
+    expect(voiceOf(POSTS.slice(0, 1), 'ru')).toBe('')
+  })
+  it('asks the Bot API and the public page of the channel, about the caller only', async () => {
+    process.env.BOT_TOKEN_1 = '1:a'
+    const asked: string[] = []
+    const send = (async (u: string) => {
+      asked.push(String(u).replace(/bot[^/]+/, 'bot'))
+      if (String(u).includes('t.me/s/'))
+        return new Response(
+          POSTS.map(
+            p =>
+              `<div class="tgme_widget_message_text js-message_text" dir="auto">${p}<br/>&amp;</div>`
+          ).join('')
+        )
+      const channel = String(u).includes('%40lathes')
+      return Response.json({
+        ok: true,
+        result: channel
+          ? { type: 'channel', title: 'Lathes', description: 'To order' }
+          : { first_name: 'Ann', bio: 'see @lathes' },
+      })
+    }) as typeof fetch
+    const f = await collect(
+      { query: async () => ({ rows: [{ company: 'Lee' }] }) },
+      '55',
+      send
+    )
+    delete process.env.BOT_TOKEN_1
+    expect(f).toMatchObject({
+      name: 'Ann',
+      company: 'Lee',
+      channel: { title: 'Lathes', about: 'To order' },
+    })
+    expect(f.posts).toHaveLength(3)
+    expect(f.posts?.[0]).toMatch(/&$/)
+    expect(asked.some(a => a.includes('chat_id=55'))).toBe(true)
   })
 })
 

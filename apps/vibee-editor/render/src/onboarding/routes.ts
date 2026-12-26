@@ -1,6 +1,7 @@
 /**
  *   POST /api/onboarding/step   {step, state, note?}   the app reports the person's own step
  *   GET  /api/onboarding/next                          the step the person left open
+ *   GET  /api/onboarding/soul?lang=ru                  the first draft of the person's own SOUL.md
  *   GET  /api/onboarding/map?days=&admins=1            admins: the heat map and who stands where
  *   POST /api/onboarding/call   {id} | {step}          admins: call one person, or all of a step
  *
@@ -15,6 +16,7 @@ import {
   ROAD_STEPS,
 } from '../spec/onboarding-road.gen'
 import { callFor, callPerson } from './calls'
+import { collect, draftOf } from './soul-draft'
 import {
   readRoad,
   roadMap,
@@ -30,6 +32,7 @@ export interface RoadDeps {
   who: (req: IncomingMessage) => string | null
   isAdmin: (id: string) => Promise<boolean>
   call?: typeof callPerson
+  collect?: typeof collect
   now?: () => number
 }
 
@@ -148,6 +151,12 @@ export async function handleRoad(
       index: open ? ROAD_STEPS.indexOf(open.step) + 1 : null,
       total: ROAD_STEPS.length,
     })
+  }
+
+  if (door === 'GET soul') {
+    const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'ru'
+    const facts = await (deps.collect ?? collect)(deps.db, who)
+    return json(200, { ok: true, ...draftOf(facts, lang) })
   }
 
   if (door === 'GET map' || door === 'POST call') {

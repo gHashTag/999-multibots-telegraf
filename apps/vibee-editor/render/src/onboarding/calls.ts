@@ -10,7 +10,7 @@ import { telegramApiFor } from '../telegram-api'
 import { telegramBotTokens } from './bot-tokens'
 import type { Db, RoadStep } from './road'
 
-const APP = 'https://app.t27.ai'
+export const APP = 'https://app.t27.ai'
 
 type Text = Record<RoadStep, string>
 const RU: Text = {
@@ -20,7 +20,7 @@ const RU: Text = {
   club: 'Ты остановился на входе в клуб. Открой этот шаг ещё раз: двойник начинает работать сразу после него.', // cyrillic-ok
   connect:
     'Остался вход в Telegram, чтобы двойник мог отвечать за тебя. Код придёт в этот же Telegram.', // cyrillic-ok
-  soul: 'Двойнику нужны четыре коротких ответа о тебе. Первый уже заполнен.', // cyrillic-ok
+  soul: 'Черновик твоего SOUL.md уже заполнен из профиля. Проверь его и сохрани.', // cyrillic-ok
   voice: 'Остался голос: одно голосовое секунд на пятнадцать.', // cyrillic-ok
   photo: 'Остался последний шаг: одно твоё фото, и двойник готов.', // cyrillic-ok
   done: 'Двойник готов. Напиши ему первую задачу.', // cyrillic-ok
@@ -32,7 +32,7 @@ const EN: Text = {
   club: 'You stopped at the door of the club. Open the step again: the twin starts right after it.',
   connect:
     'One sign-in to Telegram is left, so the twin can answer for you. The code comes to this same Telegram.',
-  soul: 'The twin needs four short answers about you. The first one is already filled in.',
+  soul: 'The draft of your SOUL.md is already filled in from your profile. Check it and save.',
   voice: 'Your voice is left: one voice message of about fifteen seconds.',
   photo: 'The last step: one photo of you, and the twin is ready.',
   done: 'The twin is ready. Write it the first task.',

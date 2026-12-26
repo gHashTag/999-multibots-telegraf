@@ -36,6 +36,8 @@
   flex-direction: column;
   gap: 16px;
   box-sizing: border-box;
+  /* The next step opens under the sticky header, not behind it. */
+  scroll-margin-top: 64px;
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
@@ -168,6 +170,24 @@
   width: 40px;
   height: 40px;
   stroke-width: 1.25;
+}
+
+/* The factory's canvas: wider than the drawing, so particles have room to fly in. */
+.welcome__art > canvas {
+  position: absolute;
+  z-index: 1;
+  inset: -19.5%;
+  width: 139%;
+  height: 139%;
+  touch-action: pan-y;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent);
+  mask-image: radial-gradient(closest-side, #000 82%, transparent);
+}
+
+.welcome__art.is-alive > svg,
+.welcome__art.is-alive > span {
+  opacity: 0;
 }
 
 .welcome__face {
@@ -336,6 +356,24 @@
 
 /* ---- fields --------------------------------------------------------------- */
 
+.welcome__drafted {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #e6e6e6;
+  border: 1px solid var(--kit-card-line);
+  border-radius: 8px;
+}
+
+.welcome__drafted svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 .welcome__field {
   display: flex;
   flex-direction: column;
@@ -354,6 +392,8 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 64px;
+  /* Where the browser can, the field is as tall as what is written in it. */
+  field-sizing: content;
   padding: 12px 14px;
   font: inherit;
   font-size: 16px;

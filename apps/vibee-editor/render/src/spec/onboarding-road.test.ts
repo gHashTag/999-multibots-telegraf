@@ -18,6 +18,10 @@ describe('onboarding-road.t27, its own tests', () => {
   it('a call leaves only by a press', () => {
     expect(SPEC.CALL_BY_PRESS_ONLY).toBe(true)
   })
+  it('a style is judged by more than one post', () => {
+    expect(SPEC.SOUL_POSTS_MIN).toBeGreaterThan(1)
+    expect(SPEC.SOUL_SHORT_WORDS).toBeLessThan(SPEC.SOUL_LONG_WORDS)
+  })
   it('a walk through a bot ends', () => {
     expect(SPEC.TALK_WAIT_S).toBeLessThan(SPEC.TALK_WAIT_S_MAX)
     expect(SPEC.TALK_WAIT_S_MAX).toBeLessThan(SPEC.TALK_BUDGET_S)

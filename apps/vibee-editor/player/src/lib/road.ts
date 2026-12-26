@@ -57,6 +57,31 @@ export async function loadRoadNext(): Promise<RoadNext | null> {
   }
 }
 
+export interface SoulDraft {
+  who: string
+  sell: string
+  voice: string
+  forbidden: string
+  /** profile, channel, bot: where the words came from. */
+  from: string[]
+  channel?: string
+}
+
+/** The first draft of the person's own SOUL.md, or null when there is none. */
+export async function loadSoulDraft(lang: string): Promise<SoulDraft | null> {
+  const headers = authHeaders()
+  if (!hasProof(headers)) return null
+  try {
+    const r = await fetch(
+      `${API_BASE}/api/onboarding/soul?lang=${lang === 'ru' ? 'ru' : 'en'}`,
+      { headers }
+    )
+    return r.ok ? ((await r.json()) as SoulDraft) : null
+  } catch {
+    return null
+  }
+}
+
 export interface RoadPerson {
   id: string
   name?: string
