@@ -267,6 +267,12 @@ step of the road, the SOUL.md hint and the heat map read that row. To add a
 client: a new row, its Russian text in `welcome-doors.ts`, a release. A bot opens
 it by `https://app.t27.ai/welcome/<door>` or the start parameter `in_<door>`.
 
+**Inside the client's own mini app** the same entrance is one file with nothing to
+install: `player/public/door/<door>.html`, made by
+`node scripts/build-door.mjs` (in `player`) from the same row. Copy it into the
+client's app, link to it, never edit it there. Run the script again after a row
+changes; `client-doors.test.ts` fails when the words differ.
+
 **Test a bot after a release** with `bot_walk`: a list of `send`, `press` and
 `expect` steps, run from your own connected Telegram account.
 

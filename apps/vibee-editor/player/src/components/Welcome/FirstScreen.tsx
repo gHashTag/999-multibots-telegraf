@@ -4,11 +4,7 @@ import type { Language } from '@/hooks/useLanguage'
 import { allAgentsPrice } from '@/components/Agents/onePrice'
 import { CosmicStage } from './CosmicStage'
 import { DoorStage } from './DoorStage'
-
-const PER_MONTH = {
-  en: 'Telegram Stars a month for all agents',
-  ru: 'звёзд Telegram в месяц за всех агентов', // cyrillic-ok
-}
+import { PER_MONTH } from './stageWords'
 
 /** The particles need WebAssembly and a person who did not ask for less motion. */
 const canFly = () =>

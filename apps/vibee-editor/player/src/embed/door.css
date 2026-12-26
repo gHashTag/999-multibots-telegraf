@@ -1,0 +1,138 @@
+/* The one-file entrance: the same stage as CosmicStage.css, standing alone. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: #000;
+}
+
+body {
+  color: #f8f8f8;
+  font-family: Outfit, system-ui, sans-serif;
+}
+
+.cosmic {
+  position: relative;
+}
+
+.cosmic__screen {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  text-align: center;
+}
+
+h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.cosmic__plate,
+.cosmic__plate > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cosmic__words {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 560px;
+}
+
+.cosmic__words > p {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: clamp(17px, 2.2vw, 22px);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: #c8c8c8;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.cosmic__words > .is-now {
+  opacity: 1;
+}
+
+.cosmic__go {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 320px;
+  min-height: 52px;
+  margin-top: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+  text-decoration: none;
+  background: #f8f8f8;
+  border-radius: 999px;
+}
+
+.cosmic__back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 15px;
+  color: #a6a6a6;
+  text-underline-offset: 4px;
+}
+
+/* No particles here: the title and every line stand as plain text. */
+.is-still .cosmic {
+  height: auto !important;
+}
+
+.is-still .cosmic__screen {
+  position: static;
+  justify-content: center;
+  height: auto;
+  min-height: 100vh;
+}
+
+.is-still h1 {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: 560px;
+  margin-bottom: 20px;
+  clip-path: none;
+  font-size: clamp(30px, 6vw, 52px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.is-still .cosmic__plate {
+  display: none;
+}
+
+.is-still .cosmic__words {
+  gap: 12px;
+}
+
+.is-still .cosmic__words > p {
+  grid-area: auto;
+  opacity: 1;
+}

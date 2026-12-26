@@ -104,6 +104,9 @@ export function doorOfStart(param: unknown): DoorId | null {
     : null
 }
 
+/** The start parameter that brings a person in through this door. */
+export const doorStart = (id: DoorId): string =>
+  `${SPEC.DOOR_START_PREFIX}${id}`
 export const doorPath = (id: DoorId): string => `${SPEC.DOOR_PATH}${id}`
 
 export function doorOf(id: DoorId): Door {
