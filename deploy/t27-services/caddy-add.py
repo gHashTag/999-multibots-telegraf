@@ -1,0 +1,49 @@
+"""Adds handles for /api/agent and /api/passport to the site blocks of app.t27.ai and of the sslip name.
+
+They go right under the opening brace: handle blocks are mutually exclusive and the first match wins, so
+nothing below them changes for any other address. Blocks of other projects are left alone. Run twice, it
+changes nothing the second time. Exit 1 when neither block is there.
+"""
+import os
+import re
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+SITES = ("app.t27.ai", "t27ai-130-17-9-230.sslip.io")
+DOORS = [(name, prefix, port) for name, prefix, port, on in (
+    ("t27agent", "/api/agent", 8093, os.environ.get("AGENT") == "yes"),
+    ("t27passport", "/api/passport", 8094, os.environ.get("PASS") == "yes"),
+) if on]
+
+out, depth, found, i = [], 0, 0, 0
+lines = text.split("\n")
+while i < len(lines):
+    line = lines[i]
+    bare = re.sub(r"(^|\s)#.*$", "", line)
+    names = [re.sub(r"^https?://", "", n) for n in re.split(r"[,\s]+", bare.replace("{", " ")) if n]
+    opens = depth == 0 and bare.rstrip().endswith("{") and any(n in SITES for n in names)
+    out.append(line)
+    if opens:
+        found += 1
+        end, d = i, 0
+        while end < len(lines):
+            b = re.sub(r"(^|\s)#.*$", "", lines[end])
+            d += len(re.findall(r"\{(?=\s*$)", b)) - (1 if b.strip() == "}" else 0)
+            if d == 0:
+                break
+            end += 1
+        block = "\n".join(lines[i:end])
+        for name, prefix, port in DOORS:
+            if f"@{name} " not in block:
+                out += [f"\t@{name} path {prefix} {prefix}/*", f"\thandle @{name} {{", f"\t\treverse_proxy 127.0.0.1:{port}", "\t}"]
+                print(f"{names[0]}: {prefix} -> {port}")
+    depth += len(re.findall(r"\{(?=\s*$)", bare)) - (1 if bare.strip() == "}" else 0)
+    i += 1
+if not found:
+    sys.exit("neither app.t27.ai nor the sslip name has a block")
+text = "\n".join(out)
+if os.environ.get("AUTH") == "yes" and not re.search(r"(?m)^[^#\n]*\bauth\.t27\.ai\b", text):
+    text = text.rstrip("\n") + "\n\n# The sign-in of t27.ai: only the doors of the session leave the host.\nauth.t27.ai {\n\t@auth path /api/auth/*\n\thandle @auth {\n\t\treverse_proxy 127.0.0.1:8090\n\t}\n\thandle {\n\t\trespond \"not found\" 404\n\t}\n}\n"
+    print("auth.t27.ai: /api/auth/* -> 8090")
+open(path, "w", encoding="utf-8").write(text)

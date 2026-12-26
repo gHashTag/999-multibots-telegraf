@@ -1,7 +1,8 @@
 # VPS deploy (givel-vps / 130.17.9.230) -- the production of record since the
-# Railway cutover. Two services ship from this repo:
+# Railway cutover. Three parts ship from this repo:
 #   bot    t27ai-bot.service   @t27ai_bot monolith, image t27ai-bot:<sha>/:local
 #   editor t27ai-editor        the mini-app player SPA at app.t27.ai (8099)
+#   services  t27-agent (8093) and t27-passport (8094), deploy/t27-services
 # The render/ladder units deploy per apps/vibee-editor/render/deploy/vps/README.md
 # (manual, rare); they are intentionally NOT wired here.
 #
@@ -23,6 +24,10 @@ on:
       - "bin/helpers/deploy-context.py"
       - "bin/helpers/deploy-bot.sh"
       - "bin/helpers/deploy-editor.sh"
+      - "bin/helpers/deploy-services.sh"
+      - "deploy/t27-services/**"
+      - "apps/vibee-editor/render/passport-server.ts"
+      - "apps/vibee-editor/render/src/passport/**"
       - ".github/workflows/vps-deploy.yml"
   workflow_dispatch:
     inputs:
@@ -30,7 +35,7 @@ on:
         description: "Which service to ship"
         required: true
         type: choice
-        options: [bot, editor, both]
+        options: [bot, editor, services, both]
         default: both
 
 concurrency:
@@ -39,7 +44,7 @@ concurrency:
 
 jobs:
   bot:
-    if: github.event_name == 'workflow_dispatch' && inputs.service != 'editor' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && (inputs.service == 'bot' || inputs.service == 'both') || github.event_name == 'push'
     runs-on: ubuntu-latest
     env:
       VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
@@ -66,7 +71,7 @@ jobs:
         run: bash bin/helpers/deploy-bot.sh
 
   editor:
-    if: github.event_name == 'workflow_dispatch' && inputs.service != 'bot' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && (inputs.service == 'editor' || inputs.service == 'both') || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,3 +87,21 @@ jobs:
         env:
           VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
         run: bash bin/helpers/deploy-editor.sh
+
+  services:
+    if: github.event_name == 'workflow_dispatch' && (inputs.service == 'services' || inputs.service == 'both') || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ssh key
+        run: |
+          mkdir -p ~/.ssh
+          install -m 600 /dev/stdin ~/.ssh/id_ed25519 <<< "${{ secrets.VPS_SSH_KEY }}"
+          ssh-keyscan -H "${{ secrets.VPS_SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Install the agent of the chat and the passport
+        env:
+          VPS_SSH_DEST: "root@${{ secrets.VPS_SSH_HOST }}"
+        run: bash bin/helpers/deploy-services.sh
