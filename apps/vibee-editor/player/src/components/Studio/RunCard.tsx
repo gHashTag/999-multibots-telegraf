@@ -8,10 +8,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { KitButton, KitCard } from '@/components/Kit/controls'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
-import {
-  CREW_LIST,
-  type CrewId,
-} from '../../../../packages/vibee-atoms/src/chat-studio'
+import { CREW_LIST } from '../../../../packages/vibee-atoms/src/chat-studio'
 import {
   runEnded,
   type RunState,
@@ -21,7 +18,8 @@ import type { Lang, StudioItem } from '@/lib/studio'
 import { studioCopy } from './copy'
 
 const EVERY_MS = 3000
-const nameOf = (id: string) => CREW_LIST.find(m => m.id === id)?.name
+const nameOf = (id: string) =>
+  CREW_LIST.find(m => m.id === id)?.name ?? id[0].toUpperCase() + id.slice(1)
 const works = (s: RunState) => s === 'acting' || s === 'checking'
 
 export function RunCard({
@@ -103,7 +101,10 @@ export function RunCard({
               <details open={i === last && !works(seen.state)}>
                 <summary>
                   {s.who === 'owner' ? null : (
-                    <CrewIcon id={s.who as CrewId} size={16} />
+                    <CrewIcon
+                      id={CREW_LIST.find(m => m.id === s.who)?.id ?? 'tri'}
+                      size={16}
+                    />
                   )}
                   <b>{s.who === 'owner' ? c.you : nameOf(s.who)}</b>
                   <span>{s.why || s.text.split('\n')[0]}</span>
@@ -114,16 +115,24 @@ export function RunCard({
           ))}
         </ol>
       ) : null}
-      {(seen && works(seen.state)) || item.step !== undefined ? (
-        <p className="studio-wait">
-          <i />
-          {seen
-            ? seen.state === 'checking'
-              ? c.states.checking
-              : `${c.doing(nameOf(seen.who) ?? '')}${seen.what ? `: ${seen.what}` : ''}`
-            : c.begins}
-        </p>
-      ) : null}
+      {(seen && works(seen.state)) || item.step !== undefined
+        ? (seen?.state === 'acting'
+            ? [
+                { who: seen.who as string, what: seen.what },
+                ...(seen.also ?? []),
+              ]
+            : [null]
+          ).map((x, i) => (
+            <p className="studio-wait" key={i}>
+              <i />
+              {x
+                ? `${c.doing(nameOf(x.who))}${x.what ? `: ${x.what.slice(0, 160)}` : ''}`
+                : seen
+                  ? c.states.checking
+                  : c.begins}
+            </p>
+          ))
+        : null}
       {seen?.note || item.note || lost ? (
         <p className="studio-note">
           {say(seen?.note || item.note || (lost === 'network' ? c.lost : lost))}
@@ -146,6 +155,21 @@ export function RunCard({
             {c.send}
           </KitButton>
         </form>
+      ) : null}
+      {seen?.lesson ? (
+        <div className="run-lesson">
+          <p>{seen.lesson}</p>
+          {seen.kept ? (
+            <span className="studio-note">{c.kept}</span>
+          ) : (
+            <KitButton
+              disabled={sending}
+              onClick={() => void press({ do: 'keep', id: seen.id })}
+            >
+              {c.keep}
+            </KitButton>
+          )}
+        </div>
       ) : null}
       <div className="studio-row">
         {seen && !runEnded(seen.state) ? (

@@ -22,6 +22,10 @@ describe('agent-run.t27, its own tests', () => {
     expect(SPEC.RETRY_MAX).toBeLessThanOrEqual(3)
     expect(SPEC.RUNS_AT_ONCE).toBe(1)
   })
+  it('a round is small and a rule needs a press', () => {
+    expect(SPEC.TASKS_AT_ONCE).toBe(SPEC.HANDS.length + 1)
+    expect(SPEC.RULE_BY_PRESS_ONLY).toBe(true)
+  })
   it('money and other people are behind a person', () => {
     expect(SPEC.GATED).toContain('message other people')
     expect(SPEC.GATED).toContain('spend money or tokens')

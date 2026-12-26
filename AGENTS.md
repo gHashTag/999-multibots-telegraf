@@ -320,3 +320,63 @@ outdated logic that lives outside `.t27` is abandoned, not extended.
 5. **A claim that `t27b` can host a runtime is verified by running it.** Where
    it cannot yet, the existing host stays as a thin transitional host and the
    gap is recorded as an issue, not hidden.
+
+## 10. The working loop of every agent (V3, owner, 2026-12-27)
+
+`/goal -> decompose -> delegate -> execute -> evidence -> verify -> weakness scan -> Pareto -> retro -> rule -> next /goal`
+
+**Economy first.** Take the first that works: an artifact that exists, a local
+tool, a free model of the ladder (AUTO), a smaller scope, waiting. Paid capacity
+only with the owner's yes. A model at its limit means WAITING_RATE_LIMIT, not
+another lane.
+
+**One shot.** A task is handed over whole, so that it can be done without a
+question back:
+
+```
+ISSUE / GOAL (one sentence) / SCOPE (paths) / INPUT / OUTPUT / ACCEPTANCE (checks)
+```
+
+**One agent, one worktree, one set of write paths.** Say in the issue who you
+are, which paths you write and what is done. Two writers on one path: stop
+changing it and hand it to the owner of the milestone.
+
+**Done means an artifact and a check of it**: a commit, a test output, a
+screenshot for UI. A plan, a command that ran and a claim of success are not done.
+
+**Self-criticism.** After a task, a block or a repeated failure, write five
+lines: what worked, what failed, the root cause, the rule, how it will be
+checked. A rule is stored when the pattern came twice, really blocked the work,
+or the owner asked. It has a trigger, an action, evidence and a review date.
+
+**Needs the owner every time:** posting, messages to people, money, deleting,
+keys and `.env`, opening a closed feature. A finished task is released without
+asking (7a).
+
+**Report:** STATUS, ARTIFACT, TESTS, BLOCKERS, NEXT_STEP. Nothing else.
+
+### GODMODE: the app carries a goal by itself
+
+`/chat` -> TRI -> GODMODE, admins only. `render/src/crew/runs.ts` walks the table
+of `specs/automation/agent-run.t27`: TRI hands out up to three tasks side by
+side (hands: Hermes, DSH; heads without tools: researcher, critic, writer), a
+judge looks at the evidence, the table says what comes next. A run leaves one
+lesson; the owner's press makes it a rule for every later run. Up to 12 steps, 3 tries of a silent
+agent, 45 minutes. A gated action ends in "waiting" and goes on after the
+owner's answer. The agents have a shell on the server and the gates are asked of
+them in words, not enforced by a sandbox: give it goals you would give a person
+with root.
+
+### Rules paid for on 2026-12-27
+
+| Trigger                                   | Do                                                                                                   | Seen                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| A list opens from a row of chips          | No `overflow` on the row: iOS cuts the list and the press "does nothing"                             | `Studio.css`                         |
+| A component joins a shared one (the rail) | Run the tests of the shared one: no router, no data                                                  | `RoomList.tsx`, two refused releases |
+| A username opens something                | Believe it only from a signature on the very request; a session plus an unsigned launch is a forgery | `rooms.ts` `meOf`                    |
+| A new reader of a sign-in header          | It joins the list in `game-token-scope.test.ts` or uses `verifiedTelegramId`                         | refused push to `main`               |
+| A setting "disappeared"                   | Compare the names in `.env` with its `.bak-*` files before asking the owner                          | `TELEGRAM_API_ID`                    |
+| Fly.io, Railway                           | Both are gone. Production is the VPS and `https://app.t27.ai`                                        | owner, 2026-12-27                    |
+| The look of a control                     | Open https://t27.ai/uikit first: metal pill, chosen tab in a metal edge, matte bubbles               | `controls.css`                       |
+| Rooms of teams                            | `team-rooms.t27` is the law of who sees what; its tests need `ROOMS_DB` (an empty Postgres)          | `rooms.test.ts`                      |
+| A setting on the VPS, a failed service    | `tri vps` first: lost names, failed units, complaints of the day, read only                          | `bin/helpers/vps.sh`                 |

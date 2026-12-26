@@ -56,9 +56,13 @@ const MD_IMAGE_RE = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g
  * else. The coder agent answers with these, and a program shown as running
  * prose is unreadable; a block keeps its whitespace and gets a copy button.
  */
-const FENCE_RE = /```([a-zA-Z0-9+#.-]*)\n?([\s\S]*?)```/g
+// An answer that is still being written has a block without its end.
+const FENCE_RE = /```([a-zA-Z0-9+#.-]*)\n?([\s\S]*?)(?:```|$(?![\s\S]))/g
 /** инлайн-код `…` — внутри него разметка не разбирается */
 const INLINE_CODE_RE = /`([^`\n]+)`/g
+
+/** Marks a word of code inside a line; a letter nobody types. */
+const INK = '\uE000'
 
 function classify(url: string): Segment | null {
   if (IMAGE_RE.test(url)) return { kind: 'image', url }
@@ -104,7 +108,16 @@ function splitSegments(text: string): Segment[] {
         }
       }
     }
-    if (matched) {
+    if (
+      matched?.kind === 'code' &&
+      !matched.block &&
+      segments.length + plain.trim().length > 0 &&
+      !/https?:/.test(matched.content)
+    ) {
+      // A word of code stays in its line; TextPart draws it there.
+      plain += `${INK}${matched.content}${INK}`
+      i += matchLen
+    } else if (matched) {
       // Медиа-ссылки в обычном тексте ловим посимвольно тем же проходом
       if (plain) {
         pushWithMedia(segments, plain)
@@ -172,7 +185,17 @@ function TextPart({ content }: { content: string }) {
         return (
           <span key={i}>
             {chunks.map((chunk, j) =>
-              j % 2 === 1 ? (
+              chunk.includes(INK) ? (
+                chunk.split(INK).map((x, k) =>
+                  k % 2 ? (
+                    <code key={`${j}.${k}`} className="chat-assets__code">
+                      {x}
+                    </code>
+                  ) : (
+                    x
+                  )
+                )
+              ) : j % 2 === 1 ? (
                 <a
                   key={j}
                   href={chunk}

@@ -48,6 +48,7 @@ tri — оболочка Trinity S³AI
   tri doctor     всё перед началом смены: копия, диск, конвейер, влито = выехало
   tri disk-floor свободно меньше 15 ГиБ? тогда код 1 и команда, что освободит (tri worktrees --apply)
   tri fresh      сверить рабочую копию с origin/main (частая причина ложных диагнозов)
+  tri vps        что не так на сервере: пропавшие настройки (имена), упавшие службы, жалобы за сутки
   tri disk       освободить место и проверить сам инструмент чистки
   tri pipeline   проверка конвейера без единой траты кредитов
   tri prices     таблица цен: модель, токены, единица
@@ -698,6 +699,7 @@ case "${1:-}" in
   disk)     bash "$LOOP/check-free-disk.sh" && bash "$LOOP/free-disk.sh" ;;
   pipeline) (cd "$RENDER" && npx tsx scripts/pipeline-check.ts) ;;
   card)   shift; bash "$ROOT/bin/helpers/card.sh" "$ROOT" "$@" ;;
+  vps)    bash "$ROOT/bin/helpers/vps.sh" ;;
   ball)   shift; bash "$ROOT/bin/helpers/ball.sh" "$ROOT" "$@" ;;
   growth) shift; bash "$ROOT/bin/helpers/growth.sh" "$ROOT" ;;
   prices)   (cd "$RENDER" && npx tsx scripts/prices.ts) ;;

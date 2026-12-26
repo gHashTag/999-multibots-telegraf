@@ -4,6 +4,7 @@ import {
   readVerdict,
   replyRun,
   resumeRuns,
+  roundOf,
   startRun,
   stopRun,
   type Run,
@@ -16,13 +17,14 @@ const base = () => {
   const rows = new Map<string, { owner: string; state: string; run: Run }>()
   const db: RunDeps['db'] = {
     query: async (sql, p = []) => {
-      if (sql.startsWith('INSERT'))
+      if (sql.startsWith('INSERT') && !sql.includes('agent_rules'))
         rows.set(String(p[0]), {
           owner: String(p[1]),
           state: String(p[2]),
           run: JSON.parse(String(p[3])),
         })
-      if (!sql.trim().startsWith('SELECT')) return { rows: [] }
+      if (!sql.trim().startsWith('SELECT') || sql.includes('agent_rules'))
+        return { rows: [] }
       const all = [...rows.entries()].map(([id, r]) => ({ id, ...r }))
       return {
         rows: all.filter(r =>
@@ -38,7 +40,7 @@ const base = () => {
 }
 const verdict = (v: string, more = {}): CrewAnswer => ({
   ok: true,
-  text: `Sure. ${JSON.stringify({ verdict: v, why: 'because', next: 'go', agent: 'dsh', ...more })}`,
+  text: `Sure. ${JSON.stringify({ verdict: v, why: 'because', tasks: [{ agent: 'dsh', what: 'go' }], ...more })}`,
 })
 const rig = (answer: (line: any, n: number) => CrewAnswer) => {
   const { db, rows } = base()
@@ -77,6 +79,42 @@ describe('a run to the end', () => {
     expect(run!.steps[2].why).toBe('because')
     expect(asked.filter(l => l.do === 'ask').every(l => l.run)).toBe(true)
     expect(asked[0].model).toBe('glm-4.7-flash')
+  })
+  it('a conductor hands out a round, side by side, and nobody twice', async () => {
+    expect(
+      roundOf('tri', [
+        { who: 'dsh', what: 'a' },
+        { who: 'dsh', what: 'b' },
+        { who: 'critic', what: 'c' },
+        { who: 'root', what: 'd' },
+        { who: 'hermes', what: 'e' },
+        { who: 'writer', what: 'f' },
+      ]).map(t => t.what)
+    ).toEqual(['a', 'c', 'e'])
+    let looks = 0
+    let at = 0
+    let most = 0
+    const { deps, rows } = rig(line =>
+      line.do === 'think' && /You are the judge/.test(line.text)
+        ? verdict(++looks < 2 ? 'more' : 'done', {
+            tasks: [
+              { agent: 'hermes', what: 'x' },
+              { agent: 'dsh', what: 'y' },
+            ],
+          })
+        : { ok: true, text: 'EVIDENCE' }
+    )
+    const door: RunDeps['door'] = async line => {
+      at += 1
+      most = Math.max(most, at)
+      const a = await deps.door(line)
+      at -= 1
+      return a
+    }
+    const run = await startRun({ ...deps, door }, '1', 'g', 'tri', '')
+    expect(await rest(rows, run!.id)).toBe('done')
+    expect(run!.steps.map(s => s.who)).toEqual(['tri', 'hermes', 'dsh'])
+    expect(most).toBe(2)
   })
   it('ends with the budget, never later', async () => {
     const { deps, rows } = rig(line =>

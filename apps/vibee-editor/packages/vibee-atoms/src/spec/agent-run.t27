@@ -18,7 +18,7 @@ module automation::agent_run {
     pub const KIND : str = "automation";
     pub const ID : str = "agent-run";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     pub const STATES : [7]str = ["acting", "checking", "waiting", "done", "spent", "failed", "stopped"];
     pub const INITIAL : str = "acting";
@@ -38,6 +38,16 @@ module automation::agent_run {
     pub const RUN_MIN : u32 = 45;
     pub const GOAL_MAX : u32 = 6000;
     pub const RUNS_AT_ONCE : u32 = 1;
+    // v2 (owner 2026-12-27, translated: "better that it becomes an orchestrator over subagents and manages them").
+    // The conductor hands out up to TASKS_AT_ONCE tasks of one round and they run side by side. A hand holds tools and
+    // takes one task at a time, in a folder of its own; a head only thinks, on a free model, so several cost nothing.
+    pub const HANDS : [2]str = ["hermes", "dsh"];
+    pub const HEADS : [3]str = ["researcher", "critic", "writer"];
+    pub const TASKS_AT_ONCE : u32 = 3;
+    pub const WORKPLACE : str = "/root/t27-crew/work";
+    // A lesson becomes a rule only by the owner's press: what an agent read on the way must not order the next ones.
+    pub const RULE_BY_PRESS_ONLY : bool = true;
+    pub const RULES_KEEP : u32 = 12;
     // What the agent may never do by itself, in any mode: it stops and asks (approval_middleware).
     pub const GATED : [6]str = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production"];
 
@@ -56,6 +66,10 @@ module automation::agent_run {
         assert(STEPS_MAX <= 12);
         assert(RETRY_MAX <= 3);
         assert(RUNS_AT_ONCE == 1);
+    }
+    test "a round is small and a rule needs a press" {
+        assert(TASKS_AT_ONCE == HANDS.len + 1);
+        assert(RULE_BY_PRESS_ONLY);
     }
     test "money and other people are behind a person" {
         assert(GATED[1] == "message other people");

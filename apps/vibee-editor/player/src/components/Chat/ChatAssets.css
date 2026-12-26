@@ -67,17 +67,15 @@
 
 /* Инлайн-код из ответов модели: тёмная плашка, моноширинный */
 .chat-assets__code {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 8px;
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 6px;
   background: #191919;
   border: 1px solid #282828;
-  color: #c8c8c8;
+  color: #f0f0f0;
   font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 13px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
   white-space: nowrap;
   vertical-align: bottom;
 }

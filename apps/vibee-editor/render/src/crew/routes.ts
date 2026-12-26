@@ -15,6 +15,7 @@ import { connect } from 'node:net'
 import { CREW } from '../../../packages/vibee-atoms/src/spec/chat-studio.gen'
 import {
   findRun,
+  keepLesson,
   replyRun,
   shown,
   startRun,
@@ -124,6 +125,7 @@ export async function handleCrew(
     const run = await findRun(runs.db, who, words(body.id))
     if (!run) return json(404, { ok: false, error: 'no run' })
     if (body.do === 'stop') await stopRun(runs, run)
+    else if (body.do === 'keep') await keepLesson(runs, run)
     else if (body.do === 'reply' && words(body.text))
       await replyRun(runs, run, words(body.text))
     else return json(400, { ok: false, error: 'start, stop or reply' })

@@ -22,6 +22,9 @@ export interface RunView {
   /** Who takes the step now, and which. */
   who: CrewId
   what: string
+  also?: { who: string; what: string }[]
+  lesson?: string
+  kept?: boolean
   steps: { who: string; text: string; why?: string; model?: string }[]
   note: string
 }
@@ -31,7 +34,7 @@ export interface RunAnswer {
 }
 type RunAsk =
   | { do: 'start'; goal: string; agent: CrewId; model: string }
-  | { do: 'stop'; id: string }
+  | { do: 'stop' | 'keep'; id: string }
   | { do: 'reply'; id: string; text: string }
 
 const answered = async (r: Response): Promise<RunAnswer> => {

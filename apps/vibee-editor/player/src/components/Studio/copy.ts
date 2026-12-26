@@ -31,6 +31,8 @@ export interface RunCopy {
   send: string
   you: string
   begins: string
+  keep: string
+  kept: string
   lost: string
   notes: Record<string, string>
 }
@@ -100,6 +102,8 @@ const RU: StudioCopy = {
     send: 'Ответить', // cyrillic-ok
     you: 'Ты', // cyrillic-ok
     begins: 'Запускаю', // cyrillic-ok
+    keep: 'Запомнить правило', // cyrillic-ok
+    kept: 'Правило запомнено', // cyrillic-ok
     lost: 'Нет связи с сервером, пробую снова.', // cyrillic-ok
     notes: {
       running: 'Одна цель уже в работе. Дождись её или останови.', // cyrillic-ok
@@ -126,7 +130,7 @@ const RU: StudioCopy = {
   },
   modeHints: {
     auto: 'одна просьба, один ответ', // cyrillic-ok
-    god: 'сам доводит до конца', // cyrillic-ok
+    god: 'оркестр агентов, до конца', // cyrillic-ok
     deck: 'из звёздных частиц', // cyrillic-ok
     reel: '9:16, из частиц', // cyrillic-ok
     face: 'твоё лицо и голос', // cyrillic-ok
@@ -292,6 +296,8 @@ const EN: StudioCopy = {
     send: 'Answer',
     you: 'You',
     begins: 'Starting',
+    keep: 'Remember this rule',
+    kept: 'The rule is remembered',
     lost: 'No connection to the server, trying again.',
     notes: {
       running: 'One goal is already in work. Wait for it or stop it.',
@@ -319,7 +325,7 @@ const EN: StudioCopy = {
   },
   modeHints: {
     auto: 'one request, one answer',
-    god: 'carries it to the end',
+    god: 'an orchestra of agents, to the end',
     deck: 'of star particles',
     reel: '9:16, of particles',
     face: 'your face and voice',

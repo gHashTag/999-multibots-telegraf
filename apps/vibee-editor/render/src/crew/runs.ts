@@ -20,11 +20,15 @@ import {
 import {
   GATED,
   GOAL_MAX,
+  HANDS,
+  HEADS,
   RETRY_MAX,
+  RULES_KEEP,
   RUN_MIN,
   STEPS_MAX,
+  TASKS_AT_ONCE,
+  WORKPLACE,
 } from '../../../packages/vibee-atoms/src/spec/agent-run.gen'
-import { CREW } from '../../../packages/vibee-atoms/src/spec/chat-studio.gen'
 import type { CrewAnswer } from './routes'
 
 export interface RunStep {
@@ -33,6 +37,10 @@ export interface RunStep {
   /** What the judge said about it. */
   why?: string
   model?: string
+}
+export interface Task {
+  who: string
+  what: string
 }
 export interface Run {
   id: string
@@ -44,7 +52,14 @@ export interface Run {
   state: RunState
   steps: RunStep[]
   /** Who takes the next step, and with what. */
-  next: { who: string; what: string }
+  next: Task
+  /** The other tasks of this round, side by side with it. */
+  also?: Task[]
+  /** What the owner pressed to be remembered, as it stood when the run began. */
+  rules?: string[]
+  /** What this run taught; a rule only after the owner's press. */
+  lesson?: string
+  kept?: boolean
   retries: number
   note: string
   since: number
@@ -65,7 +80,6 @@ const RECENT = 5 // t27-plumbing: older steps are read by their ends only
 const OLD_ROOM = 500 // t27-plumbing: the end of a step holds its evidence
 const KEEP = 12000 // t27-plumbing: how much of one step is stored
 const REST_MS = 8000 // t27-plumbing: a breath before the same step again
-const HANDS = CREW.slice(1)
 const live = new Map<string, Run>()
 let table: Promise<unknown> | null = null
 
@@ -75,6 +89,13 @@ const ready = (db: Db) =>
       `CREATE TABLE IF NOT EXISTS agent_runs (
          id TEXT PRIMARY KEY, owner TEXT NOT NULL, state TEXT NOT NULL,
          run JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+    )
+    .then(() =>
+      db.query(
+        `CREATE TABLE IF NOT EXISTS agent_rules (
+           n BIGSERIAL PRIMARY KEY, owner TEXT NOT NULL, rule TEXT NOT NULL, run TEXT,
+           at TIMESTAMPTZ NOT NULL DEFAULT now())`
+      )
     )
     .catch(e => {
       table = null
@@ -93,6 +114,7 @@ const save = async (db: Db, run: Run) => {
 const LAW = `Laws of this run:
 - Do the work yourself with your tools; do not describe what could be done and do not ask what you can find out.
 - Never do these by yourself: ${GATED.join('; ')}. When the goal needs one, prepare everything up to it, stop, and end with a line "NEED_APPROVAL: <exactly what and why>".
+- Work in a folder of your own: ${WORKPLACE}/<the id of the run>/<your name>. For a repository make a git worktree there. Never write into another agent's folder.
 - Never print keys, tokens or passwords.
 - End with EVIDENCE: the command and its real output, the path of the file, or the address, that shows the step is done. If something failed, say so.`
 
@@ -104,19 +126,37 @@ const history = (run: Run) =>
     )
     .join('\n\n') || 'none yet'
 
-const stepAsk = (run: Run) =>
-  run.next.who === 'tri'
-    ? `You are TRI, the conductor of two agents on a server: hermes (search, memory, errands, files) and dsh (code, shell, repositories). The goal of the owner:\n${run.goal}\n\nWrite a short plan in the language of the goal: at most 5 steps, each with its agent and the evidence that will show it is done. If the goal is only a text, write the finished text instead of a plan.`
-    : `You carry a goal to its end, one step at a time, without the owner beside you.\nThe goal: ${run.goal}\n\nDone so far:\n${history(run)}\n\nYour step now: ${run.next.what || 'the first useful step towards the goal; do as much as you can'}\n\n${LAW}\nAnswer in the language of the goal.`
+const known = (run: Run) =>
+  run.rules?.length
+    ? `\nRules the owner has confirmed:\n${run.rules.map(r => `- ${r}`).join('\n')}\n`
+    : ''
+const HEAD: Record<(typeof HEADS)[number], string> = {
+  researcher:
+    'You are a researcher without tools. Say what is known, what is only likely, and what must be checked and how.',
+  critic:
+    'You are a critic. Find what is wrong, missing or unproven in the steps, the most harmful first, each with the check that would show it.',
+  writer: 'You are a writer. Give the finished text and nothing about it.',
+}
+const isHead = (who: string): who is (typeof HEADS)[number] =>
+  HEADS.some(h => h === who)
+
+/** One task, handed over whole: nobody is there to be asked. */
+const stepAsk = (run: Run, task: Task) => {
+  if (task.who === 'tri')
+    return `You are TRI, the conductor. Your hands on a server: hermes (search, memory, errands, files) and dsh (code, shell, repositories). Your heads without tools: ${HEADS.join(', ')}. The goal of the owner:\n${run.goal}\n${known(run)}\nWrite a short plan in the language of the goal: at most 5 steps, each with who takes it and the evidence that will show it is done. Say which can go side by side. If the goal is only a text, write the finished text instead of a plan.`
+  const about = `The goal: ${run.goal}\n${known(run)}\nDone so far:\n${history(run)}\n\nYour task now: ${task.what || 'the first useful step towards the goal; do as much as you can'}`
+  return isHead(task.who)
+    ? `${HEAD[task.who]}\n${about}\n\nAnswer in the language of the goal.`
+    : `You carry a part of a goal to its end, without the owner beside you. The id of the run: ${run.id}. Your name: ${task.who}.\n${about}\n\n${LAW}\nAnswer in the language of the goal.`
+}
 
 const judgeAsk = (run: Run) =>
-  `You are the judge of an agent's run. You trust evidence, not promises.\nThe goal of the owner: ${run.goal}\n\nThe steps:\n${history(run)}\n\nDecide:\n- "done": every part of the goal is reached and the steps hold evidence of it (real output, a path, an address, or the finished text itself when the goal is a text). A plan is not done.\n- "ask": the next move needs the owner: one of ${GATED.join('; ')}; or a choice or a secret only the owner has; or a step ends with NEED_APPROVAL.\n- "more": anything else.\nAnswer with JSON only: {"verdict":"done|more|ask","why":"one or two sentences for the owner in the language of the goal","next":"the next step, concrete, or empty","agent":"hermes|dsh"}`
+  `You are the judge and the conductor of a run of agents. You trust evidence, not promises.\nThe goal of the owner: ${run.goal}\n${known(run)}\nThe steps:\n${history(run)}\n\nDecide:\n- "done": every part of the goal is reached and the steps hold evidence of it (real output, a path, an address, or the finished text itself when the goal is a text). A plan is not done.\n- "ask": the next move needs the owner: one of ${GATED.join('; ')}; or a choice or a secret only the owner has; or a step ends with NEED_APPROVAL.\n- "more": anything else. Then give the tasks of the next round: at most ${TASKS_AT_ONCE}, only those that do not wait for one another, at most one for hermes and one for dsh. Prefer the one fifth of the work that gives the most.\nAnswer with JSON only: {"verdict":"done|more|ask","why":"one or two sentences for the owner in the language of the goal","tasks":[{"agent":"hermes|dsh|${HEADS.join('|')}","what":"the whole task: what to do, where, and what will show it is done"}]}`
 
 export function readVerdict(text: string): {
   event: 'passed' | 'more' | 'ask'
   why: string
-  next: string
-  who: string
+  tasks: Task[]
 } | null {
   try {
     const j = JSON.parse(
@@ -129,8 +169,12 @@ export function readVerdict(text: string): {
     return {
       event,
       why: String(j.why ?? '').slice(0, 600),
-      next: String(j.next ?? '').slice(0, 2000),
-      who: String(j.agent ?? ''),
+      tasks: (Array.isArray(j.tasks) ? j.tasks : [])
+        .map((t: { agent?: unknown; what?: unknown }) => ({
+          who: String(t?.agent ?? ''),
+          what: String(t?.what ?? '').slice(0, 2000),
+        }))
+        .filter((t: Task) => t.what),
     }
   } catch {
     return null
@@ -147,6 +191,24 @@ const move = async (deps: RunDeps, run: Run, event: RunEvent) => {
   await save(deps.db, run)
 }
 
+/** The tasks of a round that can stand side by side: a hand takes one, a head any. */
+export function roundOf(lead: string, tasks: readonly Task[]): Task[] {
+  const mine =
+    lead === 'tri'
+      ? tasks.filter(t => HANDS.some(h => h === t.who) || isHead(t.who))
+      : tasks.map(t => (isHead(t.who) ? t : { ...t, who: lead }))
+  const out: Task[] = []
+  for (const t of mine)
+    if (
+      out.length < TASKS_AT_ONCE &&
+      (isHead(t.who) || !out.some(o => o.who === t.who))
+    )
+      out.push(t)
+  return out.length
+    ? out
+    : [{ who: lead === 'tri' ? HANDS[0] : lead, what: '' }]
+}
+
 /** Round after round until the machine rests: ended, or waiting for a person. */
 async function drive(deps: RunDeps, run: Run): Promise<void> {
   live.set(run.id, run)
@@ -155,36 +217,45 @@ async function drive(deps: RunDeps, run: Run): Promise<void> {
   try {
     while (still('acting') || still('checking')) {
       if (still('acting')) {
-        const { who } = run.next
-        const got = await deps.door(
-          who === 'tri'
-            ? { do: 'think', text: stepAsk(run), model: run.model }
-            : {
-                do: 'ask',
-                agent: who,
-                text: stepAsk(run),
-                wait: STEP_WAIT_S,
-                run: run.id,
-              }
+        const round = [run.next, ...(run.also ?? [])]
+        const got = await Promise.all(
+          round.map(task =>
+            deps.door(
+              task.who === 'tri' || isHead(task.who)
+                ? { do: 'think', text: stepAsk(run, task), model: run.model }
+                : {
+                    do: 'ask',
+                    agent: task.who,
+                    text: stepAsk(run, task),
+                    wait: STEP_WAIT_S,
+                    run: run.id,
+                  }
+            )
+          )
         )
         if (!still('acting')) break
-        if (got.ok && got.text) {
-          run.steps.push({
-            who,
-            text: got.text.slice(-KEEP),
-            ...(got.model ? { model: got.model } : {}),
-          })
+        const why = (i: number) =>
+          `${round[i].who}: ${String(got[i].error ?? 'no answer').slice(0, 200)}`
+        if (got.some(g => g.ok && g.text)) {
+          got.forEach((g, i) =>
+            run.steps.push({
+              who: round[i].who,
+              // Who said nothing is a step too: the judge must see the gap.
+              text: g.ok && g.text ? g.text.slice(-KEEP) : why(i),
+              ...(g.model ? { model: g.model } : {}),
+            })
+          )
           run.retries = 0
           run.note = ''
           await move(deps, run, 'answered')
           continue
         }
-        run.note = `${who}: ${String(got.error ?? 'no answer').slice(0, 200)}`
+        run.note = why(0)
         await move(deps, run, 'failed')
         run.retries += 1
         // Under TRI the step may go to the other one.
-        if (run.lead === 'tri' && who !== 'tri')
-          run.next.who = HANDS.find(h => h !== who) ?? who
+        if (run.lead === 'tri' && round.length === 1 && run.next.who !== 'tri')
+          run.next.who = HANDS.find(h => h !== run.next.who) ?? run.next.who
         if (still('acting'))
           await (deps.pause ?? (ms => new Promise(r => setTimeout(r, ms))))(
             REST_MS
@@ -205,21 +276,49 @@ async function drive(deps: RunDeps, run: Run): Promise<void> {
       }
       const last = run.steps[run.steps.length - 1]
       if (last) last.why = said.why
-      run.next = {
-        who:
-          run.lead !== 'tri'
-            ? run.lead
-            : (HANDS.find(h => h === said.who) ?? HANDS[0]),
-        what: said.next,
-      }
+      const [first, ...others] = roundOf(run.lead, said.tasks)
+      run.next = first
+      run.also = others
       await move(deps, run, said.event)
     }
   } catch (e) {
     console.error('[runs] stopped by', (e as Error)?.name ?? 'Error')
   } finally {
+    if (run.steps.length && runEnded(run.state) && !still('stopped'))
+      await learn(deps, run)
     if (live.get(run.id) === run && !still('acting') && !still('checking'))
       live.delete(run.id)
   }
+}
+
+/** One line a run leaves behind. It is only shown; the owner's press makes it a rule. */
+async function learn(deps: RunDeps, run: Run): Promise<void> {
+  try {
+    const got = await deps.door({
+      do: 'think',
+      model: run.model,
+      text: `A run of agents has ended: ${run.state}.\nThe goal: ${run.goal}\n\nThe steps:\n${history(run)}\n\nWrite the one rule that would have made this run shorter or safer, in the language of the goal, as one sentence "When ..., do ...". Only what the steps prove. If they teach nothing new, answer with one word: none.`,
+    })
+    const line = (got.ok ? got.text : '')?.trim().split('\n')[0] ?? ''
+    if (line.length > 12 && !/^none\b/i.test(line)) {
+      run.lesson = line.slice(0, 400)
+      await save(deps.db, run)
+    }
+  } catch {
+    // A run without a lesson is a run.
+  }
+}
+
+/** The owner's press: from now on every run is told this rule. */
+export async function keepLesson(deps: RunDeps, run: Run): Promise<Run> {
+  if (!run.lesson || run.kept) return run
+  await deps.db.query(
+    `INSERT INTO agent_rules (owner, rule, run) VALUES ($1, $2, $3)`,
+    [run.owner, run.lesson, run.id]
+  )
+  run.kept = true
+  await save(deps.db, run)
+  return run
 }
 
 export async function findRun(
@@ -245,6 +344,9 @@ export const shown = (run: Run) => ({
   state: run.state,
   who: run.next.who,
   what: run.next.what,
+  also: run.also ?? [],
+  lesson: run.lesson ?? '',
+  kept: run.kept === true,
   steps: run.steps,
   note: run.note,
 })
@@ -262,6 +364,10 @@ export async function startRun(
     [owner]
   )
   if (rows.length) return null
+  const told = await deps.db.query(
+    `SELECT rule FROM agent_rules WHERE owner = $1 ORDER BY n DESC LIMIT ${RULES_KEEP}`,
+    [owner]
+  )
   const run: Run = {
     id: randomBytes(9).toString('hex'),
     owner,
@@ -271,6 +377,7 @@ export async function startRun(
     state: RUN_INITIAL,
     steps: [],
     next: { who: lead, what: '' },
+    rules: told.rows.map(r => String(r.rule)),
     retries: 0,
     note: '',
     since: (deps.now ?? Date.now)(),
@@ -281,11 +388,13 @@ export async function startRun(
 }
 
 export async function stopRun(deps: RunDeps, run: Run): Promise<Run> {
-  const { who } = run.next
+  const hands = [run.next, ...(run.also ?? [])]
+    .map(t => t.who)
+    .filter(who => HANDS.some(h => h === who))
   await move(deps, run, 'stop')
   live.delete(run.id)
   // Only the program of this run is ended; a talk of the same agent is not.
-  if (who !== 'tri') await deps.door({ do: 'stop', agent: who, run: run.id })
+  for (const agent of hands) await deps.door({ do: 'stop', agent, run: run.id })
   return run
 }
 
@@ -297,6 +406,7 @@ export async function replyRun(
   if (run.state !== 'waiting') return run
   run.steps.push({ who: 'owner', text: text.slice(0, GOAL_MAX) })
   if (run.next.who === 'tri' && run.steps.length > 1) run.next.who = HANDS[0]
+  run.also = []
   run.next.what = `The owner answered: ${text.slice(0, 1500)}\nGo on: ${run.next.what}`
   run.retries = 0
   run.note = ''
