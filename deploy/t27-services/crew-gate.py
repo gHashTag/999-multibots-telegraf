@@ -3,8 +3,8 @@
 
 It listens on a unix socket that only root and the group of the passport's container can open: no port, no key.
 The passport process stands in front and lets admins through (src/crew/routes.ts); here a line becomes one run of
-the agent's own command, without a shell, and its answer comes back. Both think with the ladder of this server
-(127.0.0.1:3131). One request and one answer, as JSON lines:
+the agent's own command, without a shell, and its answer comes back. DSH thinks with the ladder of this server
+(127.0.0.1:3131), Hermes with the model of its own profile. One request and one answer, as JSON lines:
 
     {"do": "status"}                                 -> {"ok": true, "crew": {"hermes": {"awake": true}, ...}}
     {"do": "ask", "agent": "hermes", "text": "..."}  -> {"ok": true, "text": "..."}
@@ -45,7 +45,7 @@ DSH_PATCH = f"""- id: llm-pi-ai
     model: {MODEL}
 """
 RUN = {
-    "hermes": ["hermes", "-p", "t27coder", "chat", "-Q", "--provider", "custom", "--base-url", LADDER, "--api-key", "local", "-m", MODEL, "--source", "t27-app", "--query-file", "-"],
+    "hermes": ["hermes", "-p", "t27coder", "chat", "-Q", "--source", "t27-app", "--query-file", "-"],
     "dsh": ["dsh", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
 }
 ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}

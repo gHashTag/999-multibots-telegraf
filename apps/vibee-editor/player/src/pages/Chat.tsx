@@ -1055,6 +1055,10 @@ function ChatThread({
                   lang={sl}
                   mode={mode}
                   snowing={snowsOn(new Date())}
+                  onStart={(kind, said) => {
+                    setMode(kind)
+                    studio.send(said, kind, messages.length, true)
+                  }}
                   onPick={pick => {
                     setMode(pick.kind)
                     studio.place(
@@ -1226,16 +1230,13 @@ function ChatThread({
                   disabled={busy || uploading}
                 />
               ) : null}
-              {messages.length <= 1 &&
-              (!makes || (empty && mode === 'auto')) ? (
+              {messages.length <= 1 && !makes ? (
                 <div className="suggestions">
                   {(client
                     ? CLIENT_SUGGESTIONS
                     : marketplaceAgent && AGENT_SUGGESTIONS[marketplaceAgent]
                       ? AGENT_SUGGESTIONS[marketplaceAgent]
-                      : makes
-                        ? SUGGESTIONS.slice(0, 2)
-                        : SUGGESTIONS
+                      : SUGGESTIONS
                   ).map((s, i) => (
                     <button
                       key={i}

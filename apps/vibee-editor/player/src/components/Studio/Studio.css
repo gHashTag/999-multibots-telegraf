@@ -391,3 +391,22 @@
     500 12px/1 'JetBrains Mono',
     monospace;
 }
+.studio-starts {
+  justify-content: center;
+  margin-top: 10px;
+}
+@media (max-width: 420px) {
+  /* Both names, the microphone and the disc in one row. */
+  :is(#kit, body)
+    .studio-bar
+    .kit-pick
+    + .kit-pick
+    .kit-chip
+    > svg:first-child {
+    display: none;
+  }
+  :is(#kit, body) .studio-bar .kit-chip {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}

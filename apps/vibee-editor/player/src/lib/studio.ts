@@ -21,14 +21,20 @@ import {
   deckFromPlan,
   deckFromText,
   edit,
+  factsOf,
+  findAll,
+  indexOf,
   isPaste,
   pack,
   shapeAsk,
   sizeOf,
+  sourceOf,
   topicOf,
   wantsDeck,
   wantsNew,
   type Deck,
+  type Fact,
+  type Index,
 } from '../vendor/t27-chat/lib/homeDeck'
 import {
   findDoor,
@@ -37,6 +43,7 @@ import {
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
 import { useAskCrew } from './crew'
+import { LIMITS } from '../vendor/t27-chat/lib/homeAgent.gen'
 import {
   WORDS,
   type Lang,
@@ -114,6 +121,32 @@ export function studioAtomFor(thread: string): ItemsAtom {
   }
   return found
 }
+
+/*
+ * WHAT T27.AI SAYS, SO A DECK ABOUT THE LANGUAGE HOLDS FACTS: the lessons, the
+ * articles and the measured results of the site, fetched once, on the first
+ * deck. Without them the agent writes from what it knows and says so.
+ */
+const FACTS_AT = 'https://t27.ai/widgets/t27-chat/facts.'
+const facts = new Map<Lang, Promise<Index | null>>()
+const factsFor = (lang: Lang): Promise<Index | null> => {
+  let found = facts.get(lang)
+  if (!found) {
+    found = fetch(`${FACTS_AT}${lang}.json`, { credentials: 'omit' })
+      .then(r => (r.ok ? (r.json() as Promise<Fact[]>) : Promise.reject()))
+      .then(indexOf)
+      .catch(() => {
+        facts.delete(lang)
+        return null
+      })
+    facts.set(lang, found)
+  }
+  return found
+}
+/** The reader of everything made here (owner, 2026-12-26: "for developers"). */
+const FACTS_ROOM = LIMITS.FACTS_MAX
+const READER =
+  ' (the audience: software and hardware developers; show code ideas, tools and numbers from the facts, no small talk)'
 
 const HOLIDAY =
   /рождеств|новогод|нов(?:ый|ого|ым) год|christmas|new year|holiday/iu // cyrillic-ok
@@ -213,13 +246,25 @@ export function useStudio(thread: string, lang: Lang, model: string) {
         kind === 'reel' && !/\d/.test(said) ? REEL_LENGTH : countOf(said)
       const topic = topicOf(said)
       const holiday = isHoliday(said)
+      const know = await factsFor(lang)
+      if (me !== turn.current) return
+      const hits = know && !isPaste(said) ? findAll(know, topic, 6) : []
       let deck: Deck | null = null
       let by = ''
       if (isPaste(said)) deck = deckFromText(said, n, lang, null)
       else
         // Every slide at once; an answer that holds too few is asked for again, once.
         for (let k = 0; k < 2; k++) {
-          const r = await run({ task: 'plan', lang, topic, n: n - 1 }, model)
+          const r = await run(
+            {
+              task: 'plan',
+              lang,
+              topic: topic + READER,
+              n: n - 1,
+              facts: factsOf(hits, FACTS_ROOM),
+            },
+            model
+          )
           if (me !== turn.current) return
           const plan = r && readPlan(r.text)
           if (
@@ -230,7 +275,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
             deck = deckFromPlan(
               topic,
               { ...plan, slides: plan.slides.slice(0, n - 1) },
-              r.sources,
+              hits.map(f => sourceOf(f, lang)),
               lang
             )
             by = r.model

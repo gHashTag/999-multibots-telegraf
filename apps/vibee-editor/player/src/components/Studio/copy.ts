@@ -43,14 +43,16 @@ export interface StudioCopy {
   remove: string
   retry: string
   edits: string
+  /** Subjects to begin with: made by the agent from the facts of t27.ai. */
+  starts: readonly { name: string; kind: StudioKind; said: string }[]
   holidays: string
   holidaysLead: string
   picks: readonly HolidayPick[]
 }
 
 const RU: StudioCopy = {
-  title: 'Что сделаем?', // cyrillic-ok
-  lead: 'Напиши тему: соберу презентацию или рилс из звёздных частиц. Или просто дай задание.', // cyrillic-ok
+  title: 'Что соберём?', // cyrillic-ok
+  lead: 'T27 — язык для программ и чипов. Напиши тему: соберу презентацию или рилс для разработчиков.', // cyrillic-ok
   modes: {
     auto: 'Задание', // cyrillic-ok
     deck: 'Презентация', // cyrillic-ok
@@ -98,71 +100,112 @@ const RU: StudioCopy = {
   retry: 'Повторить', // cyrillic-ok
   edits:
     'Правь словами: «короче», «слайд 2: новый текст», «сделай теплее», «для TikTok».', // cyrillic-ok
+  starts: [
+    {
+      name: 'Что такое T27',
+      kind: 'deck',
+      said: 'Что такое язык t27 и зачем он разработчику',
+    }, // cyrillic-ok
+    {
+      name: 'Одна спека, много языков',
+      kind: 'reel',
+      said: 'Одна спека t27, много языков',
+    }, // cyrillic-ok
+    {
+      name: 'Умножитель на FPGA',
+      kind: 'deck',
+      said: 'Умножитель GF16 на FPGA без DSP-блоков',
+    }, // cyrillic-ok
+  ],
   holidays: 'К праздникам', // cyrillic-ok
-  holidaysLead: 'Готово сразу. Поменяй слова под себя и отправь клиентам.', // cyrillic-ok
+  holidaysLead: 'Готово сразу. Поменяй слова под свой проект.', // cyrillic-ok
   picks: [
     {
       id: 'greeting',
       kind: 'reel',
-      name: 'Поздравить клиентов', // cyrillic-ok
-      said: 'Праздничный рилс: поздравить клиентов', // cyrillic-ok
+      name: 'С праздником, разработчики', // cyrillic-ok
+      said: 'Праздничный рилс: поздравить разработчиков', // cyrillic-ok
       slides: [
-        ['', 'С Новым годом и Рождеством!', 'snowflake'], // cyrillic-ok
+        ['', 'С Новым годом, разработчики!', 'snowflake'], // cyrillic-ok
         [
           'Спасибо',
-          'Этот год мы прошли вместе. Спасибо, что выбрали нас.',
+          'Всем, кто открывал issue, слал патчи и спорил в ревью.',
           'star',
         ], // cyrillic-ok
-        ['Подарок', 'Мы приготовили подарок для тех, кто был рядом.', 'gift'], // cyrillic-ok
-        ['Как забрать', 'Напиши мне слово «ПОДАРОК», пришлю сегодня.', 'bell'], // cyrillic-ok
-        ['До встречи', 'Тепла дома и смелых планов на новый год.', 'tree'], // cyrillic-ok
+        [
+          'Подарок',
+          'Двенадцать курсов и 324 урока: от первой строки до чипа.',
+          'gift',
+        ], // cyrillic-ok
+        [
+          'Где',
+          'Всё открыто на t27.ai. Первый урок объясняет язык с нуля.',
+          'bell',
+        ], // cyrillic-ok
+        ['Пусть', 'Сборка будет зелёной, а праздники без релизов.', 'tree'], // cyrillic-ok
       ],
     },
     {
       id: 'magnet',
       kind: 'reel',
-      name: 'Подарок за сообщение', // cyrillic-ok
-      said: 'Праздничный рилс: подарок за сообщение', // cyrillic-ok
+      name: 'Подарок разработчику', // cyrillic-ok
+      said: 'Праздничный рилс: подарок разработчику', // cyrillic-ok
       slides: [
-        ['', 'Подарок до 14 января', 'gift'], // cyrillic-ok
+        ['', 'Одна спека. Много языков.', 'star'], // cyrillic-ok
         [
-          'Что внутри',
-          'Короткий чек-лист: семь шагов, чтобы начать год с порядка.',
-          'star',
+          'Боль',
+          'Одна и та же логика живёт в пяти местах и расходится.',
+          'bell',
         ], // cyrillic-ok
         [
-          'Сколько читать',
-          'Три минуты. Первый шаг можно сделать сегодня.',
+          'Решение',
+          'Правила и проверки пишешь один раз, в коротком файле .t27.',
           'snowflake',
         ], // cyrillic-ok
-        ['Как получить', 'Напиши слово «ГОД» в личные сообщения.', 'bell'], // cyrillic-ok
-        ['Для друга', 'Перешли тому, кто тоже строит планы.', 'glasses'], // cyrillic-ok
+        [
+          'Подарок',
+          'Пришлю первый урок и пример спеки, которую можно запустить.',
+          'gift',
+        ], // cyrillic-ok
+        ['Как забрать', 'Напиши в личные сообщения «СПЕКА».', 'glasses'], // cyrillic-ok
       ],
     },
     {
       id: 'year',
       kind: 'deck',
-      name: 'Итоги года', // cyrillic-ok
-      said: 'Праздничная презентация: итоги года', // cyrillic-ok
+      name: 'Итоги года проекта', // cyrillic-ok
+      said: 'Праздничная презентация: итоги года проекта', // cyrillic-ok
       slides: [
-        ['', 'Наш год: итоги и планы', 'glasses'], // cyrillic-ok
-        ['Главное', 'Одно дело года, которым мы гордимся. Впиши своё.', 'star'], // cyrillic-ok
+        ['', 'Наш год в коде', 'glasses'], // cyrillic-ok
         [
-          'Клиенты',
-          'Сколько людей выбрали нас и за чем они возвращались.',
+          'Главный релиз',
+          'Одна вещь, которую мы выпустили и которой гордимся. Впиши свою.',
+          'star',
+        ], // cyrillic-ok
+        [
+          'Сообщество',
+          'Кто присылал патчи и какие issue изменили проект.',
           'tree',
         ], // cyrillic-ok
-        ['Чему научились', 'Одна ошибка и что мы после неё изменили.', 'bell'], // cyrillic-ok
-        ['Новый год', 'Одна цель, к которой идём. Идём вместе.', 'snowflake'], // cyrillic-ok
-        ['Спасибо', 'Подарок каждому, кто досмотрел: напиши нам.', 'gift'], // cyrillic-ok
+        [
+          'Чему научились',
+          'Один баг, который научил нас больше всего.',
+          'bell',
+        ], // cyrillic-ok
+        [
+          'Дальше',
+          'Одна цель на год и первый шаг, к которому можно присоединиться.',
+          'snowflake',
+        ], // cyrillic-ok
+        ['Спасибо', 'Возьми задачу с пометкой good first issue.', 'gift'], // cyrillic-ok
       ],
     },
   ],
 }
 
 const EN: StudioCopy = {
-  title: 'What shall we make?',
-  lead: 'Write a subject and get a presentation or a reel of star particles. Or just give a task.',
+  title: 'What shall we build?',
+  lead: 'T27 is a language for programs and chips. Write a subject and get a presentation or a reel for developers.',
   modes: {
     auto: 'Task',
     deck: 'Presentation',
@@ -210,87 +253,104 @@ const EN: StudioCopy = {
   retry: 'Try again',
   edits:
     'Change it in words: "shorter", "slide 2: new text", "make it warmer", "for TikTok".',
+  starts: [
+    {
+      name: 'What is T27',
+      kind: 'deck',
+      said: 'What the t27 language is and why a developer needs it',
+    },
+    {
+      name: 'One spec, many languages',
+      kind: 'reel',
+      said: 'One t27 spec, many languages',
+    },
+    {
+      name: 'A multiplier on an FPGA',
+      kind: 'deck',
+      said: 'The GF16 multiplier on an FPGA without DSP blocks',
+    },
+  ],
   holidays: 'For the holidays',
-  holidaysLead: 'Ready at once. Put your own words in and send it to clients.',
+  holidaysLead: 'Ready at once. Put the words of your project in.',
   picks: [
     {
       id: 'greeting',
       kind: 'reel',
-      name: 'Greet clients',
-      said: 'A holiday reel: greet clients',
+      name: 'Greet developers',
+      said: 'A holiday reel: greet developers',
       slides: [
-        ['', 'Merry Christmas and a Happy New Year!', 'snowflake'],
-        ['Thank you', 'We went through this year together. Thank you.', 'star'],
-        ['A gift', 'We made a gift for those who stood by us.', 'gift'],
+        ['', 'Happy New Year, developers!', 'snowflake'],
         [
-          'How to get it',
-          'Send me the word GIFT and it is yours today.',
+          'Thank you',
+          'Everyone who opened issues, sent patches and argued in reviews.',
+          'star',
+        ],
+        [
+          'A gift',
+          'Twelve courses and 324 lessons: from the first line to a chip.',
+          'gift',
+        ],
+        [
+          'Where',
+          'All open on t27.ai. The first lesson starts from zero.',
           'bell',
         ],
-        ['See you', 'A warm home and bold plans for the new year.', 'tree'],
+        [
+          'May',
+          'Your build be green and your holidays free of releases.',
+          'tree',
+        ],
       ],
     },
     {
       id: 'magnet',
       kind: 'reel',
-      name: 'A gift for a message',
-      said: 'A holiday reel: a gift for a message',
+      name: 'A gift for a developer',
+      said: 'A holiday reel: a gift for a developer',
       slides: [
-        ['', 'A gift until January 14', 'gift'],
+        ['', 'One spec. Many languages.', 'star'],
         [
-          'Inside',
-          'A short checklist: seven steps to start the year in order.',
-          'star',
-        ],
-        [
-          'How long',
-          'Three minutes. The first step fits into today.',
-          'snowflake',
-        ],
-        [
-          'How to get it',
-          'Send me the word YEAR in a private message.',
+          'The pain',
+          'The same logic lives in five places and drifts apart.',
           'bell',
         ],
         [
-          'For a friend',
-          'Pass it on to someone who is planning too.',
-          'glasses',
+          'The way',
+          'Write rules and checks once, in a short .t27 file.',
+          'snowflake',
         ],
+        [
+          'A gift',
+          'I will send the first lesson and a spec you can run.',
+          'gift',
+        ],
+        ['How to get it', 'Send me the word SPEC in a message.', 'glasses'],
       ],
     },
     {
       id: 'year',
       kind: 'deck',
-      name: 'The year in review',
-      said: 'A holiday presentation: the year in review',
+      name: 'The year of the project',
+      said: 'A holiday presentation: the year of the project',
       slides: [
-        ['', 'Our year: results and plans', 'glasses'],
+        ['', 'Our year in code', 'glasses'],
         [
-          'The main thing',
-          'One thing we are proud of. Write yours in.',
+          'The release',
+          'One thing we shipped and are proud of. Write yours in.',
           'star',
         ],
         [
-          'Clients',
-          'How many people chose us and what they came back for.',
+          'Community',
+          'Who sent patches and which issues changed the project.',
           'tree',
         ],
+        ['What we learned', 'One bug that taught us the most.', 'bell'],
         [
-          'What we learned',
-          'One mistake and what we changed after it.',
-          'bell',
-        ],
-        [
-          'Next year',
-          'One goal we are walking towards, together.',
+          'Next',
+          'One goal for the year and a first step to join.',
           'snowflake',
         ],
-        [
-          'Thank you',
-          'A gift for everyone who watched to the end: write to us.',
-          'gift',
-        ],
+        ['Thank you', 'Take a task marked good first issue.', 'gift'],
       ],
     },
   ],

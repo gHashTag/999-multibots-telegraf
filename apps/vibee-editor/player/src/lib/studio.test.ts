@@ -35,7 +35,7 @@ describe('the studio of the chat', () => {
     expect(asksChange('Сделай теплее')).toBe(true) // cyrillic-ok
     expect(asksChange('slide 2: new text')).toBe(true)
     expect(asksChange('Зачем брокеру двойник')).toBe(false) // cyrillic-ok
-    expect(asksChange('A coffee shop near home')).toBe(false)
+    expect(asksChange('A new compiler backend')).toBe(false)
   })
 
   it('a holiday deck wears the holiday drawings', () => {

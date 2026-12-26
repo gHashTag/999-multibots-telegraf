@@ -1,6 +1,9 @@
 import { KitButton } from '@/components/Kit/controls'
 import { DustEmblem } from '@/components/Kit/DustEmblem'
-import type { StudioMode } from '../../../../packages/vibee-atoms/src/chat-studio'
+import type {
+  StudioKind,
+  StudioMode,
+} from '../../../../packages/vibee-atoms/src/chat-studio'
 import type { Lang } from '@/lib/studio'
 import { studioCopy, type HolidayPick } from './copy'
 
@@ -10,11 +13,13 @@ export function StudioHero({
   mode,
   snowing,
   onPick,
+  onStart,
 }: {
   lang: Lang
   mode: StudioMode
   snowing: boolean
   onPick: (pick: HolidayPick) => void
+  onStart: (kind: StudioKind, said: string) => void
 }) {
   const c = studioCopy(lang)
   return (
@@ -23,6 +28,13 @@ export function StudioHero({
       <DustEmblem mark={mode === 'auto' ? 'tri' : mode} size={96} />
       <h1>{c.title}</h1>
       <p>{c.lead}</p>
+      <div className="kit-chips studio-starts">
+        {c.starts.map(x => (
+          <KitButton key={x.name} onClick={() => onStart(x.kind, x.said)}>
+            {x.name}
+          </KitButton>
+        ))}
+      </div>
       {snowing ? (
         <div className="studio-holidays">
           <h2>{c.holidays}</h2>
