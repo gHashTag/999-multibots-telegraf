@@ -12,10 +12,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { STORAGE_KEYS } from '@vibee/atoms'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  AGENT_PACKAGES,
-  agentPackageOrderUrl,
-} from '../../../packages/vibee-atoms/src/agent-packages'
 import { survivesStorageReset } from '@/lib/storageReset'
 
 vi.mock('@/hooks/useTelegramWebApp', () => ({
@@ -181,14 +177,13 @@ describe('the welcome screen', () => {
     expect(window.localStorage.getItem(STORAGE_KEYS.welcomeSeen)).toBe('1')
   })
 
-  it('offers the three agents from the catalogue, at its prices', async () => {
+  it('offers all agents for the one price and no other', async () => {
     await render()
-    for (const pkg of AGENT_PACKAGES) {
-      const card = host.querySelector(`[data-testid="package-${pkg.id}"]`)
-      expect(card, pkg.id).not.toBeNull()
-      expect(card!.textContent).toContain(pkg.name.ru)
-      expect(card!.textContent).toContain(`$${pkg.monthlyUsd}`)
-    }
+    const card = host.querySelector('[data-testid="all-agents"]')
+    expect(card).not.toBeNull()
+    const text = (host.textContent ?? '').replace(/[\s,\u00a0\u202f]/g, '')
+    expect(text).toContain('10000')
+    expect(text).not.toMatch(/6250|12500|\$1/)
   })
 
   it('never says "exchange" (325-FZ art. 9)', async () => {
@@ -223,30 +218,15 @@ describe('the welcome screen', () => {
     }
   })
 
-  it('names which agent each order button orders', async () => {
-    await render()
-    for (const pkg of AGENT_PACKAGES) {
-      const button = host.querySelector(
-        `[data-testid="package-${pkg.id}"] .package-card__order`
-      )
-      expect(button?.getAttribute('aria-label'), pkg.id).toContain(pkg.name.ru)
-    }
-  })
-
   it('says what happens after "Order", in three steps', async () => {
     await render()
     expect(host.querySelectorAll('.welcome-steps li')).toHaveLength(3)
   })
 
-  it('orders through a real link, so a browser or the game frame can follow it', async () => {
+  it('asks the team through a real link, so a browser or the game frame can follow it', async () => {
     await render()
-    for (const pkg of AGENT_PACKAGES) {
-      const order = host.querySelector(
-        `[data-testid="package-${pkg.id}"] .package-card__order`
-      )
-      expect(order?.tagName, pkg.id).toBe('A')
-      expect(order?.getAttribute('href')).toBe(agentPackageOrderUrl(pkg))
-      expect(order?.getAttribute('target')).toBe('_blank')
-    }
+    const ask = host.querySelector('.all-agents a[target="_blank"]')
+    expect(ask?.tagName).toBe('A')
+    expect(ask?.getAttribute('href')).toMatch(/^https:\/\/t\.me\//)
   })
 })

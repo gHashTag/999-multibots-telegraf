@@ -10,7 +10,6 @@
 import { Link } from 'react-router-dom'
 import { AGENT_PACKAGES, levelOfPackage, type UserLevel } from '@vibee/atoms'
 import type { PackageStatus } from '@/hooks/useUserLevel'
-import { PackageCards } from './PackageCards'
 
 const COPY = {
   en: {
@@ -18,14 +17,12 @@ const COPY = {
     until: (d: string) => `Paid until ${d}`,
     chat: 'Open the agent chat',
     crm: 'Clients',
-    others: 'Other packages',
   },
   ru: {
     yours: 'Ваш агент',
     until: (d: string) => `Оплачен до ${d}`,
     chat: 'Открыть чат с агентом',
     crm: 'Клиенты',
-    others: 'Другие пакеты',
   },
 } as const
 
@@ -57,10 +54,6 @@ export function MyAgentPackage(props: {
           {copy.crm}
         </Link>
       </div>
-      <details className="my-agent-package__others">
-        <summary>{copy.others}</summary>
-        <PackageCards lang={props.lang} />
-      </details>
     </div>
   )
 }

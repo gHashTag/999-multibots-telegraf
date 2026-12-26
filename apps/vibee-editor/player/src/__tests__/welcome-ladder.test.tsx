@@ -12,14 +12,6 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AGENT_PACKAGES } from '../../../packages/vibee-atoms/src/agent-packages'
-import {
-  MONTH_DAYS,
-  monthTokens,
-  REEL_TOKENS,
-  reelsIn,
-  WARN_DAYS_FIRST,
-} from '../../../packages/vibee-atoms/src/token-wallet'
 
 const ui = vi.hoisted(() => ({ lang: 'en' as 'en' | 'ru' }))
 
@@ -47,8 +39,6 @@ import { WelcomePage } from '@/pages/Welcome'
 ;(
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
-
-const featured = AGENT_PACKAGES.find(pkg => pkg.popular)!
 
 let host: HTMLDivElement
 let root: Root | null = null
@@ -80,12 +70,9 @@ afterEach(() => {
 })
 
 describe('the promise', () => {
-  it('names what the featured month buys, in reels', () => {
+  it('names the one price for all agents', () => {
     show()
-    const reels = reelsIn(monthTokens(featured.allowanceUsd))
-    expect(text('.welcome-outcome')).toBe(
-      `${featured.name.en}: ≈${reels} reels with your face, every month.`
-    )
+    expect(text('.welcome-outcome')).toBe('10,000 ★ a month for all agents.')
   })
 })
 
@@ -115,45 +102,6 @@ describe('the free step', () => {
   })
 })
 
-describe('the wallet', () => {
-  it('turns a dollar into tokens and names the burn', () => {
-    show()
-    const wallet = text('.welcome-wallet')
-    expect(wallet).toContain(`$1 = ${monthTokens(1)} tokens`)
-    expect(wallet).toContain(`A month lives ${MONTH_DAYS} days`)
-    expect(wallet).toContain(`${WARN_DAYS_FIRST} days before`)
-    expect(wallet).toContain(`≈ ${REEL_TOKENS} tokens`)
-  })
-
-  it('and in Russian', () => {
-    show('ru')
-    const wallet = text('.welcome-wallet')
-    expect(wallet).toContain(`$1 = ${monthTokens(1)} токенов`) // cyrillic-ok
-    expect(wallet).toContain(`Месяц живёт ${MONTH_DAYS} дней`) // cyrillic-ok
-  })
-
-  it('every package card shows its month in tokens, and reels only where it makes them', () => {
-    show()
-    for (const pkg of AGENT_PACKAGES) {
-      const line = text(
-        `[data-testid="package-${pkg.id}"] .package-card__tokens`
-      )
-      const month = monthTokens(pkg.allowanceUsd).toLocaleString('en-US')
-      expect(line).toBe(
-        pkg.media
-          ? `${month} tokens a month ≈ ${reelsIn(monthTokens(pkg.allowanceUsd))} reels`
-          : `${month} tokens a month for client replies · text only`
-      )
-    }
-  })
-
-  it('never offers reels on the Manager Agent card: a text model for the CRM', () => {
-    show()
-    const card = text('[data-testid="package-manager"]')
-    expect(card).not.toMatch(/reel|face|voice clone/i)
-  })
-})
-
 describe('the pinned button', () => {
   it('offers the gift before the packages are in view', () => {
     show()
@@ -163,7 +111,7 @@ describe('the pinned button', () => {
     expect(primary?.getAttribute('href')).toBe('https://t27.ai/')
   })
 
-  it('orders the featured package once the packages are in view', () => {
+  it('leads to the one price once the packages are in view', () => {
     const seen: Array<(e: unknown[]) => void> = []
     vi.stubGlobal(
       'IntersectionObserver',
@@ -182,7 +130,7 @@ describe('the pinned button', () => {
       )
       const primary = host.querySelector('.welcome-exit--primary')
       expect(primary?.getAttribute('data-stage')).toBe('order')
-      expect(primary?.getAttribute('href')).toContain(`agentpkg_${featured.id}`)
+      expect(primary?.getAttribute('href')).toBe('/profile')
     } finally {
       vi.unstubAllGlobals()
     }

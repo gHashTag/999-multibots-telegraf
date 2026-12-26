@@ -2,27 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bot, CheckCircle2 } from 'lucide-react'
 import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-marketplace'
-import {
-  AGENT_PACKAGES,
-  agentPackageOrderUrl,
-} from '../../../packages/vibee-atoms/src/agent-packages'
-import {
-  MONTH_DAYS,
-  monthTokens,
-  REEL_TOKENS,
-  reelsIn,
-  WARN_DAYS_FIRST,
-} from '../../../packages/vibee-atoms/src/token-wallet'
 import { useLanguage, type Language } from '@/hooks/useLanguage'
 import { useAgentAvatars } from '@/hooks/useAgentAvatars'
 import { useAgentAcceptance } from '@/hooks/useAgentAcceptance'
 import { AgentFace } from '@/components/Chat/AgentFace'
-import { PackageCards } from '@/components/Agents/PackageCards'
+import { AllAgentsCard } from '@/components/Agents/AllAgentsCard'
+import { allAgentsPrice } from '@/components/Agents/onePrice'
 import { VerdictLine } from '@/components/Agents/VerdictLine'
 import { CheckedTools } from '@/components/Agents/CheckedTools'
 import { tryFreeNote } from '@/components/Agents/tryFree'
 import { markWelcomed } from '@/lib/welcomeMemory'
-import { openTelegramLink } from '@/lib/telegram'
 import { reportWelcomeStep } from '@/lib/traffic'
 import { StarArt } from '@/components/Kit/StarArt'
 import '@/components/Kit/kit.css'
@@ -34,18 +23,17 @@ const DECK_DOOR = { en: 'https://t27.ai/', ru: 'https://t27.ai/ru/' } as const
 const copy = {
   en: {
     eyebrow: 'T27 · AGENT MARKET',
-    title: 'Hire an AI agent that lives in its own Telegram bot.',
-    outcome: (agent: string, reels: number) =>
-      `${agent}: ≈${reels} reels with your face, every month.`,
-    lead: 'Hire an outcome, not a chat. Every agent you hire gets a bot of its own and works for you around the clock.',
+    title: 'All agents for one price.',
+    outcome: (price: string) => `${price} ★ a month for all agents.`,
+    lead: 'Hire an outcome, not a chat. The agents work for you around the clock.',
     points: [
       [
         'Its own bot',
-        'Every agent you order gets a separate Telegram bot in your name; the team sets it up.',
+        'On request the team sets up a separate Telegram bot in your name.',
       ],
       [
         'Your face and voice',
-        'From the Blogger Agent up: reels with a clone of your own face and voice, not a stock avatar.',
+        'Reels with a clone of your own face and voice, not a stock avatar.',
       ],
       [
         'Work with receipts',
@@ -63,39 +51,24 @@ const copy = {
       'Name a subject. The agent writes the slides and draws a picture for each one. Take it away as a PDF, pictures or a video, sized for any social network.',
     giftCta: 'Make a presentation',
     giftShort: 'Make a presentation · free',
-    packages: 'Agents to order',
-    packagesLead:
-      'One price a month, setup included; the team sets the bot up for you.',
-    wallet: 'What a month buys',
-    walletRows: (perUsd: number, days: number, warn: number) =>
-      [
-        [
-          'An allowance in tokens',
-          `Every month includes the agent's tokens, at $1 = ${perUsd} tokens.`,
-        ],
-        [
-          `A month lives ${days} days`,
-          `What is not spent burns, so the agent makes content instead of saving it. We remind you ${warn} days before.`,
-        ],
-      ] as const,
-    priceReel: (tokens: number) => `a story reel ≈ ${tokens} tokens`,
-    how: 'What happens after you order',
+    packages: 'One price for all agents',
+    how: 'What happens next',
     steps: [
       [
-        'You pay in Stars, or ask first',
-        'The month is paid in Stars; the team gets your order at once.',
+        'You sign in and pay in Stars',
+        'One subscription for a month opens all the agents.',
       ],
       [
-        'The team writes to you',
-        'In the same chat: your tasks, your tone, what the agent may do.',
+        'Your SOUL.md is written ahead',
+        'The draft comes from your own profile and channel; you check it.',
       ],
       [
-        'Your bot goes live',
-        'The agent is checked on your account first; then you pay in Stars every month.',
+        'The agents start working',
+        'A message to a person leaves only after you confirm it.',
       ],
     ],
     allAgents: 'All agents',
-    order: (name: string) => `Order: ${name}`,
+    order: (price: string) => `All agents · ${price} ★ a month`,
     later: 'Skip',
     laterLabel: 'Skip the introduction and open the feed',
     start: 'Start',
@@ -103,18 +76,17 @@ const copy = {
   },
   ru: {
     eyebrow: 'T27 · РЫНОК АГЕНТОВ',
-    title: 'Найми ИИ-агента со своим Telegram-ботом.',
-    outcome: (agent: string, reels: number) =>
-      `${agent}: ≈${reels} рилсов с твоим лицом каждый месяц.`,
-    lead: 'Нанимай результат, а не чат. Каждый нанятый агент получает своего бота и работает на тебя круглосуточно.',
+    title: 'Все агенты по одной цене.',
+    outcome: (price: string) => `${price} ★ в месяц за всех агентов.`,
+    lead: 'Нанимай результат, а не чат. Агенты работают на тебя круглосуточно.',
     points: [
       [
         'Свой бот',
-        'Каждый заказанный агент получает отдельного Telegram-бота на твоё имя; настраивает команда.',
+        'По заявке команда настраивает отдельного Telegram-бота на твоё имя.',
       ],
       [
         'Твоё лицо и голос',
-        'Начиная с «Агента-блогера»: рилсы с клоном твоего лица и голоса, а не стоковый аватар.',
+        'Рилсы с клоном твоего лица и голоса, а не стоковый аватар.',
       ],
       [
         'Работа с доказательствами',
@@ -132,39 +104,24 @@ const copy = {
       'Назови тему. Агент напишет слайды и нарисует картинку к каждому. Скачай PDF, картинки или видео в размере для любой соцсети.',
     giftCta: 'Сделать презентацию',
     giftShort: 'Сделать презентацию · бесплатно',
-    packages: 'Агенты на заказ',
-    packagesLead:
-      'Одна цена в месяц, настройка включена; бота настраивает команда.',
-    wallet: 'Что даёт месяц',
-    walletRows: (perUsd: number, days: number, warn: number) =>
-      [
-        [
-          'Лимит в токенах',
-          `В каждый месяц входят токены агента по курсу $1 = ${perUsd} токенов.`,
-        ],
-        [
-          `Месяц живёт ${days} дней`,
-          `Что не потрачено — сгорает: агент делает контент, а не копит. Напомним за ${warn} дней.`,
-        ],
-      ] as const,
-    priceReel: (tokens: number) => `рилс-история ≈ ${tokens} токенов`,
-    how: 'Что будет после заказа',
+    packages: 'Одна цена за всех агентов',
+    how: 'Что будет дальше',
     steps: [
       [
-        'Ты платишь звёздами или сначала спрашиваешь',
-        'Месяц оплачивается звёздами, команда сразу получает заказ.',
+        'Ты входишь и платишь звёздами',
+        'Одна подписка на месяц открывает всех агентов.',
       ],
       [
-        'Команда пишет тебе',
-        'В том же чате: твои задачи, твой тон, что агенту можно делать.',
+        'SOUL.md заполняется за тебя',
+        'Черновик берётся из твоего профиля и канала, ты его проверяешь.',
       ],
       [
-        'Твой бот начинает работать',
-        'Сначала агента проверяют на твоём аккаунте, дальше — оплата звёздами каждый месяц.',
+        'Агенты начинают работать',
+        'Сообщение человеку уходит только после твоего подтверждения.',
       ],
     ],
     allAgents: 'Все агенты',
-    order: (name: string) => `Заказать: ${name}`,
+    order: (price: string) => `Все агенты · ${price} ★ в месяц`,
     later: 'Пропустить',
     laterLabel: 'Пропустить знакомство и открыть ленту',
     start: 'Начать', // cyrillic-ok
@@ -181,14 +138,11 @@ const copy = {
  * tables at once (appLinksParity.test.ts), and nothing sends people back here.
  *
  * Nothing here is invented: the working agents are the live ones from the
- * market catalogue, the packages come from the one package catalogue.
+ * market catalogue, the price is the one price (AllAgentsCard).
  *
  * The three points are claims, and each is held to the catalogue it rests on
  * (welcome-claims.test.ts). They used to speak of "each agent" in the present
- * tense -- "answers from a Telegram bot of its own" -- while the one live
- * agent has no bot at all (no `bot` in agent-marketplace.ts): the own bot is
- * what an ORDERED agent gets, and the face-and-voice clone starts at the
- * Blogger package, not at Manager.
+ * tense; a separate bot is what the team sets up on request.
  */
 export function WelcomePage() {
   const { lang, setLang, t } = useLanguage()
@@ -197,15 +151,7 @@ export function WelcomePage() {
   const faces = useAgentAvatars()
   const verdicts = useAgentAcceptance()
   const working = MARKETPLACE_AGENTS.filter(agent => agent.status === 'live')
-  /*
-   * THE LADDER. Promise (what a month buys), the free step (a presentation, made on t27.ai), how
-   * ordering works, then the packages in tokens and results. Every number
-   * on the way comes from specs/automation/token-wallet.t27.
-   */
-  // The featured month is counted in reels, so it is always a media package.
-  const media = AGENT_PACKAGES.filter(pkg => pkg.media)
-  const featured = media.find(pkg => pkg.popular) ?? media[0]
-  const featuredReels = reelsIn(monthTokens(featured.allowanceUsd))
+  /* THE LADDER: the twin, what the agents do, the free step, the one price. */
   const packagesRef = useRef<HTMLElement>(null)
   const [atPackages, setAtPackages] = useState(false)
 
@@ -301,9 +247,7 @@ export function WelcomePage() {
           <h2 className="welcome-hire__title" id="welcome-hire-title">
             {text.title}
           </h2>
-          <p className="welcome-outcome">
-            {text.outcome(featured.name[l], featuredReels)}
-          </p>
+          <p className="welcome-outcome">{text.outcome(allAgentsPrice(l))}</p>
           <p className="welcome-lead">{text.lead}</p>
           <ul className="welcome-points">
             {text.points.map(([title, body]) => (
@@ -445,33 +389,16 @@ export function WelcomePage() {
           <h2 className="welcome-section-title" id="welcome-packages-title">
             {text.packages}
           </h2>
-          <p className="welcome-packages__lead">{text.packagesLead}</p>
-          <div className="welcome-wallet">
-            <h3>{text.wallet}</h3>
-            <dl>
-              {text
-                .walletRows(monthTokens(1), MONTH_DAYS, WARN_DAYS_FIRST)
-                .map(([term, detail]) => (
-                  <div key={term}>
-                    <dt>{term}</dt>
-                    <dd>{detail}</dd>
-                  </div>
-                ))}
-            </dl>
-            <p className="welcome-wallet__prices">
-              {text.priceReel(REEL_TOKENS)}
-            </p>
-          </div>
-          <PackageCards
+          <AllAgentsCard
             lang={l}
-            onAction={(action, id) =>
+            onAction={action =>
               void reportWelcomeStep(
-                action === 'order'
-                  ? 'package_order'
-                  : action === 'buy'
-                    ? 'package_buy'
+                action === 'buy'
+                  ? 'package_buy'
+                  : action === 'order'
+                    ? 'package_order'
                     : 'package_try',
-                id
+                'blogger'
               )
             }
           />
@@ -480,20 +407,14 @@ export function WelcomePage() {
         {/* Pinned to the bottom, so the one main action is always in reach. */}
         <nav className="welcome-exits">
           {atPackages ? (
-            <a
+            <Link
               className="welcome-exit welcome-exit--primary"
               data-stage="order"
-              href={agentPackageOrderUrl(featured)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={event => {
-                void reportWelcomeStep('pinned_order', featured.id)
-                if (openTelegramLink(agentPackageOrderUrl(featured)))
-                  event.preventDefault()
-              }}
+              to="/profile"
+              onClick={() => void reportWelcomeStep('pinned_order', 'blogger')}
             >
-              {text.order(featured.name[l])} <span aria-hidden="true">→</span>
-            </a>
+              {text.order(allAgentsPrice(l))} <span aria-hidden="true">→</span>
+            </Link>
           ) : (
             <a
               className="welcome-exit welcome-exit--primary"

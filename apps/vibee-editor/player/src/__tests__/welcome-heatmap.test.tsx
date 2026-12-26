@@ -83,9 +83,10 @@ describe('the welcome heatmap', () => {
     expect(sent).toContainEqual(['skip', ''])
   })
 
-  it('counts a package by its id, order and try apart', () => {
-    press('[data-testid="package-blogger"] .package-card__order')
-    press('[data-testid="package-blogger"] .package-card__try')
+  it('counts buying, asking and trying apart', () => {
+    for (const el of host.querySelectorAll<HTMLElement>('.all-agents a'))
+      act(() => el.click())
+    expect(sent).toContainEqual(['package_buy', 'blogger'])
     expect(sent).toContainEqual(['package_order', 'blogger'])
     expect(sent).toContainEqual(['package_try', 'blogger'])
   })

@@ -1,0 +1,135 @@
+/* One offer in the UI Kit: hairlines, the price the largest thing on it. */
+.all-agents {
+  display: grid;
+  gap: 24px;
+  padding: 24px 0;
+  color: #f8f8f8;
+  font-family: 'Outfit', system-ui, sans-serif;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.all-agents h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.all-agents__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+
+.all-agents__price strong {
+  font-size: clamp(48px, 13vw, 80px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.all-agents__price span {
+  font-size: 18px;
+  color: #a6a6a6;
+}
+
+.all-agents__note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #a6a6a6;
+}
+
+.all-agents__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.all-agents__list li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #a6a6a6;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.all-agents__list li:first-child {
+  border-top: 0;
+}
+
+.all-agents__list svg {
+  flex: none;
+  margin-top: 1px;
+  color: #f8f8f8;
+}
+
+.all-agents__list b {
+  font-weight: 600;
+  color: #f8f8f8;
+}
+
+.all-agents__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.all-agents__actions > a {
+  display: inline-flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid #555;
+  border-radius: 999px;
+}
+
+.all-agents__actions > .all-agents__go {
+  color: #000;
+  background: #f8f8f8;
+  border-color: #f8f8f8;
+}
+
+.all-agents__actions > .all-agents__quiet {
+  flex: 1 1 200px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #f8f8f8;
+}
+
+.all-agents__actions > a:focus-visible {
+  outline: 2px solid #f8f8f8;
+  outline-offset: 2px;
+}
+
+.all-agents__try-note {
+  margin-top: -12px;
+}
+
+@media (min-width: 900px) {
+  .all-agents {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 64px;
+    padding: 36px 0;
+  }
+
+  .all-agents__actions,
+  .all-agents__try-note {
+    grid-column: 1 / -1;
+  }
+
+  .all-agents__actions > a,
+  .all-agents__actions > .all-agents__quiet {
+    flex: 0 0 auto;
+  }
+}

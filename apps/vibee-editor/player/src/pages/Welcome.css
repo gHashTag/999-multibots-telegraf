@@ -798,3 +798,14 @@
     text-align: left;
   }
 }
+
+#welcome-packages-title {
+  margin: 0 0 20px;
+  font:
+    700 clamp(24px, 4vw, 36px) / 1.15 'Outfit',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: #fff;
+}

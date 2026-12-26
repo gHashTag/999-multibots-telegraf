@@ -8,7 +8,7 @@
  * lib/telegram's openTelegramLink routes t.me URLs through
  * Telegram.WebApp.openTelegramLink, which keeps the handoff inside Telegram;
  * the raw window.open stays as the fallback for a plain browser tab.
- * PackageCards.tsx already did exactly this for agent package orders.
+ * The package cards (since replaced by AllAgentsCard.tsx) already did exactly this for agent package orders.
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'

@@ -14,7 +14,7 @@ import { useAgentAvatars } from '@/hooks/useAgentAvatars'
 import { AgentFace } from '@/components/Chat/AgentFace'
 import { MyAgentPackage } from '@/components/Agents/MyAgentPackage'
 import { useUserLevel } from '@/hooks/useUserLevel'
-import { PackageCards } from '@/components/Agents/PackageCards'
+import { AllAgentsCard } from '@/components/Agents/AllAgentsCard'
 import './Agents.css'
 
 const copy = {
@@ -51,9 +51,8 @@ const copy = {
     streak: 'Daily checks passed in a row: {n} of 7 — hiring opens at 7',
     dashboard: 'Dashboard',
     earned: 'working now — earned by 7 days of checks',
-    packages: 'Order an agent of your own',
-    packagesBody:
-      'Each one lives in its own Telegram bot, set up by the team. The launch price includes the first month.',
+    packages: 'One price for all agents',
+    packagesBody: 'One subscription opens every agent on this page.',
   },
   ru: {
     eyebrow: 'T27 · РЫНОК АГЕНТОВ',
@@ -88,9 +87,8 @@ const copy = {
     streak: 'Ежедневных проверок подряд: {n} из 7 — найм откроется на седьмой',
     dashboard: 'Дашборд',
     earned: 'работает — заслужил 7 днями проверок',
-    packages: 'Закажите своего агента',
-    packagesBody:
-      'Каждый живёт в собственном Telegram-боте, бота настраивает команда. В цену запуска входит первый месяц.',
+    packages: 'Одна цена за всех агентов',
+    packagesBody: 'Одна подписка открывает всех агентов на этой странице.',
   },
 } as const
 
@@ -272,7 +270,7 @@ export function AgentsPage() {
               <p className="agents-eyebrow">T27 · AGENTS</p>
               <h2>{text.packages}</h2>
               <p>{text.packagesBody}</p>
-              <PackageCards lang={l} />
+              <AllAgentsCard lang={l} />
             </>
           )}
         </section>
