@@ -1,0 +1,172 @@
+/**
+ * GODMODE IN THE TALK: a goal on its way to the end. The run lives on the
+ * server (render src/crew/runs.ts); this card asks where it is, shows every
+ * step with what the judge said about it, and carries the person's stop and
+ * answer. States and their order: automation/agent-run.t27.
+ */
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { KitButton, KitCard } from '@/components/Kit/controls'
+import { CrewIcon } from '@/components/Kit/CrewOrbit'
+import { ChatAssets } from '@/components/Chat/ChatAssets'
+import {
+  CREW_LIST,
+  type CrewId,
+} from '../../../../packages/vibee-atoms/src/chat-studio'
+import {
+  runEnded,
+  type RunState,
+} from '../../../../packages/vibee-atoms/src/agent-run'
+import { askRun, seeRun, type RunView } from '@/lib/crew'
+import type { Lang, StudioItem } from '@/lib/studio'
+import { studioCopy } from './copy'
+
+const EVERY_MS = 3000
+const nameOf = (id: string) => CREW_LIST.find(m => m.id === id)?.name
+const works = (s: RunState) => s === 'acting' || s === 'checking'
+
+export function RunCard({
+  item,
+  lang,
+  onAgain,
+}: {
+  item: StudioItem
+  lang: Lang
+  onAgain: () => void
+}) {
+  const c = studioCopy(lang).run
+  const [run, setRun] = useState<RunView | null>(null)
+  const [lost, setLost] = useState('')
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const id = item.run
+  const state = run?.id === id ? run?.state : undefined
+
+  useEffect(() => {
+    if (!id || (state && !works(state))) return
+    let timer = 0
+    let live = true
+    const look = async () => {
+      const a = await seeRun(id)
+      if (!live) return
+      if (a.run) setRun(a.run)
+      setLost(a.run ? '' : (a.error ?? ''))
+      // A run this person may not see will not appear by asking again.
+      if (
+        a.run ? works(a.run.state) : !/^no run|only|unauth/.test(a.error ?? '')
+      )
+        timer = window.setTimeout(look, EVERY_MS)
+    }
+    timer = window.setTimeout(look, state ? EVERY_MS : 0)
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+    }
+  }, [id, state])
+
+  const press = useCallback(async (ask: Parameters<typeof askRun>[0]) => {
+    setSending(true)
+    const a = await askRun(ask)
+    setSending(false)
+    if (a.run) setRun(a.run)
+    setLost(a.error ?? '')
+    return Boolean(a.run)
+  }, [])
+
+  const seen = state ? run : null
+  const lead = item.crew ?? 'tri'
+  const say = (note: string) => c.notes[note] ?? note
+  const answer = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!seen || !text.trim() || sending) return
+    if (await press({ do: 'reply', id: seen.id, text: text.trim() }))
+      setText('')
+  }
+  const last = (seen?.steps.length ?? 0) - 1
+
+  return (
+    <KitCard
+      className={`studio-card run-card${seen && works(seen.state) ? ' is-running' : ''}`}
+      data-testid="run-card"
+    >
+      <header className="run-head">
+        <CrewIcon id="god" size={20} />
+        <b>GODMODE</b>
+        <span>{nameOf(lead)}</span>
+        <span className="run-state" role="status">
+          {seen ? c.states[seen.state] : item.retry ? '' : c.begins}
+        </span>
+      </header>
+      {seen?.steps.length ? (
+        <ol className="run-steps">
+          {seen.steps.map((s, i) => (
+            <li key={i}>
+              <details open={i === last && !works(seen.state)}>
+                <summary>
+                  {s.who === 'owner' ? null : (
+                    <CrewIcon id={s.who as CrewId} size={16} />
+                  )}
+                  <b>{s.who === 'owner' ? c.you : nameOf(s.who)}</b>
+                  <span>{s.why || s.text.split('\n')[0]}</span>
+                </summary>
+                <ChatAssets text={s.text} />
+              </details>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {(seen && works(seen.state)) || item.step !== undefined ? (
+        <p className="studio-wait">
+          <i />
+          {seen
+            ? seen.state === 'checking'
+              ? c.states.checking
+              : `${c.doing(nameOf(seen.who) ?? '')}${seen.what ? `: ${seen.what}` : ''}`
+            : c.begins}
+        </p>
+      ) : null}
+      {seen?.note || item.note || lost ? (
+        <p className="studio-note">
+          {say(seen?.note || item.note || (lost === 'network' ? c.lost : lost))}
+        </p>
+      ) : null}
+      {seen?.state === 'waiting' ? (
+        <form className="run-answer" onSubmit={answer}>
+          <input
+            value={text}
+            onChange={e => setText(e.target.value)}
+            placeholder={c.answer}
+            aria-label={c.answer}
+            enterKeyHint="send"
+          />
+          <KitButton
+            role="primary"
+            type="submit"
+            disabled={sending || !text.trim()}
+          >
+            {c.send}
+          </KitButton>
+        </form>
+      ) : null}
+      <div className="studio-row">
+        {seen && !runEnded(seen.state) ? (
+          <KitButton
+            disabled={sending}
+            onClick={() => void press({ do: 'stop', id: seen.id })}
+          >
+            {c.stop}
+          </KitButton>
+        ) : null}
+        {item.retry ||
+        (seen && runEnded(seen.state) && seen.state !== 'done') ? (
+          <KitButton onClick={onAgain}>{studioCopy(lang).retry}</KitButton>
+        ) : null}
+        {seen ? (
+          <span className="studio-note">
+            {c.steps(seen.steps.filter(s => s.who !== 'owner').length)}
+          </span>
+        ) : null}
+      </div>
+      <p className="studio-note">{c.law}</p>
+    </KitCard>
+  )
+}

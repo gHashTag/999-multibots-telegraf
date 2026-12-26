@@ -3,6 +3,11 @@ import type {
   StudioKind,
   StudioMode,
 } from '../../../../packages/vibee-atoms/src/chat-studio'
+import type { RunState } from '../../../../packages/vibee-atoms/src/agent-run'
+import {
+  RUN_MIN,
+  STEPS_MAX,
+} from '../../../../packages/vibee-atoms/src/spec/agent-run.gen'
 import type { Lang } from '@/lib/studio'
 
 export interface HolidayPick {
@@ -15,7 +20,30 @@ export interface HolidayPick {
   slides: readonly (readonly [string, string, string])[]
 }
 
+/** GODMODE and the field itself. */
+export interface RunCopy {
+  states: Record<RunState, string>
+  doing: (name: string) => string
+  steps: (n: number) => string
+  law: string
+  stop: string
+  answer: string
+  send: string
+  you: string
+  begins: string
+  lost: string
+  notes: Record<string, string>
+}
+
 export interface StudioCopy {
+  run: RunCopy
+  autoHint: string
+  toolsHint: string
+  onlyHint: string
+  drop: string
+  uploading: string
+  stopIt: string
+  commands: string
   title: string
   lead: string
   modes: Record<StudioMode, string>
@@ -53,14 +81,51 @@ export interface StudioCopy {
 const RU: StudioCopy = {
   title: 'Что соберём?', // cyrillic-ok
   lead: 'T27 — язык для программ и чипов. Напиши тему: соберу презентацию или рилс для разработчиков.', // cyrillic-ok
+  run: {
+    states: {
+      acting: 'Работает', // cyrillic-ok
+      checking: 'Проверяет результат', // cyrillic-ok
+      waiting: 'Ждёт твоего ответа', // cyrillic-ok
+      done: 'Готово', // cyrillic-ok
+      spent: 'Шаги закончились, цель не достигнута', // cyrillic-ok
+      failed: 'Не получилось', // cyrillic-ok
+      stopped: 'Остановлено', // cyrillic-ok
+    },
+    doing: name => `${name} делает шаг`, // cyrillic-ok
+    steps: n => `Шаг ${n} из ${STEPS_MAX}`, // cyrillic-ok
+    law: `До ${STEPS_MAX} шагов и ${RUN_MIN} минут, приложение можно закрыть. Публикации, сообщения людям и траты идут через твоё «да».`, // cyrillic-ok
+    stop: 'Остановить', // cyrillic-ok
+    answer: 'Ответь, и работа пойдёт дальше', // cyrillic-ok
+    send: 'Ответить', // cyrillic-ok
+    you: 'Ты', // cyrillic-ok
+    begins: 'Запускаю', // cyrillic-ok
+    lost: 'Нет связи с сервером, пробую снова.', // cyrillic-ok
+    notes: {
+      running: 'Одна цель уже в работе. Дождись её или останови.', // cyrillic-ok
+      admins_only: 'GODMODE открыт владельцу: агенты работают на сервере.', // cyrillic-ok
+      unauthorized: 'Войди через Telegram, чтобы запустить GODMODE.', // cyrillic-ok
+      judge: 'Проверяющая модель не ответила. Напиши «дальше», и я продолжу.', // cyrillic-ok
+      restart: 'Сервер перезапустился посреди шага. Напиши «дальше».', // cyrillic-ok
+      network: 'Нет связи с сервером.', // cyrillic-ok
+    },
+  },
+  autoHint: 'лестница выбирает сама', // cyrillic-ok
+  toolsHint: 'TRI с инструментами', // cyrillic-ok
+  onlyHint: 'только ответ', // cyrillic-ok
+  drop: 'Отпусти файлы здесь', // cyrillic-ok
+  uploading: 'Загружаю…', // cyrillic-ok
+  stopIt: 'Остановить', // cyrillic-ok
+  commands: 'Команды', // cyrillic-ok
   modes: {
+    god: 'GODMODE',
     auto: 'Задание', // cyrillic-ok
     deck: 'Презентация', // cyrillic-ok
     reel: 'Рилс', // cyrillic-ok
     face: 'Рилс со мной', // cyrillic-ok
   },
   modeHints: {
-    auto: 'TRI сделает сам', // cyrillic-ok
+    auto: 'одна просьба, один ответ', // cyrillic-ok
+    god: 'сам доводит до конца', // cyrillic-ok
     deck: 'из звёздных частиц', // cyrillic-ok
     reel: '9:16, из частиц', // cyrillic-ok
     face: 'твоё лицо и голос', // cyrillic-ok
@@ -68,6 +133,7 @@ const RU: StudioCopy = {
   what: 'Что сделать', // cyrillic-ok
   place: {
     auto: 'Что нужно сделать?', // cyrillic-ok
+    god: 'Цель: что должно быть готово?', // cyrillic-ok
     deck: 'Тема презентации', // cyrillic-ok
     reel: 'Тема рилса', // cyrillic-ok
     face: 'О чём рассказать?', // cyrillic-ok
@@ -206,14 +272,52 @@ const RU: StudioCopy = {
 const EN: StudioCopy = {
   title: 'What shall we build?',
   lead: 'T27 is a language for programs and chips. Write a subject and get a presentation or a reel for developers.',
+  run: {
+    states: {
+      acting: 'Working',
+      checking: 'Checking the result',
+      waiting: 'Waiting for you',
+      done: 'Done',
+      spent: 'Out of steps, the goal is not reached',
+      failed: 'It did not work',
+      stopped: 'Stopped',
+    },
+    doing: name => `${name} takes a step`,
+    steps: n => `Step ${n} of ${STEPS_MAX}`,
+    law: `Up to ${STEPS_MAX} steps and ${RUN_MIN} minutes; the app may be closed. Posts, messages to people and spending wait for your yes.`,
+    stop: 'Stop',
+    answer: 'Answer, and the work goes on',
+    send: 'Answer',
+    you: 'You',
+    begins: 'Starting',
+    lost: 'No connection to the server, trying again.',
+    notes: {
+      running: 'One goal is already in work. Wait for it or stop it.',
+      admins_only:
+        'GODMODE is open to the owner: the agents work on the server.',
+      unauthorized: 'Sign in with Telegram to start GODMODE.',
+      judge: 'The checking model gave no answer. Write "go on" to continue.',
+      restart: 'The server restarted in the middle of a step. Write "go on".',
+      network: 'No connection to the server.',
+    },
+  },
+  autoHint: 'the ladder chooses',
+  toolsHint: 'TRI with its tools',
+  onlyHint: 'an answer only',
+  drop: 'Drop the files here',
+  uploading: 'Uploading…',
+  stopIt: 'Stop',
+  commands: 'Commands',
   modes: {
+    god: 'GODMODE',
     auto: 'Task',
     deck: 'Presentation',
     reel: 'Reel',
     face: 'Reel with me',
   },
   modeHints: {
-    auto: 'TRI does it',
+    auto: 'one request, one answer',
+    god: 'carries it to the end',
     deck: 'of star particles',
     reel: '9:16, of particles',
     face: 'your face and voice',
@@ -221,6 +325,7 @@ const EN: StudioCopy = {
   what: 'What to make',
   place: {
     auto: 'What needs doing?',
+    god: 'The goal: what should be ready?',
     deck: 'What is the presentation about?',
     reel: 'What is the reel about?',
     face: 'What to talk about?',

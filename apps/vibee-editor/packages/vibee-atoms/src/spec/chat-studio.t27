@@ -28,8 +28,10 @@ module automation::chat_studio {
     pub const ORBIT_START_DEG : [3]u32 = [300, 180, 60];
     pub const BODY_PX : u32 = 60;
 
-    // What comes out: the agent's answer, a presentation, a reel of star particles, a reel with the person's own face.
-    pub const MODES : [4]str = ["auto", "deck", "reel", "face"];
+    // What comes out: the agent's answer, a goal carried to its end (GODMODE, agent-run.t27), a presentation, a reel of star particles, a reel with the person's own face.
+    pub const MODES : [5]str = ["auto", "god", "deck", "reel", "face"];
+    // Hermes and DSH answer or carry a goal; presentations and reels are the craft of TRI.
+    pub const MODES_OF_ALL : u32 = 2;
     pub const DECK_SIZE : str = "16:9";
     pub const REEL_SIZE : str = "9:16";
     // A reel is watched to the end when it is short: a cover and four thoughts.
@@ -61,6 +63,7 @@ module automation::chat_studio {
     test "a line is for TRI unless another is chosen" {
         assert(CREW[0] == "tri");
         assert(MODES[0] == "auto");
+        assert(MODES[MODES_OF_ALL - 1] == "god");
     }
     test "no two agents share a circle" {
         assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);

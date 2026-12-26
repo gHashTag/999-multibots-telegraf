@@ -13,7 +13,8 @@ export const ORBIT_RADIUS_PC = [46, 64, 82] as const satisfies readonly [number,
 export const ORBIT_TURN_S = [64, 64, 64] as const satisfies readonly [number, number, number];
 export const ORBIT_START_DEG = [300, 180, 60] as const satisfies readonly [number, number, number];
 export const BODY_PX = 60 satisfies number;
-export const MODES = ["auto", "deck", "reel", "face"] as const satisfies readonly [string, string, string, string];
+export const MODES = ["auto", "god", "deck", "reel", "face"] as const satisfies readonly [string, string, string, string, string];
+export const MODES_OF_ALL = 2 satisfies number;
 export const DECK_SIZE = "16:9" satisfies string;
 export const REEL_SIZE = "9:16" satisfies string;
 export const REEL_SLIDES = 5 satisfies number;
@@ -29,7 +30,7 @@ export const HOLIDAY_STROKES = ["M60 40L60 6|M66.9 20L60 24L53.1 20|M66.9 11L60 
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "CREW", "CREW_NAMES", "ORBIT_RADIUS_PC", "ORBIT_TURN_S", "ORBIT_START_DEG", "BODY_PX", "MODES", "DECK_SIZE", "REEL_SIZE", "REEL_SLIDES", "KEEP", "SNOW_FROM", "SNOW_TO", "HOLIDAY_NAMES", "HOLIDAY_STROKES"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "CREW", "CREW_NAMES", "ORBIT_RADIUS_PC", "ORBIT_TURN_S", "ORBIT_START_DEG", "BODY_PX", "MODES", "MODES_OF_ALL", "DECK_SIZE", "REEL_SIZE", "REEL_SLIDES", "KEEP", "SNOW_FROM", "SNOW_TO", "HOLIDAY_NAMES", "HOLIDAY_STROKES"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

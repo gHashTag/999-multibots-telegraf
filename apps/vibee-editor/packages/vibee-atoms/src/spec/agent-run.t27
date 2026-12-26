@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/agent-run.t27 -- GODMODE in the chat: a goal is carried to its end by an agent, step by step.
+// Host: 999-multibots-telegraf apps/vibee-editor: packages/vibee-atoms/src/agent-run.ts walks this table,
+// render/src/crew/runs.ts asks the agent and the judge, the player shows the run (components/Studio/RunCard.tsx).
+// Trace: owner 2026-12-26 (translated): "add a mode AUTO out of the T27 Lagger and a mode GODMODE, so that the agent
+// does it to the very end by itself; use this harness and drive the state through a state machine".
+// The laws are those of the four repositories he named, made small enough for a chat:
+//   gHashTag/t27 godmode_run (terminal states ignore every event, a bounded retry, no vacuous pass), goal_exit_gate
+//   (the agent does not leave while the goal is not done); t27-ecsm-core (fail closed: an event without a rule changes
+//   nothing); t27-agents-harness auto_free (no paid call by itself) and approval_middleware (gated actions wait for a
+//   person); t27os-ladder (AUTO walks free rungs only). In the grammar of t27-ecsm-core a row below reads
+//   "state FROM { on EVENT when GUARD goto TO; }"; t27c on this host does not parse `machine` yet, so it is a table.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: the judge is a model, not a proof; its verdict is shown with the evidence it was given.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::agent_run {
+    pub const KIND : str = "automation";
+    pub const ID : str = "agent-run";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    pub const STATES : [7]str = ["acting", "checking", "waiting", "done", "spent", "failed", "stopped"];
+    pub const INITIAL : str = "acting";
+    // From this index on a state is terminal and ignores every event.
+    pub const TERMINAL_FROM : u32 = 3;
+
+    // One rule per column. A guard is tried in the order of the rows; "else" is always true.
+    pub const RULES : u32 = 13;
+    pub const FROM : [13]str = ["acting", "acting", "acting", "acting", "acting", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "checking"];
+    pub const EVENT : [13]str = ["answered", "failed", "failed", "lost", "stop", "passed", "more", "more", "ask", "stop", "reply", "stop", "failed"];
+    pub const GUARD : [13]str = ["else", "may_retry", "else", "else", "else", "else", "has_budget", "else", "else", "else", "else", "else", "else"];
+    pub const TO : [13]str = ["checking", "acting", "failed", "waiting", "stopped", "done", "acting", "spent", "waiting", "stopped", "acting", "stopped", "waiting"];
+
+    // The budget of one run: steps, retries in a row (GM_RETRY_CAP of godmode_run) and minutes.
+    pub const STEPS_MAX : u32 = 12;
+    pub const RETRY_MAX : u32 = 3;
+    pub const RUN_MIN : u32 = 45;
+    pub const GOAL_MAX : u32 = 6000;
+    pub const RUNS_AT_ONCE : u32 = 1;
+    // What the agent may never do by itself, in any mode: it stops and asks (approval_middleware).
+    pub const GATED : [6]str = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production"];
+
+    test "every rule has all of its four parts" {
+        assert(FROM.len == RULES);
+        assert(EVENT.len == RULES);
+        assert(GUARD.len == RULES);
+        assert(TO.len == RULES);
+    }
+    test "a run begins by acting and three states are alive" {
+        assert(INITIAL == STATES[0]);
+        assert(STATES[TERMINAL_FROM] == "done");
+        assert(TERMINAL_FROM == 3);
+    }
+    test "the budget is bounded" {
+        assert(STEPS_MAX <= 12);
+        assert(RETRY_MAX <= 3);
+        assert(RUNS_AT_ONCE == 1);
+    }
+    test "money and other people are behind a person" {
+        assert(GATED[1] == "message other people");
+        assert(GATED[2] == "spend money or tokens");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

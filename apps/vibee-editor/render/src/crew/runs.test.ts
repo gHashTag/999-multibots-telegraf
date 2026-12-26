@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import {
+  findRun,
+  readVerdict,
+  replyRun,
+  resumeRuns,
+  startRun,
+  stopRun,
+  type Run,
+  type RunDeps,
+} from './runs'
+import type { CrewAnswer } from './routes'
+
+/** The one table, in memory. */
+const base = () => {
+  const rows = new Map<string, { owner: string; state: string; run: Run }>()
+  const db: RunDeps['db'] = {
+    query: async (sql, p = []) => {
+      if (sql.startsWith('INSERT'))
+        rows.set(String(p[0]), {
+          owner: String(p[1]),
+          state: String(p[2]),
+          run: JSON.parse(String(p[3])),
+        })
+      if (!sql.trim().startsWith('SELECT')) return { rows: [] }
+      const all = [...rows.entries()].map(([id, r]) => ({ id, ...r }))
+      return {
+        rows: all.filter(r =>
+          sql.includes('id = $1')
+            ? r.id === p[0] && r.owner === p[1]
+            : ['acting', 'checking'].includes(r.state) &&
+              (!p.length || r.owner === p[0])
+        ),
+      }
+    },
+  }
+  return { db, rows }
+}
+const verdict = (v: string, more = {}): CrewAnswer => ({
+  ok: true,
+  text: `Sure. ${JSON.stringify({ verdict: v, why: 'because', next: 'go', agent: 'dsh', ...more })}`,
+})
+const rig = (answer: (line: any, n: number) => CrewAnswer) => {
+  const { db, rows } = base()
+  const asked: any[] = []
+  const deps: RunDeps = {
+    db,
+    pause: async () => {},
+    door: async line => {
+      asked.push(line)
+      await new Promise(r => setTimeout(r, 0))
+      return answer(line, asked.length)
+    },
+  }
+  return { deps, rows, asked }
+}
+const rest = async (rows: Map<string, { state: string }>, id: string) => {
+  for (let i = 0; i < 400; i++) {
+    const s = rows.get(id)?.state ?? ''
+    if (s !== 'acting' && s !== 'checking') return s
+    await new Promise(r => setTimeout(r, 1))
+  }
+  return 'still running'
+}
+
+describe('a run to the end', () => {
+  it('goes on until the judge is content, TRI hands the steps out', async () => {
+    let looks = 0
+    const { deps, rows, asked } = rig(line =>
+      line.do === 'think' && /You are the judge/.test(line.text)
+        ? verdict(++looks < 3 ? 'more' : 'done')
+        : { ok: true, text: 'EVIDENCE: 42' }
+    )
+    const run = await startRun(deps, '1', 'count', 'tri', 'glm-4.7-flash')
+    expect(await rest(rows, run!.id)).toBe('done')
+    expect(run!.steps.map(s => s.who)).toEqual(['tri', 'dsh', 'dsh'])
+    expect(run!.steps[2].why).toBe('because')
+    expect(asked.filter(l => l.do === 'ask').every(l => l.run)).toBe(true)
+    expect(asked[0].model).toBe('glm-4.7-flash')
+  })
+  it('ends with the budget, never later', async () => {
+    const { deps, rows } = rig(line =>
+      line.do === 'think' ? verdict('more') : { ok: true, text: 'x' }
+    )
+    const run = await startRun(deps, '1', 'g', 'hermes', '')
+    expect(await rest(rows, run!.id)).toBe('spent')
+    expect(run!.steps).toHaveLength(12)
+  })
+  it('tries a silent agent three times more and says it failed', async () => {
+    const { deps, rows, asked } = rig(() => ({ ok: false, error: 'busy' }))
+    const run = await startRun(deps, '1', 'g', 'dsh', '')
+    expect(await rest(rows, run!.id)).toBe('failed')
+    expect(asked).toHaveLength(4)
+    expect(run!.note).toBe('dsh: busy')
+  })
+  it('waits for the owner and goes on with the answer', async () => {
+    let looks = 0
+    const { deps, rows, asked } = rig(line =>
+      line.do === 'think'
+        ? verdict(++looks === 1 ? 'ask' : 'done')
+        : { ok: true, text: 'NEED_APPROVAL: publish' }
+    )
+    const run = await startRun(deps, '1', 'g', 'hermes', '')
+    expect(await rest(rows, run!.id)).toBe('waiting')
+    await replyRun(deps, run!, 'yes, publish')
+    expect(await rest(rows, run!.id)).toBe('done')
+    expect(asked[2].text).toContain('yes, publish')
+  })
+  it('a judge that says nothing readable never means done', async () => {
+    const { deps, rows } = rig(line => ({
+      ok: true,
+      text: line.do === 'think' ? 'looks great' : 'x',
+    }))
+    const run = await startRun(deps, '1', 'g', 'hermes', '')
+    expect(await rest(rows, run!.id)).toBe('waiting')
+    expect(readVerdict('{"verdict":"perfect"}')).toBeNull()
+  })
+  it('one at a time, and only for its owner; a stop ends its program', async () => {
+    const { deps, rows, asked } = rig(line =>
+      line.do === 'stop' ? { ok: true } : { ok: true, text: 'x' }
+    )
+    const slow: RunDeps = {
+      ...deps,
+      door: line =>
+        (line as any).do === 'ask' ? new Promise(() => {}) : deps.door(line),
+    }
+    const run = await startRun(slow, '1', 'g', 'hermes', '')
+    expect(await startRun(slow, '1', 'other', 'dsh', '')).toBeNull()
+    expect(await findRun(deps.db, '2', run!.id)).toBeNull()
+    await stopRun(slow, run!)
+    expect(rows.get(run!.id)?.state).toBe('stopped')
+    expect(asked.at(-1)).toEqual({ do: 'stop', agent: 'hermes', run: run!.id })
+  })
+  it('after a restart a lost step waits for a person', async () => {
+    const { deps, rows } = rig(() => verdict('done'))
+    const run = {
+      id: 'a',
+      owner: '1',
+      state: 'acting',
+      steps: [],
+      next: { who: 'dsh', what: '' },
+    }
+    await deps.db.query('INSERT', ['a', '1', 'acting', JSON.stringify(run)])
+    expect(await resumeRuns(deps)).toBe(1)
+    expect(rows.get('a')?.state).toBe('waiting')
+  })
+})

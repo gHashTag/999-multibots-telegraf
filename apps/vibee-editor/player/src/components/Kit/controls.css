@@ -3,10 +3,10 @@
  * and tab of the app; the numbers are packages/vibee-atoms/src/spec/
  * kit-controls.t27, and kit-controls.test.ts holds this file to them.
  *
- *   primary  solid metal pill, black letters: the one thing to do here
+ *   primary  the metal pill of the kit, black in a running silver edge: the one thing to do here
  *   quiet    an outline pill: everything else that can be pressed
  *   round    a pressed icon with no word
- *   chip     a small pill; the chosen one is solid metal
+ *   chip     a small pill; the chosen one wears the metal edge
  *   field    where a person types or picks
  *   choice   a card that is an answer: name, a line under it
  *   card     what holds words; a hairline, never a box in a box
@@ -33,6 +33,16 @@
 
 /* ---- primary ------------------------------------------------------------- */
 :is(#kit, body) .kit-primary,
+:is(#kit, body) .telegram-login-btn,
+:is(#kit, body) .door-stage__go,
+:is(#kit, body) .welcome__btn--primary,
+:is(#kit, body) .all-agents__go,
+:is(#kit, body) .agent-dash__cta,
+:is(#kit, body) .technology-cta-button,
+:is(#kit, body) .welcome-gift__cta,
+:is(#kit, body) .welcome-exit--primary,
+:is(#kit, body) .package-card--popular .package-card__buy,
+:is(#kit, body) .heatmap__all.is-asking,
 :is(#kit, body) .script-generate-btn,
 :is(#kit, body) .generate-btn,
 :is(#kit, body) .send-btn,
@@ -64,20 +74,47 @@
 :is(#kit, body) .confirm-btn,
 :is(#kit, body) .agent-card__cta,
 :is(#kit, body) .crm-client__duet-go {
-  color: #000;
+  color: var(--kit-metal);
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   text-shadow: none;
   letter-spacing: 0;
   text-transform: none;
-  background: var(--kit-metal);
-  border: 1px solid var(--kit-metal);
+  /* The metal pill of the kit (kitMetal.ts): black, in a running silver edge. */
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--kit-turn),
+        #2a2a2a 0deg,
+        #afafaf 48deg,
+        #f8f8f8 78deg,
+        #cfcfcf 112deg,
+        #ececec 146deg,
+        #2a2a2a 210deg,
+        #dddddd 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  border: 2px solid transparent;
   border-radius: var(--kit-pill);
-  box-shadow: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  animation: kit-turn 3.2s linear infinite;
 }
 
 :is(#kit, body) .kit-primary:hover:not(:disabled),
+:is(#kit, body) .telegram-login-btn:hover:not(:disabled),
+:is(#kit, body) .door-stage__go:hover:not(:disabled),
+:is(#kit, body) .welcome__btn--primary:hover:not(:disabled),
+:is(#kit, body) .all-agents__go:hover:not(:disabled),
+:is(#kit, body) .agent-dash__cta:hover:not(:disabled),
+:is(#kit, body) .technology-cta-button:hover:not(:disabled),
+:is(#kit, body) .welcome-gift__cta:hover:not(:disabled),
+:is(#kit, body) .welcome-exit--primary:hover:not(:disabled),
+:is(#kit, body) .package-card--popular .package-card__buy:hover:not(:disabled),
+:is(#kit, body) .heatmap__all.is-asking:hover:not(:disabled),
 :is(#kit, body) .script-generate-btn:hover:not(:disabled),
 :is(#kit, body) .generate-btn:hover:not(:disabled),
 :is(#kit, body) .send-btn:hover:not(:disabled),
@@ -109,13 +146,36 @@
 :is(#kit, body) .confirm-btn:hover:not(:disabled),
 :is(#kit, body) .agent-card__cta:hover:not(:disabled),
 :is(#kit, body) .crm-client__duet-go:hover:not(:disabled) {
-  color: #000;
-  background: #fff;
-  border-color: #fff;
+  color: #fff;
+  background:
+    linear-gradient(#1c1c1c, #1c1c1c) padding-box,
+    conic-gradient(
+        from var(--kit-turn),
+        #2a2a2a 0deg,
+        #afafaf 48deg,
+        #f8f8f8 78deg,
+        #cfcfcf 112deg,
+        #ececec 146deg,
+        #2a2a2a 210deg,
+        #dddddd 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  border-color: transparent;
   filter: none;
 }
 
 :is(#kit, body) .kit-primary:disabled,
+:is(#kit, body) .telegram-login-btn:disabled,
+:is(#kit, body) .door-stage__go:disabled,
+:is(#kit, body) .welcome__btn--primary:disabled,
+:is(#kit, body) .all-agents__go:disabled,
+:is(#kit, body) .agent-dash__cta:disabled,
+:is(#kit, body) .technology-cta-button:disabled,
+:is(#kit, body) .welcome-gift__cta:disabled,
+:is(#kit, body) .welcome-exit--primary:disabled,
+:is(#kit, body) .package-card--popular .package-card__buy:disabled,
+:is(#kit, body) .heatmap__all.is-asking:disabled,
 :is(#kit, body) .script-generate-btn:disabled,
 :is(#kit, body) .generate-btn:disabled,
 :is(#kit, body) .send-btn:disabled,
@@ -148,6 +208,16 @@
 :is(#kit, body) .agent-card__cta:disabled,
 :is(#kit, body) .crm-client__duet-go:disabled,
 :is(#kit, body) .kit-primary[aria-disabled='true'],
+:is(#kit, body) .telegram-login-btn[aria-disabled='true'],
+:is(#kit, body) .door-stage__go[aria-disabled='true'],
+:is(#kit, body) .welcome__btn--primary[aria-disabled='true'],
+:is(#kit, body) .all-agents__go[aria-disabled='true'],
+:is(#kit, body) .agent-dash__cta[aria-disabled='true'],
+:is(#kit, body) .technology-cta-button[aria-disabled='true'],
+:is(#kit, body) .welcome-gift__cta[aria-disabled='true'],
+:is(#kit, body) .welcome-exit--primary[aria-disabled='true'],
+:is(#kit, body) .package-card--popular .package-card__buy[aria-disabled='true'],
+:is(#kit, body) .heatmap__all.is-asking[aria-disabled='true'],
 :is(#kit, body) .script-generate-btn[aria-disabled='true'],
 :is(#kit, body) .generate-btn[aria-disabled='true'],
 :is(#kit, body) .send-btn[aria-disabled='true'],
@@ -180,9 +250,11 @@
 :is(#kit, body) .agent-card__cta[aria-disabled='true'],
 :is(#kit, body) .crm-client__duet-go[aria-disabled='true'] {
   color: #888;
-  background: #1a1a1a;
-  border-color: #1a1a1a;
+  background: #0a0a0a;
+  border-color: #2a2a2a;
+  box-shadow: none;
   opacity: 1;
+  animation: none;
 }
 
 /* ---- quiet --------------------------------------------------------------- */
@@ -406,9 +478,23 @@
 }
 
 :is(#kit, body) .script-action-btn.primary {
-  color: #000;
-  background: var(--kit-metal);
-  border-color: var(--kit-metal);
+  color: #fff;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--kit-turn),
+        #2a2a2a 0deg,
+        #afafaf 48deg,
+        #f8f8f8 78deg,
+        #cfcfcf 112deg,
+        #ececec 146deg,
+        #2a2a2a 210deg,
+        #dddddd 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  border-color: transparent;
+  animation: kit-turn 3.2s linear infinite;
 }
 
 :is(#kit, body) .send-btn.send-btn--stop {
@@ -529,6 +615,7 @@
 :is(#kit, body) .voice-mode.is-active,
 :is(#kit, body) .social-links__item.is-active,
 :is(#kit, body) .kit-chip[aria-pressed='true'],
+:is(#kit, body) .heatmap__tools button[aria-pressed='true'],
 :is(#kit, body) .script-chip[aria-pressed='true'],
 :is(#kit, body) .form-chip[aria-pressed='true'],
 :is(#kit, body) .sort-btn[aria-pressed='true'],
@@ -537,10 +624,25 @@
 :is(#kit, body) .client-helper__chip[aria-pressed='true'],
 :is(#kit, body) .voice-mode[aria-pressed='true'],
 :is(#kit, body) .social-links__item[aria-pressed='true'] {
-  color: #000;
-  font-weight: 600;
-  background: var(--kit-metal);
-  border-color: var(--kit-metal);
+  color: #fff;
+  font-weight: 500;
+  /* The chosen one wears the edge, as the tabs of the kit do (mfxBeam). */
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--kit-turn),
+        #2a2a2a 0deg,
+        #afafaf 48deg,
+        #f8f8f8 78deg,
+        #cfcfcf 112deg,
+        #ececec 146deg,
+        #2a2a2a 210deg,
+        #dddddd 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  border-color: transparent;
+  animation: kit-turn 3.2s linear infinite;
 }
 
 :is(#kit, body) .script-chips,
@@ -790,8 +892,16 @@
 }
 
 /* A person's own words are the brighter ones. */
+/* The bubbles of the kit (course-chat.t27): the answer is matte glass, the person is black in a light edge. */
+:is(#kit, body) .message .message-content {
+  background: rgba(29, 29, 29, 0.72);
+  border-color: rgba(48, 48, 48, 0.72);
+  border-radius: 14px;
+  box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.03);
+}
 :is(#kit, body) .message.user .message-content {
-  background: #1a1a1a;
+  background: rgba(0, 0, 0, 0.55);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 /* ---- tabs: a line of metal over the open one, no box --------------------- */
@@ -897,4 +1007,18 @@
     .chat-toolbar
   ) {
   background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#kit, body)
+    :is(button, a):is(
+      .kit-primary,
+      .kit-chip,
+      .send-btn,
+      .conv-rail__new,
+      .script-chip,
+      .form-chip
+    ) {
+    animation: none;
+  }
 }

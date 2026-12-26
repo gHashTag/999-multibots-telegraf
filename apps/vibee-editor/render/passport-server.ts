@@ -31,7 +31,8 @@ import {
 } from 'node:http'
 import { Pool } from 'pg'
 import { serveAgentKeys } from './src/agent/agent-keys'
-import { handleCrew } from './src/crew/routes'
+import { crewDoor, handleCrew } from './src/crew/routes'
+import { resumeRuns } from './src/crew/runs'
 import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
@@ -134,6 +135,9 @@ async function start(): Promise<void> {
       console.error('[passport] revocation sync failed')
     )
   }, REVOCATION_POLL_MS).unref()
+  await resumeRuns({ db: pool, door: crewDoor }).catch(e =>
+    console.error('[runs] not resumed:', (e as Error)?.name ?? 'Error')
+  )
   server.listen(PORT, '0.0.0.0', () =>
     console.log(`[passport] on ${PORT}, released: ${deps.released()}`)
   )

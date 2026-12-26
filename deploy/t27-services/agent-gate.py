@@ -97,8 +97,8 @@ def route(asked):
     return [(rungs[m["rung"]], m) for m in first + [m for m in real if m not in first]]
 
 
-def run(job):
-    prompt, end = tell_of(job), time.time() + LIM["TOTAL_MS"] / 1000
+def run(job, prompt=None):
+    prompt, end = prompt or tell_of(job), time.time() + LIM["TOTAL_MS"] / 1000
     for rung, model in route(job.get("model")):
         left = end - time.time()
         if left < 5:
@@ -152,7 +152,21 @@ class Door(BaseHTTPRequestHandler):
             return self.say(200, {"ok": True, "models": [{**m, "up": any(awake(r) for r in LAW["rungs"]) if m["id"] == "auto" else awake(by[m["rung"]])} for m in LAW["models"]]})
         return self.say(404, {"ok": False, "reason": "not_found"})
 
+    def think(self):
+        """For the services of this server (crew-gate.py): a prompt as it is. Caddy hands out /models and /run only."""
+        try:
+            job = json.loads(self.rfile.read(min(200000, int(self.headers.get("Content-Length", "0")))))
+            prompt = str(job["prompt"]).strip()
+        except Exception:
+            prompt = ""
+        if not prompt or self.headers.get("X-Forwarded-For"):
+            return self.say(400, {"ok": False, "reason": "bad_request"})
+        done = run({"model": str(job.get("model") or "auto")}, prompt)
+        return self.say(200, done) if done else self.say(503, {"ok": False, "reason": "no_model"})
+
     def do_POST(self):
+        if self.path == "/think":
+            return self.think()
         if self.path.split("?")[0] != LAW["path"] + "/run":
             return self.say(404, {"ok": False, "reason": "not_found"})
         if not self.origin():

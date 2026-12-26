@@ -13,6 +13,7 @@ describe('chat-studio.t27, its own tests', () => {
   it('a line is for TRI unless another is chosen', () => {
     expect(SPEC.CREW[0]).toBe('tri')
     expect(SPEC.MODES[0]).toBe('auto')
+    expect(SPEC.MODES[SPEC.MODES_OF_ALL - 1]).toBe('god')
     expect(crewOf(null)).toBe('tri')
     expect(crewOf('dsh')).toBe('dsh')
     expect(modeOf('nonsense')).toBe('auto')

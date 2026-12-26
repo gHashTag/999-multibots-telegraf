@@ -42,7 +42,7 @@ import {
   readPlan,
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
-import { useAskCrew } from './crew'
+import { askRun, useAskCrew } from './crew'
 import { LIMITS } from '../vendor/t27-chat/lib/homeAgent.gen'
 import {
   WORDS,
@@ -55,7 +55,9 @@ export const studioWords = (lang: Lang): Words => WORDS[lang]
 
 export interface StudioItem {
   id: string
-  kind: StudioKind | 'talk'
+  kind: StudioKind | 'talk' | 'run'
+  /** GODMODE: the run on the server that carries this goal. */
+  run?: string
   /** A line to Hermes or DSH, and what it answered. */
   crew?: CrewId
   text?: string
@@ -416,16 +418,32 @@ export function useStudio(thread: string, lang: Lang, model: string) {
       const text = before.length
         ? `${before.join('\n\n')}\n\nThe person now: ${said}\nAnswer this last line, in its language.`
         : said
-      const got = await askCrew(crew, text)
+      let got: string | null
+      let by = ''
+      if (crew === 'tri') {
+        // One model of the ladder, chosen by hand: it answers and does nothing else.
+        const know = await factsFor(lang)
+        const r = await run(
+          {
+            task: 'ask',
+            lang,
+            topic: text,
+            facts: know ? factsOf(findAll(know, said, 6), FACTS_ROOM) : '',
+          },
+          model
+        )
+        got = r?.text ?? null
+        by = r?.model ?? ''
+      } else got = await askCrew(crew, text)
       if (me !== turn.current) return
       patch(
         id,
         got === null
           ? { step: undefined, note: w.noAgent, retry: true }
-          : { step: undefined, text: got }
+          : { step: undefined, text: got, by }
       )
     },
-    [askCrew, patch, w]
+    [askCrew, lang, model, patch, w]
   )
   const sayTo = useCallback(
     (crew: CrewId, raw: string, after: number) => {
@@ -443,14 +461,48 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     [guarded, setItems, talk]
   )
 
+  /** GODMODE: the goal goes to the server, which carries it to the end. */
+  const begin = useCallback(
+    async (id: string, crew: CrewId, goal: string) => {
+      patch(id, { step: 0, note: undefined, retry: false, run: undefined })
+      const a = await askRun({
+        do: 'start',
+        goal,
+        agent: crew,
+        model: crew === 'tri' ? model : 'auto',
+      })
+      patch(
+        id,
+        a.run
+          ? { step: undefined, run: a.run.id }
+          : { step: undefined, note: a.error, retry: true }
+      )
+    },
+    [model, patch]
+  )
+  const pursue = useCallback(
+    (crew: CrewId, raw: string, after: number) => {
+      const said = raw.trim()
+      if (!said) return
+      const id = newId()
+      setItems(all => [...all, { id, kind: 'run', crew, said, after, step: 0 }])
+      void begin(id, crew, said)
+    },
+    [begin, setItems]
+  )
+
   const again = useCallback(
-    (item: StudioItem) =>
+    (item: StudioItem) => {
+      const { kind } = item
+      if (kind === 'run')
+        return void begin(item.id, item.crew ?? 'tri', item.said)
       void guarded(me =>
-        item.kind === 'talk'
+        kind === 'talk'
           ? talk(item.id, item.crew ?? 'hermes', item.said, me)
-          : make(item.id, item.said, item.kind, me)
-      ),
-    [guarded, make, talk]
+          : make(item.id, item.said, kind, me)
+      )
+    },
+    [begin, guarded, make, talk]
   )
 
   /** A ready deck goes straight into the talk. */
@@ -472,11 +524,28 @@ export function useStudio(thread: string, lang: Lang, model: string) {
       item.deck && patch(item.id, { deck: { ...item.deck, size } }),
     [patch]
   )
+  /** The person's own stop: what is there stays, the rest can be asked again. */
+  const stop = useCallback(() => {
+    turn.current++
+    setBusy(false)
+    setItems(settled)
+  }, [setItems])
   const clear = useCallback(() => {
     turn.current++
     setBusy(false)
     setItems([])
   }, [setItems])
 
-  return { items, busy, send, sayTo, again, place, resize, clear }
+  return {
+    items,
+    busy,
+    send,
+    sayTo,
+    pursue,
+    again,
+    place,
+    resize,
+    stop,
+    clear,
+  }
 }

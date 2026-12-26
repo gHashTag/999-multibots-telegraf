@@ -1,7 +1,14 @@
 import { MARK_BOX, MARK_PETALS } from './mark'
 
 /** What the particles gather into: the agents, and the things the chat makes. */
-export type DustMark = 'tri' | 'hermes' | 'dsh' | 'deck' | 'reel' | 'face'
+export type DustMark =
+  | 'tri'
+  | 'hermes'
+  | 'dsh'
+  | 'deck'
+  | 'reel'
+  | 'face'
+  | 'god'
 
 /** Lines in a box of 24 units, as an icon. */
 const LINES: Record<Exclude<DustMark, 'tri'>, string> = {
@@ -11,6 +18,8 @@ const LINES: Record<Exclude<DustMark, 'tri'>, string> = {
   dsh: 'M5 3.5h14a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18V6A2.5 2.5 0 0 1 5 3.5ZM6.8 8.4l3.6 3.6-3.6 3.6M12.8 15.8h4.6',
   deck: 'M2.5 4h19M4 4v11.5h16V4M12 15.5v3M8 21l4-3.5L16 21M8 11.8V9.6M12 11.8V7M16 11.8V8.4',
   reel: 'M8 2.5h8A2.5 2.5 0 0 1 18.5 5v14a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 19V5A2.5 2.5 0 0 1 8 2.5ZM10.2 8.8v6.4l5-3.2Z',
+  // GODMODE: the road that does not end by itself.
+  god: 'M7 7.8a4.2 4.2 0 1 0 0 8.4c4.2 0 5.8-8.4 10-8.4a4.2 4.2 0 1 1 0 8.4c-4.2 0-5.8-8.4-10-8.4Z',
   face: 'M12 3.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6ZM3.6 21.2c.6-4.2 4-6 8.4-6s7.8 1.8 8.4 6',
 }
 

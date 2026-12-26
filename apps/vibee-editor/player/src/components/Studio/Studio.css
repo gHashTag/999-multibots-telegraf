@@ -12,23 +12,37 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template: 'field field field field' auto 'attach bar voice send' 44px / 40px 1fr 40px 44px;
-  gap: 4px 6px;
+  grid-template:
+    'field field voice send' minmax(56px, auto)
+    'attach bar bar bar' 44px / 44px 1fr 40px 54px;
+  gap: 8px 6px;
   align-items: center;
-  padding: 8px;
+  padding: 0;
+  border: 0;
   border-radius: 28px;
+  background: none;
+  box-shadow: none;
+}
+/* The oval of the line and its light; the choices stand under it, as in the kit (home-chat). */
+.chat-page--studio .chat-input-container::before,
+.chat-page--studio .chat-input-container::after {
+  content: '';
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  border-radius: 28px;
+  pointer-events: none;
+}
+.chat-page--studio .chat-input-container::after {
+  z-index: -1;
   background: rgba(14, 14, 14, 0.94);
   box-shadow:
     inset 0 0 40px rgba(255, 255, 255, 0.03),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 .chat-page--studio .chat-input-container::before {
-  content: '';
-  position: absolute;
   z-index: 1;
-  inset: 0;
   padding: 1px;
-  border-radius: inherit;
   background: conic-gradient(
     from var(--kit-turn),
     transparent 0% 58%,
@@ -40,25 +54,30 @@
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
-  pointer-events: none;
   animation: kit-turn 4.8s linear infinite;
 }
-.chat-page--studio .chat-input-container:focus-within {
+.chat-page--studio .chat-input-container:has(textarea:focus)::after {
   box-shadow:
     inset 0 0 40px rgba(255, 255, 255, 0.03),
     inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 :is(#kit, body) .chat-page--studio .chat-input--area {
   grid-area: field;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 56px;
+  padding: 16px 0 16px 20px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 28px;
   background: none;
   box-shadow: none;
   font-size: 17px;
   line-height: 24px;
+  max-height: min(40dvh, 320px);
   outline: 0;
+}
+:is(#kit, body) .chat-page--studio .chat-input--area::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :is(#kit, body) .chat-page--studio :is(.attach-btn, .voice-btn) {
   width: 40px;
@@ -69,17 +88,22 @@
   background: none;
   color: #d8d8d8;
 }
-.chat-page--studio .attach-btn {
+:is(#kit, body) .chat-page--studio .attach-btn {
   grid-area: attach;
+  border-color: #333;
 }
 .chat-page--studio .studio-bar {
   grid-area: bar;
 }
 .chat-page--studio .voice-btn {
   grid-area: voice;
+  align-self: end;
+  margin-bottom: 8px;
 }
 :is(#kit, body) .chat-page--studio .send-btn {
   grid-area: send;
+  align-self: end;
+  margin-bottom: 6px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -120,6 +144,61 @@
 }
 :is(#kit, body) .chat-page--studio .chat-composer-hint {
   display: none;
+}
+/* GODMODE is lit: the whole ring is metal, not only a passing light. */
+.chat-page--studio .chat-input-container.is-god::before {
+  padding: 2px;
+  background: conic-gradient(
+    from var(--kit-turn),
+    #2a2a2a 0deg,
+    #afafaf 48deg,
+    #f8f8f8 78deg,
+    #cfcfcf 112deg,
+    #ececec 146deg,
+    #2a2a2a 210deg,
+    #dddddd 300deg,
+    #2a2a2a 360deg
+  );
+  animation-duration: 3.2s;
+}
+.chat-drop {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 52px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border: 1px dashed #b0b0b0;
+  border-radius: 28px;
+  background: #0a0a0a;
+  color: #f8f8f8;
+  font-size: 16px;
+  pointer-events: none;
+}
+.chat-page--studio .chat-attachment-chip {
+  min-height: 40px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+}
+.chat-page--studio .chat-attachment-chip img {
+  width: 30px;
+  height: 30px;
+  margin-left: -5px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+.chat-page--studio .chat-attachment-chip:not(:has(button)) {
+  padding-right: 12px;
+}
+.chat-attachment-name {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-page--studio .chat-attachment-chip button {
+  width: 32px;
+  height: 32px;
 }
 @media (max-width: 640px) {
   :is(#kit, body) .studio-row :is(.kit-primary, .kit-quiet) {
@@ -185,13 +264,22 @@
 .studio-bar {
   display: flex;
   min-width: 0;
+  overflow-x: auto;
   gap: 4px;
+  scrollbar-width: none;
+}
+.studio-bar > * {
+  flex: none;
+}
+/* The model stands at the right end, as in the kit. */
+.studio-bar > .kit-pick:nth-child(3) {
+  margin-left: auto;
 }
 :is(#kit, body) .studio-bar .kit-chip {
   gap: 6px;
   min-height: 40px;
-  padding-inline: 8px;
-  border-color: transparent;
+  padding-inline: 12px;
+  border-color: #333;
   background: none;
   color: #d8d8d8;
   font-size: 14px;
@@ -203,7 +291,7 @@
 .kit-pick {
   position: relative;
 }
-.kit-pick > ul {
+:is(.kit-pick > ul, .kit-commands) {
   position: absolute;
   z-index: 20;
   bottom: calc(100% + 8px);
@@ -224,12 +312,12 @@
 .studio-bar .kit-pick {
   position: static;
 }
-.studio-bar .kit-pick > ul {
-  left: 8px;
-  width: min(340px, calc(100% - 16px));
+:is(.studio-bar .kit-pick > ul, .kit-commands) {
+  left: 0;
+  width: min(420px, 100%);
   max-width: none;
 }
-.kit-pick li button {
+:is(.kit-pick, .kit-commands) li button {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -246,24 +334,28 @@
   text-align: left;
   cursor: pointer;
 }
-.kit-pick li button:is(:hover, :focus-visible, [aria-checked='true']) {
+:is(.kit-pick, .kit-commands)
+  li
+  button:is(
+    :hover,
+    :focus-visible,
+    [aria-checked='true'],
+    [aria-selected='true']
+  ) {
   background: #1c1c1c;
 }
 .kit-pick li button:disabled {
   color: #7a7a7a;
   cursor: default;
 }
-.kit-pick li p {
-  margin: 8px 12px 4px;
-  color: #a6a6a6;
-  font:
-    400 11px/1 'JetBrains Mono',
-    monospace;
-}
-.kit-pick li svg {
+:is(.kit-pick, .kit-commands) li svg {
   flex: none;
 }
-.kit-pick li small {
+:is(.kit-pick, .kit-commands) li small {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin-left: auto;
   padding-left: 12px;
   color: #a6a6a6;
@@ -402,11 +494,133 @@
     .kit-pick
     + .kit-pick
     .kit-chip
-    > svg:first-child {
+    > svg:not(:last-child) {
     display: none;
   }
   :is(#kit, body) .studio-bar .kit-chip {
     gap: 4px;
-    padding-inline: 6px;
+    padding-inline: 10px;
+  }
+}
+
+.kit-commands code {
+  min-width: 68px;
+  font:
+    400 13px/1 'JetBrains Mono',
+    monospace;
+}
+/* GODMODE: a goal on its way. While it works the edge of the card is alive. */
+.run-card {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.run-card.is-running::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--kit-turn),
+    transparent 0% 58%,
+    #8a8a8a 66%,
+    #ffffff 74%,
+    #b0b0b0 82%,
+    transparent 92% 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: kit-turn 4.8s linear infinite;
+}
+.run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.run-head b {
+  letter-spacing: 0.06em;
+}
+.run-head span {
+  color: #a6a6a6;
+}
+:is(#kit, body) .run-head .run-state {
+  margin-left: auto;
+  color: #f8f8f8;
+}
+.run-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.run-steps summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.run-steps summary::-webkit-details-marker {
+  display: none;
+}
+.run-steps summary > * {
+  flex: none;
+}
+.run-steps summary > span {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  color: #b0b0b0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-steps details[open] summary > span {
+  overflow: visible;
+  padding-block: 10px;
+  white-space: normal;
+}
+.run-steps details {
+  min-width: 0;
+}
+.run-steps details > :not(summary) {
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 4px 0 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.run-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:is(#kit, body) .run-answer input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #333;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #f8f8f8;
+  font: inherit;
+  font-size: 16px;
+}
+:is(#kit, body) .run-answer input:focus-visible {
+  border-color: #f8f8f8;
+  outline: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-card.is-running::before {
+    animation: none;
   }
 }

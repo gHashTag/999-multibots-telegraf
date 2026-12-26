@@ -13,7 +13,10 @@ import {
   type CrewId,
   type StudioMode,
 } from '../../../../packages/vibee-atoms/src/chat-studio'
-import { MODES } from '../../../../packages/vibee-atoms/src/spec/chat-studio.gen'
+import {
+  MODES,
+  MODES_OF_ALL,
+} from '../../../../packages/vibee-atoms/src/spec/chat-studio.gen'
 import { studioWords, type Lang } from '@/lib/studio'
 import { MODELS } from '@/vendor/t27-chat/lib/homeAgent.gen'
 import { studioCopy } from './copy'
@@ -24,8 +27,6 @@ interface Option {
   hint?: string
   icon?: ReactNode
   off?: boolean
-  /** Opens a new part of the list under this caption. */
-  under?: string
   on?: boolean
 }
 
@@ -90,7 +91,6 @@ export function KitPick({
         <ul role="menu" aria-label={label}>
           {options.map(o => (
             <li key={o.id} role="none">
-              {o.under ? <p>{o.under}</p> : null}
               <button
                 type="button"
                 role="menuitemradio"
@@ -113,11 +113,12 @@ export function KitPick({
   )
 }
 
-/** Inside the field: whom the line is for, and what comes out of it. */
+/** Inside the field: whom the line is for, what comes out of it, which model. */
 export function StudioBar({
   lang,
   crew,
   awake,
+  owner,
   onCrew,
   mode,
   onMode,
@@ -131,6 +132,8 @@ export function StudioBar({
   crew: CrewId
   /** Who answers from the app right now, as the server says. */
   awake: Record<CrewId, boolean>
+  /** GODMODE runs agents on the server, so only its owner sees it. */
+  owner: boolean
   onCrew: (id: CrewId) => void
   mode: StudioMode
   onMode: (m: StudioMode) => void
@@ -143,27 +146,40 @@ export function StudioBar({
 }) {
   const c = studioCopy(lang)
   const w = studioWords(lang)
-  const studio = mode === 'deck' || mode === 'reel'
-  const made: Option[] = MODES.map(id => ({
-    id,
-    name: c.modes[id],
-    hint: c.modeHints[id],
-    icon: <CrewIcon id={id === 'auto' ? 'tri' : id} size={18} />,
-  }))
-  const more: Option[] =
-    studio && onAnother
-      ? [{ id: 'another', name: c.another, hint: c.anotherHint, on: another }]
-      : []
-  const rungs: Option[] = studio
-    ? MODELS.map((m, i) => ({
-        id: `model:${m.id}`,
-        name: m.name,
-        hint: m.id !== 'auto' && !models[m.id] ? w.asleep : '',
-        off: m.id !== 'auto' && !models[m.id],
-        on: m.id === model,
-        under: i ? undefined : w.model,
-      }))
-    : []
+  const mine = crew === 'tri' ? MODES : MODES.slice(0, MODES_OF_ALL)
+  const made: Option[] = mine
+    .filter(id => owner || id !== 'god')
+    .map(id => ({
+      id,
+      name: c.modes[id],
+      hint: c.modeHints[id],
+      icon: <CrewIcon id={id === 'auto' ? crew : id} size={18} />,
+    }))
+  if ((mode === 'deck' || mode === 'reel') && onAnother)
+    made.push({
+      id: 'another',
+      name: c.another,
+      hint: c.anotherHint,
+      on: another,
+    })
+  const rungs: Option[] = MODELS.map(m => {
+    const auto = m.id === 'auto'
+    const off = !auto && !models[m.id]
+    return {
+      id: m.id,
+      name: auto ? 'AUTO' : m.name,
+      hint: off
+        ? w.asleep
+        : mode === 'auto'
+          ? auto
+            ? c.toolsHint
+            : c.onlyHint
+          : auto
+            ? c.autoHint
+            : '',
+      off,
+    }
+  })
   return (
     <div className="studio-bar">
       <KitPick
@@ -177,16 +193,20 @@ export function StudioBar({
         }))}
         onPick={id => onCrew(id as CrewId)}
       />
-      {crew === 'tri' ? (
+      <KitPick
+        label={c.what}
+        value={mode}
+        options={made}
+        onPick={id =>
+          id === 'another' ? onAnother?.() : onMode(id as StudioMode)
+        }
+      />
+      {crew === 'tri' && mode !== 'face' ? (
         <KitPick
-          label={c.what}
-          value={mode}
-          options={[...made, ...more, ...rungs]}
-          onPick={id => {
-            if (id === 'another') onAnother?.()
-            else if (id.startsWith('model:')) onModel(id.slice(6))
-            else onMode(id as StudioMode)
-          }}
+          label={w.model}
+          value={model}
+          options={rungs}
+          onPick={onModel}
         />
       ) : null}
     </div>

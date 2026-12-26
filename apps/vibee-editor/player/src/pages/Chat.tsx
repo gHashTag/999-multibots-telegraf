@@ -5,6 +5,7 @@ import {
   useRef,
   useCallback,
   useMemo,
+  type KeyboardEvent,
 } from 'react'
 import {
   Link,
@@ -79,6 +80,18 @@ import { StudioHero } from '@/components/Studio/StudioHero'
 import { studioCopy } from '@/components/Studio/copy'
 import { readyDeck, useStudio, wantsDeck, type StudioItem } from '@/lib/studio'
 import { useCrew } from '@/lib/crew'
+import { RunCard } from '@/components/Studio/RunCard'
+import { CommandMenu } from '@/components/Studio/CommandMenu'
+import {
+  byFinger,
+  commandIn,
+  commandsFor,
+  composing,
+  useDrop,
+  useGrow,
+  useSlashFocus,
+  type Command,
+} from '@/lib/composer'
 import { findDoor } from '@/vendor/t27-chat/lib/homeAgent'
 import {
   crewOf,
@@ -358,16 +371,18 @@ function ChatThread({
   const makes = splits && !marketplaceAgent
   const sl = lang === 'ru' ? 'ru' : 'en'
   const copy = studioCopy(sl)
-  const [mode, setMode] = useState(() => modeOf(params.get('make')))
+  const [chosen, setMode] = useState(() => modeOf(params.get('make')))
   const [crew, setCrew] = useState(() => crewOf(params.get('to')))
   const [model, setModel] = useState('auto')
   const [models, setModels] = useState<Record<string, boolean>>({})
   const [another, setAnother] = useState(false)
   const studio = useStudio(threadKey, sl, model)
-  const awake = useCrew(makes)
+  const { awake, owner } = useCrew(makes)
+  // Hermes and DSH answer or carry a goal; the rest is made by TRI.
+  const mode = crew === 'tri' || chosen === 'god' ? chosen : 'auto'
   const crewName = crew === 'dsh' ? 'DSH' : 'Hermes'
   useEffect(() => {
-    if (!makes || mode === 'auto' || mode === 'face') return
+    if (!makes) return
     let live = true
     void findDoor().then(d => {
       if (live) setModels(d.up)
@@ -375,7 +390,7 @@ function ChatThread({
     return () => {
       live = false
     }
-  }, [makes, mode])
+  }, [makes])
   const draftAtom = useMemo(() => agentDraftAtomFor(threadKey), [threadKey])
   const [input, setInput] = useAtom(draftAtom)
   // The greeting of a client thread is short and names the client: the long
@@ -447,10 +462,10 @@ function ChatThread({
   const scrollRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const fieldRef = useRef<HTMLTextAreaElement>(null)
-  // A sent line gives its height back.
-  useEffect(() => {
-    if (!input && fieldRef.current) fieldRef.current.style.height = ''
-  }, [input])
+  useGrow(fieldRef, input)
+  useSlashFocus(fieldRef, makes)
+  const [commandAt, setCommandAt] = useState(0)
+  const [hushed, setHushed] = useState(false)
 
   /**
    * ОБЩИЙ РАЗГОВОР: история подтягивается С СЕРВЕРА, а не только из браузера.
@@ -643,12 +658,26 @@ function ChatThread({
 
   /** The composer's own press: a card's answer or a retry never lands here. */
   const submit = (text: string) => {
-    if (!makes || attachments.length > 0 || voiceRef.current) return send(text)
+    if (!makes || voiceRef.current || uploading) return send(text)
+    // The agents of the server read a file by its address.
+    const whole = [text.trim(), ...attachments.map(a => `${a.name}: ${a.url}`)]
+      .filter(Boolean)
+      .join('\n')
+    if (mode === 'god') {
+      if (!whole) return
+      studio.pursue(crew, whole, messages.length)
+      setInput('')
+      setAttachments([])
+      setAttachmentError(null)
+      return
+    }
+    if (attachments.length > 0 && crew === 'tri') return send(text)
     if (crew !== 'tri') {
       if (!awake[crew]) return setAttachmentError(copy.sleeping(crewName))
-      if (!text.trim() || studio.busy) return
-      studio.sayTo(crew, text, messages.length)
+      if (!whole || studio.busy) return
+      studio.sayTo(crew, whole, messages.length)
       setInput('')
+      setAttachments([])
       return
     }
     if (mode === 'face') {
@@ -657,12 +686,71 @@ function ChatThread({
       return send(copy.faceAsk(text.trim()))
     }
     const kind = mode !== 'auto' ? mode : wantsDeck(text) ? 'deck' : null
-    if (!kind) return send(text)
+    if (!kind) {
+      // AUTO is TRI with its tools; a model chosen by hand only answers.
+      if (model === 'auto') return send(text)
+      if (!text.trim() || studio.busy) return
+      studio.sayTo('tri', text, messages.length)
+      setInput('')
+      return
+    }
     if (!text.trim() || studio.busy) return
     setMode(kind)
     studio.send(text, kind, messages.length, another)
     setAnother(false)
     setInput('')
+  }
+  const take = (x: Command, rest = '') => {
+    if (x.to) setCrew(x.to)
+    else {
+      setMode(x.make)
+      // Presentations and reels are the craft of TRI.
+      if (x.make !== 'auto' && x.make !== 'god') setCrew('tri')
+    }
+    setAttachmentError(null)
+    setInput(rest)
+    setCommandAt(0)
+    fieldRef.current?.focus()
+  }
+  const commands = makes && !hushed ? commandsFor(input, owner) : []
+  const onField = (text: string) => {
+    setHushed(false)
+    setCommandAt(0)
+    const whole = makes ? commandIn(text, owner) : null
+    if (whole) take(whole.command, whole.rest)
+    else setInput(text)
+  }
+  /** The last thing the person wrote here, to be put right and sent again. */
+  const lastSaid = () => {
+    const mine = studio.items[studio.items.length - 1]
+    const said = [...messages].reverse().find(m => m.role === 'user')?.text
+    return (mine && mine.after >= messages.length ? mine.said : said) ?? ''
+  }
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (composing(e)) return
+    const n = commands.length
+    if (n) {
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+      if (step) {
+        e.preventDefault()
+        return setCommandAt(i => (i + step + n) % n)
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        return take(commands[commandAt] ?? commands[0])
+      }
+      if (e.key === 'Escape') return setHushed(true)
+    }
+    if (e.key === 'ArrowUp' && makes && !input) {
+      const said = lastSaid()
+      if (!said) return
+      e.preventDefault()
+      return setInput(said)
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !(makes && byFinger())) {
+      e.preventDefault()
+      submit(input)
+    }
   }
   const lastMade = studio.items[studio.items.length - 1]
   const card = (item: StudioItem) => (
@@ -670,13 +758,17 @@ function ChatThread({
       <div className="message user studio-said">
         <div className="message-content">{item.said}</div>
       </div>
-      <StudioCard
-        item={item}
-        lang={sl}
-        live={item === lastMade}
-        onSize={size => studio.resize(item, size)}
-        onAgain={() => studio.again(item)}
-      />
+      {item.kind === 'run' ? (
+        <RunCard item={item} lang={sl} onAgain={() => studio.again(item)} />
+      ) : (
+        <StudioCard
+          item={item}
+          lang={sl}
+          live={item === lastMade}
+          onSize={size => studio.resize(item, size)}
+          onAgain={() => studio.again(item)}
+        />
+      )}
     </div>
   )
   /** What was made stands where it was asked for. */
@@ -686,6 +778,11 @@ function ChatThread({
           .filter(i => Math.min(i.after, messages.length) === place)
           .map(card)
       : null
+  const place = !makes
+    ? t('chat.messagePlaceholder')
+    : crew === 'tri' || mode === 'god'
+      ? copy.place[mode]
+      : copy.placeTo(crewName)
   const empty = makes && messages.length <= 1 && studio.items.length === 0
 
   /*
@@ -827,9 +924,11 @@ function ChatThread({
     },
     [attachments.length]
   )
+  const { over, drop } = useDrop(files => void uploadAttachments(files))
 
   return (
     <div
+      {...drop}
       className={`chat-page kit-sky${client ? ' chat-page--client' : ''}${makes ? ' chat-page--studio' : ''}${empty ? ' is-empty' : ''}`}
     >
       <KitSnow />
@@ -1259,11 +1358,16 @@ function ChatThread({
                */
               <ClientHelperPicker value={helper} onChange={setHelper} />
             ) : null}
-            {attachments.length > 0 || attachmentError ? (
+            {attachments.length > 0 || attachmentError || uploading ? (
               <div className="chat-attachment-tray">
                 {attachments.map(attachment => (
                   <span className="chat-attachment-chip" key={attachment.id}>
-                    {attachment.name}
+                    {attachment.kind === 'image' ? (
+                      <img src={attachment.url} alt="" />
+                    ) : null}
+                    <span className="chat-attachment-name">
+                      {attachment.name}
+                    </span>
                     <button
                       type="button"
                       aria-label={`Убрать ${attachment.name}`}
@@ -1277,6 +1381,11 @@ function ChatThread({
                     </button>
                   </span>
                 ))}
+                {uploading ? (
+                  <span className="chat-attachment-chip" role="status">
+                    {copy.uploading}
+                  </span>
+                ) : null}
                 {attachmentError ? (
                   <span className="chat-attachment-error">
                     {attachmentError}
@@ -1329,7 +1438,18 @@ function ChatThread({
                 disabled={uploading}
               />
             ) : null}
-            <div className="chat-input-container">
+            <div
+              className={`chat-input-container${mode === 'god' ? ' is-god' : ''}${over ? ' is-over' : ''}`}
+            >
+              {over ? <p className="chat-drop">{copy.drop}</p> : null}
+              {commands.length ? (
+                <CommandMenu
+                  lang={sl}
+                  list={commands}
+                  at={Math.min(commandAt, commands.length - 1)}
+                  onPick={take}
+                />
+              ) : null}
               {/*
                * ANY FILE, NOT ONLY MEDIA (2026-09-22). The picker used to accept
                * image/*, video/* and audio/* alone, so a PDF, a spreadsheet or a
@@ -1367,25 +1487,23 @@ function ChatThread({
                 className="chat-input chat-input--area"
                 data-ai="off"
                 rows={1}
-                placeholder={
-                  !makes
-                    ? t('chat.messagePlaceholder')
-                    : crew === 'tri'
-                      ? copy.place[mode]
-                      : copy.placeTo(crewName)
-                }
+                placeholder={place}
                 value={input}
-                onChange={e => {
-                  setInput(e.target.value)
-                  // Grow with the text, up to the CSS max-height.
-                  e.target.style.height = 'auto'
-                  e.target.style.height = `${e.target.scrollHeight}px`
-                }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    submit(input)
-                  }
+                aria-label={place}
+                aria-controls={commands.length ? 'kit-commands' : undefined}
+                aria-activedescendant={
+                  commands.length
+                    ? `kit-command-${(commands[commandAt] ?? commands[0]).id}`
+                    : undefined
+                }
+                enterKeyHint={makes && byFinger() ? 'enter' : 'send'}
+                onChange={e => onField(e.target.value)}
+                onKeyDown={onKey}
+                onPaste={e => {
+                  const { files } = e.clipboardData
+                  if (!files.length) return
+                  e.preventDefault()
+                  void uploadAttachments(files)
                 }}
                 onFocus={() => {
                   // The keyboard shrinks the list; keep the latest message in view.
@@ -1401,6 +1519,7 @@ function ChatThread({
                   lang={sl}
                   crew={crew}
                   awake={awake}
+                  owner={owner}
                   onCrew={id => {
                     setCrew(id)
                     setAttachmentError(null)
@@ -1438,12 +1557,13 @@ function ChatThread({
               </button>
               {/* While THIS conversation is answering, the send button becomes
               Stop: it cuts this stream only (agentStream.stopAgent). */}
-              {busy ? (
+              {busy || (makes && studio.busy) ? (
                 <button
                   type="button"
                   className="send-btn send-btn--stop"
                   data-testid="chat-stop"
-                  onClick={() => stopAgent(threadKey)}
+                  aria-label={t('chat.stop')}
+                  onClick={() => (busy ? stopAgent(threadKey) : studio.stop())}
                 >
                   ⏹ {t('chat.stop')}
                 </button>
@@ -1453,9 +1573,7 @@ function ChatThread({
                   aria-label={t('chat.send')}
                   onClick={() => submit(input)}
                   disabled={
-                    uploading ||
-                    (makes && studio.busy) ||
-                    (!input.trim() && attachments.length === 0)
+                    uploading || (!input.trim() && attachments.length === 0)
                   }
                 >
                   {makes ? <KitMark size={24} /> : t('chat.send')}

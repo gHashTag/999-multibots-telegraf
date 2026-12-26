@@ -22,7 +22,7 @@ import {
 export type CrewId = (typeof CREW)[number]
 export type StudioMode = (typeof MODES)[number]
 /** What the studio itself makes; a reel with a face is the agent's work. */
-export type StudioKind = Exclude<StudioMode, 'auto' | 'face'>
+export type StudioKind = Exclude<StudioMode, 'auto' | 'god' | 'face'>
 
 export interface CrewMember {
   id: CrewId

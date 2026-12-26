@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
+import type { RunState } from '../../../packages/vibee-atoms/src/agent-run'
 import type { CrewId } from '../../../packages/vibee-atoms/src/chat-studio'
 
 /**
@@ -12,20 +13,63 @@ import type { CrewId } from '../../../packages/vibee-atoms/src/chat-studio'
 export type Awake = Record<CrewId, boolean>
 const ALONE: Awake = { tri: true, hermes: false, dsh: false }
 
-export function useCrew(on: boolean): Awake {
+/** A goal carried to its end on the server (render src/crew/runs.ts, agent-run.t27). */
+export interface RunView {
+  id: string
+  goal: string
+  lead: CrewId
+  state: RunState
+  /** Who takes the step now, and which. */
+  who: CrewId
+  what: string
+  steps: { who: string; text: string; why?: string; model?: string }[]
+  note: string
+}
+export interface RunAnswer {
+  run?: RunView
+  error?: string
+}
+type RunAsk =
+  | { do: 'start'; goal: string; agent: CrewId; model: string }
+  | { do: 'stop'; id: string }
+  | { do: 'reply'; id: string; text: string }
+
+const answered = async (r: Response): Promise<RunAnswer> => {
+  const a = (await r.json()) as RunAnswer & { ok?: boolean }
+  return a.ok && a.run ? { run: a.run } : { error: a.error ?? String(r.status) }
+}
+export const askRun = (ask: RunAsk): Promise<RunAnswer> =>
+  fetch(`${API_BASE}/api/crew`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(ask),
+  })
+    .then(answered)
+    .catch(() => ({ error: 'network' }))
+export const seeRun = (id: string): Promise<RunAnswer> =>
+  fetch(`${API_BASE}/api/crew?run=${encodeURIComponent(id)}`, {
+    headers: authHeaders(),
+  })
+    .then(answered)
+    .catch(() => ({ error: 'network' }))
+
+/** `owner`: the door is open to this person, so GODMODE is too. */
+export function useCrew(on: boolean): { awake: Awake; owner: boolean } {
   const [awake, setAwake] = useState<Awake>(ALONE)
+  const [owner, setOwner] = useState(false)
   useEffect(() => {
     if (!on) return
     let live = true
     fetch(`${API_BASE}/api/crew`, { headers: authHeaders() })
       .then(r => (r.ok ? r.json() : null))
       .then((a: { crew?: Record<string, { awake: boolean }> } | null) => {
-        if (live && a?.crew)
-          setAwake({
-            tri: true,
-            hermes: a.crew.hermes?.awake === true,
-            dsh: a.crew.dsh?.awake === true,
-          })
+        if (!live || !a?.crew) return
+        setOwner(true)
+        setAwake({
+          tri: true,
+          hermes: a.crew.hermes?.awake === true,
+          dsh: a.crew.dsh?.awake === true,
+        })
       })
       .catch(() => {
         // No door is the same as nobody behind it.
@@ -34,7 +78,7 @@ export function useCrew(on: boolean): Awake {
       live = false
     }
   }, [on])
-  return awake
+  return { awake, owner }
 }
 
 /** One line to one of them. Null: it did not answer. */
