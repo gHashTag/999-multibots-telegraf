@@ -19,6 +19,8 @@ import {
 } from '../../../../packages/vibee-atoms/src/spec/chat-studio.gen'
 import { studioWords, type Lang } from '@/lib/studio'
 import { MODELS } from '@/vendor/t27-chat/lib/homeAgent.gen'
+import { Face } from '@/components/Rooms/Face'
+import { roomCopy } from '@/components/Rooms/copy'
 import { studioCopy } from './copy'
 
 interface Option {
@@ -27,6 +29,8 @@ interface Option {
   hint?: string
   icon?: ReactNode
   off?: boolean
+  /** Opens a new part of the list under this caption. */
+  under?: string
   on?: boolean
 }
 
@@ -84,13 +88,14 @@ export function KitPick({
         onClick={() => setOpen(v => !v)}
       >
         {now.icon}
-        {now.name}
+        <span>{now.name}</span>
         <ChevronDown size={14} aria-hidden="true" />
       </KitButton>
       {open ? (
         <ul role="menu" aria-label={label}>
           {options.map(o => (
             <li key={o.id} role="none">
+              {o.under ? <p>{o.under}</p> : null}
               <button
                 type="button"
                 role="menuitemradio"
@@ -119,6 +124,9 @@ export function StudioBar({
   crew,
   awake,
   owner,
+  builder,
+  rooms,
+  onRoom,
   onCrew,
   mode,
   onMode,
@@ -134,7 +142,12 @@ export function StudioBar({
   awake: Record<CrewId, boolean>
   /** GODMODE runs agents on the server, so only its owner sees it. */
   owner: boolean
-  onCrew: (id: CrewId) => void
+  /** This conversation is the one of Builder, the member of the team. */
+  builder: boolean
+  /** The teams of this person: picking one opens its chat. */
+  rooms: readonly { id: string; name: string }[]
+  onRoom: (id: string) => void
+  onCrew: (id: CrewId | 'builder') => void
   mode: StudioMode
   onMode: (m: StudioMode) => void
   model: string
@@ -184,14 +197,32 @@ export function StudioBar({
     <div className="studio-bar">
       <KitPick
         label={c.to}
-        value={crew}
-        options={CREW_LIST.map(m => ({
-          id: m.id,
-          name: m.name,
-          icon: <CrewIcon id={m.id} size={18} />,
-          hint: awake[m.id] ? c.crew[m.id] : c.asleep,
-        }))}
-        onPick={id => onCrew(id as CrewId)}
+        value={builder && crew === 'tri' ? 'builder' : crew}
+        options={[
+          ...CREW_LIST.map(m => ({
+            id: m.id as string,
+            name: m.name,
+            icon: <CrewIcon id={m.id} size={18} />,
+            hint: awake[m.id] ? c.crew[m.id] : c.asleep,
+          })),
+          {
+            id: 'builder',
+            name: 'Builder',
+            icon: <CrewIcon id="builder" size={18} />,
+            hint: c.builder,
+          },
+          ...rooms.map((r, i) => ({
+            id: `room:${r.id}`,
+            name: r.name,
+            icon: <Face name={r.name} size={22} />,
+            under: i ? undefined : roomCopy(lang).teams,
+          })),
+        ]}
+        onPick={id =>
+          id.startsWith('room:')
+            ? onRoom(id.slice(5))
+            : onCrew(id as CrewId | 'builder')
+        }
       />
       <KitPick
         label={c.what}

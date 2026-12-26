@@ -19,6 +19,8 @@
  * on the welcome road (src/onboarding/), and /mcp, a gate that passes every call
  * to the render server and adds the tools written after its build.
  *
+ * And /api/rooms, a chat of several people and agents (src/rooms/rooms.ts).
+ *
  * And /api/crew, a line to Hermes or DSH, admins only (src/crew/routes.ts).
  *
  * When this repository's render server ships to the VPS it answers the same
@@ -36,6 +38,7 @@ import { resumeRuns } from './src/crew/runs'
 import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
+import { handleRooms } from './src/rooms/rooms'
 import { passportDeps, projectOwner } from './project-routes'
 import { ensureAuthTables, pollRevocations } from './session-store'
 
@@ -109,9 +112,11 @@ const server = createServer((req, res) => {
       ? handleMcp(req, res, { ...road, upstream }).then(() => true)
       : path.startsWith('/api/onboarding/')
         ? handleRoad(req, res, road)
-        : path === '/api/crew'
-          ? handleCrew(req, res, road)
-          : handlePassportRoute(req, res, deps)
+        : path === '/api/rooms' || path.startsWith('/api/rooms/')
+          ? handleRooms(req, res, { ...road, door: crewDoor })
+          : path === '/api/crew'
+            ? handleCrew(req, res, road)
+            : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return

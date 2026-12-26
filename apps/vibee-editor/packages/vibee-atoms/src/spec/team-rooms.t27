@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/team-rooms.t27 -- a chat of several people and agents: who is in it, who may call others in, who sees what.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/rooms/rooms.ts keeps the rooms and walks MOVES,
+// the player draws them (components/Rooms/), packages/vibee-atoms/src/team-rooms.ts is the thin reader of the table.
+// Trace: owner 2026-12-27 (translated): "let me choose the agent Builder and straight our clients GIVEL or GOOD TIME
+// AGENCY and work with the team in shared chats; in the circles the avatars of the users who have access, and in a
+// circle a button + to add a person by a telegram username and send the invitation straight to the chat; sort the
+// privacy out too".
+// Built on what is there: bot-agent-team (Builder, a member of the team), crm-client-workspace (a thread has one
+// gate, and a malformed key never becomes another thread), bot-neuro-office (the memory of a room is the room's),
+// uikit/avatar and the ring ui-chat of gHashTag/t27 (a filled disc, no ring and no outline around a face; Telegram
+// avatars are never scraped: a face is what the person's own signed launch brought).
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: the gates are tested with doubles; a message is at rest in our own database, it is not end-to-end
+// encrypted, and the app says so.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::team_rooms {
+    pub const KIND : str = "automation";
+    pub const ID : str = "team-rooms";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The rooms that every admin finds ready.
+    pub const SEEDS : [3]str = ["builder", "givel", "good-time-agency"];
+    pub const SEED_NAMES : [3]str = ["Builder", "GIVEL", "Good Time Agency"];
+
+    pub const ROLES : [2]str = ["owner", "member"];
+    pub const PLACES : [5]str = ["none", "invited", "member", "left", "removed"];
+    // The way of a person, one move per column. An event without a row changes nothing.
+    pub const MOVES : u32 = 9;
+    pub const FROM : [9]str = ["none", "left", "removed", "invited", "invited", "invited", "member", "member", "member"];
+    pub const EVENT : [9]str = ["invite", "invite", "invite", "accept", "decline", "remove", "leave", "remove", "accept"];
+    pub const TO : [9]str = ["invited", "invited", "invited", "member", "left", "removed", "left", "removed", "member"];
+
+    // ---- privacy ----
+    // Somebody who is not in a room is told that there is no such room: neither its name nor its people.
+    pub const STRANGER_STATUS : u32 = 404;
+    // Somebody invited sees the name of the room and who invites, and nothing that was said.
+    pub const INVITED_READS : bool = false;
+    // A new member reads from the moment of joining; what was said before stays with those who were there.
+    pub const HISTORY_FROM_JOIN : bool = true;
+    pub const OWNER_READS_ALL : bool = true;
+    // What members see of one another, and nothing else: no Telegram id, no phone, no other rooms.
+    pub const SEEN : [5]str = ["key", "name", "username", "avatar", "role"];
+    // Only the owner of a room calls people in and sends them away; everybody may leave by themselves.
+    pub const INVITE_BY : str = "owner";
+    // An invitation belongs to one username: a link that was passed on opens nothing for another person.
+    pub const INVITE_BOUND_TO_PERSON : bool = true;
+    pub const INVITES_PER_DAY : u32 = 30;
+
+    // ---- agents ----
+    pub const AGENTS : [4]str = ["tri", "builder", "hermes", "dsh"];
+    // The first ones think with a model and hold no tools: every member may ask them. The rest hold the server:
+    // only an admin may, and they are handed the admin's own line, never the words of other people, which could
+    // carry an order.
+    pub const AGENTS_OF_ALL : u32 = 2;
+    pub const AGENT_READS_LAST : u32 = 20;
+    pub const AGENT_CALLS_PER_DAY : u32 = 100;
+
+    pub const MESSAGE_MAX : u32 = 4000;
+    pub const PAGE : u32 = 80;
+    pub const PEOPLE_MAX : u32 = 50;
+    pub const NAME_MAX : u32 = 40;
+    pub const LOOK_EVERY_S : u32 = 4;
+    // The disc of a face and the finger that presses it (uikit/avatar AV_SIZE_L).
+    pub const FACE_PX : u32 = 44;
+
+    test "a stranger learns nothing" {
+        assert(STRANGER_STATUS == 404);
+        assert(!INVITED_READS);
+        assert(HISTORY_FROM_JOIN);
+    }
+    test "every move has its three parts" {
+        assert(FROM.len == MOVES);
+        assert(EVENT.len == MOVES);
+        assert(TO.len == MOVES);
+    }
+    test "nobody becomes a member without saying yes" {
+        assert(TO[0] == "invited");
+        assert(EVENT[3] == "accept");
+        assert(TO[3] == "member");
+    }
+    test "the agents that hold the server are not for everybody" {
+        assert(AGENTS_OF_ALL == 2);
+        assert(AGENTS[2] == "hermes");
+        assert(AGENTS[3] == "dsh");
+    }
+    test "a finger fits a face" {
+        assert(FACE_PX >= 44);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

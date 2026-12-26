@@ -52,6 +52,7 @@ export interface StudioCopy {
   what: string
   to: string
   crew: Record<CrewId, string>
+  builder: string
   asleep: string
   silent: string
   placeTo: (name: string) => string
@@ -144,6 +145,7 @@ const RU: StudioCopy = {
     hermes: 'поиск, память, поручения', // cyrillic-ok
     dsh: 'код и сервер', // cyrillic-ok
   },
+  builder: 'приложения и боты', // cyrillic-ok
   asleep: 'спит', // cyrillic-ok
   silent: 'Ответа нет. Агент на сервере занят или не запущен.', // cyrillic-ok
   placeTo: name => `Написать ${name}`, // cyrillic-ok
@@ -336,6 +338,7 @@ const EN: StudioCopy = {
     hermes: 'search, memory, errands',
     dsh: 'code and the server',
   },
+  builder: 'apps and bots',
   asleep: 'asleep',
   silent: 'No answer. The agent on the server is busy or down.',
   placeTo: name => `Write to ${name}`,

@@ -264,11 +264,25 @@
 .studio-bar {
   display: flex;
   min-width: 0;
-  overflow-x: auto;
   gap: 4px;
-  scrollbar-width: none;
 }
+/*
+ * Never a scroller here: iOS cuts the open list by the box of the row, and the
+ * press seems to do nothing (owner, 2026-12-27, in Telegram). A long name gives
+ * way instead.
+ */
 .studio-bar > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.studio-bar .kit-chip {
+  max-width: 100%;
+}
+.studio-bar .kit-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-bar .kit-chip > svg {
   flex: none;
 }
 /* The model stands at the right end, as in the kit. */
@@ -347,6 +361,13 @@
 .kit-pick li button:disabled {
   color: #7a7a7a;
   cursor: default;
+}
+.kit-pick li p {
+  margin: 10px 12px 4px;
+  color: #a6a6a6;
+  font:
+    400 11px/1 'JetBrains Mono',
+    monospace;
 }
 :is(.kit-pick, .kit-commands) li svg {
   flex: none;

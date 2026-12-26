@@ -73,11 +73,17 @@ async function nameOf(token: string, send: typeof fetch): Promise<string> {
   }
 }
 
-export async function callPerson(
+/**
+ * One message from a bot this person knows: their own bot first. `only` keeps
+ * the bots of other clients out of it: a stranger's bot in the chat would tell
+ * the person whose neighbours they are.
+ */
+export async function tellPerson(
   db: Db,
   id: string,
-  step: RoadStep,
-  send: typeof fetch = fetch
+  words: (language: string | null | undefined) => object,
+  send: typeof fetch = fetch,
+  only?: readonly string[]
 ): Promise<Sent> {
   const { rows } = await db.query(
     'SELECT * FROM users WHERE telegram_id::text = $1 LIMIT 1',
@@ -88,9 +94,11 @@ export async function callPerson(
   const own = String(user.bot_name ?? '').toLowerCase()
   // Their own bot first: the others have most likely never been started.
   const ranked: string[] = []
-  for (const token of farm)
-    if (own && (await nameOf(token, send)) === own) ranked.unshift(token)
-    else ranked.push(token)
+  for (const token of farm) {
+    const name = own || only ? await nameOf(token, send) : ''
+    if (own && name === own) ranked.unshift(token)
+    else if (!only || only.includes(name)) ranked.push(token)
+  }
   let answer: Sent = 'no_chat'
   for (const token of ranked) {
     try {
@@ -99,7 +107,7 @@ export async function callPerson(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: Number(id),
-          ...callFor(step, user.language_code),
+          ...words(user.language_code),
         }),
       })
       if (r.ok) return 'sent'
@@ -111,3 +119,10 @@ export async function callPerson(
   }
   return answer
 }
+
+export const callPerson = (
+  db: Db,
+  id: string,
+  step: RoadStep,
+  send: typeof fetch = fetch
+): Promise<Sent> => tellPerson(db, id, lang => callFor(step, lang), send)

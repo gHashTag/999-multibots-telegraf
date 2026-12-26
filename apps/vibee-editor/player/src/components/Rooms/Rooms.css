@@ -1,0 +1,253 @@
+/* The chat of a team: faces, the circle with a plus, the way in. Looks: Kit/controls.css. */
+.room-face {
+  display: inline-grid;
+  flex: none;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+  background: #242424;
+  color: #f8f8f8;
+  font-weight: 500;
+  line-height: 1;
+}
+.room-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.room-face--add {
+  width: 44px;
+  height: 44px;
+  background: none;
+  box-shadow: inset 0 0 0 1px #555;
+  font-size: 22px;
+  font-weight: 400;
+}
+.room-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.room-head h1 {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-people {
+  display: contents;
+}
+.room-people > ul:first-child {
+  display: flex;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: none;
+}
+.room-people li {
+  flex: none;
+}
+.room-people li {
+  list-style: none;
+}
+.room-people .room-law li {
+  list-style: disc;
+}
+.room-people > ul:first-child li button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #b0b0b0;
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+/* A state is told by size, not by a ring (uikit/avatar.t27). */
+.room-people li button:is(:hover, [aria-expanded='true']) {
+  transform: scale(1.06);
+}
+.room-people li button:active {
+  transform: scale(0.96);
+}
+.room-people li button:focus-visible {
+  outline: 2px solid #f8f8f8;
+  outline-offset: 2px;
+}
+.room-people .is-called {
+  opacity: 0.45;
+}
+.room-people__law {
+  margin-left: auto;
+}
+.room-form {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+:is(#kit, body) .room-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #333;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #f8f8f8;
+  font: inherit;
+  font-size: 16px;
+}
+:is(#kit, body) .room-form input:focus-visible {
+  border-color: #f8f8f8;
+  outline: 0;
+}
+.room-said {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.room-said p {
+  flex: 1 1 240px;
+  margin: 0;
+  color: #d8d8d8;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.room-law {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  color: #b0b0b0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.room-door {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin: auto;
+  color: #b0b0b0;
+  text-align: center;
+}
+.room-door .room-law {
+  max-width: 62ch;
+}
+.room-door h2 {
+  margin: 0;
+  color: #f8f8f8;
+  font-size: 28px;
+}
+.room-line {
+  gap: 0;
+}
+.room-line .message-content {
+  overflow-wrap: anywhere;
+}
+.room-line.is-same {
+  margin-top: -8px;
+}
+.room-line a {
+  color: inherit;
+}
+.room-line .message-action {
+  align-self: flex-end;
+  opacity: 0;
+}
+.room-line:is(:hover, :focus-within) .message-action {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .room-line .message-action {
+    opacity: 0.6;
+  }
+}
+/* No attachment and no microphone here: the lists begin at the left edge. */
+:is(#kit, body) .room-page.chat-page--studio .chat-input-container {
+  grid-template: 'field send' minmax(56px, auto) 'bar bar' 44px / 1fr 54px;
+}
+.room-list {
+  display: grid;
+  gap: 2px;
+}
+.room-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #d8d8d8;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.room-list__row b {
+  overflow: hidden;
+  color: #f8f8f8;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-list__row small {
+  margin-left: auto;
+  color: #a6a6a6;
+  font-size: 12px;
+}
+.room-list__row:is(:hover, :focus-visible, [aria-current='page']) {
+  background: #1c1c1c;
+}
+.room-list .room-face--add {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+.room-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: min(100%, 760px);
+  margin: 0 auto 16px;
+  padding: 14px 16px;
+  border: 1px solid #333;
+  border-radius: 16px;
+  background: #0a0a0a;
+}
+.room-call p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.room-page .chat-container {
+  min-height: 0;
+}
+.room-people .room-law {
+  overflow-y: auto;
+  max-height: 34dvh;
+}

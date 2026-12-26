@@ -13,6 +13,7 @@ import {
   type Conversation,
   type DayGroup,
 } from '@/lib/conversations'
+import { RoomList } from '@/components/Rooms/RoomList'
 import './ConversationRail.css'
 
 /**
@@ -32,6 +33,7 @@ import './ConversationRail.css'
 export function ConversationRail({
   agent,
   current,
+  room = null,
   open,
   onClose,
   onOpen,
@@ -39,12 +41,14 @@ export function ConversationRail({
 }: {
   agent: string | null
   current: string | null
+  /** The team chat that is open, when it is one. */
+  room?: string | null
   open: boolean
   onClose: () => void
   onOpen: (conversation: string | null) => void
   onNew: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const [listed, setListed] = useState<Conversation[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [query, setQuery] = useState('')
@@ -133,6 +137,13 @@ export function ConversationRail({
           placeholder={t('chat.conv.search')}
           onChange={e => setQuery(e.target.value)}
         />
+        {agent ? null : (
+          <RoomList
+            lang={lang === 'ru' ? 'ru' : 'en'}
+            current={room}
+            onOpen={onClose}
+          />
+        )}
         {failed ? (
           <p className="conv-rail__note">{t('chat.conv.unavailable')}</p>
         ) : null}
@@ -149,7 +160,7 @@ export function ConversationRail({
                 const answering = busy.includes(
                   rowThreadKey(agent, row.conversation)
                 )
-                const active = row.conversation === current
+                const active = !room && row.conversation === current
                 const id = row.conversation
                 return (
                   <div

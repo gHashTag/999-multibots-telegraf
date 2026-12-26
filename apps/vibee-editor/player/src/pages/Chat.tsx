@@ -11,6 +11,7 @@ import {
   Link,
   Navigate,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from 'react-router-dom'
@@ -81,6 +82,9 @@ import { studioCopy } from '@/components/Studio/copy'
 import { readyDeck, useStudio, wantsDeck, type StudioItem } from '@/lib/studio'
 import { useCrew } from '@/lib/crew'
 import { RunCard } from '@/components/Studio/RunCard'
+import { RoomPage } from '@/components/Rooms/RoomPage'
+import { RoomCalls } from '@/components/Rooms/RoomCalls'
+import { useRooms } from '@/lib/rooms'
 import { CommandMenu } from '@/components/Studio/CommandMenu'
 import {
   byFinger,
@@ -215,6 +219,9 @@ const BLOGGER_WELCOME: Message = {
     'делаю только после явного подтверждения, а в конце возвращаю живые ссылки.',
 }
 
+/** Builder's chat in the app is its tab in the bot (bot-agent-team, bot-topic-tabs). */
+const BUILDER_CHAT = 'tabmybot'
+
 function ChatPage() {
   const { clientId, agentId } = useParams<{
     clientId?: string
@@ -289,6 +296,9 @@ function ChatWithConversation({
     () => openConversation(newConversationId()),
     [openConversation]
   )
+
+  const room = splits && !marketplaceAgent ? params.get('room') : null
+  if (room) return <RoomPage key={room} id={room} />
 
   return (
     <ChatThread
@@ -378,6 +388,9 @@ function ChatThread({
   const [another, setAnother] = useState(false)
   const studio = useStudio(threadKey, sl, model)
   const { awake, owner } = useCrew(makes)
+  const { rooms } = useRooms(makes)
+  const go = useNavigate()
+  const builder = conversation === BUILDER_CHAT
   // Hermes and DSH answer or carry a goal; the rest is made by TRI.
   const mode = crew === 'tri' || chosen === 'god' ? chosen : 'auto'
   const crewName = crew === 'dsh' ? 'DSH' : 'Hermes'
@@ -780,9 +793,11 @@ function ChatThread({
       : null
   const place = !makes
     ? t('chat.messagePlaceholder')
-    : crew === 'tri' || mode === 'god'
-      ? copy.place[mode]
-      : copy.placeTo(crewName)
+    : builder && crew === 'tri' && mode === 'auto'
+      ? copy.placeTo('Builder')
+      : crew === 'tri' || mode === 'god'
+        ? copy.place[mode]
+        : copy.placeTo(crewName)
   const empty = makes && messages.length <= 1 && studio.items.length === 0
 
   /*
@@ -1149,6 +1164,7 @@ function ChatThread({
           </div>
           <div className="chat-container" ref={scrollRef}>
             <div className="chat-messages">
+              {makes ? <RoomCalls lang={sl} /> : null}
               {empty ? (
                 <StudioHero
                   lang={sl}
@@ -1520,9 +1536,17 @@ function ChatThread({
                   crew={crew}
                   awake={awake}
                   owner={owner}
+                  builder={builder}
+                  rooms={(rooms?.rooms ?? []).filter(r => r.place === 'member')}
+                  onRoom={id => go(`/chat?room=${encodeURIComponent(id)}`)}
                   onCrew={id => {
-                    setCrew(id)
                     setAttachmentError(null)
+                    if (id === 'builder')
+                      return onOpenConversation(BUILDER_CHAT)
+                    // TRI has a chat of its own; Builder's stays Builder's.
+                    if (id === 'tri' && builder && crew === 'tri')
+                      return onOpenConversation(null)
+                    setCrew(id)
                   }}
                   mode={mode}
                   onMode={setMode}
