@@ -64,6 +64,8 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     void handleRooms(req, res, {
       db: { query },
       who: r => String(r.headers['x-who'] ?? '') || null,
+      signed: r =>
+        r.headers['x-forged'] ? null : String(r.headers['x-who'] ?? '') || null,
       isAdmin: async id => id === '1',
       door: async line => {
         heard.push(line)
@@ -83,15 +85,21 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/rooms`
   })
   afterAll(() => void server.close())
-  const call = async (who: string, path = '', body?: unknown) => {
+  const call = async (
+    who: string,
+    path = '',
+    body?: unknown,
+    forged = false
+  ) => {
     const r = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
       headers: {
         ...(who ? { 'x-who': who } : {}),
+        ...(forged ? { 'x-forged': '1' } : {}),
         'x-telegram-init-data': new URLSearchParams({
           user: JSON.stringify({
             id: Number(who),
-            username: names[who],
+            username: forged ? 'someone_new' : names[who],
             first_name: names[who],
             photo_url: `https://t.me/i/userpic/320/${names[who]}.svg`,
           }),
@@ -167,6 +175,8 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     expect(hand.link).toMatch(/^https:\/\/t\.me\/someone_new\?text=/)
     // It is written to that username; another person cannot use it.
     expect((await call('3', G)).status).toBe(404)
+    // Nor by writing that name into a launch of their own.
+    expect((await call('3', G, undefined, true)).status).toBe(404)
     // A member does not see who was called and has not answered.
     expect((await call('2', G)).people).toHaveLength(2)
     expect((await call('1', G)).people).toHaveLength(3)

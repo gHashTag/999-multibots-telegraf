@@ -32,6 +32,7 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { Pool } from 'pg'
+import { verifiedTelegramId } from './auth'
 import { serveAgentKeys } from './src/agent/agent-keys'
 import { crewDoor, handleCrew } from './src/crew/routes'
 import { resumeRuns } from './src/crew/runs'
@@ -113,7 +114,11 @@ const server = createServer((req, res) => {
       : path.startsWith('/api/onboarding/')
         ? handleRoad(req, res, road)
         : path === '/api/rooms' || path.startsWith('/api/rooms/')
-          ? handleRooms(req, res, { ...road, door: crewDoor })
+          ? handleRooms(req, res, {
+              ...road,
+              signed: verifiedTelegramId,
+              door: crewDoor,
+            })
           : path === '/api/crew'
             ? handleCrew(req, res, road)
             : handlePassportRoute(req, res, deps)

@@ -31,6 +31,8 @@ interface Db {
 export interface RoomDeps {
   db: Db
   who: (req: IncomingMessage) => string | null
+  /** The id a valid Telegram signature on this very request names. */
+  signed: (req: IncomingMessage) => string | null
   isAdmin: (id: string) => Promise<boolean>
   door: (line: object) => Promise<CrewAnswer>
   tell?: (
@@ -99,11 +101,16 @@ export const forgetTables = () => {
 }
 
 /** Who asks: the signed launch when there is one, else what the sign-in stored. */
-async function meOf(db: Db, req: IncomingMessage, id: string): Promise<Me> {
+async function meOf(
+  { db, signed }: RoomDeps,
+  req: IncomingMessage,
+  id: string
+): Promise<Me> {
   const raw = String(req.headers['x-telegram-init-data'] ?? '')
-  if (raw && !req.headers.authorization)
+  // A launch that is not signed for this person says nothing: a username in it
+  // would open an invitation written to somebody else.
+  if (raw && signed(req) === id)
     try {
-      // `who` has verified this signature: it is where the id came from.
       const u = JSON.parse(new URLSearchParams(raw).get('user') ?? '{}')
       if (String(u.id) === id)
         return {
@@ -261,7 +268,7 @@ export async function handleRooms(
   await ready(db)
   const url = new URL(req.url ?? '/', 'http://x')
   const room = decodeURIComponent(url.pathname.split('/')[3] ?? '')
-  const me = await meOf(db, req, id)
+  const me = await meOf(deps, req, id)
   const admin = await deps.isAdmin(id)
 
   let body: Record<string, unknown> = {}
