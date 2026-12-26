@@ -10,6 +10,10 @@ import {
   type RoadMapData,
   type RoadPerson,
 } from '@/lib/road'
+import {
+  DOOR_IDS,
+  doorOf,
+} from '../../../packages/vibee-atoms/src/welcome-doors'
 import '@/components/Kit/kit.css'
 import './RoadMap.css'
 
@@ -42,6 +46,8 @@ const copy = {
     } as Record<string, string>, // cyrillic-ok
     days: (n: number) => `${n} дн.`, // cyrillic-ok
     admins: 'С админами', // cyrillic-ok
+    doors: 'Вход', // cyrillic-ok
+    allDoors: 'Все входы', // cyrillic-ok
     seen: 'дошли', // cyrillic-ok
     done: 'прошли', // cyrillic-ok
     here: 'стоят', // cyrillic-ok
@@ -101,6 +107,8 @@ const copy = {
     } as Record<string, string>,
     days: (n: number) => `${n} days`,
     admins: 'With admins',
+    doors: 'Entrance',
+    allDoors: 'All entrances',
     seen: 'reached',
     done: 'passed',
     here: 'standing',
@@ -150,6 +158,7 @@ export default function RoadMap() {
   const c = lang === 'ru' ? copy.ru : copy.en
   const [days, setDays] = useState(30)
   const [admins, setAdmins] = useState(false)
+  const [door, setDoor] = useState<string | null>(null)
   const [map, setMap] = useState<RoadMapData | null>(null)
   const [error, setError] = useState<number | null>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -158,17 +167,19 @@ export default function RoadMap() {
   const [note, setNote] = useState('')
 
   const load = useCallback(() => {
-    loadRoadMap(days, admins).then(
+    loadRoadMap(days, admins, door).then(
       m => {
         setError(null)
         setMap(m)
       },
       e => setError(e instanceof RoadRefused ? e.status : 0)
     )
-  }, [days, admins])
+  }, [days, admins, door])
   useEffect(load, [load])
 
-  const call = async (who: { id: string } | { step: string }) => {
+  const call = async (
+    who: { id: string } | { step: string; door?: string }
+  ) => {
     setBusy(true)
     setAsking(false)
     try {
@@ -229,7 +240,11 @@ export default function RoadMap() {
             type="button"
             className={asking ? 'heatmap__all is-asking' : 'heatmap__all'}
             disabled={busy}
-            onClick={() => (asking ? void call({ step }) : setAsking(true))}
+            onClick={() =>
+              asking
+                ? void call({ step, ...(door ? { door } : {}) })
+                : setAsking(true)
+            }
           >
             {asking ? c.sure(Math.min(free, 30)) : c.callAll(free)}
           </button>
@@ -262,6 +277,18 @@ export default function RoadMap() {
           >
             {c.admins}
           </button>
+        </div>
+        <div className="heatmap__tools" role="group" aria-label={c.doors}>
+          {[null, ...DOOR_IDS].map(id => (
+            <button
+              key={id ?? 'all'}
+              type="button"
+              aria-pressed={door === id}
+              onClick={() => setDoor(id)}
+            >
+              {id ? doorOf(id).name : c.allDoors}
+            </button>
+          ))}
         </div>
 
         {error !== null && (

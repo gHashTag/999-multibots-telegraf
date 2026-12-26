@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Bot, CheckCircle2 } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
 import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-marketplace'
 import { useLanguage, type Language } from '@/hooks/useLanguage'
 import { useAgentAvatars } from '@/hooks/useAgentAvatars'
@@ -13,7 +12,9 @@ import { CheckedTools } from '@/components/Agents/CheckedTools'
 import { tryFreeNote } from '@/components/Agents/tryFree'
 import { markWelcomed } from '@/lib/welcomeMemory'
 import { reportWelcomeStep } from '@/lib/traffic'
-import { StarArt } from '@/components/Kit/StarArt'
+import { DoorStage } from '@/components/Welcome/DoorStage'
+import { currentDoor, rememberDoor } from '@/lib/door'
+import { doorId, doorOf } from '../../../packages/vibee-atoms/src/welcome-doors'
 import '@/components/Kit/kit.css'
 import './Welcome.css'
 
@@ -46,7 +47,6 @@ const copy = {
     talkLabel: (name: string) => `Talk to the agent: ${name}, free`,
     proof: 'What proves the job',
     gift: 'Start here, free',
-    giftTitle: 'A presentation on your subject',
     giftBody:
       'Name a subject. The agent writes the slides and draws a picture for each one. Take it away as a PDF, pictures or a video, sized for any social network.',
     giftCta: 'Make a presentation',
@@ -99,7 +99,6 @@ const copy = {
     talkLabel: (name: string) => `Написать агенту: ${name}, бесплатно`,
     proof: 'Чем подтверждается работа',
     gift: 'Начни бесплатно',
-    giftTitle: 'Презентация на твою тему',
     giftBody:
       'Назови тему. Агент напишет слайды и нарисует картинку к каждому. Скачай PDF, картинки или видео в размере для любой соцсети.',
     giftCta: 'Сделать презентацию',
@@ -145,7 +144,15 @@ const copy = {
  * tense; a separate bot is what the team sets up on request.
  */
 export function WelcomePage() {
-  const { lang, setLang, t } = useLanguage()
+  const { lang, setLang } = useLanguage()
+  // /welcome/<door> is a client bot's own entrance; its focus is kept for the
+  // sign-in and the road. A name the table does not have is the general one.
+  const { door: asked } = useParams()
+  const askedId = doorId(asked)
+  const door = askedId ? doorOf(askedId) : currentDoor()
+  useEffect(() => {
+    if (askedId) rememberDoor(askedId)
+  }, [askedId])
   const l: Language = lang === 'ru' ? 'ru' : 'en'
   const text = copy[l]
   const faces = useAgentAvatars()
@@ -194,7 +201,9 @@ export function WelcomePage() {
       <main className="welcome-main" id="main-content">
         <header className="welcome-hero">
           <div className="welcome-topline">
-            <p className="welcome-eyebrow">{text.eyebrow}</p>
+            <p className="welcome-eyebrow">
+              {door.id === 't27' ? text.eyebrow : 'T27'}
+            </p>
             {/*
              * A way out on the first screen. The page is several screens
              * tall on a phone; somebody who came for the feed should not
@@ -225,22 +234,11 @@ export function WelcomePage() {
            * idea and design on the web, one whole"): its words, its art, its
            * stage. "Start" leads to the sign-in and on to the road's steps.
            */}
-          <div className="welcome-stage kit-stage">
-            <StarArt seed="value" icon={<Bot aria-hidden="true" />} />
-            <h1>{t('welcome.value.title')}</h1>
-            <p className="welcome-lead">{t('welcome.value.lead')}</p>
-            <Link className="welcome-start" to="/profile">
+          <DoorStage door={door} lang={l}>
+            <Link className="door-stage__go" to="/profile">
               {text.start} <span aria-hidden="true">→</span>
             </Link>
-            <ul className="welcome-can">
-              {(['dm', 'reels', 'plan', 'blog'] as const).map(k => (
-                <li key={k}>
-                  <CheckCircle2 size={18} aria-hidden="true" />
-                  <span>{t(`welcome.value.${k}`)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          </DoorStage>
         </header>
 
         <section className="welcome-hire" aria-labelledby="welcome-hire-title">
@@ -263,7 +261,7 @@ export function WelcomePage() {
           <h2 className="welcome-section-title" id="welcome-gift-title">
             {text.gift}
           </h2>
-          <p className="welcome-gift__title">{text.giftTitle}</p>
+          <p className="welcome-gift__title">{door.gift[l]}</p>
           <p className="welcome-gift__body">{text.giftBody}</p>
           <a
             className="welcome-gift__cta"

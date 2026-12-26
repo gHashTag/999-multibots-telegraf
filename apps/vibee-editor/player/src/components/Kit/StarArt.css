@@ -71,6 +71,19 @@
   }
 }
 
+/* One column: what is said stands under the art, on the same axis. */
+@media (max-width: 899px) {
+  .kit-stage .welcome__why,
+  .kit-stage.welcome__card--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .kit-stage .welcome__bullets {
+    text-align: left;
+  }
+}
+
 @media (min-width: 900px) {
   .kit-stage {
     --kit-art-side: min(36vw, 400px, 58vh);

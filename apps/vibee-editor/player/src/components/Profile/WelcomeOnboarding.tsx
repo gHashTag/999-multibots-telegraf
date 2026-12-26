@@ -36,7 +36,6 @@ import {
 import { useAtomValue, useSetAtom } from 'jotai'
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
   Camera,
   FileText,
@@ -53,6 +52,8 @@ import { PASSPORT_DOOR } from '@/config/serverDoors'
 import { useLanguage } from '@/hooks/useLanguage'
 import '@/components/Kit/kit.css'
 import { StarArt } from '@/components/Kit/StarArt'
+import { currentDoor } from '@/lib/door'
+import { DoorIcon } from '@/components/Welcome/DoorStage'
 import { loadSoulDraft, reportRoad, type SoulDraft } from '@/lib/road'
 import { uploadToS3 } from '@/lib/s3Upload'
 import {
@@ -116,7 +117,9 @@ export function WelcomeOnboarding({
   admin = false,
   onDone,
 }: WelcomeOnboardingProps) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
+  const l = lang === 'ru' ? 'ru' : 'en'
+  const door = currentDoor()
   const [step, setStep] = useState<WelcomeStep>(
     () => startAt ?? welcomeStart(facts)
   )
@@ -195,15 +198,11 @@ export function WelcomeOnboarding({
       {step === 'value' && (
         <StoryStep
           step="value"
-          icon={<Bot aria-hidden="true" />}
-          title={t('welcome.value.title')}
-          lead={t('welcome.value.lead')}
-          bullets={[
-            t('welcome.value.dm'),
-            t('welcome.value.reels'),
-            t('welcome.value.plan'),
-            t('welcome.value.blog'),
-          ]}
+          seed={door.id}
+          icon={<DoorIcon door={door} />}
+          title={door.title[l]}
+          lead={door.lead[l]}
+          bullets={door.lines.map(line => line[l])}
           note={t('welcome.value.note')}
           onNext={() => go('value', 'how')}
           nextLabel={t('welcome.next')}
@@ -350,6 +349,8 @@ export function WelcomeOnboarding({
 
 function StoryStep(props: {
   step: WelcomeStep
+  /** The engraving, when it is not the step's own. */
+  seed?: string
   icon: ReactNode
   title: string
   lead: string
@@ -361,7 +362,7 @@ function StoryStep(props: {
   return (
     <div className="welcome__card kit-stage">
       <div className="welcome__why">
-        <StarArt seed={props.step} icon={props.icon} />
+        <StarArt seed={props.seed ?? props.step} icon={props.icon} />
         <h2>{props.title}</h2>
         <p>{props.lead}</p>
       </div>
@@ -651,7 +652,7 @@ function SoulStep(props: { onSaved: () => void }) {
     {
       k: 'sell',
       label: t('welcome.soul.sell'),
-      hint: t('welcome.soul.sell.hint'),
+      hint: currentDoor().sellHint[lang === 'ru' ? 'ru' : 'en'],
     },
     {
       k: 'voice',

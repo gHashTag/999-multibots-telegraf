@@ -703,39 +703,13 @@
   color: var(--pass-muted);
 }
 
-/* The sign-in is a step of the road: the Kit's stage (StarArt.css). */
+/* The sign-in is the first screen of the road: the Kit's stage (StarArt.css). */
 .pass-page main:has(.kit-stage) {
-  max-width: 1080px;
-}
-
-.pass-gate.kit-stage {
-  max-width: none;
-  margin-top: 0;
+  display: grid;
   align-content: center;
-  min-height: calc(100dvh - var(--app-tabbar-total, 0px) - 120px);
-}
-
-.pass-gate.kit-stage h1 {
-  font-size: clamp(26px, 7.4vw, 34px);
-}
-
-.pass-gate.kit-stage .kit-art {
-  justify-self: center;
-}
-
-@media (min-width: 900px) {
-  .pass-gate.kit-stage {
-    min-height: 70dvh;
-  }
-
-  .pass-gate.kit-stage .kit-art {
-    top: 50%;
-    translate: 0 -50%;
-  }
-
-  .pass-gate.kit-stage h1 {
-    font-size: clamp(34px, 3.4vw, 48px);
-  }
+  max-width: 1080px;
+  min-height: calc(100dvh - var(--app-tabbar-total, 0px));
+  padding: 24px 20px;
 }
 
 .pass-spin {

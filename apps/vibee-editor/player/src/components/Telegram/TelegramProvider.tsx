@@ -6,6 +6,10 @@ import { useTelegramWebApp } from '@/hooks/useTelegramWebApp'
 import { getInitData, isTelegram, launchStartParam } from '@/lib/telegram'
 import { telegramAutoLoginAtom } from '@/atoms/telegramAuth'
 import { exchangeTelegramLaunch } from '@/lib/appSession'
+import {
+  doorOfStart,
+  doorPath,
+} from '../../../../packages/vibee-atoms/src/welcome-doors'
 
 // ===============================
 // Mounts the Telegram runtime wiring. Must render INSIDE <BrowserRouter>
@@ -166,7 +170,11 @@ export function TelegramProvider() {
     if (LAUNCH_PATH !== '/') return
 
     const startParam = launchStartParam()
-    const target = startParam && START_PARAM_ROUTES[startParam]
+    // in_<door>: a client bot's own entrance (automation/welcome-doors.t27).
+    const door = doorOfStart(startParam)
+    const target = door
+      ? doorPath(door)
+      : startParam && START_PARAM_ROUTES[startParam]
 
     redirected.current = true
 

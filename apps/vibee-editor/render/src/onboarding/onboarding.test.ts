@@ -57,6 +57,24 @@ describe('where people stand', () => {
     expect(whyNotCalled(called, T0 + 3_600_000)).toBe('called_today')
     expect(whyNotCalled({ ...p, calls: 3 }, T0 + 9e8)).toBe('called_enough')
   })
+  it('tells the entrances of the client bots apart', () => {
+    const mixed = [
+      row('1', 'road_seen', 'value', 1),
+      row('3', 'road_seen', 'value', 1, { door: 'givel' }),
+      row('4', 'road_seen', 'club', 1, { door: 'goodtime' }),
+    ]
+    expect(roadMap(mixed).standing).toHaveLength(3)
+    expect(roadMap(mixed, false, 'givel').standing.map(p => p.id)).toEqual([
+      '3',
+    ])
+    expect(roadMap(mixed, false, 't27').standing.map(p => p.id)).toEqual(['1'])
+    expect(stepOf({ step: 'club', state: 'seen', door: 'givel' })?.door).toBe(
+      'givel'
+    )
+    expect(
+      stepOf({ step: 'club', state: 'seen', door: 'x' })?.door
+    ).toBeUndefined()
+  })
   it('writes down only what is on the lists', () => {
     expect(stepOf({ step: 'soul', state: 'seen' })).toEqual({
       step: 'soul',

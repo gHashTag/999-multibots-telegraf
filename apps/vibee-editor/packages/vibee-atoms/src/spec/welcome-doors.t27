@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/welcome-doors.t27 -- one entrance for every client bot, told apart by a row of this table.
+// Host: 999-multibots-telegraf apps/vibee-editor: the player draws /welcome/<door>, the sign-in and the first
+// step of the road from the row; the render counts the road per door. The hosts are thin glue: they look a door
+// up and draw it, they decide nothing. A new client is a new row here plus its translation.
+// Trace: owner 2026-12-26 (translated): "think through the same entrance for the client bots at once, focused on
+// real estate brokers in the givel bot and on event organisers in good time agency; one system, managed through
+// thin glue in .t27".
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: every line below names a thing the platform already does (chat, CRM, reels, posts by a plan).
+// The Russian text lives in welcome-doors.ts beside this file: a spec is ASCII.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::welcome_doors {
+    pub const KIND : str = "automation";
+    pub const ID : str = "welcome-doors";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- The doors. The first one is ours and stands in for any unknown name. ----------
+    pub const DOOR_COUNT : u32 = 3;
+    pub const DOOR_IDS : [3]str = ["t27", "givel", "goodtime"];
+    pub const DOOR_NAMES : [3]str = ["T27", "GIVEL", "Good Time Agency"];
+    pub const DOOR_FOCUS : [3]str = ["everyone", "real estate brokers", "event organisers"];
+    // The host's icon set has these names; the engraving is woven from the door's id.
+    pub const DOOR_ICONS : [3]str = ["bot", "building", "calendar"];
+    // A bot opens a door by this start parameter: in_givel, in_goodtime.
+    pub const DOOR_START_PREFIX : str = "in_";
+    pub const DOOR_PATH : str = "/welcome/";
+
+    // ---- What a door says --------------------------------------------------------------
+    pub const TITLES : [3]str = [
+        "A digital twin that works your Telegram for you",
+        "A digital twin for a real estate broker",
+        "A digital twin for an event organiser"
+    ];
+    pub const LEADS : [3]str = [
+        "Not a chatbot in one window. An agent that speaks in your voice, keeps your feed alive and knows what you sell.",
+        "It answers clients in your voice while you are at a viewing.",
+        "It answers guests in your voice while you are putting the event together."
+    ];
+    // Four lines a door, in the order of the doors.
+    pub const LINES_PER_DOOR : u32 = 4;
+    pub const LINES : [12]str = [
+        "Answers in DMs and groups on your behalf, remembers the thread, never forgets a client",
+        "Makes reels, images and voice-overs in your style - not stock, yours",
+        "Keeps a content plan and publishes on schedule while you work",
+        "Writes your blog and reads the analytics so the next post is better than the last",
+        "Answers requests in DMs and groups, remembers the client's budget, area and dates",
+        "Keeps the requests in the CRM and shows who is still waiting for an answer",
+        "Makes reels about your properties with your face and voice",
+        "Writes posts about properties and publishes them by a plan",
+        "Answers guests about the date, the place and the price, remembers the thread",
+        "Keeps the guests' requests in the CRM and shows who is still waiting for an answer",
+        "Makes announcement reels with your face and voice",
+        "Writes announcements and publishes them by a plan"
+    ];
+    // The free first step: a presentation of what the person sells.
+    pub const GIFTS : [3]str = [
+        "A presentation on your subject",
+        "A presentation of a property",
+        "A presentation of an event"
+    ];
+    // The example under "What you sell" on the SOUL.md step.
+    pub const SELL_HINTS : [3]str = [
+        "Service, product, partnerships - what your content is for",
+        "Sale and rent of villas and flats, the areas you know best",
+        "Parties, conferences, weddings: what you organise and for whom"
+    ];
+
+    test "every door has its four lines" {
+        assert(DOOR_COUNT == 3);
+        assert(LINES_PER_DOOR * DOOR_COUNT == 12);
+    }
+    test "our own door comes first" {
+        assert(DOOR_IDS[0] == "t27");
+    }
+    test "the clients' doors are the broker's and the organiser's" {
+        assert(DOOR_IDS[1] == "givel");
+        assert(DOOR_IDS[2] == "goodtime");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

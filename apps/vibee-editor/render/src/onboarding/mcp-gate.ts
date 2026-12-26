@@ -8,6 +8,7 @@
  * the render server's rule: the hash of an agent key, or a present person.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { DOOR_IDS } from '../../../packages/vibee-atoms/src/welcome-doors'
 import { keyHash } from '../agent/agent-keys'
 import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
 import { stepsOf, walkBot } from './bot-walk'
@@ -89,6 +90,11 @@ const TOOLS = [
       properties: {
         days: { type: 'number' },
         admins: { type: 'boolean', description: 'Count admins too' },
+        door: {
+          type: 'string',
+          enum: [...DOOR_IDS],
+          description: 'Only people of this entrance',
+        },
       },
     },
   },
@@ -134,7 +140,13 @@ async function run(
       callRead(c, Api, String(args.method ?? ''), args.args ?? {})
     )
   if (!(await deps.isAdmin(who))) throw new Error('admins only')
-  return mapFor(deps.db, Number(args.days) || undefined, args.admins === true)
+  return mapFor(
+    deps.db,
+    Number(args.days) || undefined,
+    args.admins === true,
+    Date.now(),
+    args.door
+  )
 }
 
 async function callerOf(

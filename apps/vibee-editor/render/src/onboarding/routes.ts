@@ -15,6 +15,7 @@ import {
   MAP_DAYS_MAX,
   ROAD_STEPS,
 } from '../spec/onboarding-road.gen'
+import { doorId } from '../../../packages/vibee-atoms/src/welcome-doors'
 import { callFor, callPerson } from './calls'
 import { collect, draftOf } from './soul-draft'
 import {
@@ -56,10 +57,11 @@ export async function mapFor(
   db: Db,
   days = MAP_DAYS as number,
   withAdmins = false,
-  now = Date.now()
+  now = Date.now(),
+  door: unknown = null
 ) {
   const span = Math.min(Math.max(1, Math.round(days) || MAP_DAYS), MAP_DAYS_MAX)
-  const map = roadMap(await readRoad(db, span), withAdmins)
+  const map = roadMap(await readRoad(db, span), withAdmins, doorId(door))
   const ids = map.standing.map(p => p.id)
   const names = new Map<string, any>()
   if (ids.length) {
@@ -137,6 +139,7 @@ export async function handleRoad(
     await writeRoad(deps.db, who, `road_${said.state}`, {
       step: said.step,
       ...(said.note ? { note: said.note } : {}),
+      ...(said.door ? { door: said.door } : {}),
       ...(admin ? { admin: true } : {}),
     })
     return json(200, { ok: true })
@@ -169,11 +172,16 @@ export async function handleRoad(
           deps.db,
           Number(url.searchParams.get('days')) || undefined,
           url.searchParams.get('admins') === '1',
-          deps.now?.()
+          deps.now?.(),
+          url.searchParams.get('door')
         )),
       })
     const b = await bodyOf(req)
-    const { standing } = roadMap(await readRoad(deps.db, MAP_DAYS_MAX))
+    const { standing } = roadMap(
+      await readRoad(deps.db, MAP_DAYS_MAX),
+      false,
+      doorId(b.door)
+    )
     const chosen = b.id
       ? standing.filter(p => p.id === String(b.id))
       : standing.filter(p => p.step === b.step)

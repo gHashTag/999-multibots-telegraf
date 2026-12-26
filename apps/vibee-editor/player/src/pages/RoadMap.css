@@ -44,6 +44,10 @@
   margin: 20px 0;
 }
 
+.heatmap__tools + .heatmap__tools {
+  margin-top: -8px;
+}
+
 .heatmap__tools button,
 .heatmap__quiet button,
 .heatmap__people button {

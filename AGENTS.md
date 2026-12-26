@@ -256,6 +256,13 @@ front of it (service `t27-passport`): it passes every call through and adds
 `bot_walk`, `bot_read`, `tg_api` and `onboarding_map`. When the gate does not
 answer, Caddy goes to the render server directly.
 
+**A client bot's entrance is a row, not a page.** `specs/automation/welcome-doors.t27`
+(vendored in `packages/vibee-atoms/src/spec/`) holds every entrance: its name,
+focus, icon, promise and four lines. `/welcome/<door>`, the sign-in, the first
+step of the road, the SOUL.md hint and the heat map read that row. To add a
+client: a new row, its Russian text in `welcome-doors.ts`, a release. A bot opens
+it by `https://app.t27.ai/welcome/<door>` or the start parameter `in_<door>`.
+
 **Test a bot after a release** with `bot_walk`: a list of `send`, `press` and
 `expect` steps, run from your own connected Telegram account.
 

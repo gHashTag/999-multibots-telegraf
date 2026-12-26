@@ -32,8 +32,8 @@ import { ReturnToGame } from '@/components/Navigation/ReturnToGame'
 import { LoginModal } from '@/components/Auth/LoginModal'
 import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
 import '@/components/Kit/kit.css'
-import { StarArt } from '@/components/Kit/StarArt'
-import { Send } from 'lucide-react'
+import { DoorStage } from '@/components/Welcome/DoorStage'
+import { currentDoor } from '@/lib/door'
 import '@/components/Passport/Passport.css'
 import { EmbedGuestGate } from '@/components/Navigation/EmbedGuestGate'
 import './App.css'
@@ -190,25 +190,29 @@ function ProfileHasNoUsername() {
 }
 
 /**
- * The profile of nobody in particular. In a browser the person signs in right
+ * The profile of nobody in particular: the first screen of the entrance the
+ * person came through, with the sign-in as its action. In a browser the person signs in right
  * here, with Telegram's own widget; inside Telegram without a signature there
  * is nothing to sign in with, so it says where to open the app instead.
  */
 function ProfileNeedsSignIn() {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const inside = isTelegram()
   return (
     <div className="pass-page kit-sky">
       <main id="main-content">
-        <div className="pass-gate kit-stage">
-          <StarArt seed="signin" icon={<Send aria-hidden="true" />} />
-          <h1>{t(inside ? 'login.tgUnsignedTitle' : 'login.title')}</h1>
-          <p>{t(inside ? 'login.tgUnsignedBody' : 'login.subtitle')}</p>
-          {!inside && <TelegramLoginButton size="large" />}
-          <Link className="pass-btn" to="/feed">
+        <DoorStage door={currentDoor()} lang={lang}>
+          {inside ? (
+            <p role="alert">
+              <b>{t('login.tgUnsignedTitle')}</b> {t('login.tgUnsignedBody')}
+            </p>
+          ) : (
+            <TelegramLoginButton size="large" />
+          )}
+          <Link className="door-stage__quiet" to="/feed">
             {t('login.openFeed')}
           </Link>
-        </div>
+        </DoorStage>
       </main>
     </div>
   )
@@ -352,6 +356,7 @@ function RouteTable() {
       <Route path="/templates" element={<TemplatesPage />} />
       <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/welcome/map" element={<RoadMapPage />} />
+      <Route path="/welcome/:door" element={<WelcomePage />} />
       <Route path="/agents" element={<AgentsPage />} />
       <Route path="/agents/connect" element={<AgentHarnessPage />} />
       <Route path="/agents/:agentId/work" element={<ChatPage />} />

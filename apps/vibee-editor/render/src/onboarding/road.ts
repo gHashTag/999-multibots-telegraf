@@ -20,6 +20,10 @@ import {
   ROAD_STEPS,
   STUCK_AFTER_MIN,
 } from '../spec/onboarding-road.gen'
+import {
+  doorId,
+  type DoorId,
+} from '../../../packages/vibee-atoms/src/welcome-doors'
 import { USER_EVENTS_TABLE_SQL } from '../agent/user-events'
 
 export type RoadStep = (typeof ROAD_STEPS)[number]
@@ -34,6 +38,7 @@ export interface EventRow {
   event: string
   step: string | null
   note?: string | null
+  door?: string | null
   admin?: string | null
   at: string | Date
 }
@@ -47,15 +52,18 @@ export function stepOf(raw: unknown): {
   step: RoadStep
   state: RoadState
   note?: string
+  door?: DoorId
 } | null {
   const r = (raw ?? {}) as Record<string, unknown>
   if (at(String(r.step)) < 0) return null
   if (!(ROAD_STATES as readonly unknown[]).includes(r.state)) return null
   const note = typeof r.note === 'string' ? r.note.slice(0, 80) : ''
+  const door = doorId(r.door)
   return {
     step: r.step as RoadStep,
     state: r.state as RoadState,
     ...(note ? { note } : {}),
+    ...(door ? { door } : {}),
   }
 }
 
@@ -67,6 +75,8 @@ export interface Person {
   calls: number
   calledAt?: string
   admin: boolean
+  /** The entrance the person came through last. */
+  door: DoorId
 }
 
 export interface RoadMap {
@@ -92,7 +102,11 @@ export function median(values: number[]): number | null {
 }
 
 /** `rows` in the order of time. Admins walk the road to test it: they are kept out of the counts. */
-export function roadMap(rows: EventRow[], withAdmins = false): RoadMap {
+export function roadMap(
+  rows: EventRow[],
+  withAdmins = false,
+  door: DoorId | null = null
+): RoadMap {
   type Walk = {
     seen: Map<number, number>
     done: Map<number, number>
@@ -102,6 +116,7 @@ export function roadMap(rows: EventRow[], withAdmins = false): RoadMap {
     calls: number
     calledAt: number
     admin: boolean
+    door: DoorId
   }
   const walks = new Map<string, Walk>()
   const bot = new Map<string, Set<string>>()
@@ -122,9 +137,11 @@ export function roadMap(rows: EventRow[], withAdmins = false): RoadMap {
       calls: 0,
       calledAt: 0,
       admin: false,
+      door: 't27',
     }
     walks.set(id, w)
     if (r.admin === 'true') w.admin = true
+    w.door = doorId(r.door) ?? w.door
     if (r.event === 'road_called') {
       w.calls += 1
       w.calledAt = t
@@ -144,7 +161,8 @@ export function roadMap(rows: EventRow[], withAdmins = false): RoadMap {
     }
   }
   const people = [...walks].filter(
-    ([, w]) => w.far >= 0 && (withAdmins || !w.admin)
+    ([, w]) =>
+      w.far >= 0 && (withAdmins || !w.admin) && (!door || w.door === door)
   )
   // The last card is the end itself: seeing it is having arrived.
   const stops = (w: Walk) => (w.far === LAST ? -1 : w.far)
@@ -184,6 +202,7 @@ export function roadMap(rows: EventRow[], withAdmins = false): RoadMap {
         calls: w.calls,
         ...(w.calledAt ? { calledAt: new Date(w.calledAt).toISOString() } : {}),
         admin: w.admin,
+        door: w.door,
       }))
       .sort((a, b) => b.since.localeCompare(a.since)),
   }
@@ -238,7 +257,7 @@ export async function readRoad(
   ]
   const { rows } = await db.query(
     `SELECT telegram_id, event, detail->>'step' AS step, detail->>'note' AS note,
-            detail->>'admin' AS admin, created_at AS at
+            detail->>'admin' AS admin, detail->>'door' AS door, created_at AS at
        FROM user_events
       WHERE event = ANY($1) AND created_at > now() - make_interval(days => $2)
         ${id ? 'AND telegram_id = $3' : ''}

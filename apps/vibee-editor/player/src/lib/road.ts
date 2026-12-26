@@ -1,5 +1,6 @@
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
+import { currentDoor } from '@/lib/door'
 import type { WelcomeStep } from '@/components/Profile/welcomeSteps'
 
 /**
@@ -31,7 +32,12 @@ export function reportRoad(
     method: 'POST',
     headers,
     keepalive: true,
-    body: JSON.stringify({ step, state, ...(note ? { note } : {}) }),
+    body: JSON.stringify({
+      step,
+      state,
+      door: currentDoor().id,
+      ...(note ? { note } : {}),
+    }),
   }).catch(() => undefined)
 }
 
@@ -119,10 +125,11 @@ export class RoadRefused extends Error {
 
 export async function loadRoadMap(
   days: number,
-  admins: boolean
+  admins: boolean,
+  door: string | null = null
 ): Promise<RoadMapData> {
   const r = await fetch(
-    `${API_BASE}/api/onboarding/map?days=${days}${admins ? '&admins=1' : ''}`,
+    `${API_BASE}/api/onboarding/map?days=${days}${admins ? '&admins=1' : ''}${door ? `&door=${door}` : ''}`,
     { headers: authHeaders() }
   )
   if (!r.ok) throw new RoadRefused(r.status)
@@ -137,7 +144,7 @@ export interface CallResult {
 }
 
 export async function callOn(
-  who: { id: string } | { step: string }
+  who: { id: string } | { step: string; door?: string }
 ): Promise<CallResult> {
   const r = await fetch(`${API_BASE}/api/onboarding/call`, {
     method: 'POST',
