@@ -728,7 +728,9 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
    */
   const found = waiting && ready.voice === true
   const done = useRef(onVoiceFound)
-  done.current = onVoiceFound
+  useEffect(() => {
+    done.current = onVoiceFound
+  }, [onVoiceFound])
   useEffect(() => {
     if (found) done.current()
   }, [found])

@@ -99,6 +99,7 @@ const STEP_BLOCKER: Record<WelcomeStep, ScreenVerdict['decidedBy']> = {
   connect: 'connected',
   soul: 'soul',
   voice: 'voice',
+  photo: 'onRoad',
   done: 'onRoad',
 }
 
@@ -109,6 +110,7 @@ const STEP_RU: Record<WelcomeStep, string> = {
   connect: 'вход по телефону', // cyrillic-ok: badge text
   soul: 'SOUL.md',
   voice: 'голос', // cyrillic-ok: badge text
+  photo: 'фото', // cyrillic-ok: badge text
   done: 'готово', // cyrillic-ok: badge text
 }
 

@@ -14,7 +14,7 @@ import { BRAND_MARK_URL } from './BrandLoader'
 const root = join(__dirname, '..', '..', '..')
 const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8')
 
-const ACCENT = '#00ff88'
+const ACCENT = '#f8f8f8'
 
 describe('one loader, three places', () => {
   it('THE BOOT SCREEN shows the mark and the accent ring', () => {

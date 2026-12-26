@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { UserX, Lock } from 'lucide-react'
@@ -163,15 +163,18 @@ export function ProfilePage() {
    */
   const inside = isOwn && connected === true && clubActive === true
   const askedStep = new URLSearchParams(window.location.search).get('road')
-  const askedOnce = useRef(false)
-  useEffect(() => {
-    if (!inside || askedOnce.current) return
-    if (askedStep !== 'voice' && askedStep !== 'photo') return
-    if (cloneReady[askedStep] !== false) return
-    askedOnce.current = true
+  const [askedOnce, setAskedOnce] = useState(false)
+  // Derived state set during render, as the road itself is below.
+  if (
+    inside &&
+    !askedOnce &&
+    (askedStep === 'voice' || askedStep === 'photo') &&
+    cloneReady[askedStep] === false
+  ) {
+    setAskedOnce(true)
     setForcedStep(askedStep)
     setOnRoad(true)
-  }, [inside, askedStep, cloneReady])
+  }
   // Everything is in place, however it got there: the road is over.
   const complete =
     inside && soulExists === true && cloneReady.voice && cloneReady.photo

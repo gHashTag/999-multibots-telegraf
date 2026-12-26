@@ -158,9 +158,12 @@ export default function RoadMap() {
   const [note, setNote] = useState('')
 
   const load = useCallback(() => {
-    setError(null)
-    loadRoadMap(days, admins).then(setMap, e =>
-      setError(e instanceof RoadRefused ? e.status : 0)
+    loadRoadMap(days, admins).then(
+      m => {
+        setError(null)
+        setMap(m)
+      },
+      e => setError(e instanceof RoadRefused ? e.status : 0)
     )
   }, [days, admins])
   useEffect(load, [load])

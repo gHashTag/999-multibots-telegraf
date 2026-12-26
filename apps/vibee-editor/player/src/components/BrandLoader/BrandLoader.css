@@ -29,7 +29,7 @@
   height: 34px;
   box-sizing: border-box;
   border: 2px solid #1a1a1a;
-  border-top-color: #00ff88;
+  border-top-color: #f8f8f8;
   border-radius: 50%;
   animation: brand-loader-spin 0.9s linear infinite;
 }

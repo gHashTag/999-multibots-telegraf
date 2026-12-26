@@ -6,6 +6,7 @@
  * who blocked the bot, or never started it, is reported as such and not tried
  * again by this press.
  */
+import { telegramApiFor } from '../telegram-api'
 import { telegramBotTokens } from './bot-tokens'
 import type { Db, RoadStep } from './road'
 
@@ -62,7 +63,7 @@ async function nameOf(token: string, send: typeof fetch): Promise<string> {
   const known = names.get(token)
   if (known !== undefined) return known
   try {
-    const r = await send(`https://api.telegram.org/bot${token}/getMe`)
+    const r = await send(`${telegramApiFor(token)}/getMe`)
     const d = (await r.json()) as { result?: { username?: string } }
     const name = String(d.result?.username ?? '').toLowerCase()
     names.set(token, name)
@@ -93,7 +94,7 @@ export async function callPerson(
   let answer: Sent = 'no_chat'
   for (const token of ranked) {
     try {
-      const r = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
+      const r = await send(`${telegramApiFor(token)}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
