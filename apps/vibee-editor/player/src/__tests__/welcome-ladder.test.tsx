@@ -2,7 +2,7 @@
  * THE WELCOME LADDER SPEAKS IN THE WALLET'S NUMBERS.
  *
  * Promise, proof, gift, how, packages: every figure a person reads on the way
- * (reels a month, the start tokens, a portrait's price, tokens per dollar, the
+ * (reels a month, tokens per dollar, the
  * days before a month burns) comes from specs/automation/token-wallet.t27
  * through packages/vibee-atoms/src/token-wallet.ts. These tests read the
  * screen and compare it with that module, so a price that moves moves here
@@ -16,10 +16,8 @@ import { AGENT_PACKAGES } from '../../../packages/vibee-atoms/src/agent-packages
 import {
   MONTH_DAYS,
   monthTokens,
-  PORTRAIT_TOKENS,
   REEL_TOKENS,
   reelsIn,
-  START_TOKENS,
   WARN_DAYS_FIRST,
 } from '../../../packages/vibee-atoms/src/token-wallet'
 
@@ -91,21 +89,18 @@ describe('the promise', () => {
   })
 })
 
-describe('the gift', () => {
-  it('gives the start tokens and says what they buy', () => {
+describe('the free step', () => {
+  // Owner, 2026-12-26: the way in is a presentation, not a portrait.
+  it('offers a presentation and never a portrait', () => {
     show()
-    expect(text('.welcome-gift__title')).toContain(`${START_TOKENS} tokens`)
-    expect(text('.welcome-gift__body')).toContain(`(${PORTRAIT_TOKENS} tokens)`)
+    expect(text('.welcome-gift')).toMatch(/presentation/i)
+    expect(host.textContent).not.toMatch(/portrait/i)
   })
 
-  it('the start tokens really do cover the portrait', () => {
-    expect(START_TOKENS).toBeGreaterThanOrEqual(PORTRAIT_TOKENS)
-  })
-
-  it('opens the live agent at work', () => {
+  it('opens the chat that makes presentations', () => {
     show()
     expect(host.querySelector('.welcome-gift__cta')?.getAttribute('href')).toBe(
-      `/agents/${featured.agentId}/work`
+      'https://t27.ai/'
     )
   })
 
@@ -164,7 +159,8 @@ describe('the pinned button', () => {
     show()
     const primary = host.querySelector('.welcome-exit--primary')
     expect(primary?.getAttribute('data-stage')).toBe('gift')
-    expect(primary?.textContent).toContain(`${START_TOKENS} tokens free`)
+    expect(primary?.textContent).toContain('Make a presentation · free')
+    expect(primary?.getAttribute('href')).toBe('https://t27.ai/')
   })
 
   it('orders the featured package once the packages are in view', () => {

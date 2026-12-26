@@ -4,15 +4,12 @@ import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-mark
 import {
   AGENT_PACKAGES,
   agentPackageOrderUrl,
-  tryableAgentOf,
 } from '../../../packages/vibee-atoms/src/agent-packages'
 import {
   MONTH_DAYS,
   monthTokens,
-  PORTRAIT_TOKENS,
   REEL_TOKENS,
   reelsIn,
-  START_TOKENS,
   WARN_DAYS_FIRST,
 } from '../../../packages/vibee-atoms/src/token-wallet'
 import { useLanguage, type Language } from '@/hooks/useLanguage'
@@ -28,6 +25,9 @@ import { openTelegramLink } from '@/lib/telegram'
 import { reportWelcomeStep } from '@/lib/traffic'
 import '@/components/Kit/kit.css'
 import './Welcome.css'
+
+/** Where the free presentation is made: the chat on the front page of t27.ai. */
+const DECK_DOOR = { en: 'https://t27.ai/', ru: 'https://t27.ai/ru/' } as const
 
 const copy = {
   en: {
@@ -55,13 +55,12 @@ const copy = {
     talk: 'Talk to the agent',
     talkLabel: (name: string) => `Talk to the agent: ${name}, free`,
     proof: 'What proves the job',
-    gift: 'Your first step: a gift',
-    giftTitle: (tokens: number) => `${tokens} tokens to try, on us`,
-    giftBody: (cost: number) =>
-      `Enough for a story portrait drawn from your own face (${cost} tokens). Send the agent a photo of yourself and ask for one.`,
-    giftCta: 'Get my portrait',
-    giftShort: (tokens: number) => `Get my portrait · ${tokens} tokens free`,
-    giftLabel: (name: string) => `Get my portrait from ${name}`,
+    gift: 'Start here, free',
+    giftTitle: 'A presentation on your subject',
+    giftBody:
+      'Name a subject. The agent writes the slides and draws a picture for each one. Take it away as a PDF, pictures or a video, sized for any social network.',
+    giftCta: 'Make a presentation',
+    giftShort: 'Make a presentation · free',
     packages: 'Agents to order',
     packagesLead:
       'One price a month, setup included; the team sets the bot up for you.',
@@ -78,8 +77,6 @@ const copy = {
         ],
       ] as const,
     priceReel: (tokens: number) => `a story reel ≈ ${tokens} tokens`,
-    pricePortrait: (tokens: number) =>
-      `a portrait from your face = ${tokens} tokens`,
     how: 'What happens after you order',
     steps: [
       [
@@ -95,7 +92,6 @@ const copy = {
         'The agent is checked on your account first; then you pay in Stars every month.',
       ],
     ],
-    market: 'Go to the Agent Market',
     allAgents: 'All agents',
     order: (name: string) => `Order: ${name}`,
     later: 'Skip',
@@ -127,14 +123,12 @@ const copy = {
     talk: 'Написать агенту',
     talkLabel: (name: string) => `Написать агенту: ${name}, бесплатно`,
     proof: 'Чем подтверждается работа',
-    gift: 'Первый шаг: подарок',
-    giftTitle: (tokens: number) => `${tokens} токенов на пробу — от нас`,
-    giftBody: (cost: number) =>
-      `Хватит на портрет-сторис с вашим лицом (${cost} токенов). Пришлите агенту своё фото и попросите портрет.`,
-    giftCta: 'Получить портрет',
-    giftShort: (tokens: number) =>
-      `Получить портрет · ${tokens} токенов в подарок`,
-    giftLabel: (name: string) => `Получить портрет: ${name}`,
+    gift: 'Начните бесплатно',
+    giftTitle: 'Презентация на вашу тему',
+    giftBody:
+      'Назовите тему. Агент напишет слайды и нарисует картинку к каждому. Скачайте PDF, картинки или видео в размере для любой соцсети.',
+    giftCta: 'Сделать презентацию',
+    giftShort: 'Сделать презентацию · бесплатно',
     packages: 'Агенты на заказ',
     packagesLead:
       'Одна цена в месяц, настройка включена; бота настраивает команда.',
@@ -151,8 +145,6 @@ const copy = {
         ],
       ] as const,
     priceReel: (tokens: number) => `рилс-история ≈ ${tokens} токенов`,
-    pricePortrait: (tokens: number) =>
-      `портрет с вашим лицом = ${tokens} токенов`,
     how: 'Что будет после заказа',
     steps: [
       [
@@ -168,7 +160,6 @@ const copy = {
         'Сначала агента проверяют на вашем аккаунте, дальше — оплата звёздами каждый месяц.',
       ],
     ],
-    market: 'Перейти на рынок агентов',
     allAgents: 'Все агенты',
     order: (name: string) => `Заказать: ${name}`,
     later: 'Пропустить',
@@ -203,18 +194,13 @@ export function WelcomePage() {
   const verdicts = useAgentAcceptance()
   const working = MARKETPLACE_AGENTS.filter(agent => agent.status === 'live')
   /*
-   * THE LADDER. Promise (what a month buys), proof (the live agent and its
-   * check), a gift (the start tokens, spent on the person's own face), how
+   * THE LADDER. Promise (what a month buys), the free step (a presentation, made on t27.ai), how
    * ordering works, then the packages in tokens and results. Every number
    * on the way comes from specs/automation/token-wallet.t27.
    */
   // The featured month is counted in reels, so it is always a media package.
   const media = AGENT_PACKAGES.filter(pkg => pkg.media)
   const featured = media.find(pkg => pkg.popular) ?? media[0]
-  const giftAgent = tryableAgentOf(featured)
-  const giftAgentName = MARKETPLACE_AGENTS.find(a => a.id === giftAgent)?.name[
-    l
-  ]
   const featuredReels = reelsIn(monthTokens(featured.allowanceUsd))
   const packagesRef = useRef<HTMLElement>(null)
   const [atPackages, setAtPackages] = useState(false)
@@ -298,6 +284,23 @@ export function WelcomePage() {
             ))}
           </ul>
         </header>
+
+        <section className="welcome-gift" aria-labelledby="welcome-gift-title">
+          <h2 className="welcome-section-title" id="welcome-gift-title">
+            {text.gift}
+          </h2>
+          <p className="welcome-gift__title">{text.giftTitle}</p>
+          <p className="welcome-gift__body">{text.giftBody}</p>
+          <a
+            className="welcome-gift__cta"
+            href={DECK_DOOR[l]}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => void reportWelcomeStep('gift')}
+          >
+            {text.giftCta} <span aria-hidden="true">→</span>
+          </a>
+        </section>
 
         {working.length > 0 ? (
           <section
@@ -390,31 +393,6 @@ export function WelcomePage() {
           </section>
         ) : null}
 
-        {giftAgent && giftAgentName ? (
-          <section
-            className="welcome-gift"
-            aria-labelledby="welcome-gift-title"
-          >
-            <h2 className="welcome-section-title" id="welcome-gift-title">
-              {text.gift}
-            </h2>
-            <p className="welcome-gift__title">
-              {text.giftTitle(START_TOKENS)}
-            </p>
-            <p className="welcome-gift__body">
-              {text.giftBody(PORTRAIT_TOKENS)}
-            </p>
-            <Link
-              className="welcome-gift__cta"
-              to={`/agents/${giftAgent}/work`}
-              aria-label={text.giftLabel(giftAgentName)}
-              onClick={() => void reportWelcomeStep('gift', giftAgent)}
-            >
-              {text.giftCta} <span aria-hidden="true">→</span>
-            </Link>
-          </section>
-        ) : null}
-
         <section className="welcome-how" aria-labelledby="welcome-how-title">
           <h2 className="welcome-section-title" id="welcome-how-title">
             {text.how}
@@ -451,8 +429,7 @@ export function WelcomePage() {
                 ))}
             </dl>
             <p className="welcome-wallet__prices">
-              {text.priceReel(REEL_TOKENS)} ·{' '}
-              {text.pricePortrait(PORTRAIT_TOKENS)}
+              {text.priceReel(REEL_TOKENS)}
             </p>
           </div>
           <PackageCards
@@ -487,23 +464,24 @@ export function WelcomePage() {
             >
               {text.order(featured.name[l])} <span aria-hidden="true">→</span>
             </a>
-          ) : giftAgent ? (
-            <Link
+          ) : (
+            <a
               className="welcome-exit welcome-exit--primary"
               data-stage="gift"
-              to={`/agents/${giftAgent}/work`}
-              onClick={() => void reportWelcomeStep('pinned_gift', giftAgent)}
+              href={DECK_DOOR[l]}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void reportWelcomeStep('pinned_gift')}
             >
-              {text.giftShort(START_TOKENS)} <span aria-hidden="true">→</span>
-            </Link>
-          ) : null}
+              {text.giftShort} <span aria-hidden="true">→</span>
+            </a>
+          )}
           <Link
             className="welcome-exit welcome-exit--quiet"
             to="/agents"
             onClick={() => void reportWelcomeStep('market')}
           >
-            {giftAgent || atPackages ? text.allAgents : text.market}{' '}
-            <span aria-hidden="true">→</span>
+            {text.allAgents} <span aria-hidden="true">→</span>
           </Link>
         </nav>
       </main>
