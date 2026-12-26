@@ -6,6 +6,8 @@
 #   t27-agent     127.0.0.1:8093  /api/agent/models and /run  the agent of the chat on t27.ai
 #   t27-passport  127.0.0.1:8094 or the next free port  /api/passport*   the digital passport, admins only
 #                 the same process         /api/agent/keys*  a person's own keys for /mcp, by a signature or a session
+#                 the same process         /api/onboarding/*  where people stand on the welcome road
+#                 the same process         /mcp  a gate: the render server's tools plus the newer ones
 #
 # Undo: systemctl disable --now t27-agent t27-passport, then put back the copy
 # /etc/caddy/Caddyfile.bak-<date>-t27 and reload caddy.
@@ -84,6 +86,8 @@ for n in range(8094, 8120):
 PY
 fi
 PORT="$(cat "$P/port")"
+# The render server's own port inside the docker network.
+INNER="$(docker port t27ai-render 2>/dev/null | sed -n 's#/tcp -> .*:8090$##p' | head -1)"
 echo "port $PORT"
 cat > "$ROOT/etc/systemd/system/t27-passport.service" <<UNIT
 [Unit]
@@ -96,7 +100,7 @@ Restart=always
 RestartSec=10
 ExecStartPre=-/usr/bin/docker rm -f t27-passport
 ExecStart=/usr/bin/docker run --rm --init --name t27-passport \\
-  --network t27ai-net --env-file $RENDER_ENV -e PASSPORT_PORT=$PORT -e NODE_ENV=production \\
+  --network t27ai-net --env-file $RENDER_ENV -e PASSPORT_PORT=$PORT -e NODE_ENV=production -e RENDER_UPSTREAM=http://t27ai-render:${INNER:-8080} \\
   -p 127.0.0.1:$PORT:$PORT -v $P:/passport:ro --read-only --user 65534:65534 \\
   --cap-drop ALL --security-opt no-new-privileges --memory 256m --cpus 0.5 --pids-limit 128 \\
   --entrypoint node t27ai-render:local /passport/passport-server.cjs
@@ -108,16 +112,23 @@ UNIT
 
 systemctl daemon-reload
 for s in t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
-AGENT=no; PASS=no; KEYS=no
+AGENT=no; PASS=no; KEYS=no; ROAD=no; MCP=no
 up http://127.0.0.1:8093/health && [ "$(code http://127.0.0.1:8093/api/agent/models)" = 200 ] && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
 up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/agent/keys)" = 401 ] && KEYS=yes || bad "the keys of agents stay with the render server"
+[ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/onboarding/next)" = 401 ] && ROAD=yes || bad "the welcome road has no door"
+# The gate must answer exactly as the server behind it, with a key and without one.
+list() { curl -s -m 20 -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$1" | head -c 200; }
+if [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/mcp)" = 200 ] && [ -n "$(list http://127.0.0.1:8090/mcp)" ] && [ "$(list http://127.0.0.1:$PORT/mcp)" = "$(list http://127.0.0.1:8090/mcp)" ]
+then MCP=yes; else bad "/mcp stays with the render server"; why t27-passport; fi
+# Names only: what a walk through a bot needs.
+for n in TELEGRAM_API_ID TELEGRAM_API_HASH; do grep -qE "^(export )?$n=." "$RENDER_ENV" && echo "$n: found" || echo "$n: missing, bot_walk cannot sign in"; done
 
 echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT PASS=$PASS KEYS=$KEYS PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"

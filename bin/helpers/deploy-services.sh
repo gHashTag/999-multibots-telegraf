@@ -18,6 +18,9 @@ cp "$ROOT"/deploy/t27-services/* "$OUT/"
 TOOLS="${T27_TOOLS:-$HOME/.cache/t27-tools}"
 [ -x "$TOOLS/node_modules/.bin/esbuild" ] && [ -d "$TOOLS/node_modules/pg" ] \
   || npm install --prefix "$TOOLS" --no-audit --no-fund --silent esbuild@0.25 pg@8
+# bot_walk and tg_api sign in with the person's own session, through the render's own library.
+[ -d "$ROOT/apps/vibee-editor/render/node_modules/telegram" ] || [ -d "$TOOLS/node_modules/telegram" ] \
+  || npm install --prefix "$TOOLS" --no-audit --no-fund --silent telegram@2.26.22
 NODE_PATH="$TOOLS/node_modules" "$TOOLS/node_modules/.bin/esbuild" \
   "$ROOT/apps/vibee-editor/render/passport-server.ts" \
   --bundle --platform=node --format=cjs --target=node20 --log-level=error \

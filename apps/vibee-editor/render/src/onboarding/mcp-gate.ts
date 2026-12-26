@@ -1,0 +1,255 @@
+/**
+ * THE GATE OF /mcp: the render server's tools and ours behind one address.
+ *
+ * The render server on the VPS is a build this repository may not replace, so
+ * tools written after it cannot be added inside it. This gate stands in front:
+ * every request goes to the render server unchanged, tools/list gets our rows
+ * appended, and only a call of one of OUR names is answered here. Identity is
+ * the render server's rule: the hash of an agent key, or a present person.
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { keyHash } from '../agent/agent-keys'
+import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
+import { stepsOf, walkBot } from './bot-walk'
+import type { Db } from './road'
+import { mapFor } from './routes'
+import { callRead } from './tg-api'
+import { walkClient, withTelegram } from './tg-session'
+
+export interface GateDeps {
+  db: Db
+  upstream: string
+  who: (req: IncomingMessage) => string | null
+  isAdmin: (id: string) => Promise<boolean>
+  telegram?: typeof withTelegram
+}
+
+const MAX_BODY = 8 * 1024 * 1024 // t27-plumbing: a transport bound, files travel as base64
+
+const BOT = {
+  type: 'string',
+  description: 'The bot, as @name. Bots only: a person is refused.',
+}
+const TOOLS = [
+  {
+    name: 'bot_walk',
+    description:
+      'Test a Telegram bot end to end with YOUR OWN connected account (a userbot): write to it, press its buttons, wait for the answers and check them. Returns every answer with its text, buttons and time. Bots only, no payment buttons. Example steps: [{"send":"/start"},{"expect":"menu"},{"press":"Balance"},{"expect":"tokens"}].',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        bot: BOT,
+        steps: {
+          type: 'array',
+          maxItems: TALK_STEPS_MAX,
+          description: `In order; each has exactly one of send, press, expect. wait: seconds to wait for the bot (${TALK_WAIT_S} by default).`,
+          items: {
+            type: 'object',
+            properties: {
+              send: { type: 'string' },
+              press: { type: 'string' },
+              expect: { type: 'string' },
+              wait: { type: 'number' },
+            },
+          },
+        },
+      },
+      required: ['bot', 'steps'],
+    },
+  },
+  {
+    name: 'bot_read',
+    description:
+      'The last messages of a bot in your own Telegram, with their buttons. Sends nothing.',
+    inputSchema: {
+      type: 'object',
+      properties: { bot: BOT },
+      required: ['bot'],
+    },
+  },
+  {
+    name: 'tg_api',
+    description:
+      'Any READING method of the Telegram API from your own account, by name: messages.getHistory, channels.getFullChannel, users.getFullUser, stats.getBroadcastStats... Peers may be given as @name. Writing methods, account, auth and payments are refused: use tg_send for people and bot_walk for bots.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        method: { type: 'string', description: 'As in messages.getHistory' },
+        args: { type: 'object', description: 'The arguments of the method' },
+      },
+      required: ['method'],
+    },
+  },
+  {
+    name: 'onboarding_map',
+    description:
+      'Admins only. The heat map of the onboarding: how many people reached, passed and stopped at each step, how long a step takes, who stands where. Reads only; people are called on by a press at https://app.t27.ai/welcome/map.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        days: { type: 'number' },
+        admins: { type: 'boolean', description: 'Count admins too' },
+      },
+    },
+  },
+]
+export const GATE_TOOLS: readonly string[] = TOOLS.map(t => t.name)
+
+const botName = (raw: unknown): string => {
+  const name = String(raw ?? '')
+    .trim()
+    .replace(/^(https?:\/\/)?t\.me\//, '')
+    .replace(/^@/, '')
+  if (!/^[A-Za-z]\w{3,31}$/.test(name)) throw new Error('bot: give it as @name')
+  // It hands out the tokens of every bot and deletes them by a button.
+  if (name.toLowerCase() === 'botfather')
+    throw new Error('BotFather is not walked: use tg_create_bot')
+  return `@${name}`
+}
+
+async function run(
+  name: string,
+  args: Record<string, any>,
+  who: string,
+  deps: GateDeps
+): Promise<unknown> {
+  const telegram = deps.telegram ?? withTelegram
+  if (name === 'bot_walk') {
+    const bot = botName(args.bot)
+    const steps = stepsOf(args.steps)
+    return telegram(deps.db, who, (c, Api) =>
+      walkBot(walkClient(c, Api), bot, steps)
+    )
+  }
+  if (name === 'bot_read') {
+    const bot = botName(args.bot)
+    return telegram(deps.db, who, async (c, Api) => {
+      const w = walkClient(c, Api)
+      if (!(await w.isBot(bot))) throw new Error(`${bot} is not a bot`)
+      return { bot, messages: await w.read(bot) }
+    })
+  }
+  if (name === 'tg_api')
+    return telegram(deps.db, who, (c, Api) =>
+      callRead(c, Api, String(args.method ?? ''), args.args ?? {})
+    )
+  if (!(await deps.isAdmin(who))) throw new Error('admins only')
+  return mapFor(deps.db, Number(args.days) || undefined, args.admins === true)
+}
+
+async function callerOf(
+  req: IncomingMessage,
+  deps: GateDeps
+): Promise<string | null> {
+  const key = String(req.headers['x-agent-key'] ?? '')
+  if (!key) return deps.who(req)
+  try {
+    const { rows } = await deps.db.query(
+      'SELECT telegram_id FROM agent_keys WHERE key_hash = $1 AND revoked = FALSE LIMIT 1',
+      [keyHash(key)]
+    )
+    return rows[0]?.telegram_id ? String(rows[0].telegram_id) : null
+  } catch {
+    return null
+  }
+}
+
+/** Hop-by-hop headers, and those that stop being true once the body is read. */
+const DROP = new Set([
+  'connection',
+  'content-encoding',
+  'content-length',
+  'host',
+  'keep-alive',
+  'transfer-encoding',
+  'accept-encoding',
+  'expect',
+  'upgrade',
+])
+
+export async function handleMcp(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: GateDeps
+): Promise<void> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BODY) {
+      res.writeHead(413)
+      res.end()
+      return
+    }
+    chunks.push(chunk as Buffer)
+  }
+  const body = Buffer.concat(chunks)
+  let rpc: any = null
+  try {
+    rpc = JSON.parse(body.toString('utf8'))
+  } catch {
+    // Not ours to judge: the render server answers it in its own words.
+  }
+
+  if (rpc?.method === 'tools/call' && GATE_TOOLS.includes(rpc.params?.name)) {
+    const who = await callerOf(req, deps)
+    if (who) {
+      const say = (part: object) => {
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        })
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id ?? null, ...part }))
+      }
+      try {
+        const value = await run(
+          rpc.params.name,
+          rpc.params.arguments ?? {},
+          who,
+          deps
+        )
+        say({
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(value, null, 1) }],
+            structuredContent: value,
+          },
+        })
+      } catch (e) {
+        const text = String(
+          (e as any)?.errorMessage || (e as Error)?.message || e
+        ).slice(0, 400)
+        say({ result: { isError: true, content: [{ type: 'text', text }] } })
+      }
+      return
+    }
+  }
+
+  const headers = new Headers()
+  for (const [k, v] of Object.entries(req.headers))
+    if (v !== undefined && !DROP.has(k))
+      headers.set(k, Array.isArray(v) ? v.join(', ') : v)
+  const answer = await fetch(deps.upstream + (req.url ?? '/mcp'), {
+    method: req.method,
+    headers,
+    ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body }),
+  })
+  let out = Buffer.from(await answer.arrayBuffer())
+  if (rpc?.method === 'tools/list' && answer.ok) {
+    try {
+      const listed = JSON.parse(out.toString('utf8'))
+      // A scoped or game credential sees a short list; ours are not on it.
+      const names: string[] = listed.result.tools.map((t: any) => t.name)
+      if (names.includes('tg_dialogs')) {
+        listed.result.tools.push(...TOOLS.filter(t => !names.includes(t.name)))
+        out = Buffer.from(JSON.stringify(listed))
+      }
+    } catch {
+      // An answer of another shape goes through as it is.
+    }
+  }
+  answer.headers.forEach((v, k) => {
+    if (!DROP.has(k)) res.setHeader(k, v)
+  })
+  res.writeHead(answer.status)
+  res.end(out)
+}

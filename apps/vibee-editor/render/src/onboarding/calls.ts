@@ -1,0 +1,112 @@
+/**
+ * A CALL BACK TO THE ROAD: one short message from the bot the person already
+ * uses, with a button that opens the very step they left.
+ *
+ * It leaves only when an admin presses for it (CALL_BY_PRESS_ONLY). A person
+ * who blocked the bot, or never started it, is reported as such and not tried
+ * again by this press.
+ */
+import { telegramBotTokens } from './bot-tokens'
+import type { Db, RoadStep } from './road'
+
+const APP = 'https://app.t27.ai'
+
+type Text = Record<RoadStep, string>
+const RU: Text = {
+  value:
+    'Ты открыл T27 и остановился на первом экране. Посмотри, что двойник сделает за тебя: это одна минута.', // cyrillic-ok
+  how: 'Осталось посмотреть, как работает двойник, и можно начинать.', // cyrillic-ok
+  club: 'Ты остановился на входе в клуб. Открой этот шаг ещё раз: двойник начинает работать сразу после него.', // cyrillic-ok
+  connect:
+    'Остался вход в Telegram, чтобы двойник мог отвечать за тебя. Код придёт в этот же Telegram.', // cyrillic-ok
+  soul: 'Двойнику нужны четыре коротких ответа о тебе. Первый уже заполнен.', // cyrillic-ok
+  voice: 'Остался голос: одно голосовое секунд на пятнадцать.', // cyrillic-ok
+  photo: 'Остался последний шаг: одно твоё фото, и двойник готов.', // cyrillic-ok
+  done: 'Двойник готов. Напиши ему первую задачу.', // cyrillic-ok
+}
+const EN: Text = {
+  value:
+    'You opened T27 and stopped at the first screen. See what the twin does for you: it takes a minute.',
+  how: 'One more screen about how the twin works, and you can start.',
+  club: 'You stopped at the door of the club. Open the step again: the twin starts right after it.',
+  connect:
+    'One sign-in to Telegram is left, so the twin can answer for you. The code comes to this same Telegram.',
+  soul: 'The twin needs four short answers about you. The first one is already filled in.',
+  voice: 'Your voice is left: one voice message of about fifteen seconds.',
+  photo: 'The last step: one photo of you, and the twin is ready.',
+  done: 'The twin is ready. Write it the first task.',
+}
+
+export function callFor(step: RoadStep, language: string | null | undefined) {
+  const ru = /^(ru|uk|be|kk)/i.test(String(language ?? 'ru'))
+  return {
+    text: (ru ? RU : EN)[step],
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {
+            text: ru ? 'Продолжить' : 'Continue', // cyrillic-ok
+            web_app: { url: `${APP}/profile?road=${step}` },
+          },
+        ],
+      ],
+    },
+  }
+}
+
+export type Sent = 'sent' | 'no_chat' | 'failed'
+
+/** @returns the bot's username for each token, asked once per process. */
+const names = new Map<string, string>()
+async function nameOf(token: string, send: typeof fetch): Promise<string> {
+  const known = names.get(token)
+  if (known !== undefined) return known
+  try {
+    const r = await send(`https://api.telegram.org/bot${token}/getMe`)
+    const d = (await r.json()) as { result?: { username?: string } }
+    const name = String(d.result?.username ?? '').toLowerCase()
+    names.set(token, name)
+    return name
+  } catch {
+    return ''
+  }
+}
+
+export async function callPerson(
+  db: Db,
+  id: string,
+  step: RoadStep,
+  send: typeof fetch = fetch
+): Promise<Sent> {
+  const { rows } = await db.query(
+    'SELECT * FROM users WHERE telegram_id::text = $1 LIMIT 1',
+    [id]
+  )
+  const user = rows[0] ?? {}
+  const farm = telegramBotTokens()
+  const own = String(user.bot_name ?? '').toLowerCase()
+  // Their own bot first: the others have most likely never been started.
+  const ranked: string[] = []
+  for (const token of farm)
+    if (own && (await nameOf(token, send)) === own) ranked.unshift(token)
+    else ranked.push(token)
+  let answer: Sent = 'no_chat'
+  for (const token of ranked) {
+    try {
+      const r = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: Number(id),
+          ...callFor(step, user.language_code),
+        }),
+      })
+      if (r.ok) return 'sent'
+      // 400 "chat not found" and 403 "blocked": this bot cannot, another may.
+      if (r.status !== 400 && r.status !== 403) answer = 'failed'
+    } catch {
+      answer = 'failed'
+    }
+  }
+  return answer
+}

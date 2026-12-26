@@ -26,12 +26,20 @@
  * Look: the UI Kit (t27-ui-kit, kitTokens.ts): black, metal white, hairlines,
  * corner brackets, mono captions, pill buttons. No green and no gold.
  */
-import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import {
   ArrowRight,
   Bot,
   CheckCircle2,
+  Camera,
   FileText,
   IdCard,
   Loader2,
@@ -45,6 +53,13 @@ import { isAdmin } from '@/config/admin'
 import { PASSPORT_DOOR } from '@/config/serverDoors'
 import { useLanguage } from '@/hooks/useLanguage'
 import '@/components/Kit/kit.css'
+import { rosette } from '@/components/Kit/guilloche'
+import { reportRoad } from '@/lib/road'
+import { uploadToS3 } from '@/lib/s3Upload'
+import {
+  avatarPhotosErrorAtom,
+  saveAvatarPhotoAtom,
+} from '@/atoms/avatarPhotos'
 import { openLoginAtom } from '@/atoms/user'
 import { IS_EMBED } from '@/lib/embed'
 import { markEmbedSignInNeeded } from '@/lib/embedGuest'
@@ -69,6 +84,7 @@ import {
   composeSoul,
   soulHasSubstance,
   soulSeed,
+  welcomeAfterClub,
   welcomeIndex,
   welcomeNext,
   welcomeStart,
@@ -124,14 +140,41 @@ export function WelcomeOnboarding({
   // second "next" button that would only repeat what the person just saw.
   // Derived state set during render, the React-sanctioned shape.
   if (step === 'connect' && connected === true) {
-    setStep(facts.soul ? 'done' : 'soul')
+    setStep(welcomeAfterClub({ ...facts, connected: true }))
+  }
+
+  const wasOn = useRef(step)
+  useEffect(() => {
+    if (wasOn.current === 'connect' && step !== 'connect' && connected === true)
+      reportRoad('connect', 'done')
+    wasOn.current = step
+  }, [step, connected])
+
+  // Each screen says once that it was seen; a finished step says so itself.
+  useEffect(() => reportRoad(step, 'seen'), [step])
+  useEffect(() => {
+    document.body.dataset.road = 'on'
+    return () => {
+      delete document.body.dataset.road
+    }
+  }, [])
+  // Every new screen opens from its top, not from where the last one was scrolled.
+  const top = useRef<HTMLElement>(null)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) first.current = false
+    else top.current?.scrollIntoView?.({ block: 'start' })
+  }, [step])
+  const go = (done: WelcomeStep, to: WelcomeStep) => {
+    reportRoad(done, 'done')
+    setStep(to)
   }
 
   const total = WELCOME_STEPS.length
   const n = welcomeIndex(step)
 
   return (
-    <section className="welcome" data-testid="welcome-onboarding">
+    <section ref={top} className="welcome" data-testid="welcome-onboarding">
       <header className="welcome__top">
         <span className="welcome__step">{t('welcome.step', { n, total })}</span>
         <ol className="welcome__dots" aria-hidden="true">
@@ -152,7 +195,8 @@ export function WelcomeOnboarding({
 
       {step === 'value' && (
         <StoryStep
-          icon={<Bot size={32} aria-hidden="true" />}
+          step="value"
+          icon={<Bot aria-hidden="true" />}
           title={t('welcome.value.title')}
           lead={t('welcome.value.lead')}
           bullets={[
@@ -162,14 +206,15 @@ export function WelcomeOnboarding({
             t('welcome.value.blog'),
           ]}
           note={t('welcome.value.note')}
-          onNext={() => setStep(welcomeNext(step))}
+          onNext={() => go('value', 'how')}
           nextLabel={t('welcome.next')}
         />
       )}
 
       {step === 'how' && (
         <StoryStep
-          icon={<Sparkles size={32} aria-hidden="true" />}
+          step="how"
+          icon={<Sparkles aria-hidden="true" />}
           title={t('welcome.how.title')}
           lead={t('welcome.how.lead')}
           bullets={[
@@ -178,7 +223,7 @@ export function WelcomeOnboarding({
             t('welcome.how.tokens'),
           ]}
           note={t('welcome.how.note')}
-          onNext={() => setStep(welcomeNext(step))}
+          onNext={() => go('how', 'club')}
           nextLabel={t('welcome.next')}
         />
       )}
@@ -187,8 +232,9 @@ export function WelcomeOnboarding({
         <ClubStep
           deliberate={startAt === 'club'}
           onJoined={() =>
-            setStep(
-              connected === true ? (facts.soul ? 'done' : 'soul') : 'connect'
+            go(
+              'club',
+              welcomeAfterClub({ ...facts, connected: connected === true })
             )
           }
         />
@@ -197,33 +243,49 @@ export function WelcomeOnboarding({
       {step === 'connect' && (
         <div className="welcome__card">
           <div className="welcome__why">
-            <Smartphone size={28} aria-hidden="true" />
+            <StepArt step="connect" icon={<Smartphone aria-hidden="true" />} />
             <h2>{t('welcome.connect.title')}</h2>
             <p>{t('welcome.connect.body')}</p>
           </div>
-          <ul className="welcome__consent">
-            <li>{t('welcome.connect.who')}</li>
-            <li>{t('welcome.connect.what')}</li>
-            <li>{t('welcome.connect.why')}</li>
-            <li>{t('welcome.connect.howlong')}</li>
-            <li>{t('welcome.connect.off')}</li>
-          </ul>
-          <p className="welcome__warn">{t('welcome.connect.warn')}</p>
           <ConnectTelegram />
+          <p className="welcome__note">{t('welcome.connect.warn')}</p>
+          <details className="welcome__more">
+            <summary>{t('welcome.connect.more')}</summary>
+            <ul className="welcome__consent">
+              <li>{t('welcome.connect.who')}</li>
+              <li>{t('welcome.connect.what')}</li>
+              <li>{t('welcome.connect.why')}</li>
+              <li>{t('welcome.connect.howlong')}</li>
+              <li>{t('welcome.connect.off')}</li>
+            </ul>
+          </details>
         </div>
       )}
 
-      {step === 'soul' && <SoulStep onSaved={() => setStep('done')} />}
+      {step === 'soul' && (
+        <SoulStep
+          onSaved={() =>
+            go(
+              'soul',
+              welcomeAfterClub({ ...facts, connected: true, soul: true })
+            )
+          }
+        />
+      )}
 
-      {step === 'voice' && <VoiceStep onVoiceFound={() => setStep('done')} />}
+      {step === 'voice' && (
+        <VoiceStep
+          onVoiceFound={() =>
+            go('voice', facts.photo === false ? 'photo' : 'done')
+          }
+        />
+      )}
+
+      {step === 'photo' && <PhotoStep onSaved={() => go('photo', 'done')} />}
 
       {step === 'done' && (
         <div className="welcome__card welcome__card--center">
-          <CheckCircle2
-            size={40}
-            aria-hidden="true"
-            className="welcome__done-icon"
-          />
+          <StepArt step="done" icon={<CheckCircle2 aria-hidden="true" />} />
           <h2>{t('welcome.done.title')}</h2>
           <p className="welcome__lead">{t('welcome.done.body')}</p>
           <ul className="welcome__bullets">
@@ -270,7 +332,10 @@ export function WelcomeOnboarding({
           <button
             type="button"
             className="welcome__btn welcome__btn--admin"
-            onClick={() => setStep(welcomeNext(step))}
+            onClick={() => {
+              reportRoad(step, 'skipped')
+              setStep(welcomeNext(step))
+            }}
           >
             {t('welcome.admin.pass')}
             <ArrowRight size={16} aria-hidden="true" />
@@ -284,7 +349,23 @@ export function WelcomeOnboarding({
 
 /* ────────────────────────────────────────────────────────────────────────── */
 
+/** The engraving of the step, woven from its name as a passport's is from its number. */
+function StepArt({ step, icon }: { step: WelcomeStep; icon: ReactNode }) {
+  const lines = useMemo(() => rosette(`t27-${step}`), [step])
+  return (
+    <div className="welcome__art">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true">
+        {lines.map((d, i) => (
+          <path key={i} d={d} style={{ opacity: 0.22 + 0.055 * i }} />
+        ))}
+      </svg>
+      <span>{icon}</span>
+    </div>
+  )
+}
+
 function StoryStep(props: {
+  step: WelcomeStep
   icon: ReactNode
   title: string
   lead: string
@@ -296,7 +377,7 @@ function StoryStep(props: {
   return (
     <div className="welcome__card">
       <div className="welcome__why">
-        {props.icon}
+        <StepArt step={props.step} icon={props.icon} />
         <h2>{props.title}</h2>
         <p>{props.lead}</p>
       </div>
@@ -364,6 +445,7 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
     const r = await join()
     setOutcome(r)
     if (r === 'joined' || r === 'already_active') props.onJoined()
+    else reportRoad('club', 'trouble', r)
   }
 
   const stars = status?.stars ?? 0
@@ -394,7 +476,7 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
     return (
       <div className="welcome__card">
         <div className="welcome__why">
-          <Star size={28} aria-hidden="true" />
+          <StepArt step="club" icon={<Star aria-hidden="true" />} />
           <h2>{t('welcome.club.title')}</h2>
           <p>{t('welcome.club.signedOut')}</p>
         </div>
@@ -415,7 +497,7 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
   return (
     <div className="welcome__card">
       <div className="welcome__why">
-        <Star size={28} aria-hidden="true" />
+        <StepArt step="club" icon={<Star aria-hidden="true" />} />
         <h2>{t('welcome.club.title')}</h2>
         {guestEnded && (
           <p className="welcome__note" data-testid="welcome-guest-ended">
@@ -545,6 +627,7 @@ function SoulStep(props: { onSaved: () => void }) {
   const submit = async () => {
     const ok = await save(composeSoul(answers))
     if (ok) props.onSaved()
+    else reportRoad('soul', 'trouble', 'not_saved')
   }
 
   const fields: Array<{
@@ -577,7 +660,7 @@ function SoulStep(props: { onSaved: () => void }) {
   return (
     <div className="welcome__card">
       <div className="welcome__why">
-        <FileText size={28} aria-hidden="true" />
+        <StepArt step="soul" icon={<FileText aria-hidden="true" />} />
         <h2>{t('welcome.soul.title')}</h2>
         <p>{t('welcome.soul.lead')}</p>
       </div>
@@ -643,7 +726,25 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
    * honest signal is the server saying the voice now exists -- a button that
    * merely closed the card would be the "later" this road refuses to have.
    */
-  if (waiting && ready.voice === true) onVoiceFound()
+  const found = waiting && ready.voice === true
+  const done = useRef(onVoiceFound)
+  done.current = onVoiceFound
+  useEffect(() => {
+    if (found) done.current()
+  }, [found])
+  // Back from the bot: ask again by ourselves, the button is only for the impatient.
+  useEffect(() => {
+    if (!waiting) return
+    const again = () => {
+      if (document.visibilityState === 'visible') void reload()
+    }
+    const timer = window.setInterval(again, 8000)
+    document.addEventListener('visibilitychange', again)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', again)
+    }
+  }, [waiting, reload])
 
   const open = () => {
     setWaiting(true)
@@ -660,7 +761,7 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
   return (
     <div className="welcome__card">
       <div className="welcome__why">
-        <Mic size={28} aria-hidden="true" />
+        <StepArt step="voice" icon={<Mic aria-hidden="true" />} />
         <h2>{t('welcome.voice.title')}</h2>
         <p>{t('welcome.voice.lead')}</p>
       </div>
@@ -684,6 +785,94 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
           onClick={() => void reload()}
         >
           {t('welcome.voice.check')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * THE FACE: one photo, uploaded here. It is the same avatar photo the profile
+ * and the reels read (atoms/avatarPhotos.ts), so there is no second place for it.
+ */
+function PhotoStep({ onSaved }: { onSaved: () => void }) {
+  const { t } = useLanguage()
+  const save = useSetAtom(saveAvatarPhotoAtom)
+  const error = useAtomValue(avatarPhotosErrorAtom)
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [shown, setShown] = useState<string | null>(null)
+  useEffect(
+    () => () => {
+      if (shown) URL.revokeObjectURL(shown)
+    },
+    [shown]
+  )
+
+  const take = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setShown(URL.createObjectURL(file))
+    setBusy(true)
+    setFailed(false)
+    const url = await uploadToS3(file, file.name)
+    const ok = url ? await save(url) : false
+    setBusy(false)
+    if (ok) return onSaved()
+    setFailed(true)
+    reportRoad('photo', 'trouble', url ? 'not_saved' : 'not_uploaded')
+  }
+
+  return (
+    <div className="welcome__card">
+      <div className="welcome__why">
+        {shown ? (
+          <img className="welcome__face" src={shown} alt="" />
+        ) : (
+          <StepArt step="photo" icon={<Camera aria-hidden="true" />} />
+        )}
+        <h2>{t('welcome.photo.title')}</h2>
+        <p>{t('welcome.photo.lead')}</p>
+      </div>
+      <ul className="welcome__bullets">
+        <li>
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>{t('welcome.photo.how')}</span>
+        </li>
+        <li>
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>{t('welcome.photo.own')}</span>
+        </li>
+      </ul>
+      {failed && (
+        <p className="welcome__error" role="alert">
+          {error ?? t('welcome.photo.failed')}
+        </p>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={e => void take(e)}
+      />
+      <div className="welcome__actions">
+        <button
+          type="button"
+          className="welcome__btn welcome__btn--primary"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+        >
+          {busy ? (
+            <>
+              <Loader2 size={18} className="welcome__spin" aria-hidden="true" />
+              {t('welcome.photo.going')}
+            </>
+          ) : (
+            t(failed ? 'welcome.photo.again' : 'welcome.photo.pick')
+          )}
         </button>
       </div>
     </div>

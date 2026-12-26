@@ -16,6 +16,7 @@ import {
   composeSoul,
   soulHasSubstance,
   soulSeed,
+  welcomeAfterClub,
   welcomeIndex,
   welcomeNext,
   welcomePrev,
@@ -35,7 +36,7 @@ describe('welcomeStart', () => {
 })
 
 describe('the road', () => {
-  it('has seven steps in the owner\u2019s order', () => {
+  it('has eight steps in the owner\u2019s order', () => {
     // `voice` joined after SOUL on 2026-09-18: the bot has been making
     // ElevenLabs voices all along, and nothing outside it could ask whether one
     // existed, so the road could not have a step for the third piece of the
@@ -47,10 +48,11 @@ describe('the road', () => {
       'connect',
       'soul',
       'voice',
+      'photo',
       'done',
     ])
     expect(welcomeIndex('value')).toBe(1)
-    expect(welcomeIndex('done')).toBe(7)
+    expect(welcomeIndex('done')).toBe(8)
   })
 
   /*
@@ -66,6 +68,24 @@ describe('the road', () => {
     expect(welcomeStart({ ...done, voice: true })).toBe('done')
     expect(welcomeStart({ ...done })).toBe('done')
     expect(welcomeStart({ ...done, voice: undefined })).toBe('done')
+  })
+
+  it('asks for the photo last, and only on a definite no', () => {
+    const done = { club: true, connected: true, soul: true, voice: true }
+    expect(welcomeStart({ ...done, photo: false })).toBe('photo')
+    expect(welcomeStart({ ...done, photo: undefined })).toBe('done')
+    expect(welcomeStart({ ...done, voice: false, photo: false })).toBe('voice')
+  })
+
+  it('a finished step moves on to the first one still open', () => {
+    expect(welcomeAfterClub({ connected: false })).toBe('connect')
+    expect(welcomeAfterClub({ connected: true, soul: false })).toBe('soul')
+    expect(
+      welcomeAfterClub({ connected: true, soul: true, voice: false })
+    ).toBe('voice')
+    expect(
+      welcomeAfterClub({ connected: true, soul: true, photo: false })
+    ).toBe('photo')
   })
 
   /*

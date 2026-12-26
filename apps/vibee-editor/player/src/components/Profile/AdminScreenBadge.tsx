@@ -18,6 +18,7 @@
  * (club-membership.ts), so the button opens that step on purpose.
  */
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { isAdmin } from '@/config/admin'
 import { LevelSwitch } from '@/components/Level/LevelSwitch'
 import {
@@ -38,6 +39,7 @@ const META_STEP = ' · шаг: ' // cyrillic-ok: badge text
 const META_DECIDED = ' · решил: ' // cyrillic-ok: badge text
 const OPEN_PAYMENT = 'Открыть шаг оплаты' // cyrillic-ok: button label
 const OPEN_WELCOME = 'Открыть первый экран' // cyrillic-ok: button label
+const OPEN_MAP = 'Тепловая карта онбординга' // cyrillic-ok: link label
 const OPEN_ROAD = 'Открыть все шаги знакомства' // cyrillic-ok: button label
 
 export function AdminScreenBadge(props: {
@@ -97,6 +99,9 @@ export function AdminScreenBadge(props: {
             <b>{v.decidedBy}</b>
           </p>
 
+          <Link className="admin-badge__act" to="/welcome/map">
+            {OPEN_MAP}
+          </Link>
           {props.onOpenWelcome && (
             <button
               type="button"

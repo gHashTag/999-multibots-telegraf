@@ -22,6 +22,7 @@ import { AiFillLayer } from '@/components/AiFill/AiFillLayer'
 import { PageTransition } from '@/components/PageTransition'
 import { TelegramProvider } from '@/components/Telegram/TelegramProvider'
 import { TelegramTabBar } from '@/components/Navigation/TelegramTabBar'
+import { RoadNudge } from '@/components/Navigation/RoadNudge'
 import {
   RouteMemory,
   LaunchRedirect,
@@ -41,6 +42,7 @@ const EditorPage = lazy(() => import('@/pages/Editor'))
 const ChatPage = lazy(() => import('@/pages/Chat'))
 const AgentsPage = lazy(() => import('@/pages/Agents'))
 const WelcomePage = lazy(() => import('@/pages/Welcome'))
+const RoadMapPage = lazy(() => import('@/pages/RoadMap'))
 const AgentHarnessPage = lazy(() => import('@/pages/AgentHarness'))
 const AgentDashboardPage = lazy(() => import('@/pages/AgentDashboard'))
 const ProfilePage = lazy(() => import('@/pages/Profile'))
@@ -346,6 +348,7 @@ function RouteTable() {
       <Route path="/crm/g/:chatId/chat" element={<CrmGroupPage />} />
       <Route path="/templates" element={<TemplatesPage />} />
       <Route path="/welcome" element={<WelcomePage />} />
+      <Route path="/welcome/map" element={<RoadMapPage />} />
       <Route path="/agents" element={<AgentsPage />} />
       <Route path="/agents/connect" element={<AgentHarnessPage />} />
       <Route path="/agents/:agentId/work" element={<ChatPage />} />
@@ -424,6 +427,7 @@ function App() {
                     opens it is the one place that cannot repeat on the next
                     page without a Header. */}
                 <LoginModal />
+                <RoadNudge />
                 <TelegramTabBar />
                 <ToastContainer />
                 {/* "✨ AI" beside any field worth filling (lib/aiFill.ts):

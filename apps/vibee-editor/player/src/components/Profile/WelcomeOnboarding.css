@@ -135,22 +135,54 @@
   width: 100%;
 }
 
-.welcome__why > svg,
-.welcome__done-icon {
-  box-sizing: border-box;
-  width: 48px;
-  height: 48px;
-  padding: 11px;
-  border: 1px solid var(--kit-card-line);
-  border-radius: 8px;
+/* The engraving of the step with its icon in the open middle. */
+.welcome__art {
+  position: relative;
+  align-self: center;
+  width: clamp(148px, 42vw, 188px);
+  aspect-ratio: 1;
+  margin: -4px 0 4px;
   color: var(--kit-metal);
-  stroke-width: 1.5;
+}
+
+.welcome__art > svg {
+  width: 100%;
+  height: 100%;
+  animation: welcome-spin 180s linear infinite;
+}
+
+.welcome__art path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.5;
+}
+
+.welcome__art > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.welcome__art > span svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.25;
+}
+
+.welcome__face {
+  align-self: center;
+  width: 148px;
+  height: 148px;
+  border: 1px solid var(--kit-metal);
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .welcome__why h2,
 .welcome__card--center h2 {
   margin: 0;
-  font-size: clamp(24px, 6.4vw, 30px);
+  font-size: clamp(26px, 7.4vw, 34px);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -402,23 +434,45 @@
 /* Admins only: outside the card and dashed, so it never reads as part of it. */
 .welcome__admin {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: center;
+  align-items: center;
+  gap: 12px;
 }
 
 .welcome__btn--admin {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
   border-style: dashed;
 }
 
 .welcome__admin p {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.35;
   color: #8f8f8f;
 }
 
+.welcome__more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--kit-metal);
+  text-decoration: underline;
+  text-decoration-color: #555;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 /* ---- the Telegram login nested in the connect step ------------------------ */
+
+/* The step has its own title and counter; a second pair under them is noise. */
+.welcome .connect-tg__top {
+  display: none;
+}
 
 .welcome .connect-tg,
 .welcome .tg-code,
@@ -475,7 +529,68 @@
 @media (prefers-reduced-motion: reduce) {
   .welcome__spin,
   .welcome__price,
+  .welcome__art > svg,
   .welcome__card {
     animation: none;
+  }
+}
+
+/*
+ * A PHONE IS ONE SHEET, NOT BOXES INSIDE BOXES.
+ *
+ * Page padding, road padding and card padding used to add up to 40-52px a side
+ * and differ from screen to screen. Here the road owns the one 20px gutter, the
+ * card has no frame, the header line and the step's button stay in reach.
+ */
+.profile-page--road {
+  padding: 24px 16px;
+  background: #000;
+}
+
+@media (max-width: 600px) {
+  .profile-page--road {
+    padding: 0;
+  }
+
+  .welcome {
+    min-height: calc(
+      var(--app-vh-stable, 100dvh) - var(--app-tabbar-total, 56px) - 56px
+    );
+    max-width: none;
+    gap: 12px;
+    padding: 16px 20px 20px;
+  }
+
+  .welcome__card {
+    flex: 1;
+    gap: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .welcome__card::before,
+  .welcome__card::after {
+    display: none;
+  }
+
+  .welcome .welcome__card > .welcome__actions:last-child {
+    position: sticky;
+    z-index: 2;
+    bottom: calc(var(--app-tabbar-total, 0px) + 0px);
+    align-self: stretch;
+    width: auto;
+    margin: auto -20px 0;
+    padding: 20px 20px 12px;
+    background: linear-gradient(transparent, #000 20px);
+  }
+
+  .welcome__btn {
+    min-height: 52px;
+  }
+
+  .welcome__btn--admin {
+    min-height: 44px;
   }
 }

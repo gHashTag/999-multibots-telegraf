@@ -249,6 +249,16 @@ The papers: [Slacker](https://www.usenix.org/conference/fast16/technical-session
 
 ---
 
+**New tools of `/mcp` go into the gate.** The render server on the VPS is not
+built from this repository, so a tool added to `render/src/agent/tools.ts` does
+not reach production by itself. `render/src/onboarding/mcp-gate.ts` stands in
+front of it (service `t27-passport`): it passes every call through and adds
+`bot_walk`, `bot_read`, `tg_api` and `onboarding_map`. When the gate does not
+answer, Caddy goes to the render server directly.
+
+**Test a bot after a release** with `bot_walk`: a list of `send`, `press` and
+`expect` steps, run from your own connected Telegram account.
+
 ## 8. Where things live
 
 | What                   | Where                                                        |

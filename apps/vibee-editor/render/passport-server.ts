@@ -15,6 +15,10 @@
  * either proof of a present person will do: that signature or a live app
  * session. An agent key is neither, so a key still cannot mint another.
  *
+ * And two more doors for the same reason: /api/onboarding/*, where people stand
+ * on the welcome road (src/onboarding/), and /mcp, a gate that passes every call
+ * to the render server and adds the tools written after its build.
+ *
  * When this repository's render server ships to the VPS it answers the same
  * paths, and this process is switched off.
  */
@@ -26,6 +30,8 @@ import {
 import { Pool } from 'pg'
 import { serveAgentKeys } from './src/agent/agent-keys'
 import { handlePassportRoute } from './src/passport/routes'
+import { handleMcp } from './src/onboarding/mcp-gate'
+import { handleRoad } from './src/onboarding/routes'
 import { passportDeps, projectOwner } from './project-routes'
 import { ensureAuthTables, pollRevocations } from './session-store'
 
@@ -34,7 +40,7 @@ const PORT = Number(process.env.PASSPORT_PORT || 8094)
 const REVOCATION_POLL_MS = 5_000
 /** The player's own list (src/auth/refresh-cookie.ts BASE_ALLOW_HEADERS). */
 const ALLOW_HEADERS =
-  'Content-Type, Authorization, X-Filename, X-Telegram-Init-Data'
+  'Content-Type, Authorization, X-Filename, X-Telegram-Init-Data, X-Agent-Key, X-Api-Key'
 
 for (const name of ['DATABASE_URL', 'SESSION_SIGNING_KEY'])
   if (!process.env[name]) {
@@ -51,6 +57,9 @@ const pool = new Pool({
 })
 pool.on('error', e => console.error('[passport] pool:', e.name))
 const deps = passportDeps(projectOwner, () => pool)
+const road = { db: pool, who: projectOwner, isAdmin: deps.isAdmin }
+/** The render server in the same docker network. */
+const upstream = process.env.RENDER_UPSTREAM || 'http://t27ai-render:8080'
 
 const isKeysPath = (path: string) =>
   path === '/api/agent/keys' || /^\/api\/agent\/keys\/[\w-]{1,64}$/.test(path)
@@ -92,7 +101,11 @@ const server = createServer((req, res) => {
   }
   const route = isKeysPath(path)
     ? keysRoute(req, res)
-    : handlePassportRoute(req, res, deps)
+    : path === '/mcp'
+      ? handleMcp(req, res, { ...road, upstream }).then(() => true)
+      : path.startsWith('/api/onboarding/')
+        ? handleRoad(req, res, road)
+        : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return

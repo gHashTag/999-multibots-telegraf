@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/onboarding-road.t27 -- where a person stands on the welcome road, and how often we may call them on.
+// Host: 999-multibots-telegraf apps/vibee-editor/render (src/onboarding/*): counts the steps and draws the map;
+// apps/vibee-editor/player reports the steps and shows the way back to the open one.
+// Trace: owner 2026-12-26 (translated): "go through every onboarding screen and make a heat map, to track where
+// people stopped, and push them further and further, proactively"; "test the apps and the bots end to end with userbots".
+// Generated: t27c gen-ts; vendored spec and generated constants in src/spec/.
+// Claim status: a table and its limits. The texts of the messages live in the host: a spec is ASCII.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::onboarding_road {
+    pub const KIND : str = "automation";
+    pub const ID : str = "onboarding-road";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- The road, in the owner's order ------------------------------------------------
+    pub const ROAD_COUNT : u32 = 8;
+    pub const ROAD_STEPS : [8]str = ["value", "how", "club", "connect", "soul", "voice", "photo", "done"];
+    // What the app may say about a step. Nothing else is written down.
+    pub const ROAD_STATES : [4]str = ["seen", "done", "skipped", "trouble"];
+
+    // ---- The way before the road: rows the bot already writes ---------------------------
+    pub const BOT_COUNT : u32 = 5;
+    pub const BOT_EVENTS : [5]str = ["start", "menu_shown", "club_card_shown", "club_invoice_created", "club_paid"];
+
+    // ---- Calling a person on -----------------------------------------------------------
+    // A person who left a step less than this many minutes ago is still on it, not stuck.
+    pub const STUCK_AFTER_MIN : u32 = 30;
+    // One call a day, three in all, and never by itself: a press of an admin sends each one.
+    pub const CALL_QUIET_HOURS : u32 = 24;
+    pub const CALLS_MAX : u32 = 3;
+    pub const CALL_BY_PRESS_ONLY : bool = true;
+    pub const CALL_AT_ONCE_MAX : u32 = 30;
+    pub const MAP_DAYS : u32 = 30;
+    pub const MAP_DAYS_MAX : u32 = 180;
+
+    // ---- Walking through a bot with the person's own account ----------------------------
+    pub const TALK_STEPS_MAX : u32 = 20;
+    pub const TALK_WAIT_S : u32 = 20;
+    pub const TALK_WAIT_S_MAX : u32 = 60;
+    pub const TALK_BUDGET_S : u32 = 150;
+
+    test "the road opens with the story and ends with done" {
+        assert(ROAD_COUNT == 8);
+        assert(BOT_COUNT == 5);
+    }
+    test "a person is called at most three times and not twice a day" {
+        assert(CALLS_MAX == 3);
+        assert(CALL_QUIET_HOURS == 24);
+    }
+    test "a call leaves only by a press" {
+        assert(CALL_BY_PRESS_ONLY);
+    }
+    test "a walk through a bot ends" {
+        assert(TALK_WAIT_S < TALK_WAIT_S_MAX);
+        assert(TALK_WAIT_S_MAX < TALK_BUDGET_S);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

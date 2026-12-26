@@ -1,0 +1,92 @@
+/* One line of the UI Kit over the tab bar: black, a hairline, the road's own bar. */
+.road-nudge {
+  position: fixed;
+  z-index: 899;
+  right: 0;
+  bottom: var(--app-tabbar-total, 0px);
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  min-height: 48px;
+  background: #000;
+  border-top: 1px solid #333;
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+
+.road-nudge > i {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  height: 1px;
+  background: #f8f8f8;
+}
+
+.road-nudge button {
+  color: #f8f8f8;
+  height: auto;
+  min-width: 0;
+  white-space: normal;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.road-nudge__go {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 0 8px 20px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.road-nudge__go > span {
+  color: #a6a6a6;
+}
+
+.road-nudge__go > b {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.road-nudge__off {
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+}
+
+.road-nudge button:focus-visible {
+  outline: 2px solid #f8f8f8;
+  outline-offset: -4px;
+}
+
+/* Never over the road itself: WelcomeOnboarding marks the page. */
+body[data-road] .road-nudge,
+html[data-keyboard='open'] .road-nudge {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .road-nudge {
+    right: 24px;
+    bottom: 24px;
+    left: auto;
+    width: 420px;
+    overflow: hidden;
+    border: 1px solid #333;
+    border-radius: 12px;
+  }
+
+  .road-nudge > i {
+    top: 0;
+    height: 2px;
+  }
+}

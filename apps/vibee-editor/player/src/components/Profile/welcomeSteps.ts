@@ -6,8 +6,8 @@
  * after payment we help enter the Telegram password to set up the digital
  * twin; after that a slide for SOUL.md, because the company is built on it".
  *
- * Six named steps in the owner's order (value -> club -> Telegram -> SOUL ->
- * done). Where the road starts is decided from server facts, not from a flag
+ * The steps in the owner's order (value -> club -> Telegram -> SOUL -> voice ->
+ * photo -> done). Where the road starts is decided from server facts, not from a flag
  * in localStorage: a member who already paid is not shown the paywall again,
  * a connected person is not asked for the phone again, and somebody with a
  * SOUL is not asked to write one. The facts come from three atoms the page
@@ -26,6 +26,7 @@ export type WelcomeStep =
   | 'connect'
   | 'soul'
   | 'voice'
+  | 'photo'
   | 'done'
 
 export const WELCOME_STEPS: readonly WelcomeStep[] = [
@@ -35,6 +36,7 @@ export const WELCOME_STEPS: readonly WelcomeStep[] = [
   'connect',
   'soul',
   'voice',
+  'photo',
   'done',
 ]
 
@@ -59,16 +61,24 @@ export interface WelcomeFacts {
    * record a voice on the strength of a question that was never answered.
    */
   voice?: boolean
+  /** A photo to draw the face from (/api/clone/status). Absent is not false, as with the voice. */
+  photo?: boolean
 }
 
 export function welcomeStart(facts: WelcomeFacts): WelcomeStep {
   if (!facts.club) return 'value'
+  return welcomeAfterClub(facts)
+}
+
+/** The first step still open once the club is: what every finished step moves on to. */
+export function welcomeAfterClub(facts: Partial<WelcomeFacts>): WelcomeStep {
   if (!facts.connected) return 'connect'
   if (!facts.soul) return 'soul'
   // Only a definite NO opens this step. `undefined` -- the request is still in
   // flight, or the server answered "cannot tell" -- leaves the road finished
   // rather than asking for work that may already be done.
   if (facts.voice === false) return 'voice'
+  if (facts.photo === false) return 'photo'
   return 'done'
 }
 

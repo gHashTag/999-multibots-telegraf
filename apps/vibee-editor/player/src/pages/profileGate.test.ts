@@ -103,9 +103,12 @@ describe('the gate is wired, not decorative', () => {
      * "pay" button), never skip it: forcing any other screen would bypass
      * the gate.
      */
-    expect(page).toContain(
-      "const screen = forcedStep ? 'welcome' : verdict.screen"
+    // The second override (2026-12-25) lets an admin who closed the road into
+    // the profile; the roadClosed flag is set for admins only.
+    expect(page).toMatch(
+      /const screen = forcedStep\s*\? 'welcome'\s*: roadClosed && verdict\.screen === 'welcome'\s*\? 'profile'\s*: verdict\.screen/
     )
+    expect(page).toMatch(/if \(viewerIsAdmin\) setRoadClosed\(true\)/)
     expect(page).not.toMatch(/const screen = [^\n]*\? '(?!welcome)[a-z]+'/)
     expect(page).toMatch(
       /if \(screen === 'welcome'\) \{[\s\S]*<WelcomeOnboarding[\s\S]*onDone=\{finishWelcome\}/

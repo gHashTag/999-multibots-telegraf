@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { UserX, Lock } from 'lucide-react'
@@ -35,6 +35,7 @@ import {
   loadAgentTelegramStatusAtom,
 } from '@/atoms/agentTelegram'
 import { clubErrorAtom, clubStatusAtom, loadClubStatusAtom } from '@/atoms/club'
+import { reportRoad } from '@/lib/road'
 import { cloneReadyAtom, loadCloneStatusAtom } from '@/atoms/clone'
 import { useTokenTopUp } from '@/hooks/useTokenTopUp'
 import { TokenTopUpCard } from '@/components/Profile/TokenTopUpCard'
@@ -154,6 +155,29 @@ export function ProfilePage() {
   const clubActive: boolean | null =
     club !== null ? club.active : clubError ? false : null
   const soulExists: boolean | null = soulLoaded ? !!soul?.trim() : null
+
+  /*
+   * The line over the tab bar (RoadNudge) sends a person back to the step they
+   * left. The voice and the photo do not close the profile, so the gate would
+   * not open them by itself; every earlier step it does.
+   */
+  const inside = isOwn && connected === true && clubActive === true
+  const askedStep = new URLSearchParams(window.location.search).get('road')
+  const askedOnce = useRef(false)
+  useEffect(() => {
+    if (!inside || askedOnce.current) return
+    if (askedStep !== 'voice' && askedStep !== 'photo') return
+    if (cloneReady[askedStep] !== false) return
+    askedOnce.current = true
+    setForcedStep(askedStep)
+    setOnRoad(true)
+  }, [inside, askedStep, cloneReady])
+  // Everything is in place, however it got there: the road is over.
+  const complete =
+    inside && soulExists === true && cloneReady.voice && cloneReady.photo
+  useEffect(() => {
+    if (complete) reportRoad('done', 'seen')
+  }, [complete])
 
   /*
    * ONE set of facts, asked ONCE. `screenVerdict` calls `profileScreen`
@@ -327,22 +351,24 @@ export function ProfilePage() {
     return (
       <>
         <Header />
-        <HiveAccountLink isOwn={isOwn} />
-        <div className="profile-page kit-sky">
+        {/* The road is the whole screen: the doors and the admin line come after it. */}
+        <div className="profile-page profile-page--road kit-sky">
           <div className="profile-page__container">
-            {badge}
             <WelcomeOnboarding
               facts={{
                 club: clubActive === true,
                 connected: connected === true,
                 soul: soulExists === true,
                 voice: cloneReady.voice,
+                photo: cloneReady.photo,
               }}
               startAt={forcedStep ?? undefined}
               admin={viewerIsAdmin && WELCOME_ADMIN_TOOLS}
               onDone={finishWelcome}
             />
+            {badge}
           </div>
+          <HiveAccountLink isOwn={isOwn} />
         </div>
       </>
     )

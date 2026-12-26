@@ -1,0 +1,286 @@
+/* The heat map in the UI Kit: black, hairlines, and white as the only heat. */
+.heatmap {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  min-height: 80vh;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  color: #f8f8f8;
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+
+.heatmap h1 {
+  margin: 0;
+  font-size: clamp(26px, 7vw, 38px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.heatmap h2 {
+  margin: 36px 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.heatmap__lead,
+.heatmap__quiet {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #a6a6a6;
+}
+
+.heatmap__quiet a {
+  color: #f8f8f8;
+}
+
+.heatmap__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.heatmap__tools button,
+.heatmap__quiet button,
+.heatmap__people button {
+  min-height: 44px;
+  padding: 8px 16px;
+  font:
+    500 14px/1.2 'Outfit',
+    system-ui,
+    sans-serif;
+  color: #f8f8f8;
+  background: #000;
+  border: 1px solid #444;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.heatmap__tools button[aria-pressed='true'] {
+  color: #000;
+  background: #f8f8f8;
+  border-color: #f8f8f8;
+}
+
+.heatmap button:focus-visible {
+  outline: 2px solid #f8f8f8;
+  outline-offset: 2px;
+}
+
+.heatmap button:disabled {
+  color: #777;
+  cursor: not-allowed;
+}
+
+.heatmap__note {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #000;
+  border: 1px solid #555;
+  border-radius: 8px;
+}
+
+.heatmap__steps,
+.heatmap__bot,
+.heatmap__people ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heatmap__steps > li {
+  border-top: 1px solid #262626;
+}
+
+.heatmap__steps > li:last-child {
+  border-bottom: 1px solid #262626;
+}
+
+.heatmap__row {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  height: auto;
+  padding: 10px 0;
+  white-space: normal;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.heatmap__heat {
+  display: flex;
+  flex: 0 0 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 68px;
+  border: 1px solid #333;
+  border-radius: 8px;
+}
+
+.heatmap__heat b {
+  font:
+    600 24px/1 'Outfit',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap__heat small {
+  margin-top: 4px;
+  font:
+    500 11px/1 'Outfit',
+    system-ui,
+    sans-serif;
+}
+
+.heatmap__what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.heatmap__name {
+  display: flex;
+  gap: 10px;
+  font:
+    600 16px/1.25 'Outfit',
+    system-ui,
+    sans-serif;
+}
+
+.heatmap__name i {
+  font:
+    500 12px/20px 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+  color: #8a8a8a;
+}
+
+.heatmap__bar {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: #1a1a1a;
+}
+
+.heatmap__bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #555;
+}
+
+.heatmap__bar i + i {
+  background: #f8f8f8;
+}
+
+.heatmap__nums {
+  font:
+    400 13px/1.35 'Outfit',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #a6a6a6;
+}
+
+.heatmap__steps .heatmap__quiet {
+  margin: 0;
+  padding: 4px 0 16px 84px;
+  font-size: 14px;
+}
+
+.heatmap__people {
+  padding: 4px 0 20px;
+}
+
+.heatmap__text {
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  border-radius: 8px;
+}
+
+.heatmap__text span {
+  color: #8a8a8a;
+}
+
+.heatmap__people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid #1f1f1f;
+}
+
+.heatmap__people li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.heatmap__people b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heatmap__people small,
+.heatmap__people em {
+  font-size: 13px;
+  font-style: normal;
+  color: #8a8a8a;
+}
+
+.heatmap__people em {
+  flex: none;
+  text-align: right;
+}
+
+.heatmap__people .heatmap__all {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+}
+
+.heatmap__people .heatmap__all.is-asking {
+  color: #000;
+  background: #f8f8f8;
+  border-color: #f8f8f8;
+}
+
+.heatmap__bot li {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) 1fr 3em;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  color: #a6a6a6;
+}
+
+.heatmap__bot b {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #f8f8f8;
+}
