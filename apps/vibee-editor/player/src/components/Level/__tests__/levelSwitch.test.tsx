@@ -187,7 +187,7 @@ describe('a person who has an agent', () => {
     ;({ MyAgentPackage } = await import('../../Agents/MyAgentPackage'))
   }, 60_000)
 
-  it('is shown their agent and the way back to the chat, the sale folded away', async () => {
+  it('is shown their agent and the way back to the chat, and is sold nothing', async () => {
     await draw(
       <MyAgentPackage
         level="blogger"
@@ -204,6 +204,8 @@ describe('a person who has an agent', () => {
       a.getAttribute('href')
     )
     expect(links).toContain('/chat')
-    expect(host.querySelector('details')?.hasAttribute('open')).toBe(false)
+    // One price for all agents: there is no other package to offer a payer.
+    expect(host.querySelector('details')).toBeNull()
+    expect(host.textContent).not.toMatch(/★|\$/)
   })
 })
