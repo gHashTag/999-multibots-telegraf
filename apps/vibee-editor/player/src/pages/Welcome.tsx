@@ -26,6 +26,7 @@ import { tryFreeNote } from '@/components/Agents/tryFree'
 import { markWelcomed } from '@/lib/welcomeMemory'
 import { openTelegramLink } from '@/lib/telegram'
 import { reportWelcomeStep } from '@/lib/traffic'
+import '@/components/Kit/kit.css'
 import './Welcome.css'
 
 const copy = {
@@ -253,7 +254,7 @@ export function WelcomePage() {
   }, [])
 
   return (
-    <div className="welcome-page">
+    <div className="welcome-page kit-sky">
       <main className="welcome-main" id="main-content">
         <header className="welcome-hero">
           <div className="welcome-topline">

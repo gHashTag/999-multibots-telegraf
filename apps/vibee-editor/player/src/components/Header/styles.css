@@ -436,7 +436,7 @@
     var(--vibee-green-dark),
     var(--vibee-green)
   );
-  box-shadow: 0 2px 12px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 2px 12px rgba(248, 248, 248, 0.3);
 }
 
 .export-button:disabled {
@@ -684,7 +684,7 @@
 }
 
 .lang-btn.active {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(248, 248, 248, 0.2);
   color: var(--vibee-green);
 }
 
@@ -1073,8 +1073,8 @@
 }
 
 .quota-display.warning {
-  background: rgba(0, 255, 136, 0.1);
-  border-color: rgba(0, 255, 136, 0.3);
+  background: rgba(248, 248, 248, 0.1);
+  border-color: rgba(248, 248, 248, 0.3);
   color: var(--vibee-green);
 }
 
@@ -1097,9 +1097,9 @@
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(248, 248, 248, 0.1);
   border-radius: 20px;
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  border: 1px solid rgba(248, 248, 248, 0.3);
   flex-shrink: 0;
 }
 
@@ -1279,7 +1279,7 @@
 }
 
 .save-template-btn.primary:hover:not(:disabled) {
-  box-shadow: 0 2px 12px rgba(0, 255, 136, 0.4);
+  box-shadow: 0 2px 12px rgba(248, 248, 248, 0.4);
 }
 
 .save-template-btn.primary:disabled {
@@ -1587,7 +1587,7 @@
 }
 
 .layout-btn.active {
-  background: rgba(0, 255, 136, 0.2);
+  background: rgba(248, 248, 248, 0.2);
   color: var(--vibee-green);
 }
 

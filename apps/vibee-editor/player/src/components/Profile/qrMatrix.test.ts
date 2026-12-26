@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUIET_ZONE, qrModules, qrPath } from './qrMatrix'
+import { QUIET_ZONE, qrDrawing, qrModules, qrPath } from './qrMatrix'
 
 /**
  * THE CODE ON SCREEN HAS TO BE A QR CODE, NOT A PICTURE OF ONE.
@@ -95,5 +95,26 @@ describe('the path', () => {
     // A code is roughly half dark; "all" or "none" would mean a broken grid.
     expect(dark).toBeGreaterThan(m.length * m.length * 0.3)
     expect(dark).toBeLessThan(m.length * m.length * 0.7)
+  })
+})
+
+describe('the code of a passport', () => {
+  it('draws every module that is not a corner mark, and three marks', () => {
+    const m = qrModules('https://app.t27.ai/passport/p/abc')
+    const d = qrDrawing(m)
+    const n = m.length
+    const inEye = (x: number, y: number) =>
+      (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7)
+    const want = m
+      .flatMap((row, y) => row.map((on, x) => on && !inEye(x, y)))
+      .filter(Boolean).length
+    expect(d.size).toBe(n)
+    expect(d.dots.split('M').length - 1).toBe(want)
+    expect(d.eyes.split('M').length - 1).toBe(9)
+  })
+  it('keeps the centre of a corner module inside the rounding', () => {
+    const r = Number(/^M([\d.]+) 0h/.exec(qrDrawing(qrModules('x')).eyes)?.[1])
+    // The arc's centre is (r, r); the module's centre is (0.5, 0.5).
+    expect((r - 0.5) * Math.SQRT2).toBeLessThan(r)
   })
 })

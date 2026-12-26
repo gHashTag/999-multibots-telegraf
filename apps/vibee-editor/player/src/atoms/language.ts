@@ -1463,6 +1463,10 @@ const en: Translations = {
     'This screen needs your account. Sign in with Telegram and you will come straight back here.',
   'embed.guest.signIn': 'Sign in with Telegram',
   'login.button': 'Login',
+  'login.openFeed': 'Open the feed',
+  'login.noNameTitle': 'A profile opens by its @name',
+  'login.noNameBody':
+    'We know who you are, but your Telegram account has no @username, and a profile page lives at it. Set one in Telegram: Settings, Username. Then come back here.',
   'login.buttonFull': 'Sign in with Telegram',
   'login.opensInTelegram':
     'Opening @{bot} in Telegram: press Start, then the button',
@@ -2316,6 +2320,7 @@ const en: Translations = {
   'welcome.voice.check': 'I recorded it',
   'welcome.done.soul':
     'The SOUL tab holds the full file; the twin re-reads it on every change.',
+  'welcome.done.passport': 'Open my digital passport',
   'welcome.done.go': 'Open my profile',
   'welcome.done.play': 'Into the hive',
   'profile.edit_profile': 'Edit Profile',
@@ -4540,6 +4545,10 @@ const ru: Translations = {
     'Этому экрану нужен ваш аккаунт. Войдите через Telegram — и вы сразу вернётесь сюда.',
   'embed.guest.signIn': 'Войти через Telegram',
   'login.button': 'Войти',
+  'login.openFeed': 'Открыть ленту',
+  'login.noNameTitle': 'Профиль открывается по имени',
+  'login.noNameBody':
+    'Мы вас узнали, но у вашего аккаунта Telegram нет @имени, а страница профиля живёт по нему. Задайте имя в Telegram: «Настройки», «Имя пользователя», и вернитесь сюда.',
   'login.buttonFull': 'Войти через Telegram',
   'login.opensInTelegram':
     'Открываю @{bot} в Telegram: нажмите «Старт», затем кнопку',
@@ -5397,6 +5406,7 @@ const ru: Translations = {
   'welcome.voice.check': 'Я записал',
   'welcome.done.soul':
     'Во вкладке SOUL лежит полный файл; двойник перечитывает его при каждом изменении.',
+  'welcome.done.passport': 'Открыть цифровой паспорт',
   'welcome.done.go': 'Открыть мой профиль',
   'welcome.done.play': 'В улей',
   'profile.edit_profile': 'Редактировать профиль',

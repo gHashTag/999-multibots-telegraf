@@ -8,10 +8,8 @@ import '@/pages/HiveAccount.css'
 
 /**
  * Contribution controls and the digital passport remain available before the
- * profile's club onboarding. The passport's door is closed twice over: the
- * server keeps it shut (DIGITAL_PASSPORT) and the server build that answers
- * `/api/passport` is not shipped yet, so PASSPORT_DOOR hides the link until
- * it is. See src/config/serverDoors.ts.
+ * profile's club onboarding. The passport's door shows to admins only: the
+ * server keeps it shut for everyone else (DIGITAL_PASSPORT).
  */
 export function HiveAccountLink({ isOwn }: { isOwn: boolean }) {
   const { t, lang } = useLanguage()

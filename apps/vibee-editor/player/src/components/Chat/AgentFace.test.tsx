@@ -41,9 +41,13 @@ describe('a face', () => {
     expect(img.getAttribute('src')).toBe('https://s3/rtl.png')
     await act(async () => img.dispatchEvent(new Event('error')))
     expect(host.querySelector('img')).toBeNull()
-    expect(host.textContent).toBe('⎍')
+    expect(host.querySelector('[data-mark]')?.getAttribute('data-mark')).toBe(
+      '⎍'
+    )
     await act(async () => root.render(<AgentFace icon="▦" />))
-    expect(host.textContent).toBe('▦')
+    expect(host.querySelector('[data-mark]')?.getAttribute('data-mark')).toBe(
+      '▦'
+    )
   })
 })
 

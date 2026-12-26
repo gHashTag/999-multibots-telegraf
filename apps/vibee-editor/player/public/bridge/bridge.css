@@ -1,4 +1,4 @@
-/* The bridge frame is small (about 360x140) and shown by the game only while
+/* The bridge frame is small (about 360x112) and shown by the game only while
    consent is needed. The prompt fills it: who asks and for what, Continue,
    Not now, and a line when the popup was blocked. Nothing else is drawn. */
 html,
@@ -13,7 +13,7 @@ body {
     -apple-system,
     'Segoe UI',
     sans-serif;
-  color: #0a0a0a;
+  color: #f8f8f8;
 }
 #tri-ask {
   box-sizing: border-box;
@@ -21,9 +21,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #faf8f3;
+  padding: 12px;
+  border-radius: 12px;
+  background: #0a0a0a;
+  border: 1px solid #333;
 }
 #tri-purpose {
   margin: 0;
@@ -31,17 +32,17 @@ body {
 }
 .actions {
   display: flex;
-  flex: 1;
   gap: 8px;
-  min-height: 40px;
+  margin-top: auto;
+  height: 44px;
 }
 button {
   margin: 0;
   padding: 8px 12px;
   border: 0;
-  border-radius: 10px;
-  background: #e6e0d2;
-  color: #0a0a0a;
+  border-radius: 999px;
+  background: #f8f8f8;
+  color: #000;
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -52,14 +53,19 @@ button {
 }
 #tri-dismiss {
   background: transparent;
-  border: 1px solid #c9c2b2;
+  color: #f8f8f8;
+  border: 1px solid #4a4a4a;
   font-weight: 500;
 }
 #tri-blocked {
   margin: 0;
   font-size: 12px;
-  color: #8a2c0d;
+  color: #d8d8d8;
 }
 [hidden] {
   display: none !important;
+}
+button:focus-visible {
+  outline: 2px solid #f8f8f8;
+  outline-offset: 2px;
 }

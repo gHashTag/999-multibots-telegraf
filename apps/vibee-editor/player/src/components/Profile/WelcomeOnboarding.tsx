@@ -33,6 +33,7 @@ import {
   Bot,
   CheckCircle2,
   FileText,
+  IdCard,
   Loader2,
   MessageCircle,
   Mic,
@@ -40,7 +41,10 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react'
+import { isAdmin } from '@/config/admin'
+import { PASSPORT_DOOR } from '@/config/serverDoors'
 import { useLanguage } from '@/hooks/useLanguage'
+import '@/components/Kit/kit.css'
 import { openLoginAtom } from '@/atoms/user'
 import { IS_EMBED } from '@/lib/embed'
 import { markEmbedSignInNeeded } from '@/lib/embedGuest'
@@ -242,6 +246,19 @@ export function WelcomeOnboarding({
             >
               {t('welcome.done.go')}
             </button>
+            {PASSPORT_DOOR && isAdmin() && (
+              <button
+                type="button"
+                className="welcome__btn welcome__btn--secondary"
+                onClick={() => {
+                  onDone()
+                  navigate('/passport')
+                }}
+              >
+                <IdCard size={18} aria-hidden="true" />
+                {t('welcome.done.passport')}
+              </button>
+            )}
           </div>
         </div>
       )}

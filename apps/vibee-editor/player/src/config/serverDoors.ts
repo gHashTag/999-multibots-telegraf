@@ -1,21 +1,16 @@
 /*
- * Doors of the mini app that need server routes this build cannot reach.
+ * Doors of the mini app that need a server beside it.
  *
- * The mini app ships ahead of the render server (deploy/vps-2026-12-25 is
- * the player only): the server on the VPS is a build this repository does
- * not own, `/api/passport` answers 404 there, and the admin's welcome
- * controls lead to screens whose writes have nowhere to go. An admin who
- * pressed one of them got an empty panel.
+ * The render server on the VPS is a build this repository does not own. The
+ * passport is served next to it by render/passport-server.ts, and Caddy sends
+ * /api/passport there, so both doors are open. Who may walk through is the
+ * server's word: it answers nobody but the admins until DIGITAL_PASSPORT=on.
  *
- * Both doors stay closed while the server trails the app. Flip the flag to
- * `true` in the commit that ships the server build, and delete this file in
- * the same change: the server's own flag (`DIGITAL_PASSPORT`) is what
- * decides the passport after that, and the admin controls have no reason to
- * hide.
+ * To close a door while the server is being repaired, flip its flag here.
  */
 
-/** The passport door in the profile (`/passport`). */
-export const PASSPORT_DOOR = false
+/** The passport door in the profile (`/passport`) and on the last welcome step. */
+export const PASSPORT_DOOR = true
 
 /** The admin's welcome controls: open a step, open the road, pass a step. */
-export const WELCOME_ADMIN_TOOLS = false
+export const WELCOME_ADMIN_TOOLS = true

@@ -1,3 +1,4 @@
+import { languageAtom } from '@/atoms/language'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { Provider, createStore } from 'jotai'
@@ -67,6 +68,7 @@ describe('переход на свой профиль', () => {
     const store = createStore()
     store.set(userAtom, пользователь(username))
     store.set(myProfileAtom, null)
+    store.set(languageAtom, 'ru')
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -94,7 +96,7 @@ describe('переход на свой профиль', () => {
   it('имя из launch-данных: сервер не спрашивается вовсе', async () => {
     await показать('извест', { username: 'другое' })
     expect(fetch).not.toHaveBeenCalled()
-    expect(host.textContent).not.toContain('Профиль не открыть')
+    expect(host.textContent).not.toContain('Войдите через Telegram')
   })
 
   it('имени нет — спрашиваем сервер и уходим на профиль', async () => {
@@ -108,7 +110,7 @@ describe('переход на свой профиль', () => {
       (fetch as never as { mock: { calls: unknown[][] } }).mock.calls[0][0]
     )
     expect(адрес).toContain('/api/users/id/144022504')
-    expect(host.textContent).not.toContain('Профиль не открыть')
+    expect(host.textContent).not.toContain('Войдите через Telegram')
     expect(host.textContent).not.toContain('Профиль открывается по имени')
   })
 

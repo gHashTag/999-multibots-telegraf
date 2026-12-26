@@ -1,3 +1,4 @@
+import { AgentIcon } from '@/components/Kit/agentIcon'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
 import { useAgentClients } from '@/hooks/useAgentClients'
@@ -51,7 +52,7 @@ export function AgentAside({
     >
       <div className="chat-aside__head">
         <span className="chat-aside__avatar" aria-hidden="true">
-          {agent.icon}
+          <AgentIcon mark={agent.icon} />
         </span>
         <div className="chat-aside__who">
           <span className="chat-aside__name">{agent.name[l]}</span>

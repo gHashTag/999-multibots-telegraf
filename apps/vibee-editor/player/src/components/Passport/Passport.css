@@ -14,6 +14,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   background: #000;
+  overflow-x: clip;
   color: var(--pass-metal);
   font:
     400 16px/1.5 'Outfit',
@@ -71,58 +72,74 @@
 
 /* ---- the card ------------------------------------------------------------- */
 
+/*
+ * A document, not a banner: the face stands in an engraving drawn from the
+ * number (Kit/guilloche.ts), the facts share one line, and a woven seam parts
+ * them from the machine lines. Nothing decorative runs behind a word or the
+ * code, so both stay readable.
+ */
 .pass-card {
   position: relative;
-  border: 1px solid var(--pass-line);
-  border-radius: 16px;
-  background: #0a0a0a;
-  animation: pass-in 0.4s ease-out;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 20px;
 }
 
-.pass-card::before,
-.pass-card::after {
-  content: '';
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  border: 0 solid var(--pass-metal);
-  pointer-events: none;
-}
-
-.pass-card::before {
-  top: -1px;
-  left: -1px;
-  border-width: 2px 0 0 2px;
-  border-top-left-radius: 16px;
-}
-
-.pass-card::after {
-  right: -1px;
-  bottom: -1px;
-  border-width: 0 2px 2px 0;
-  border-bottom-right-radius: 16px;
+.pass-card__top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 20px 0;
+  font: 500 12px/1.4 var(--pass-mono);
+  letter-spacing: 0.08em;
+  color: var(--pass-muted);
 }
 
 .pass-card__body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 20px;
-  padding: 24px 20px;
+  padding: 60px 20px 24px;
+  text-align: center;
+}
+
+.pass-card__portrait {
+  position: relative;
+  flex: none;
+  width: 136px;
+  height: 136px;
+}
+
+.pass-card__rose {
+  position: absolute;
+  /* The photo's edge is at 62 of the drawing's 110. */
+  inset: -38.7%;
+  width: 177.4%;
+  height: 177.4%;
+  pointer-events: none;
+  fill: none;
+  stroke: #9a9a9a;
+  stroke-width: 0.28;
+  -webkit-mask-image: radial-gradient(closest-side, #000 60%, #0003 92%);
+  mask-image: radial-gradient(closest-side, #000 60%, #0003 92%);
 }
 
 .pass-card__photo {
+  position: relative;
   display: grid;
-  flex: none;
   place-items: center;
-  width: 128px;
-  height: 128px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   border: 1px solid var(--pass-metal);
   border-radius: 50%;
-  background: #1a1a1a;
-  font-size: 44px;
-  font-weight: 700;
+  background: #000;
+  box-shadow: 0 0 0 5px #0a0a0a;
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .pass-card__photo img {
@@ -131,14 +148,15 @@
   object-fit: cover;
 }
 
-.pass-card__who {
-  width: 100%;
-  min-width: 0;
+.pass-card__portrait + .pass-card__who {
+  margin-top: 36px;
 }
 
-.pass-card__kind {
-  font: 500 12px/1.4 var(--pass-mono);
-  color: var(--pass-muted);
+.pass-card__who {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
 }
 
 .pass-card h1 {
@@ -148,24 +166,42 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
-  font-size: clamp(26px, 5vw, 36px);
+  font-size: clamp(30px, 6.2cqw, 48px);
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   color: #fff;
 }
 
 .pass-card__handle {
+  margin-top: 8px !important;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 18px;
   color: var(--pass-muted);
 }
 
+/* Light on the card's own black; the empty border is part of the drawing. */
+.pass-card__qr {
+  position: relative;
+  flex: none;
+  width: 176px;
+  height: 176px;
+  fill: var(--pass-metal);
+}
+
 .pass-card dl {
+  position: relative;
   display: grid;
-  gap: 12px 32px;
-  margin-top: 20px;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 16px 20px;
+  padding: 4px 20px 24px;
+}
+
+.pass-card dl > :first-child {
+  grid-column: 1 / -1;
 }
 
 .pass-card dt {
@@ -174,29 +210,84 @@
 }
 
 .pass-card dd {
+  font-size: 17px;
   font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
-.pass-card__qr {
-  flex: none;
-  width: 128px;
-  height: 128px;
-  border-radius: 8px;
+.pass-card__seam {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 14px;
+  fill: none;
+  stroke: #6a6a6a;
+  stroke-width: 0.7;
+}
+
+.pass-card__seam path {
+  vector-effect: non-scaling-stroke;
 }
 
 .pass-card__zone {
+  position: relative;
   overflow: hidden;
-  padding: 14px 20px;
-  border-top: 1px solid var(--pass-line);
-  /* 32 characters, 0.6em each, always fit the card's width. */
-  font: 400 clamp(12px, 3.9vw, 20px) / 1.5 var(--pass-mono);
+  padding: 16px 20px 20px;
+  /* 32 characters, 0.6em each, fill the card's width exactly. */
+  font: 400 calc((100cqw - 42px) / 19.3) / 1.6 var(--pass-mono);
   color: var(--pass-muted);
 }
 
 .pass-card__zone span {
   display: block;
   white-space: nowrap;
+}
+
+@container (min-width: 600px) {
+  .pass-card__top {
+    padding: 28px 36px 0;
+    font-size: 13px;
+  }
+
+  .pass-card__body {
+    flex-direction: row;
+    gap: 64px;
+    padding: 60px 14px 64px 36px;
+    text-align: left;
+  }
+
+  .pass-card__portrait {
+    width: 168px;
+    height: 168px;
+  }
+
+  .pass-card__photo {
+    font-size: 60px;
+  }
+
+  .pass-card__portrait + .pass-card__who {
+    margin-top: 0;
+  }
+
+  .pass-card__qr {
+    margin-left: -44px;
+    width: 196px;
+    height: 196px;
+  }
+
+  .pass-card dl {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 36px 32px;
+  }
+
+  .pass-card__zone {
+    padding: 20px 36px 26px;
+    /* Wider set, as on a real document: 0.6em plus 0.4em of air. */
+    font-size: calc((100cqw - 72px) / 32);
+    letter-spacing: 0.4em;
+  }
 }
 
 /* ---- sections -------------------------------------------------------------- */
@@ -264,6 +355,7 @@
 }
 
 .pass-steps li {
+  background: #0a0a0a;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -483,6 +575,7 @@
 }
 
 .pass-soul {
+  background: #0a0a0a;
   padding: 16px;
   border: 1px solid var(--pass-line);
   border-radius: 12px;
@@ -494,6 +587,7 @@
 /* ---- the voice player --------------------------------------------------------- */
 
 .pass-player {
+  background: #0a0a0a;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -630,32 +724,6 @@
 @media (min-width: 640px) {
   .pass-page main {
     padding: 32px 32px 96px;
-  }
-
-  .pass-card__body {
-    flex-direction: row;
-    gap: 28px;
-    padding: 32px;
-  }
-
-  .pass-card__photo {
-    width: 160px;
-    height: 160px;
-    font-size: 56px;
-  }
-
-  .pass-card__who {
-    flex: 1;
-    width: auto;
-  }
-
-  .pass-card dl {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .pass-card__zone {
-    padding: 16px 32px;
   }
 
   .pass-steps {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AgentIcon } from '@/components/Kit/agentIcon'
 
 /**
  * An agent's face: its avatar when one was made, its icon otherwise -- and
@@ -18,7 +19,7 @@ export function AgentFace({
   if (!url || broken)
     return (
       <span className={className} aria-hidden="true">
-        {icon}
+        <AgentIcon mark={icon} />
       </span>
     )
   return (

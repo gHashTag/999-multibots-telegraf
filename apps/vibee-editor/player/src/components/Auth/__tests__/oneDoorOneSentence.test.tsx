@@ -303,9 +303,10 @@ describe('the wiring that keeps the sentence honest', () => {
     // Without this the absolutely-positioned close button lands in the
     // window's corner instead of the card's.
     expect(card).toMatch(/position:\s*relative/)
-    // The site's own sign-in card (website ClientsConsole.tsx).
-    expect(card).toMatch(/background:\s*#0b0d0c/)
-    expect(card).toMatch(/border-radius:\s*6px/)
+    // The UI Kit's card: black, a hairline, 16px corners. No green, no gold.
+    expect(card).toMatch(/background:\s*#000/)
+    expect(card).toMatch(/border-radius:\s*16px/)
+    expect(css).not.toMatch(/#00ff88|#ffd700|--vibee-green/i)
 
     // EVERY `.login-modal…` rule in the sheet, including the ones inside
     // @media blocks. The old check sliced from `.login-modal-overlay` to

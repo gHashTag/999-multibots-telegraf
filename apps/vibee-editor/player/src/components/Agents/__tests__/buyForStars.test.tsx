@@ -81,7 +81,7 @@ describe('the Stars button on a package card', () => {
     draw('ru')
     for (const pkg of AGENT_PACKAGES) {
       const stars = agentPackageStars(pkg).toLocaleString('ru-RU')
-      expect(button(pkg.id).textContent).toBe(`Купить за ${stars} ⭐ в месяц`)
+      expect(button(pkg.id).textContent).toBe(`Купить за ${stars} ★ в месяц`)
       expect(button(pkg.id).getAttribute('aria-label')).toContain(pkg.name.ru)
       const note = host.querySelector(
         `[data-testid="package-${pkg.id}"] .package-card__buy-note`

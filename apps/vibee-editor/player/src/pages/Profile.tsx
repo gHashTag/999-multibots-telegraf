@@ -328,7 +328,7 @@ export function ProfilePage() {
       <>
         <Header />
         <HiveAccountLink isOwn={isOwn} />
-        <div className="profile-page">
+        <div className="profile-page kit-sky">
           <div className="profile-page__container">
             {badge}
             <WelcomeOnboarding

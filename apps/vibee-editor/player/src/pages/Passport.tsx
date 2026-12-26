@@ -24,6 +24,7 @@ import {
   COPIED_MS,
   SOUL_MAX_CHARS,
 } from '../../../packages/vibee-atoms/src/spec/digital-passport.gen'
+import '@/components/Kit/kit.css'
 import '@/components/Passport/Passport.css'
 
 type Question =
@@ -336,6 +337,11 @@ export function PassportPage() {
             ? t.progressReady
             : t.progressLeft(readyCount)}
         </p>
+        <ul className="kit-steps" aria-hidden="true">
+          {passport.steps.map((s, i) => (
+            <li key={s.id} data-on={i < readyCount} />
+          ))}
+        </ul>
         <ol className="pass-steps">
           {passport.steps.map(s => {
             const Icon = icons[s.id]
@@ -664,7 +670,7 @@ export function PassportPage() {
               void run(async () =>
                 api.saveBlob(
                   await passportPng({
-                    title: t.twin,
+                    title: t.page,
                     name: passport.name || t.noName,
                     username: passport.username,
                     number: passport.number,
@@ -767,7 +773,7 @@ export function PassportPage() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="pass-page">
+    <div className="pass-page kit-sky">
       <Header />
       <main id="main-content">{children}</main>
     </div>

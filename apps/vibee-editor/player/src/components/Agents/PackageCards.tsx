@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Clapperboard, Headset, Wrench } from 'lucide-react'
 import {
   AGENT_PACKAGES,
   agentPackageCharge,
@@ -28,7 +29,7 @@ const copy = {
       `${tokens} tokens a month ≈ ${reels} reels`,
     textTokens: (tokens: string) =>
       `${tokens} tokens a month for client replies · text only`,
-    buy: (stars: string) => `Buy for ${stars} ⭐ a month`,
+    buy: (stars: string) => `Buy for ${stars} ★ a month`,
     buyLabel: (name: string, stars: string, usd: number) =>
       `Buy ${name} for ${stars} Telegram Stars a month, about $${usd}`,
     buyNote: (usd: number, renews: boolean) =>
@@ -50,7 +51,7 @@ const copy = {
       `${tokens} токенов в месяц ≈ ${reels} рилсов`,
     textTokens: (tokens: string) =>
       `${tokens} токенов в месяц на ответы клиентам · только текст`,
-    buy: (stars: string) => `Купить за ${stars} ⭐ в месяц`,
+    buy: (stars: string) => `Купить за ${stars} ★ в месяц`,
     buyLabel: (name: string, stars: string, usd: number) =>
       `Купить ${name} за ${stars} звёзд Telegram в месяц, около $${usd}`,
     buyNote: (usd: number, renews: boolean) =>
@@ -109,6 +110,7 @@ export function PackageCards({
         const renews = agentPackageCharge(pkg) === 'month'
         const tokens = monthTokens(pkg.allowanceUsd)
         const note = purchase.noteFor(pkg.id)
+        const Icon = !pkg.media ? Headset : pkg.popular ? Clapperboard : Wrench
         return (
           <article
             key={pkg.id}
@@ -119,7 +121,7 @@ export function PackageCards({
               <span className="package-card__badge">{text.popular}</span>
             ) : null}
             <span className="package-card__icon" aria-hidden="true">
-              {pkg.icon}
+              <Icon size={22} strokeWidth={1.5} />
             </span>
             <h3 className="package-card__name">{pkg.name[l]}</h3>
             <p className="package-card__price">

@@ -10,6 +10,7 @@ import {
   publicPageUrl,
   type PublicPassport,
 } from '@/lib/passport'
+import '@/components/Kit/kit.css'
 import '@/components/Passport/Passport.css'
 
 /** What a stranger with the link sees: only what the owner switched on. */
@@ -38,7 +39,7 @@ export function PublicPassportPage() {
   }, [token])
 
   return (
-    <div className="pass-page">
+    <div className="pass-page kit-sky">
       <main id="main-content">
         {card && card !== 'failed' ? (
           <>

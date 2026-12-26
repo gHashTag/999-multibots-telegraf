@@ -5,10 +5,12 @@ import {
   Routes,
   Route,
   Navigate,
+  Link,
   useLocation,
 } from 'react-router-dom'
 import { useAtomValue } from 'jotai'
-import { LanguageProvider } from '@/hooks/useLanguage'
+import { LanguageProvider, useLanguage } from '@/hooks/useLanguage'
+import { isTelegram } from '@/lib/telegram'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { JotaiProvider } from '@/atoms/Provider'
 import { myProfileAtom, userAtom } from '@/atoms'
@@ -27,6 +29,9 @@ import {
 import { EmbedBridge } from '@/components/Navigation/EmbedBridge'
 import { ReturnToGame } from '@/components/Navigation/ReturnToGame'
 import { LoginModal } from '@/components/Auth/LoginModal'
+import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
+import '@/components/Kit/kit.css'
+import '@/components/Passport/Passport.css'
 import { EmbedGuestGate } from '@/components/Navigation/EmbedGuestGate'
 import './App.css'
 
@@ -164,102 +169,42 @@ export function ProfileRedirect() {
  * Telegram, перезапускать мини-апп и писать в поддержку о том, чего нет.
  */
 function ProfileHasNoUsername() {
+  const { t } = useLanguage()
   return (
-    <div
-      style={{
-        minHeight: '60vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        padding: 24,
-        textAlign: 'center',
-      }}
-    >
-      <h2 style={{ margin: 0, fontSize: 18 }}>Профиль открывается по имени</h2>
-      <p
-        style={{
-          margin: 0,
-          maxWidth: 420,
-          opacity: 0.7,
-          fontSize: 14,
-          lineHeight: 1.5,
-        }}
-      >
-        Мы вас узнали, но у вашего аккаунта Telegram нет @имени — а страница
-        профиля живёт по нему. Задайте имя в Telegram: «Настройки» → «Имя
-        пользователя», и вернитесь сюда.
-      </p>
-      <a
-        href="/feed"
-        style={{
-          marginTop: 8,
-          minHeight: 44,
-          display: 'inline-flex',
-          alignItems: 'center',
-          padding: '0 16px',
-          borderRadius: 12,
-          border: '1px solid rgba(255,255,255,0.15)',
-          textDecoration: 'none',
-          color: 'inherit',
-        }}
-      >
-        Открыть ленту
-      </a>
+    <div className="pass-page kit-sky">
+      <main id="main-content">
+        <div className="pass-gate">
+          <h1>{t('login.noNameTitle')}</h1>
+          <p>{t('login.noNameBody')}</p>
+          <Link className="pass-btn" to="/feed">
+            {t('login.openFeed')}
+          </Link>
+        </div>
+      </main>
     </div>
   )
 }
 
 /**
- * Что показать вместо профиля, когда неизвестно, чей он.
- *
- * Пустой экран честнее подменённого, но объясняющий — лучше обоих.
+ * The profile of nobody in particular. In a browser the person signs in right
+ * here, with Telegram's own widget; inside Telegram without a signature there
+ * is nothing to sign in with, so it says where to open the app instead.
  */
 function ProfileNeedsSignIn() {
+  const { t } = useLanguage()
+  const inside = isTelegram()
   return (
-    <div
-      style={{
-        minHeight: '60vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        padding: 24,
-        textAlign: 'center',
-      }}
-    >
-      <h2 style={{ margin: 0, fontSize: 18 }}>Профиль не открыть</h2>
-      <p
-        style={{
-          margin: 0,
-          maxWidth: 420,
-          opacity: 0.7,
-          fontSize: 14,
-          lineHeight: 1.5,
-        }}
-      >
-        Мы не знаем, чей профиль показывать: подпись Telegram сюда не пришла.
-        Откройте приложение внутри Telegram — там она есть.
-      </p>
-      <a
-        href="/feed"
-        style={{
-          marginTop: 8,
-          minHeight: 44,
-          display: 'inline-flex',
-          alignItems: 'center',
-          padding: '0 20px',
-          borderRadius: 10,
-          background: '#2f6b3f',
-          color: '#000',
-          fontWeight: 600,
-          textDecoration: 'none',
-        }}
-      >
-        Открыть ленту
-      </a>
+    <div className="pass-page kit-sky">
+      <main id="main-content">
+        <div className="pass-gate">
+          <h1>{t(inside ? 'login.tgUnsignedTitle' : 'login.title')}</h1>
+          <p>{t(inside ? 'login.tgUnsignedBody' : 'login.subtitle')}</p>
+          {!inside && <TelegramLoginButton size="large" />}
+          <Link className="pass-btn" to="/feed">
+            {t('login.openFeed')}
+          </Link>
+        </div>
+      </main>
     </div>
   )
 }

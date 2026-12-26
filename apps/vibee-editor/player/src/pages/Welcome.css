@@ -4,6 +4,7 @@
   --vibee-green: #f8f8f8;
   --vibee-gold: #f8f8f8;
   background: #000;
+  overflow-x: clip;
   color: #f8f8f8;
   font-family: 'Outfit', system-ui, sans-serif;
 }
@@ -84,6 +85,7 @@
 .welcome-points li {
   display: grid;
   gap: 4px;
+  align-content: start;
   padding: 16px 18px;
   border-right: 1px solid #333;
 }
@@ -541,4 +543,52 @@
 .welcome-page .package-card--popular .package-card__buy {
   background: #f8f8f8;
   color: #000;
+}
+
+/* The hero stands in the Kit's frame: brackets on two opposite corners. */
+.welcome-points {
+  position: relative;
+  background: #0a0a0a;
+}
+.welcome-points::before,
+.welcome-points::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid #f8f8f8;
+  pointer-events: none;
+}
+.welcome-points::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 12px;
+}
+.welcome-points::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 12px;
+}
+.welcome-steps li,
+.welcome-wallet,
+.welcome-agent__proof,
+.welcome-agent__try {
+  background: #0a0a0a;
+}
+.welcome-steps li::before {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+.welcome-page h1 + * {
+  margin-top: 16px;
+}
+
+/* On a wide screen the way in is a button, not a bar across the page. */
+@media (min-width: 768px) {
+  .welcome-exits .welcome-exit {
+    max-width: 420px;
+    margin-inline: auto;
+  }
 }
