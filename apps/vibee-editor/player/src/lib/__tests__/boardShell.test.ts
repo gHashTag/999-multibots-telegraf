@@ -79,9 +79,9 @@ describe('the stylesheet reaches only the framed app', () => {
 
   it('carries the board tokens it was measured against', () => {
     for (const token of [
-      '#00ff88',
-      'rgba(0, 255, 136, 0.22)',
-      'rgba(2, 8, 6, 0.88)',
+      '--board-green: #f8f8f8',
+      '--board-line: rgba(255, 255, 255, 0.143)',
+      '--board-panel: rgba(7, 7, 7, 0.88)',
       'JetBrains Mono',
     ]) {
       expect(css, token).toContain(token)

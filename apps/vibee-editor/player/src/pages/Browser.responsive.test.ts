@@ -92,9 +92,9 @@ describe('the button to open the browser', () => {
     expect(rule![1]).toMatch(/align-items: center/)
   })
 
-  it('is the app pill: green with black on it', () => {
+  it('is the app pill: white with black on it', () => {
     const rule = css.match(/\.remote-browser__cta \{([^}]*)\}/)
-    expect(rule![1]).toContain('background: #00ff88')
+    expect(rule![1]).toContain('background: #f8f8f8')
     expect(rule![1]).toContain('color: #000')
   })
 })
@@ -153,7 +153,7 @@ describe('the agent at the wheel is visible from across the room', () => {
     const width = Number(/border-width:\s*(\d+)px/.exec(rule![1])?.[1])
     /* The owner asked for a thicker line; 2px was the one they could miss. */
     expect(width).toBeGreaterThanOrEqual(4)
-    expect(rule![1]).toMatch(/box-shadow:[^;]*rgba\(0, 255, 136/)
+    expect(rule![1]).toMatch(/box-shadow:[^;]*rgba\(255, 255, 255/)
   })
 
   it('never takes a tap, whatever it draws', () => {
@@ -164,6 +164,6 @@ describe('the agent at the wheel is visible from across the room', () => {
   })
 
   it('says it on the island as well', () => {
-    expect(css).toMatch(/\.detent-sheet--working \{[^}]*rgba\(0, 255, 136/)
+    expect(css).toMatch(/\.detent-sheet--working \{[^}]*rgba\(255, 255, 255/)
   })
 })
