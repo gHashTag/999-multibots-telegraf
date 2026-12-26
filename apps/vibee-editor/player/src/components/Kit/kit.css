@@ -249,3 +249,72 @@
     animation: none;
   }
 }
+
+/* The mark, its petals breathing one after another, as on t27.ai. */
+.kit-mark path {
+  animation: kit-petal 3.2s ease-in-out infinite;
+}
+@keyframes kit-petal {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/*
+ * SNOW, from the tenth of December to the fourteenth of January
+ * (automation/chat-studio.t27). Two tiles of flakes fall at two speeds behind
+ * the page; each moves by exactly its own height, so the loop has no seam.
+ */
+.kit-snow {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kit-snow::before,
+.kit-snow::after {
+  content: '';
+  position: absolute;
+  inset: -420px 0 0;
+  background-image:
+    radial-gradient(
+      circle at 38px 60px,
+      rgba(255, 255, 255, 0.75) 0 1.6px,
+      transparent 2.4px
+    ),
+    radial-gradient(
+      circle at 192px 214px,
+      rgba(255, 255, 255, 0.5) 0 2.2px,
+      transparent 3.2px
+    ),
+    radial-gradient(
+      circle at 118px 342px,
+      rgba(255, 255, 255, 0.65) 0 1.3px,
+      transparent 2.1px
+    ),
+    radial-gradient(
+      circle at 266px 118px,
+      rgba(255, 255, 255, 0.4) 0 1.8px,
+      transparent 2.7px
+    );
+  background-size: 300px 420px;
+  animation: kit-snow 19s linear infinite;
+}
+.kit-snow::after {
+  background-position: 140px 0;
+  opacity: 0.55;
+  animation-duration: 33s;
+}
+@keyframes kit-snow {
+  to {
+    transform: translateY(420px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-mark path,
+  .kit-snow::before,
+  .kit-snow::after {
+    animation: none;
+  }
+}

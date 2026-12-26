@@ -1,0 +1,379 @@
+/**
+ * THE CHAT THAT MAKES THINGS: presentations and reels of star particles
+ * (automation/chat-studio.t27). The rules of a deck -- what a message asks
+ * for, the plan, the pictures, the link -- are gHashTag/t27-chat, vendored.
+ * Here: what is kept on this device, and the order of the steps.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { atom, useAtom, type WritableAtom } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
+import {
+  HOLIDAY_ART,
+  REEL_LENGTH,
+  STUDIO_KEEP,
+  sizeOfKind,
+  type StudioKind,
+} from '../../../packages/vibee-atoms/src/chat-studio'
+import {
+  asJson,
+  countOf,
+  deckFromPlan,
+  deckFromText,
+  edit,
+  isPaste,
+  pack,
+  shapeAsk,
+  sizeOf,
+  topicOf,
+  wantsDeck,
+  wantsNew,
+  type Deck,
+} from '../vendor/t27-chat/lib/homeDeck'
+import {
+  findDoor,
+  readDrawings,
+  readPlan,
+  run,
+} from '../vendor/t27-chat/lib/homeAgent'
+import {
+  WORDS,
+  type Lang,
+  type Words,
+} from '../vendor/t27-chat/lib/homeChat.gen'
+
+export { wantsDeck, type Deck, type Lang }
+export const studioWords = (lang: Lang): Words => WORDS[lang]
+
+export interface StudioItem {
+  id: string
+  kind: StudioKind
+  /** What the person asked for. */
+  said: string
+  /** How many messages stood above it, so it keeps its place in the talk. */
+  after: number
+  /** 0 plan, 1 build, 2 done; absent once there is an answer. */
+  step?: number
+  deck?: Deck
+  /** The deck in a link; it stands after the #, so no server sees it. */
+  code?: string
+  by?: string
+  note?: string
+  drawing?: boolean
+  drew?: string
+  retry?: boolean
+}
+
+type Items = StudioItem[]
+type ItemsAtom = WritableAtom<Items, [Items | ((prev: Items) => Items)], void>
+
+const atoms = new Map<string, ItemsAtom>()
+
+/** What was running when the app was closed is not running now. */
+export const settled = (items: Items): Items =>
+  items.map(i =>
+    i.step !== undefined && !i.deck
+      ? { ...i, step: undefined, retry: true }
+      : i.drawing
+        ? { ...i, drawing: false }
+        : i
+  )
+
+export function studioAtomFor(thread: string): ItemsAtom {
+  let found = atoms.get(thread)
+  if (!found) {
+    const stored = atomWithStorage<Items>(
+      `t27-studio:${thread}`,
+      [],
+      undefined,
+      {
+        getOnInit: true,
+      }
+    )
+    const live = atom<Items | null>(null)
+    found = atom(
+      get => get(live) ?? settled(get(stored)),
+      (get, set, update) => {
+        const prev = get(live) ?? settled(get(stored))
+        const next = (
+          typeof update === 'function' ? update(prev) : update
+        ).slice(-STUDIO_KEEP)
+        set(live, next)
+        try {
+          set(stored, next)
+        } catch {
+          // A full or private storage: the talk lives until the page closes.
+        }
+      }
+    )
+    atoms.set(thread, found)
+  }
+  return found
+}
+
+const HOLIDAY =
+  /рождеств|новогод|нов(?:ый|ого|ым) год|christmas|new year|holiday/iu // cyrillic-ok
+export const isHoliday = (said: string): boolean => HOLIDAY.test(said)
+
+/** A holiday deck wears the holiday drawings, in turn. */
+export function festive(deck: Deck): Deck {
+  const art = Object.values(HOLIDAY_ART)
+  return {
+    ...deck,
+    slides: deck.slides.map((s, i) => ({ ...s, p: art[i % art.length] })),
+  }
+}
+
+/** A ready deck: the words are there at once, no model is asked. */
+export const readyDeck = (
+  lang: Lang,
+  slides: readonly (readonly [string, string, string])[]
+): Deck => ({
+  v: 1,
+  lang,
+  from: 'text',
+  src: [],
+  slides: slides.map(([h, t, art]) => ({ h, t, p: HOLIDAY_ART[art] })),
+})
+
+const newId = () =>
+  `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+
+export function useStudio(thread: string, lang: Lang, model: string) {
+  const [items, setItems] = useAtom(
+    useMemo(() => studioAtomFor(thread), [thread])
+  )
+  const [busy, setBusy] = useState(false)
+  const turn = useRef(0)
+  const latest = useRef(items)
+  useEffect(() => {
+    latest.current = items
+  }, [items])
+  const w = WORDS[lang]
+
+  const patch = useCallback(
+    (id: string, more: Partial<StudioItem>) =>
+      setItems(all => all.map(x => (x.id === id ? { ...x, ...more } : x))),
+    [setItems]
+  )
+
+  /** The pictures come after the slides: the deck is read while they are drawn. */
+  const illustrate = useCallback(
+    async (id: string, deck: Deck, which: number[], me: number) => {
+      if (!which.length) return
+      patch(id, { drawing: true })
+      const told = JSON.stringify(
+        which.map(i => ({
+          head: deck.slides[i].h || deck.slides[i].t,
+          text: i ? deck.slides[i].t : '',
+        }))
+      )
+      const r = await run(
+        {
+          task: 'draw',
+          lang,
+          topic: deck.slides[0].t.slice(0, 400),
+          n: which.length,
+          deck: told,
+        },
+        model
+      )
+      if (me !== turn.current) return
+      const list = r ? readDrawings(r.text) : []
+      const slides = deck.slides.map((s, i) => {
+        const p = list[which.indexOf(i)]
+        return which.includes(i) && p ? { ...s, p } : s
+      })
+      if (!list.slice(0, which.length).some(Boolean)) {
+        patch(id, { drawing: false, drew: w.noDraw })
+        return
+      }
+      const next = { ...deck, slides }
+      const code = await pack(next)
+      if (me !== turn.current) return
+      patch(id, { deck: next, code, drawing: false, drew: undefined })
+    },
+    [lang, model, patch, w]
+  )
+
+  const make = useCallback(
+    async (id: string, said: string, kind: StudioKind, me: number) => {
+      patch(id, { step: 0, note: undefined, retry: false })
+      const n =
+        kind === 'reel' && !/\d/.test(said) ? REEL_LENGTH : countOf(said)
+      const topic = topicOf(said)
+      const holiday = isHoliday(said)
+      let deck: Deck | null = null
+      let by = ''
+      if (isPaste(said)) deck = deckFromText(said, n, lang, null)
+      else
+        // Every slide at once; an answer that holds too few is asked for again, once.
+        for (let k = 0; k < 2; k++) {
+          const r = await run({ task: 'plan', lang, topic, n: n - 1 }, model)
+          if (me !== turn.current) return
+          const plan = r && readPlan(r.text)
+          if (
+            r &&
+            plan &&
+            (!deck || plan.slides.length >= deck.slides.length)
+          ) {
+            deck = deckFromPlan(
+              topic,
+              { ...plan, slides: plan.slides.slice(0, n - 1) },
+              r.sources,
+              lang
+            )
+            by = r.model
+          }
+          if (!r || (deck && deck.slides.length >= n)) break
+        }
+      if (!deck) {
+        patch(id, { step: undefined, note: w.noAgent, retry: true })
+        return
+      }
+      deck.size = sizeOf(said) ?? sizeOfKind(kind)
+      if (holiday) deck = festive(deck)
+      patch(id, { step: 1 })
+      const code = await pack(deck)
+      if (me !== turn.current) return
+      patch(id, { step: undefined, deck, code, by })
+      if (!holiday && (await findDoor()).door !== 'none')
+        await illustrate(
+          id,
+          deck,
+          deck.slides.map((_, i) => i),
+          me
+        )
+    },
+    [illustrate, lang, model, patch, w]
+  )
+
+  /** A change to the deck that is there; false when the words ask for another. */
+  const change = useCallback(
+    async (item: StudioItem, said: string, me: number): Promise<boolean> => {
+      const deck = item.deck
+      if (!deck || isPaste(said) || wantsNew(said)) return false
+      const id = item.id
+      const shape = shapeAsk(said)
+      if (shape) {
+        const next = { ...deck, size: shape.size ?? deck.size }
+        patch(id, { deck: next, note: w.changed })
+        return true
+      }
+      const r = edit(deck, said, null)
+      if (r && 'deck' in r) {
+        const code = await pack(r.deck)
+        if (me === turn.current)
+          patch(id, { deck: r.deck, code, note: w.changed })
+        return true
+      }
+      if (r && r.say !== 'noTopic') {
+        patch(id, { note: r.n ? `${w[r.say]} ${r.n}.` : w[r.say] })
+        return true
+      }
+      // In the author's own words: the agent makes the change.
+      patch(id, { drawing: true, note: undefined })
+      const reply = await run(
+        { task: 'revise', lang, topic: said, deck: asJson(deck) },
+        model
+      )
+      if (me !== turn.current) return true
+      const plan = reply && readPlan(reply.text)
+      if (!plan) {
+        patch(id, { drawing: false, note: w.noAgent })
+        return true
+      }
+      const next = {
+        ...deckFromPlan(
+          deck.slides[0].t,
+          plan,
+          deck.src,
+          deck.lang,
+          deck.slides
+        ),
+        size: deck.size,
+      }
+      const code = await pack(next)
+      patch(id, {
+        drawing: false,
+        deck: next,
+        code,
+        by: reply.model,
+        note: w.changed,
+      })
+      const had = new Set(deck.slides.map(s => s.p))
+      if (!Object.values(HOLIDAY_ART).some(p => had.has(p)))
+        await illustrate(
+          id,
+          next,
+          next.slides.flatMap((s, i) => (had.has(s.p) ? [] : [i])),
+          me
+        )
+      return true
+    },
+    [illustrate, lang, model, patch, w]
+  )
+
+  const guarded = useCallback(async (job: (me: number) => Promise<unknown>) => {
+    const me = ++turn.current
+    setBusy(true)
+    try {
+      await job(me)
+    } finally {
+      if (me === turn.current) setBusy(false)
+    }
+  }, [])
+
+  const send = useCallback(
+    (raw: string, kind: StudioKind, after: number, another = false) => {
+      const said = raw.trim()
+      if (!said) return
+      void guarded(async me => {
+        const last = latest.current[latest.current.length - 1]
+        if (
+          !another &&
+          last?.deck &&
+          last.after === after &&
+          (await change(last, said, me))
+        )
+          return
+        const id = newId()
+        setItems(all => [...all, { id, kind, said, after, step: 0 }])
+        await make(id, said, kind, me)
+      })
+    },
+    [change, guarded, make, setItems]
+  )
+
+  const again = useCallback(
+    (item: StudioItem) =>
+      void guarded(me => make(item.id, item.said, item.kind, me)),
+    [guarded, make]
+  )
+
+  /** A ready deck goes straight into the talk. */
+  const place = useCallback(
+    (said: string, deck: Deck, kind: StudioKind, after: number) =>
+      void guarded(async () => {
+        const whole = { ...deck, size: sizeOfKind(kind) }
+        const code = await pack(whole)
+        setItems(all => [
+          ...all,
+          { id: newId(), kind, said, after, deck: whole, code },
+        ])
+      }),
+    [guarded, setItems]
+  )
+
+  const resize = useCallback(
+    (item: StudioItem, size: string) =>
+      item.deck && patch(item.id, { deck: { ...item.deck, size } }),
+    [patch]
+  )
+  const clear = useCallback(() => {
+    turn.current++
+    setBusy(false)
+    setItems([])
+  }, [setItems])
+
+  return { items, busy, send, again, place, resize, clear }
+}

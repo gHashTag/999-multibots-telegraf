@@ -1,0 +1,301 @@
+/**
+ * A PRESENTATION OR A REEL IN THE TALK: the player of star particles (the
+ * vendored public/kit/deck/deck.html), what can be done with it, and the
+ * making of its files. The slide is laid out at the size it is saved in and
+ * only shown smaller. Films and pictures are taken by a second, unseen frame
+ * of the same page, on this device; nothing is sent to a server for it.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { KitButton, KitCard, KitChips } from '@/components/Kit/controls'
+import { saveFile } from '@/lib/saveFile'
+import { isTelegram, openTelegramLink } from '@/lib/telegram'
+import { studioWords, type Lang, type StudioItem } from '@/lib/studio'
+import { SHORT_SIDE, SIZES } from '@/vendor/t27-chat/lib/homeChat.gen'
+import { zip } from '@/vendor/t27-chat/lib/zip'
+import { studioCopy } from './copy'
+
+type Size = (typeof SIZES)[number]
+interface Taken {
+  name: string
+  blob: Blob
+}
+const PLAYER = '/kit/deck/deck.html'
+
+const board = (s: Size) => {
+  const k = SHORT_SIDE / Math.min(s.w, s.h)
+  return { w: s.w * k, h: s.h * k }
+}
+const plain = (s: string) =>
+  s
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 48) || 't27'
+
+export const giftLink = (item: StudioItem, size: Size): string =>
+  `${window.location.origin}/gift.html?size=${size.w}x${size.h}#${item.code}`
+
+export function StudioCard({
+  item,
+  lang,
+  live,
+  onSize,
+  onAgain,
+}: {
+  item: StudioItem
+  lang: Lang
+  /** Only the newest card runs the engine; the others wait for a press. */
+  live: boolean
+  onSize: (id: string) => void
+  onAgain: () => void
+}) {
+  const c = studioCopy(lang)
+  const w = studioWords(lang)
+  const { deck, code } = item
+  const frame = useRef<HTMLIFrameElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const stop = useRef<(() => void) | null>(null)
+  const [woken, setWoken] = useState(false)
+  const [at, setAt] = useState(0)
+  const [note, setNote] = useState('')
+  const [more, setMore] = useState(false)
+  const [room, setRoom] = useState({ w: 640, h: 360 })
+  const [job, setJob] = useState<{ what: string; done: number } | null>(null)
+
+  const size = SIZES.find(s => s.id === deck?.size) ?? SIZES[0]
+  const b = board(size)
+  const fit = Math.min(room.w / b.w, room.h / b.h)
+
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return
+      if (e.data?.type === 't27-deck:at') setAt(Number(e.data.i) || 0)
+    }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
+  const shown = Boolean(deck && code)
+  useEffect(() => {
+    const el = stage.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth && el.clientHeight)
+        setRoom({ w: el.clientWidth, h: el.clientHeight })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [shown])
+  useEffect(() => {
+    if (!note) return
+    const t = window.setTimeout(() => setNote(''), 9000)
+    return () => window.clearTimeout(t)
+  }, [note])
+  useEffect(() => () => stop.current?.(), [])
+
+  /** One run of the unseen frame; empty when it was stopped. */
+  const shoot = useCallback(
+    (s: Size, kind: 'video' | 'images', tell: (p: number) => void) =>
+      new Promise<{ files?: Taken[]; error?: string }>(done => {
+        const el = document.createElement('iframe')
+        const l = board(s)
+        const end = (r: { files?: Taken[]; error?: string }) => {
+          window.removeEventListener('message', on)
+          el.remove()
+          stop.current = null
+          done(r)
+        }
+        const on = (e: MessageEvent) => {
+          if (e.source !== el.contentWindow) return
+          if (e.data?.type !== 't27-deck:film') return
+          if (e.data.files || e.data.error) end(e.data)
+          else tell(Number(e.data.p) || 0)
+        }
+        window.addEventListener('message', on)
+        stop.current = () => end({})
+        el.className = 'studio-film'
+        el.tabIndex = -1
+        el.setAttribute('aria-hidden', 'true')
+        el.style.cssText = `width:${l.w}px;height:${l.h}px;transform:scale(.02)`
+        el.src = `${PLAYER}?film=${kind}&size=${s.w}x${s.h}#${code}`
+        document.body.append(el)
+      }),
+    [code]
+  )
+
+  if (!deck || !code)
+    return (
+      <KitCard className="studio-card" data-testid="studio-card">
+        {item.step !== undefined ? (
+          <p className="studio-wait" role="status">
+            <i /> {item.step === 0 ? c.plan : c.build}
+          </p>
+        ) : null}
+        {item.note ? <p className="studio-note">{item.note}</p> : null}
+        {item.retry ? <KitButton onClick={onAgain}>{c.retry}</KitButton> : null}
+      </KitCard>
+    )
+
+  const count = deck.slides.length
+  const name = plain(deck.slides[0].t)
+  const running = live || woken
+  const go = (i: number) =>
+    frame.current?.contentWindow?.postMessage(
+      { type: 't27-deck:go', i: Math.min(count - 1, Math.max(0, i)) },
+      '*'
+    )
+
+  const take = async (kind: 'video' | 'images') => {
+    const what = kind === 'video' ? w.filming : w.shooting
+    setNote('')
+    setJob({ what, done: 0 })
+    const r = await shoot(size, kind, done => setJob({ what, done }))
+    setJob(null)
+    if (!r.files) {
+      if (r.error) setNote(r.error === 'codec' ? w.noVideo : r.error)
+      return
+    }
+    const tag = `${name}-${size.w}x${size.h}`
+    const files = r.files.map(f => ({ name: `${tag}${f.name}`, blob: f.blob }))
+    try {
+      const one =
+        files.length === 1
+          ? files[0]
+          : { name: `${tag}.zip`, blob: await zip(files) }
+      if ((await saveFile(one.blob, one.name)) === 'saved')
+        setNote(kind === 'video' ? `${w.saved}. ${w.noSound}` : `${w.saved}.`)
+    } catch {
+      setNote(w.stop)
+    }
+  }
+
+  const share = async () => {
+    const url = giftLink(item, size)
+    if (
+      isTelegram() &&
+      openTelegramLink(
+        `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(deck.slides[0].t)}`
+      )
+    )
+      return
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches)
+      try {
+        await navigator.share({ title: deck.slides[0].t, url })
+        return
+      } catch {
+        // Closed, or refused: the link is copied below.
+      }
+    try {
+      await navigator.clipboard.writeText(url)
+      setNote(c.shared)
+    } catch {
+      setNote(w.notCopied)
+    }
+  }
+
+  return (
+    <KitCard
+      className={`studio-card${size.h > size.w ? ' is-tall' : ''}`}
+      data-testid="studio-card"
+    >
+      <div
+        className="studio-stage"
+        ref={stage}
+        style={{ aspectRatio: `${size.w} / ${size.h}` }}
+      >
+        {running ? (
+          <iframe
+            ref={frame}
+            key={`${size.id} ${code}`}
+            src={`${PLAYER}?size=${size.w}x${size.h}#${code}${at ? `~${at + 1}` : ''}`}
+            title={deck.slides[0].t}
+            tabIndex={-1}
+            style={{
+              width: b.w,
+              height: b.h,
+              left: (room.w - b.w * fit) / 2,
+              top: (room.h - b.h * fit) / 2,
+              transform: `scale(${fit})`,
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="studio-asleep"
+            onClick={() => setWoken(true)}
+          >
+            <b>{deck.slides[0].t}</b>
+            <span>{c.open}</span>
+          </button>
+        )}
+      </div>
+      {running ? (
+        <div className="studio-row studio-turn">
+          <KitButton
+            role="round"
+            aria-label={w.prev}
+            disabled={at === 0}
+            onClick={() => go(at - 1)}
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </KitButton>
+          <span>
+            {at + 1} / {count}
+          </span>
+          <KitButton
+            role="round"
+            aria-label={w.next}
+            disabled={at === count - 1}
+            onClick={() => go(at + 1)}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </KitButton>
+        </div>
+      ) : null}
+      {job ? (
+        <div className="studio-row">
+          <span className="studio-note" role="status">
+            {job.what} · {Math.round(job.done * 100)}%
+          </span>
+          <KitButton onClick={() => stop.current?.()}>{w.stop}</KitButton>
+        </div>
+      ) : (
+        <div className="studio-row">
+          <KitButton role="primary" onClick={() => void take('video')}>
+            {c.save}
+          </KitButton>
+          <KitButton onClick={() => void share()}>{c.share}</KitButton>
+          <KitButton aria-expanded={more} onClick={() => setMore(v => !v)}>
+            {c.more}
+          </KitButton>
+        </div>
+      )}
+      {more && !job ? (
+        <div className="studio-more">
+          <KitChips
+            label={w.format}
+            value={size.id}
+            options={SIZES.map(s => ({ id: s.id, name: s.id, title: s[lang] }))}
+            onPick={onSize}
+          />
+          <p className="studio-note">
+            {size.w} × {size.h} · {size[lang]}
+          </p>
+          <KitButton onClick={() => void take('images')}>
+            {c.pictures}
+          </KitButton>
+        </div>
+      ) : null}
+      {item.drawing ? (
+        <p className="studio-wait" role="status">
+          <i /> {c.drawing}
+        </p>
+      ) : null}
+      {note || item.note ? (
+        <p className="studio-note" role="status">
+          {note || item.note}
+        </p>
+      ) : null}
+      {live ? <p className="studio-note">{c.edits}</p> : null}
+    </KitCard>
+  )
+}

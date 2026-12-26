@@ -10,6 +10,9 @@ import { useAgentAvatars } from '@/hooks/useAgentAvatars'
 import { AgentFace } from '@/components/Chat/AgentFace'
 import { MyAgentPackage } from '@/components/Agents/MyAgentPackage'
 import { useUserLevel } from '@/hooks/useUserLevel'
+import { CrewOrbit } from '@/components/Kit/CrewOrbit'
+import { KitSnow } from '@/components/Kit/KitSnow'
+import { studioCopy } from '@/components/Studio/copy'
 import { AllAgentsCard } from '@/components/Agents/AllAgentsCard'
 import './Agents.css'
 
@@ -143,12 +146,19 @@ export function AgentsPage() {
 
   return (
     <div className="agents-page kit-sky">
+      <KitSnow />
       <Header />
       <main className="agents-main" id="main-content">
         <header className="agents-hero">
           <p className="agents-eyebrow">{text.eyebrow}</p>
           <h1>{text.title}</h1>
           <p className="agents-intro">{text.intro}</p>
+          {/* A press on TRI opens the chat that makes presentations. */}
+          <CrewOrbit
+            label={text.eyebrow}
+            hints={studioCopy(l).crew}
+            hrefOf={id => (id === 'tri' ? '/chat?make=deck' : `/chat?to=${id}`)}
+          />
         </header>
 
         <section className="agents-packages" id="packages">

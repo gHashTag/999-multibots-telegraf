@@ -1,4 +1,11 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import {
+  Fragment,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react'
 import {
   Link,
   Navigate,
@@ -7,6 +14,7 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { useAtom, useAtomValue, useStore } from 'jotai'
+import { ArrowUp } from 'lucide-react'
 import { agentMessagesAtomFor, agentDraftAtomFor } from '@/atoms/agentChat'
 import { clientWidgetsAtom } from '@/atoms/clientWidgets'
 import { widgetContext } from '@/lib/clientWidgets'
@@ -64,6 +72,20 @@ import type { VoiceSession } from '@/lib/voice/session'
 import { VoiceOverlay } from '@/components/Voice/VoiceOverlay'
 import { VoiceDock } from '@/components/Voice/VoiceDock'
 import { isConversationId, newConversationId } from '@/lib/conversations'
+import { KitSnow } from '@/components/Kit/KitSnow'
+import { StudioBar } from '@/components/Studio/StudioBar'
+import { StudioCard } from '@/components/Studio/StudioCard'
+import { StudioHero } from '@/components/Studio/StudioHero'
+import { studioCopy } from '@/components/Studio/copy'
+import { readyDeck, useStudio, wantsDeck, type StudioItem } from '@/lib/studio'
+import { CREW_AWAKE } from '@/lib/crew'
+import { findDoor } from '@/vendor/t27-chat/lib/homeAgent'
+import {
+  crewOf,
+  modeOf,
+  snowsOn,
+} from '../../../packages/vibee-atoms/src/chat-studio'
+import '@/components/Studio/Studio.css'
 import { useBackTo } from '@/lib/backTo'
 import {
   AGENT_SUGGESTIONS,
@@ -328,6 +350,30 @@ function ChatThread({
     const h = params.get('helper')
     return client && h && marketplaceAgentById(h) ? h : null
   })
+  /*
+   * THE STUDIO (automation/chat-studio.t27): in the person's own chat a line
+   * can become a presentation or a reel of star particles, and the picker says
+   * whom the line is for. A client's or a specialist's thread has neither.
+   */
+  const makes = splits && !marketplaceAgent
+  const sl = lang === 'ru' ? 'ru' : 'en'
+  const copy = studioCopy(sl)
+  const [mode, setMode] = useState(() => modeOf(params.get('make')))
+  const [crew, setCrew] = useState(() => crewOf(params.get('to')))
+  const [model, setModel] = useState('auto')
+  const [models, setModels] = useState<Record<string, boolean>>({})
+  const [another, setAnother] = useState(false)
+  const studio = useStudio(threadKey, sl, model)
+  useEffect(() => {
+    if (!makes || mode === 'auto') return
+    let live = true
+    void findDoor().then(d => {
+      if (live) setModels(d.up)
+    })
+    return () => {
+      live = false
+    }
+  }, [makes, mode])
   const draftAtom = useMemo(() => agentDraftAtomFor(threadKey), [threadKey])
   const [input, setInput] = useAtom(draftAtom)
   // The greeting of a client thread is short and names the client: the long
@@ -398,6 +444,11 @@ function ChatThread({
   const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  // A sent line gives its height back.
+  useEffect(() => {
+    if (!input && fieldRef.current) fieldRef.current.style.height = ''
+  }, [input])
 
   /**
    * ОБЩИЙ РАЗГОВОР: история подтягивается С СЕРВЕРА, а не только из браузера.
@@ -502,6 +553,15 @@ function ChatThread({
     if (scrollRef.current)
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
   }, [messages])
+  /** What was just made is read from its top. */
+  const madeCount =
+    studio.items.length * 2 +
+    (studio.items[studio.items.length - 1]?.deck ? 1 : 0)
+  useEffect(() => {
+    if (!makes || madeCount === 0) return
+    const all = scrollRef.current?.querySelectorAll('.studio-turned')
+    all?.[all.length - 1]?.scrollIntoView?.({ block: 'start' })
+  }, [makes, madeCount])
 
   /**
    * Отправка ушла в модуль вне React — src/lib/agentStream.ts.
@@ -578,6 +638,45 @@ function ChatThread({
       widgetsNow,
     ]
   )
+
+  /** The composer's own press: a card's answer or a retry never lands here. */
+  const submit = (text: string) => {
+    if (!makes || attachments.length > 0 || voiceRef.current) return send(text)
+    if (crew !== 'tri') {
+      setAttachmentError(copy.sleeping(crew === 'dsh' ? 'DSH' : 'Hermes'))
+      return
+    }
+    const kind = mode !== 'auto' ? mode : wantsDeck(text) ? 'deck' : null
+    if (!kind) return send(text)
+    if (!text.trim() || studio.busy) return
+    setMode(kind)
+    studio.send(text, kind, messages.length, another)
+    setAnother(false)
+    setInput('')
+  }
+  const lastMade = studio.items[studio.items.length - 1]
+  const card = (item: StudioItem) => (
+    <div key={item.id} className="studio-turned">
+      <div className="message user studio-said">
+        <div className="message-content">{item.said}</div>
+      </div>
+      <StudioCard
+        item={item}
+        lang={sl}
+        live={item === lastMade}
+        onSize={size => studio.resize(item, size)}
+        onAgain={() => studio.again(item)}
+      />
+    </div>
+  )
+  /** What was made stands where it was asked for. */
+  const madeAt = (place: number) =>
+    makes
+      ? studio.items
+          .filter(i => Math.min(i.after, messages.length) === place)
+          .map(card)
+      : null
+  const empty = makes && messages.length <= 1 && studio.items.length === 0
 
   /*
    * VOICE MODE. The session is created and started inside the tap itself:
@@ -720,7 +819,10 @@ function ChatThread({
   )
 
   return (
-    <div className={`chat-page kit-sky${client ? ' chat-page--client' : ''}`}>
+    <div
+      className={`chat-page kit-sky${client ? ' chat-page--client' : ''}${makes ? ' chat-page--studio' : ''}${empty ? ' is-empty' : ''}`}
+    >
+      <KitSnow />
       <Header />
       <ChatThreads current={client} />
       {/* The person's team of agents, the same as the bot's tabs
@@ -864,10 +966,11 @@ function ChatThread({
               {/* Переписка теперь переживает уход со страницы — значит нужен и
           способ её закончить. Без этой кнопки старый разговор оставался
           бы на экране навсегда. */}
-              {messages.length > 1 && (
+              {(messages.length > 1 || (makes && studio.items.length > 0)) && (
                 <button
                   className="chat-reset"
                   onClick={() => {
+                    studio.clear()
                     /*
                      * «Начать заново» ТЕПЕРЬ ЧИСТИТ И СЕРВЕР.
                      *
@@ -937,123 +1040,149 @@ function ChatThread({
           </div>
           <div className="chat-container" ref={scrollRef}>
             <div className="chat-messages">
+              {empty ? (
+                <StudioHero
+                  lang={sl}
+                  snowing={snowsOn(new Date())}
+                  onPick={pick => {
+                    setMode(pick.kind)
+                    studio.place(
+                      pick.said,
+                      readyDeck(sl, pick.slides),
+                      pick.kind,
+                      messages.length
+                    )
+                  }}
+                />
+              ) : null}
+              {madeAt(0)}
               {messages.map((m, idx) => (
-                <div
-                  key={m.id}
-                  className={`message ${m.role === 'user' ? 'user' : 'agent'}`}
-                >
-                  {/*
-                   * WHERE THIS TURN CAME FROM, when it was not here.
-                   *
-                   * One conversation spans the bot, this app and the phone, so a
-                   * reply can answer a question that was never typed on this
-                   * screen. Without the caption the transcript looks like the
-                   * agent answering itself.
-                   *
-                   * Only OTHER surfaces are named: labelling every local bubble
-                   * "from the mini app" is noise, and noise is what stops people
-                   * reading the captions that matter.
-                   */}
-                  {surfaceLabel(m.surface) ? (
-                    <span className="message-surface">
-                      {surfaceLabel(m.surface)}
-                    </span>
-                  ) : null}
-                  {m.thinking ? (
-                    <button
-                      className="thinking-toggle"
-                      onClick={() =>
-                        setOpenThinking(s => ({ ...s, [m.id]: !s[m.id] }))
-                      }
+                <Fragment key={m.id}>
+                  {makes && m.id === 'welcome' ? null : (
+                    <div
+                      className={`message ${m.role === 'user' ? 'user' : 'agent'}`}
                     >
-                      {openThinking[m.id] ? '▾' : '▸'} размышление
-                    </button>
-                  ) : null}
-                  {m.thinking && openThinking[m.id] ? (
-                    <div className="thinking-body">{m.thinking}</div>
-                  ) : null}
-                  {m.tools && m.tools.length > 0 ? (
-                    <div className="tool-chips">
-                      {m.tools.map((tc, i) => (
-                        <span key={i} className="tool-chip">
-                          {tc.name}
-                          {tc.ms != null ? ` · ${tc.ms}мс` : '…'}
+                      {/*
+                       * WHERE THIS TURN CAME FROM, when it was not here.
+                       *
+                       * One conversation spans the bot, this app and the phone, so a
+                       * reply can answer a question that was never typed on this
+                       * screen. Without the caption the transcript looks like the
+                       * agent answering itself.
+                       *
+                       * Only OTHER surfaces are named: labelling every local bubble
+                       * "from the mini app" is noise, and noise is what stops people
+                       * reading the captions that matter.
+                       */}
+                      {surfaceLabel(m.surface) ? (
+                        <span className="message-surface">
+                          {surfaceLabel(m.surface)}
                         </span>
-                      ))}
-                    </div>
-                  ) : null}
-                  {/* Ассеты — живыми превью: картинка показывается картинкой,
-                  видео плеером, аудио плеером. Голые ссылки не смотрятся. */}
-                  {m.text || (m.attachments?.length ?? 0) > 0 ? (
-                    <div className="message-content">
-                      {m.text ? (
-                        <ChatAssets
-                          text={
-                            m.role === 'assistant'
-                              ? parseCards(m.text).text
-                              : m.text
-                          }
-                        />
                       ) : null}
-                      {m.attachments && m.attachments.length > 0 ? (
-                        <div className="message-attachments">
-                          {m.attachments.map(attachment => (
-                            <div
-                              className="message-attachment"
-                              key={attachment.id}
-                            >
-                              <ChatAssets text={attachment.url} />
-                              <span>{attachment.name}</span>
-                            </div>
+                      {m.thinking ? (
+                        <button
+                          className="thinking-toggle"
+                          onClick={() =>
+                            setOpenThinking(s => ({ ...s, [m.id]: !s[m.id] }))
+                          }
+                        >
+                          {openThinking[m.id] ? '▾' : '▸'} размышление
+                        </button>
+                      ) : null}
+                      {m.thinking && openThinking[m.id] ? (
+                        <div className="thinking-body">{m.thinking}</div>
+                      ) : null}
+                      {m.tools && m.tools.length > 0 ? (
+                        <div className="tool-chips">
+                          {m.tools.map((tc, i) => (
+                            <span key={i} className="tool-chip">
+                              {tc.name}
+                              {tc.ms != null ? ` · ${tc.ms}мс` : '…'}
+                            </span>
                           ))}
                         </div>
                       ) : null}
-                    </div>
-                  ) : null}
-                  {m.role === 'assistant' ? cardsOf(m.text || '', idx) : null}
-                  {m.role === 'assistant' && m.sendCard ? (
-                    <SendCardView
-                      card={m.sendCard}
-                      onChange={next =>
-                        setMessages(prev =>
-                          prev.map(x =>
-                            x.id === m.id ? { ...x, sendCard: next } : x
-                          )
-                        )
-                      }
-                    />
-                  ) : null}
-                  {!m.text && m.role === 'assistant' && busy ? (
-                    <div className="typing-indicator">
-                      <div className="typing-dot" />
-                      <div className="typing-dot" />
-                      <div className="typing-dot" />
-                    </div>
-                  ) : null}
-                  {/* COPY, and RETRY on the last answer -- the two actions a
+                      {/* Ассеты — живыми превью: картинка показывается картинкой,
+                  видео плеером, аудио плеером. Голые ссылки не смотрятся. */}
+                      {m.text || (m.attachments?.length ?? 0) > 0 ? (
+                        <div className="message-content">
+                          {m.text ? (
+                            <ChatAssets
+                              text={
+                                m.role === 'assistant'
+                                  ? parseCards(m.text).text
+                                  : m.text
+                              }
+                            />
+                          ) : null}
+                          {m.attachments && m.attachments.length > 0 ? (
+                            <div className="message-attachments">
+                              {m.attachments.map(attachment => (
+                                <div
+                                  className="message-attachment"
+                                  key={attachment.id}
+                                >
+                                  <ChatAssets text={attachment.url} />
+                                  <span>{attachment.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {m.role === 'assistant'
+                        ? cardsOf(m.text || '', idx)
+                        : null}
+                      {m.role === 'assistant' && m.sendCard ? (
+                        <SendCardView
+                          card={m.sendCard}
+                          onChange={next =>
+                            setMessages(prev =>
+                              prev.map(x =>
+                                x.id === m.id ? { ...x, sendCard: next } : x
+                              )
+                            )
+                          }
+                        />
+                      ) : null}
+                      {!m.text && m.role === 'assistant' && busy ? (
+                        <div className="typing-indicator">
+                          <div className="typing-dot" />
+                          <div className="typing-dot" />
+                          <div className="typing-dot" />
+                        </div>
+                      ) : null}
+                      {/* COPY, and RETRY on the last answer -- the two actions a
                   chat is expected to have. Retry resends the question above
                   this answer; shown only when nothing is being written. */}
-                  {m.text && !(m.role === 'assistant' && !m.text) ? (
-                    <div className="message-actions">
-                      <button
-                        type="button"
-                        className="message-action"
-                        onClick={() => void copyText(m.text, m.id)}
-                      >
-                        {copied === m.id ? t('chat.copied') : t('chat.copy')}
-                      </button>
-                      {m.role === 'assistant' && idx === lastAnswer && !busy ? (
-                        <button
-                          type="button"
-                          className="message-action"
-                          onClick={() => retryFrom(idx)}
-                        >
-                          ↻ {t('chat.retry')}
-                        </button>
+                      {m.text && !(m.role === 'assistant' && !m.text) ? (
+                        <div className="message-actions">
+                          <button
+                            type="button"
+                            className="message-action"
+                            onClick={() => void copyText(m.text, m.id)}
+                          >
+                            {copied === m.id
+                              ? t('chat.copied')
+                              : t('chat.copy')}
+                          </button>
+                          {m.role === 'assistant' &&
+                          idx === lastAnswer &&
+                          !busy ? (
+                            <button
+                              type="button"
+                              className="message-action"
+                              onClick={() => retryFrom(idx)}
+                            >
+                              ↻ {t('chat.retry')}
+                            </button>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
-                  ) : null}
-                </div>
+                  )}
+                  {madeAt(idx + 1)}
+                </Fragment>
               ))}
 
               {messages.length <= 1 && marketplaceAgent ? (
@@ -1086,13 +1215,16 @@ function ChatThread({
                   disabled={busy || uploading}
                 />
               ) : null}
-              {messages.length <= 1 ? (
+              {messages.length <= 1 &&
+              (!makes || (empty && mode === 'auto')) ? (
                 <div className="suggestions">
                   {(client
                     ? CLIENT_SUGGESTIONS
                     : marketplaceAgent && AGENT_SUGGESTIONS[marketplaceAgent]
                       ? AGENT_SUGGESTIONS[marketplaceAgent]
-                      : SUGGESTIONS
+                      : makes
+                        ? SUGGESTIONS.slice(0, 2)
+                        : SUGGESTIONS
                   ).map((s, i) => (
                     <button
                       key={i}
@@ -1185,6 +1317,35 @@ function ChatThread({
                 disabled={uploading}
               />
             ) : null}
+            {makes ? (
+              <StudioBar
+                lang={sl}
+                crew={crew}
+                awake={CREW_AWAKE}
+                onCrew={id => {
+                  setCrew(id)
+                  setAttachmentError(null)
+                }}
+                mode={mode}
+                onMode={setMode}
+                model={model}
+                models={models}
+                onModel={setModel}
+                onFace={
+                  mode === 'reel' && input.trim()
+                    ? () => {
+                        send(copy.faceAsk(input.trim()))
+                        setMode('auto')
+                      }
+                    : undefined
+                }
+                onAnother={
+                  mode !== 'auto' && lastMade?.deck && !another
+                    ? () => setAnother(true)
+                    : undefined
+                }
+              />
+            ) : null}
             <div className="chat-input-container">
               {/*
                * ANY FILE, NOT ONLY MEDIA (2026-09-22). The picker used to accept
@@ -1219,10 +1380,13 @@ function ChatThread({
                * know from every chat; the hint under the field says so.
                */}
               <textarea
+                ref={fieldRef}
                 className="chat-input chat-input--area"
                 data-ai="off"
                 rows={1}
-                placeholder={t('chat.messagePlaceholder')}
+                placeholder={
+                  makes ? copy.place[mode] : t('chat.messagePlaceholder')
+                }
                 value={input}
                 onChange={e => {
                   setInput(e.target.value)
@@ -1233,7 +1397,7 @@ function ChatThread({
                 onKeyDown={e => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault()
-                    send(input)
+                    submit(input)
                   }
                 }}
                 onFocus={() => {
@@ -1279,12 +1443,18 @@ function ChatThread({
               ) : (
                 <button
                   className="send-btn"
-                  onClick={() => send(input)}
+                  onClick={() => submit(input)}
                   disabled={
-                    uploading || (!input.trim() && attachments.length === 0)
+                    uploading ||
+                    (makes && studio.busy) ||
+                    (!input.trim() && attachments.length === 0)
                   }
                 >
-                  {t('chat.send')}
+                  {makes ? (
+                    <ArrowUp size={22} aria-label={t('chat.send')} />
+                  ) : (
+                    t('chat.send')
+                  )}
                 </button>
               )}
             </div>

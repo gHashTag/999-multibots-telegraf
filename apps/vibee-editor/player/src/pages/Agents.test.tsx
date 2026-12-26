@@ -67,7 +67,7 @@ describe('agent labour market', () => {
       )
     )
     expect(
-      host.querySelector('.agent-card a[href="/agents/blogger/work"]')
+      host.querySelector<HTMLAnchorElement>('a[href="/agents/blogger/work"]')
         ?.textContent
     ).toContain('Open')
     // Owner, 2026-12-26: "delete the old information, do not confuse people".
@@ -76,6 +76,12 @@ describe('agent labour market', () => {
       MARKETPLACE_AGENTS.length - TRAINING
     )
     expect(host.textContent).not.toMatch(/70%|training|in design|escrow/i)
+    // Owner, 2026-12-26: Hermes, DSH and TRI fly in their circles again.
+    expect(
+      [...host.querySelectorAll('[data-testid="crew-orbit"] a')].map(x =>
+        x.getAttribute('href')
+      )
+    ).toEqual(['/chat?make=deck', '/chat?to=hermes', '/chat?to=dsh'])
     expect(host.querySelectorAll('[data-testid="all-agents"]')).toHaveLength(1)
     expect(
       host.querySelector<HTMLAnchorElement>('a[href="/agents/connect"]')

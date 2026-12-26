@@ -1,0 +1,106 @@
+/*
+ * THREE AGENTS IN THEIR CIRCLES (automation/chat-studio.t27). A ring is grains
+ * on a thin line, brighter behind the agent that has just passed.
+ */
+.crew-orbit {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  margin: 14px auto 0;
+  /* The turning rings are square boxes: their corners must not widen the page. */
+  overflow-x: clip;
+}
+.crew-orbit__sun,
+.crew-orbit__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+.crew-orbit__sun {
+  color: #f8f8f8;
+  transform: translate(-50%, -50%);
+}
+.crew-orbit__ring {
+  width: var(--ring);
+  height: var(--ring);
+  margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2);
+  /* The ring lets a finger through to the agent of the ring inside it. */
+  pointer-events: none;
+  transform: rotate(var(--start));
+  animation: crew-turn var(--turn) linear infinite;
+}
+.crew-orbit__ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  mask-image: conic-gradient(rgba(0, 0, 0, 0.22) 0 45%, #000 100%);
+}
+.crew-orbit__ring circle {
+  fill: none;
+  stroke: #f8f8f8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.crew-orbit__body {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  width: var(--body);
+  margin: calc(var(--body) / -2) 0 0 calc(var(--body) / -2);
+  color: #f8f8f8;
+  text-decoration: none;
+  pointer-events: auto;
+  transform: rotate(calc(-1 * var(--start)));
+  animation: crew-upright var(--turn) linear infinite;
+}
+.crew-orbit__disc {
+  display: grid;
+  place-items: center;
+  width: var(--body);
+  height: var(--body);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: #050505;
+  transition: border-color 0.2s;
+}
+.crew-orbit__body.is-first .crew-orbit__disc {
+  border-color: #f8f8f8;
+  background: #f8f8f8;
+  color: #000;
+}
+.crew-orbit__name {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #000;
+  font:
+    500 12px/1.4 'JetBrains Mono',
+    monospace;
+}
+.crew-orbit:is(:hover, :focus-within)
+  :is(.crew-orbit__ring, .crew-orbit__body) {
+  animation-play-state: paused;
+}
+.crew-orbit__body:is(:hover, :focus-visible) .crew-orbit__disc {
+  border-color: #ffffff;
+}
+@keyframes crew-turn {
+  to {
+    transform: rotate(calc(var(--start) + 360deg));
+  }
+}
+@keyframes crew-upright {
+  to {
+    transform: rotate(calc(-1 * var(--start) - 360deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-orbit__ring,
+  .crew-orbit__body {
+    animation: none;
+  }
+}

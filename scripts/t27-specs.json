@@ -53,6 +53,9 @@
     "functions/render-job-run"
   ],
   "foreign": [
+    "chat/home-agent",
+    "chat/home-chat",
+    "chat/home-drawings",
     "base/debounce",
     "base/ops",
     "isa/registers",

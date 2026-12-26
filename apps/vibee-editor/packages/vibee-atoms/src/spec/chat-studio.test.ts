@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { CREW_LIST, crewOf, HOLIDAY_ART, modeOf, snowsOn } from '../chat-studio'
+import * as SPEC from './chat-studio.gen'
+
+describe('chat-studio.t27, its own tests', () => {
+  it('it snows at christmas and not in spring', () => {
+    expect(snowsOn(new Date(2026, 11, 25))).toBe(true)
+    expect(snowsOn(new Date(2027, 0, 7))).toBe(true)
+    expect(snowsOn(new Date(2026, 11, 9))).toBe(false)
+    expect(snowsOn(new Date(2027, 0, 15))).toBe(false)
+    expect(snowsOn(new Date(2026, 3, 1))).toBe(false)
+  })
+  it('a line is for TRI unless another is chosen', () => {
+    expect(SPEC.CREW[0]).toBe('tri')
+    expect(SPEC.MODES[0]).toBe('auto')
+    expect(crewOf(null)).toBe('tri')
+    expect(crewOf('dsh')).toBe('dsh')
+    expect(modeOf('nonsense')).toBe('auto')
+  })
+  it('no two agents share a circle', () => {
+    expect(new Set(CREW_LIST.map(c => c.radius)).size).toBe(CREW_LIST.length)
+    expect(Math.max(...SPEC.ORBIT_RADIUS_PC)).toBeLessThanOrEqual(100)
+  })
+  it('a finger catches a flying agent', () => {
+    expect(SPEC.BODY_PX).toBeGreaterThanOrEqual(44)
+  })
+  it('a holiday drawing is strokes and nothing else', () => {
+    for (const art of Object.values(HOLIDAY_ART))
+      for (const d of art.slice(1).split('|'))
+        expect(d).toMatch(/^\*?[Mm][MmLlHhVvAaCcSsQqTtZz0-9 .,-]+$/)
+  })
+})

@@ -1,0 +1,63 @@
+/**
+ * The thin host of chat-studio.t27: the three agents, what the chat makes, and
+ * the days on which it snows.
+ */
+import {
+  CREW,
+  CREW_NAMES,
+  DECK_SIZE,
+  HOLIDAY_NAMES,
+  HOLIDAY_STROKES,
+  KEEP,
+  MODES,
+  ORBIT_RADIUS_PC,
+  ORBIT_START_DEG,
+  ORBIT_TURN_S,
+  REEL_SIZE,
+  REEL_SLIDES,
+  SNOW_FROM,
+  SNOW_TO,
+} from './spec/chat-studio.gen'
+
+export type CrewId = (typeof CREW)[number]
+export type StudioMode = (typeof MODES)[number]
+export type StudioKind = Exclude<StudioMode, 'auto'>
+
+export interface CrewMember {
+  id: CrewId
+  name: string
+  /** Percent of the half of the stage, seconds a turn, degrees at the start. */
+  radius: number
+  turn: number
+  start: number
+}
+
+export const CREW_LIST: readonly CrewMember[] = CREW.map((id, i) => ({
+  id,
+  name: CREW_NAMES[i],
+  radius: ORBIT_RADIUS_PC[i],
+  turn: ORBIT_TURN_S[i],
+  start: ORBIT_START_DEG[i],
+}))
+
+export const crewOf = (raw: string | null | undefined): CrewId =>
+  CREW.find(id => id === raw) ?? CREW[0]
+
+export const modeOf = (raw: string | null | undefined): StudioMode =>
+  MODES.find(id => id === raw) ?? MODES[0]
+
+export const STUDIO_KEEP = KEEP
+export const sizeOfKind = (kind: StudioKind): string =>
+  kind === 'reel' ? REEL_SIZE : DECK_SIZE
+export const REEL_LENGTH = REEL_SLIDES
+
+/** The holiday drawings as a slide wears them: "~" and the strokes. */
+export const HOLIDAY_ART: Readonly<Record<string, string>> = Object.fromEntries(
+  HOLIDAY_NAMES.map((name, i) => [name, `~${HOLIDAY_STROKES[i]}`])
+)
+
+/** A day of the season, which goes over the new year. */
+export const snowsOn = (d: Date): boolean => {
+  const day = (d.getMonth() + 1) * 100 + d.getDate()
+  return day >= SNOW_FROM || day <= SNOW_TO
+}
