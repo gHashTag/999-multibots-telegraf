@@ -64,8 +64,11 @@ done
 if [ "${PUSH:-1}" = 1 ]; then
   stage "main"
   cd "$ROOT" || exit 1
-  # The pre-push hook runs the related tests, and they need the root's modules.
-  [ -d node_modules ] || npm ci --no-audit --no-fund > "$LOGS/ci" 2>&1 || { tail -15 "$LOGS/ci"; stop "live, but npm ci at the root failed and main was not pushed"; }
+  # The pre-push hook runs the related tests; they need the modules of the root and of the render.
+  for d in . apps/vibee-editor/render; do
+    [ -d "$d/node_modules" ] || (cd "$d" && npm ci --no-audit --no-fund) > "$LOGS/ci" 2>&1 \
+      || { tail -15 "$LOGS/ci"; stop "live, but npm ci in $d failed and main was not pushed"; }
+  done
   if git push -q origin HEAD:main; then echo "ON MAIN $(git rev-parse --short HEAD)"
   else stop "live, but main refused the push"; fi
 fi

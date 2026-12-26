@@ -174,6 +174,81 @@ before editing any test. The short version:
 
 ---
 
+## 7a. Releases: from this machine, in about a minute
+
+**Owner, 2026-12-26:** a finished task is committed, shipped and pushed to
+`main` at once, then checked on production in a browser. Nobody is asked
+"shall I deploy?". Prices, refunds, `.env`, `ADMIN_IDS`, deleting data and
+opening a closed feature to everyone still need a yes.
+
+```bash
+bash bin/helpers/ship-local.sh src/pages/Agents src/lib/mcpClients   # app + services
+SHIP=app bash bin/helpers/ship-local.sh src/pages/Agents             # the app alone
+```
+
+Run it in a clean clone at the commit to ship. It tests and builds side by
+side, sends the VPS only the files it lacks, reads production back and pushes
+the same commit to `main` through the pre-push hook. Nothing is built on GitHub
+or, but for a file copy into nginx, on the VPS.
+
+Measured 2026-12-26 on the owner's Mac:
+
+| Step                          | Before              | Now                        |
+| ----------------------------- | ------------------- | -------------------------- |
+| Tests and build               | one after another   | 9 s, side by side          |
+| Upload of the app             | 101 MB, every time  | 852 KB, 64 of 160 files    |
+| Upload, image, restart, check | over 3 min          | 48 s                       |
+| App and services live         | about 5 min         | 74 s                       |
+| Clone of the site repository  | over 8 min, stopped | seconds, from a local copy |
+
+### What makes it fast, and where that comes from
+
+- **Move only what changed.** 98 of the 101 MB of `dist` are video and music.
+  Slacker (Harter et al., FAST 2016) measured the same waste in container
+  images: pulling is 76 % of start time and 6.4 % of the data is read.
+- **Keep the environment, not the result.** `node_modules`, the clone and the
+  build tools live in `~/.cache`; the bundle is always built anew. Gallaba et
+  al. (TSE 2020) get their speed-up from cached environments and skipped steps;
+  Ghaleb et al. (2026, 513 384 Travis builds) found real gains in a third of the
+  projects and stale caches in 27 % of them. So a cache here is keyed by
+  content: the VPS compares SHA-256 sums and checks every file before it builds.
+- **Test what the change can break, first.** Name the filters of what you
+  touched; the pre-push hook runs the related rest before `main`. Jin and
+  Servant (2021) compare ten such techniques: skipping is cheap, a skipped
+  failure is not, so the full related run stays in front of `main`.
+- **Do independent steps at the same time.** Tests and build share nothing.
+- **Fail before the upload.** Every check that can stop a release runs before
+  the first byte leaves.
+
+When a release gets slow, read the seconds in the log and fix the largest one.
+Do not guess, and do not add a cache before there is a number.
+
+The papers: [Slacker](https://www.usenix.org/conference/fast16/technical-sessions/presentation/harter),
+[Gallaba et al.](https://rebels.cs.uwaterloo.ca/papers/tse2020_gallaba.pdf),
+[Ghaleb et al.](https://arxiv.org/abs/2601.19146),
+[Jin and Servant](https://arxiv.org/abs/2102.06666).
+
+### Traps of the release
+
+- **A fix that is not pushed does not exist.** The layout of the framed course
+  chat was "lost" again and again: it sat in unpushed commits, and each publish
+  of t27.ai took the older `t27-chat` its submodule names. Push `t27-chat` first,
+  move the submodule in trinity to that commit, never edit `embed.html` in the
+  pages repository by hand. `verify-site.sh` there now refuses such a publish.
+- **Never hand a whole `/api/...` prefix to a new service in Caddy.** On
+  2026-12-26 a rule for `/api/agent/*` cut the app off its chat and keys for
+  eight minutes. Name the exact paths and check the neighbours afterwards.
+- **`curl | grep -q` under `pipefail` lies:** `grep` leaves early, `curl` fails,
+  and a good page counts as a bad one. Save the page, then grep it.
+- **Never edit a shell script while it runs.** Bash reads it as it goes. Write a
+  new file.
+- **The pre-push hook needs modules** at the root and in `render`; without them
+  every related test "fails". `ship-local.sh` installs them.
+- The render server on the VPS is a build this repository does not know. It is
+  not replaced; new routes go into `render/passport-server.ts` beside it.
+
+---
+
 ## 8. Where things live
 
 | What                   | Where                                                        |

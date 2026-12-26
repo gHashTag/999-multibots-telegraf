@@ -21,7 +21,7 @@ describe('settings of outside agents', () => {
     const seen: string[] = []
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_url: string, init: any) => {
+      vi.fn(async (_url: string, init: { body: string; headers: object }) => {
         const { method } = JSON.parse(init.body)
         seen.push(method)
         expect(init.headers).toEqual({

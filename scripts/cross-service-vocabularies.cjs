@@ -273,7 +273,8 @@ const PAIRS = [
     says: () => {
       const src = read('apps/vibee-editor/render/src/agent/tools.ts')
       const at = src.indexOf('DIRECT_CALL_ONLY: ReadonlySet')
-      const end = at < 0 ? -1 : src.indexOf('])', at)
+      // At the start of a line: a spread like `...(on ? DOORS : [])` holds the same two characters.
+      const end = at < 0 ? -1 : src.indexOf('\n])', at)
       if (at < 0 || end < 0) return []
       /*
        * Its own pattern, because tool names carry underscores and the

@@ -22,6 +22,12 @@ interface AgentKeyRow {
   revoked: boolean
 }
 
+/** Field names as the server writes them. */
+interface KeysReply {
+  ключи?: AgentKeyRow[] // cyrillic-ok: the wire field
+  ключ?: string // cyrillic-ok: the wire field
+}
+
 const BASE = API_BASE.replace(/\/$/, '')
 const MCP_URL = `${BASE || window.location.origin}/mcp`
 const KEYS_URL = `${BASE}/api/agent/keys`
@@ -108,7 +114,7 @@ export function AgentHarnessPage() {
 
   const load = useCallback(async () => {
     try {
-      const body = await apiFetch<any>(KEYS_URL)
+      const body = await apiFetch<KeysReply>(KEYS_URL)
       setKeys(Array.isArray(body?.['ключи']) ? body['ключи'] : []) // cyrillic-ok: the server's field
       setSignedOut(false)
     } catch (e) {
@@ -137,7 +143,7 @@ export function AgentHarnessPage() {
 
   const create = () =>
     run('create', async () => {
-      const body = await apiFetch<any>(KEYS_URL, {
+      const body = await apiFetch<KeysReply>(KEYS_URL, {
         method: 'POST',
         body: JSON.stringify({ label: label.trim() || 'agent' }),
       })
