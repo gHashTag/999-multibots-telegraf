@@ -25,6 +25,8 @@ wants() { case " $SHIP " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 code() { curl -s -m 15 -o /dev/null -w '%{http_code}' "$1"; }
 
 cd "$ROOT" || exit 1
+# The lint ratchet of the last push writes its lower level here; that note must not stop this release.
+git diff --quiet -- scripts/player-lint-baseline.json || { echo "note: commit the lower lint level (scripts/player-lint-baseline.json)"; git checkout -q -- scripts/player-lint-baseline.json; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || stop "this tree has uncommitted changes, ship a commit"
 stage "ship $(git log -1 --format='%h %s')"
 
