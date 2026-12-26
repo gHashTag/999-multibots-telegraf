@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "welcome-doors" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
+export const VERSION = 2 satisfies number;
 export const DOOR_COUNT = 3 satisfies number;
 export const DOOR_IDS = ["t27", "givel", "goodtime"] as const satisfies readonly [string, string, string];
 export const DOOR_NAMES = ["T27", "GIVEL", "Good Time Agency"] as const satisfies readonly [string, string, string];
@@ -18,15 +18,24 @@ export const TITLES = ["A digital twin that works your Telegram for you", "A dig
 export const LEADS = ["Not a chatbot in one window. An agent that speaks in your voice, keeps your feed alive and knows what you sell.", "It answers clients in your voice while you are at a viewing.", "It answers guests in your voice while you are putting the event together."] as const satisfies readonly [string, string, string];
 export const LINES_PER_DOOR = 4 satisfies number;
 export const LINES = ["Answers in DMs and groups on your behalf, remembers the thread, never forgets a client", "Makes reels, images and voice-overs in your style - not stock, yours", "Keeps a content plan and publishes on schedule while you work", "Writes your blog and reads the analytics so the next post is better than the last", "Answers requests in DMs and groups, remembers the client's budget, area and dates", "Keeps the requests in the CRM and shows who is still waiting for an answer", "Makes reels about your properties with your face and voice", "Writes posts about properties and publishes them by a plan", "Answers guests about the date, the place and the price, remembers the thread", "Keeps the guests' requests in the CRM and shows who is still waiting for an answer", "Makes announcement reels with your face and voice", "Writes announcements and publishes them by a plan"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string];
+export const COVERS = ["Digital twin", "Broker's twin", "Organiser's twin"] as const satisfies readonly [string, string, string];
+export const BEATS = ["Answers for you", "Makes your reels", "Keeps the plan", "Writes the blog", "Answers clients", "Keeps requests", "Films the villas", "Posts by itself", "Answers guests", "Keeps requests", "Films the teaser", "Posts by itself"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string];
+export const BEAT_ICONS = ["message", "film", "calendar", "pen", "message", "inbox", "film", "pen", "message", "inbox", "film", "pen"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string];
+export const STAGE_SLIDES = 6 satisfies number;
+export const STAGE_HOLD_PCT = 24 satisfies number;
+export const STAGE_TRACK_PCT = 85 satisfies number;
+export const STAGE_LETTER_MIN = 30 satisfies number;
+export const STAGE_LETTER_MAX = 104 satisfies number;
 export const GIFTS = ["A presentation on your subject", "A presentation of a property", "A presentation of an event"] as const satisfies readonly [string, string, string];
 export const SELL_HINTS = ["Service, product, partnerships - what your content is for", "Sale and rent of villas and flats, the areas you know best", "Parties, conferences, weddings: what you organise and for whom"] as const satisfies readonly [string, string, string];
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "DOOR_COUNT", "DOOR_IDS", "DOOR_NAMES", "DOOR_FOCUS", "DOOR_ICONS", "DOOR_START_PREFIX", "DOOR_PATH", "TITLES", "LEADS", "LINES_PER_DOOR", "LINES", "GIFTS", "SELL_HINTS"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "DOOR_COUNT", "DOOR_IDS", "DOOR_NAMES", "DOOR_FOCUS", "DOOR_ICONS", "DOOR_START_PREFIX", "DOOR_PATH", "TITLES", "LEADS", "LINES_PER_DOOR", "LINES", "COVERS", "BEATS", "BEAT_ICONS", "STAGE_SLIDES", "STAGE_HOLD_PCT", "STAGE_TRACK_PCT", "STAGE_LETTER_MIN", "STAGE_LETTER_MAX", "GIFTS", "SELL_HINTS"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

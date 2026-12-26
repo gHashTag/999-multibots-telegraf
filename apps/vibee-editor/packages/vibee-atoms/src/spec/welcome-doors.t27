@@ -15,7 +15,7 @@ module automation::welcome_doors {
     pub const KIND : str = "automation";
     pub const ID : str = "welcome-doors";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // ---- The doors. The first one is ours and stands in for any unknown name. ----------
     pub const DOOR_COUNT : u32 = 3;
@@ -55,6 +55,28 @@ module automation::welcome_doors {
         "Makes announcement reels with your face and voice",
         "Writes announcements and publishes them by a plan"
     ];
+    // ---- The same, written in star particles: a cover, then one beat a line ------------
+    // The factory draws letters well from about thirty pixels up, so these are short.
+    pub const COVERS : [3]str = ["Digital twin", "Broker's twin", "Organiser's twin"];
+    pub const BEATS : [12]str = [
+        "Answers for you", "Makes your reels", "Keeps the plan", "Writes the blog",
+        "Answers clients", "Keeps requests", "Films the villas", "Posts by itself",
+        "Answers guests", "Keeps requests", "Films the teaser", "Posts by itself"
+    ];
+    pub const BEAT_ICONS : [12]str = [
+        "message", "film", "calendar", "pen",
+        "message", "inbox", "film", "pen",
+        "message", "inbox", "film", "pen"
+    ];
+    // Cover, four beats, the price. The scroll moves the grains between them.
+    pub const STAGE_SLIDES : u32 = 6;
+    // A slide stands still for this share of its scroll on either side, in percent.
+    pub const STAGE_HOLD_PCT : u32 = 24;
+    // One slide takes this share of the screen's height to scroll, in percent.
+    pub const STAGE_TRACK_PCT : u32 = 85;
+    pub const STAGE_LETTER_MIN : u32 = 30;
+    pub const STAGE_LETTER_MAX : u32 = 104;
+
     // The free first step: a presentation of what the person sells.
     pub const GIFTS : [3]str = [
         "A presentation on your subject",
@@ -71,6 +93,11 @@ module automation::welcome_doors {
     test "every door has its four lines" {
         assert(DOOR_COUNT == 3);
         assert(LINES_PER_DOOR * DOOR_COUNT == 12);
+    }
+    test "the stage stands longer than nothing and still moves" {
+        assert(STAGE_SLIDES == LINES_PER_DOOR + 2);
+        assert(STAGE_HOLD_PCT * 2 < 100);
+        assert(STAGE_LETTER_MIN < STAGE_LETTER_MAX);
     }
     test "our own door comes first" {
         assert(DOOR_IDS[0] == "t27");

@@ -12,7 +12,7 @@ import { CheckedTools } from '@/components/Agents/CheckedTools'
 import { tryFreeNote } from '@/components/Agents/tryFree'
 import { markWelcomed } from '@/lib/welcomeMemory'
 import { reportWelcomeStep } from '@/lib/traffic'
-import { DoorStage } from '@/components/Welcome/DoorStage'
+import { FirstScreen } from '@/components/Welcome/FirstScreen'
 import { currentDoor, rememberDoor } from '@/lib/door'
 import { doorId, doorOf } from '../../../packages/vibee-atoms/src/welcome-doors'
 import '@/components/Kit/kit.css'
@@ -202,7 +202,7 @@ export function WelcomePage() {
         <header className="welcome-hero">
           <div className="welcome-topline">
             <p className="welcome-eyebrow">
-              {door.id === 't27' ? text.eyebrow : 'T27'}
+              {door.id === 't27' ? text.eyebrow : `T27 · ${door.name}`}
             </p>
             {/*
              * A way out on the first screen. The page is several screens
@@ -229,16 +229,11 @@ export function WelcomePage() {
               {text.lang}
             </button>
           </div>
-          {/*
-           * THE SAME FIRST SCREEN AS THE ROAD (owner, 2026-12-26: "the same
-           * idea and design on the web, one whole"): its words, its art, its
-           * stage. "Start" leads to the sign-in and on to the road's steps.
-           */}
-          <DoorStage door={door} lang={l}>
+          <FirstScreen door={door} lang={l}>
             <Link className="door-stage__go" to="/profile">
               {text.start} <span aria-hidden="true">→</span>
             </Link>
-          </DoorStage>
+          </FirstScreen>
         </header>
 
         <section className="welcome-hire" aria-labelledby="welcome-hire-title">

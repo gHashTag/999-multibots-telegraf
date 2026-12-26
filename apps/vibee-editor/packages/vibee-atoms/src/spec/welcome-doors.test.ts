@@ -18,6 +18,11 @@ describe('welcome-doors.t27, its own tests', () => {
     ])
       expect(list).toHaveLength(SPEC.DOOR_COUNT)
   })
+  it('the stage stands longer than nothing and still moves', () => {
+    expect(SPEC.STAGE_SLIDES).toBe(SPEC.LINES_PER_DOOR + 2)
+    expect(SPEC.STAGE_HOLD_PCT * 2).toBeLessThan(100)
+    expect(SPEC.STAGE_LETTER_MIN).toBeLessThan(SPEC.STAGE_LETTER_MAX)
+  })
   it('our own door comes first', () => {
     expect(SPEC.DOOR_IDS[0]).toBe('t27')
   })
@@ -32,7 +37,16 @@ describe('the glue', () => {
     for (const id of SPEC.DOOR_IDS) {
       const d = doorOf(id)
       expect(d.lines).toHaveLength(SPEC.LINES_PER_DOOR)
-      for (const t of [d.title, d.lead, d.gift, d.sellHint, ...d.lines]) {
+      expect(d.beats).toHaveLength(SPEC.LINES_PER_DOOR)
+      for (const t of [
+        d.cover,
+        ...d.beats.map(b => b.text),
+        d.title,
+        d.lead,
+        d.gift,
+        d.sellHint,
+        ...d.lines,
+      ]) {
         expect(t.en).toMatch(/[A-Za-z]/)
         expect(t.ru).toMatch(/[А-Яа-я]/) // cyrillic-ok: the Russian text is there
       }

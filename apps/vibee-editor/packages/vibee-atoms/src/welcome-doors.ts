@@ -17,6 +17,10 @@ export interface Door {
   title: LocalizedText
   lead: LocalizedText
   lines: readonly LocalizedText[]
+  /** The cover in star particles. */
+  cover: LocalizedText
+  /** One short beat for each line, drawn in particles with its icon. */
+  beats: readonly { text: LocalizedText; icon: string }[]
   gift: LocalizedText
   sellHint: LocalizedText
 }
@@ -25,6 +29,8 @@ interface Words {
   title: string
   lead: string
   lines: readonly [string, string, string, string]
+  cover: string
+  beats: readonly [string, string, string, string]
   gift: string
   sellHint: string
 }
@@ -39,6 +45,8 @@ const RU: Record<DoorId, Words> = {
       'Ведёт контент-план и публикует по расписанию, пока ты работаешь',
       'Пишет блог и читает аналитику, чтобы следующий пост был лучше прошлого',
     ],
+    cover: 'Цифровой двойник',
+    beats: ['Отвечает за тебя', 'Снимает рилсы', 'Ведёт план', 'Пишет блог'],
     gift: 'Презентация на твою тему',
     sellHint: 'Услуга, продукт, партнёрки: ради чего твой контент',
   },
@@ -50,6 +58,13 @@ const RU: Record<DoorId, Words> = {
       'Ведёт заявки в CRM и показывает, кто ещё ждёт ответа',
       'Делает рилсы об объектах с твоим лицом и голосом',
       'Пишет посты об объектах и публикует их по плану',
+    ],
+    cover: 'Двойник брокера',
+    beats: [
+      'Отвечает клиентам',
+      'Ведёт заявки',
+      'Снимает виллы',
+      'Пишет посты',
     ],
     gift: 'Презентация объекта',
     sellHint:
@@ -64,6 +79,8 @@ const RU: Record<DoorId, Words> = {
       'Делает рилсы-анонсы с твоим лицом и голосом',
       'Пишет анонсы и публикует их по плану',
     ],
+    cover: 'Двойник организатора',
+    beats: ['Отвечает гостям', 'Ведёт заявки', 'Снимает анонсы', 'Пишет посты'],
     gift: 'Презентация мероприятия',
     sellHint: 'Вечеринки, конференции, свадьбы: что организуешь и для кого',
   },
@@ -100,6 +117,11 @@ export function doorOf(id: DoorId): Door {
     title: { en: SPEC.TITLES[i], ru: ru.title },
     lead: { en: SPEC.LEADS[i], ru: ru.lead },
     lines: ru.lines.map((line, k) => ({ en: SPEC.LINES[first + k], ru: line })),
+    cover: { en: SPEC.COVERS[i], ru: ru.cover },
+    beats: ru.beats.map((text, k) => ({
+      text: { en: SPEC.BEATS[first + k], ru: text },
+      icon: SPEC.BEAT_ICONS[first + k],
+    })),
     gift: { en: SPEC.GIFTS[i], ru: ru.gift },
     sellHint: { en: SPEC.SELL_HINTS[i], ru: ru.sellHint },
   }

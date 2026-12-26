@@ -32,7 +32,7 @@ import { ReturnToGame } from '@/components/Navigation/ReturnToGame'
 import { LoginModal } from '@/components/Auth/LoginModal'
 import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
 import '@/components/Kit/kit.css'
-import { DoorStage } from '@/components/Welcome/DoorStage'
+import { FirstScreen } from '@/components/Welcome/FirstScreen'
 import { currentDoor } from '@/lib/door'
 import '@/components/Passport/Passport.css'
 import { EmbedGuestGate } from '@/components/Navigation/EmbedGuestGate'
@@ -199,9 +199,9 @@ function ProfileNeedsSignIn() {
   const { t, lang } = useLanguage()
   const inside = isTelegram()
   return (
-    <div className="pass-page kit-sky">
+    <div className="pass-page kit-sky is-entrance">
       <main id="main-content">
-        <DoorStage door={currentDoor()} lang={lang}>
+        <FirstScreen door={currentDoor()} lang={lang}>
           {inside ? (
             <p role="alert">
               <b>{t('login.tgUnsignedTitle')}</b> {t('login.tgUnsignedBody')}
@@ -212,7 +212,7 @@ function ProfileNeedsSignIn() {
           <Link className="door-stage__quiet" to="/feed">
             {t('login.openFeed')}
           </Link>
-        </DoorStage>
+        </FirstScreen>
       </main>
     </div>
   )
