@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import {
   Bot,
   Building2,
@@ -67,15 +66,11 @@ interface Slide {
   /** Read under it. */
   text: string
   icon: string
+  /** The drawing of the icon, 24 units square, read from the page. */
+  mark?: string
   /** The first slide carries the engraving of the door around its icon. */
   rings?: string[]
 }
-
-/** The inner markup of a Lucide icon, 24 units square. */
-const iconOf = (name: string): string =>
-  renderToStaticMarkup(((I: LucideIcon) => <I />)(ICONS[name] ?? Bot))
-    .replace(/^<svg[^>]*>/, '')
-    .replace(/<\/svg>$/, '')
 
 /** Breaks a word into lines and finds the largest letters that fit the box. */
 function setWord(
@@ -141,7 +136,7 @@ function draw(
         (rings
           ? `<g transform="translate(${cx} ${cy}) scale(${k})" fill="none" stroke="#b0b0b0" stroke-width="${0.9 / k}">${rings}</g>`
           : '') +
-        `<g transform="translate(${cx - icon / 2} ${cy - icon / 2}) scale(${icon / 24})" fill="none" stroke="#f8f8f8" stroke-width="${slide.rings ? 1.6 : 1.1}" stroke-linecap="round" stroke-linejoin="round">${iconOf(slide.icon)}</g>`,
+        `<g transform="translate(${cx - icon / 2} ${cy - icon / 2}) scale(${icon / 24})" fill="none" stroke="#f8f8f8" stroke-width="${slide.rings ? 1.6 : 1.1}" stroke-linecap="round" stroke-linejoin="round">${slide.mark ?? ''}</g>`,
       letters: rows
         .map((row, i) =>
           rowOf(row, cx, top + art + 24 + size * (0.86 + i * 1.12), size)
@@ -179,6 +174,7 @@ export function CosmicStage({
   const l = lang === 'ru' ? 'ru' : 'en'
   const track = useRef<HTMLDivElement>(null)
   const plate = useRef<HTMLDivElement>(null)
+  const icons = useRef<HTMLDivElement>(null)
   const [now, setNow] = useState(0)
   const slides: Slide[] = [
     { word: door.cover[l], text: door.lead[l], icon: door.icon, rings: [] },
@@ -238,9 +234,11 @@ export function CosmicStage({
         await host.deck(
           () =>
             draw(
-              current.current.map((s, i) =>
-                i ? s : { ...s, rings: rosette(`t27-${id}`) }
-              ),
+              current.current.map((s, i) => ({
+                ...s,
+                mark: icons.current?.children[i]?.innerHTML,
+                rings: i ? undefined : rosette(`t27-${id}`),
+              })),
               root.clientWidth,
               root.clientHeight,
               (root.nextElementSibling as HTMLElement).offsetTop - 12
@@ -281,6 +279,13 @@ export function CosmicStage({
       <i className="cosmic__mark" style={{ position: 'absolute' }} />
       <div className="cosmic__screen">
         <h1 className="cosmic__title">{door.title[l]}</h1>
+        {/* React draws the icons once, the factory reads them from here. */}
+        <div ref={icons} hidden>
+          {slides.map((s, i) => {
+            const Icon = ICONS[s.icon] ?? Bot
+            return <Icon key={s.word + i} />
+          })}
+        </div>
         <div ref={plate} className="cosmic__plate" aria-hidden="true">
           <svg className="nn-dust" viewBox="0 0 100 100" />
         </div>
