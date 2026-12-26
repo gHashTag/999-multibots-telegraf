@@ -14,3 +14,4 @@ deployment/queen-watch/schema-baseline.json
 # Another repository of ours, carried byte for byte (see its README).
 apps/vibee-editor/player/src/vendor/
 apps/vibee-editor/player/public/kit/deck/
+apps/vibee-editor/player/public/door/
