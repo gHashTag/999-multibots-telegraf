@@ -77,7 +77,9 @@
 .mcp-code {
   width: 100%;
   padding: 16px;
-  overflow-x: auto;
+  /* The whole command is seen, not its first half. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border-radius: 12px;
   background: #000;
   line-height: 1.6;

@@ -5,6 +5,7 @@ import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
 import { API_BASE } from '@/config'
 import { userAtom } from '@/atoms/user'
 import { apiFetch, type ApiError } from '@/lib/apiFetch'
+import { copyText } from '@/lib/copyText'
 import { isTelegram } from '@/lib/telegram'
 import {
   checkMcp,
@@ -60,7 +61,7 @@ const COPY = {
     none: 'No active keys.',
     revoke: 'Revoke',
     warn: 'Whoever holds the key acts as you and can spend your tokens. Do not send it in chats. Revoke it here if it leaks.',
-    noCopy: 'The browser did not let us copy. Select the text by hand.',
+    selected: 'Selected, press Cmd+C or Ctrl+C',
   },
   ru: {
     title: 'Подключите своего агента',
@@ -89,7 +90,7 @@ const COPY = {
     none: 'Активных ключей нет.',
     revoke: 'Отозвать',
     warn: 'Кто владеет ключом, действует от вашего имени и может тратить ваши токены. Не отправляйте его в чаты. Если ключ утёк, отзовите его здесь.',
-    noCopy: 'Браузер не дал скопировать. Выделите текст вручную.',
+    selected: 'Выделено, нажмите Cmd+C или Ctrl+C',
   },
 } as const
 
@@ -104,7 +105,7 @@ export function AgentHarnessPage() {
   const [busy, setBusy] = useState<'create' | 'check' | 'revoke' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [client, setClient] = useState(MCP_CLIENTS[0])
-  const [copied, setCopied] = useState<string | null>(null)
+  const [copied, setCopied] = useState<{ id: string; how: string } | null>(null)
   const [checked, setChecked] = useState<McpCheck | null>(null)
 
   const failed = useCallback((e: unknown) => {
@@ -168,13 +169,9 @@ export function AgentHarnessPage() {
     })
 
   const copy = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(id)
-      setTimeout(() => setCopied(null), 1800)
-    } catch {
-      setError(c.noCopy)
-    }
+    const how = await copyText(text, document.getElementById(`mcp-${id}`))
+    setCopied({ id, how: how === 'copied' ? c.copied : c.selected })
+    setTimeout(() => setCopied(null), how === 'copied' ? 1800 : 6000)
   }
 
   const copyButton = (id: string, text: string) => (
@@ -183,7 +180,7 @@ export function AgentHarnessPage() {
       className="pass-btn"
       onClick={() => void copy(id, text)}
     >
-      {copied === id ? c.copied : c.copy}
+      {copied?.id === id ? copied.how : c.copy}
     </button>
   )
 
@@ -207,7 +204,7 @@ export function AgentHarnessPage() {
           ) : issued ? (
             <>
               <div className="mcp-line">
-                <code className="mcp-value" data-testid="mcp-key">
+                <code className="mcp-value" id="mcp-key" data-testid="mcp-key">
                   {issued}
                 </code>
                 {copyButton('key', issued)}
@@ -274,7 +271,7 @@ export function AgentHarnessPage() {
               </p>
               {copyButton('snippet', snippet)}
             </div>
-            <pre className="mcp-code" tabIndex={0}>
+            <pre className="mcp-code" id="mcp-snippet" tabIndex={0}>
               {snippet}
             </pre>
             {issued ? null : <p className="pass-note">{c.blank}</p>}
