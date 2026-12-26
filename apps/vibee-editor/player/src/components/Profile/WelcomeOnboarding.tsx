@@ -28,7 +28,6 @@
  */
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -53,8 +52,7 @@ import { isAdmin } from '@/config/admin'
 import { PASSPORT_DOOR } from '@/config/serverDoors'
 import { useLanguage } from '@/hooks/useLanguage'
 import '@/components/Kit/kit.css'
-import { rosette } from '@/components/Kit/guilloche'
-import { drawingOf, starStage } from '@/components/Kit/starArt'
+import { StarArt } from '@/components/Kit/StarArt'
 import { loadSoulDraft, reportRoad, type SoulDraft } from '@/lib/road'
 import { uploadToS3 } from '@/lib/s3Upload'
 import {
@@ -242,9 +240,9 @@ export function WelcomeOnboarding({
       )}
 
       {step === 'connect' && (
-        <div className="welcome__card">
+        <div className="welcome__card kit-stage">
           <div className="welcome__why">
-            <StepArt step="connect" icon={<Smartphone aria-hidden="true" />} />
+            <StarArt seed="connect" icon={<Smartphone aria-hidden="true" />} />
             <h2>{t('welcome.connect.title')}</h2>
             <p>{t('welcome.connect.body')}</p>
           </div>
@@ -285,8 +283,8 @@ export function WelcomeOnboarding({
       {step === 'photo' && <PhotoStep onSaved={() => go('photo', 'done')} />}
 
       {step === 'done' && (
-        <div className="welcome__card welcome__card--center">
-          <StepArt step="done" icon={<CheckCircle2 aria-hidden="true" />} />
+        <div className="welcome__card welcome__card--center kit-stage">
+          <StarArt seed="done" icon={<CheckCircle2 aria-hidden="true" />} />
           <h2>{t('welcome.done.title')}</h2>
           <p className="welcome__lead">{t('welcome.done.body')}</p>
           <ul className="welcome__bullets">
@@ -350,46 +348,6 @@ export function WelcomeOnboarding({
 
 /* ────────────────────────────────────────────────────────────────────────── */
 
-/**
- * The engraving of the step, woven from its name as a passport's is from its
- * number, and gathered out of star particles by the Kit's factory. The still
- * drawing stays where the factory cannot run or less motion was asked for.
- */
-function StepArt({ step, icon }: { step: WelcomeStep; icon: ReactNode }) {
-  const lines = useMemo(() => rosette(`t27-${step}`), [step])
-  const box = useRef<HTMLDivElement>(null)
-  const mark = useRef<HTMLSpanElement>(null)
-  const [alive, setAlive] = useState(false)
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    let live = true
-    void starStage().then(async stage => {
-      const drawing = mark.current?.querySelector('svg')?.innerHTML
-      if (!stage || !live || !box.current || !drawing) return
-      box.current.append(stage.canvas)
-      try {
-        await stage.show(drawingOf(lines, drawing))
-        if (live) setAlive(true)
-      } catch {
-        stage.canvas.remove()
-      }
-    })
-    return () => {
-      live = false
-    }
-  }, [lines])
-  return (
-    <div ref={box} className={alive ? 'welcome__art is-alive' : 'welcome__art'}>
-      <svg viewBox="-100 -100 200 200" aria-hidden="true">
-        {lines.map((d, i) => (
-          <path key={i} d={d} style={{ opacity: 0.22 + 0.055 * i }} />
-        ))}
-      </svg>
-      <span ref={mark}>{icon}</span>
-    </div>
-  )
-}
-
 function StoryStep(props: {
   step: WelcomeStep
   icon: ReactNode
@@ -401,9 +359,9 @@ function StoryStep(props: {
   onNext: () => void
 }) {
   return (
-    <div className="welcome__card">
+    <div className="welcome__card kit-stage">
       <div className="welcome__why">
-        <StepArt step={props.step} icon={props.icon} />
+        <StarArt seed={props.step} icon={props.icon} />
         <h2>{props.title}</h2>
         <p>{props.lead}</p>
       </div>
@@ -500,9 +458,9 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
 
   if (unknownPerson) {
     return (
-      <div className="welcome__card">
+      <div className="welcome__card kit-stage">
         <div className="welcome__why">
-          <StepArt step="club" icon={<Star aria-hidden="true" />} />
+          <StarArt seed="club" icon={<Star aria-hidden="true" />} />
           <h2>{t('welcome.club.title')}</h2>
           <p>{t('welcome.club.signedOut')}</p>
         </div>
@@ -521,9 +479,9 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
   }
 
   return (
-    <div className="welcome__card">
+    <div className="welcome__card kit-stage">
       <div className="welcome__why">
-        <StepArt step="club" icon={<Star aria-hidden="true" />} />
+        <StarArt seed="club" icon={<Star aria-hidden="true" />} />
         <h2>{t('welcome.club.title')}</h2>
         {guestEnded && (
           <p className="welcome__note" data-testid="welcome-guest-ended">
@@ -708,9 +666,9 @@ function SoulStep(props: { onSaved: () => void }) {
   ]
 
   return (
-    <div className="welcome__card">
+    <div className="welcome__card kit-stage">
       <div className="welcome__why">
-        <StepArt step="soul" icon={<FileText aria-hidden="true" />} />
+        <StarArt seed="soul" icon={<FileText aria-hidden="true" />} />
         <h2>{t('welcome.soul.title')}</h2>
         <p>{t('welcome.soul.lead')}</p>
       </div>
@@ -834,9 +792,9 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
   }
 
   return (
-    <div className="welcome__card">
+    <div className="welcome__card kit-stage">
       <div className="welcome__why">
-        <StepArt step="voice" icon={<Mic aria-hidden="true" />} />
+        <StarArt seed="voice" icon={<Mic aria-hidden="true" />} />
         <h2>{t('welcome.voice.title')}</h2>
         <p>{t('welcome.voice.lead')}</p>
       </div>
@@ -901,12 +859,12 @@ function PhotoStep({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <div className="welcome__card">
+    <div className="welcome__card kit-stage">
       <div className="welcome__why">
         {shown ? (
           <img className="welcome__face" src={shown} alt="" />
         ) : (
-          <StepArt step="photo" icon={<Camera aria-hidden="true" />} />
+          <StarArt seed="photo" icon={<Camera aria-hidden="true" />} />
         )}
         <h2>{t('welcome.photo.title')}</h2>
         <p>{t('welcome.photo.lead')}</p>

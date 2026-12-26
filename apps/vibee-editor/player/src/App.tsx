@@ -32,6 +32,8 @@ import { ReturnToGame } from '@/components/Navigation/ReturnToGame'
 import { LoginModal } from '@/components/Auth/LoginModal'
 import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
 import '@/components/Kit/kit.css'
+import { StarArt } from '@/components/Kit/StarArt'
+import { Send } from 'lucide-react'
 import '@/components/Passport/Passport.css'
 import { EmbedGuestGate } from '@/components/Navigation/EmbedGuestGate'
 import './App.css'
@@ -198,7 +200,8 @@ function ProfileNeedsSignIn() {
   return (
     <div className="pass-page kit-sky">
       <main id="main-content">
-        <div className="pass-gate">
+        <div className="pass-gate kit-stage">
+          <StarArt seed="signin" icon={<Send aria-hidden="true" />} />
           <h1>{t(inside ? 'login.tgUnsignedTitle' : 'login.title')}</h1>
           <p>{t(inside ? 'login.tgUnsignedBody' : 'login.subtitle')}</p>
           {!inside && <TelegramLoginButton size="large" />}

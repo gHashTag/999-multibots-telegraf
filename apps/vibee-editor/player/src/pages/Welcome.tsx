@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Bot, CheckCircle2 } from 'lucide-react'
 import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-marketplace'
 import {
   AGENT_PACKAGES,
@@ -23,6 +24,7 @@ import { tryFreeNote } from '@/components/Agents/tryFree'
 import { markWelcomed } from '@/lib/welcomeMemory'
 import { openTelegramLink } from '@/lib/telegram'
 import { reportWelcomeStep } from '@/lib/traffic'
+import { StarArt } from '@/components/Kit/StarArt'
 import '@/components/Kit/kit.css'
 import './Welcome.css'
 
@@ -96,22 +98,23 @@ const copy = {
     order: (name: string) => `Order: ${name}`,
     later: 'Skip',
     laterLabel: 'Skip the introduction and open the feed',
+    start: 'Start',
     lang: 'Русский',
   },
   ru: {
     eyebrow: 'T27 · РЫНОК АГЕНТОВ',
-    title: 'Наймите ИИ-агента со своим Telegram-ботом.',
+    title: 'Найми ИИ-агента со своим Telegram-ботом.',
     outcome: (agent: string, reels: number) =>
-      `${agent}: ≈${reels} рилсов с вашим лицом каждый месяц.`,
-    lead: 'Нанимайте результат, а не чат. Каждый нанятый агент получает своего бота и работает на вас круглосуточно.',
+      `${agent}: ≈${reels} рилсов с твоим лицом каждый месяц.`,
+    lead: 'Нанимай результат, а не чат. Каждый нанятый агент получает своего бота и работает на тебя круглосуточно.',
     points: [
       [
         'Свой бот',
-        'Каждый заказанный агент получает отдельного Telegram-бота на ваше имя; настраивает команда.',
+        'Каждый заказанный агент получает отдельного Telegram-бота на твоё имя; настраивает команда.',
       ],
       [
-        'Ваше лицо и голос',
-        'Начиная с «Агента-блогера»: рилсы с клоном вашего лица и голоса, а не стоковый аватар.',
+        'Твоё лицо и голос',
+        'Начиная с «Агента-блогера»: рилсы с клоном твоего лица и голоса, а не стоковый аватар.',
       ],
       [
         'Работа с доказательствами',
@@ -123,10 +126,10 @@ const copy = {
     talk: 'Написать агенту',
     talkLabel: (name: string) => `Написать агенту: ${name}, бесплатно`,
     proof: 'Чем подтверждается работа',
-    gift: 'Начните бесплатно',
-    giftTitle: 'Презентация на вашу тему',
+    gift: 'Начни бесплатно',
+    giftTitle: 'Презентация на твою тему',
     giftBody:
-      'Назовите тему. Агент напишет слайды и нарисует картинку к каждому. Скачайте PDF, картинки или видео в размере для любой соцсети.',
+      'Назови тему. Агент напишет слайды и нарисует картинку к каждому. Скачай PDF, картинки или видео в размере для любой соцсети.',
     giftCta: 'Сделать презентацию',
     giftShort: 'Сделать презентацию · бесплатно',
     packages: 'Агенты на заказ',
@@ -148,22 +151,23 @@ const copy = {
     how: 'Что будет после заказа',
     steps: [
       [
-        'Вы платите звёздами — или сначала спрашиваете',
+        'Ты платишь звёздами или сначала спрашиваешь',
         'Месяц оплачивается звёздами, команда сразу получает заказ.',
       ],
       [
-        'Команда пишет вам',
-        'В том же чате: ваши задачи, ваш тон, что агенту можно делать.',
+        'Команда пишет тебе',
+        'В том же чате: твои задачи, твой тон, что агенту можно делать.',
       ],
       [
-        'Ваш бот начинает работать',
-        'Сначала агента проверяют на вашем аккаунте, дальше — оплата звёздами каждый месяц.',
+        'Твой бот начинает работать',
+        'Сначала агента проверяют на твоём аккаунте, дальше — оплата звёздами каждый месяц.',
       ],
     ],
     allAgents: 'Все агенты',
     order: (name: string) => `Заказать: ${name}`,
     later: 'Пропустить',
     laterLabel: 'Пропустить знакомство и открыть ленту',
+    start: 'Начать', // cyrillic-ok
     lang: 'English',
   },
 } as const
@@ -187,7 +191,7 @@ const copy = {
  * Blogger package, not at Manager.
  */
 export function WelcomePage() {
-  const { lang, setLang } = useLanguage()
+  const { lang, setLang, t } = useLanguage()
   const l: Language = lang === 'ru' ? 'ru' : 'en'
   const text = copy[l]
   const faces = useAgentAvatars()
@@ -270,7 +274,33 @@ export function WelcomePage() {
               {text.lang}
             </button>
           </div>
-          <h1>{text.title}</h1>
+          {/*
+           * THE SAME FIRST SCREEN AS THE ROAD (owner, 2026-12-26: "the same
+           * idea and design on the web, one whole"): its words, its art, its
+           * stage. "Start" leads to the sign-in and on to the road's steps.
+           */}
+          <div className="welcome-stage kit-stage">
+            <StarArt seed="value" icon={<Bot aria-hidden="true" />} />
+            <h1>{t('welcome.value.title')}</h1>
+            <p className="welcome-lead">{t('welcome.value.lead')}</p>
+            <Link className="welcome-start" to="/profile">
+              {text.start} <span aria-hidden="true">→</span>
+            </Link>
+            <ul className="welcome-can">
+              {(['dm', 'reels', 'plan', 'blog'] as const).map(k => (
+                <li key={k}>
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                  <span>{t(`welcome.value.${k}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </header>
+
+        <section className="welcome-hire" aria-labelledby="welcome-hire-title">
+          <h2 className="welcome-hire__title" id="welcome-hire-title">
+            {text.title}
+          </h2>
           <p className="welcome-outcome">
             {text.outcome(featured.name[l], featuredReels)}
           </p>
@@ -283,7 +313,7 @@ export function WelcomePage() {
               </li>
             ))}
           </ul>
-        </header>
+        </section>
 
         <section className="welcome-gift" aria-labelledby="welcome-gift-title">
           <h2 className="welcome-section-title" id="welcome-gift-title">

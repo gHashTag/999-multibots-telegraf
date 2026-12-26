@@ -592,3 +592,209 @@
     margin-inline: auto;
   }
 }
+
+/* ---- one whole with the welcome road -------------------------------------
+ * The first screen is the road's stage (Kit/StarArt.css), and the market under
+ * it speaks the same way: hairlines instead of boxes inside boxes. Only the
+ * packages stay cards, because they are compared side by side.
+ */
+.welcome-main {
+  max-width: 1080px;
+}
+
+.welcome-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.welcome-stage h1 {
+  margin: 0;
+  font-size: clamp(26px, 7.4vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.welcome-page .welcome-stage h1 + * {
+  margin-top: 0;
+}
+
+.welcome-can {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.welcome-can li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #e6e6e6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.welcome-can svg {
+  flex: none;
+  margin-top: 2px;
+  stroke-width: 1.5;
+}
+
+.welcome-start {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 32px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+  text-decoration: none;
+  background: #f8f8f8;
+  border-radius: 999px;
+}
+
+.welcome-start:hover {
+  background: #fff;
+}
+
+.welcome-hire,
+.welcome-gift,
+.welcome-working,
+.welcome-how,
+.welcome-packages {
+  margin-top: 56px;
+}
+
+.welcome-hire__title,
+.welcome-gift__title {
+  margin: 0 0 12px;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #fff;
+}
+
+.welcome-hire .welcome-outcome {
+  margin: 0 0 8px;
+}
+
+.welcome-points::before,
+.welcome-points::after {
+  display: none;
+}
+
+.welcome-points,
+.welcome-gift,
+.welcome-wallet,
+.welcome-agent-card,
+.welcome-steps li,
+.welcome-agent,
+.welcome-agent__proof,
+.welcome-agent__try {
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.welcome-points {
+  gap: 0 32px;
+}
+
+.welcome-points li {
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.welcome-points strong,
+.welcome-steps strong,
+.welcome-wallet dt {
+  font-size: 16px;
+}
+
+.welcome-points span,
+.welcome-steps span,
+.welcome-wallet dd,
+.welcome-gift__body,
+.welcome-packages__lead {
+  max-width: 65ch;
+  font-size: 15px;
+  color: #a6a6a6;
+}
+
+.welcome-gift {
+  padding: 0;
+}
+
+.welcome-gift__cta,
+.welcome-agent__talk {
+  min-height: 48px;
+}
+
+.welcome-gift__cta {
+  color: #f8f8f8;
+  background: none;
+}
+
+.welcome-gift__cta:hover {
+  color: #000;
+  background: #f8f8f8;
+}
+
+.welcome-agent,
+.welcome-agent__proof,
+.welcome-agent__try,
+.welcome-wallet {
+  padding-inline: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.welcome-steps {
+  gap: 0;
+}
+
+.welcome-steps li {
+  padding: 14px 0 14px 40px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.welcome-steps li::before {
+  top: 16px;
+  left: 0;
+  width: auto;
+  height: auto;
+  line-height: 1.4;
+  color: #8a8a8a;
+  border: 0;
+}
+
+@media (min-width: 900px) {
+  .welcome-stage h1 {
+    font-size: clamp(34px, 3.4vw, 48px);
+  }
+
+  .welcome-stage .welcome-lead {
+    font-size: 18px;
+  }
+
+  .welcome-start,
+  .welcome-gift__cta,
+  .welcome-agent__talk {
+    align-self: flex-start;
+    width: fit-content;
+    min-width: 260px;
+    padding-inline: 32px;
+  }
+
+  .welcome-agent__try p {
+    text-align: left;
+  }
+}
