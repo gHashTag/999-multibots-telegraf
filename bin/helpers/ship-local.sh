@@ -24,6 +24,29 @@ stop() { printf '\nSTOP [%ss]: %s\n' "$SECONDS" "$*"; exit 1; }
 wants() { case " $SHIP " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 code() { curl -s -m 15 -o /dev/null -w '%{http_code}' "$1"; }
 
+# Green tests and a green build are not a running app: on 2026-12-26 a Node-only
+# import passed both and left production on its loader. A browser opens the very
+# files that are about to ship; the loader has to be gone.
+starts_in_a_browser() {
+  local browser="" b profile="$LOGS/chrome" server page i
+  for b in "${CHROME:-}" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+    "/Applications/Chromium.app/Contents/MacOS/Chromium" "$(command -v google-chrome)" "$(command -v chromium)"; do
+    [ -n "$b" ] && [ -x "$b" ] && { browser="$b"; break; }
+  done
+  [ -n "$browser" ] || { echo "NOT CHECKED: no Chrome here to open the build with"; return 0; }
+  ./node_modules/.bin/vite preview --port 4199 --strictPort > "$LOGS/preview" 2>&1 &
+  server=$!
+  for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -o /dev/null http://localhost:4199/ 2>/dev/null && break; sleep 0.5; done
+  "$browser" --headless=new --user-data-dir="$profile" --no-first-run --virtual-time-budget=10000 \
+    --dump-dom http://localhost:4199/welcome > "$LOGS/dom" 2> "$LOGS/chrome.err" &
+  page=$!
+  for i in $(seq 60); do grep -q '</html>' "$LOGS/dom" && break; kill -0 $page 2>/dev/null || break; sleep 0.5; done
+  kill $page $server 2>/dev/null; wait $page $server 2>/dev/null
+  grep -q '</html>' "$LOGS/dom" || { echo "NOT CHECKED: the browser gave no page"; tail -3 "$LOGS/chrome.err"; return 0; }
+  grep -q 'id="boot-fallback"' "$LOGS/dom" && return 1
+  echo "THE BUILT APP STARTS"
+}
+
 cd "$ROOT" || exit 1
 # The lint ratchet of the last push writes its lower level here; that note must not stop this release.
 git diff --quiet -- scripts/player-lint-baseline.json || { echo "note: commit the lower lint level (scripts/player-lint-baseline.json)"; git checkout -q -- scripts/player-lint-baseline.json; }
@@ -41,6 +64,8 @@ if wants app; then
   wait $BUILD || { tail -30 "$LOGS/build"; stop "the build failed, nothing was shipped"; }
   wait $TEST || { tail -60 "$LOGS/test"; stop "tests failed, nothing was shipped"; }
   grep -aE "Test Files|Tests " "$LOGS/test"
+  stage "does the built app start"
+  starts_in_a_browser || stop "the built app does not start in a browser, nothing was shipped"
   stage "tested and built, sending the app"
   DEPLOY_PREBUILT=1 VITE_API_URL="$APP" bash "$ROOT/bin/helpers/deploy-editor.sh" || stop "the app did not ship"
 fi

@@ -186,6 +186,10 @@ bash bin/helpers/ship-local.sh src/pages/Agents src/lib/mcpClients   # app + ser
 SHIP=app bash bin/helpers/ship-local.sh src/pages/Agents             # the app alone
 ```
 
+Before it sends anything the script opens the built files in headless Chrome and
+stops when the app does not get past its loader. `NOT CHECKED` in the log means
+this machine had no Chrome: open the app by hand after the release.
+
 Run it in a clean clone at the commit to ship. It tests and builds side by
 side, sends the VPS only the files it lacks, reads production back and pushes
 the same commit to `main` through the pre-push hook. Nothing is built on GitHub

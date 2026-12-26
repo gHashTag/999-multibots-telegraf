@@ -160,6 +160,9 @@
 
 /* The sign-in is the stage and nothing else. */
 .is-entrance:has(.cosmic) {
+  /* The app's tab bar stands over the foot of this page. */
+  --cosmic-floor: 84px;
+
   padding: 0;
 }
 
