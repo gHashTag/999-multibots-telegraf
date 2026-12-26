@@ -10,6 +10,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { DOOR_IDS } from '../../../packages/vibee-atoms/src/welcome-doors'
 import { keyHash } from '../agent/agent-keys'
+import { crewDoor, crewName, type CrewAnswer } from '../crew/routes'
 import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
 import { stepsOf, walkBot } from './bot-walk'
 import type { Db } from './road'
@@ -23,6 +24,7 @@ export interface GateDeps {
   who: (req: IncomingMessage) => string | null
   isAdmin: (id: string) => Promise<boolean>
   telegram?: typeof withTelegram
+  crew?: (line: object) => Promise<CrewAnswer>
 }
 
 const MAX_BODY = 8 * 1024 * 1024 // t27-plumbing: a transport bound, files travel as base64
@@ -79,6 +81,18 @@ const TOOLS = [
         args: { type: 'object', description: 'The arguments of the method' },
       },
       required: ['method'],
+    },
+  },
+  {
+    name: 'crew_ask',
+    description:
+      'Admins only. Give a task to Hermes or DSH, the two agents that live on the t27 server, and get the answer. Without a text: who of them answers right now. Hermes talks, searches and remembers; DSH works with code and files.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agent: { type: 'string', enum: ['hermes', 'dsh'] },
+        text: { type: 'string', description: 'The task, complete in itself' },
+      },
     },
   },
   {
@@ -140,6 +154,16 @@ async function run(
       callRead(c, Api, String(args.method ?? ''), args.args ?? {})
     )
   if (!(await deps.isAdmin(who))) throw new Error('admins only')
+  if (name === 'crew_ask') {
+    const door = deps.crew ?? crewDoor
+    const text = String(args.text ?? '').trim()
+    if (!text) return door({ do: 'status' })
+    const agent = crewName(args.agent)
+    if (!agent) throw new Error('agent: hermes or dsh')
+    const got = await door({ do: 'ask', agent, text })
+    if (!got.ok) throw new Error(got.error || 'no answer')
+    return { agent, text: got.text }
+  }
   return mapFor(
     deps.db,
     Number(args.days) || undefined,

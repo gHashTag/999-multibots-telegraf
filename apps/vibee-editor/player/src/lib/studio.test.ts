@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HOLIDAY_ART } from '../../../packages/vibee-atoms/src/chat-studio'
 import { studioCopy } from '@/components/Studio/copy'
-import { festive, isHoliday, readyDeck, settled } from './studio'
+import { asksChange, festive, isHoliday, readyDeck, settled } from './studio'
 
 describe('the studio of the chat', () => {
   it('what was running when the app closed offers to run again', () => {
@@ -28,6 +28,14 @@ describe('the studio of the chat', () => {
     expect(isHoliday('рождественский рилс')).toBe(true) // cyrillic-ok
     expect(isHoliday('a Christmas card')).toBe(true)
     expect(isHoliday('новый офис')).toBe(false) // cyrillic-ok
+  })
+
+  it('a new subject is a new deck, an order changes the one on show', () => {
+    expect(asksChange('короче')).toBe(true) // cyrillic-ok
+    expect(asksChange('Сделай теплее')).toBe(true) // cyrillic-ok
+    expect(asksChange('slide 2: new text')).toBe(true)
+    expect(asksChange('Зачем брокеру двойник')).toBe(false) // cyrillic-ok
+    expect(asksChange('A coffee shop near home')).toBe(false)
   })
 
   it('a holiday deck wears the holiday drawings', () => {

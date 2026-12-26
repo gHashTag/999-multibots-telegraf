@@ -8,6 +8,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { KitButton, KitCard, KitChips } from '@/components/Kit/controls'
+import { CrewIcon } from '@/components/Kit/CrewOrbit'
+import { ChatAssets } from '@/components/Chat/ChatAssets'
+import { CREW_LIST } from '../../../../packages/vibee-atoms/src/chat-studio'
 import { saveFile } from '@/lib/saveFile'
 import { isTelegram, openTelegramLink } from '@/lib/telegram'
 import { studioWords, type Lang, type StudioItem } from '@/lib/studio'
@@ -147,6 +150,28 @@ export function StudioCard({
     const t = window.setTimeout(() => go(at + 1), at ? 4200 : 6500)
     return () => window.clearTimeout(t)
   }, [at, count, go, job, own, running])
+
+  if (item.kind === 'talk')
+    return (
+      <div className="message agent" data-testid="crew-answer">
+        <span className="studio-who">
+          <CrewIcon id={item.crew ?? 'hermes'} size={16} />
+          {CREW_LIST.find(m => m.id === item.crew)?.name}
+        </span>
+        {item.text ? (
+          <div className="message-content">
+            <ChatAssets text={item.text} />
+          </div>
+        ) : null}
+        {item.step !== undefined ? (
+          <p className="studio-wait" role="status">
+            <i /> {w.thinking}
+          </p>
+        ) : null}
+        {item.note ? <p className="studio-note">{c.silent}</p> : null}
+        {item.retry ? <KitButton onClick={onAgain}>{c.retry}</KitButton> : null}
+      </div>
+    )
 
   if (!deck || !code)
     return (

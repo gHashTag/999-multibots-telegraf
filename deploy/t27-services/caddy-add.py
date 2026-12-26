@@ -1,4 +1,4 @@
-"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys, /api/passport, /api/onboarding and /mcp to the site blocks of app.t27.ai and of the sslip name.
+"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys, /api/passport, /api/onboarding, /api/crew and /mcp to the site blocks of app.t27.ai and of the sslip name.
 
 They go right under the opening brace: handle blocks are mutually exclusive and the first match wins, so
 nothing below them changes for any other address. Blocks of other projects are left alone. Run twice, it
@@ -16,6 +16,8 @@ DOORS = [(name, prefix, port) for name, prefix, port, on in (
     ("t27passport", "/api/passport /api/passport/*", int(os.environ.get("PORT") or 8094), os.environ.get("PASS") == "yes"),
     # The person's own agent keys: the same process, which also takes a session of the web app.
     ("t27keys", "/api/agent/keys /api/agent/keys/*", int(os.environ.get("PORT") or 8094), os.environ.get("KEYS") == "yes"),
+    # Hermes and DSH, admins only.
+    ("t27crew", "/api/crew", int(os.environ.get("PORT") or 8094), os.environ.get("CREW") == "yes"),
     ("t27road", "/api/onboarding/*", int(os.environ.get("PORT") or 8094), os.environ.get("ROAD") == "yes"),
     # The gate of /mcp. When it does not answer, Caddy goes to the render server itself.
     ("t27mcp", "/mcp", int(os.environ.get("PORT") or 8094), os.environ.get("MCP") == "yes"),

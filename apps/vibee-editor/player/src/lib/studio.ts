@@ -12,6 +12,7 @@ import {
   REEL_LENGTH,
   STUDIO_KEEP,
   sizeOfKind,
+  type CrewId,
   type StudioKind,
 } from '../../../packages/vibee-atoms/src/chat-studio'
 import {
@@ -35,6 +36,7 @@ import {
   readPlan,
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
+import { useAskCrew } from './crew'
 import {
   WORDS,
   type Lang,
@@ -46,7 +48,10 @@ export const studioWords = (lang: Lang): Words => WORDS[lang]
 
 export interface StudioItem {
   id: string
-  kind: StudioKind
+  kind: StudioKind | 'talk'
+  /** A line to Hermes or DSH, and what it answered. */
+  crew?: CrewId
+  text?: string
   /** What the person asked for. */
   said: string
   /** How many messages stood above it, so it keeps its place in the talk. */
@@ -71,7 +76,7 @@ const atoms = new Map<string, ItemsAtom>()
 /** What was running when the app was closed is not running now. */
 export const settled = (items: Items): Items =>
   items.map(i =>
-    i.step !== undefined && !i.deck
+    i.step !== undefined && !i.deck && i.text === undefined
       ? { ...i, step: undefined, retry: true }
       : i.drawing
         ? { ...i, drawing: false }
@@ -113,6 +118,12 @@ export function studioAtomFor(thread: string): ItemsAtom {
 const HOLIDAY =
   /рождеств|новогод|нов(?:ый|ого|ым) год|christmas|new year|holiday/iu // cyrillic-ok
 export const isHoliday = (said: string): boolean => HOLIDAY.test(said)
+
+const CHANGE =
+  // cyrillic-ok-next-line
+  /^(?:(?:а |и |теперь |now |please |пожалуйста )*)(?:сделай|добав|убери|удали|помен|замен|переп|переведи|исправ|сократ|короче|длиннее|теплее|строже|проще|больше|меньше|более|менее|ещё|еще|слайд|назови|make|add|remove|delete|change|replace|rewrite|translate|fix|shorter|longer|warmer|simpler|more|less|slide|title)/iu
+/** Words that change the deck on show; any other line is a new subject. */
+export const asksChange = (said: string): boolean => CHANGE.test(said.trim())
 
 /** A holiday deck wears the holiday drawings, in turn. */
 export function festive(deck: Deck): Deck {
@@ -270,6 +281,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
         patch(id, { note: r.n ? `${w[r.say]} ${r.n}.` : w[r.say] })
         return true
       }
+      if (!asksChange(said)) return false
       // In the author's own words: the agent makes the change.
       patch(id, { drawing: true, note: undefined })
       const reply = await run(
@@ -344,10 +356,56 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     [change, guarded, make, setItems]
   )
 
+  /**
+   * A talk with Hermes or DSH. Each line is a run of its own on the server, so
+   * what was said before goes with it.
+   */
+  const askCrew = useAskCrew()
+  const talk = useCallback(
+    async (id: string, crew: CrewId, said: string, me: number) => {
+      patch(id, { step: 0, note: undefined, retry: false })
+      const before = latest.current
+        .filter(x => x.kind === 'talk' && x.crew === crew && x.text)
+        .slice(-4)
+        .map(x => `The person: ${x.said}\nYou: ${x.text}`)
+      const text = before.length
+        ? `${before.join('\n\n')}\n\nThe person now: ${said}\nAnswer this last line, in its language.`
+        : said
+      const got = await askCrew(crew, text)
+      if (me !== turn.current) return
+      patch(
+        id,
+        got === null
+          ? { step: undefined, note: w.noAgent, retry: true }
+          : { step: undefined, text: got }
+      )
+    },
+    [askCrew, patch, w]
+  )
+  const sayTo = useCallback(
+    (crew: CrewId, raw: string, after: number) => {
+      const said = raw.trim()
+      if (!said) return
+      void guarded(async me => {
+        const id = newId()
+        setItems(all => [
+          ...all,
+          { id, kind: 'talk', crew, said, after, step: 0 },
+        ])
+        await talk(id, crew, said, me)
+      })
+    },
+    [guarded, setItems, talk]
+  )
+
   const again = useCallback(
     (item: StudioItem) =>
-      void guarded(me => make(item.id, item.said, item.kind, me)),
-    [guarded, make]
+      void guarded(me =>
+        item.kind === 'talk'
+          ? talk(item.id, item.crew ?? 'hermes', item.said, me)
+          : make(item.id, item.said, item.kind, me)
+      ),
+    [guarded, make, talk]
   )
 
   /** A ready deck goes straight into the talk. */
@@ -375,5 +433,5 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     setItems([])
   }, [setItems])
 
-  return { items, busy, send, again, place, resize, clear }
+  return { items, busy, send, sayTo, again, place, resize, clear }
 }

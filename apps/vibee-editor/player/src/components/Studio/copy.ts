@@ -25,6 +25,8 @@ export interface StudioCopy {
   to: string
   crew: Record<CrewId, string>
   asleep: string
+  silent: string
+  placeTo: (name: string) => string
   sleeping: (name: string) => string
   faceAsk: (topic: string) => string
   plan: string
@@ -71,10 +73,12 @@ const RU: StudioCopy = {
   to: 'Кому', // cyrillic-ok
   crew: {
     tri: 'презентации, рилсы, всё приложение', // cyrillic-ok
-    hermes: 'отвечает в Telegram', // cyrillic-ok
+    hermes: 'поиск, память, поручения', // cyrillic-ok
     dsh: 'код и сервер', // cyrillic-ok
   },
   asleep: 'спит', // cyrillic-ok
+  silent: 'Ответа нет. Агент на сервере занят или не запущен.', // cyrillic-ok
+  placeTo: name => `Написать ${name}`, // cyrillic-ok
   sleeping: name =>
     `${name} сейчас не отвечает из приложения. Напиши TRI, он на месте.`, // cyrillic-ok
   faceAsk: topic =>
@@ -181,10 +185,12 @@ const EN: StudioCopy = {
   to: 'To',
   crew: {
     tri: 'presentations, reels, the whole app',
-    hermes: 'answers in Telegram',
+    hermes: 'search, memory, errands',
     dsh: 'code and the server',
   },
   asleep: 'asleep',
+  silent: 'No answer. The agent on the server is busy or down.',
+  placeTo: name => `Write to ${name}`,
   sleeping: name =>
     `${name} does not answer from the app right now. Write to TRI, it is here.`,
   faceAsk: topic =>

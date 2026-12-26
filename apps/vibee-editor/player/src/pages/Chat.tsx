@@ -78,7 +78,7 @@ import { StudioCard } from '@/components/Studio/StudioCard'
 import { StudioHero } from '@/components/Studio/StudioHero'
 import { studioCopy } from '@/components/Studio/copy'
 import { readyDeck, useStudio, wantsDeck, type StudioItem } from '@/lib/studio'
-import { CREW_AWAKE } from '@/lib/crew'
+import { useCrew } from '@/lib/crew'
 import { findDoor } from '@/vendor/t27-chat/lib/homeAgent'
 import {
   crewOf,
@@ -364,6 +364,8 @@ function ChatThread({
   const [models, setModels] = useState<Record<string, boolean>>({})
   const [another, setAnother] = useState(false)
   const studio = useStudio(threadKey, sl, model)
+  const awake = useCrew(makes)
+  const crewName = crew === 'dsh' ? 'DSH' : 'Hermes'
   useEffect(() => {
     if (!makes || mode === 'auto' || mode === 'face') return
     let live = true
@@ -643,7 +645,10 @@ function ChatThread({
   const submit = (text: string) => {
     if (!makes || attachments.length > 0 || voiceRef.current) return send(text)
     if (crew !== 'tri') {
-      setAttachmentError(copy.sleeping(crew === 'dsh' ? 'DSH' : 'Hermes'))
+      if (!awake[crew]) return setAttachmentError(copy.sleeping(crewName))
+      if (!text.trim() || studio.busy) return
+      studio.sayTo(crew, text, messages.length)
+      setInput('')
       return
     }
     if (mode === 'face') {
@@ -1362,7 +1367,11 @@ function ChatThread({
                 data-ai="off"
                 rows={1}
                 placeholder={
-                  makes ? copy.place[mode] : t('chat.messagePlaceholder')
+                  !makes
+                    ? t('chat.messagePlaceholder')
+                    : crew === 'tri'
+                      ? copy.place[mode]
+                      : copy.placeTo(crewName)
                 }
                 value={input}
                 onChange={e => {
@@ -1390,7 +1399,7 @@ function ChatThread({
                 <StudioBar
                   lang={sl}
                   crew={crew}
-                  awake={CREW_AWAKE}
+                  awake={awake}
                   onCrew={id => {
                     setCrew(id)
                     setAttachmentError(null)

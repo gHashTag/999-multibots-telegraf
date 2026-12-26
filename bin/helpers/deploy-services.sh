@@ -29,5 +29,5 @@ NODE_PATH="$TOOLS/node_modules" "$TOOLS/node_modules/.bin/esbuild" \
 node --check "$OUT/passport-server.cjs"
 
 # shellcheck disable=SC2016
-tar -C "$OUT" -cf - install.sh caddy-add.py agent-gate.py gate.json passport-server.cjs \
+tar -C "$OUT" -cf - install.sh caddy-add.py agent-gate.py crew-gate.py gate.json passport-server.cjs \
   | ssh "$DEST" 'D="$(mktemp -d /root/t27-install.XXXXXX)" && tar -xf - -C "$D" && bash "$D/install.sh"'

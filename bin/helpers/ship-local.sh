@@ -82,7 +82,7 @@ if wants app; then
   [ "$WANT" = "$LIVE" ] && echo "APP IS LIVE: $LIVE" || stop "built $WANT, production serves $LIVE"
 fi
 # A 401 here is right: the door is there and asks who you are.
-for door in "/api/agent/models 200" "/api/agent/keys 401" "/api/passport 401" "/api/onboarding/next 401" "/api/agent/history 401" "/mcp 200"; do
+for door in "/api/agent/models 200" "/api/agent/keys 401" "/api/passport 401" "/api/crew 401" "/api/onboarding/next 401" "/api/agent/history 401" "/mcp 200"; do
   read -r path want <<< "$door"
   got="$(code "$APP$path")"
   [ "$got" = "$want" ] && echo "ok $path $got" || echo "LOOK $path answers $got, expected $want"

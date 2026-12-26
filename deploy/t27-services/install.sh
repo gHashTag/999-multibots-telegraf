@@ -9,7 +9,7 @@
 #                 the same process         /api/onboarding/*  where people stand on the welcome road
 #                 the same process         /mcp  a gate: the render server's tools plus the newer ones
 #
-# Undo: systemctl disable --now t27-agent t27-passport, then put back the copy
+# Undo: systemctl disable --now t27-agent t27-passport t27-crew, then put back the copy
 # /etc/caddy/Caddyfile.bak-<date>-t27 and reload caddy.
 # No key value is printed; names only.
 set -uo pipefail
@@ -67,6 +67,28 @@ CPUQuota=50%
 WantedBy=multi-user.target
 UNIT
 
+echo "-- Hermes and DSH"
+# A unix socket for the passport's container: no port, no key. The agents stay as they are; this only runs their commands.
+install -m 644 "$HERE/crew-gate.py" "$A/" || bad "files of the crew"
+cat > "$ROOT/etc/systemd/system/t27-crew.service" <<UNIT
+[Unit]
+Description=The door of app.t27.ai to Hermes and DSH (a unix socket, admins only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 $A/crew-gate.py
+Restart=always
+RestartSec=10
+RuntimeDirectory=t27-crew
+RuntimeDirectoryPreserve=yes
+MemoryMax=1500M
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+mkdir -p "$ROOT/run/t27-crew"
+
 echo "-- the digital passport"
 P="$ROOT/opt/t27-passport"
 mkdir -p "$P" && install -m 644 "$HERE/passport-server.cjs" "$P/" || bad "files of the passport"
@@ -101,7 +123,7 @@ RestartSec=10
 ExecStartPre=-/usr/bin/docker rm -f t27-passport
 ExecStart=/usr/bin/docker run --rm --init --name t27-passport \\
   --network t27ai-net --env-file $RENDER_ENV -e PASSPORT_PORT=$PORT -e NODE_ENV=production -e RENDER_UPSTREAM=http://t27ai-render:${INNER:-8080} \\
-  -p 127.0.0.1:$PORT:$PORT -v $P:/passport:ro --read-only --user 65534:65534 \\
+  -p 127.0.0.1:$PORT:$PORT -v $P:/passport:ro -v /run/t27-crew:/run/t27-crew --read-only --user 65534:65534 \\
   --cap-drop ALL --security-opt no-new-privileges --memory 256m --cpus 0.5 --pids-limit 128 \\
   --entrypoint node t27ai-render:local /passport/passport-server.cjs
 ExecStop=/usr/bin/docker stop -t 10 t27-passport
@@ -111,12 +133,13 @@ WantedBy=multi-user.target
 UNIT
 
 systemctl daemon-reload
-for s in t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
-AGENT=no; PASS=no; KEYS=no; ROAD=no; MCP=no
+for s in t27-crew t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
+AGENT=no; CREW=no; PASS=no; KEYS=no; ROAD=no; MCP=no
 up http://127.0.0.1:8093/health && [ "$(code http://127.0.0.1:8093/api/agent/models)" = 200 ] && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
 up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/agent/keys)" = 401 ] && KEYS=yes || bad "the keys of agents stay with the render server"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/onboarding/next)" = 401 ] && ROAD=yes || bad "the welcome road has no door"
+[ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/crew)" = 401 ] && CREW=yes || bad "Hermes and DSH have no door"
 # The gate must answer exactly as the server behind it, with a key and without one.
 list() { curl -s -m 20 -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$1" | head -c 200; }
 if [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/mcp)" = 200 ] && [ -n "$(list http://127.0.0.1:8090/mcp)" ] && [ "$(list http://127.0.0.1:$PORT/mcp)" = "$(list http://127.0.0.1:8090/mcp)" ]
@@ -128,7 +151,7 @@ echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT CREW=$CREW PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"
@@ -141,4 +164,7 @@ else
   rm -f "$CADDY.t27-new"
 fi
 [ "$AUTH" = yes ] || echo "auth.t27.ai has no address yet, so its door was not opened. Add the DNS record and run this again."
+# What the two agents answered to the first word.
+for i in $(seq 1 45); do [ "$(journalctl -u t27-crew --since "-90s" -o cat --no-pager 2>/dev/null | grep -c '"agent"')" -ge 2 ] && break; sleep 2; done
+journalctl -u t27-crew --since "-120s" -o cat --no-pager 2>/dev/null | grep '"agent"' | tail -2 | cut -c1-220
 exit $fails

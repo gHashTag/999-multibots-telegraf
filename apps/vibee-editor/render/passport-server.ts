@@ -19,6 +19,8 @@
  * on the welcome road (src/onboarding/), and /mcp, a gate that passes every call
  * to the render server and adds the tools written after its build.
  *
+ * And /api/crew, a line to Hermes or DSH, admins only (src/crew/routes.ts).
+ *
  * When this repository's render server ships to the VPS it answers the same
  * paths, and this process is switched off.
  */
@@ -29,6 +31,7 @@ import {
 } from 'node:http'
 import { Pool } from 'pg'
 import { serveAgentKeys } from './src/agent/agent-keys'
+import { handleCrew } from './src/crew/routes'
 import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
@@ -105,7 +108,9 @@ const server = createServer((req, res) => {
       ? handleMcp(req, res, { ...road, upstream }).then(() => true)
       : path.startsWith('/api/onboarding/')
         ? handleRoad(req, res, road)
-        : handlePassportRoute(req, res, deps)
+        : path === '/api/crew'
+          ? handleCrew(req, res, road)
+          : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return
