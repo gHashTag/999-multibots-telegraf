@@ -13,7 +13,7 @@ text = open(path, encoding="utf-8").read()
 SITES = ("app.t27.ai", "t27ai-130-17-9-230.sslip.io")
 DOORS = [(name, prefix, port) for name, prefix, port, on in (
     ("t27agent", "/api/agent", 8093, os.environ.get("AGENT") == "yes"),
-    ("t27passport", "/api/passport", 8094, os.environ.get("PASS") == "yes"),
+    ("t27passport", "/api/passport", int(os.environ.get("PORT") or 8094), os.environ.get("PASS") == "yes"),
 ) if on]
 
 out, depth, found, i = [], 0, 0, 0

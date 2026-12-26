@@ -4,7 +4,7 @@
 # the mini app, the bot, the ladder and their .env files are not touched.
 #
 #   t27-agent     127.0.0.1:8093  /api/agent/*     the agent of the chat on t27.ai
-#   t27-passport  127.0.0.1:8094  /api/passport*   the digital passport, admins only
+#   t27-passport  127.0.0.1:8094 or the next free port  /api/passport*   the digital passport, admins only
 #
 # Undo: systemctl disable --now t27-agent t27-passport, then put back the copy
 # /etc/caddy/Caddyfile.bak-<date>-t27 and reload caddy.
@@ -68,6 +68,22 @@ echo "-- the digital passport"
 P="$ROOT/opt/t27-passport"
 mkdir -p "$P" && install -m 644 "$HERE/passport-server.cjs" "$P/" || bad "files of the passport"
 [ -f "$RENDER_ENV" ] || bad "no $RENDER_ENV"
+# Its port, chosen once and kept: the first one nobody listens on.
+if [ ! -s "$P/port" ]; then
+  python3 - > "$P/port" <<'PY'
+import socket
+for n in range(8094, 8120):
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", n))
+        except OSError:
+            continue
+    print(n)
+    break
+PY
+fi
+PORT="$(cat "$P/port")"
+echo "port $PORT"
 cat > "$ROOT/etc/systemd/system/t27-passport.service" <<UNIT
 [Unit]
 Description=The digital passport of app.t27.ai (beside t27ai-render, Caddy hands it /api/passport)
@@ -79,8 +95,8 @@ Restart=always
 RestartSec=10
 ExecStartPre=-/usr/bin/docker rm -f t27-passport
 ExecStart=/usr/bin/docker run --rm --init --name t27-passport \\
-  --network t27ai-net --env-file $RENDER_ENV -e PASSPORT_PORT=8094 -e NODE_ENV=production \\
-  -p 127.0.0.1:8094:8094 -v $P:/passport:ro --read-only --user 65534:65534 \\
+  --network t27ai-net --env-file $RENDER_ENV -e PASSPORT_PORT=$PORT -e NODE_ENV=production \\
+  -p 127.0.0.1:$PORT:$PORT -v $P:/passport:ro --read-only --user 65534:65534 \\
   --cap-drop ALL --security-opt no-new-privileges --memory 256m --cpus 0.5 --pids-limit 128 \\
   --entrypoint node t27ai-render:local /passport/passport-server.cjs
 ExecStop=/usr/bin/docker stop -t 10 t27-passport
@@ -92,14 +108,14 @@ UNIT
 systemctl daemon-reload
 for s in t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
 AGENT=no; PASS=no
-up http://127.0.0.1:8093/health && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
-up http://127.0.0.1:8094/health && [ "$(code http://127.0.0.1:8094/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
+up http://127.0.0.1:8093/health && [ "$(code http://127.0.0.1:8093/api/agent/models)" = 200 ] && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
+up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
 
 echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT PASS=$PASS AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT PASS=$PASS PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"
