@@ -67,7 +67,7 @@ describe('agent labour market', () => {
       )
     )
     expect(
-      host.querySelector<HTMLAnchorElement>('a[href="/agents/blogger/work"]')
+      host.querySelector('.agent-card a[href="/agents/blogger/work"]')
         ?.textContent
     ).toContain('Open')
     // Owner, 2026-12-26: "delete the old information, do not confuse people".
