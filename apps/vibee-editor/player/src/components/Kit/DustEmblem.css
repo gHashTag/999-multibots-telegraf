@@ -1,0 +1,22 @@
+.kit-emblem {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.kit-emblem > svg {
+  width: 100%;
+  height: 100%;
+}
+.kit-emblem.is-alive > svg {
+  opacity: 0;
+}
+/* Wider than the mark: the grains need room to fly in (DRAWING_SHARE). */
+.kit-emblem > canvas {
+  position: absolute;
+  inset: -19.5%;
+  width: 139%;
+  height: 139%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(closest-side, #000 78%, transparent);
+}

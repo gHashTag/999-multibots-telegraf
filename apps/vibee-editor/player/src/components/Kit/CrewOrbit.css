@@ -10,15 +10,10 @@
   /* The turning rings are square boxes: their corners must not widen the page. */
   overflow-x: clip;
 }
-.crew-orbit__sun,
 .crew-orbit__ring {
   position: absolute;
   top: 50%;
   left: 50%;
-}
-.crew-orbit__sun {
-  color: #f8f8f8;
-  transform: translate(-50%, -50%);
 }
 .crew-orbit__ring {
   width: var(--ring);
@@ -48,7 +43,7 @@
   top: 0;
   left: 50%;
   display: grid;
-  gap: 5px;
+  gap: 8px;
   justify-items: center;
   width: var(--body);
   margin: calc(var(--body) / -2) 0 0 calc(var(--body) / -2);
@@ -63,30 +58,33 @@
   place-items: center;
   width: var(--body);
   height: var(--body);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  background: #050505;
-  transition: border-color 0.2s;
 }
-.crew-orbit__body.is-first .crew-orbit__disc {
-  border-color: #f8f8f8;
-  background: #f8f8f8;
-  color: #000;
+/* The particles take the place of the still mark. */
+.crew-orbit.is-dust .crew-orbit__disc > svg {
+  opacity: 0;
+}
+.crew-orbit__dust {
+  position: absolute;
+  inset: -50px;
+  width: calc(100% + 100px);
+  height: calc(100% + 100px);
+  pointer-events: none;
 }
 .crew-orbit__name {
   padding: 1px 7px;
   border-radius: 999px;
   background: #000;
   font:
-    500 12px/1.4 'JetBrains Mono',
+    500 13px/1.4 'JetBrains Mono',
     monospace;
 }
 .crew-orbit:is(:hover, :focus-within)
   :is(.crew-orbit__ring, .crew-orbit__body) {
   animation-play-state: paused;
 }
-.crew-orbit__body:is(:hover, :focus-visible) .crew-orbit__disc {
-  border-color: #ffffff;
+.crew-orbit__body:is(:hover, :focus-visible) .crew-orbit__name {
+  background: #f8f8f8;
+  color: #000;
 }
 @keyframes crew-turn {
   to {

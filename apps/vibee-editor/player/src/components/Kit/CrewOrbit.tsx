@@ -1,23 +1,31 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Feather, SquareTerminal } from 'lucide-react'
 import {
   CREW_LIST,
   type CrewId,
 } from '../../../../packages/vibee-atoms/src/chat-studio'
 import { BODY_PX } from '../../../../packages/vibee-atoms/src/spec/chat-studio.gen'
-import { KitMark } from './KitMark'
+import { flyCrew } from './crewField'
+import { markInside, type DustMark } from './dustMarks'
 import './CrewOrbit.css'
 
-export function CrewIcon({ id, size }: { id: CrewId; size: number }) {
-  if (id === 'hermes') return <Feather size={size} aria-hidden="true" />
-  if (id === 'dsh') return <SquareTerminal size={size} aria-hidden="true" />
-  return <KitMark size={size} />
+/** The still mark of an agent, for a menu and for a screen without motion. */
+export function CrewIcon({ id, size }: { id: DustMark; size: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      // Our own path data (dustMarks.ts).
+      dangerouslySetInnerHTML={{ __html: markInside(id, 1.7) }}
+    />
+  )
 }
 
 /**
- * TRI, HERMES AND DSH, EACH IN ITS OWN CIRCLE. They stand still under a
- * pointer or a focus, so a press never misses.
+ * TRI, HERMES AND DSH, EACH IN ITS OWN CIRCLE, of star particles. The circles
+ * stand still under a pointer or a focus, so a press never misses.
  */
 export function CrewOrbit({
   hrefOf,
@@ -28,14 +36,42 @@ export function CrewOrbit({
   hints: Record<CrewId, string>
   label: string
 }) {
+  const nav = useRef<HTMLElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [dust, setDust] = useState(false)
+  useEffect(() => {
+    if (typeof WebAssembly === 'undefined') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let stopped = false
+    const board = canvas.current
+    const discs = [
+      ...(nav.current?.querySelectorAll<HTMLElement>('.crew-orbit__disc') ??
+        []),
+    ]
+    if (board)
+      flyCrew(
+        board,
+        discs.map((at, i) => ({ at, mark: CREW_LIST[i].id })),
+        () => stopped
+      ).then(
+        () => !stopped && setDust(true),
+        () => {
+          // The still marks are already there.
+        }
+      )
+    return () => {
+      stopped = true
+    }
+  }, [])
   return (
     <nav
-      className="crew-orbit"
+      ref={nav}
+      className={dust ? 'crew-orbit is-dust' : 'crew-orbit'}
       aria-label={label}
       data-testid="crew-orbit"
       style={{ '--body': `${BODY_PX}px` } as CSSProperties}
     >
-      <KitMark size={46} className="crew-orbit__sun" />
+      <canvas ref={canvas} className="crew-orbit__dust" aria-hidden="true" />
       {CREW_LIST.map(c => (
         <div
           key={c.id}
@@ -53,11 +89,11 @@ export function CrewOrbit({
           </svg>
           <Link
             to={hrefOf(c.id)}
-            className={`crew-orbit__body${c.id === 'tri' ? ' is-first' : ''}`}
+            className="crew-orbit__body"
             aria-label={`${c.name}: ${hints[c.id]}`}
           >
             <span className="crew-orbit__disc">
-              <CrewIcon id={c.id} size={c.id === 'tri' ? 34 : 24} />
+              <CrewIcon id={c.id} size={40} />
             </span>
             <span className="crew-orbit__name">{c.name}</span>
           </Link>

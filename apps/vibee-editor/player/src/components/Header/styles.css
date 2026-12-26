@@ -1089,61 +1089,8 @@
 }
 
 /* Quota Display */
-.quota-display {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.065);
-  border: 1px solid rgba(255, 255, 255, 0.195);
-  border-radius: 16px;
-  font-size: 12px;
-  color: #c8c8c8;
-}
-
-.quota-display.warning {
-  background: rgba(248, 248, 248, 0.1);
-  border-color: rgba(248, 248, 248, 0.3);
-  color: var(--vibee-green);
-}
-
-.quota-display.exhausted {
-  background: rgba(255, 255, 255, 0.065);
-  border-color: rgba(255, 255, 255, 0.195);
-  color: var(--status-error);
-}
-
-.quota-display.unlimited {
-  background: rgba(255, 255, 255, 0.065);
-  border-color: rgba(255, 255, 255, 0.195);
-  color: #c8c8c8;
-  font-weight: 600;
-}
 
 /* User Avatar */
-.user-avatar-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  background: rgba(248, 248, 248, 0.1);
-  border-radius: 20px;
-  border: 1px solid rgba(248, 248, 248, 0.3);
-  flex-shrink: 0;
-}
-
-.user-avatar-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  color: inherit;
-  transition: opacity 0.2s;
-}
-
-.user-avatar-link:hover {
-  opacity: 0.8;
-}
 
 .user-avatar-img {
   width: 28px;
@@ -1165,40 +1112,6 @@
   font-weight: 600;
   font-size: 14px;
   flex-shrink: 0;
-}
-
-.user-name {
-  color: #e7e7e7;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.logout-btn {
-  background: none;
-  border: none;
-  color: #a2a2a2;
-  font-size: 18px;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-}
-
-.logout-btn:hover {
-  color: var(--status-error);
-}
-
-.logout-all-btn {
-  background: none;
-  border: none;
-  color: #a2a2a2;
-  font-size: 11px;
-  cursor: pointer;
-  padding: 0 4px;
-  white-space: nowrap;
-}
-
-.logout-all-btn:hover {
-  color: var(--status-error);
 }
 
 /* Login Modal — живёт в components/Auth/styles.css, рядом со своей разметкой.
@@ -1383,40 +1296,13 @@
   }
 
   /* Quota - compact pill */
-  .quota-display {
-    padding: 4px 8px;
-    font-size: 11px;
-    gap: 4px;
-  }
-
-  .quota-display svg {
-    width: 12px;
-    height: 12px;
-  }
 
   /* User avatar - more compact */
-  .user-avatar-container {
-    padding: 3px 6px;
-    gap: 6px;
-  }
 
   .user-avatar-img,
   .user-avatar-placeholder {
     width: 26px;
     height: 26px;
-  }
-
-  .user-name {
-    font-size: 12px;
-    max-width: 60px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .logout-btn {
-    font-size: 16px;
-    padding: 0 2px;
   }
 
   /* Правила .telegram-login-container здесь больше нет. Она была написана,
@@ -1440,15 +1326,6 @@
   /* Hide language on very small screens */
   .lang-toggle {
     display: none;
-  }
-
-  .user-name {
-    display: none;
-  }
-
-  .user-avatar-container {
-    padding: 3px 4px 3px 3px;
-    gap: 4px;
   }
 }
 
@@ -1687,4 +1564,84 @@ html[data-tg='1'] .header-tabs {
   opacity: 0.6;
   max-width: 190px;
   text-align: right;
+}
+
+/* One round button for the account; everything else is in its menu. */
+.account {
+  position: relative;
+  flex: none;
+}
+
+.account__face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #333;
+  border-radius: 999px;
+  background: #0a0a0a;
+  cursor: pointer;
+}
+
+.account__face:is(:hover, [aria-expanded='true']) {
+  border-color: #f8f8f8;
+}
+
+.account__face > * {
+  width: 36px;
+  height: 36px;
+}
+
+.account__menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid #333;
+  border-radius: 16px;
+  background: #0a0a0a;
+}
+
+.account__menu[hidden] {
+  display: none;
+}
+
+.account__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #d8d8d8;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.account__row:is(:hover, :focus-visible) {
+  background: #1c1c1c;
+  color: #fff;
+}
+
+.account__row b {
+  color: #f8f8f8;
+  font-weight: 600;
+}
+
+.account__row small {
+  color: #a6a6a6;
+  font:
+    500 12px/1 'JetBrains Mono',
+    monospace;
 }

@@ -1,22 +1,26 @@
 import { KitButton } from '@/components/Kit/controls'
-import { KitMark } from '@/components/Kit/KitMark'
+import { DustEmblem } from '@/components/Kit/DustEmblem'
+import type { StudioMode } from '../../../../packages/vibee-atoms/src/chat-studio'
 import type { Lang } from '@/lib/studio'
 import { studioCopy, type HolidayPick } from './copy'
 
 /** The first look of the chat: one question, and the holiday decks in season. */
 export function StudioHero({
   lang,
+  mode,
   snowing,
   onPick,
 }: {
   lang: Lang
+  mode: StudioMode
   snowing: boolean
   onPick: (pick: HolidayPick) => void
 }) {
   const c = studioCopy(lang)
   return (
     <section className="studio-hero" data-testid="studio-hero">
-      <KitMark size={72} />
+      {/* The grains fly into what is about to be made. */}
+      <DustEmblem mark={mode === 'auto' ? 'tri' : mode} size={96} />
       <h1>{c.title}</h1>
       <p>{c.lead}</p>
       {snowing ? (

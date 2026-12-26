@@ -65,7 +65,7 @@ def tell_of(job):
 
 def call(rung, model, prompt, seconds):
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": LIM["TOKENS_MAX"], "temperature": 0.6, "stream": False}
-    if rung["id"] == "zai":
+    if rung["id"] in ("zai", "ladder"):  # both reach GLM, which would spend the answer on thinking
         body["thinking"] = {"type": "disabled"}
     head = {"Content-Type": "application/json", "User-Agent": "t27-agent-gate/1"}
     if rung["key"]:

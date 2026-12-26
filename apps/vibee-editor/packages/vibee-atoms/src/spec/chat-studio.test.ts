@@ -20,6 +20,9 @@ describe('chat-studio.t27, its own tests', () => {
   it('no two agents share a circle', () => {
     expect(new Set(CREW_LIST.map(c => c.radius)).size).toBe(CREW_LIST.length)
     expect(Math.max(...SPEC.ORBIT_RADIUS_PC)).toBeLessThanOrEqual(100)
+    expect(new Set(SPEC.ORBIT_TURN_S).size).toBe(1)
+    expect(SPEC.ORBIT_START_DEG[0] - SPEC.ORBIT_START_DEG[1]).toBe(120)
+    expect(SPEC.ORBIT_START_DEG[1] - SPEC.ORBIT_START_DEG[2]).toBe(120)
   })
   it('a finger catches a flying agent', () => {
     expect(SPEC.BODY_PX).toBeGreaterThanOrEqual(44)

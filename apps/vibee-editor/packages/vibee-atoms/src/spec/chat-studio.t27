@@ -22,13 +22,14 @@ module automation::chat_studio {
     pub const CREW : [3]str = ["tri", "hermes", "dsh"];
     pub const CREW_NAMES : [3]str = ["TRI", "Hermes", "DSH"];
     // Their circles: the radius in percent of the half, the turn in seconds, the start in degrees.
-    pub const ORBIT_RADIUS_PC : [3]u32 = [42, 62, 82];
-    pub const ORBIT_TURN_S : [3]u32 = [46, 68, 92];
-    pub const ORBIT_START_DEG : [3]u32 = [300, 150, 30];
+    // One turn for all and a third of a circle between them: they never fly over one another.
+    pub const ORBIT_RADIUS_PC : [3]u32 = [46, 64, 82];
+    pub const ORBIT_TURN_S : [3]u32 = [64, 64, 64];
+    pub const ORBIT_START_DEG : [3]u32 = [300, 180, 60];
     pub const BODY_PX : u32 = 60;
 
-    // What comes out: the agent's answer, a presentation, a reel.
-    pub const MODES : [3]str = ["auto", "deck", "reel"];
+    // What comes out: the agent's answer, a presentation, a reel of star particles, a reel with the person's own face.
+    pub const MODES : [4]str = ["auto", "deck", "reel", "face"];
     pub const DECK_SIZE : str = "16:9";
     pub const REEL_SIZE : str = "9:16";
     // A reel is watched to the end when it is short: a cover and four thoughts.
@@ -65,6 +66,10 @@ module automation::chat_studio {
         assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);
         assert(ORBIT_RADIUS_PC[1] < ORBIT_RADIUS_PC[2]);
         assert(ORBIT_RADIUS_PC[2] <= 100);
+        assert(ORBIT_TURN_S[0] == ORBIT_TURN_S[1]);
+        assert(ORBIT_TURN_S[1] == ORBIT_TURN_S[2]);
+        assert(ORBIT_START_DEG[0] - ORBIT_START_DEG[1] == 120);
+        assert(ORBIT_START_DEG[1] - ORBIT_START_DEG[2] == 120);
     }
     test "a finger catches a flying agent" {
         assert(BODY_PX >= 44);

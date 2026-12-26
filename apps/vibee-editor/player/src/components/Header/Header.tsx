@@ -35,7 +35,6 @@ import {
   Sparkles,
   UserRound,
   X,
-  Zap,
   Keyboard,
   Instagram,
   Link2,
@@ -323,6 +322,16 @@ export function Header() {
     return <PaywallModal />
   }
 
+  const quotaLine = hasUnlimitedRenders
+    ? `∞ ${isDevMode ? 'DEV' : 'ADMIN'}`
+    : !quota
+      ? undefined
+      : !quota.subscription
+        ? `${quota.free_remaining}/3 ${t('quota.free')}`
+        : quota.subscription.remaining === null
+          ? t('quota.unlimited')
+          : `${quota.subscription.remaining} ${t('quota.left')}`
+
   return (
     <>
       {/* Skip navigation link for keyboard users */}
@@ -471,9 +480,6 @@ export function Header() {
         </div>
 
         <div className="header-right">
-          {/* View the app as another level: admins and dev builds only. */}
-          <LevelSwitch variant="select" />
-
           {/* The door for a person's own agent: address, key, settings. It
               stays on the narrowest screen, where the language button goes. */}
           <Link
@@ -501,44 +507,9 @@ export function Header() {
           {/* User login / Quota display */}
           {user ? (
             <div className="user-section">
-              {/* Quota display - show unlimited for dev/admin */}
-              {hasUnlimitedRenders ? (
-                <div
-                  className="quota-display unlimited"
-                  title={
-                    isDevMode
-                      ? 'Development mode - unlimited renders'
-                      : 'Admin mode - unlimited renders'
-                  }
-                >
-                  <Zap size={14} />
-                  <span>∞ {isDevMode ? 'DEV' : 'ADMIN'}</span>
-                </div>
-              ) : (
-                quota && (
-                  <div
-                    className={`quota-display ${
-                      quota.free_remaining === 0 && !quota.subscription
-                        ? 'exhausted'
-                        : quota.free_remaining <= 1
-                          ? 'warning'
-                          : ''
-                    }`}
-                    title={`${quota.total_renders} renders used`}
-                  >
-                    <Zap size={14} />
-                    <span>
-                      {quota.subscription
-                        ? quota.subscription.remaining === null
-                          ? t('quota.unlimited')
-                          : `${quota.subscription.remaining} ${t('quota.left')}`
-                        : `${quota.free_remaining}/3 ${t('quota.free')}`}
-                    </span>
-                  </div>
-                )
-              )}
               <UserAvatar
                 user={user}
+                quota={quotaLine}
                 avatarUrl={myProfile?.avatar_url ?? undefined}
                 /*
                  * ВЫХОД — ТОЛЬКО ПРИ СЕССИИ БРАУЗЕРА.
@@ -558,7 +529,10 @@ export function Header() {
                 onLogoutAll={
                   canSignOutEverywhere() ? handleLogoutAll : undefined
                 }
-              />
+              >
+                {/* View the app as another level: admins and dev builds only. */}
+                <LevelSwitch variant="select" />
+              </UserAvatar>
             </div>
           ) : (
             <button

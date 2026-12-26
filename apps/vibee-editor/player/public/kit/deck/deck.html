@@ -960,6 +960,15 @@ function mark(force) {
 }
 const still = () => { const s = build()[slide]; plate.innerHTML = (s.figure || s.still || '') + s.letters }      // without WebGL: the slide as a drawing
 const glide = (i, jump) => scrollTo({ top: track.offsetTop + law.place(i, run(), slides.length), behavior: jump || calm.matches ? 'instant' : 'smooth' })
+// a press flies as a film does: the same time and the same ease, so every grain is seen on its way
+let flight = 0
+function fly(to) {
+  cancelAnimationFrame(flight)
+  if (calm.matches) return glide(to)
+  const from = where(), start = performance.now()
+  const step = (now) => { const x = Math.min(1, (now - start) / (MOVE * 1000)); scrollTo({ top: track.offsetTop + law.place(from + (to - from) * calmly(x), run(), slides.length), behavior: 'instant' }); if (x < 1) flight = requestAnimationFrame(step) }
+  flight = requestAnimationFrame(step)
+}
 function settle() {                                          // a finished scroll comes to a whole slide
   if (finger || scrollY - track.offsetTop > run()) return
   const f = where(), to = law.rest(f, dir, slides.length)
@@ -1027,7 +1036,7 @@ addEventListener('resize', () => { if (fits() !== shape) { shape = fits(); open(
 addEventListener('hashchange', () => location.reload())
 
 if (parent !== window) document.documentElement.classList.add('framed')
-addEventListener('message', (e) => { if (e.source === parent && e.data && e.data.type === 't27-deck:go') glide(Math.min(slides.length - 1, Math.max(0, Number(e.data.i) || 0))) })
+addEventListener('message', (e) => { if (e.source === parent && e.data && e.data.type === 't27-deck:go') fly(Math.min(slides.length - 1, Math.max(0, Number(e.data.i) || 0))) })
 read(); look(K.EV_ANOTHER_LESSON)
 await Promise.race([document.fonts.load('600 ' + K.MEASURE + 'px Outfit'), new Promise((done) => setTimeout(done, 2000))]).catch(() => {})
 await open(slide)

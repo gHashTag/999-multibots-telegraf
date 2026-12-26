@@ -72,8 +72,16 @@ go.addEventListener('click', e => {
 })
 const home = el<HTMLAnchorElement>('.cosmic__back')
 home.textContent = back
+/**
+ * Opened by the app itself on its first start (`?back=/path`): the redirect took
+ * the app's place in the history, so the way back is written, with the launch
+ * data of Telegram that came after the #. A path of this address and nothing else.
+ */
+const from = new URLSearchParams(location.search).get('back')
+const inside = from && /^\/(?![/\\])/.test(from) ? from : null
+if (inside) home.href = inside + location.hash
 home.addEventListener('click', e => {
-  if (history.length < 2) return
+  if (inside || history.length < 2) return
   e.preventDefault()
   history.back()
 })

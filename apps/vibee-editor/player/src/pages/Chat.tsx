@@ -14,7 +14,6 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { useAtom, useAtomValue, useStore } from 'jotai'
-import { ArrowUp } from 'lucide-react'
 import { agentMessagesAtomFor, agentDraftAtomFor } from '@/atoms/agentChat'
 import { clientWidgetsAtom } from '@/atoms/clientWidgets'
 import { widgetContext } from '@/lib/clientWidgets'
@@ -72,6 +71,7 @@ import type { VoiceSession } from '@/lib/voice/session'
 import { VoiceOverlay } from '@/components/Voice/VoiceOverlay'
 import { VoiceDock } from '@/components/Voice/VoiceDock'
 import { isConversationId, newConversationId } from '@/lib/conversations'
+import { KitMark } from '@/components/Kit/KitMark'
 import { KitSnow } from '@/components/Kit/KitSnow'
 import { StudioBar } from '@/components/Studio/StudioBar'
 import { StudioCard } from '@/components/Studio/StudioCard'
@@ -365,7 +365,7 @@ function ChatThread({
   const [another, setAnother] = useState(false)
   const studio = useStudio(threadKey, sl, model)
   useEffect(() => {
-    if (!makes || mode === 'auto') return
+    if (!makes || mode === 'auto' || mode === 'face') return
     let live = true
     void findDoor().then(d => {
       if (live) setModels(d.up)
@@ -645,6 +645,11 @@ function ChatThread({
     if (crew !== 'tri') {
       setAttachmentError(copy.sleeping(crew === 'dsh' ? 'DSH' : 'Hermes'))
       return
+    }
+    if (mode === 'face') {
+      if (!text.trim()) return
+      setMode('auto')
+      return send(copy.faceAsk(text.trim()))
     }
     const kind = mode !== 'auto' ? mode : wantsDeck(text) ? 'deck' : null
     if (!kind) return send(text)
@@ -1043,6 +1048,7 @@ function ChatThread({
               {empty ? (
                 <StudioHero
                   lang={sl}
+                  mode={mode}
                   snowing={snowsOn(new Date())}
                   onPick={pick => {
                     setMode(pick.kind)
@@ -1317,35 +1323,6 @@ function ChatThread({
                 disabled={uploading}
               />
             ) : null}
-            {makes ? (
-              <StudioBar
-                lang={sl}
-                crew={crew}
-                awake={CREW_AWAKE}
-                onCrew={id => {
-                  setCrew(id)
-                  setAttachmentError(null)
-                }}
-                mode={mode}
-                onMode={setMode}
-                model={model}
-                models={models}
-                onModel={setModel}
-                onFace={
-                  mode === 'reel' && input.trim()
-                    ? () => {
-                        send(copy.faceAsk(input.trim()))
-                        setMode('auto')
-                      }
-                    : undefined
-                }
-                onAnother={
-                  mode !== 'auto' && lastMade?.deck && !another
-                    ? () => setAnother(true)
-                    : undefined
-                }
-              />
-            ) : null}
             <div className="chat-input-container">
               {/*
                * ANY FILE, NOT ONLY MEDIA (2026-09-22). The picker used to accept
@@ -1409,6 +1386,26 @@ function ChatThread({
                   }, 350)
                 }}
               />
+              {makes ? (
+                <StudioBar
+                  lang={sl}
+                  crew={crew}
+                  awake={CREW_AWAKE}
+                  onCrew={id => {
+                    setCrew(id)
+                    setAttachmentError(null)
+                  }}
+                  mode={mode}
+                  onMode={setMode}
+                  model={model}
+                  models={models}
+                  onModel={setModel}
+                  onAnother={
+                    lastMade?.deck ? () => setAnother(v => !v) : undefined
+                  }
+                  another={another}
+                />
+              ) : null}
               <button
                 type="button"
                 className="voice-btn"
@@ -1443,6 +1440,7 @@ function ChatThread({
               ) : (
                 <button
                   className="send-btn"
+                  aria-label={t('chat.send')}
                   onClick={() => submit(input)}
                   disabled={
                     uploading ||
@@ -1450,11 +1448,7 @@ function ChatThread({
                     (!input.trim() && attachments.length === 0)
                   }
                 >
-                  {makes ? (
-                    <ArrowUp size={22} aria-label={t('chat.send')} />
-                  ) : (
-                    t('chat.send')
-                  )}
+                  {makes ? <KitMark size={24} /> : t('chat.send')}
                 </button>
               )}
             </div>

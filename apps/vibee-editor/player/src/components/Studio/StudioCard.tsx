@@ -71,6 +71,16 @@ export function StudioCard({
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
   }, [])
+  /*
+   * The address of the frame belongs to the deck and its size, never to the
+   * slide on show: a new address reloads the player, and the particles would
+   * jump to the next slide instead of flying into it (owner, 2026-12-26).
+   */
+  const address = `${PLAYER}?size=${size.w}x${size.h}#${code}`
+  const [opened, setOpened] = useState({ address, at: 0 })
+  // New pictures or a new size: the player opens again on the slide on show.
+  if (opened.address !== address) setOpened({ address, at })
+  const src = opened.at ? `${opened.address}~${opened.at + 1}` : opened.address
   const shown = Boolean(deck && code)
   useEffect(() => {
     const el = stage.current
@@ -119,6 +129,25 @@ export function StudioCard({
     [code]
   )
 
+  const count = deck?.slides.length ?? 0
+  const running = live || woken
+  const go = useCallback(
+    (i: number) =>
+      frame.current?.contentWindow?.postMessage(
+        { type: 't27-deck:go', i: Math.min(count - 1, Math.max(0, i)) },
+        '*'
+      ),
+    [count]
+  )
+  /** It shows itself once, slide by slide, until a hand takes the buttons. */
+  const [own, setOwn] = useState(false)
+  useEffect(() => {
+    if (!running || own || job || !count || at >= count - 1) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setTimeout(() => go(at + 1), at ? 4200 : 6500)
+    return () => window.clearTimeout(t)
+  }, [at, count, go, job, own, running])
+
   if (!deck || !code)
     return (
       <KitCard className="studio-card" data-testid="studio-card">
@@ -132,14 +161,11 @@ export function StudioCard({
       </KitCard>
     )
 
-  const count = deck.slides.length
   const name = plain(deck.slides[0].t)
-  const running = live || woken
-  const go = (i: number) =>
-    frame.current?.contentWindow?.postMessage(
-      { type: 't27-deck:go', i: Math.min(count - 1, Math.max(0, i)) },
-      '*'
-    )
+  const turn = (i: number) => {
+    setOwn(true)
+    go(i)
+  }
 
   const take = async (kind: 'video' | 'images') => {
     const what = kind === 'video' ? w.filming : w.shooting
@@ -203,7 +229,7 @@ export function StudioCard({
           <iframe
             ref={frame}
             key={`${size.id} ${code}`}
-            src={`${PLAYER}?size=${size.w}x${size.h}#${code}${at ? `~${at + 1}` : ''}`}
+            src={src}
             title={deck.slides[0].t}
             tabIndex={-1}
             style={{
@@ -231,7 +257,7 @@ export function StudioCard({
             role="round"
             aria-label={w.prev}
             disabled={at === 0}
-            onClick={() => go(at - 1)}
+            onClick={() => turn(at - 1)}
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </KitButton>
@@ -242,7 +268,7 @@ export function StudioCard({
             role="round"
             aria-label={w.next}
             disabled={at === count - 1}
-            onClick={() => go(at + 1)}
+            onClick={() => turn(at + 1)}
           >
             <ChevronRight size={20} aria-hidden="true" />
           </KitButton>

@@ -851,13 +851,6 @@
   background: linear-gradient(90deg, #555, #f8f8f8 50%, #555);
 }
 
-/* On a phone the balance stands in the profile, not beside the picture. */
-@media (max-width: 640px) {
-  :is(#kit, body) .header .quota-display {
-    display: none;
-  }
-}
-
 /* ---- nothing here yet ---------------------------------------------------- */
 .kit-empty {
   display: flex;

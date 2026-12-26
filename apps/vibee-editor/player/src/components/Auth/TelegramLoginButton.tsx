@@ -2,7 +2,7 @@
 // Uses official Telegram Login Widget for web authentication
 
 import { appLinkFor } from '@/lib/appLink'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useSetAtom } from 'jotai'
 import { userAtom, fetchQuotaAtom, fetchMyProfileAtom } from '@/atoms'
@@ -230,6 +230,10 @@ export function TelegramLoginButton({
 // Compact user avatar display (when logged in)
 interface UserAvatarProps {
   user: TelegramUser
+  /** What is left, or how far the access goes: one line of the same menu. */
+  quota?: string
+  /** One more line of the menu, such as the level an admin looks as. */
+  children?: ReactNode
   avatarUrl?: string // Use avatar_url from database instead of user.photo_url
   /**
    * Выход. НЕОБЯЗАТЕЛЕН — и это главное в этом типе.
@@ -253,8 +257,28 @@ export function UserAvatar({
   avatarUrl: rawAvatarUrl,
   onLogout,
   onLogoutAll,
+  quota,
+  children,
 }: UserAvatarProps) {
   const { t } = useLanguage()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e: Event) => {
+      const stay =
+        e instanceof KeyboardEvent
+          ? e.key !== 'Escape'
+          : box.current?.contains(e.target as Node)
+      if (!stay) setOpen(false)
+    }
+    window.addEventListener('pointerdown', off)
+    window.addEventListener('keydown', off)
+    return () => {
+      window.removeEventListener('pointerdown', off)
+      window.removeEventListener('keydown', off)
+    }
+  }, [open])
   const [imgError, setImgError] = useState(false)
 
   const avatarUrl =
@@ -266,49 +290,65 @@ export function UserAvatar({
   const profilePath = user.username ? `/${user.username}` : `/user_${user.id}`
 
   return (
-    <div className="user-avatar-container">
-      <Link
-        to={profilePath}
-        className="user-avatar-link"
-        title={t('profile.viewProfile')}
+    /* One button: who is in, what is left, the way out (owner, 2026-12-26). */
+    <div className="account" ref={box}>
+      <button
+        type="button"
+        className="account__face"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={user.first_name}
+        onClick={() => setOpen(v => !v)}
       >
         {avatarUrl && !imgError ? (
           <img
             src={avatarUrl}
-            alt={user.first_name}
+            alt=""
             className="user-avatar-img"
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="user-avatar-placeholder">
+          <span className="user-avatar-placeholder">
             {user.first_name.charAt(0)}
-          </div>
+          </span>
         )}
-        <span className="user-name">{user.first_name}</span>
-      </Link>
-      {/*
-        ВЫХОД ПОКАЗЫВАЕТСЯ ТОЛЬКО ТАМ, ГДЕ ЕМУ ЕСТЬ ЧТО ЗАКРЫТЬ.
-        Условие живёт в Header: здесь мы лишь не рисуем то, чего не дали.
-      */}
-      {onLogout && (
-        <button
-          onClick={onLogout}
-          className="logout-btn"
-          title={t('auth.logout')}
+      </button>
+      <div className="account__menu" hidden={!open}>
+        <Link
+          to={profilePath}
+          className="account__row"
+          title={t('profile.viewProfile')}
+          onClick={() => setOpen(false)}
         >
-          &times;
-        </button>
-      )}
-      {onLogoutAll && (
-        <button
-          type="button"
-          onClick={onLogoutAll}
-          className="logout-all-btn"
-          title={t('auth.logoutAll')}
-        >
-          {t('auth.logoutAllShort')}
-        </button>
-      )}
+          <b>{user.first_name}</b>
+          {quota ? <small>{quota}</small> : null}
+        </Link>
+        {children}
+        {/*
+          The way out is drawn only where there is a session to close: the
+          header decides, and gives nothing here inside the Mini App.
+        */}
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            className="account__row logout-btn"
+            title={t('auth.logout')}
+          >
+            {t('auth.logout')}
+          </button>
+        )}
+        {onLogoutAll && (
+          <button
+            type="button"
+            onClick={onLogoutAll}
+            className="account__row logout-all-btn"
+            title={t('auth.logoutAll')}
+          >
+            {t('auth.logoutAllShort')}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

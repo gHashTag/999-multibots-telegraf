@@ -1,34 +1,127 @@
 /* The making of presentations and reels, placed in the talk. Looks: Kit/controls.css. */
-.chat-page--studio .chat-input-container {
-  align-items: flex-end;
+/*
+ * THE FIELD OF T27.AI: one capsule for the line and everything that belongs to
+ * it, a running light of metal on its edge, and a metal disc with the mark to
+ * send (t27-chat, CourseChatComposer and CHAT_CSS_GLASS).
+ */
+:is(#kit, body) .chat-page--studio .chat-input-area {
+  border-top: 0;
+  background: none;
 }
-.chat-page--studio .send-btn {
+:is(#kit, body) .chat-page--studio .chat-input-container {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: 'field field field field' auto 'attach bar voice send' 44px / 40px 1fr 40px 44px;
+  gap: 4px 6px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 28px;
+  background: rgba(14, 14, 14, 0.94);
+  box-shadow:
+    inset 0 0 40px rgba(255, 255, 255, 0.03),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.chat-page--studio .chat-input-container::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--kit-turn),
+    transparent 0% 58%,
+    #8a8a8a 66%,
+    #ffffff 74%,
+    #b0b0b0 82%,
+    transparent 92% 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: kit-turn 4.8s linear infinite;
+}
+.chat-page--studio .chat-input-container:focus-within {
+  box-shadow:
+    inset 0 0 40px rgba(255, 255, 255, 0.03),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+:is(#kit, body) .chat-page--studio .chat-input--area {
+  grid-area: field;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  box-shadow: none;
+  font-size: 17px;
+  line-height: 24px;
+  outline: 0;
+}
+:is(#kit, body) .chat-page--studio :is(.attach-btn, .voice-btn) {
+  width: 40px;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  border-color: transparent;
+  background: none;
+  color: #d8d8d8;
+}
+.chat-page--studio .attach-btn {
+  grid-area: attach;
+}
+.chat-page--studio .studio-bar {
+  grid-area: bar;
+}
+.chat-page--studio .voice-btn {
+  grid-area: voice;
+}
+:is(#kit, body) .chat-page--studio .send-btn {
+  grid-area: send;
   display: grid;
   place-items: center;
-  flex: 0 0 48px;
-  min-width: 48px;
-  height: 48px;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--kit-turn),
+        #2a2a2a 0deg,
+        #afafaf 48deg,
+        #f8f8f8 78deg,
+        #cfcfcf 112deg,
+        #ececec 146deg,
+        #2a2a2a 210deg,
+        #dddddd 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  color: #f8f8f8;
+  font-size: 0;
+  opacity: 1;
+  animation: kit-turn 3.2s linear infinite;
 }
-.chat-page--studio .send-btn--stop {
-  flex-basis: auto;
-  padding: 0 18px;
+.chat-page--studio .send-btn:disabled svg {
+  opacity: 0.55;
+}
+.chat-page--studio .send-btn--stop::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #f8f8f8;
+}
+:is(#kit, body) .chat-page--studio .chat-composer-hint {
+  display: none;
 }
 @media (max-width: 640px) {
-  .chat-page--studio .chat-composer-hint {
-    display: none;
-  }
-  .studio-bar {
-    gap: 6px;
-  }
-  .studio-bar .kit-chips {
-    gap: 6px;
-  }
-  :is(#kit, body) .studio-bar .kit-chip {
-    gap: 4px;
-    padding-inline: 10px;
-    font-size: 13px;
-  }
   :is(#kit, body) .studio-row :is(.kit-primary, .kit-quiet) {
     flex: 1 1 auto;
     padding-inline: 12px;
@@ -91,13 +184,21 @@
 }
 .studio-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: 760px;
-  margin: 0 auto 10px;
+  min-width: 0;
+  gap: 4px;
 }
-.studio-bar .kit-chips {
-  flex-wrap: nowrap;
+:is(#kit, body) .studio-bar .kit-chip {
+  gap: 6px;
+  min-height: 40px;
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+  color: #d8d8d8;
+  font-size: 14px;
+}
+:is(#kit, body) .studio-bar .kit-chip:is(:hover, [aria-expanded='true']) {
+  background: #1c1c1c;
+  color: #fff;
 }
 .kit-pick {
   position: relative;
@@ -109,7 +210,9 @@
   left: 0;
   width: max-content;
   min-width: 220px;
-  max-width: min(320px, calc(100vw - 28px));
+  max-width: min(320px, calc(100vw - 40px));
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
   margin: 0;
   padding: 6px;
   border: 1px solid #333;
@@ -117,9 +220,19 @@
   background: #0a0a0a;
   list-style: none;
 }
+/* In the field both lists open over the whole capsule, never past the screen. */
+.studio-bar .kit-pick {
+  position: static;
+}
+.studio-bar .kit-pick > ul {
+  left: 8px;
+  width: min(340px, calc(100% - 16px));
+  max-width: none;
+}
 .kit-pick li button {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
   width: 100%;
   min-height: 44px;
@@ -140,10 +253,22 @@
   color: #7a7a7a;
   cursor: default;
 }
+.kit-pick li p {
+  margin: 8px 12px 4px;
+  color: #a6a6a6;
+  font:
+    400 11px/1 'JetBrains Mono',
+    monospace;
+}
+.kit-pick li svg {
+  flex: none;
+}
 .kit-pick li small {
   margin-left: auto;
+  padding-left: 12px;
   color: #a6a6a6;
   font-size: 12px;
+  text-align: right;
 }
 .studio-said {
   align-self: flex-end;
@@ -245,7 +370,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .studio-wait i {
+  .studio-wait i,
+  .chat-page--studio .chat-input-container::before,
+  :is(#kit, body) .chat-page--studio .send-btn {
     animation: none;
   }
 }

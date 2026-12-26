@@ -82,7 +82,8 @@ export function drawingOf(rings: string[], icon: string): string {
 
 interface Stage {
   canvas: HTMLCanvasElement
-  show(svg: string): Promise<void>
+  /** `turns`: the ring around the icon goes round; an emblem stands upright. */
+  show(svg: string, turns?: boolean): Promise<void>
 }
 
 let stage: Promise<Stage | null> | null = null
@@ -178,6 +179,7 @@ async function build(): Promise<Stage | null> {
 
   let running = false
   let started = false
+  let turning = true
   let last = 0
   const frame = (now: number) => {
     // Off the page the field stands still and costs nothing; show() wakes it.
@@ -199,7 +201,10 @@ async function build(): Promise<Stage | null> {
     const n = w.count_all()
     gl.uniform2f(at.board, w.half_w(), w.half_h())
     gl.uniform1f(at.point, w.point_px(side, dpr))
-    gl.uniform1f(at.turn, ((now % TURN_MS) / TURN_MS) * Math.PI * 2)
+    gl.uniform1f(
+      at.turn,
+      turning ? ((now % TURN_MS) / TURN_MS) * Math.PI * 2 : 0
+    )
     gl.uniform1f(at.time, (now % 3_600_000) / 1000)
     // Between the icon (27 of 100) and the ring (about 58 of 100).
     gl.uniform1f(at.icon, w.half_h() * DRAWING_SHARE * 0.4)
@@ -218,12 +223,13 @@ async function build(): Promise<Stage | null> {
   let ticket = 0
   return {
     canvas,
-    async show(svg) {
+    async show(svg, turns = true) {
       const mine = ++ticket
       const image = new Image()
       image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
       await image.decode()
       if (mine !== ticket) return
+      turning = turns
       const bake = document.createElement('canvas')
       bake.width = bake.height = BITMAP
       const ctx = bake.getContext('2d')

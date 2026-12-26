@@ -1,6 +1,7 @@
 import type {
   CrewId,
   StudioKind,
+  StudioMode,
 } from '../../../../packages/vibee-atoms/src/chat-studio'
 import type { Lang } from '@/lib/studio'
 
@@ -17,15 +18,15 @@ export interface HolidayPick {
 export interface StudioCopy {
   title: string
   lead: string
-  modes: Record<'auto' | StudioKind, string>
-  place: Record<'auto' | StudioKind, string>
+  modes: Record<StudioMode, string>
+  modeHints: Record<StudioMode, string>
+  place: Record<StudioMode, string>
+  what: string
   to: string
   crew: Record<CrewId, string>
   asleep: string
   sleeping: (name: string) => string
-  face: string
   faceAsk: (topic: string) => string
-  star: string
   plan: string
   build: string
   drawing: string
@@ -36,6 +37,7 @@ export interface StudioCopy {
   shared: string
   more: string
   another: string
+  anotherHint: string
   remove: string
   retry: string
   edits: string
@@ -47,11 +49,24 @@ export interface StudioCopy {
 const RU: StudioCopy = {
   title: 'Что сделаем?', // cyrillic-ok
   lead: 'Напиши тему: соберу презентацию или рилс из звёздных частиц. Или просто дай задание.', // cyrillic-ok
-  modes: { auto: 'Задание', deck: 'Презентация', reel: 'Рилс' }, // cyrillic-ok
+  modes: {
+    auto: 'Задание', // cyrillic-ok
+    deck: 'Презентация', // cyrillic-ok
+    reel: 'Рилс', // cyrillic-ok
+    face: 'Рилс со мной', // cyrillic-ok
+  },
+  modeHints: {
+    auto: 'TRI сделает сам', // cyrillic-ok
+    deck: 'из звёздных частиц', // cyrillic-ok
+    reel: '9:16, из частиц', // cyrillic-ok
+    face: 'твоё лицо и голос', // cyrillic-ok
+  },
+  what: 'Что сделать', // cyrillic-ok
   place: {
     auto: 'Что нужно сделать?', // cyrillic-ok
     deck: 'Тема презентации', // cyrillic-ok
     reel: 'Тема рилса', // cyrillic-ok
+    face: 'О чём рассказать?', // cyrillic-ok
   },
   to: 'Кому', // cyrillic-ok
   crew: {
@@ -62,10 +77,8 @@ const RU: StudioCopy = {
   asleep: 'спит', // cyrillic-ok
   sleeping: name =>
     `${name} сейчас не отвечает из приложения. Напиши TRI, он на месте.`, // cyrillic-ok
-  face: 'С моим лицом', // cyrillic-ok
   faceAsk: topic =>
     `Сделай рилс с моим аватаром и голосом на тему: ${topic}. Сначала покажи сценарий и цену, запускай только после моего «да».`, // cyrillic-ok
-  star: 'Из звёздных частиц', // cyrillic-ok
   plan: 'Пишу слайды', // cyrillic-ok
   build: 'Собираю частицы', // cyrillic-ok
   drawing: 'Рисую картинки', // cyrillic-ok
@@ -75,7 +88,8 @@ const RU: StudioCopy = {
   share: 'Поделиться', // cyrillic-ok
   shared: 'Ссылка скопирована', // cyrillic-ok
   more: 'Формат', // cyrillic-ok
-  another: 'Сделать новую', // cyrillic-ok
+  another: 'Новая с нуля', // cyrillic-ok
+  anotherHint: 'следующая строка не правит прошлую', // cyrillic-ok
   remove: 'Убрать', // cyrillic-ok
   retry: 'Повторить', // cyrillic-ok
   edits:
@@ -145,11 +159,24 @@ const RU: StudioCopy = {
 const EN: StudioCopy = {
   title: 'What shall we make?',
   lead: 'Write a subject and get a presentation or a reel of star particles. Or just give a task.',
-  modes: { auto: 'Task', deck: 'Presentation', reel: 'Reel' },
+  modes: {
+    auto: 'Task',
+    deck: 'Presentation',
+    reel: 'Reel',
+    face: 'Reel with me',
+  },
+  modeHints: {
+    auto: 'TRI does it',
+    deck: 'of star particles',
+    reel: '9:16, of particles',
+    face: 'your face and voice',
+  },
+  what: 'What to make',
   place: {
     auto: 'What needs doing?',
     deck: 'What is the presentation about?',
     reel: 'What is the reel about?',
+    face: 'What to talk about?',
   },
   to: 'To',
   crew: {
@@ -160,10 +187,8 @@ const EN: StudioCopy = {
   asleep: 'asleep',
   sleeping: name =>
     `${name} does not answer from the app right now. Write to TRI, it is here.`,
-  face: 'With my face',
   faceAsk: topic =>
     `Make a reel with my avatar and voice about: ${topic}. First show the script and the price, start only after my yes.`,
-  star: 'Of star particles',
   plan: 'Writing the slides',
   build: 'Gathering the particles',
   drawing: 'Drawing the pictures',
@@ -173,7 +198,8 @@ const EN: StudioCopy = {
   share: 'Share',
   shared: 'Link copied',
   more: 'Format',
-  another: 'Make a new one',
+  another: 'A new one',
+  anotherHint: 'the next line does not edit the last',
   remove: 'Remove',
   retry: 'Try again',
   edits:
