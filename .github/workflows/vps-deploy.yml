@@ -28,6 +28,7 @@ on:
       - "deploy/t27-services/**"
       - "apps/vibee-editor/render/passport-server.ts"
       - "apps/vibee-editor/render/src/passport/**"
+      - "apps/vibee-editor/render/src/agent/agent-keys.ts"
       - ".github/workflows/vps-deploy.yml"
   workflow_dispatch:
     inputs:

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Ship the two small services beside the render server: the agent of the chat on
-# t27.ai (127.0.0.1:8093) and the digital passport (127.0.0.1:8094).
+# t27.ai (127.0.0.1:8093) and the digital passport with a person's agent keys
+# (127.0.0.1:8094 or the next free port).
 # deploy/t27-services/install.sh does the work on the VPS and says how to undo it.
 #
 #   VPS_SSH_DEST=root@HOST bash bin/helpers/deploy-services.sh
@@ -14,8 +15,10 @@ OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
 cp "$ROOT"/deploy/t27-services/* "$OUT/"
-npm install --prefix "$OUT/tools" --no-audit --no-fund --silent esbuild@0.25 pg@8
-NODE_PATH="$OUT/tools/node_modules" "$OUT/tools/node_modules/.bin/esbuild" \
+TOOLS="${T27_TOOLS:-$HOME/.cache/t27-tools}"
+[ -x "$TOOLS/node_modules/.bin/esbuild" ] && [ -d "$TOOLS/node_modules/pg" ] \
+  || npm install --prefix "$TOOLS" --no-audit --no-fund --silent esbuild@0.25 pg@8
+NODE_PATH="$TOOLS/node_modules" "$TOOLS/node_modules/.bin/esbuild" \
   "$ROOT/apps/vibee-editor/render/passport-server.ts" \
   --bundle --platform=node --format=cjs --target=node20 --log-level=error \
   --external:pg-native --external:pg-cloudflare --supported:dynamic-import=false \

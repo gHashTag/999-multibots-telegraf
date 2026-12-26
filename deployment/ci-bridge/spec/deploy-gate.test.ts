@@ -138,8 +138,10 @@ describe('host binding: the deploy scripts carry the spec gates', () => {
     // The smoke check names the served bundle; empty output fails the deploy.
     expect(editorScript).toContain('BUNDLE=')
     expect(editorScript).toContain('--smoke-value')
-    // The previous dist tar stays on the VPS: the rollback path.
+    // Only new files travel, and every file is checked before the build.
     expect(editorScript).toContain('t27ai-editor-$SHA.tar.gz')
+    expect(editorScript).toContain('sha256sum -c --quiet .manifest')
+    expect(editorScript).toContain('t27ai-editor-previous')
     expect(editorScript).toContain('deploy-gate.mjs')
   })
 

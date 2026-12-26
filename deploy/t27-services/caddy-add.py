@@ -1,4 +1,4 @@
-"""Adds handles for /api/agent and /api/passport to the site blocks of app.t27.ai and of the sslip name.
+"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys and /api/passport to the site blocks of app.t27.ai and of the sslip name.
 
 They go right under the opening brace: handle blocks are mutually exclusive and the first match wins, so
 nothing below them changes for any other address. Blocks of other projects are left alone. Run twice, it
@@ -12,11 +12,18 @@ path = sys.argv[1]
 text = open(path, encoding="utf-8").read()
 SITES = ("app.t27.ai", "t27ai-130-17-9-230.sslip.io")
 DOORS = [(name, prefix, port) for name, prefix, port, on in (
-    ("t27agent", "/api/agent", 8093, os.environ.get("AGENT") == "yes"),
-    ("t27passport", "/api/passport", int(os.environ.get("PORT") or 8094), os.environ.get("PASS") == "yes"),
+    ("t27agent", "/api/agent/models /api/agent/run", 8093, os.environ.get("AGENT") == "yes"),
+    ("t27passport", "/api/passport /api/passport/*", int(os.environ.get("PORT") or 8094), os.environ.get("PASS") == "yes"),
+    # The person's own agent keys: the same process, which also takes a session of the web app.
+    ("t27keys", "/api/agent/keys /api/agent/keys/*", int(os.environ.get("PORT") or 8094), os.environ.get("KEYS") == "yes"),
 ) if on]
 
 out, depth, found, i = [], 0, 0, 0
+# The first version (2026-12-26 13:53) took the whole of /api/agent/*, where the render server keeps the
+# chat and the keys of the app. Two addresses are ours, the rest goes back.
+if "@t27agent path /api/agent /api/agent/*" in text:
+    text = text.replace("@t27agent path /api/agent /api/agent/*", "@t27agent path /api/agent/models /api/agent/run")
+    print("/api/agent/* is back with the render server; only /models and /run are ours")
 lines = text.split("\n")
 while i < len(lines):
     line = lines[i]
@@ -36,7 +43,7 @@ while i < len(lines):
         block = "\n".join(lines[i:end])
         for name, prefix, port in DOORS:
             if f"@{name} " not in block:
-                out += [f"\t@{name} path {prefix} {prefix}/*", f"\thandle @{name} {{", f"\t\treverse_proxy 127.0.0.1:{port}", "\t}"]
+                out += [f"\t@{name} path {prefix}", f"\thandle @{name} {{", f"\t\treverse_proxy 127.0.0.1:{port}", "\t}"]
                 print(f"{names[0]}: {prefix} -> {port}")
     depth += len(re.findall(r"\{(?=\s*$)", bare)) - (1 if bare.strip() == "}" else 0)
     i += 1

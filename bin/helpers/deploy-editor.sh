@@ -9,8 +9,8 @@
 # -> docker build on the VPS -> recreate the container (same flags, no unit).
 # The verdict is the compiled spec automation/deploy-gate
 # (deployment/ci-bridge/deploy-gate.mjs): the shell gathers facts, the spec
-# answers ship_stage + rollback_required. Rollback: the previous dist tar
-# stays on the VPS as /root/t27ai-editor-<sha>.tar.gz.
+# answers ship_stage + rollback_required. Rollback: the previous release stays
+# on the VPS as /root/t27ai-editor-previous.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DEST="${VPS_SSH_DEST:-givel-vps}"
@@ -27,7 +27,11 @@ cd "$PLAYER"
 # (2026-12-07: a CI deploy rebuilt the editor and the feed died). The value
 # is public by design: it ships in every bundle the browser downloads.
 export VITE_API_URL="${VITE_API_URL:-https://app.t27.ai}"
-./node_modules/.bin/vite build
+if [ -n "${DEPLOY_PREBUILT:-}" ] && [ -f dist/index.html ]; then
+  echo "dist is already built (ship-local.sh)"
+else
+  ./node_modules/.bin/vite build
+fi
 
 # URL GATE (spec automation/url-gate -> deployment/ci-bridge/url-gate.mjs):
 # the 2026-12-07 incident twice shipped dead hosts inside dist assets --
@@ -61,16 +65,35 @@ node "$URL_GATE" --dead-hits="$URL_GATE_DEAD_HITS" --unknown-hits="$URL_GATE_UNK
   --units-total="$URL_GATE_UNITS_TOTAL" --units-checked="$URL_GATE_UNITS_CHECKED" \
   --pinned-is-origin="$URL_GATE_PINNED_ORIGIN" --url-https="$URL_GATE_HTTPS"
 
-COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TAR" dist nginx.conf Dockerfile
+MANIFEST="/tmp/t27ai-editor-$SHA.sha256"
+find dist nginx.conf Dockerfile -type f -print0 | sort -z | xargs -0 shasum -a 256 > "$MANIFEST"
+# The names the VPS lacks or holds with other bytes. A first deploy lacks them all.
+ssh "$DEST" 'mkdir -p /root/t27ai-editor-build && cd /root/t27ai-editor-build && cat > .manifest \
+  && { sha256sum -c .manifest 2>/dev/null || true; } | sed -n "s/: FAILED.*$//p"' < "$MANIFEST" > "$TAR.list"
+if [ -s "$TAR.list" ]; then
+  COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TAR" -T "$TAR.list"
+else
+  : | tar -czf "$TAR" -T /dev/null
+fi
+echo "upload: $(wc -l < "$TAR.list" | tr -d ' ') of $(wc -l < "$MANIFEST" | tr -d ' ') files, $(du -h "$TAR" | cut -f1)"
 scp -q "$TAR" "$DEST:/root/t27ai-editor-$SHA.tar.gz"
 
 FACTS="$(ssh "$DEST" SHA="$SHA" bash -s <<'REMOTE'
 set -u
-rm -rf /root/t27ai-editor-build && mkdir -p /root/t27ai-editor-build
-tar -xzf "/root/t27ai-editor-$SHA.tar.gz" -C /root/t27ai-editor-build 2>/dev/null
-cd /root/t27ai-editor-build
-CONTEXT_OK=1; BUILT=0
-if DOCKER_BUILDKIT=0 nice -n 19 docker build --memory 2g --cpu-quota 100000 \
+cd /root
+NEXT=/root/t27ai-editor-next
+rm -rf "$NEXT"
+# Hard links: the new release costs only its new files, the old one stays whole.
+cp -al t27ai-editor-build "$NEXT"
+tar --unlink-first -xzf "t27ai-editor-$SHA.tar.gz" -C "$NEXT" 2>/dev/null
+rm -f "t27ai-editor-$SHA.tar.gz"
+CONTEXT_OK=0; BUILT=0
+cd "$NEXT" || exit 1
+# What this release does not name leaves it, then every byte is checked.
+find . -type f ! -name .manifest ! -name build.log | sed 's#^\./##' | sort > /tmp/t27ai-editor.have
+cut -c67- .manifest | sort | comm -23 /tmp/t27ai-editor.have - | while IFS= read -r f; do rm -f -- "$f"; done
+sha256sum -c --quiet .manifest >&2 && CONTEXT_OK=1
+if [ "$CONTEXT_OK" = 1 ] && DOCKER_BUILDKIT=0 nice -n 19 docker build --memory 2g --cpu-quota 100000 \
     -t t27ai-editor:local . > build.log 2>&1; then BUILT=1; fi
 GATE=0; GATE_VALUE=0; SMOKE=0; SMOKE_VALUE=0
 if [ "$BUILT" = "1" ]; then
@@ -83,7 +106,12 @@ if [ "$BUILT" = "1" ]; then
   if [ -n "$BUNDLE" ]; then GATE_VALUE=1; SMOKE=1; SMOKE_VALUE=1; fi
 fi
 PREV_KEPT=0
-[ "$(ls /root/t27ai-editor-*.tar.gz 2>/dev/null | wc -l)" -gt 1 ] && PREV_KEPT=1
+cd /root
+if [ "$SMOKE_VALUE" = 1 ]; then
+  rm -rf t27ai-editor-previous
+  mv t27ai-editor-build t27ai-editor-previous && mv "$NEXT" t27ai-editor-build
+fi
+[ -d t27ai-editor-previous/dist ] && PREV_KEPT=1
 echo "FACTS --context=$CONTEXT_OK --built=$BUILT --gate=$GATE --gate-value=$GATE_VALUE --smoke=$SMOKE --smoke-value=$SMOKE_VALUE --previous-kept=$PREV_KEPT"
 REMOTE
 )"

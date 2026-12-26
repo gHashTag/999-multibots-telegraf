@@ -3,8 +3,9 @@
 # and hands them two addresses in Caddy. It replaces nothing: the render server,
 # the mini app, the bot, the ladder and their .env files are not touched.
 #
-#   t27-agent     127.0.0.1:8093  /api/agent/*     the agent of the chat on t27.ai
+#   t27-agent     127.0.0.1:8093  /api/agent/models and /run  the agent of the chat on t27.ai
 #   t27-passport  127.0.0.1:8094 or the next free port  /api/passport*   the digital passport, admins only
+#                 the same process         /api/agent/keys*  a person's own keys for /mcp, by a signature or a session
 #
 # Undo: systemctl disable --now t27-agent t27-passport, then put back the copy
 # /etc/caddy/Caddyfile.bak-<date>-t27 and reload caddy.
@@ -107,15 +108,16 @@ UNIT
 
 systemctl daemon-reload
 for s in t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
-AGENT=no; PASS=no
+AGENT=no; PASS=no; KEYS=no
 up http://127.0.0.1:8093/health && [ "$(code http://127.0.0.1:8093/api/agent/models)" = 200 ] && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
 up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
+[ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/agent/keys)" = 401 ] && KEYS=yes || bad "the keys of agents stay with the render server"
 
 echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT PASS=$PASS PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT PASS=$PASS KEYS=$KEYS PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"

@@ -52,6 +52,35 @@
   outline-offset: 2px;
 }
 
+.header .header-mcp {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #777;
+  border-radius: 999px;
+  background: #000;
+  color: #f8f8f8;
+  font:
+    600 13px/1 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.header .header-mcp:is(:hover, [aria-current='page']) {
+  border-color: #f8f8f8;
+}
+
+/* The finger's target is 44px, the drawing stays 36px. */
+.header .header-mcp::after {
+  content: '';
+  position: absolute;
+  width: 58px;
+  height: 44px;
+}
+
 /* The tiles touch, so their ring goes inside. */
 .header .header-tab:focus-visible {
   outline-offset: -4px;

@@ -9,11 +9,22 @@
  * src/passport/routes.ts, not a copy of them. The web server sends it
  * /api/passport and /api/passport/*; every other path is a 404 here.
  *
+ * It also serves /api/agent/keys, where a person issues the key their own agent
+ * connects to /mcp with. The render server on the VPS takes only a Mini App
+ * signature there, so nobody signed in on the web could connect an agent. Here
+ * either proof of a present person will do: that signature or a live app
+ * session. An agent key is neither, so a key still cannot mint another.
+ *
  * When this repository's render server ships to the VPS it answers the same
  * paths, and this process is switched off.
  */
-import { createServer } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from 'node:http'
 import { Pool } from 'pg'
+import { serveAgentKeys } from './src/agent/agent-keys'
 import { handlePassportRoute } from './src/passport/routes'
 import { passportDeps, projectOwner } from './project-routes'
 import { ensureAuthTables, pollRevocations } from './session-store'
@@ -41,6 +52,25 @@ const pool = new Pool({
 pool.on('error', e => console.error('[passport] pool:', e.name))
 const deps = passportDeps(projectOwner, () => pool)
 
+const isKeysPath = (path: string) =>
+  path === '/api/agent/keys' || /^\/api\/agent\/keys\/[\w-]{1,64}$/.test(path)
+
+async function keysRoute(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<boolean> {
+  const owner = projectOwner(req)
+  if (owner) {
+    await serveAgentKeys(req, res, owner, pool)
+    return true
+  }
+  res.writeHead(401, { 'Content-Type': 'application/json' })
+  res.end(
+    '{"error":"unauthorized","detail":"sign in with Telegram: a Mini App signature or a live session"}'
+  )
+  return true
+}
+
 const server = createServer((req, res) => {
   const path = (req.url ?? '/').split('?')[0]
   res.setHeader('Access-Control-Allow-Origin', '*')
@@ -60,7 +90,10 @@ const server = createServer((req, res) => {
     res.end()
     return
   }
-  handlePassportRoute(req, res, deps).then(
+  const route = isKeysPath(path)
+    ? keysRoute(req, res)
+    : handlePassportRoute(req, res, deps)
+  route.then(
     done => {
       if (done) return
       res.writeHead(404, { 'Content-Type': 'application/json' })

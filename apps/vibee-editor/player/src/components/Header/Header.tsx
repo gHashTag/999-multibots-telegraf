@@ -474,6 +474,19 @@ export function Header() {
           {/* View the app as another level: admins and dev builds only. */}
           <LevelSwitch variant="select" />
 
+          {/* The door for a person's own agent: address, key, settings. It
+              stays on the narrowest screen, where the language button goes. */}
+          <Link
+            to="/agents/connect"
+            className="header-mcp"
+            title={lang === 'ru' ? 'Подключить агента' : 'Connect an agent'}
+            aria-current={
+              location.pathname === '/agents/connect' ? 'page' : undefined
+            }
+          >
+            MCP
+          </Link>
+
           {/* Language Switcher */}
           <button
             className="header-button lang-toggle"

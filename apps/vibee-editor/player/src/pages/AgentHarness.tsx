@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useAtomValue } from 'jotai'
 import { Header } from '@/components/Header'
+import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
 import { API_BASE } from '@/config'
-import { authHeaders } from '@/lib/apiFetch'
+import { userAtom } from '@/atoms/user'
+import { apiFetch, type ApiError } from '@/lib/apiFetch'
+import { isTelegram } from '@/lib/telegram'
+import {
+  checkMcp,
+  MCP_CLIENTS,
+  MCP_KEY_BLANK,
+  type McpCheck,
+} from '@/lib/mcpClients'
 import { useLanguage } from '@/hooks/useLanguage'
 import './AgentHarness.css'
 
@@ -13,277 +22,326 @@ interface AgentKeyRow {
   revoked: boolean
 }
 
-const MCP_URL = `${API_BASE.replace(/\/$/, '')}/mcp`
+const BASE = API_BASE.replace(/\/$/, '')
+const MCP_URL = `${BASE || window.location.origin}/mcp`
+const KEYS_URL = `${BASE}/api/agent/keys`
 
-function apiError(body: any, status: number, ru: boolean): string {
-  if (status === 401) {
-    return ru
-      ? 'Откройте эту страницу внутри Telegram и войдите своим аккаунтом — только так ключ можно привязать именно к вам.'
-      : 'Open this page inside Telegram and sign in with your account so the key can be bound to you.'
-  }
-  return String(body?.detail || body?.error || `HTTP ${status}`)
-}
+const COPY = {
+  en: {
+    title: 'Connect your agent',
+    lead: 'Claude, Codex, Cursor or any other MCP client works in T27 from your account: chats, clients, the feed, reels, tasks and settings.',
+    keyTitle: 'Your key',
+    signIn: 'Sign in with Telegram. The key will belong to your account.',
+    inside: 'Open this page from the menu of the bot, so Telegram can sign it.',
+    label: 'Name of the agent',
+    create: 'Create a key',
+    creating: 'Creating',
+    once: 'Copy it now. It is shown only once, and it is already in the settings below.',
+    clientTitle: 'Settings for your agent',
+    terminal: 'Run in the terminal',
+    file: 'Add to the file',
+    copy: 'Copy',
+    copied: 'Copied',
+    blank: 'Create a key above and it will appear here in place of YOUR_KEY.',
+    checkTitle: 'Connection',
+    check: 'Check the connection',
+    checking: 'Checking',
+    works: 'It works',
+    person: 'Account',
+    tools: 'Tools',
+    all: 'All tools',
+    keys: 'Keys you have issued',
+    none: 'No active keys.',
+    revoke: 'Revoke',
+    warn: 'Whoever holds the key acts as you and can spend your tokens. Do not send it in chats. Revoke it here if it leaks.',
+    noCopy: 'The browser did not let us copy. Select the text by hand.',
+  },
+  ru: {
+    title: 'Подключите своего агента',
+    lead: 'Claude, Codex, Cursor или любой другой MCP-клиент работает в T27 от вашего аккаунта: чаты, клиенты, лента, рилсы, задачи и настройки.',
+    keyTitle: 'Ваш ключ',
+    signIn: 'Войдите через Telegram. Ключ будет принадлежать вашему аккаунту.',
+    inside: 'Откройте эту страницу из меню бота, чтобы Telegram её подписал.',
+    label: 'Название агента',
+    create: 'Создать ключ',
+    creating: 'Создаём',
+    once: 'Скопируйте сейчас. Ключ показывается один раз и уже вставлен в настройки ниже.',
+    clientTitle: 'Настройки для агента',
+    terminal: 'Выполните в терминале',
+    file: 'Добавьте в файл',
+    copy: 'Скопировать',
+    copied: 'Скопировано',
+    blank: 'Создайте ключ выше, и он встанет сюда вместо YOUR_KEY.',
+    checkTitle: 'Подключение',
+    check: 'Проверить подключение',
+    checking: 'Проверяем',
+    works: 'Работает',
+    person: 'Аккаунт',
+    tools: 'Инструменты',
+    all: 'Все инструменты',
+    keys: 'Выданные ключи',
+    none: 'Активных ключей нет.',
+    revoke: 'Отозвать',
+    warn: 'Кто владеет ключом, действует от вашего имени и может тратить ваши токены. Не отправляйте его в чаты. Если ключ утёк, отзовите его здесь.',
+    noCopy: 'Браузер не дал скопировать. Выделите текст вручную.',
+  },
+} as const
 
 export function AgentHarnessPage() {
   const { lang } = useLanguage()
-  const ru = lang === 'ru'
-  const [label, setLabel] = useState('my-harness')
+  const c = COPY[lang === 'ru' ? 'ru' : 'en']
+  const user = useAtomValue(userAtom)
+  const [label, setLabel] = useState('my-agent')
   const [keys, setKeys] = useState<AgentKeyRow[]>([])
+  const [signedOut, setSignedOut] = useState(false)
   const [issued, setIssued] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState<'create' | 'check' | 'revoke' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [client, setClient] = useState(MCP_CLIENTS[0])
+  const [copied, setCopied] = useState<string | null>(null)
+  const [checked, setChecked] = useState<McpCheck | null>(null)
+
+  const failed = useCallback((e: unknown) => {
+    if ((e as ApiError)?.status === 401) setSignedOut(true)
+    else setError(e instanceof Error ? e.message : String(e))
+  }, [])
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/api/agent/keys`, {
-        headers: authHeaders(),
-      })
-      const body = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(apiError(body, response.status, ru))
-      setKeys(Array.isArray(body?.['ключи']) ? body['ключи'] : [])
-    } catch (error) {
-      setNote(String(error))
+      const body = await apiFetch<any>(KEYS_URL)
+      setKeys(Array.isArray(body?.['ключи']) ? body['ключи'] : []) // cyrillic-ok: the server's field
+      setSignedOut(false)
+    } catch (e) {
+      failed(e)
     }
-  }, [ru])
+  }, [failed])
 
+  // Signing in on this page changes `user`, and the keys are asked for again.
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, user?.id])
 
-  const create = async () => {
-    setBusy(true)
-    setNote(null)
-    setIssued(null)
+  const run = async (what: typeof busy, work: () => Promise<void>) => {
+    setBusy(what)
+    setError(null)
     try {
-      const headers = authHeaders()
-      headers.set('Content-Type', 'application/json')
-      const response = await fetch(`${API_BASE}/api/agent/keys`, {
+      await work()
+    } catch (e) {
+      failed(e)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const check = async (key: string) => setChecked(await checkMcp(MCP_URL, key))
+
+  const create = () =>
+    run('create', async () => {
+      const body = await apiFetch<any>(KEYS_URL, {
         method: 'POST',
-        headers,
-        body: JSON.stringify({ label: label.trim() || 'harness' }),
+        body: JSON.stringify({ label: label.trim() || 'agent' }),
       })
-      const body = await response.json().catch(() => null)
-      if (!response.ok || !body?.['ключ'])
-        throw new Error(apiError(body, response.status, ru))
-      setIssued(String(body['ключ']))
+      const key = String(body?.['ключ'] ?? '') // cyrillic-ok: the server's field
+      if (!key) throw new Error('HTTP 200')
+      setIssued(key)
+      setChecked(null)
       await load()
-    } catch (error) {
-      setNote(String(error))
-    } finally {
-      setBusy(false)
-    }
-  }
+      await check(key)
+    })
 
-  const revoke = async (prefix: string) => {
-    setBusy(true)
-    setNote(null)
+  const revoke = (prefix: string) =>
+    run('revoke', async () => {
+      await apiFetch(`${KEYS_URL}/${encodeURIComponent(prefix)}`, {
+        method: 'DELETE',
+      })
+      if (issued?.startsWith(prefix)) {
+        setIssued(null)
+        setChecked(null)
+      }
+      await load()
+    })
+
+  const copy = async (id: string, text: string) => {
     try {
-      const response = await fetch(
-        `${API_BASE}/api/agent/keys/${encodeURIComponent(prefix)}`,
-        {
-          method: 'DELETE',
-          headers: authHeaders(),
-        }
-      )
-      const body = await response.json().catch(() => null)
-      if (!response.ok || !body?.ok)
-        throw new Error(apiError(body, response.status, ru))
-      if (issued?.startsWith(prefix)) setIssued(null)
-      await load()
-    } catch (error) {
-      setNote(String(error))
-    } finally {
-      setBusy(false)
+      await navigator.clipboard.writeText(text)
+      setCopied(id)
+      setTimeout(() => setCopied(null), 1800)
+    } catch {
+      setError(c.noCopy)
     }
   }
 
-  const config = useMemo(
-    () =>
-      issued
-        ? JSON.stringify(
-            {
-              mcpServers: {
-                t27: {
-                  url: MCP_URL,
-                  headers: { 'X-Agent-Key': issued },
-                },
-              },
-            },
-            null,
-            2
-          )
-        : '',
-    [issued]
+  const copyButton = (id: string, text: string) => (
+    <button
+      type="button"
+      className="pass-btn"
+      onClick={() => void copy(id, text)}
+    >
+      {copied === id ? c.copied : c.copy}
+    </button>
   )
 
-  const copyConfig = async () => {
-    if (!config) return
-    try {
-      await navigator.clipboard.writeText(config)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      setNote(
-        ru
-          ? 'Clipboard недоступен — выделите конфигурацию вручную.'
-          : 'Clipboard is unavailable — select the configuration manually.'
-      )
-    }
-  }
+  const snippet = client.snippet(MCP_URL, issued ?? MCP_KEY_BLANK)
+  const active = keys.filter(key => !key.revoked)
 
   return (
-    <div className="harness-page">
+    <div className="pass-page kit-sky mcp-page">
       <Header />
-      <main className="harness-main" id="main-content">
-        <Link to="/agents" className="harness-back">
-          ← {ru ? 'к агентам' : 'agents'}
-        </Link>
-        <p className="harness-kicker">MCP · A2A · TELEGRAM</p>
-        <h1>
-          {ru
-            ? 'Ваш агент. Ваш ключ. Ваш Telegram.'
-            : 'Your agent. Your key. Your Telegram.'}
-        </h1>
-        <p className="harness-lead">
-          {ru
-            ? 'Выпустите токен T27 для своего харнеса. Ключ привязан к вашей Telegram-личности: он не принимает чужой telegram_id и не может выпускать новые ключи.'
-            : 'Issue a T27 token for your own harness. The key is bound to your Telegram identity: it cannot impersonate another telegram_id or mint more keys.'}
-        </p>
+      <main id="main-content">
+        <h1>{c.title}</h1>
+        <p className="mcp-lead">{c.lead}</p>
 
-        <section className="harness-step">
-          <span className="harness-step__number">01</span>
-          <div>
-            <h2>{ru ? 'Назовите харнес' : 'Name the harness'}</h2>
-            <p>
-              {ru
-                ? 'Метка помогает отозвать именно тот доступ, который больше не нужен.'
-                : 'The label lets you revoke only the access you no longer need.'}
-            </p>
-            <div className="harness-issue">
+        <section className="mcp-card kit-beam">
+          <h2>{c.keyTitle}</h2>
+          {signedOut ? (
+            <>
+              <p className="pass-note">{isTelegram() ? c.inside : c.signIn}</p>
+              {!isTelegram() && <TelegramLoginButton size="large" />}
+            </>
+          ) : issued ? (
+            <>
+              <div className="mcp-line">
+                <code className="mcp-value" data-testid="mcp-key">
+                  {issued}
+                </code>
+                {copyButton('key', issued)}
+              </div>
+              <p className="pass-note">{c.once}</p>
+            </>
+          ) : (
+            <form
+              className="mcp-line"
+              onSubmit={event => {
+                event.preventDefault()
+                void create()
+              }}
+            >
               <input
+                className="mcp-value"
                 value={label}
                 maxLength={60}
                 onChange={event => setLabel(event.target.value)}
-                aria-label={ru ? 'Метка харнеса' : 'Harness label'}
+                aria-label={c.label}
               />
               <button
-                type="button"
-                onClick={() => void create()}
-                disabled={busy}
+                type="submit"
+                className="pass-btn pass-btn--main"
+                disabled={!!busy}
               >
-                {busy ? '…' : ru ? 'Выпустить токен' : 'Issue token'}
+                {busy === 'create' ? c.creating : c.create}
+              </button>
+            </form>
+          )}
+          <p className="pass-note">{c.warn}</p>
+          {error ? (
+            <p className="pass-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </section>
+
+        <section>
+          <h2>{c.clientTitle}</h2>
+          <div className="mcp-clients" role="group" aria-label={c.clientTitle}>
+            {MCP_CLIENTS.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className="pass-btn"
+                aria-pressed={item.id === client.id}
+                onClick={() => setClient(item)}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+          <div className="mcp-card">
+            <div className="mcp-line">
+              <p className="pass-note">
+                {client.where === 'terminal' ? (
+                  c.terminal
+                ) : (
+                  <>
+                    {c.file} <code>{client.where}</code>
+                  </>
+                )}
+              </p>
+              {copyButton('snippet', snippet)}
+            </div>
+            <pre className="mcp-code" tabIndex={0}>
+              {snippet}
+            </pre>
+            {issued ? null : <p className="pass-note">{c.blank}</p>}
+          </div>
+        </section>
+
+        {issued ? (
+          <section aria-live="polite">
+            <h2>{c.checkTitle}</h2>
+            <div className="mcp-card">
+              {checked ? (
+                <>
+                  <dl className="mcp-facts">
+                    <div>
+                      <dt>{checked.server}</dt>
+                      <dd>{c.works}</dd>
+                    </div>
+                    <div>
+                      <dt>{c.person}</dt>
+                      <dd>{checked.person}</dd>
+                    </div>
+                    <div>
+                      <dt>{c.tools}</dt>
+                      <dd data-testid="mcp-tools">{checked.tools.length}</dd>
+                    </div>
+                  </dl>
+                  <details>
+                    <summary>{c.all}</summary>
+                    <p className="mcp-tools">{checked.tools.join('  ')}</p>
+                  </details>
+                </>
+              ) : null}
+              <button
+                type="button"
+                className="pass-btn"
+                disabled={!!busy}
+                onClick={() => void run('check', () => check(issued))}
+              >
+                {busy === 'check' ? c.checking : c.check}
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : null}
 
-        <section className="harness-step">
-          <span className="harness-step__number">02</span>
-          <div>
-            <h2>
-              {ru
-                ? 'Передайте его харнесу один раз'
-                : 'Give it to the harness once'}
-            </h2>
-            {issued ? (
-              <>
-                <p className="harness-warning">
-                  {ru
-                    ? 'Скопируйте сейчас: сервер хранит только хеш и больше не покажет этот ключ.'
-                    : 'Copy it now: the server stores only a hash and will not show this key again.'}
-                </p>
-                <textarea
-                  readOnly
-                  rows={12}
-                  value={config}
-                  aria-label={ru ? 'MCP-конфигурация' : 'MCP configuration'}
-                />
-                <button
-                  type="button"
-                  className="harness-copy"
-                  onClick={() => void copyConfig()}
-                >
-                  {copied
-                    ? '✓'
-                    : ru
-                      ? 'Скопировать конфигурацию'
-                      : 'Copy configuration'}
-                </button>
-              </>
-            ) : (
-              <p>
-                {ru
-                  ? 'После выпуска здесь появится готовая MCP-конфигурация для Claude, Codex или собственного клиента.'
-                  : 'After issuing, a ready MCP configuration for Claude, Codex or your own client appears here.'}
-              </p>
-            )}
-          </div>
-        </section>
-
-        <section className="harness-step">
-          <span className="harness-step__number">03</span>
-          <div>
-            <h2>{ru ? 'Проверяйте и отзывайте' : 'Inspect and revoke'}</h2>
-            <p>
-              {ru
-                ? 'Начните с whoami и tools/list. Доступ к Telegram появляется только к инструментам и аккаунту, которые подключили вы сами.'
-                : 'Start with whoami and tools/list. Telegram access is limited to the tools and account you connected yourself.'}
-            </p>
-            <ul className="harness-keys">
-              {keys.length === 0 ? (
-                <li className="harness-empty">
-                  {ru ? 'Активных ключей ещё нет.' : 'No keys yet.'}
-                </li>
-              ) : (
-                keys.map(key => (
-                  <li key={`${key.key_prefix}-${key.created_at}`}>
+        {signedOut ? null : (
+          <section>
+            <h2>{c.keys}</h2>
+            {active.length ? (
+              <ul className="mcp-keys">
+                {active.map(key => (
+                  <li key={key.key_prefix}>
                     <span>
                       <strong>{key.label || 'agent'}</strong>
-                      <code>{key.key_prefix}…</code>
+                      <code>
+                        {key.key_prefix}… · {key.created_at.slice(0, 10)}
+                      </code>
                     </span>
-                    <span className={key.revoked ? 'revoked' : 'active'}>
-                      {key.revoked
-                        ? ru
-                          ? 'отозван'
-                          : 'revoked'
-                        : ru
-                          ? 'активен'
-                          : 'active'}
-                    </span>
-                    {!key.revoked ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void revoke(key.key_prefix)}
-                      >
-                        {ru ? 'Отозвать' : 'Revoke'}
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      className="pass-btn"
+                      disabled={!!busy}
+                      onClick={() => void revoke(key.key_prefix)}
+                    >
+                      {c.revoke}
+                    </button>
                   </li>
-                ))
-              )}
-            </ul>
-          </div>
-        </section>
-
-        <aside className="harness-security">
-          <strong>
-            {ru
-              ? 'Почему не Telegram Bot Token?'
-              : 'Why not a Telegram Bot Token?'}
-          </strong>
-          <p>
-            {ru
-              ? 'T27 не просит секрет от BotFather на этой странице. Личный ключ T27 можно отозвать отдельно, он не даёт полного контроля над ботом и не хранится открытым текстом.'
-              : 'T27 does not ask for a BotFather secret on this page. A personal T27 key can be revoked independently, does not grant full bot control, and is not stored in plaintext.'}
-          </p>
-        </aside>
-        {note ? (
-          <p className="harness-note" role="alert">
-            {note}
-          </p>
-        ) : null}
+                ))}
+              </ul>
+            ) : (
+              <p className="pass-note">{c.none}</p>
+            )}
+          </section>
+        )}
       </main>
     </div>
   )
