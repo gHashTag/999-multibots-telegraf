@@ -32,7 +32,7 @@ function colours(css: string): { text: string; rgb: number[] }[] {
   return [...hex, ...fn]
 }
 /** Code keeps the colours of its syntax (the owner's own exception). */
-const CODE = ['pages/Token.css']
+const CODE = ['pages/Token.css', 'components/Chat/CodeNeon.css']
 
 describe('the controls of the UI Kit', () => {
   it('a finger fits every control', () => {

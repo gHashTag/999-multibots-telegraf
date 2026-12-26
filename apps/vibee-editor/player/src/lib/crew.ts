@@ -84,12 +84,17 @@ export function useCrew(on: boolean): { awake: Awake; owner: boolean } {
 /** One line to one of them. Null: it did not answer. */
 export function useAskCrew() {
   return useCallback(
-    async (agent: CrewId, text: string): Promise<string | null> => {
+    async (
+      agent: CrewId,
+      text: string,
+      signal?: AbortSignal
+    ): Promise<string | null> => {
       try {
         const r = await fetch(`${API_BASE}/api/crew`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders() },
           body: JSON.stringify({ agent, text }),
+          signal,
         })
         const a = (await r.json()) as { ok?: boolean; text?: string }
         return a.ok && a.text ? a.text : null

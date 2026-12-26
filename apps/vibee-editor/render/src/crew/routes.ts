@@ -9,6 +9,7 @@
  * shell. They are reached through a unix socket (deploy/t27-services/
  * crew-gate.py), so neither has a port or a key of its own.
  */
+import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { connect } from 'node:net'
 import { CREW } from '../../../packages/vibee-atoms/src/spec/chat-studio.gen'
@@ -131,5 +132,14 @@ export async function handleCrew(
   const agent = crewName(body.agent)
   const text = typeof body.text === 'string' ? body.text.trim() : ''
   if (!agent || !text) return json(400, { ok: false, error: 'agent and text' })
-  return json(200, await door({ do: 'ask', agent, text }))
+  // Hanging up is a stop: the program of this very line is ended, no other.
+  const run = `talk-${randomBytes(6).toString('hex')}`
+  let gone = false
+  res.on('close', () => {
+    if (res.writableFinished) return
+    gone = true
+    void door({ do: 'stop', agent, run })
+  })
+  const said = await door({ do: 'ask', agent, text, run })
+  return gone || json(200, said)
 }

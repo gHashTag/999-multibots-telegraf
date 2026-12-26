@@ -71,7 +71,9 @@ export function useRooms(on: boolean) {
   const [rooms, setRooms] = useAtom(roomsAtom)
   const refresh = useCallback(async () => {
     const a = await ask<Rooms>('')
-    if (typeof a !== 'string') setRooms({ admin: a.admin, rooms: a.rooms })
+    // An older server, or none: the same as a person without a team.
+    if (typeof a !== 'string')
+      setRooms({ admin: a.admin === true, rooms: a.rooms ?? [] })
   }, [setRooms])
   useEffect(() => {
     if (on) void refresh()

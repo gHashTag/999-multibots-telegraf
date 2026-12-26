@@ -43,6 +43,7 @@ import {
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
 import { askRun, useAskCrew } from './crew'
+import { pour } from './pour'
 import { LIMITS } from '../vendor/t27-chat/lib/homeAgent.gen'
 import {
   WORDS,
@@ -85,11 +86,14 @@ const atoms = new Map<string, ItemsAtom>()
 /** What was running when the app was closed is not running now. */
 export const settled = (items: Items): Items =>
   items.map(i =>
-    i.step !== undefined && !i.deck && i.text === undefined
-      ? { ...i, step: undefined, retry: true }
-      : i.drawing
-        ? { ...i, drawing: false }
-        : i
+    // Half an answer is an answer; it is only no longer being written.
+    i.step !== undefined && i.text !== undefined
+      ? { ...i, step: undefined }
+      : i.step !== undefined && !i.deck && i.text === undefined
+        ? { ...i, step: undefined, retry: true }
+        : i.drawing
+          ? { ...i, drawing: false }
+          : i
   )
 
 export function studioAtomFor(thread: string): ItemsAtom {
@@ -189,6 +193,8 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     useMemo(() => studioAtomFor(thread), [thread])
   )
   const [busy, setBusy] = useState(false)
+  /** The line that is open to a model or an agent; a stop hangs it up. */
+  const line = useRef<AbortController | null>(null)
   const turn = useRef(0)
   const latest = useRef(items)
   useEffect(() => {
@@ -418,23 +424,27 @@ export function useStudio(thread: string, lang: Lang, model: string) {
       const text = before.length
         ? `${before.join('\n\n')}\n\nThe person now: ${said}\nAnswer this last line, in its language.`
         : said
+      const stop = new AbortController()
+      line.current = stop
       let got: string | null
       let by = ''
       if (crew === 'tri') {
         // One model of the ladder, chosen by hand: it answers and does nothing else.
         const know = await factsFor(lang)
-        const r = await run(
+        const r = await pour(
           {
             task: 'ask',
             lang,
             topic: text,
             facts: know ? factsOf(findAll(know, said, 6), FACTS_ROOM) : '',
           },
-          model
+          model,
+          words => me === turn.current && patch(id, { text: words }),
+          stop.signal
         )
         got = r?.text ?? null
         by = r?.model ?? ''
-      } else got = await askCrew(crew, text)
+      } else got = await askCrew(crew, text, stop.signal)
       if (me !== turn.current) return
       patch(
         id,
@@ -527,6 +537,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
   /** The person's own stop: what is there stays, the rest can be asked again. */
   const stop = useCallback(() => {
     turn.current++
+    line.current?.abort()
     setBusy(false)
     setItems(settled)
   }, [setItems])

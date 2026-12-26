@@ -89,6 +89,56 @@ def call(rung, model, prompt, seconds):
     return text
 
 
+def flow(rung, model, prompt, seconds):
+    """The same call, piece by piece. Yields text; the thinking of a model is not text."""
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": LIM["TOKENS_MAX"], "temperature": 0.6, "stream": True}
+    if rung["id"] in ("zai", "ladder"):
+        body["thinking"] = {"type": "disabled"}
+    head = {"Content-Type": "application/json", "User-Agent": "t27-agent-gate/1", "Accept": "text/event-stream"}
+    if rung["key"]:
+        head["Authorization"] = "Bearer " + key_of(rung)
+    end, held, open_ = time.time() + seconds, "", True
+    with urllib.request.urlopen(urllib.request.Request(os.environ.get("GATE_URL_" + rung["id"].upper(), rung["url"]), json.dumps(body).encode(), head), timeout=min(seconds, 30)) as r:
+        if "event-stream" not in r.headers.get("Content-Type", ""):  # a rung that does not stream gives its whole answer
+            said = json.loads(r.read(400000))["choices"][0]["message"].get("content")
+            yield re.sub(r"^[\s\S]*</think>", "", said if isinstance(said, str) else "").strip()
+            return
+        for raw in r:
+            if time.time() > end:
+                return
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:") or line == "data: [DONE]":
+                continue
+            try:
+                piece = json.loads(line[5:])["choices"][0].get("delta", {}).get("content")
+            except (ValueError, KeyError, IndexError, AttributeError):
+                continue
+            if not isinstance(piece, str) or not piece:
+                continue
+            if not open_:
+                yield piece
+                continue
+            # The first words decide whether a <think> block comes before the answer.
+            held += piece
+            if "</think>" in held:
+                held = held.split("</think>", 1)[1].lstrip()
+            elif held.lstrip().startswith("<think>") or "<think>".startswith(held.lstrip()):
+                continue
+            if held:
+                open_ = False
+                yield held
+        if open_ and held and "<think>" not in held:
+            yield held
+
+
+def mark(rung, good):
+    with lock:
+        s = rest[rung["id"]]
+        s["fails"] = 0 if good else s["fails"] + 1
+        if s["fails"] >= LIM["BREAKER_FAILS"]:
+            s.update(fails=0, until=time.time() + LIM["BREAKER_MS"] / 1000)
+
+
 def route(asked):
     """The model that was chosen, then every model from the top of the ladder."""
     rungs = {r["id"]: r for r in LAW["rungs"]}
@@ -140,6 +190,46 @@ class Door(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def pour(self, job):
+        """The answer as it is written: one JSON a line, {"t": piece} and at the end {"ok", "model", "rung"}. Another rung is
+        asked only while nothing has been said; a reader who hangs up ends the call to the model too."""
+        self.send_response(200)
+        for k, v in (("Content-Type", "application/x-ndjson; charset=utf-8"), ("Cache-Control", "no-store"), ("X-Accel-Buffering", "no"), ("Transfer-Encoding", "chunked"), ("Vary", "Origin"), ("Access-Control-Allow-Origin", self.origin())):
+            self.send_header(k, v)
+        self.end_headers()
+
+        def line(body):
+            data = json.dumps(body, ensure_ascii=False).encode() + b"\n"
+            self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
+            self.wfile.flush()
+
+        prompt, end, last = tell_of(job), time.time() + LIM["TOTAL_MS"] / 1000, {"ok": False, "reason": "no_model"}
+        for rung, model in route(job.get("model")):
+            left = end - time.time()
+            if left < 5:
+                break
+            if not awake(rung):
+                continue
+            began, said, why = time.time(), 0, ""
+            try:
+                for piece in flow(rung, model["id"], prompt, left):
+                    if piece:
+                        said += len(piece)
+                        line({"t": piece})
+            except (BrokenPipeError, ConnectionResetError):
+                print(json.dumps({"rung": rung["id"], "model": model["id"], "stopped": True, "ms": int((time.time() - began) * 1000)}), flush=True)
+                self.close_connection = True
+                return
+            except Exception as e:  # the next rung, or a cut answer
+                why = type(e).__name__
+            mark(rung, bool(said))
+            print(json.dumps({"rung": rung["id"], "model": model["id"], "stream": True, "ok": bool(said), "why": why, "ms": int((time.time() - began) * 1000)}), flush=True)
+            if said:
+                last = {"ok": not why, "model": model["name"], "rung": rung["id"], **({"reason": "cut"} if why else {})}
+                break
+        line(last)
+        self.wfile.write(b"0\r\n\r\n")
+
     def do_OPTIONS(self):
         self.say(200 if self.origin() else 403, {"ok": bool(self.origin())})
 
@@ -187,6 +277,8 @@ class Door(BaseHTTPRequestHandler):
         if not seats.acquire(timeout=8):
             return self.say(503, {"ok": False, "reason": "busy"})
         try:
+            if job.get("stream") is True:
+                return self.pour(job)
             done = run(job)
         finally:
             seats.release()

@@ -1,0 +1,31 @@
+/* The colours of code: metal with a neon in it, on black. Every one is 7:1 or more on #0a0a0a. */
+.neon {
+  color: #e9eef6;
+}
+.neon b {
+  font-weight: 500;
+}
+.neon .ink-kw {
+  color: #7cc0ff;
+}
+.neon .ink-type {
+  color: #5fe9dc;
+}
+.neon .ink-fn {
+  color: #cda6ff;
+}
+.neon .ink-str {
+  color: #a8f0a0;
+}
+.neon .ink-num {
+  color: #ffbf73;
+}
+.neon .ink-note {
+  color: #9aa6b8;
+}
+.neon .ink-mark {
+  color: #b9c4d4;
+}
+.neon :is(.ink-kw, .ink-type, .ink-fn, .ink-str, .ink-num) {
+  text-shadow: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
+}

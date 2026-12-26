@@ -15,7 +15,9 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useLanguage } from '@/hooks/useLanguage'
+import { inkOf } from '@/lib/neon'
 import './ChatAssets.css'
+import './CodeNeon.css'
 
 type Segment =
   | { kind: 'text'; content: string }
@@ -390,7 +392,17 @@ function CodeAsset({
         </button>
       </div>
       <pre className="chat-assets__pre">
-        <code>{content}</code>
+        <code className="neon">
+          {inkOf(content, lang).map((s, i) =>
+            s.ink === 'plain' ? (
+              s.text
+            ) : (
+              <b key={i} className={`ink-${s.ink}`}>
+                {s.text}
+              </b>
+            )
+          )}
+        </code>
       </pre>
     </div>
   )

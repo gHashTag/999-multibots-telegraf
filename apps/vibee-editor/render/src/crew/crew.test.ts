@@ -12,6 +12,8 @@ describe('the door to Hermes and DSH', () => {
       isAdmin: async id => id === '1',
       door: async line => {
         asked.push(line)
+        if ((line as any).text === 'long')
+          await new Promise(r => setTimeout(r, 400))
         return { ok: true, text: 'pong' }
       },
     })
@@ -41,7 +43,33 @@ describe('the door to Hermes and DSH', () => {
   it('hands one line to one agent', async () => {
     const r = await post('1', { agent: 'dsh', text: ' hi ' })
     expect(await r.json()).toEqual({ ok: true, text: 'pong' })
-    expect(asked).toEqual([{ do: 'ask', agent: 'dsh', text: 'hi' }])
+    expect(asked).toEqual([
+      {
+        do: 'ask',
+        agent: 'dsh',
+        text: 'hi',
+        run: expect.stringMatching(/^talk-/),
+      },
+    ])
+  })
+  it('hanging up ends the program of that line', async () => {
+    asked.length = 0
+    const stop = new AbortController()
+    const line = fetch(base, {
+      method: 'POST',
+      headers: { 'x-who': '1' },
+      body: JSON.stringify({ agent: 'dsh', text: 'long' }),
+      signal: stop.signal,
+    }).catch(() => null)
+    await new Promise(r => setTimeout(r, 120))
+    stop.abort()
+    await line
+    await new Promise(r => setTimeout(r, 120))
+    expect(asked[1]).toEqual({
+      do: 'stop',
+      agent: 'dsh',
+      run: (asked[0] as any).run,
+    })
   })
   it('knows only the agents of the spec, and TRI is not behind it', async () => {
     for (const agent of ['tri', 'bash', undefined])
