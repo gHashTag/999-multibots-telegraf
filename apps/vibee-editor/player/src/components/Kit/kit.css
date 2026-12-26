@@ -21,7 +21,12 @@
   content: '';
   position: fixed;
   z-index: -1;
-  inset: 0 -400px -530px 0;
+  /*
+   * Exactly the screen, never wider. A backdrop that stuck out by one tile
+   * let the whole app be dragged sideways in Telegram's full screen, where the
+   * body holds fixed boxes. So the tile drifts, not the box.
+   */
+  inset: 0;
   pointer-events: none;
   background-image:
     radial-gradient(
@@ -187,7 +192,7 @@
     397px 523px,
     397px 523px,
     397px 523px;
-  animation: kit-drift 240s linear infinite;
+  animation: kit-drift 240s steps(1046) infinite;
 }
 
 .kit-beam {
@@ -228,7 +233,7 @@
 
 @keyframes kit-drift {
   to {
-    transform: translate(-397px, -523px);
+    background-position: -397px -523px;
   }
 }
 

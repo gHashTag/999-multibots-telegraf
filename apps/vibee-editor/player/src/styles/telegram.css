@@ -48,6 +48,8 @@ html[data-tg='1'] {
 html[data-tg='1'] body {
   height: var(--app-vh-stable);
   /* deliberately NOT overflow:hidden — see above */
+  /* `clip` makes no scroll box, it only forbids going sideways. */
+  overflow-x: clip;
 }
 
 html[data-tg='1'] #root {
