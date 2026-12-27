@@ -43,10 +43,12 @@ describe('the relay to a pod', () => {
 describe('a pod started by a broker in a container', () => {
   const started = async (reachHost?: string, own = false) => {
     const calls: string[][] = []
+    let asked = 0
     const relays: string[] = []
     const driver = dockerDriver({
       reachHost,
       own,
+      answers: async () => ++asked > 2,
       relay: async (...said) => (relays.push(said.join()), '127.0.0.1:42001'),
       exec: async (_, args) => {
         calls.push(args)
@@ -62,7 +64,7 @@ describe('a pod started by a broker in a container', () => {
       viewToken: 'v',
       adminToken: 'a',
     } as never)
-    return { calls, relays, pod }
+    return { calls, relays, pod, asked }
   }
 
   it('is reached through the relay and publishes no debugging port', async () => {
@@ -84,7 +86,8 @@ describe('a pod started by a broker in a container', () => {
   })
 
   it('our own browser: no media port, no rights, the same logins', async () => {
-    const { calls, pod } = await started('172.17.0.1', true)
+    const { calls, pod, asked } = await started('172.17.0.1', true)
+    expect(asked).toBe(3)
     const run = calls.find(a => a[0] === 'run')!
     expect(run.at(-1)).toBe('t27b-browser:local')
     expect(run.filter(a => a === '-p')).toHaveLength(1)

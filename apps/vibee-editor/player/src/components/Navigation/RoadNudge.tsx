@@ -15,6 +15,7 @@ const KEY = 'road:nudge-quiet-until'
 const DAY = 86_400_000
 // The chat's own foot is the message field: nothing may stand over it.
 const QUIET = [
+  /^\/browser(\/|$)/, // the window has its own line there
   /^\/chat/,
   /^\/welcome/,
   /^\/profile/,
