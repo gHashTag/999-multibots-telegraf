@@ -53,6 +53,7 @@ import { handleFiles, type ShelfDeps } from './src/files/shelf'
 import { handleVoice } from './src/voiceover/voiceover'
 import { handleReplies, replyTick } from './src/replies/replies'
 import { replyTelegram } from './src/replies/telegram'
+import { handleFace } from './src/faces/faces'
 import { handleInvite, inviteView } from './src/invite/invite'
 import { downloadBoundedMediaToFile } from './src/lib/remoteMediaDuration'
 import { TICK_S } from '../packages/vibee-atoms/src/promo-factory'
@@ -175,17 +176,19 @@ const server = createServer((req, res) => {
               ? handleVoice(req, res, { db: pool, who: projectOwner, files })
               : path === '/api/replies' || path.startsWith('/api/replies/')
                 ? handleReplies(req, res, replies)
-                : path === '/api/invite' ||
-                    path.startsWith('/api/invite/') ||
-                    path.startsWith('/i/')
-                  ? handleInvite(req, res, road)
-                  : path === '/api/promo' || path.startsWith('/api/promo/')
-                    ? handlePromo(req, res, promo)
-                    : path === '/api/chats'
-                      ? handleChats(req, res, road)
-                      : path === '/api/crew'
-                        ? handleCrew(req, res, road)
-                        : handlePassportRoute(req, res, deps)
+                : path.startsWith('/api/face/')
+                  ? handleFace(req, res, { db: pool })
+                  : path === '/api/invite' ||
+                      path.startsWith('/api/invite/') ||
+                      path.startsWith('/i/')
+                    ? handleInvite(req, res, road)
+                    : path === '/api/promo' || path.startsWith('/api/promo/')
+                      ? handlePromo(req, res, promo)
+                      : path === '/api/chats'
+                        ? handleChats(req, res, road)
+                        : path === '/api/crew'
+                          ? handleCrew(req, res, road)
+                          : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return

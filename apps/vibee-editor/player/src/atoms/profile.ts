@@ -3,6 +3,7 @@
 // Follow system, profile management
 // ===============================
 
+import { faceOf } from '@/lib/face'
 import { atom } from 'jotai'
 import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 import { STORAGE_KEYS } from '@vibee/atoms'
@@ -125,7 +126,11 @@ function transformProfile(raw: Record<string, unknown>): UserProfile {
     username: raw.username as string,
     display_name: raw.display_name as string | null,
     bio: raw.bio as string | null,
-    avatar_url: raw.avatar_url as string | null,
+    avatar_url: faceOf(
+      raw.avatar_url as string | null,
+      raw.username as string,
+      raw.telegram_id as string
+    ),
     cover_url: (raw.cover_url as string | null) || null,
     social_links:
       typeof raw.social_links === 'string'
@@ -259,7 +264,11 @@ export const fetchMyProfileAtom = atom(
           username: data.username ?? user.username ?? '',
           display_name: data.display_name ?? user.first_name ?? '',
           bio: '',
-          avatar_url: data.avatar_url ?? null,
+          avatar_url: faceOf(
+            data.avatar_url,
+            data.username ?? user.username,
+            user.id
+          ),
           cover_url: null,
           social_links: [],
           is_public: true,

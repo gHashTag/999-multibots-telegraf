@@ -2,6 +2,7 @@
 // Feed Atoms - Social feed for public templates
 // ===============================
 
+import { faceOf } from '@/lib/face'
 import { atom } from 'jotai'
 import type { TemplateSettings, Template } from './templates'
 import { templatesAtom, selectedTemplateIdAtom } from './templates'
@@ -138,7 +139,11 @@ function transformTemplate(raw: any): FeedTemplate {
     compositionId: pick(raw, 'composition_id', 'compositionId') ?? null,
     telegramId: pick(raw, 'telegram_id', 'telegramId'),
     creatorName: pick(raw, 'creator_name', 'creatorName') || 'Anonymous',
-    creatorAvatar: pick(raw, 'creator_avatar', 'creatorAvatar'),
+    creatorAvatar:
+      faceOf(
+        pick(raw, 'creator_avatar', 'creatorAvatar'),
+        pick(raw, 'telegram_id', 'telegramId')
+      ) ?? undefined,
     creatorUsername: pick(raw, 'creator_username', 'creatorUsername'),
     name: raw.name,
     description: raw.description,

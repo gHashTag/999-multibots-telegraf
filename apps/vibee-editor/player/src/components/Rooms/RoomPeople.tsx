@@ -1,3 +1,4 @@
+import { faceOf } from '@/lib/face'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { KitButton } from '@/components/Kit/controls'
@@ -71,7 +72,7 @@ export function RoomPeople({
               title={p.name}
               onClick={() => toggle(p.key)}
             >
-              <Face name={p.name} src={p.avatar} />
+              <Face name={p.name} src={faceOf(p.avatar, p.username)} />
             </button>
           </li>
         ))}

@@ -17,6 +17,7 @@
  * server is unreachable tells the owner their business is dead; the same shape
  * is used by the Hive page for the same reason.
  */
+import { faceOf } from '@/lib/face'
 import { API_BASE } from '../config'
 import { END_CARD_COLOURS, type StoryEndCard } from './storyPalette'
 import type { MoveExperience, MoveStat } from './clientStrategy'
@@ -502,7 +503,11 @@ export async function loadCrmMap(): Promise<
         id: String(n['id'] ?? ''),
         name: str(n['name']),
         username: str(n['username']),
-        avatarUrl: str(n['avatar_url']),
+        avatarUrl: faceOf(
+          str(n['avatar_url']),
+          str(n['username']),
+          str(n['id'])
+        ),
         sphere: str(n['sphere']) ?? 'other',
         talk: typeof n['talk'] === 'number' ? (n['talk'] as number) : 0,
       })),
@@ -598,7 +603,11 @@ function toClients(r: Record<string, unknown>): ClientsList {
       paid: bool(c['paid']) ?? false,
       lastSeen: str(c['last_seen']),
       duets: num(c['duets']) ?? 0,
-      avatarUrl: str(c['avatar_url']),
+      avatarUrl: faceOf(
+        str(c['avatar_url']),
+        str(c['username']),
+        str(c['telegram_id'])
+      ),
       bots: Array.isArray(c['bots'])
         ? (c['bots'] as unknown[]).filter(
             (b): b is string => typeof b === 'string' && b !== ''
@@ -1482,7 +1491,11 @@ function toLeadContext(r: Record<string, unknown>): LeadContext {
     intentScore: num(r['intent_score']),
     portrait: toPortrait(r['portrait']),
     assistantOff: !!r['assistant_off'],
-    avatarUrl: str(r['avatar_url']),
+    avatarUrl: faceOf(
+      str(r['avatar_url']),
+      str(r['username']),
+      str(r['telegram_id'])
+    ),
     memory: str(r['zep_context'])
       ? stripForeignMarkers(String(r['zep_context'])) || null
       : null,

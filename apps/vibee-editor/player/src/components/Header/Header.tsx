@@ -1,3 +1,4 @@
+import { faceOf } from '@/lib/face'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
@@ -510,7 +511,10 @@ export function Header() {
               <UserAvatar
                 user={user}
                 quota={quotaLine}
-                avatarUrl={myProfile?.avatar_url ?? undefined}
+                avatarUrl={
+                  faceOf(myProfile?.avatar_url, user.username, user.id) ??
+                  undefined
+                }
                 /*
                  * ВЫХОД — ТОЛЬКО ПРИ СЕССИИ БРАУЗЕРА.
                  *

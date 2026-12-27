@@ -1,3 +1,4 @@
+import { faceOf } from '@/lib/face'
 import { useEffect, useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import {
@@ -45,7 +46,11 @@ export function ProfileHeader({ onEditClick }: ProfileHeaderProps) {
   const [avatarError, setAvatarError] = useState(false)
 
   // Use Telegram data as fallback when profile has no avatar/name
-  const rawAvatarUrl = profile.avatar_url || (isOwn && user?.photo_url) || null
+  const rawAvatarUrl = faceOf(
+    profile.avatar_url || (isOwn && user?.photo_url) || null,
+    profile.username,
+    profile.telegram_id
+  )
   const avatarUrl =
     rawAvatarUrl && rawAvatarUrl !== 'null' && rawAvatarUrl !== 'undefined'
       ? rawAvatarUrl

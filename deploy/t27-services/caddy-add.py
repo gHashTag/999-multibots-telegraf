@@ -30,6 +30,8 @@ DOORS = [(name, prefix, port) for name, prefix, port, on in (
     ("t27invite", "/api/invite /api/invite/* /i/*", int(os.environ.get("PORT") or 8094), os.environ.get("INVITE") == "yes"),
     # Answers to clients that wait for a press.
     ("t27replies", "/api/replies /api/replies/*", int(os.environ.get("PORT") or 8094), os.environ.get("REPLIES") == "yes"),
+    # Pictures of people from Telegram.
+    ("t27face", "/api/face/*", int(os.environ.get("PORT") or 8094), os.environ.get("PASS") == "yes"),
     # My voice over my film.
     ("t27voice", "/api/voiceover /api/voiceover/*", int(os.environ.get("PORT") or 8094), os.environ.get("VOICE") == "yes"),
     ("t27road", "/api/onboarding/*", int(os.environ.get("PORT") or 8094), os.environ.get("ROAD") == "yes"),
