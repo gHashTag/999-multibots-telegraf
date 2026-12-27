@@ -21,6 +21,7 @@
  *
  * And /api/rooms, a chat of several people and agents (src/rooms/rooms.ts).
  * And /api/files, the shelf of files on this server (src/files/shelf.ts).
+ * And /api/invite with /i/<code>, who brought whom (src/invite/invite.ts).
  * And /api/promo, the factory of promotion (src/promo/promo.ts).
  * And /api/chats, what was made in a chat, kept (src/chats/chats.ts).
  *
@@ -47,6 +48,7 @@ import { handleChats } from './src/chats/chats'
 import { FILE_MAX } from '../packages/vibee-atoms/src/file-shelf'
 import { resolveFinalUrl } from './src/agent/web-guard'
 import { handleFiles, type ShelfDeps } from './src/files/shelf'
+import { handleInvite } from './src/invite/invite'
 import { downloadBoundedMediaToFile } from './src/lib/remoteMediaDuration'
 import { TICK_S } from '../packages/vibee-atoms/src/promo-factory'
 import { tellPerson } from './src/onboarding/calls'
@@ -154,13 +156,17 @@ const server = createServer((req, res) => {
             })
           : path === '/api/files' || path.startsWith('/api/files/')
             ? handleFiles(req, res, files)
-            : path === '/api/promo' || path.startsWith('/api/promo/')
-              ? handlePromo(req, res, promo)
-              : path === '/api/chats'
-                ? handleChats(req, res, road)
-                : path === '/api/crew'
-                  ? handleCrew(req, res, road)
-                  : handlePassportRoute(req, res, deps)
+            : path === '/api/invite' ||
+                path.startsWith('/api/invite/') ||
+                path.startsWith('/i/')
+              ? handleInvite(req, res, road)
+              : path === '/api/promo' || path.startsWith('/api/promo/')
+                ? handlePromo(req, res, promo)
+                : path === '/api/chats'
+                  ? handleChats(req, res, road)
+                  : path === '/api/crew'
+                    ? handleCrew(req, res, road)
+                    : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return

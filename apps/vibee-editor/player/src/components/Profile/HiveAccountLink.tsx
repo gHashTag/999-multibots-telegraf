@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { KeyRound, ArrowRight, IdCard } from 'lucide-react'
+import { KeyRound, ArrowRight, IdCard, QrCode } from 'lucide-react'
 import { PASSPORT_DOOR } from '@/config/serverDoors'
 import { useLanguage } from '@/hooks/useLanguage'
 import { loadPassport } from '@/lib/passport'
+import { inviteCopy } from '@/components/Invite/copy'
 import { passportCopy } from '@/components/Passport/copy'
 import '@/pages/HiveAccount.css'
 
@@ -40,6 +41,11 @@ export function HiveAccountLink({ isOwn }: { isOwn: boolean }) {
       <Link className="hive-account-entry" to="/game/account">
         <KeyRound size={20} aria-hidden="true" />
         <span>{t('hiveAccount.title')}</span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+      <Link className="hive-account-entry" to="/invite">
+        <QrCode size={20} aria-hidden="true" />
+        <span>{inviteCopy(lang).title}</span>
         <ArrowRight size={18} aria-hidden="true" />
       </Link>
     </>

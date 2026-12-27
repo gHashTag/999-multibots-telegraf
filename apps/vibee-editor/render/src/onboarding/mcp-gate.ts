@@ -22,6 +22,7 @@ import {
   putPart,
   type ShelfDeps,
 } from '../files/shelf'
+import { inviteView } from '../invite/invite'
 import { promoStatus, type PromoDeps } from '../promo/promo'
 import { callRead } from './tg-api'
 import { walkClient, withTelegram } from './tg-session'
@@ -145,6 +146,12 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'invite_status',
+    description:
+      'The link of the person who asks and its count: how many opened it, how many new people came, how many of them paid and how many tokens they bought. Reads only. The picture for a story with the QR of this link is at https://app.t27.ai/invite.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'promo_status',
     description:
       'The factory of promotion of the person who asks: is it running, where it posts, what goes out and when in the next seven days, what was sent, what was refused and why, and how many people came by the links. Reads only: it is started, paused and changed by a press in the chat of the Telegram agent, https://app.t27.ai/chat?c=tabtelegram.',
@@ -230,6 +237,7 @@ async function run(
       case 'files_list':
         return { files: await listFiles(deps.files, who) }
     }
+  if (name === 'invite_status') return inviteView(deps.db, who)
   if (name === 'promo_status' && deps.promo) return promoStatus(deps.promo, who)
   if (!(await deps.isAdmin(who))) throw new Error('admins only')
   if (name === 'crew_ask') {

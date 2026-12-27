@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useSetAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { fetchMyProfileAtom } from '@/atoms'
+import { userAtom } from '@/atoms/user'
 import { useTelegramWebApp } from '@/hooks/useTelegramWebApp'
 import { getInitData, isTelegram, launchStartParam } from '@/lib/telegram'
 import { telegramAutoLoginAtom } from '@/atoms/telegramAuth'
 import { exchangeTelegramLaunch } from '@/lib/appSession'
+import { claimInvite, rememberInvite } from '@/lib/invite'
 import {
   doorOfStart,
   doorPath,
@@ -113,6 +115,13 @@ const TELEGRAM_HOME = '/feed'
  * моменту эффекта путь уже /feed, проверка "стартовали ли мы с /" даёт false,
  * и диплинк по start_param молча теряется.
  */
+/** ref_<code>: somebody's link (automation/invite-links.t27). Taken before the
+ *  router changes the address, or ?ref= is gone. */
+const INVITED =
+  typeof window !== 'undefined'
+    ? rememberInvite(launchStartParam(), window.location.search)
+    : null
+
 const LAUNCH_PATH =
   typeof window !== 'undefined' ? window.location.pathname : '/'
 
@@ -163,6 +172,12 @@ export function TelegramProvider() {
     }
   }, [autoLogin, fetchMyProfile])
 
+  // Whose link it was is told once, when the person is known.
+  const personId = useAtomValue(userAtom)?.id
+  useEffect(() => {
+    if (personId) void claimInvite()
+  }, [personId])
+
   useEffect(() => {
     if (redirected.current) return
     if (!isTelegram()) return
@@ -174,7 +189,9 @@ export function TelegramProvider() {
     const door = doorOfStart(startParam)
     const target = door
       ? doorPath(door)
-      : startParam && START_PARAM_ROUTES[startParam]
+      : INVITED
+        ? '/welcome'
+        : startParam && START_PARAM_ROUTES[startParam]
 
     redirected.current = true
 

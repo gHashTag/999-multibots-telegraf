@@ -9,7 +9,8 @@
  * one of them with multipart FormData the server never read; to the owner this
  * was "photos, videos and files do not load in the mini app".
  *
- * lib/s3Upload.ts is the only place allowed to call /upload, and it must sign.
+ * lib/s3Upload.ts is the only place allowed to send a file, and it must sign.
+ * Since 2026-12-27 it sends to the shelf of our own server, /api/files.
  */
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
@@ -45,7 +46,9 @@ describe('mini app uploads are signed', () => {
       .filter(f => !f.endsWith(DOOR))
       .filter(f => {
         const src = code(fs.readFileSync(f, 'utf8'))
-        return /fetch\([^)]*\/upload/.test(src.replace(/\s+/g, ' '))
+        return /fetch\([^)]*(\/upload|\/api\/files`)/.test(
+          src.replace(/\s+/g, ' ')
+        )
       })
       .map(f => path.relative(ROOT, f))
     expect(offenders).toEqual([])
@@ -62,7 +65,7 @@ describe('mini app uploads are signed', () => {
      * second one is the dangerous half: a guard over the upload door going
      * green while looking at the wrong code.
      */
-    const call = sliceBetween(src, '/upload`', 'body:')
+    const call = sliceBetween(src, '/api/files`', 'body:')
     expect(call).toContain('authHeaders(')
   })
 
