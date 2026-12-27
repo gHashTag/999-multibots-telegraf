@@ -30,18 +30,9 @@
   position: absolute;
   top: 16px;
   right: 16px;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary, #888);
-  cursor: pointer;
   padding: 4px;
-  border-radius: 6px;
-  transition: all 0.2s;
-}
-
-.publish-modal-close:hover {
-  color: var(--text-primary, #fff);
-  background: var(--hover-bg, var(--bg-input));
+  /* Above the header, which sticks on a phone and covered it. */
+  z-index: calc(var(--z-base, 1) + 1);
 }
 
 .publish-modal-header {
@@ -130,25 +121,9 @@
 .publish-field textarea {
   width: 100%;
   padding: 10px 12px;
-  background: var(--bg-darker, var(--bg-darkest));
-  border: 1px solid var(--border-color, var(--bg-input));
-  border-radius: 8px;
-  color: var(--text-primary, #fff);
   font-size: 14px;
   font-family: inherit;
   resize: none;
-  transition: border-color 0.2s;
-}
-
-.publish-field input:focus,
-.publish-field textarea:focus {
-  outline: none;
-  border-color: var(--primary-color, var(--vibee-green));
-}
-
-.publish-field input::placeholder,
-.publish-field textarea::placeholder {
-  color: var(--text-muted, #555);
 }
 
 /* Social section */
@@ -188,8 +163,6 @@
 .publish-checkbox-label input[type='checkbox'] {
   width: 18px;
   height: 18px;
-  accent-color: var(--vibee-green);
-  cursor: pointer;
 }
 
 .publish-checkbox-label svg {
@@ -207,25 +180,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: transparent;
-  border: 1px dashed rgba(255, 255, 255, 0.26);
-  border-radius: 8px;
-  color: var(--vibee-green);
   font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
   width: 100%;
-}
-
-.publish-connect-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.065);
-  border-style: solid;
-}
-
-.publish-connect-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .publish-connect-btn svg {
@@ -271,24 +227,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background: rgba(255, 255, 255, 0.098);
-  border: 1px solid rgba(255, 255, 255, 0.195);
-  border-radius: 6px;
-  color: var(--vibee-green);
   font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.telegram-ai-btn:hover:not(:disabled),
-.telegram-edit-btn:hover {
-  background: rgba(255, 255, 255, 0.163);
-}
-
-.telegram-ai-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* Telegram post preview card */
@@ -345,10 +284,6 @@
 .telegram-caption-editor {
   width: 100%;
   padding: 10px 12px;
-  background: var(--bg-darker);
-  border: 1px solid rgba(255, 255, 255, 0.195);
-  border-radius: 8px;
-  color: #fff;
   font-size: 13px;
   line-height: 1.5;
   font-family: inherit;
@@ -356,31 +291,11 @@
   min-height: 120px;
 }
 
-.telegram-caption-editor:focus {
-  outline: none;
-  border-color: var(--vibee-green);
-}
-
-.telegram-caption-editor::placeholder {
-  color: var(--text-muted);
-}
-
 /* Reset button */
 .telegram-reset-btn {
   margin-top: 8px;
   padding: 6px 10px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  color: var(--text-secondary, #888);
   font-size: 11px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.telegram-reset-btn:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-primary, #fff);
 }
 
 .publish-error {
@@ -406,37 +321,7 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 16px;
-  border-radius: 8px;
   font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.publish-cancel {
-  background: transparent;
-  border: 1px solid var(--border-color, var(--bg-hover));
-  color: var(--text-secondary, #888);
-}
-
-.publish-cancel:hover {
-  background: var(--hover-bg, var(--bg-card));
-  color: var(--text-primary, #fff);
-}
-
-.publish-submit {
-  background: var(--primary-color, var(--vibee-green));
-  border: none;
-  color: #000;
-}
-
-.publish-submit:hover:not(:disabled) {
-  background: var(--primary-hover, var(--vibee-green-light));
-}
-
-.publish-submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* Success state */
@@ -545,7 +430,6 @@
   .publish-submit {
     padding: 10px 14px;
     font-size: 13px;
-    border-radius: 10px;
   }
 }
 

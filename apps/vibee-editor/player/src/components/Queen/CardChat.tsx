@@ -39,6 +39,7 @@ import { toolCount } from '@/lib/cardWork'
 import { useLanguage } from '@/hooks/useLanguage'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
+import { KitAnchor, KitArea, KitButton } from '@/components/Kit/controls'
 import './CardChat.css'
 
 /**
@@ -361,32 +362,36 @@ export function CardChat({
             )}
           </div>
           {issue && (
-            <a
+            <KitAnchor
+              role="link"
+              own
               className="card-chat__github"
               href={issue}
               target="_blank"
               rel="noreferrer noopener"
             >
               GitHub ↗
-            </a>
+            </KitAnchor>
           )}
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="card-chat__close"
             onClick={onClose}
             aria-label={t('cardChat.close')}
           >
             ×
-          </button>
+          </KitButton>
         </header>
-        <button
-          type="button"
+        <KitButton
+          role="bare"
+          own
           className={`card-chat__heading${titleOpen ? ' card-chat__heading--open' : ''}`}
           aria-expanded={titleOpen}
           onClick={() => setTitleOpen(o => !o)}
         >
           {title}
-        </button>
+        </KitButton>
         {card.repo && (
           <WorkStrip
             status={status}
@@ -405,9 +410,10 @@ export function CardChat({
           role="tablist"
           aria-label={t('cardChat.tab.label')}
         >
-          <button
-            type="button"
+          <KitButton
             role="tab"
+            own
+            aria="tab"
             id="card-chat-tab-chat"
             aria-controls="card-chat-face"
             aria-selected={face === 'chat'}
@@ -418,10 +424,11 @@ export function CardChat({
             {messages.length > 0 && (
               <span className="card-chat__tab-count">{messages.length}</span>
             )}
-          </button>
-          <button
-            type="button"
+          </KitButton>
+          <KitButton
             role="tab"
+            own
+            aria="tab"
             id="card-chat-tab-bee"
             aria-controls="card-chat-face"
             aria-selected={face === 'bee'}
@@ -437,7 +444,7 @@ export function CardChat({
                 {toolCount(beeWork.rows)}
               </span>
             )}
-          </button>
+          </KitButton>
         </div>
         {face === 'bee' ? (
           <div
@@ -467,14 +474,14 @@ export function CardChat({
                   {!loading && (
                     <div className="card-chat__starters">
                       {starters.map(s => (
-                        <button
+                        <KitButton
+                          own
                           key={s}
-                          type="button"
                           className="card-chat__starter"
                           onClick={() => send(s)}
                         >
                           {s}
-                        </button>
+                        </KitButton>
                       ))}
                     </div>
                   )}
@@ -515,7 +522,8 @@ export function CardChat({
             send(input)
           }}
         >
-          <textarea
+          <KitArea
+            own
             className="card-chat__input"
             value={input}
             rows={1}
@@ -531,23 +539,26 @@ export function CardChat({
             }}
           />
           {busy ? (
-            <button
-              type="button"
+            <KitButton
+              role="round"
+              own
               className="card-chat__send card-chat__send--stop"
               onClick={() => stopAgent(key)}
               aria-label={t('cardChat.stop')}
             >
               ■
-            </button>
+            </KitButton>
           ) : (
-            <button
+            <KitButton
+              role="primary"
+              own
               type="submit"
               className="card-chat__send"
               disabled={!input.trim()}
               aria-label={t('cardChat.send')}
             >
               ↑
-            </button>
+            </KitButton>
           )}
         </form>
       </div>
@@ -635,10 +646,11 @@ function MoveRow({
 
   return (
     <div className="card-chat__move">
-      <button
-        type="button"
-        className={`card-chat__move-btn${armed ? ' card-chat__move-btn--armed' : ''}`}
-        aria-pressed={armed}
+      <KitButton
+        role="chip"
+        own
+        className="card-chat__move-btn"
+        on={armed}
         disabled={sending}
         onClick={tap}
       >
@@ -647,7 +659,7 @@ function MoveRow({
           : armed
             ? t('cardChat.move.confirm', { label })
             : label}
-      </button>
+      </KitButton>
       {said && (
         <span
           className={`card-chat__move-said${said.ok ? '' : ' card-chat__move-said--no'}`}
@@ -704,7 +716,8 @@ function WorkStrip({
           const state = p.state === 'open' && p.draft ? 'draft' : p.state
           const checks = p.state === 'open' ? (p.checks ?? 'unknown') : null
           return (
-            <a
+            <KitAnchor
+              own
               key={`${p.repo}#${p.number}`}
               className={`card-chat__pr card-chat__pr--${state}`}
               href={p.url}
@@ -725,11 +738,12 @@ function WorkStrip({
                   title={t(`cardChat.checks.${checks}`)}
                 />
               )}
-            </a>
+            </KitAnchor>
           )
         })}
         {(status.more > 0 || status.partial) && issue && (
-          <a
+          <KitAnchor
+            own
             className="card-chat__pr card-chat__pr--more"
             href={issue}
             target="_blank"
@@ -740,7 +754,7 @@ function WorkStrip({
               : status.more > 0
                 ? t('cardChat.status.moreAtLeast', { n: status.more })
                 : t('cardChat.status.moreUnread')}
-          </a>
+          </KitAnchor>
         )}
       </>
     )

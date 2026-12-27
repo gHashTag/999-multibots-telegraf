@@ -61,12 +61,10 @@ module automation::kit_census {
         "pages/Welcome.tsx"
     ];
     // Draws controls by hand and places none of the kit's.
-    pub const REFACTOR : [42]str = [
+    pub const REFACTOR : [37]str = [
         "components/AiFill/AiFillLayer.tsx",
         "components/Auth/PaywallModal.tsx",
         "components/BottomSheet/BottomSheet.tsx",
-        "components/Canvas/CanvasOverlays.tsx",
-        "components/Canvas/TabletPlaybackControls.tsx",
         "components/Chat/ChatAssets.tsx",
         "components/Chat/ChatThreads.tsx",
         "components/Chat/TeamRow.tsx",
@@ -77,14 +75,12 @@ module automation::kit_census {
         "components/Leads/LeadFeed.tsx",
         "components/Leads/LeadsSections.tsx",
         "components/Level/LevelSwitch.tsx",
-        "components/Modals/PublishModal.tsx",
         "components/Modals/ShortcutsModal.tsx",
         "components/Navigation/RoadNudge.tsx",
         "components/Panels/AssetsPanel.tsx",
         "components/Panels/PanelError.tsx",
         "components/Panels/TemplatesPanel.tsx",
         "components/Queen/BeeLog.tsx",
-        "components/Queen/CardChat.tsx",
         "components/RemixBadge/RemixBadge.tsx",
         "components/Studio/CommandMenu.tsx",
         "components/Timeline/ContextMenu.tsx",
@@ -100,7 +96,6 @@ module automation::kit_census {
         "pages/AgentHarness.tsx",
         "pages/Blog.tsx",
         "pages/Editor.tsx",
-        "pages/HiveAccount.tsx",
         "pages/InstagramCallback.tsx",
         "pages/Learn.tsx",
         "pages/RoadMap.tsx"
@@ -152,7 +147,7 @@ module automation::kit_census {
         "compositions/SplitTalkingHead.tsx"
     ];
     // Controls drawn by hand in everything that is reached. It only goes down.
-    pub const OWN_MAX : u32 = 255;
+    pub const OWN_MAX : u32 = 209;
 
     test "a control is something a person presses or types into" {
         assert(TAGS.len == 4);

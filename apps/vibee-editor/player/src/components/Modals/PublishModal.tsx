@@ -23,6 +23,12 @@ import {
   Link2,
 } from 'lucide-react'
 import { API_BASE } from '../../config'
+import {
+  KitArea,
+  KitButton,
+  KitCheck,
+  KitInput,
+} from '@/components/Kit/controls'
 import './PublishModal.css'
 
 interface PublishModalProps {
@@ -275,9 +281,14 @@ export function PublishModal({
   return (
     <div className="publish-modal-overlay" onClick={onClose}>
       <div className="publish-modal" onClick={e => e.stopPropagation()}>
-        <button className="publish-modal-close" onClick={onClose}>
+        <KitButton
+          role="round"
+          own
+          className="publish-modal-close"
+          onClick={onClose}
+        >
           <X size={20} />
-        </button>
+        </KitButton>
 
         {isPublished ? (
           <div className="publish-success">
@@ -363,7 +374,8 @@ export function PublishModal({
             <div className="publish-form">
               <div className="publish-field">
                 <label>{t('publish.name')}</label>
-                <input
+                <KitInput
+                  own
                   type="text"
                   value={name}
                   onChange={e => setName(e.target.value)}
@@ -377,7 +389,8 @@ export function PublishModal({
 
               <div className="publish-field">
                 <label>{t('publish.description')}</label>
-                <textarea
+                <KitArea
+                  own
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   placeholder={t('publish.descPlaceholder')}
@@ -389,8 +402,7 @@ export function PublishModal({
               <div className="publish-social-section">
                 <div className="publish-social-options">
                   <label className="publish-checkbox-label">
-                    <input
-                      type="checkbox"
+                    <KitCheck
                       checked={postToTelegram}
                       onChange={e => setPostToTelegram(e.target.checked)}
                     />
@@ -400,8 +412,7 @@ export function PublishModal({
 
                   {instagramStatus?.connected ? (
                     <label className="publish-checkbox-label">
-                      <input
-                        type="checkbox"
+                      <KitCheck
                         checked={postToInstagram}
                         onChange={e => setPostToInstagram(e.target.checked)}
                       />
@@ -421,8 +432,8 @@ export function PublishModal({
                       {t('publish.instagramUnavailable')}
                     </span>
                   ) : (
-                    <button
-                      type="button"
+                    <KitButton
+                      own
                       className="publish-connect-btn instagram"
                       onClick={handleConnectInstagram}
                       disabled={isConnectingInstagram}
@@ -434,7 +445,7 @@ export function PublishModal({
                       )}
                       <Instagram size={16} />
                       <span>{t('publish.connectInstagram')}</span>
-                    </button>
+                    </KitButton>
                   )}
                 </div>
 
@@ -445,8 +456,8 @@ export function PublishModal({
                         {t('publish.captionPreview')}
                       </span>
                       <div className="telegram-preview-actions">
-                        <button
-                          type="button"
+                        <KitButton
+                          own
                           className="telegram-ai-btn"
                           onClick={handleGenerateAI}
                           disabled={isGeneratingAI}
@@ -457,20 +468,21 @@ export function PublishModal({
                             <Sparkles size={14} />
                           )}
                           <span>{t('publish.generateAI')}</span>
-                        </button>
-                        <button
-                          type="button"
+                        </KitButton>
+                        <KitButton
+                          own
                           className="telegram-edit-btn"
                           onClick={() => setIsEditingCaption(!isEditingCaption)}
                         >
                           <Edit3 size={14} />
-                        </button>
+                        </KitButton>
                       </div>
                     </div>
 
                     {isEditingCaption ? (
                       <>
-                        <textarea
+                        <KitArea
+                          own
                           className="telegram-caption-editor"
                           value={caption}
                           onChange={e => setCaption(e.target.value)}
@@ -521,8 +533,8 @@ export function PublishModal({
                       </div>
                     )}
 
-                    <button
-                      type="button"
+                    <KitButton
+                      own
                       className="telegram-reset-btn"
                       onClick={() => {
                         setCaption(defaultCaption)
@@ -530,7 +542,7 @@ export function PublishModal({
                       }}
                     >
                       {t('publish.resetCaption')}
-                    </button>
+                    </KitButton>
                   </div>
                 )}
               </div>
@@ -539,10 +551,12 @@ export function PublishModal({
             {error && <div className="publish-error">{error}</div>}
 
             <div className="publish-actions">
-              <button className="publish-cancel" onClick={onClose}>
+              <KitButton own className="publish-cancel" onClick={onClose}>
                 {t('dialog.cancel')}
-              </button>
-              <button
+              </KitButton>
+              <KitButton
+                role="primary"
+                own
                 className="publish-submit"
                 onClick={handlePublish}
                 disabled={isPublishing || !name.trim()}
@@ -558,7 +572,7 @@ export function PublishModal({
                     {t('publish.share')}
                   </>
                 )}
-              </button>
+              </KitButton>
             </div>
           </>
         )}

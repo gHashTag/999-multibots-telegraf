@@ -111,29 +111,7 @@
   min-width: 32px;
   height: 28px;
   padding: 0 8px;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: var(--text-muted-light);
   font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.canvas-control-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.canvas-control-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.canvas-control-btn.active {
-  background: rgba(255, 255, 255, 0.13);
-  color: var(--vibee-green);
 }
 
 .canvas-control-btn--zoom {
@@ -168,11 +146,13 @@
   min-width: 80px;
   background: var(--bg-elevated);
   border: 1px solid var(--bg-secondary);
-  border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   overflow: hidden;
   z-index: var(--z-dropdown);
   animation: menuSlideIn 0.15s ease-out;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 20px;
 }
 
 @keyframes menuSlideIn {
@@ -188,22 +168,8 @@
 
 .canvas-control-menu-item {
   padding: 8px 12px;
-  background: transparent;
-  border: none;
-  color: #ccc;
   font-size: 12px;
   text-align: center;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.canvas-control-menu-item:hover {
-  background: var(--bg-card);
-}
-
-.canvas-control-menu-item.active {
-  background: rgba(255, 255, 255, 0.098);
-  color: var(--vibee-green);
 }
 
 /* Layout Menu - items with icon + label */

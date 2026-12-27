@@ -25,8 +25,10 @@
 .hive-account :is(button, input, select) {
   font: inherit;
 }
-.hive-account :is(button, input, select),
 .hive-account__back {
+  min-height: 44px;
+}
+.hive-account :is(button, input, select) {
   min-height: 44px;
   border-radius: 10px;
 }
@@ -36,15 +38,7 @@
   align-items: center;
   gap: 8px;
   padding: 9px 14px;
-  color: inherit;
-  background: var(--vibee-bg-elevated, #1d1d1d);
-  border: 1px solid var(--account-line);
-  cursor: pointer;
 }
-.hive-account button:hover:not(:disabled) {
-  background: var(--vibee-bg-hover, #2b2b2b);
-}
-.hive-account button:disabled,
 .hive-account fieldset:disabled {
   opacity: 0.55;
   cursor: default;
@@ -53,7 +47,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--account-muted);
   text-underline-offset: 4px;
 }
 .hive-account__heading,
@@ -246,12 +239,6 @@
 }
 .hive-account button.hive-account__primary {
   justify-self: start;
-  background: var(--vibee-accent, #f8f8f8);
-  color: #1d1d1d;
-  border: 0;
-}
-.hive-account button.hive-account__primary:hover:not(:disabled) {
-  background: #ffffff;
 }
 .hive-account-entry {
   display: flex;
