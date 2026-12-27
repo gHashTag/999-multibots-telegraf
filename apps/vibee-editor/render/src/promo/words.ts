@@ -254,7 +254,7 @@ export const SUBJECTS: readonly Subject[] = [
   {
     id: 'givel',
     topic: 'givel',
-    to: 'https://t.me/t27ai_bot?startapp=in_givel',
+    to: 'https://app.t27.ai/welcome/givel',
     slides: [
       s(
         '',
@@ -277,7 +277,7 @@ export const SUBJECTS: readonly Subject[] = [
   {
     id: 'goodtime',
     topic: 'goodtime',
-    to: 'https://t.me/t27ai_bot?startapp=in_goodtime',
+    to: 'https://app.t27.ai/welcome/goodtime',
     slides: [
       s(
         '',

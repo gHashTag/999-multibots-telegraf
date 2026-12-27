@@ -30,7 +30,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   if (ru) document.getElementById('make').textContent = '\u0421\u0434\u0435\u043b\u0430\u0442\u044c \u0442\u0430\u043a\u0443\u044e \u0436\u0435'
   // whoever makes one of their own is counted to the person who showed it (automation/invite-links.t27)
   var ref = /^[a-z2-9]{8}$/.exec(new URLSearchParams(location.search).get('ref') || '')
-  if (ref) document.getElementById('make').href = 'https://t.me/t27ai_bot?startapp=ref_' + ref[0]
+  if (ref) document.getElementById('make').href = '/i/' + ref[0]
   f.src = '/kit/deck/deck.html?size=' + size[1] + 'x' + size[2] + location.hash
   f.title = 'T27'; f.style.width = w + 'px'; f.style.height = h + 'px'; stage.append(f)
   function fit() { var s = Math.min(stage.clientWidth / w, stage.clientHeight / h); f.style.left = (stage.clientWidth - w * s) / 2 + 'px'; f.style.top = (stage.clientHeight - h * s) / 2 + 'px'; f.style.transform = 'scale(' + s + ')' }

@@ -74,6 +74,9 @@ export interface StudioCopy {
   pictures: string
   share: string
   shared: string
+  download: (mb: string) => string
+  handing: string
+  notSaved: string
   more: string
   another: string
   anotherHint: string
@@ -179,6 +182,9 @@ const RU: StudioCopy = {
   pictures: 'Картинки', // cyrillic-ok
   share: 'Поделиться', // cyrillic-ok
   shared: 'Ссылка скопирована', // cyrillic-ok
+  download: mb => `Скачать файл, ${mb} МБ`, // cyrillic-ok
+  handing: 'Передаю файл', // cyrillic-ok
+  notSaved: 'Файл не сохранился. Нажми «Скачать файл» ещё раз.', // cyrillic-ok
   more: 'Формат', // cyrillic-ok
   another: 'Новая с нуля', // cyrillic-ok
   anotherHint: 'следующая строка не правит прошлую', // cyrillic-ok
@@ -379,6 +385,9 @@ const EN: StudioCopy = {
   pictures: 'Pictures',
   share: 'Share',
   shared: 'Link copied',
+  download: mb => `Download the file, ${mb} MB`,
+  handing: 'Handing the file over',
+  notSaved: 'The file was not saved. Press Download once more.',
   more: 'Format',
   another: 'A new one',
   anotherHint: 'the next line does not edit the last',

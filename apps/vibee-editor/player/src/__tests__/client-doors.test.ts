@@ -5,6 +5,7 @@ import {
   DOOR_IDS,
   doorOf,
   doorOfStart,
+  doorPath,
   doorStart,
 } from '../../../packages/vibee-atoms/src/welcome-doors'
 
@@ -25,9 +26,7 @@ describe('the one-file doors', () => {
           expect.arrayContaining([door.lead[l], ...door.lines.map(x => x[l])])
         )
       }
-      expect(data.start).toBe(
-        `https://t.me/t27ai_bot?startapp=${doorStart(id)}`
-      )
+      expect(data.start).toBe(`https://app.t27.ai${doorPath(id)}`)
       expect(doorOfStart(doorStart(id))).toBe(id)
     })
   }

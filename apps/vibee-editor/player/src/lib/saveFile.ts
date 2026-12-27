@@ -2,6 +2,10 @@ import { getWebApp, isTelegram } from './telegram'
 import { uploadToS3 } from './s3Upload'
 import { toAbsoluteUrl } from './mediaUrl'
 
+/** The device hands a file over only right after a press; a film ends long after it. */
+export const needsPress = (): boolean =>
+  isTelegram() || window.matchMedia('(pointer: coarse)').matches
+
 export type Saved = 'shared' | 'saved' | 'refused'
 
 /**
@@ -23,11 +27,18 @@ export async function saveFile(blob: Blob, name: string): Promise<Saved> {
   }
   const app = getWebApp() as unknown as {
     downloadFile?: (p: { url: string; file_name: string }) => void
+    openLink?: (url: string) => void
   } | null
   if (isTelegram() && typeof app?.downloadFile === 'function') {
     const url = await uploadToS3(file, name).catch(() => null)
     if (!url) throw new Error('upload')
-    app.downloadFile({ url: toAbsoluteUrl(url), file_name: name })
+    const at = `${toAbsoluteUrl(url)}${url.includes('?') ? '&' : '?'}download=1`
+    try {
+      app.downloadFile({ url: at, file_name: name })
+    } catch {
+      // An older Telegram has the word and not the deed: its browser takes the file.
+      app.openLink?.(at)
+    }
     return 'saved'
   }
   const a = document.createElement('a')

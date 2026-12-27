@@ -77,11 +77,11 @@ describe.skipIf(!DB)('invitations, on a real database', () => {
     expect(link).toBe(`https://app.t27.ai/i/${code}`)
     const r = await go(`/i/${code}`)
     expect(r.headers.get('location')).toBe(
-      `https://t.me/t27ai_bot?startapp=ref_${code}`
+      `https://app.t27.ai/welcome?ref=${code}`
     )
     await go(`/i/${code}`, 'TelegramBot (like TwitterBot)')
     expect((await go('/i/zzzzzzzz')).headers.get('location')).toBe(
-      'https://t.me/t27ai_bot'
+      'https://app.t27.ai'
     )
     expect((await inviteView(db, '1')).visits).toBe(1)
     expect((await inviteView(db, '1')).code).toBe(code)

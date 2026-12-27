@@ -242,7 +242,7 @@ export function PairWithApp() {
       </p>
       <a
         className="pair-with-app__telegram-link"
-        href="https://t.me/t27ai_bot?startapp=profile"
+        href="https://t.me/t27ai_bot?start=app_profile"
         target="_blank"
         rel="noreferrer"
       >

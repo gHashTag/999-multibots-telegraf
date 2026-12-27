@@ -335,7 +335,10 @@ export async function handleFiles(
       const s = f && (await stat(at).catch(() => null))
       if (!s) return json(404, { ok: false, error: 'no file' })
       const mime = mimeOf(f.type)
-      const show = /^(image|video|audio)\/|pdf$/.test(mime)
+      // ?download=1: Telegram saves a file only when it comes as an attachment.
+      const show =
+        /^(image|video|audio)\/|pdf$/.test(mime) &&
+        !/[?&]download=1(&|$)/.test(req.url ?? '')
       const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
       let from = 0
       let to = s.size - 1
@@ -359,6 +362,8 @@ export async function handleFiles(
         'Accept-Ranges': 'bytes',
         ...(part ? { 'Content-Range': `bytes ${from}-${to}/${s.size}` } : {}),
         'Content-Disposition': `${show ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+        // The address itself is the key; Telegram on the web reads the file from its own page.
+        'Access-Control-Allow-Origin': '*',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
         'Cache-Control': 'public, max-age=31536000, immutable',

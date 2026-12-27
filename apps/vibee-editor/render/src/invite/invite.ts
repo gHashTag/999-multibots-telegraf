@@ -1,7 +1,7 @@
 /**
  * WHO BROUGHT WHOM (automation/invite-links.t27).
  *
- *   GET  /i/:code            the link of a person: counted, sent on into the app in Telegram
+ *   GET  /i/:code            the link of a person: counted, sent on into the app
  *   GET  /api/invite         my link and my count: visits, people, who of them paid and how much
  *   POST /api/invite/claim   {code} a person who has just come says whose link it was
  *
@@ -20,7 +20,6 @@ import {
   REWARD_PC,
   inviteCode,
   inviteLink,
-  inviteStart,
 } from '../../../packages/vibee-atoms/src/invite-links'
 
 interface Db {
@@ -44,7 +43,9 @@ export interface InviteView {
   last: { at: number; tokens: number }[]
 }
 
-const BOT = 'https://t.me/t27ai_bot'
+/** Straight to our own address: the main app of the bot is an address kept in BotFather, and it stayed on a host that is gone
+ *  (the owner's QR opened Railway, 2026-12-27). */
+const APP = 'https://app.t27.ai'
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS invite_codes (
      owner TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, made_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
@@ -193,7 +194,7 @@ async function visit(req: IncomingMessage, res: ServerResponse, db: Db) {
       [code]
     )
   res.writeHead(302, {
-    Location: code && known ? `${BOT}?startapp=${inviteStart(code)}` : BOT,
+    Location: code && known ? `${APP}/welcome?ref=${code}` : APP,
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'no-referrer',
   })

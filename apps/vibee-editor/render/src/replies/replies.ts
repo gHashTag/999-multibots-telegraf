@@ -188,7 +188,7 @@ export async function lookOnce(d: ReplyDeps, owner: string): Promise<number> {
   if (made)
     await d.tell?.(
       owner,
-      `Ответы готовы: ${made}. В каждом текст и презентация по теме переписки. Проверь и отправь: https://t.me/t27ai_bot?startapp=chat` // cyrillic-ok
+      `Ответы готовы: ${made}. В каждом текст и презентация по теме переписки. Проверь и отправь: https://t.me/t27ai_bot?start=app_chat` // cyrillic-ok
     )
   return made
 }

@@ -12,7 +12,7 @@ import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
 import { CREW_LIST } from '../../../../packages/vibee-atoms/src/chat-studio'
 import { PLAYER, board, filmDeck } from '@/lib/film'
-import { saveFile } from '@/lib/saveFile'
+import { needsPress, saveFile } from '@/lib/saveFile'
 import { isTelegram, openTelegramLink } from '@/lib/telegram'
 import { studioWords, type Lang, type StudioItem } from '@/lib/studio'
 import { SIZES } from '@/vendor/t27-chat/lib/homeChat.gen'
@@ -26,6 +26,8 @@ const plain = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 48) || 't27'
+
+const sizeText = (n: number) => String(Math.max(1, Math.round(n / 1048576)))
 
 export function StudioCard({
   item,
@@ -102,6 +104,9 @@ export function StudioCard({
 
   const count = deck?.slides.length ?? 0
   const running = live || woken
+  /** The file that is ready: it stays until another one is made. */
+  const [made, setMade] = useState<{ name: string; blob: Blob } | null>(null)
+  const [handing, setHanding] = useState(false)
   const go = useCallback(
     (i: number) =>
       frame.current?.contentWindow?.postMessage(
@@ -163,6 +168,7 @@ export function StudioCard({
   const take = async (kind: 'video' | 'images') => {
     const what = kind === 'video' ? w.filming : w.shooting
     setNote('')
+    setMade(null)
     setJob({ what, done: 0 })
     const r = await shoot(size, kind, done => setJob({ what, done }))
     setJob(null)
@@ -177,10 +183,23 @@ export function StudioCard({
         files.length === 1
           ? files[0]
           : { name: `${tag}.zip`, blob: await zip(files) }
-      if ((await saveFile(one.blob, one.name)) === 'saved')
-        setNote(kind === 'video' ? `${w.saved}. ${w.noSound}` : `${w.saved}.`)
+      setMade(one)
+      if (!needsPress()) await saveFile(one.blob, one.name)
     } catch {
-      setNote(w.stop)
+      setNote(c.notSaved)
+    }
+  }
+  const hand = async () => {
+    if (!made) return
+    setNote('')
+    setHanding(true)
+    try {
+      if ((await saveFile(made.blob, made.name)) === 'saved')
+        setNote(`${w.saved}.`)
+    } catch {
+      setNote(c.notSaved)
+    } finally {
+      setHanding(false)
     }
   }
 
@@ -276,7 +295,19 @@ export function StudioCard({
         </div>
       ) : (
         <div className="studio-row">
-          <KitButton role="primary" onClick={() => void take('video')}>
+          {made ? (
+            <KitButton
+              role="primary"
+              disabled={handing}
+              onClick={() => void hand()}
+            >
+              {handing ? c.handing : c.download(sizeText(made.blob.size))}
+            </KitButton>
+          ) : null}
+          <KitButton
+            role={made ? undefined : 'primary'}
+            onClick={() => void take('video')}
+          >
             {c.save}
           </KitButton>
           <KitButton onClick={() => void share()}>{c.share}</KitButton>

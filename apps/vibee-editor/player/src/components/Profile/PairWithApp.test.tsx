@@ -146,7 +146,7 @@ describe('PairWithApp mobile pairing flow', () => {
     const link = host.querySelector<HTMLAnchorElement>(
       '.pair-with-app__telegram-link'
     )
-    expect(link?.href).toBe('https://t.me/t27ai_bot?startapp=profile')
+    expect(link?.href).toBe('https://t.me/t27ai_bot?start=app_profile')
     expect(host.textContent).toContain('Нужен подтверждённый вход Telegram')
     expect(host.textContent).not.toContain('initData')
     expect(host.querySelector('.pair-with-app__action')).toBeNull()
@@ -162,9 +162,9 @@ describe('PairWithApp mobile pairing flow', () => {
     const qr = host.querySelector<SVGElement>('.pair-with-app__qr-code')
     const url = new URL(link?.href ?? 'https://invalid.test')
 
-    expect(link?.href).toBe('https://t.me/t27ai_bot?startapp=profile')
-    expect(url.searchParams.get('startapp')).toBe('profile')
-    expect([...url.searchParams.keys()]).toEqual(['startapp'])
+    expect(link?.href).toBe('https://t.me/t27ai_bot?start=app_profile')
+    expect(url.searchParams.get('start')).toBe('app_profile')
+    expect([...url.searchParams.keys()]).toEqual(['start'])
     expect(link?.href).not.toMatch(/code|token|session|initData/i)
     expect(qr?.getAttribute('aria-label')).toContain('Mini App @t27ai_bot')
     expect(qr?.getAttribute('data-payload')).toBeNull()
@@ -182,7 +182,7 @@ describe('PairWithApp mobile pairing flow', () => {
     expect(qrPanel?.innerHTML).not.toContain('123456')
     expect(
       host.querySelector<HTMLAnchorElement>('.pair-with-app__qr-link')?.href
-    ).toBe('https://t.me/t27ai_bot?startapp=profile')
+    ).toBe('https://t.me/t27ai_bot?start=app_profile')
   })
 
   it('replaces a rejected identity with guidance and hides raw initData errors', async () => {
