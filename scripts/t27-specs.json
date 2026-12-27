@@ -61,7 +61,14 @@
     "isa/registers",
     "numeric/formats",
     "server/api",
-    "t27mcp/service"
+    "t27mcp/service",
+    "chat/course-chat",
+    "t27f/ui_kit",
+    "t27f/ui_kit_agent",
+    "t27f/vf_theme",
+    "theme/lesson_shell",
+    "theme/lesson_t27f_bridge",
+    "uikit/stories"
   ],
   "citedMissing": [],
   "mirrored": [

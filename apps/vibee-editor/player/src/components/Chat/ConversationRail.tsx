@@ -68,11 +68,12 @@ export function ConversationRail({
     }
   }, [agent])
 
-  // Reloaded when the sheet opens and after the open conversation changes:
-  // a new chat's first answer gives it a title the rail should then show.
-  useEffect(() => {
-    if (open) return refresh()
-  }, [open, current, refresh])
+  // Read at once, not when the sheet opens: on a wide screen the rail is a
+  // column that is always there, and it said "no chats yet" to a person with
+  // eight of them until they pressed the button (owner, 2026-12-27). Read again
+  // when it opens, when another chat is chosen and when an answer ends.
+  const answering = busy.length
+  useEffect(() => refresh(), [open, current, answering, refresh])
 
   const rows = railRows(listed ?? [], current, query)
   const groups: { key: DayGroup; label: string; rows: Conversation[] }[] = [
@@ -147,7 +148,7 @@ export function ConversationRail({
         {failed ? (
           <p className="conv-rail__note">{t('chat.conv.unavailable')}</p>
         ) : null}
-        {!rows.length && !failed ? (
+        {listed && !rows.length && !failed ? (
           <p className="conv-rail__note">
             {query ? t('chat.conv.nothingFound') : t('chat.conv.empty')}
           </p>

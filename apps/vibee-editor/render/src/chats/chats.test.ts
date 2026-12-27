@@ -121,6 +121,13 @@ describe.skipIf(!DB)(
       })
       expect((await call('2')).chats).toEqual([])
     })
+    it('the card the device already had takes the place of the one made here', async () => {
+      const mine = item('m', 7, { kind: 'run', run: '0123456789abcdef01' })
+      await call('1', '', { thread: 'self~mine1', items: [mine] })
+      const cards = (await call('1')).chats.map((c: any) => c.thread)
+      expect(cards).toContain('self~mine1')
+      expect(cards).not.toContain('self~run0123456789ab')
+    })
     it('clearing hides and deletes nothing', async () => {
       await call('1', '', { thread: T, do: 'hide' })
       expect((await call('1', `?thread=${T}`)).items).toEqual([])

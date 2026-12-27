@@ -91,6 +91,16 @@ async function adoptRuns(db: Db, owner: string): Promise<void> {
     )
     // No run was ever started on this server: there is no table yet.
     .catch(() => ({ rows: [] as any[] }))
+  // The device that started the run came later with the card it already had:
+  // the one made here steps aside.
+  await db.query(
+    `UPDATE chat_items a SET hidden = true
+      WHERE a.owner = $1 AND a.id = 'run-' || (a.item->>'run') AND NOT a.hidden
+        AND EXISTS (SELECT 1 FROM chat_items b
+                     WHERE b.owner = $1 AND b.kind = 'run' AND b.id <> a.id
+                       AND b.item->>'run' = a.item->>'run')`,
+    [owner]
+  )
   for (const r of rows) {
     const at = Number(r.at)
     await put(

@@ -112,10 +112,19 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  /* The design system gives every <button> a fixed height; a row of two lines
+     in 28px showed five pixels of its title. */
+  height: auto;
+  min-height: 44px;
+  align-items: stretch;
+  justify-content: center;
   padding: 8px 10px;
   border: 0;
   background: transparent;
   color: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: normal;
   text-align: left;
   cursor: pointer;
 }

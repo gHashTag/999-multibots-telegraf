@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
 import { Header } from '@/components/Header'
 import { KitButton } from '@/components/Kit/controls'
+import { AgStatusLine } from '@/components/Kit/agent'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import { KitMark } from '@/components/Kit/KitMark'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
@@ -199,9 +200,12 @@ export function RoomPage({ id }: { id: string }) {
               ) : null}
               {lines?.map((x, i) => bubble(x, lines[i - 1]))}
               {waits ? (
-                <p className="studio-wait" role="status">
-                  <i /> {c.thinks(AGENT_NAMES[waits.agent])}
-                </p>
+                <div role="status">
+                  <AgStatusLine
+                    compact
+                    action={c.thinks(AGENT_NAMES[waits.agent])}
+                  />
+                </div>
               ) : null}
             </div>
           </div>

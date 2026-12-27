@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { CREW_LIST, crewOf, HOLIDAY_ART, modeOf, snowsOn } from '../chat-studio'
+import {
+  CREW_LIST,
+  crewOf,
+  HOLIDAY_ART,
+  MEMBER_LIST,
+  memberIn,
+  modeOf,
+  snowsOn,
+} from '../chat-studio'
 import * as SPEC from './chat-studio.gen'
 
 describe('chat-studio.t27, its own tests', () => {
@@ -17,6 +25,12 @@ describe('chat-studio.t27, its own tests', () => {
     expect(crewOf(null)).toBe('tri')
     expect(crewOf('dsh')).toBe('dsh')
     expect(modeOf('nonsense')).toBe('auto')
+  })
+  it('every member has a chat and the faces have one home', () => {
+    expect(new Set(MEMBER_LIST.map(m => m.chat)).size).toBe(MEMBER_LIST.length)
+    expect(memberIn('tabtelegram')?.faces).toBe(true)
+    expect(memberIn('tabmybot')?.faces).toBe(false)
+    expect(memberIn(null)).toBeNull()
   })
   it('no two agents share a circle', () => {
     expect(new Set(CREW_LIST.map(c => c.radius)).size).toBe(CREW_LIST.length)

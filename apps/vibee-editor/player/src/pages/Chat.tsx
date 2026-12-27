@@ -73,6 +73,7 @@ import type { VoiceSession } from '@/lib/voice/session'
 import { VoiceOverlay } from '@/components/Voice/VoiceOverlay'
 import { VoiceDock } from '@/components/Voice/VoiceDock'
 import { isConversationId, newConversationId } from '@/lib/conversations'
+import { AgStatusLine, AgToolCallRow } from '@/components/Kit/agent'
 import { KitMark } from '@/components/Kit/KitMark'
 import { KitSnow } from '@/components/Kit/KitSnow'
 import { StudioBar } from '@/components/Studio/StudioBar'
@@ -99,8 +100,11 @@ import {
 import { findDoor } from '@/vendor/t27-chat/lib/homeAgent'
 import {
   crewOf,
+  memberIn,
+  MEMBER_LIST,
   modeOf,
   snowsOn,
+  type CrewId,
 } from '../../../packages/vibee-atoms/src/chat-studio'
 import '@/components/Studio/Studio.css'
 import { useBackTo } from '@/lib/backTo'
@@ -218,9 +222,6 @@ const BLOGGER_WELCOME: Message = {
     'Сначала покажу доказательства и пробел в публикациях. Внешние публикации ' +
     'делаю только после явного подтверждения, а в конце возвращаю живые ссылки.',
 }
-
-/** Builder's chat in the app is its tab in the bot (bot-agent-team, bot-topic-tabs). */
-const BUILDER_CHAT = 'tabmybot'
 
 function ChatPage() {
   const { clientId, agentId } = useParams<{
@@ -390,7 +391,8 @@ function ChatThread({
   const { awake, owner } = useCrew(makes)
   const { rooms } = useRooms(makes)
   const go = useNavigate()
-  const builder = conversation === BUILDER_CHAT
+  // Builder and Telegram are this same chat with a trade of their own.
+  const member = makes ? memberIn(conversation) : null
   // Hermes and DSH answer or carry a goal; the rest is made by TRI.
   const mode = crew === 'tri' || chosen === 'god' ? chosen : 'auto'
   const crewName = crew === 'dsh' ? 'DSH' : 'Hermes'
@@ -434,7 +436,6 @@ function ChatThread({
         ((q.options.agent ?? null) === marketplaceAgent &&
           (q.options.conversation ?? null) === conversation))
   )
-  const [openThinking, setOpenThinking] = useState<Record<string, boolean>>({})
   const [topUp, setTopUp] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
   // Narrow mode: the client's card as a sheet over the conversation.
@@ -791,8 +792,8 @@ function ChatThread({
       : null
   const place = !makes
     ? t('chat.messagePlaceholder')
-    : builder && crew === 'tri' && mode === 'auto'
-      ? copy.placeTo('Builder')
+    : member && crew === 'tri' && mode === 'auto'
+      ? copy.placeTo(member.name)
       : crew === 'tri' || mode === 'god'
         ? copy.place[mode]
         : copy.placeTo(crewName)
@@ -946,10 +947,12 @@ function ChatThread({
     >
       <KitSnow />
       <Header />
-      <ChatThreads current={client} />
-      {/* The person's team of agents, the same as the bot's tabs
-          (bot-agent-team.t27): each member's chat is its tab's conversation. */}
-      {splits && !marketplaceAgent ? <TeamRow current={conversation} /> : null}
+      {/* THE FACES STAND WHERE THE WORK IN TELEGRAM IS: over the Telegram
+          member's chat and over a client's own (chat-studio.t27, FACES_IN).
+          Over every chat they pushed the talk down for nothing (owner,
+          2026-12-27). */}
+      {client || member?.faces ? <ChatThreads current={client} /> : null}
+      {member?.faces ? <TeamRow current={conversation} /> : null}
       {/*
         THE CONVERSATION AND, FOR A CLIENT THREAD, THE CLIENT'S CARD BESIDE IT.
 
@@ -1207,25 +1210,34 @@ function ChatThread({
                         </span>
                       ) : null}
                       {m.thinking ? (
-                        <button
-                          className="thinking-toggle"
-                          onClick={() =>
-                            setOpenThinking(s => ({ ...s, [m.id]: !s[m.id] }))
+                        <AgToolCallRow
+                          phase={
+                            busy && !m.text && idx === messages.length - 1
+                              ? 'start'
+                              : 'result'
                           }
+                          tool={copy.thought}
+                          summary=""
                         >
-                          {openThinking[m.id] ? '▾' : '▸'} размышление
-                        </button>
-                      ) : null}
-                      {m.thinking && openThinking[m.id] ? (
-                        <div className="thinking-body">{m.thinking}</div>
+                          {m.thinking}
+                        </AgToolCallRow>
                       ) : null}
                       {m.tools && m.tools.length > 0 ? (
-                        <div className="tool-chips">
+                        <div className="agent-steps">
                           {m.tools.map((tc, i) => (
-                            <span key={i} className="tool-chip">
-                              {tc.name}
-                              {tc.ms != null ? ` · ${tc.ms}мс` : '…'}
-                            </span>
+                            <AgToolCallRow
+                              key={i}
+                              phase={
+                                tc.ms != null || !busy ? 'result' : 'start'
+                              }
+                              tool={tc.name}
+                              summary=""
+                              meta={
+                                tc.ms != null
+                                  ? `${(tc.ms / 1000).toFixed(1)} s`
+                                  : undefined
+                              }
+                            />
                           ))}
                         </div>
                       ) : null}
@@ -1273,11 +1285,7 @@ function ChatThread({
                         />
                       ) : null}
                       {!m.text && m.role === 'assistant' && busy ? (
-                        <div className="typing-indicator">
-                          <div className="typing-dot" />
-                          <div className="typing-dot" />
-                          <div className="typing-dot" />
-                        </div>
+                        <AgStatusLine compact action={copy.thinks} />
                       ) : null}
                       {/* COPY, and RETRY on the last answer -- the two actions a
                   chat is expected to have. Retry resends the question above
@@ -1533,17 +1541,17 @@ function ChatThread({
                   crew={crew}
                   awake={awake}
                   owner={owner}
-                  builder={builder}
+                  member={member?.id ?? null}
                   rooms={(rooms?.rooms ?? []).filter(r => r.place === 'member')}
                   onRoom={id => go(`/chat?room=${encodeURIComponent(id)}`)}
                   onCrew={id => {
                     setAttachmentError(null)
-                    if (id === 'builder')
-                      return onOpenConversation(BUILDER_CHAT)
-                    // TRI has a chat of its own; Builder's stays Builder's.
-                    if (id === 'tri' && builder && crew === 'tri')
+                    const whose = MEMBER_LIST.find(m => m.id === id)
+                    if (whose) return onOpenConversation(whose.chat)
+                    // TRI has a chat of its own; a member's stays the member's.
+                    if (id === 'tri' && member && crew === 'tri')
                       return onOpenConversation(null)
-                    setCrew(id)
+                    setCrew(id as CrewId)
                   }}
                   mode={mode}
                   onMode={setMode}

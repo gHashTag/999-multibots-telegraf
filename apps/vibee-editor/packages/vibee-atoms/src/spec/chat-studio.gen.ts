@@ -6,9 +6,13 @@
 export const KIND = "automation" satisfies string;
 export const ID = "chat-studio" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
+export const VERSION = 2 satisfies number;
 export const CREW = ["tri", "hermes", "dsh"] as const satisfies readonly [string, string, string];
 export const CREW_NAMES = ["TRI", "Hermes", "DSH"] as const satisfies readonly [string, string, string];
+export const MEMBERS = ["builder", "telegram"] as const satisfies readonly [string, string];
+export const MEMBER_NAMES = ["Builder", "Telegram"] as const satisfies readonly [string, string];
+export const MEMBER_CHATS = ["tabmybot", "tabtelegram"] as const satisfies readonly [string, string];
+export const FACES_IN = "telegram" satisfies string;
 export const ORBIT_RADIUS_PC = [46, 64, 82] as const satisfies readonly [number, number, number];
 export const ORBIT_TURN_S = [64, 64, 64] as const satisfies readonly [number, number, number];
 export const ORBIT_START_DEG = [300, 180, 60] as const satisfies readonly [number, number, number];
@@ -27,10 +31,11 @@ export const HOLIDAY_STROKES = ["M60 40L60 6|M66.9 20L60 24L53.1 20|M66.9 11L60 
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "CREW", "CREW_NAMES", "ORBIT_RADIUS_PC", "ORBIT_TURN_S", "ORBIT_START_DEG", "BODY_PX", "MODES", "MODES_OF_ALL", "DECK_SIZE", "REEL_SIZE", "REEL_SLIDES", "KEEP", "SNOW_FROM", "SNOW_TO", "HOLIDAY_NAMES", "HOLIDAY_STROKES"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "CREW", "CREW_NAMES", "MEMBERS", "MEMBER_NAMES", "MEMBER_CHATS", "FACES_IN", "ORBIT_RADIUS_PC", "ORBIT_TURN_S", "ORBIT_START_DEG", "BODY_PX", "MODES", "MODES_OF_ALL", "DECK_SIZE", "REEL_SIZE", "REEL_SLIDES", "KEEP", "SNOW_FROM", "SNOW_TO", "HOLIDAY_NAMES", "HOLIDAY_STROKES"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

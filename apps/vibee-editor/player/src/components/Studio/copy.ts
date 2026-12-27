@@ -1,5 +1,6 @@
 import type {
   CrewId,
+  MemberId,
   StudioKind,
   StudioMode,
 } from '../../../../packages/vibee-atoms/src/chat-studio'
@@ -51,10 +52,13 @@ export interface StudioCopy {
   modes: Record<StudioMode, string>
   modeHints: Record<StudioMode, string>
   place: Record<StudioMode, string>
+  /** What the agent went over before it answered; and that it does so now. */
+  thought: string
+  thinks: string
   what: string
   to: string
   crew: Record<CrewId, string>
-  builder: string
+  members: Record<MemberId, string>
   asleep: string
   silent: string
   placeTo: (name: string) => string
@@ -135,6 +139,8 @@ const RU: StudioCopy = {
     reel: '9:16, из частиц', // cyrillic-ok
     face: 'твоё лицо и голос', // cyrillic-ok
   },
+  thought: 'размышление', // cyrillic-ok
+  thinks: 'Думаю', // cyrillic-ok
   what: 'Что сделать', // cyrillic-ok
   place: {
     auto: 'Что нужно сделать?', // cyrillic-ok
@@ -149,7 +155,10 @@ const RU: StudioCopy = {
     hermes: 'поиск, память, поручения', // cyrillic-ok
     dsh: 'код и сервер', // cyrillic-ok
   },
-  builder: 'приложения и боты', // cyrillic-ok
+  members: {
+    builder: 'приложения и боты', // cyrillic-ok
+    telegram: 'клиенты, переписка, посты', // cyrillic-ok
+  },
   asleep: 'спит', // cyrillic-ok
   silent: 'Ответа нет. Агент на сервере занят или не запущен.', // cyrillic-ok
   placeTo: name => `Написать ${name}`, // cyrillic-ok
@@ -330,6 +339,8 @@ const EN: StudioCopy = {
     reel: '9:16, of particles',
     face: 'your face and voice',
   },
+  thought: 'thoughts',
+  thinks: 'Thinking',
   what: 'What to make',
   place: {
     auto: 'What needs doing?',
@@ -344,7 +355,7 @@ const EN: StudioCopy = {
     hermes: 'search, memory, errands',
     dsh: 'code and the server',
   },
-  builder: 'apps and bots',
+  members: { builder: 'apps and bots', telegram: 'clients, chats, posts' },
   asleep: 'asleep',
   silent: 'No answer. The agent on the server is busy or down.',
   placeTo: name => `Write to ${name}`,

@@ -10,7 +10,9 @@ import { KitButton } from '@/components/Kit/controls'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import {
   CREW_LIST,
+  MEMBER_LIST,
   type CrewId,
+  type MemberId,
   type StudioMode,
 } from '../../../../packages/vibee-atoms/src/chat-studio'
 import {
@@ -124,7 +126,7 @@ export function StudioBar({
   crew,
   awake,
   owner,
-  builder,
+  member,
   rooms,
   onRoom,
   onCrew,
@@ -142,12 +144,12 @@ export function StudioBar({
   awake: Record<CrewId, boolean>
   /** GODMODE runs agents on the server, so only its owner sees it. */
   owner: boolean
-  /** This conversation is the one of Builder, the member of the team. */
-  builder: boolean
+  /** Whose chat this is, when it is a member's own (Builder, Telegram). */
+  member: MemberId | null
   /** The teams of this person: picking one opens its chat. */
   rooms: readonly { id: string; name: string }[]
   onRoom: (id: string) => void
-  onCrew: (id: CrewId | 'builder') => void
+  onCrew: (id: CrewId | MemberId) => void
   mode: StudioMode
   onMode: (m: StudioMode) => void
   model: string
@@ -197,7 +199,7 @@ export function StudioBar({
     <div className="studio-bar">
       <KitPick
         label={c.to}
-        value={builder && crew === 'tri' ? 'builder' : crew}
+        value={member && crew === 'tri' ? member : crew}
         options={[
           ...CREW_LIST.map(m => ({
             id: m.id as string,
@@ -205,12 +207,12 @@ export function StudioBar({
             icon: <CrewIcon id={m.id} size={18} />,
             hint: awake[m.id] ? c.crew[m.id] : c.asleep,
           })),
-          {
-            id: 'builder',
-            name: 'Builder',
-            icon: <CrewIcon id="builder" size={18} />,
-            hint: c.builder,
-          },
+          ...MEMBER_LIST.map(m => ({
+            id: m.id as string,
+            name: m.name,
+            icon: <CrewIcon id={m.id} size={18} />,
+            hint: c.members[m.id],
+          })),
           ...rooms.map((r, i) => ({
             id: `room:${r.id}`,
             name: r.name,
@@ -221,7 +223,7 @@ export function StudioBar({
         onPick={id =>
           id.startsWith('room:')
             ? onRoom(id.slice(5))
-            : onCrew(id as CrewId | 'builder')
+            : onCrew(id as CrewId | MemberId)
         }
       />
       <KitPick

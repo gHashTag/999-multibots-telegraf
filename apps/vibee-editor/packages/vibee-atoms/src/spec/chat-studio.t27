@@ -16,11 +16,17 @@ module automation::chat_studio {
     pub const KIND : str = "automation";
     pub const ID : str = "chat-studio";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // Whom a line is for. TRI is the first and the one that is always there.
     pub const CREW : [3]str = ["tri", "hermes", "dsh"];
     pub const CREW_NAMES : [3]str = ["TRI", "Hermes", "DSH"];
+    // Members of the team with a chat of their own; the chat is the member's tab in the bot (bot-agent-team.t27).
+    pub const MEMBERS : [2]str = ["builder", "telegram"];
+    pub const MEMBER_NAMES : [2]str = ["Builder", "Telegram"];
+    pub const MEMBER_CHATS : [2]str = ["tabmybot", "tabtelegram"];
+    // The faces of clients stand over this member's chat, over a client's own and nowhere else (owner, 2026-12-27).
+    pub const FACES_IN : str = "telegram";
     // Their circles: the radius in percent of the half, the turn in seconds, the start in degrees.
     // One turn for all and a third of a circle between them: they never fly over one another.
     pub const ORBIT_RADIUS_PC : [3]u32 = [46, 64, 82];
@@ -64,6 +70,10 @@ module automation::chat_studio {
         assert(CREW[0] == "tri");
         assert(MODES[0] == "auto");
         assert(MODES[MODES_OF_ALL - 1] == "god");
+    }
+    test "every member has a chat and the faces have one home" {
+        assert(MEMBER_CHATS[0] != MEMBER_CHATS[1]);
+        assert(MEMBERS[1] == FACES_IN);
     }
     test "no two agents share a circle" {
         assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);

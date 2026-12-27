@@ -6,9 +6,13 @@ import {
   CREW,
   CREW_NAMES,
   DECK_SIZE,
+  FACES_IN,
   HOLIDAY_NAMES,
   HOLIDAY_STROKES,
   KEEP,
+  MEMBERS,
+  MEMBER_CHATS,
+  MEMBER_NAMES,
   MODES,
   ORBIT_RADIUS_PC,
   ORBIT_START_DEG,
@@ -40,6 +44,18 @@ export const CREW_LIST: readonly CrewMember[] = CREW.map((id, i) => ({
   turn: ORBIT_TURN_S[i],
   start: ORBIT_START_DEG[i],
 }))
+
+export type MemberId = (typeof MEMBERS)[number]
+/** Builder and Telegram: the same agent with a chat and a trade of its own. */
+export const MEMBER_LIST = MEMBERS.map((id, i) => ({
+  id,
+  name: MEMBER_NAMES[i],
+  chat: MEMBER_CHATS[i] as string,
+  /** The faces of clients stand over this chat. */
+  faces: (id as string) === FACES_IN,
+}))
+export const memberIn = (conversation: string | null) =>
+  MEMBER_LIST.find(m => m.chat === conversation) ?? null
 
 export const crewOf = (raw: string | null | undefined): CrewId =>
   CREW.find(id => id === raw) ?? CREW[0]

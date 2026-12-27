@@ -7,6 +7,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { KitButton, KitCard } from '@/components/Kit/controls'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
+import {
+  AgStateDot,
+  AgStatusLine,
+  AgSubagentCard,
+  type AgState,
+} from '@/components/Kit/agent'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
 import { CREW_LIST } from '../../../../packages/vibee-atoms/src/chat-studio'
 import {
@@ -20,6 +26,16 @@ import { studioCopy } from './copy'
 const EVERY_MS = 3000
 const nameOf = (id: string) =>
   CREW_LIST.find(m => m.id === id)?.name ?? id[0].toUpperCase() + id.slice(1)
+/** The dot of the kit for each state of a run. */
+const DOT: Record<RunState, AgState> = {
+  acting: 'ongoing',
+  checking: 'ongoing',
+  waiting: 'warning',
+  done: 'done',
+  spent: 'error',
+  failed: 'error',
+  stopped: 'idle',
+}
 const works = (s: RunState) => s === 'acting' || s === 'checking'
 
 export function RunCard({
@@ -91,6 +107,7 @@ export function RunCard({
         <b>GODMODE</b>
         <span>{nameOf(lead)}</span>
         <span className="run-state" role="status">
+          {seen ? <AgStateDot state={DOT[seen.state]} /> : null}
           {seen ? c.states[seen.state] : item.retry ? '' : c.begins}
         </span>
       </header>
@@ -122,16 +139,22 @@ export function RunCard({
                 ...(seen.also ?? []),
               ]
             : [null]
-          ).map((x, i) => (
-            <p className="studio-wait" key={i}>
-              <i />
-              {x
-                ? `${c.doing(nameOf(x.who))}${x.what ? `: ${x.what.slice(0, 160)}` : ''}`
-                : seen
-                  ? c.states.checking
-                  : c.begins}
-            </p>
-          ))
+          ).map((x, i) =>
+            x ? (
+              <AgSubagentCard
+                key={i}
+                name={nameOf(x.who)}
+                lineage={x.what}
+                state="ongoing"
+              />
+            ) : (
+              <AgStatusLine
+                key={i}
+                compact
+                action={seen ? c.states.checking : c.begins}
+              />
+            )
+          )
         : null}
       {seen?.note || item.note || lost ? (
         <p className="studio-note">
