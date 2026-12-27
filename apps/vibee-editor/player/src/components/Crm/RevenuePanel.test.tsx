@@ -92,7 +92,7 @@ describe('the revenue panel', () => {
       '/crm/900000402',
       '/crm/900000403',
     ])
-    expect(host.textContent).toContain('3000 ⭐')
+    expect(host.textContent).toContain('3000 ★')
   })
 
   it('an unknown number is a dash, never a zero', async () => {

@@ -95,9 +95,7 @@ describe('spec photo-actions.t27 against the host', () => {
     )
     const row = chat.search(/<PhotoActionChips\s/)
     expect(row).toBeGreaterThan(-1)
-    expect(
-      chat.indexOf('<div className="chat-input-container">', row)
-    ).toBeGreaterThan(row)
+    expect(chat.indexOf('chat-input-container${', row)).toBeGreaterThan(row)
   })
 
   it("VERSION says what the header's last note says", () => {

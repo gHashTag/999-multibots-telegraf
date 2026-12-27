@@ -91,7 +91,15 @@ export function InvitePage() {
         {view && link ? (
           <div className="invite-two">
             <div className="invite-story">
-              {story ? <img src={story.url} alt={t.preview} /> : null}
+              {story ? (
+                <img
+                  src={story.url}
+                  alt={t.preview}
+                  onError={e => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              ) : null}
             </div>
             <div className="invite-side">
               <KitCard>

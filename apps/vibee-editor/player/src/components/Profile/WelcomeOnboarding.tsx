@@ -863,7 +863,14 @@ function PhotoStep({ onSaved }: { onSaved: () => void }) {
     <div className="welcome__card kit-stage">
       <div className="welcome__why">
         {shown ? (
-          <img className="welcome__face" src={shown} alt="" />
+          <img
+            className="welcome__face"
+            src={shown}
+            alt=""
+            onError={e => {
+              e.currentTarget.style.display = 'none'
+            }}
+          />
         ) : (
           <StarArt seed="photo" icon={<Camera aria-hidden="true" />} />
         )}

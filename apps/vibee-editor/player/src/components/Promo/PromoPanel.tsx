@@ -177,7 +177,14 @@ export function PromoPanel({ lang }: { lang: 'ru' | 'en' }) {
                 <video src={mediaAt(x)} controls muted playsInline />
               ) : (
                 [0, 1, 2].map(n => (
-                  <img key={n} src={mediaAt(x, n)} alt={x.slides[n].t} />
+                  <img
+                    key={n}
+                    src={mediaAt(x, n)}
+                    alt={x.slides[n].t}
+                    onError={e => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
                 ))
               )}
             </div>
