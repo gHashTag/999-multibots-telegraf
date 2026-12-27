@@ -20,6 +20,7 @@
  * to the render server and adds the tools written after its build.
  *
  * And /api/rooms, a chat of several people and agents (src/rooms/rooms.ts).
+ * And /api/files, the shelf of files on this server (src/files/shelf.ts).
  * And /api/promo, the factory of promotion (src/promo/promo.ts).
  * And /api/chats, what was made in a chat, kept (src/chats/chats.ts).
  *
@@ -43,6 +44,10 @@ import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
 import { handleRooms } from './src/rooms/rooms'
 import { handleChats } from './src/chats/chats'
+import { FILE_MAX } from '../packages/vibee-atoms/src/file-shelf'
+import { resolveFinalUrl } from './src/agent/web-guard'
+import { handleFiles, type ShelfDeps } from './src/files/shelf'
+import { downloadBoundedMediaToFile } from './src/lib/remoteMediaDuration'
 import { TICK_S } from '../packages/vibee-atoms/src/promo-factory'
 import { tellPerson } from './src/onboarding/calls'
 import { instagramOf } from './src/promo/instagram'
@@ -74,6 +79,18 @@ const pool = new Pool({
 pool.on('error', e => console.error('[passport] pool:', e.name))
 const deps = passportDeps(projectOwner, () => pool)
 const road = { db: pool, who: projectOwner, isAdmin: deps.isAdmin }
+const files: ShelfDeps = {
+  db: pool,
+  who: projectOwner,
+  reach: async (url, to) => {
+    const target = await resolveFinalUrl(url)
+    if (!target.ok) throw new Error(target.reason)
+    await downloadBoundedMediaToFile(target.url, to, {
+      maxBytes: FILE_MAX,
+      timeoutMs: 300_000,
+    })
+  },
+}
 const promo = {
   ...road,
   telegram: telegramOf(pool),
@@ -124,7 +141,9 @@ const server = createServer((req, res) => {
   const route = isKeysPath(path)
     ? keysRoute(req, res)
     : path === '/mcp'
-      ? handleMcp(req, res, { ...road, upstream, promo }).then(() => true)
+      ? handleMcp(req, res, { ...road, upstream, promo, files }).then(
+          () => true
+        )
       : path.startsWith('/api/onboarding/')
         ? handleRoad(req, res, road)
         : path === '/api/rooms' || path.startsWith('/api/rooms/')
@@ -133,13 +152,15 @@ const server = createServer((req, res) => {
               signed: verifiedTelegramId,
               door: crewDoor,
             })
-          : path === '/api/promo' || path.startsWith('/api/promo/')
-            ? handlePromo(req, res, promo)
-            : path === '/api/chats'
-              ? handleChats(req, res, road)
-              : path === '/api/crew'
-                ? handleCrew(req, res, road)
-                : handlePassportRoute(req, res, deps)
+          : path === '/api/files' || path.startsWith('/api/files/')
+            ? handleFiles(req, res, files)
+            : path === '/api/promo' || path.startsWith('/api/promo/')
+              ? handlePromo(req, res, promo)
+              : path === '/api/chats'
+                ? handleChats(req, res, road)
+                : path === '/api/crew'
+                  ? handleCrew(req, res, road)
+                  : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return

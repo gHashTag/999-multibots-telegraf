@@ -15,6 +15,13 @@ import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
 import { stepsOf, walkBot } from './bot-walk'
 import type { Db } from './road'
 import { mapFor } from './routes'
+import {
+  listFiles,
+  oneTimeLink,
+  putFromUrl,
+  putPart,
+  type ShelfDeps,
+} from '../files/shelf'
 import { promoStatus, type PromoDeps } from '../promo/promo'
 import { callRead } from './tg-api'
 import { walkClient, withTelegram } from './tg-session'
@@ -28,6 +35,7 @@ export interface GateDeps {
   crew?: (line: object) => Promise<CrewAnswer>
   /** The factory of promotion; without it its tool says nothing. */
   promo?: PromoDeps
+  files?: ShelfDeps
 }
 
 const MAX_BODY = 8 * 1024 * 1024 // t27-plumbing: a transport bound, files travel as base64
@@ -99,6 +107,44 @@ const TOOLS = [
     },
   },
   {
+    name: 'file_link',
+    description:
+      'A link that takes ONE file of up to 200 MB within an hour, straight to the server, from any computer or phone: curl -T video.mp4 -H "X-Filename: video.mp4" "<url>". The answer holds the address of the file. The best way for a big file.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'file_from_url',
+    description:
+      'The server reads a public address by itself and keeps the file (up to 200 MB). Pictures, video, sound, PDF, zip and plain text; a page or a program is refused by its content.',
+    inputSchema: {
+      type: 'object',
+      properties: { url: { type: 'string' }, name: { type: 'string' } },
+      required: ['url'],
+    },
+  },
+  {
+    name: 'file_put',
+    description:
+      'Sends a file inside the messages, in parts of up to 4 MB before base64. First part: n 0, without upload; the answer gives upload, pass it with every next part. The last one has last true and answers with the address. A small file is one part with last true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        data: { type: 'string', description: 'base64' },
+        n: { type: 'number' },
+        upload: { type: 'string' },
+        last: { type: 'boolean' },
+      },
+      required: ['data', 'n', 'last'],
+    },
+  },
+  {
+    name: 'files_list',
+    description:
+      'My files on the server, the newest first, with their addresses.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'promo_status',
     description:
       'The factory of promotion of the person who asks: is it running, where it posts, what goes out and when in the next seven days, what was sent, what was refused and why, and how many people came by the links. Reads only: it is started, paused and changed by a press in the chat of the Telegram agent, https://app.t27.ai/chat?c=tabtelegram.',
@@ -162,6 +208,28 @@ async function run(
     return telegram(deps.db, who, (c, Api) =>
       callRead(c, Api, String(args.method ?? ''), args.args ?? {})
     )
+  if (deps.files)
+    switch (name) {
+      case 'file_link':
+        return oneTimeLink(deps.files, who)
+      case 'file_from_url':
+        return putFromUrl(
+          deps.files,
+          who,
+          String(args.url ?? ''),
+          args.name ? String(args.name) : undefined
+        )
+      case 'file_put':
+        return putPart(deps.files, who, {
+          upload: args.upload ? String(args.upload) : undefined,
+          name: args.name ? String(args.name) : undefined,
+          n: Number(args.n),
+          data: String(args.data ?? ''),
+          last: args.last === true,
+        })
+      case 'files_list':
+        return { files: await listFiles(deps.files, who) }
+    }
   if (name === 'promo_status' && deps.promo) return promoStatus(deps.promo, who)
   if (!(await deps.isAdmin(who))) throw new Error('admins only')
   if (name === 'crew_ask') {

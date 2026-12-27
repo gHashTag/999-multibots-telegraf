@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/file-shelf.t27 -- the shelf of files on our own server: who puts what there, how much, and for how long a door stays open.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/files/shelf.ts keeps the files, render/src/onboarding/mcp-gate.ts
+// gives the tools of MCP, the player sends the attachments of the chat there (lib/s3Upload.ts).
+// Trace: owner 2026-12-27 (translated): "set up direct access for uploading through MCP and not through my computer".
+// Measured before: the render server had no key of a storage at all, its address was that of a platform we left, and
+// a file attached in the chat had nowhere to go (issue 4220).
+// The folder is a volume of its own, /var/lib/t27-files, away from every .env; the service that writes there runs as
+// nobody and sees nothing else of the server.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: tested on a real Postgres and a real folder.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::file_shelf {
+    pub const KIND : str = "automation";
+    pub const ID : str = "file-shelf";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // What the first bytes say, never the name. A page, a script and a program are not taken.
+    pub const TYPES : [14]str = ["jpg", "png", "gif", "webp", "heic", "mp4", "mov", "webm", "mp3", "wav", "ogg", "pdf", "zip", "txt"];
+    pub const MIMES : [14]str = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "video/mp4", "video/quicktime", "video/webm", "audio/mpeg", "audio/wav", "audio/ogg", "application/pdf", "application/zip", "text/plain"];
+
+    pub const FILE_MAX : u32 = 209715200;
+    pub const PERSON_MAX : u32 = 2147483648;
+    // One part of a file inside a message of MCP, before base64.
+    pub const PART_MAX : u32 = 4194304;
+    pub const PARTS_MAX : u32 = 50;
+    // Below this share of free room nothing is taken: the disk also holds the database.
+    pub const FREE_MIN_PC : u32 = 8;
+
+    // A door for one file, by a link, and a key that opens nothing else.
+    pub const LINK_LIFE_S : u32 = 3600;
+    pub const LINK_USES : u32 = 1;
+    pub const KEY_PREFIX : str = "t27up_";
+    pub const KEY_DAYS : u32 = 30;
+    pub const KEY_DAYS_MAX : u32 = 90;
+    pub const KEYS_MAX : u32 = 5;
+    pub const KEY_MAY : [2]str = ["put", "list"];
+    // An unfinished file in parts is thrown away after this.
+    pub const PART_LIFE_S : u32 = 3600;
+
+    test "a key for files may put and read its own, and nothing else" {
+        assert(KEY_MAY[0] == "put");
+        assert(KEY_MAY[1] == "list");
+        assert(KEY_DAYS <= KEY_DAYS_MAX);
+    }
+    test "the parts of the largest file fit" {
+        assert(PART_MAX * PARTS_MAX >= FILE_MAX);
+        assert(FILE_MAX < PERSON_MAX);
+    }
+    test "a link is for one file and one hour" {
+        assert(LINK_USES == 1);
+        assert(LINK_LIFE_S == 3600);
+    }
+    test "the disk is never filled to the end" {
+        assert(FREE_MIN_PC >= 5);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -20,6 +20,7 @@ import {
   TriWalletCard,
   TriClaimCard,
 } from '@/components/Profile'
+import { loadPassport } from '@/lib/passport'
 import { HiveAccountLink } from '@/components/Profile/HiveAccountLink'
 import { SoulCard } from '@/components/Profile/SoulCard'
 import { useIsOwnProfile } from '@/components/Profile/useIsOwnProfile'
@@ -91,6 +92,23 @@ export function ProfilePage() {
    */
   const viewerIsAdmin = club?.admin === true || isAdmin()
   const [roadClosed, setRoadClosed] = useState(false)
+  /*
+   * A PERSON WITH AN ACTIVE PASSPORT IS NOT AT STEP ONE OF EIGHT. The road
+   * asks about the club and the session of Telegram; the soul, the voice and
+   * the face are already given, and the profile hid them behind its first
+   * screen every time (owner, 2026-12-27: "I never saw it work").
+   */
+  useEffect(() => {
+    if (!isOwn) return
+    let live = true
+    loadPassport().then(
+      d => live && d.passport.status === 'active' && setRoadClosed(true),
+      () => undefined
+    )
+    return () => {
+      live = false
+    }
+  }, [isOwn])
   const finishWelcome = () => {
     setOnRoad(false)
     setForcedStep(null)

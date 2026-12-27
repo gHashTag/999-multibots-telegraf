@@ -26,7 +26,8 @@ export async function uploadToS3(
   serverUrl = RENDER_SERVER_URL
 ): Promise<string | null> {
   try {
-    const response = await fetch(`${serverUrl}/upload`, {
+    // The shelf of our own server (file-shelf.t27): the old storage had no key.
+    const response = await fetch(`${serverUrl}/api/files`, {
       method: 'POST',
       headers: authHeaders({
         'Content-Type': file instanceof File ? file.type : 'audio/webm',
