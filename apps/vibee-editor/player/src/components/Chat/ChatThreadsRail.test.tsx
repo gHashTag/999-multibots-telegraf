@@ -165,6 +165,12 @@ describe('the rail', () => {
 
   it('draws a person without one as initials, never an empty circle', async () => {
     await rail()
+    // Our server is asked for a face; it has none, and the letters stand.
+    await act(async () => {
+      for (const i of host.querySelectorAll('.chat-threads__circle img'))
+        if (i.getAttribute('src')?.includes('/api/face/'))
+          i.dispatchEvent(new Event('error'))
+    })
     const circles = [...host.querySelectorAll('.chat-threads__circle')]
     const boris = circles.find(c => (c.textContent ?? '').trim() === 'B')
     expect(
