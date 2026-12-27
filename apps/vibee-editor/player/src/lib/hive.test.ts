@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  boardHash,
-  frameHashFor,
-  gamePathFor,
-  queenPage,
-  queenPublicPage,
-} from './hive'
+import { boardHash, frameHashFor, queenPage, queenPublicPage } from './hive'
 import { PRIMARY_NAV_ITEMS, TAB_ROUTE_PATTERNS } from './primaryNavigation'
 
 describe('the hive tab is her page, whole', () => {
