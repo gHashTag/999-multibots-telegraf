@@ -35,20 +35,6 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  background: rgba(255, 255, 255, 0.1);
-  border: none;
-  border-radius: 50%;
-  color: #fff;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.tablet-transport-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.tablet-transport-btn:active {
-  transform: scale(0.95);
 }
 
 /* Play button - larger and amber */
@@ -58,26 +44,6 @@
   justify-content: center;
   width: 56px;
   height: 56px;
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  border: none;
-  border-radius: 50%;
-  color: #000;
-  cursor: pointer;
-  transition: all 0.15s;
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
-}
-
-.tablet-play-btn:hover {
-  background: linear-gradient(135deg, var(--vibee-green-light), #e6e6e6);
-  transform: scale(1.05);
-}
-
-.tablet-play-btn:active {
-  transform: scale(0.95);
 }
 
 /* Scrubber row */
@@ -152,15 +118,4 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  background: rgba(255, 255, 255, 0.1);
-  border: none;
-  border-radius: 8px;
-  color: #888;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.tablet-zoom-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
 }

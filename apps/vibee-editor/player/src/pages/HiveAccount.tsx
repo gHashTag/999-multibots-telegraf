@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { ArrowLeft, Cpu, KeyRound, RefreshCw } from 'lucide-react'
 import { openLoginAtom, userAtom } from '@/atoms'
@@ -14,6 +13,12 @@ import {
   type HiveKey,
   type HiveKeyAccount,
 } from '@/lib/hiveKeys'
+import {
+  KitButton,
+  KitInput,
+  KitLink,
+  KitSelect,
+} from '@/components/Kit/controls'
 import './HiveAccount.css'
 
 /** The Queen runs at most four checks at once; a fifth would only be refused. */
@@ -324,23 +329,23 @@ export default function HiveAccount() {
 
   return (
     <main className="hive-account">
-      <Link to="/game" className="hive-account__back">
+      <KitLink role="link" own to="/game" className="hive-account__back">
         <ArrowLeft size={18} aria-hidden="true" />
         {t('hiveAccount.back')}
-      </Link>
+      </KitLink>
       <header className="hive-account__heading">
         <div>
           <h1>{t('hiveAccount.title')}</h1>
           <p>{t('hiveAccount.lead')}</p>
         </div>
-        <button
-          type="button"
+        <KitButton
+          own
           disabled={loading || busy}
           onClick={() => void refresh()}
         >
           <RefreshCw size={18} aria-hidden="true" />
           {t('hiveAccount.refresh')}
-        </button>
+        </KitButton>
       </header>
 
       {loading && <p role="status">{t('hiveAccount.loading')}</p>}
@@ -348,17 +353,17 @@ export default function HiveAccount() {
         <div className="hive-account__message is-error" role="alert">
           <p>{t(error)}</p>
           {error === 'hiveAccount.error.signin' ? (
-            <button type="button" onClick={() => openLogin('board')}>
+            <KitButton own onClick={() => openLogin('board')}>
               {t('hiveAccount.signin')}
-            </button>
+            </KitButton>
           ) : (
-            <button
-              type="button"
+            <KitButton
+              own
               disabled={busy || loading}
               onClick={() => void refresh()}
             >
               {t('hiveAccount.retry')}
-            </button>
+            </KitButton>
           )}
         </div>
       )}
@@ -428,7 +433,8 @@ export default function HiveAccount() {
                         </div>
                         <label>
                           {t('hiveAccount.modelLabel')}
-                          <select
+                          <KitSelect
+                            own
                             name={`model-${provider.id}`}
                             value={draft}
                             disabled={busy}
@@ -445,7 +451,7 @@ export default function HiveAccount() {
                                 {model}
                               </option>
                             ))}
-                          </select>
+                          </KitSelect>
                           {catalogs[provider.id] === undefined ? (
                             <span className="hive-account__muted">
                               {t('hiveAccount.modelsLoading')}
@@ -456,14 +462,15 @@ export default function HiveAccount() {
                             </span>
                           ) : null}
                         </label>
-                        <button
-                          type="button"
+                        <KitButton
+                          role="primary"
+                          own
                           className="hive-account__primary"
                           disabled={busy || !changed}
                           onClick={() => switchModel(provider.id)}
                         >
                           {t('hiveAccount.modelApply', { n: count })}
-                        </button>
+                        </KitButton>
                       </li>
                     )
                   })}
@@ -522,13 +529,13 @@ export default function HiveAccount() {
               <h2 id="hive-keys">
                 {t('hiveAccount.keys', { n: account.keys.length })}
               </h2>
-              <button
-                type="button"
+              <KitButton
+                own
                 disabled={busy || account.keys.length === 0}
                 onClick={probeAll}
               >
                 {t('hiveAccount.probeAll')}
-              </button>
+              </KitButton>
             </div>
             <p className="hive-account__muted">{t('hiveAccount.probeNote')}</p>
             {account.keys.length === 0 ? (
@@ -576,16 +583,16 @@ export default function HiveAccount() {
                       </span>
                     </div>
                     <div className="hive-account__actions">
-                      <button
-                        type="button"
+                      <KitButton
+                        own
                         disabled={busy}
                         onClick={() => change(key, 'probe')}
                         aria-label={`${t('hiveAccount.probe')}: ${key.label || key.provider}`}
                       >
                         {t('hiveAccount.probe')}
-                      </button>
-                      <button
-                        type="button"
+                      </KitButton>
+                      <KitButton
+                        own
                         disabled={busy}
                         onClick={() =>
                           change(key, key.enabled ? 'disable' : 'enable')
@@ -597,7 +604,7 @@ export default function HiveAccount() {
                             ? 'hiveAccount.disable'
                             : 'hiveAccount.enable'
                         )}
-                      </button>
+                      </KitButton>
                     </div>
                   </li>
                 ))}
@@ -615,21 +622,22 @@ export default function HiveAccount() {
               <fieldset disabled={busy || account.providers.length === 0}>
                 <label>
                   {t('hiveAccount.provider')}
-                  <select name="provider" required>
+                  <KitSelect own name="provider" required>
                     {account.providers.map(provider => (
                       <option key={provider.id} value={provider.id}>
                         {provider.label}
                       </option>
                     ))}
-                  </select>
+                  </KitSelect>
                 </label>
                 <label>
                   {t('hiveAccount.label')}
-                  <input name="label" type="text" autoComplete="off" />
+                  <KitInput own name="label" type="text" autoComplete="off" />
                 </label>
                 <label className="hive-account__secret">
                   {t('hiveAccount.secret')}
-                  <input
+                  <KitInput
+                    own
                     name="apiKey"
                     type="password"
                     autoComplete="new-password"
@@ -638,9 +646,14 @@ export default function HiveAccount() {
                     required
                   />
                 </label>
-                <button className="hive-account__primary" type="submit">
+                <KitButton
+                  role="primary"
+                  own
+                  className="hive-account__primary"
+                  type="submit"
+                >
                   {t('hiveAccount.save')}
-                </button>
+                </KitButton>
               </fieldset>
             </form>
           </section>

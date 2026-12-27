@@ -80,23 +80,19 @@
   min-height: 44px;
   margin: 0;
   padding: 2px 0;
-  border: 0;
-  background: none;
-  color: #fff;
   font: inherit;
   font-size: 16px;
-  font-weight: 600;
   line-height: 1.35;
   text-align: left;
   /* The app's buttons are one line (design-system.css); this one wraps. */
   white-space: normal;
   overflow-wrap: anywhere;
-  cursor: pointer;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  font-weight: 600;
 }
 .card-chat__heading--open {
   -webkit-line-clamp: unset;
@@ -113,20 +109,13 @@
   align-items: center;
   padding: 0 6px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
-  text-decoration: none;
 }
 .card-chat__close {
   flex: 0 0 auto;
   width: 44px;
   height: 44px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
   font-size: 22px;
   line-height: 1;
-  cursor: pointer;
 }
 
 .card-chat__log {
@@ -221,12 +210,7 @@
 .card-chat__starter {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.227);
-  border-radius: 999px;
-  background: transparent;
-  color: #fff;
   font-size: 14px;
-  cursor: pointer;
 }
 
 .card-chat__composer {
@@ -241,10 +225,6 @@
   max-height: 140px;
   padding: 11px 14px;
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
   /* A textarea keeps the browser's serif unless told (seen by tri shot). */
   font-family: inherit;
   /* 16px or iOS zooms the page on focus. */
@@ -253,28 +233,13 @@
   resize: none;
   field-sizing: content;
 }
-.card-chat__input:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.39);
-}
 .card-chat__send {
   flex: 0 0 auto;
   width: 44px;
   height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: #f8f8f8;
-  color: #000;
   font-size: 20px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.card-chat__send:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 .card-chat__send--stop {
-  background: rgba(255, 255, 255, 0.85);
   font-size: 14px;
 }
 
@@ -314,12 +279,8 @@
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  color: #fff;
   font-size: 13px;
   white-space: nowrap;
-  text-decoration: none;
 }
 .card-chat__pr-no {
   min-width: 0;
@@ -382,18 +343,7 @@
 .card-chat__move-btn {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.85);
   font-size: 14px;
-}
-.card-chat__move-btn--armed {
-  border-color: #e6e6e6;
-  color: #e6e6e6;
-}
-.card-chat__move-btn:disabled {
-  opacity: 0.6;
 }
 .card-chat__move-said {
   font-size: 13px;

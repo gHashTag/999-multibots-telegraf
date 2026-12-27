@@ -750,10 +750,13 @@
   cursor: not-allowed;
 }
 
+.kit-bare {
+  font-weight: inherit;
+}
+
 :is(#kit, body) .kit-bare {
   color: inherit;
   font-family: inherit;
-  font-weight: inherit;
   background: none;
   border: 0;
   box-shadow: none;

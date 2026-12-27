@@ -31,6 +31,9 @@ The rules and the table of files are in `AGENTS.md`, section 8a. This is how to 
 - **A page of `player/harness` loads the kit's two sheets**, or it shows the parts naked. A comparison there without them proves nothing.
 - **A container may share its name with a control** (`.story-reel__stepper`): look at the pictures after cleaning a sheet, the edge around the counter had gone.
 - **Run `tri shot` at 320 and 390 after a move**: line height 1.45 made a field 43 px, which no test in jsdom sees.
+- **The weight of `bare` is a wish** (spec v5): a title that opens stays bold because its screen says so.
+- **A screen with no stand gets a page for an hour**: a file in `src/harness` and one in `harness/`, copied into the old version too, deleted before the commit. One width per run: six pages in one Chromium killed it.
+- **Three sheets can dress one control** (`CanvasOverlays.css`, `Timeline.css`, `board-shell.css`; `BeeLog.css` for the card chat): search the class name in all of them before cleaning.
 
 ## Пишем на .t27
 

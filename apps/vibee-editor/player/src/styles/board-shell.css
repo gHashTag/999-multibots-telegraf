@@ -3799,19 +3799,7 @@ html[data-shell='board'] .canvas-controls {
 }
 
 html[data-shell='board'] .canvas-control-btn {
-  border-radius: 0;
-  color: var(--board-muted);
   font-family: var(--board-mono);
-}
-
-html[data-shell='board'] .canvas-control-btn:hover:not(:disabled) {
-  background: var(--board-green-soft);
-  color: var(--board-green);
-}
-
-html[data-shell='board'] .canvas-control-btn.active {
-  background: var(--board-green-soft);
-  color: var(--board-green);
 }
 
 html[data-shell='board'] .canvas-control-divider {
