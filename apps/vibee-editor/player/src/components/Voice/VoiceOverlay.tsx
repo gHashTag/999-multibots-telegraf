@@ -27,6 +27,7 @@ import {
 } from '@/lib/voice/chatVoice'
 import { VoiceOrb } from './VoiceOrb'
 import './Voice.css'
+import { KitButton } from '../Kit/controls'
 
 interface Props {
   session: VoiceSession
@@ -75,8 +76,9 @@ export function VoiceOverlay({ session, onClose, onDock }: Props) {
       <div className="voice-overlay__bg" aria-hidden="true" />
 
       <div className="voice-overlay__top">
-        <button
-          type="button"
+        <KitButton
+          role="round"
+          own
           className="voice-overlay__icon"
           onClick={onClose}
           aria-label={t('voice.close')}
@@ -85,11 +87,12 @@ export function VoiceOverlay({ session, onClose, onDock }: Props) {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
-        </button>
+        </KitButton>
         <span className="voice-overlay__title">{t('voice.title')}</span>
         {onDock ? (
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="voice-overlay__icon"
             onClick={onDock}
             aria-label={t('voice.toChat')}
@@ -99,10 +102,11 @@ export function VoiceOverlay({ session, onClose, onDock }: Props) {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
             </svg>
-          </button>
+          </KitButton>
         ) : null}
-        <button
-          type="button"
+        <KitButton
+          role="round"
+          own
           className={`voice-overlay__icon${snap.muted ? ' is-on' : ''}`}
           onClick={() => session.toggleMute()}
           aria-pressed={snap.muted}
@@ -113,7 +117,7 @@ export function VoiceOverlay({ session, onClose, onDock }: Props) {
             <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
             {snap.muted ? <path d="M4 4l16 16" /> : null}
           </svg>
-        </button>
+        </KitButton>
       </div>
 
       <div className="voice-overlay__stage">
@@ -138,8 +142,8 @@ export function VoiceOverlay({ session, onClose, onDock }: Props) {
         {snap.phase === 'thinking' || snap.phase === 'speaking' ? (
           // Spelled out: the orb tap does the same, but nobody guesses that
           // while the agent is stuck thinking.
-          <button
-            type="button"
+          <KitButton
+            own
             className="voice-overlay__action voice-overlay__stop"
             onClick={() => session.interrupt()}
             data-testid="voice-stop"
@@ -148,7 +152,7 @@ export function VoiceOverlay({ session, onClose, onDock }: Props) {
               <rect x="7" y="7" width="10" height="10" rx="2" />
             </svg>
             {t('voice.stop')}
-          </button>
+          </KitButton>
         ) : null}
         {snap.error && snap.phase !== 'error' ? (
           // A passing miss ("say it again"): a hint, not an alarm.

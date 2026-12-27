@@ -15,6 +15,7 @@ import { KitSnow } from '@/components/Kit/KitSnow'
 import { studioCopy } from '@/components/Studio/copy'
 import { AllAgentsCard } from '@/components/Agents/AllAgentsCard'
 import './Agents.css'
+import { KitCard, KitLink } from '../components/Kit/controls'
 
 const copy = {
   en: {
@@ -81,7 +82,8 @@ export function AgentsPage() {
   const trainees = MARKETPLACE_AGENTS.filter(agent => !open.includes(agent))
 
   const card = (agent: (typeof MARKETPLACE_AGENTS)[number], ready: boolean) => (
-    <article
+    <KitCard
+      as="article"
       className={`agent-card agent-card--${agent.status}`}
       key={agent.id}
     >
@@ -141,7 +143,7 @@ export function AgentsPage() {
       >
         {ready ? text.hire : text.preview} <span aria-hidden="true">→</span>
       </Link>
-    </article>
+    </KitCard>
   )
 
   return (
@@ -173,15 +175,15 @@ export function AgentsPage() {
           {open.map(agent => card(agent, true))}
         </section>
 
-        <section className="harness-callout">
+        <KitCard as="section" className="harness-callout">
           <div>
             <h2>{text.connect}</h2>
             <p>{text.connectBody}</p>
           </div>
-          <Link to="/agents/connect" className="harness-callout__cta">
+          <KitLink own to="/agents/connect" className="harness-callout__cta">
             {text.connectCta} <span aria-hidden="true">→</span>
-          </Link>
-        </section>
+          </KitLink>
+        </KitCard>
 
         {keeper && trainees.length > 0 ? (
           <section className="agents-trainees">

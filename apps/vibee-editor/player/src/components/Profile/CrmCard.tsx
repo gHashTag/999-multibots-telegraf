@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
+import { KitCard, KitLink } from '../Kit/controls'
 
 /**
  * THE CRM CONSOLE HAD NO DOOR.
@@ -44,12 +44,12 @@ export function CrmCard({ isOwn }: CrmCardProps) {
   const { t } = useLanguage()
   if (!isOwn) return null
   return (
-    <section className="profile-topup" data-testid="profile-crm">
+    <KitCard as="section" className="profile-topup" data-testid="profile-crm">
       <h3 className="profile-topup__title">{t('crm.card.title')}</h3>
       <p className="profile-topup__note">{t('crm.card.note')}</p>
-      <Link className="profile-topup__pack" to="/crm">
+      <KitLink own className="profile-topup__pack" to="/crm">
         {t('crm.card.open')}
-      </Link>
-    </section>
+      </KitLink>
+    </KitCard>
   )
 }

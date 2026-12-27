@@ -16,6 +16,7 @@ import {
 import { shouldUseTelegramFallback } from '@/lib/telegramWidget'
 import { takeReturnTarget } from '@/lib/returnTarget'
 import { sessionStore } from '@/lib/framedSession'
+import { KitButton } from '../Kit/controls'
 
 declare global {
   interface Window {
@@ -207,17 +208,18 @@ export function TelegramLoginButton({
     <div className="telegram-login-wrapper">
       {/* Show custom button when showFallback is true or widget failed, hide native widget */}
       {useFallback ? (
-        <button
+        <KitButton
+          role="primary"
+          own
           className={`telegram-login-btn ${size === 'small' ? 'small' : ''}`}
           onClick={handleFallbackClick}
-          type="button"
           disabled={authenticating}
         >
           <TelegramIcon />
           <span>
             {size === 'small' ? t('login.button') : t('login.buttonFull')}
           </span>
-        </button>
+        </KitButton>
       ) : (
         /* Native Telegram widget for header */
         <div ref={containerRef} className="telegram-login-container" />

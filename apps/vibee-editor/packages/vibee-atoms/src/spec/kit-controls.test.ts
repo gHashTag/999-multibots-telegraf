@@ -14,6 +14,19 @@ describe('kit-controls.t27, its own tests', () => {
   it('grey means grey', () => {
     expect(SPEC.CHROMA_MAX).toBeLessThan(3)
   })
+  it('every rule of the look says when, whom and how', () => {
+    expect(SPEC.LOOKS).toHaveLength(SPEC.ROLES.length + 2)
+    const rules = SPEC.LOOKS.flatMap(name => [
+      ...(SPEC[`LOOK_${name}`] as readonly (readonly string[])[]),
+    ])
+    for (const [when, whom, how] of rules) {
+      expect(when === '' || when.startsWith('@media ')).toBe(true)
+      expect(whom).not.toBe('')
+      expect(how).toMatch(/^[a-z-]+: /)
+    }
+    for (const role of SPEC.ROLES)
+      expect(rules.some(r => r[1].includes(`%${role}`))).toBe(true)
+  })
   it('every role is a class of the kit', () => {
     expect(KIT_ROLES.map(r => kitClass(r))).toEqual(
       SPEC.ROLES.map(r => `kit-${r}`)

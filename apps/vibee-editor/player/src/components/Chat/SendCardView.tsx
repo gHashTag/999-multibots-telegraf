@@ -4,6 +4,7 @@ import type { SendCard } from '@/atoms/agentChat'
 import { answerSendCard } from '@/lib/agentStream'
 import { toAbsoluteUrl } from '@/lib/mediaUrl'
 import './SendCardView.css'
+import { KitButton } from '../Kit/controls'
 
 /**
  * A MESSAGE FOR A CLIENT, APPROVED WHERE IT WAS PREPARED.
@@ -141,22 +142,23 @@ export function SendCardView({
             </p>
           ) : null}
           <div className="send-card__acts">
-            <button
-              type="button"
+            <KitButton
+              own
               className="send-card__cancel"
               disabled={card.state === 'sending'}
               onClick={() => void press(false)}
             >
               {t('sendCard.cancel')}
-            </button>
-            <button
-              type="button"
+            </KitButton>
+            <KitButton
+              role="primary"
+              own
               className="send-card__send"
               disabled={card.state === 'sending'}
               onClick={() => void press(true)}
             >
               {card.state === 'sending' ? '…' : t('sendCard.send', { who })}
-            </button>
+            </KitButton>
           </div>
           {minutesLeft !== null ? (
             <p className="send-card__muted">

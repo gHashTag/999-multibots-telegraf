@@ -8,6 +8,7 @@ import {
   type PendingApproval,
   type InputRequestView,
 } from '@/lib/remoteBrowser'
+import { KitButton } from '../Kit/controls'
 
 /**
  * THE KEYS A PHONE CANNOT SEND THROUGH THE PICTURE.
@@ -107,22 +108,23 @@ export function AskedPermission({
       <h2 id="asked-permission-title">{t('browser.ask.title')}</h2>
       <p className="asked-permission__what">«{approval.what}»</p>
       <div className="asked-permission__buttons">
-        <button
-          type="button"
+        <KitButton
+          own
           className="asked-permission__no"
           disabled={busy}
           onClick={() => void answer(false)}
         >
           {t('browser.ask.deny')}
-        </button>
-        <button
-          type="button"
+        </KitButton>
+        <KitButton
+          role="primary"
+          own
           className="asked-permission__yes"
           disabled={busy}
           onClick={() => void answer(true)}
         >
           {t('browser.ask.allow')}
-        </button>
+        </KitButton>
       </div>
       <p className="asked-permission__note">
         {failed ? t('browser.ask.failed') : t('browser.ask.note')}

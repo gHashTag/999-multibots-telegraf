@@ -12,6 +12,7 @@ import {
   type Reached,
 } from '@/lib/crm'
 import './ClientPicker.css'
+import { KitButton, KitInput } from '../Kit/controls'
 
 /**
  * EVERY CLIENT, NOT ONLY THE TWELVE IN THE ROW.
@@ -111,7 +112,7 @@ export function ClientPicker({ onClose }: { onClose: () => void }) {
             ×
           </button>
         </div>
-        <input
+        <KitInput
           ref={search}
           type="search"
           className="client-picker__search"
@@ -179,14 +180,14 @@ export function ClientPicker({ onClose }: { onClose: () => void }) {
           )}
           {state?.data && more !== 'done' && !q.trim() ? (
             <li>
-              <button
-                type="button"
+              <KitButton
+                own
                 className="client-picker__more"
                 disabled={more === 'loading'}
                 onClick={() => void loadMore()}
               >
                 {more === 'loading' ? '…' : t('picker.more')}
-              </button>
+              </KitButton>
             </li>
           ) : null}
         </ul>

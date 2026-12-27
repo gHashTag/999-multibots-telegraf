@@ -1,21 +1,4 @@
-/*
- * THE CONTROLS OF THE T27 UI KIT. One look for every button, chip, field, card
- * and tab of the app; the numbers are packages/vibee-atoms/src/spec/
- * kit-controls.t27, and kit-controls.test.ts holds this file to them.
- *
- *   primary  the metal pill of the kit, black in a running silver edge: the one thing to do here
- *   quiet    an outline pill: everything else that can be pressed
- *   round    a pressed icon with no word
- *   chip     a small pill; the chosen one wears the metal edge
- *   field    where a person types or picks
- *   choice   a card that is an answer: name, a line under it
- *   card     what holds words; a hairline, never a box in a box
- *
- * A screen keeps its own stylesheet for places and sizes. How a control looks
- * is said here only: a new button joins a list below instead of being drawn
- * again. `:is(#kit, body)` outweighs a screen's stylesheet whatever chunk it
- * arrives in, without !important.
- */
+/* Written by scripts/kit-sheet.mjs from kit-controls.t27. Do not edit: change the spec. */
 :root {
   --kit-surface: #0a0a0a;
   --kit-field: #111111;
@@ -31,49 +14,14 @@
   --kit-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 }
 
-/* ---- primary ------------------------------------------------------------- */
 :is(#kit, body) .kit-primary,
-:is(#kit, body) .telegram-login-btn,
-:is(#kit, body) .door-stage__go,
-:is(#kit, body) .welcome__btn--primary,
-:is(#kit, body) .all-agents__go,
 :is(#kit, body) .agent-dash__cta,
-:is(#kit, body) .technology-cta-button,
-:is(#kit, body) .welcome-gift__cta,
-:is(#kit, body) .welcome-exit--primary,
-:is(#kit, body) .package-card--popular .package-card__buy,
 :is(#kit, body) .heatmap__all.is-asking,
-:is(#kit, body) .script-generate-btn,
-:is(#kit, body) .generate-btn,
-:is(#kit, body) .send-btn,
-:is(#kit, body) .conv-rail__new,
-:is(#kit, body) .script-output-cta,
-:is(#kit, body) .script-copy-all-btn,
-:is(#kit, body) .script-template-save-btn,
-:is(#kit, body) .result-publish-btn,
-:is(#kit, body) .ai-assembly__button,
-:is(#kit, body) .remote-browser__cta,
 :is(#kit, body) .type-sheet__btn--go,
 :is(#kit, body) .asked-permission__yes,
 :is(#kit, body) .desks__run,
-:is(#kit, body) .agent-card__yes,
-:is(#kit, body) .agent-cards__all,
-:is(#kit, body) .send-card__send,
-:is(#kit, body) .agent-skills-add__button,
 :is(#kit, body) .voice-overlay__action--primary,
-:is(#kit, body) .profile-page__error-home,
-:is(#kit, body) .profile-edit__save,
-:is(#kit, body) .soul-editor__save,
-:is(#kit, body) .profile-skills__save,
-:is(#kit, body) .profile-files__cta,
-:is(#kit, body) .empty-state__action,
-:is(#kit, body) .follow-button,
-:is(#kit, body) .tg-code__go,
-:is(#kit, body) .profile-pending__approve,
-:is(#kit, body) .pair-with-app__action,
-:is(#kit, body) .confirm-btn,
-:is(#kit, body) .agent-card__cta,
-:is(#kit, body) .crm-client__duet-go {
+:is(#kit, body) .agent-card__cta {
   color: var(--kit-metal);
   font-family: inherit;
   font-weight: 500;
@@ -81,7 +29,6 @@
   text-shadow: none;
   letter-spacing: 0;
   text-transform: none;
-  /* The metal pill of the kit (kitMetal.ts): black, in a running silver edge. */
   background:
     linear-gradient(#000, #000) padding-box,
     conic-gradient(
@@ -105,47 +52,13 @@
 }
 
 :is(#kit, body) .kit-primary:hover:not(:disabled),
-:is(#kit, body) .telegram-login-btn:hover:not(:disabled),
-:is(#kit, body) .door-stage__go:hover:not(:disabled),
-:is(#kit, body) .welcome__btn--primary:hover:not(:disabled),
-:is(#kit, body) .all-agents__go:hover:not(:disabled),
 :is(#kit, body) .agent-dash__cta:hover:not(:disabled),
-:is(#kit, body) .technology-cta-button:hover:not(:disabled),
-:is(#kit, body) .welcome-gift__cta:hover:not(:disabled),
-:is(#kit, body) .welcome-exit--primary:hover:not(:disabled),
-:is(#kit, body) .package-card--popular .package-card__buy:hover:not(:disabled),
 :is(#kit, body) .heatmap__all.is-asking:hover:not(:disabled),
-:is(#kit, body) .script-generate-btn:hover:not(:disabled),
-:is(#kit, body) .generate-btn:hover:not(:disabled),
-:is(#kit, body) .send-btn:hover:not(:disabled),
-:is(#kit, body) .conv-rail__new:hover:not(:disabled),
-:is(#kit, body) .script-output-cta:hover:not(:disabled),
-:is(#kit, body) .script-copy-all-btn:hover:not(:disabled),
-:is(#kit, body) .script-template-save-btn:hover:not(:disabled),
-:is(#kit, body) .result-publish-btn:hover:not(:disabled),
-:is(#kit, body) .ai-assembly__button:hover:not(:disabled),
-:is(#kit, body) .remote-browser__cta:hover:not(:disabled),
 :is(#kit, body) .type-sheet__btn--go:hover:not(:disabled),
 :is(#kit, body) .asked-permission__yes:hover:not(:disabled),
 :is(#kit, body) .desks__run:hover:not(:disabled),
-:is(#kit, body) .agent-card__yes:hover:not(:disabled),
-:is(#kit, body) .agent-cards__all:hover:not(:disabled),
-:is(#kit, body) .send-card__send:hover:not(:disabled),
-:is(#kit, body) .agent-skills-add__button:hover:not(:disabled),
 :is(#kit, body) .voice-overlay__action--primary:hover:not(:disabled),
-:is(#kit, body) .profile-page__error-home:hover:not(:disabled),
-:is(#kit, body) .profile-edit__save:hover:not(:disabled),
-:is(#kit, body) .soul-editor__save:hover:not(:disabled),
-:is(#kit, body) .profile-skills__save:hover:not(:disabled),
-:is(#kit, body) .profile-files__cta:hover:not(:disabled),
-:is(#kit, body) .empty-state__action:hover:not(:disabled),
-:is(#kit, body) .follow-button:hover:not(:disabled),
-:is(#kit, body) .tg-code__go:hover:not(:disabled),
-:is(#kit, body) .profile-pending__approve:hover:not(:disabled),
-:is(#kit, body) .pair-with-app__action:hover:not(:disabled),
-:is(#kit, body) .confirm-btn:hover:not(:disabled),
-:is(#kit, body) .agent-card__cta:hover:not(:disabled),
-:is(#kit, body) .crm-client__duet-go:hover:not(:disabled) {
+:is(#kit, body) .agent-card__cta:hover:not(:disabled) {
   color: #fff;
   background:
     linear-gradient(#1c1c1c, #1c1c1c) padding-box,
@@ -166,89 +79,21 @@
 }
 
 :is(#kit, body) .kit-primary:disabled,
-:is(#kit, body) .telegram-login-btn:disabled,
-:is(#kit, body) .door-stage__go:disabled,
-:is(#kit, body) .welcome__btn--primary:disabled,
-:is(#kit, body) .all-agents__go:disabled,
 :is(#kit, body) .agent-dash__cta:disabled,
-:is(#kit, body) .technology-cta-button:disabled,
-:is(#kit, body) .welcome-gift__cta:disabled,
-:is(#kit, body) .welcome-exit--primary:disabled,
-:is(#kit, body) .package-card--popular .package-card__buy:disabled,
 :is(#kit, body) .heatmap__all.is-asking:disabled,
-:is(#kit, body) .script-generate-btn:disabled,
-:is(#kit, body) .generate-btn:disabled,
-:is(#kit, body) .send-btn:disabled,
-:is(#kit, body) .conv-rail__new:disabled,
-:is(#kit, body) .script-output-cta:disabled,
-:is(#kit, body) .script-copy-all-btn:disabled,
-:is(#kit, body) .script-template-save-btn:disabled,
-:is(#kit, body) .result-publish-btn:disabled,
-:is(#kit, body) .ai-assembly__button:disabled,
-:is(#kit, body) .remote-browser__cta:disabled,
 :is(#kit, body) .type-sheet__btn--go:disabled,
 :is(#kit, body) .asked-permission__yes:disabled,
 :is(#kit, body) .desks__run:disabled,
-:is(#kit, body) .agent-card__yes:disabled,
-:is(#kit, body) .agent-cards__all:disabled,
-:is(#kit, body) .send-card__send:disabled,
-:is(#kit, body) .agent-skills-add__button:disabled,
 :is(#kit, body) .voice-overlay__action--primary:disabled,
-:is(#kit, body) .profile-page__error-home:disabled,
-:is(#kit, body) .profile-edit__save:disabled,
-:is(#kit, body) .soul-editor__save:disabled,
-:is(#kit, body) .profile-skills__save:disabled,
-:is(#kit, body) .profile-files__cta:disabled,
-:is(#kit, body) .empty-state__action:disabled,
-:is(#kit, body) .follow-button:disabled,
-:is(#kit, body) .tg-code__go:disabled,
-:is(#kit, body) .profile-pending__approve:disabled,
-:is(#kit, body) .pair-with-app__action:disabled,
-:is(#kit, body) .confirm-btn:disabled,
 :is(#kit, body) .agent-card__cta:disabled,
-:is(#kit, body) .crm-client__duet-go:disabled,
 :is(#kit, body) .kit-primary[aria-disabled='true'],
-:is(#kit, body) .telegram-login-btn[aria-disabled='true'],
-:is(#kit, body) .door-stage__go[aria-disabled='true'],
-:is(#kit, body) .welcome__btn--primary[aria-disabled='true'],
-:is(#kit, body) .all-agents__go[aria-disabled='true'],
 :is(#kit, body) .agent-dash__cta[aria-disabled='true'],
-:is(#kit, body) .technology-cta-button[aria-disabled='true'],
-:is(#kit, body) .welcome-gift__cta[aria-disabled='true'],
-:is(#kit, body) .welcome-exit--primary[aria-disabled='true'],
-:is(#kit, body) .package-card--popular .package-card__buy[aria-disabled='true'],
 :is(#kit, body) .heatmap__all.is-asking[aria-disabled='true'],
-:is(#kit, body) .script-generate-btn[aria-disabled='true'],
-:is(#kit, body) .generate-btn[aria-disabled='true'],
-:is(#kit, body) .send-btn[aria-disabled='true'],
-:is(#kit, body) .conv-rail__new[aria-disabled='true'],
-:is(#kit, body) .script-output-cta[aria-disabled='true'],
-:is(#kit, body) .script-copy-all-btn[aria-disabled='true'],
-:is(#kit, body) .script-template-save-btn[aria-disabled='true'],
-:is(#kit, body) .result-publish-btn[aria-disabled='true'],
-:is(#kit, body) .ai-assembly__button[aria-disabled='true'],
-:is(#kit, body) .remote-browser__cta[aria-disabled='true'],
 :is(#kit, body) .type-sheet__btn--go[aria-disabled='true'],
 :is(#kit, body) .asked-permission__yes[aria-disabled='true'],
 :is(#kit, body) .desks__run[aria-disabled='true'],
-:is(#kit, body) .agent-card__yes[aria-disabled='true'],
-:is(#kit, body) .agent-cards__all[aria-disabled='true'],
-:is(#kit, body) .send-card__send[aria-disabled='true'],
-:is(#kit, body) .agent-skills-add__button[aria-disabled='true'],
 :is(#kit, body) .voice-overlay__action--primary[aria-disabled='true'],
-:is(#kit, body) .profile-page__error-home[aria-disabled='true'],
-:is(#kit, body) .profile-edit__save[aria-disabled='true'],
-:is(#kit, body) .soul-editor__save[aria-disabled='true'],
-:is(#kit, body) .profile-skills__save[aria-disabled='true'],
-:is(#kit, body) .profile-files__cta[aria-disabled='true'],
-:is(#kit, body) .empty-state__action[aria-disabled='true'],
-:is(#kit, body) .follow-button[aria-disabled='true'],
-:is(#kit, body) .tg-code__go[aria-disabled='true'],
-:is(#kit, body) .profile-pending__approve[aria-disabled='true'],
-:is(#kit, body) .pair-with-app__action[aria-disabled='true'],
-:is(#kit, body) .confirm-btn[aria-disabled='true'],
-:is(#kit, body) .agent-card__cta[aria-disabled='true'],
-:is(#kit, body) .crm-client__duet-go[aria-disabled='true'] {
+:is(#kit, body) .agent-card__cta[aria-disabled='true'] {
   color: #888;
   background: #0a0a0a;
   border-color: #2a2a2a;
@@ -257,72 +102,13 @@
   animation: none;
 }
 
-/* ---- quiet --------------------------------------------------------------- */
 :is(#kit, body) .kit-quiet,
-:is(#kit, body) .script-action-btn,
-:is(#kit, body) .script-history-toggle,
-:is(#kit, body) .script-clear-btn,
-:is(#kit, body) .script-templates-toggle,
-:is(#kit, body) .script-broll-copy,
-:is(#kit, body) .result-action-btn,
-:is(#kit, body) .result-add-btn,
-:is(#kit, body) .result-remove-btn,
-:is(#kit, body) .audio-source-btn,
-:is(#kit, body) .clear-audio-btn,
-:is(#kit, body) .chat-conv-btn,
-:is(#kit, body) .chat-reset,
-:is(#kit, body) .chat-tokens,
-:is(#kit, body) .chat-topup__pack,
-:is(#kit, body) .message-action,
-:is(#kit, body) .suggestion-btn,
-:is(#kit, body) .agent-templates__btn,
-:is(#kit, body) .photo-actions__btn,
-:is(#kit, body) .agent-card__no,
-:is(#kit, body) .send-card__cancel,
-:is(#kit, body) .remote-browser__secondary,
-:is(#kit, body) .remote-browser__danger,
-:is(#kit, body) .remote-browser__journal-toggle,
 :is(#kit, body) .asked-permission__no,
 :is(#kit, body) .desks__go,
 :is(#kit, body) .type-sheet__btn,
-:is(#kit, body) .tab-strip__new,
-:is(#kit, body) .tab-strip__confirm-close,
-:is(#kit, body) .tab-strip__confirm-keep,
-:is(#kit, body) .feed-refresh,
-:is(#kit, body) .feed-load-more,
-:is(#kit, body) .feed-error__retry,
-:is(#kit, body) .cancel-btn,
-:is(#kit, body) .remix-close-btn,
-:is(#kit, body) .profile-header__edit-btn,
-:is(#kit, body) .profile-edit__cancel,
-:is(#kit, body) .profile-edit__add-link,
-:is(#kit, body) .profile-skills__add,
-:is(#kit, body) .profile-skills__install,
-:is(#kit, body) .profile-plan__reel,
-:is(#kit, body) .profile-topup__pack,
-:is(#kit, body) .profile-topup__other,
-:is(#kit, body) .soul-card__edit,
-:is(#kit, body) .soul-card__more,
-:is(#kit, body) .soul-editor__template,
-:is(#kit, body) .profile-templates__social-action,
-:is(#kit, body) .profile-templates__load-more,
-:is(#kit, body) .profile-templates__confirm-delete,
-:is(#kit, body) .connect-tg__off,
-:is(#kit, body) .connect-tg__qr,
-:is(#kit, body) .tg-code__back,
-:is(#kit, body) .tg-code__open-chat,
-:is(#kit, body) .tg-code__change,
 :is(#kit, body) .tg-code__resend,
-:is(#kit, body) .tg-code__use-qr,
-:is(#kit, body) .tg-qr__back,
-:is(#kit, body) .admin-badge__act,
 :is(#kit, body) .voice-overlay__action,
-:is(#kit, body) .client-picker__more,
-:is(#kit, body) .lang-toggle,
-:is(#kit, body) .agent-cards__more,
-:is(#kit, body) .harness-callout__cta,
-:is(#kit, body) .agent-card__cta--preview,
-:is(#kit, body) .connection-btn {
+:is(#kit, body) .agent-card__cta--preview {
   color: var(--kit-metal);
   font-family: inherit;
   font-weight: 500;
@@ -337,70 +123,12 @@
 }
 
 :is(#kit, body) .kit-quiet:hover:not(:disabled),
-:is(#kit, body) .script-action-btn:hover:not(:disabled),
-:is(#kit, body) .script-history-toggle:hover:not(:disabled),
-:is(#kit, body) .script-clear-btn:hover:not(:disabled),
-:is(#kit, body) .script-templates-toggle:hover:not(:disabled),
-:is(#kit, body) .script-broll-copy:hover:not(:disabled),
-:is(#kit, body) .result-action-btn:hover:not(:disabled),
-:is(#kit, body) .result-add-btn:hover:not(:disabled),
-:is(#kit, body) .result-remove-btn:hover:not(:disabled),
-:is(#kit, body) .audio-source-btn:hover:not(:disabled),
-:is(#kit, body) .clear-audio-btn:hover:not(:disabled),
-:is(#kit, body) .chat-conv-btn:hover:not(:disabled),
-:is(#kit, body) .chat-reset:hover:not(:disabled),
-:is(#kit, body) .chat-tokens:hover:not(:disabled),
-:is(#kit, body) .chat-topup__pack:hover:not(:disabled),
-:is(#kit, body) .message-action:hover:not(:disabled),
-:is(#kit, body) .suggestion-btn:hover:not(:disabled),
-:is(#kit, body) .agent-templates__btn:hover:not(:disabled),
-:is(#kit, body) .photo-actions__btn:hover:not(:disabled),
-:is(#kit, body) .agent-card__no:hover:not(:disabled),
-:is(#kit, body) .send-card__cancel:hover:not(:disabled),
-:is(#kit, body) .remote-browser__secondary:hover:not(:disabled),
-:is(#kit, body) .remote-browser__danger:hover:not(:disabled),
-:is(#kit, body) .remote-browser__journal-toggle:hover:not(:disabled),
 :is(#kit, body) .asked-permission__no:hover:not(:disabled),
 :is(#kit, body) .desks__go:hover:not(:disabled),
 :is(#kit, body) .type-sheet__btn:hover:not(:disabled),
-:is(#kit, body) .tab-strip__new:hover:not(:disabled),
-:is(#kit, body) .tab-strip__confirm-close:hover:not(:disabled),
-:is(#kit, body) .tab-strip__confirm-keep:hover:not(:disabled),
-:is(#kit, body) .feed-refresh:hover:not(:disabled),
-:is(#kit, body) .feed-load-more:hover:not(:disabled),
-:is(#kit, body) .feed-error__retry:hover:not(:disabled),
-:is(#kit, body) .cancel-btn:hover:not(:disabled),
-:is(#kit, body) .remix-close-btn:hover:not(:disabled),
-:is(#kit, body) .profile-header__edit-btn:hover:not(:disabled),
-:is(#kit, body) .profile-edit__cancel:hover:not(:disabled),
-:is(#kit, body) .profile-edit__add-link:hover:not(:disabled),
-:is(#kit, body) .profile-skills__add:hover:not(:disabled),
-:is(#kit, body) .profile-skills__install:hover:not(:disabled),
-:is(#kit, body) .profile-plan__reel:hover:not(:disabled),
-:is(#kit, body) .profile-topup__pack:hover:not(:disabled),
-:is(#kit, body) .profile-topup__other:hover:not(:disabled),
-:is(#kit, body) .soul-card__edit:hover:not(:disabled),
-:is(#kit, body) .soul-card__more:hover:not(:disabled),
-:is(#kit, body) .soul-editor__template:hover:not(:disabled),
-:is(#kit, body) .profile-templates__social-action:hover:not(:disabled),
-:is(#kit, body) .profile-templates__load-more:hover:not(:disabled),
-:is(#kit, body) .profile-templates__confirm-delete:hover:not(:disabled),
-:is(#kit, body) .connect-tg__off:hover:not(:disabled),
-:is(#kit, body) .connect-tg__qr:hover:not(:disabled),
-:is(#kit, body) .tg-code__back:hover:not(:disabled),
-:is(#kit, body) .tg-code__open-chat:hover:not(:disabled),
-:is(#kit, body) .tg-code__change:hover:not(:disabled),
 :is(#kit, body) .tg-code__resend:hover:not(:disabled),
-:is(#kit, body) .tg-code__use-qr:hover:not(:disabled),
-:is(#kit, body) .tg-qr__back:hover:not(:disabled),
-:is(#kit, body) .admin-badge__act:hover:not(:disabled),
 :is(#kit, body) .voice-overlay__action:hover:not(:disabled),
-:is(#kit, body) .client-picker__more:hover:not(:disabled),
-:is(#kit, body) .lang-toggle:hover:not(:disabled),
-:is(#kit, body) .agent-cards__more:hover:not(:disabled),
-:is(#kit, body) .harness-callout__cta:hover:not(:disabled),
-:is(#kit, body) .agent-card__cta--preview:hover:not(:disabled),
-:is(#kit, body) .connection-btn:hover:not(:disabled) {
+:is(#kit, body) .agent-card__cta--preview:hover:not(:disabled) {
   color: #fff;
   background: rgba(255, 255, 255, 0.06);
   border-color: #888;
@@ -408,70 +136,12 @@
 }
 
 :is(#kit, body) .kit-quiet:disabled,
-:is(#kit, body) .script-action-btn:disabled,
-:is(#kit, body) .script-history-toggle:disabled,
-:is(#kit, body) .script-clear-btn:disabled,
-:is(#kit, body) .script-templates-toggle:disabled,
-:is(#kit, body) .script-broll-copy:disabled,
-:is(#kit, body) .result-action-btn:disabled,
-:is(#kit, body) .result-add-btn:disabled,
-:is(#kit, body) .result-remove-btn:disabled,
-:is(#kit, body) .audio-source-btn:disabled,
-:is(#kit, body) .clear-audio-btn:disabled,
-:is(#kit, body) .chat-conv-btn:disabled,
-:is(#kit, body) .chat-reset:disabled,
-:is(#kit, body) .chat-tokens:disabled,
-:is(#kit, body) .chat-topup__pack:disabled,
-:is(#kit, body) .message-action:disabled,
-:is(#kit, body) .suggestion-btn:disabled,
-:is(#kit, body) .agent-templates__btn:disabled,
-:is(#kit, body) .photo-actions__btn:disabled,
-:is(#kit, body) .agent-card__no:disabled,
-:is(#kit, body) .send-card__cancel:disabled,
-:is(#kit, body) .remote-browser__secondary:disabled,
-:is(#kit, body) .remote-browser__danger:disabled,
-:is(#kit, body) .remote-browser__journal-toggle:disabled,
 :is(#kit, body) .asked-permission__no:disabled,
 :is(#kit, body) .desks__go:disabled,
 :is(#kit, body) .type-sheet__btn:disabled,
-:is(#kit, body) .tab-strip__new:disabled,
-:is(#kit, body) .tab-strip__confirm-close:disabled,
-:is(#kit, body) .tab-strip__confirm-keep:disabled,
-:is(#kit, body) .feed-refresh:disabled,
-:is(#kit, body) .feed-load-more:disabled,
-:is(#kit, body) .feed-error__retry:disabled,
-:is(#kit, body) .cancel-btn:disabled,
-:is(#kit, body) .remix-close-btn:disabled,
-:is(#kit, body) .profile-header__edit-btn:disabled,
-:is(#kit, body) .profile-edit__cancel:disabled,
-:is(#kit, body) .profile-edit__add-link:disabled,
-:is(#kit, body) .profile-skills__add:disabled,
-:is(#kit, body) .profile-skills__install:disabled,
-:is(#kit, body) .profile-plan__reel:disabled,
-:is(#kit, body) .profile-topup__pack:disabled,
-:is(#kit, body) .profile-topup__other:disabled,
-:is(#kit, body) .soul-card__edit:disabled,
-:is(#kit, body) .soul-card__more:disabled,
-:is(#kit, body) .soul-editor__template:disabled,
-:is(#kit, body) .profile-templates__social-action:disabled,
-:is(#kit, body) .profile-templates__load-more:disabled,
-:is(#kit, body) .profile-templates__confirm-delete:disabled,
-:is(#kit, body) .connect-tg__off:disabled,
-:is(#kit, body) .connect-tg__qr:disabled,
-:is(#kit, body) .tg-code__back:disabled,
-:is(#kit, body) .tg-code__open-chat:disabled,
-:is(#kit, body) .tg-code__change:disabled,
 :is(#kit, body) .tg-code__resend:disabled,
-:is(#kit, body) .tg-code__use-qr:disabled,
-:is(#kit, body) .tg-qr__back:disabled,
-:is(#kit, body) .admin-badge__act:disabled,
 :is(#kit, body) .voice-overlay__action:disabled,
-:is(#kit, body) .client-picker__more:disabled,
-:is(#kit, body) .lang-toggle:disabled,
-:is(#kit, body) .agent-cards__more:disabled,
-:is(#kit, body) .harness-callout__cta:disabled,
-:is(#kit, body) .agent-card__cta--preview:disabled,
-:is(#kit, body) .connection-btn:disabled {
+:is(#kit, body) .agent-card__cta--preview:disabled {
   color: #888;
   border-color: #222;
   opacity: 1;
@@ -503,7 +173,6 @@
   border-color: #888;
 }
 
-/* The one button of a form is as tall as a finger. */
 :is(#kit, body) .script-generate-btn,
 :is(#kit, body) .generate-btn,
 :is(#kit, body) .conv-rail__new,
@@ -516,14 +185,7 @@
   font-size: 16px;
 }
 
-/* ---- round --------------------------------------------------------------- */
-:is(#kit, body) .kit-round,
-:is(#kit, body) .attach-btn,
-:is(#kit, body) .voice-btn,
-:is(#kit, body) .script-voice-btn,
-:is(#kit, body) .voice-overlay__icon,
-:is(#kit, body) .profile-cover__edit,
-:is(#kit, body) .type-sheet__eye {
+:is(#kit, body) .kit-round {
   display: inline-grid;
   place-items: center;
   color: var(--kit-metal);
@@ -533,13 +195,7 @@
   box-shadow: none;
 }
 
-:is(#kit, body) .kit-round:hover:not(:disabled),
-:is(#kit, body) .attach-btn:hover:not(:disabled),
-:is(#kit, body) .voice-btn:hover:not(:disabled),
-:is(#kit, body) .script-voice-btn:hover:not(:disabled),
-:is(#kit, body) .voice-overlay__icon:hover:not(:disabled),
-:is(#kit, body) .profile-cover__edit:hover:not(:disabled),
-:is(#kit, body) .type-sheet__eye:hover:not(:disabled) {
+:is(#kit, body) .kit-round:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
   border-color: #888;
 }
@@ -558,16 +214,8 @@
   background: var(--kit-metal);
 }
 
-/* ---- chip ---------------------------------------------------------------- */
 :is(#kit, body) .kit-chip,
-:is(#kit, body) .script-chip,
-:is(#kit, body) .form-chip,
-:is(#kit, body) .sort-btn,
-:is(#kit, body) .script-platform-tab,
-:is(#kit, body) .broll-prompt-queue__item,
-:is(#kit, body) .client-helper__chip,
-:is(#kit, body) .voice-mode,
-:is(#kit, body) .social-links__item {
+:is(#kit, body) .voice-mode {
   min-height: 36px;
   height: auto;
   padding: 6px 14px;
@@ -583,50 +231,21 @@
 }
 
 :is(#kit, body) .kit-chip:hover,
-:is(#kit, body) .script-chip:hover,
-:is(#kit, body) .form-chip:hover,
-:is(#kit, body) .sort-btn:hover,
-:is(#kit, body) .script-platform-tab:hover,
-:is(#kit, body) .broll-prompt-queue__item:hover,
-:is(#kit, body) .client-helper__chip:hover,
-:is(#kit, body) .voice-mode:hover,
-:is(#kit, body) .social-links__item:hover {
+:is(#kit, body) .voice-mode:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.06);
   border-color: #888;
 }
 
 :is(#kit, body) .kit-chip.active,
-:is(#kit, body) .script-chip.active,
-:is(#kit, body) .form-chip.active,
-:is(#kit, body) .sort-btn.active,
-:is(#kit, body) .script-platform-tab.active,
-:is(#kit, body) .broll-prompt-queue__item.active,
-:is(#kit, body) .client-helper__chip.active,
 :is(#kit, body) .voice-mode.active,
-:is(#kit, body) .social-links__item.active,
 :is(#kit, body) .kit-chip.is-active,
-:is(#kit, body) .script-chip.is-active,
-:is(#kit, body) .form-chip.is-active,
-:is(#kit, body) .sort-btn.is-active,
-:is(#kit, body) .script-platform-tab.is-active,
-:is(#kit, body) .broll-prompt-queue__item.is-active,
-:is(#kit, body) .client-helper__chip.is-active,
 :is(#kit, body) .voice-mode.is-active,
-:is(#kit, body) .social-links__item.is-active,
 :is(#kit, body) .kit-chip[aria-pressed='true'],
-:is(#kit, body) .heatmap__tools button[aria-pressed='true'],
-:is(#kit, body) .script-chip[aria-pressed='true'],
-:is(#kit, body) .form-chip[aria-pressed='true'],
-:is(#kit, body) .sort-btn[aria-pressed='true'],
-:is(#kit, body) .script-platform-tab[aria-pressed='true'],
-:is(#kit, body) .broll-prompt-queue__item[aria-pressed='true'],
-:is(#kit, body) .client-helper__chip[aria-pressed='true'],
 :is(#kit, body) .voice-mode[aria-pressed='true'],
-:is(#kit, body) .social-links__item[aria-pressed='true'] {
+:is(#kit, body) .heatmap__tools button[aria-pressed='true'] {
   color: #fff;
   font-weight: 500;
-  /* The chosen one wears the edge, as the tabs of the kit do (mfxBeam). */
   background:
     linear-gradient(#000, #000) padding-box,
     conic-gradient(
@@ -652,21 +271,13 @@
 
 @media (pointer: coarse), (max-width: 768px) {
   :is(#kit, body) .kit-chip,
-  :is(#kit, body) .script-chip,
-  :is(#kit, body) .form-chip,
-  :is(#kit, body) .sort-btn,
-  :is(#kit, body) .script-platform-tab,
-  :is(#kit, body) .broll-prompt-queue__item,
-  :is(#kit, body) .client-helper__chip,
-  :is(#kit, body) .voice-mode,
-  :is(#kit, body) .social-links__item {
+  :is(#kit, body) .voice-mode {
     min-height: var(--kit-touch);
   }
 }
 
-/* A kit button made of nothing but its role. */
-.kit-primary,
-.kit-quiet {
+.kit-primary:where(:not(.kit-own)),
+.kit-quiet:where(:not(.kit-own)) {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -678,7 +289,7 @@
   cursor: pointer;
 }
 
-.kit-round {
+.kit-round:where(:not(.kit-own)) {
   flex: none;
   width: var(--kit-touch);
   min-width: var(--kit-touch);
@@ -697,26 +308,7 @@
   gap: 8px;
 }
 
-/* ---- field --------------------------------------------------------------- */
-:is(#kit, body) .kit-field,
-:is(#kit, body) .script-textarea,
-:is(#kit, body) .script-select,
-:is(#kit, body) .script-voiceover-edit,
-:is(#kit, body) .script-template-input,
-:is(#kit, body) .form-input,
-:is(#kit, body) .form-select,
-:is(#kit, body) .form-textarea,
-:is(#kit, body) .chat-input,
-:is(#kit, body) .conv-rail__search,
-:is(#kit, body) .conv-row__rename,
-:is(#kit, body) .client-picker__search,
-:is(#kit, body) .agent-skills-add__input,
-:is(#kit, body) .import-logins__paste,
-:is(#kit, body) .type-sheet__input,
-:is(#kit, body) .soul-editor__area,
-:is(#kit, body) .profile-skills__input,
-:is(#kit, body) .profile-skills__textarea,
-:is(#kit, body) .tg-code__input {
+:is(#kit, body) .kit-field {
   color: var(--kit-metal);
   font-family: inherit;
   font-size: 16px;
@@ -727,48 +319,12 @@
   box-shadow: none;
 }
 
-:is(#kit, body) .kit-field::placeholder,
-:is(#kit, body) .script-textarea::placeholder,
-:is(#kit, body) .script-select::placeholder,
-:is(#kit, body) .script-voiceover-edit::placeholder,
-:is(#kit, body) .script-template-input::placeholder,
-:is(#kit, body) .form-input::placeholder,
-:is(#kit, body) .form-select::placeholder,
-:is(#kit, body) .form-textarea::placeholder,
-:is(#kit, body) .chat-input::placeholder,
-:is(#kit, body) .conv-rail__search::placeholder,
-:is(#kit, body) .conv-row__rename::placeholder,
-:is(#kit, body) .client-picker__search::placeholder,
-:is(#kit, body) .agent-skills-add__input::placeholder,
-:is(#kit, body) .import-logins__paste::placeholder,
-:is(#kit, body) .type-sheet__input::placeholder,
-:is(#kit, body) .soul-editor__area::placeholder,
-:is(#kit, body) .profile-skills__input::placeholder,
-:is(#kit, body) .profile-skills__textarea::placeholder,
-:is(#kit, body) .tg-code__input::placeholder {
+:is(#kit, body) .kit-field::placeholder {
   color: #888;
   opacity: 1;
 }
 
-:is(#kit, body) .kit-field:focus,
-:is(#kit, body) .script-textarea:focus,
-:is(#kit, body) .script-select:focus,
-:is(#kit, body) .script-voiceover-edit:focus,
-:is(#kit, body) .script-template-input:focus,
-:is(#kit, body) .form-input:focus,
-:is(#kit, body) .form-select:focus,
-:is(#kit, body) .form-textarea:focus,
-:is(#kit, body) .chat-input:focus,
-:is(#kit, body) .conv-rail__search:focus,
-:is(#kit, body) .conv-row__rename:focus,
-:is(#kit, body) .client-picker__search:focus,
-:is(#kit, body) .agent-skills-add__input:focus,
-:is(#kit, body) .import-logins__paste:focus,
-:is(#kit, body) .type-sheet__input:focus,
-:is(#kit, body) .soul-editor__area:focus,
-:is(#kit, body) .profile-skills__input:focus,
-:is(#kit, body) .profile-skills__textarea:focus,
-:is(#kit, body) .tg-code__input:focus {
+:is(#kit, body) .kit-field:focus {
   background-color: var(--kit-field);
   border-color: var(--kit-metal);
   outline: none;
@@ -806,7 +362,6 @@
   padding: 10px 18px;
 }
 
-/* The words over a field: the kit's mono caption. */
 :is(#kit, body) .script-field > label,
 :is(#kit, body) .form-group > label {
   color: var(--kit-muted);
@@ -817,11 +372,7 @@
   text-transform: uppercase;
 }
 
-/* ---- choice -------------------------------------------------------------- */
 :is(#kit, body) .kit-choice,
-:is(#kit, body) .model-btn,
-:is(#kit, body) .script-history-item,
-:is(#kit, body) .script-template-load,
 :is(#kit, body) .profile-templates__group-head {
   color: var(--kit-metal);
   background: transparent;
@@ -831,9 +382,6 @@
 }
 
 :is(#kit, body) .kit-choice:hover,
-:is(#kit, body) .model-btn:hover,
-:is(#kit, body) .script-history-item:hover,
-:is(#kit, body) .script-template-load:hover,
 :is(#kit, body) .profile-templates__group-head:hover {
   background: rgba(255, 255, 255, 0.04);
   border-color: #888;
@@ -859,52 +407,29 @@
   box-shadow: inset 0 0 0 1px var(--kit-metal);
 }
 
-/* ---- card ---------------------------------------------------------------- */
 :is(#kit, body) .kit-card,
-:is(#kit, body) .script-tips,
-:is(#kit, body) .script-shortcuts-hint,
-:is(#kit, body) .script-output-section,
-:is(#kit, body) .script-output-block,
-:is(#kit, body) .script-templates-panel,
-:is(#kit, body) .broll-prompt-queue,
-:is(#kit, body) .message-content,
-:is(#kit, body) .chat-assets__card,
-:is(#kit, body) .soul-card,
 :is(#kit, body) .profile-topup,
 :is(#kit, body) .hive-account-entry,
-:is(#kit, body) .agent-card,
-:is(#kit, body) .harness-callout,
-:is(#kit, body) .profile-files__card,
-:is(#kit, body) .profile-skills__item,
-:is(#kit, body) .profile-plan__item,
 :is(#kit, body) .profile-blog__item,
-:is(#kit, body) .user-card,
-:is(#kit, body) .remote-browser__note,
-:is(#kit, body) .remote-browser__empty,
-:is(#kit, body) .desks,
-:is(#kit, body) .site-rules,
-:is(#kit, body) .import-logins,
-:is(#kit, body) .feed-error {
+:is(#kit, body) .desks {
   background: rgba(10, 10, 10, 0.82);
   border: 1px solid var(--kit-hair);
   border-radius: var(--kit-card);
   box-shadow: none;
 }
 
-/* A person's own words are the brighter ones. */
-/* The bubbles of the kit (course-chat.t27): the answer is matte glass, the person is black in a light edge. */
 :is(#kit, body) .message .message-content {
   background: rgba(29, 29, 29, 0.72);
   border-color: rgba(48, 48, 48, 0.72);
   border-radius: 14px;
   box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.03);
 }
+
 :is(#kit, body) .message.user .message-content {
   background: rgba(0, 0, 0, 0.55);
   border-color: rgba(255, 255, 255, 0.35);
 }
 
-/* ---- tabs: a line of metal over the open one, no box --------------------- */
 :is(#kit, body) .ai-pipeline__item,
 :is(#kit, body) .profile-tabs__tab {
   position: relative;
@@ -944,7 +469,6 @@
   }
 }
 
-/* The app's own top line speaks the same way. */
 :is(#kit, body) .header .header-tab {
   position: relative;
   background: transparent;
@@ -961,7 +485,6 @@
   background: linear-gradient(90deg, #555, #f8f8f8 50%, #555);
 }
 
-/* ---- nothing here yet ---------------------------------------------------- */
 .kit-empty {
   display: flex;
   flex-direction: column;
@@ -982,7 +505,6 @@
   margin: 0;
 }
 
-/* ---- the sky behind the tabs: panels let it through ---------------------- */
 :is(#kit, body) .kit-sky.chat-page,
 :is(#kit, body) .kit-sky.generate-page,
 :is(#kit, body) .kit-sky.script-page,

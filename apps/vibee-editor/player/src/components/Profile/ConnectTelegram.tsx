@@ -17,6 +17,7 @@ import {
 import { getWebApp, isTelegram } from '@/lib/telegram'
 import { useSetAtom } from 'jotai'
 import { agentTelegramConnectedAtom } from '@/atoms/agentTelegram'
+import { KitButton } from '../Kit/controls'
 
 /**
  * CONNECTING YOUR OWN TELEGRAM — A SCREEN THAT DOES NOT LIE ABOUT WHAT HAPPENS.
@@ -340,8 +341,8 @@ export function ConnectTelegram({
           </p>
         )}
         <p>{t('connect.done.body')}</p>
-        <button
-          type="button"
+        <KitButton
+          own
           className="connect-tg__off"
           disabled={busy}
           onClick={() =>
@@ -355,7 +356,7 @@ export function ConnectTelegram({
           }
         >
           {t('connect.done.off')}
-        </button>
+        </KitButton>
         {error && <p className="connect-tg__error">{error}</p>}
       </section>
     )
@@ -523,14 +524,14 @@ export function ConnectTelegram({
         more to find the way round. Secondary on purpose -- for most people the
         code is one tap and the QR needs a second screen.
       */}
-      <button
-        type="button"
+      <KitButton
+        own
         className="connect-tg__qr"
         disabled={busy}
         onClick={() => void startQr()}
       >
         {t('connect.qr.offer')}
-      </button>
+      </KitButton>
       <p className="connect-tg__hint">{t('connect.qr.offerHint')}</p>
     </section>
   )

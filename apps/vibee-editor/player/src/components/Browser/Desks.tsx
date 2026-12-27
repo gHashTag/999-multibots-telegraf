@@ -9,6 +9,7 @@ import {
   type Desk,
   type Scenario,
 } from '@/lib/remoteBrowser'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * A DESK PER LINE OF WORK (render agent/profiles.ts).
@@ -46,7 +47,7 @@ export function Desks() {
   if (!desks.length) return null
 
   return (
-    <section className="desks" aria-label={t('browser.desks')}>
+    <KitCard as="section" className="desks" aria-label={t('browser.desks')}>
       {/*
        * All desks at once, each in its own window, tiled (render
        * browser/windows.ts). This is what the cron does too.
@@ -54,8 +55,8 @@ export function Desks() {
       <article className="desks__card desks__card--all">
         <h3 className="desks__name">{t('browser.desks.all')}</h3>
         <p className="desks__about">{t('browser.desks.allAbout')}</p>
-        <button
-          type="button"
+        <KitButton
+          own
           className="desks__go"
           disabled={busy !== null}
           onClick={() => {
@@ -70,7 +71,7 @@ export function Desks() {
           }}
         >
           {busy === 'all' ? t('browser.round.going') : t('browser.round')}
-        </button>
+        </KitButton>
         {said.all ? (
           <p className="desks__said" aria-live="polite">
             {t(`browser.round.${said.all}`)}
@@ -84,8 +85,8 @@ export function Desks() {
           <p className="desks__sites">
             {desk.sites.map(s => s.name).join(' · ')}
           </p>
-          <button
-            type="button"
+          <KitButton
+            own
             className="desks__go"
             disabled={busy !== null}
             onClick={() => {
@@ -101,7 +102,7 @@ export function Desks() {
             }}
           >
             {busy === desk.id ? t('browser.round.going') : t('browser.round')}
-          </button>
+          </KitButton>
           {said[desk.id] ? (
             <p className="desks__said" aria-live="polite">
               {t(`browser.round.${said[desk.id]}`)}
@@ -141,6 +142,6 @@ export function Desks() {
           ) : null}
         </article>
       ) : null}
-    </section>
+    </KitCard>
   )
 }

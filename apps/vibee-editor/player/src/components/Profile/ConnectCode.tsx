@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/hooks/useLanguage'
 import { GOES_TO_PHONE, WHERE_KEY, type CodeDelivery } from './connectDelivery'
 import './ConnectCode.css'
+import { KitButton, KitInput } from '../Kit/controls'
 
 /**
  * THE CODE SCREEN, ON ITS OWN.
@@ -101,8 +102,8 @@ export function ConnectCode(props: ConnectCodeProps) {
   return (
     <section className="tg-code">
       <header className="tg-code__top">
-        <button
-          type="button"
+        <KitButton
+          own
           className="tg-code__back"
           onClick={props.onBack}
           disabled={props.busy}
@@ -110,7 +111,7 @@ export function ConnectCode(props: ConnectCodeProps) {
           {/* An arrow plus the word: an arrow alone is a guess, and this is
               the only way out of the screen if the number was mistyped. */}
           <span aria-hidden="true">←</span> {t('connect.back')}
-        </button>
+        </KitButton>
         <span className="tg-code__step">
           {t('connect.step', { n: 2, total: 2 })}
         </span>
@@ -170,26 +171,26 @@ export function ConnectCode(props: ConnectCodeProps) {
       */}
       {props.delivery === 'app' && props.onOpenChat && (
         <div className="tg-code__chat">
-          <button
-            type="button"
+          <KitButton
+            own
             className="tg-code__open-chat"
             onClick={props.onOpenChat}
             disabled={props.busy}
           >
             {t('connect.code.openChat')}
-          </button>
+          </KitButton>
           <p className="tg-code__hint">{t('connect.code.openChatHint')}</p>
         </div>
       )}
 
-      <button
-        type="button"
+      <KitButton
+        own
         className="tg-code__change"
         onClick={props.onBack}
         disabled={props.busy}
       >
         {t('connect.code.change')}
-      </button>
+      </KitButton>
 
       <div
         className={`tg-code__field${focused ? ' is-focused' : ''}`}
@@ -220,7 +221,7 @@ export function ConnectCode(props: ConnectCodeProps) {
             {digits[i] ?? ''}
           </span>
         ))}
-        <input
+        <KitInput
           ref={field}
           className="tg-code__input"
           value={digits}
@@ -241,14 +242,15 @@ export function ConnectCode(props: ConnectCodeProps) {
 
       {props.error && <p className="tg-code__error">{props.error}</p>}
 
-      <button
-        type="button"
+      <KitButton
+        role="primary"
+        own
         className="tg-code__go"
         disabled={!ready}
         onClick={props.onSubmit}
       >
         {props.busy ? t('connect.code.going') : t('connect.code.go')}
-      </button>
+      </KitButton>
 
       {/*
         The warning sits BELOW the action, deliberately. Above the field it
@@ -277,14 +279,14 @@ export function ConnectCode(props: ConnectCodeProps) {
           {t('connect.code.resendIn', { sec: left })}
         </p>
       ) : (
-        <button
-          type="button"
+        <KitButton
+          own
           className="tg-code__resend"
           disabled={props.busy}
           onClick={props.onResend}
         >
           {t('connect.code.resend')}
-        </button>
+        </KitButton>
       )}
 
       {/*
@@ -297,14 +299,14 @@ export function ConnectCode(props: ConnectCodeProps) {
         bottom, where somebody who has run out of things to try will look.
       */}
       {props.onUseQr && (
-        <button
-          type="button"
+        <KitButton
+          own
           className="tg-code__use-qr"
           disabled={props.busy}
           onClick={props.onUseQr}
         >
           {t('connect.code.useQr')}
-        </button>
+        </KitButton>
       )}
     </section>
   )

@@ -31,6 +31,7 @@ import {
   type LeadMedia,
   type Reached,
 } from '@/lib/crm'
+import { KitButton } from '../components/Kit/controls'
 
 /**
  * ONE CLIENT, ON ONE SCREEN.
@@ -361,8 +362,9 @@ export default function CrmClientPage() {
             />{' '}
             {t('crm.client.duets.dry')}
           </label>
-          <button
-            type="button"
+          <KitButton
+            role="primary"
+            own
             className="crm-client__duet-go"
             onClick={onStartDuet}
             disabled={duetBusy || duetConfirming}
@@ -370,7 +372,7 @@ export default function CrmClientPage() {
             {duetBusy
               ? t('crm.client.duets.starting')
               : t('crm.client.duets.start')}
-          </button>
+          </KitButton>
         </div>
         {duetConfirming ? (
           <div className="crm-client__duet-confirm" role="alert">

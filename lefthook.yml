@@ -128,6 +128,13 @@ pre-commit:
       run: node scripts/check-t27-specs.mjs
       fail_text: 'A .t27 spec of record breaks a law: see the lines above (skill t27-spec-first).'
 
+    # 8a. One design system (owner, 2026-12-27): controls.css is what
+    #     kit-controls.t27 says, and no screen draws a new control by hand.
+    kit:
+      glob: 'apps/vibee-editor/**/*.{ts,tsx,css,t27}'
+      run: node scripts/kit-sheet.mjs --check && node scripts/kit-census.mjs --check
+      fail_text: 'The screen left the T27 UI Kit: see the lines above (AGENTS.md, 8a; skill t27-ui-kit-app).'
+
     # 8b. New logic in the bot is written in .t27 and nowhere else (owner,
     #     2026-10-09). A new predicate or threshold in src/ or the render's
     #     src/ must come from <id>.logic.ts / <id>.gen.ts; plumbing says why

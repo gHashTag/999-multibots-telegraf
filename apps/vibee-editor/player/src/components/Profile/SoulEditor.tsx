@@ -13,6 +13,7 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
 import './SoulEditor.css'
+import { KitArea, KitButton } from '../Kit/controls'
 
 /**
  * «Мой SOUL» + скиллы агента — раздел профиля для ВЛАДЕЛЬЦА аккаунта.
@@ -154,7 +155,7 @@ export function SoulEditor() {
 
       {error && <div className="soul-editor__error">{error}</div>}
 
-      <textarea
+      <KitArea
         className="soul-editor__area"
         value={draft}
         onChange={e => setDraft(e.target.value)}
@@ -164,15 +165,16 @@ export function SoulEditor() {
       />
 
       <div className="soul-editor__actions">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="soul-editor__save"
           onClick={() => void handleSave()}
           disabled={saving}
         >
           {saving ? <Loader2 size={14} className="spin" /> : <Save size={14} />}
           <span>{savedFlash ? t('soul.saved') : t('soul.save')}</span>
-        </button>
+        </KitButton>
         {/*
           ПЕРЕВОД ОДНИМ НАЖАТИЕМ.
 
@@ -183,22 +185,22 @@ export function SoulEditor() {
           Перевод кладём В ПОЛЕ, а не сохраняем: это черновик, и решает
           человек. Молча заменить чужие слова о себе нельзя даже переводом.
         */}
-        <button
-          type="button"
+        <KitButton
+          own
           className="soul-editor__template"
           disabled={перевожу || !draft.trim()}
           onClick={() => void перевести()}
         >
           {перевожу ? 'Перевожу…' : 'На английский'}
-        </button>
+        </KitButton>
         {!soul && (
-          <button
-            type="button"
+          <KitButton
+            own
             className="soul-editor__template"
             onClick={() => setDraft(SOUL_TEMPLATE)}
           >
             {t('soul.fillTemplate')}
-          </button>
+          </KitButton>
         )}
         <span className="soul-editor__counter">{draft.length}/32768</span>
       </div>

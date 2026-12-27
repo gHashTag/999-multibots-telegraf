@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { UserX, Lock } from 'lucide-react'
 import {
@@ -45,6 +45,7 @@ import { CloneNetworksCard } from '@/components/Profile/CloneNetworksCard'
 import { MetaConnectCard } from '@/components/Profile/MetaConnectCard'
 import { loadSoulAtom, soulAtom, soulLoadedAtom } from '@/atoms/soul'
 import '@/components/Profile/Profile.css'
+import { KitLink } from '../components/Kit/controls'
 
 export function ProfilePage() {
   const { t } = useLanguage()
@@ -338,9 +339,14 @@ export function ProfilePage() {
               <Lock size={64} />
               <h2>{t('profile.club_only')}</h2>
               <p>{t('profile.club_only_desc')}</p>
-              <Link to="/profile" className="profile-page__error-home">
+              <KitLink
+                role="primary"
+                own
+                to="/profile"
+                className="profile-page__error-home"
+              >
                 {t('profile.club_only_cta')}
-              </Link>
+              </KitLink>
             </div>
           </div>
         </div>
@@ -359,9 +365,14 @@ export function ProfilePage() {
               <UserX size={64} />
               <h2>{t('profile.not_found')}</h2>
               <p>{error || t('profile.not_found_desc')}</p>
-              <Link to="/" className="profile-page__error-home">
+              <KitLink
+                role="primary"
+                own
+                to="/"
+                className="profile-page__error-home"
+              >
                 {t('common.go_home')}
-              </Link>
+              </KitLink>
             </div>
           </div>
         </div>

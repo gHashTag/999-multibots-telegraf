@@ -27,6 +27,7 @@ import {
   DEFAULT_HEIGHT,
 } from '@vibee/atoms'
 import './ResultsGallery.css'
+import { KitButton } from '../Kit/controls'
 
 interface ResultsGalleryProps {
   tab: 'image' | 'video' | 'audio' | 'lipsync'
@@ -209,28 +210,31 @@ export function ResultsGallery({ tab }: ResultsGalleryProps) {
                 <span className="result-name">{result.name}</span>
                 <div className="result-actions">
                   {result.type === 'video' && (
-                    <button
+                    <KitButton
+                      own
                       className="result-action-btn result-share-btn"
                       onClick={() => handleShare(result)}
                       title={t('publish.share')}
                     >
                       <Share2 size={16} />
-                    </button>
+                    </KitButton>
                   )}
-                  <button
+                  <KitButton
+                    own
                     className="result-action-btn result-add-timeline-btn"
                     onClick={() => handleAddToTimeline(result)}
                     title={t('generate.addToTimeline')}
                   >
                     <Plus size={16} />
-                  </button>
-                  <button
+                  </KitButton>
+                  <KitButton
+                    own
                     className="result-action-btn result-remove-btn"
                     onClick={() => handleRemoveResult(result.id)}
                     title={t('generate.remove')}
                   >
                     <Trash2 size={16} />
-                  </button>
+                  </KitButton>
                 </div>
               </div>
             </div>

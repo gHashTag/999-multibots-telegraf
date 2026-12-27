@@ -14,7 +14,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
 import { Header } from '@/components/Header'
-import { KitButton } from '@/components/Kit/controls'
+import { KitArea, KitButton, KitCard } from '@/components/Kit/controls'
 import { AgStatusLine } from '@/components/Kit/agent'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import { KitMark } from '@/components/Kit/KitMark'
@@ -110,17 +110,17 @@ export function RoomPage({ id }: { id: string }) {
             {name}
           </span>
         )}
-        <div className="message-content">
+        <KitCard className="message-content">
           {x.agent ? <ChatAssets text={x.text} /> : plain(x.text)}
-        </div>
+        </KitCard>
         {mine ? (
-          <button
-            type="button"
+          <KitButton
+            own
             className="message-action"
             onClick={() => void unsay(x.n)}
           >
             {c.unsay}
-          </button>
+          </KitButton>
         ) : null}
       </div>
     )
@@ -141,13 +141,13 @@ export function RoomPage({ id }: { id: string }) {
         />
         <div className="chat-main">
           <header className="room-head">
-            <button
-              type="button"
+            <KitButton
+              own
               className="chat-conv-btn chat-conv-btn--rail"
               onClick={() => setRail(true)}
             >
               {t('chat.conv.title')}
-            </button>
+            </KitButton>
             <h1>{seen?.room.name ?? ''}</h1>
             {seen?.place === 'member' ? (
               <RoomPeople lang={l} seen={seen} act={act} onLeft={home} />
@@ -217,7 +217,7 @@ export function RoomPage({ id }: { id: string }) {
                 </p>
               ) : null}
               <div className="chat-input-container">
-                <textarea
+                <KitArea
                   ref={field}
                   className="chat-input chat-input--area"
                   rows={1}
@@ -245,15 +245,16 @@ export function RoomPage({ id }: { id: string }) {
                     onPick={setTo}
                   />
                 </div>
-                <button
-                  type="button"
+                <KitButton
+                  role="primary"
+                  own
                   className="send-btn"
                   aria-label={t('chat.send')}
                   disabled={sending || !text.trim()}
                   onClick={() => void send()}
                 >
                   <KitMark size={24} />
-                </button>
+                </KitButton>
               </div>
             </div>
           ) : null}

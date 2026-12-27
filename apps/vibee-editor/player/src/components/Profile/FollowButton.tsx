@@ -1,32 +1,39 @@
-import { useState } from 'react';
-import { UserPlus, UserMinus } from 'lucide-react';
-import { useLanguage } from '@/hooks/useLanguage';
+import { useState } from 'react'
+import { UserPlus, UserMinus } from 'lucide-react'
+import { useLanguage } from '@/hooks/useLanguage'
+import { KitButton } from '../Kit/controls'
 
 interface FollowButtonProps {
-  isFollowing: boolean;
-  onClick: () => Promise<void>;
-  size?: 'small' | 'medium' | 'large';
+  isFollowing: boolean
+  onClick: () => Promise<void>
+  size?: 'small' | 'medium' | 'large'
 }
 
-export function FollowButton({ isFollowing, onClick, size = 'medium' }: FollowButtonProps) {
-  const { t } = useLanguage();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+export function FollowButton({
+  isFollowing,
+  onClick,
+  size = 'medium',
+}: FollowButtonProps) {
+  const { t } = useLanguage()
+  const [isLoading, setIsLoading] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
 
   const handleClick = async () => {
-    if (isLoading) return;
-    setIsLoading(true);
+    if (isLoading) return
+    setIsLoading(true)
     try {
-      await onClick();
+      await onClick()
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
-  const showUnfollow = isFollowing && isHovered;
+  const showUnfollow = isFollowing && isHovered
 
   return (
-    <button
+    <KitButton
+      role="primary"
+      own
       className={`follow-button follow-button--${size} ${isFollowing ? 'follow-button--following' : ''} ${showUnfollow ? 'follow-button--unfollow' : ''}`}
       onClick={handleClick}
       onMouseEnter={() => setIsHovered(true)}
@@ -50,6 +57,6 @@ export function FollowButton({ isFollowing, onClick, size = 'medium' }: FollowBu
           <span>{t('profile.follow')}</span>
         </>
       )}
-    </button>
-  );
+    </KitButton>
+  )
 }

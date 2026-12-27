@@ -4,6 +4,7 @@ import { useAgentAcceptance } from '@/hooks/useAgentAcceptance'
 import { MARKETPLACE_AGENTS } from '../../../../packages/vibee-atoms/src/agent-marketplace'
 import { helpersFor } from '@/lib/clientHelpers'
 import './ClientHelperPicker.css'
+import { KitButton } from '../Kit/controls'
 
 /**
  * WHICH SPECIALIST HELPS WITH THIS CLIENT (owner, 2026-09-26: "add the
@@ -33,9 +34,9 @@ export function ClientHelperPicker({
   const helpers = helpersFor(MARKETPLACE_AGENTS, keeper, verdicts)
   if (!helpers.length) return null
   const chip = (id: string | null, label: string, title?: string) => (
-    <button
+    <KitButton
+      role="chip"
       key={id ?? 'none'}
-      type="button"
       className="client-helper__chip"
       aria-pressed={value === id}
       title={title}
@@ -43,7 +44,7 @@ export function ClientHelperPicker({
       onClick={() => onChange(id)}
     >
       {label}
-    </button>
+    </KitButton>
   )
   return (
     <div

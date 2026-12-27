@@ -63,6 +63,13 @@ import {
   type Platform,
 } from '@/atoms'
 import './Script.css'
+import {
+  KitArea,
+  KitButton,
+  KitCard,
+  KitInput,
+  KitSelect,
+} from '../components/Kit/controls'
 
 // Rate limiter configuration
 const RATE_LIMIT_KEY = 'script-generation'
@@ -362,14 +369,15 @@ ${caption?.hashtags?.join(' ') || ''}
               ? 'Опишите тему видео — получите сценарий, озвучку, обложку и посты'
               : 'Describe the video topic to get a script, voiceover, cover and posts'}
           </p>
-          <button
-            type="button"
+          <KitButton
+            role="primary"
+            own
             className="script-output-cta"
             onClick={() => setIsSidebarExpanded(true)}
           >
             <Sparkles size={16} />
             {lang === 'ru' ? 'Написать тему' : 'Write a topic'}
-          </button>
+          </KitButton>
         </div>
       )
     }
@@ -397,7 +405,7 @@ ${caption?.hashtags?.join(' ') || ''}
       switch (tab) {
         case 'voiceover':
           return (
-            <div className="script-output-section">
+            <KitCard className="script-output-section">
               <div className="script-output-header">
                 <h3>
                   {lang === 'ru' ? 'Текст для озвучки' : 'Voiceover Script'}
@@ -414,7 +422,7 @@ ${caption?.hashtags?.join(' ') || ''}
               </div>
               <div className="script-output-content">
                 {isEditingVoiceover ? (
-                  <textarea
+                  <KitArea
                     className="script-voiceover-edit"
                     value={editedVoiceover}
                     onChange={e => setEditedVoiceover(e.target.value)}
@@ -427,31 +435,35 @@ ${caption?.hashtags?.join(' ') || ''}
               <div className="script-output-actions">
                 {isEditingVoiceover ? (
                   <>
-                    <button
+                    <KitButton
+                      own
                       className="script-action-btn"
                       onClick={handleCancelEditVoiceover}
                     >
                       <RotateCcw size={16} />
                       {lang === 'ru' ? 'Отмена' : 'Cancel'}
-                    </button>
-                    <button
+                    </KitButton>
+                    <KitButton
+                      own
                       className="script-action-btn primary"
                       onClick={handleSaveVoiceover}
                     >
                       <Save size={16} />
                       {lang === 'ru' ? 'Сохранить' : 'Save'}
-                    </button>
+                    </KitButton>
                   </>
                 ) : (
                   <>
-                    <button
+                    <KitButton
+                      own
                       className="script-action-btn"
                       onClick={handleStartEditVoiceover}
                     >
                       <Edit3 size={16} />
                       {lang === 'ru' ? 'Редактировать' : 'Edit'}
-                    </button>
-                    <button
+                    </KitButton>
+                    <KitButton
+                      own
                       className="script-action-btn"
                       onClick={() =>
                         copyToClipboard(voiceoverText, 'voiceover')
@@ -469,23 +481,24 @@ ${caption?.hashtags?.join(' ') || ''}
                         : lang === 'ru'
                           ? 'Копировать'
                           : 'Copy'}
-                    </button>
-                    <button
+                    </KitButton>
+                    <KitButton
+                      own
                       className="script-action-btn primary"
                       onClick={handleUseInAvatar}
                     >
                       <ChevronRight size={16} />
                       {lang === 'ru' ? 'Озвучить' : 'Generate Audio'}
-                    </button>
+                    </KitButton>
                   </>
                 )}
               </div>
-            </div>
+            </KitCard>
           )
 
         case 'cover':
           return (
-            <div className="script-output-section">
+            <KitCard className="script-output-section">
               <div className="script-output-header">
                 <h3>{lang === 'ru' ? 'Промпт для обложки' : 'Cover Prompt'}</h3>
               </div>
@@ -493,7 +506,8 @@ ${caption?.hashtags?.join(' ') || ''}
                 <pre className="script-cover-prompt">{output.coverPrompt}</pre>
               </div>
               <div className="script-output-actions">
-                <button
+                <KitButton
+                  own
                   className="script-action-btn"
                   onClick={() => copyToClipboard(output.coverPrompt, 'cover')}
                 >
@@ -509,23 +523,24 @@ ${caption?.hashtags?.join(' ') || ''}
                     : lang === 'ru'
                       ? 'Копировать'
                       : 'Copy'}
-                </button>
-                <button
+                </KitButton>
+                <KitButton
+                  own
                   className="script-action-btn primary"
                   onClick={handleUseInImage}
                 >
                   <ChevronRight size={16} />
                   {lang === 'ru' ? 'Сгенерировать' : 'Generate Image'}
-                </button>
+                </KitButton>
               </div>
-            </div>
+            </KitCard>
           )
 
         case 'broll': {
           // Safely get broll array
           const brollSegments = Array.isArray(output.broll) ? output.broll : []
           return (
-            <div className="script-output-section">
+            <KitCard className="script-output-section">
               <div className="script-output-header">
                 <h3>{lang === 'ru' ? 'B-Roll сегменты' : 'B-Roll Segments'}</h3>
                 <span className="script-segment-count">
@@ -558,7 +573,8 @@ ${caption?.hashtags?.join(' ') || ''}
                           </span>
                         ))}
                       </div>
-                      <button
+                      <KitButton
+                        own
                         className="script-broll-copy"
                         onClick={() =>
                           copyToClipboard(
@@ -572,13 +588,14 @@ ${caption?.hashtags?.join(' ') || ''}
                         ) : (
                           <Copy size={14} />
                         )}
-                      </button>
+                      </KitButton>
                     </div>
                   ))}
                 </div>
               )}
               <div className="script-output-actions">
-                <button
+                <KitButton
+                  own
                   className="script-action-btn"
                   onClick={() =>
                     copyToClipboard(
@@ -594,17 +611,18 @@ ${caption?.hashtags?.join(' ') || ''}
                     <Copy size={16} />
                   )}
                   {lang === 'ru' ? 'Копировать JSON' : 'Copy JSON'}
-                </button>
-                <button
+                </KitButton>
+                <KitButton
+                  own
                   className="script-action-btn primary"
                   onClick={handleUseBrollInVideo}
                   disabled={brollSegments.length === 0}
                 >
                   <ChevronRight size={16} />
                   {lang === 'ru' ? 'Сгенерировать видео' : 'Generate Video'}
-                </button>
+                </KitButton>
               </div>
-            </div>
+            </KitCard>
           )
         }
 
@@ -617,16 +635,17 @@ ${caption?.hashtags?.join(' ') || ''}
           const captionLimit =
             caption?.charLimit || PLATFORM_LIMITS[selectedPlatform]
           return (
-            <div className="script-output-section">
+            <KitCard className="script-output-section">
               <div className="script-platform-tabs">
                 {PLATFORM_CONFIG.map(platform => (
-                  <button
+                  <KitButton
+                    role="chip"
                     key={platform.id}
                     className={`script-platform-tab ${selectedPlatform === platform.id ? 'active' : ''}`}
                     onClick={() => setSelectedPlatform(platform.id)}
                   >
                     <span>{platform.label}</span>
-                  </button>
+                  </KitButton>
                 ))}
               </div>
               {captionText ? (
@@ -653,7 +672,8 @@ ${caption?.hashtags?.join(' ') || ''}
                     </span>
                   </div>
                   <div className="script-output-actions">
-                    <button
+                    <KitButton
+                      own
                       className="script-action-btn"
                       onClick={() =>
                         copyToClipboard(
@@ -672,7 +692,7 @@ ${caption?.hashtags?.join(' ') || ''}
                       {lang === 'ru'
                         ? 'Копировать с хештегами'
                         : 'Copy with hashtags'}
-                    </button>
+                    </KitButton>
                   </div>
                 </>
               ) : (
@@ -685,7 +705,7 @@ ${caption?.hashtags?.join(' ') || ''}
                   </p>
                 </div>
               )}
-            </div>
+            </KitCard>
           )
         }
 
@@ -697,13 +717,13 @@ ${caption?.hashtags?.join(' ') || ''}
     return (
       <>
         {OUTPUT_TABS.map(t => (
-          <section key={t.id} className="script-output-block">
+          <KitCard as="section" key={t.id} className="script-output-block">
             <h4 className="script-output-block-title">
               <t.icon size={15} />
               {lang === 'ru' ? t.labelRu : t.labelEn}
             </h4>
             {одинВывод(t.id)}
-          </section>
+          </KitCard>
         ))}
       </>
     )
@@ -756,7 +776,7 @@ ${caption?.hashtags?.join(' ') || ''}
             <div className="script-field">
               <label>{lang === 'ru' ? 'Тема видео' : 'Video Topic'}</label>
               <div className="script-textarea-wrapper">
-                <textarea
+                <KitArea
                   className="script-textarea"
                   value={input.topic}
                   onChange={e => setInput({ ...input, topic: e.target.value })}
@@ -767,21 +787,22 @@ ${caption?.hashtags?.join(' ') || ''}
                   }
                   rows={3}
                 />
-                <button
-                  type="button"
+                <KitButton
+                  role="round"
+                  own
                   className={`script-voice-btn ${isListening ? 'listening' : ''}`}
                   onClick={toggleVoiceInput}
                   title={lang === 'ru' ? 'Голосовой ввод' : 'Voice input'}
                 >
                   {isListening ? <MicOff size={16} /> : <Mic size={16} />}
-                </button>
+                </KitButton>
               </div>
             </div>
 
             {/* Niche */}
             <div className="script-field">
               <label>{lang === 'ru' ? 'Ниша' : 'Niche'}</label>
-              <select
+              <KitSelect
                 className="script-select"
                 value={input.niche}
                 onChange={e =>
@@ -793,7 +814,7 @@ ${caption?.hashtags?.join(' ') || ''}
                     {getLabel(opt)}
                   </option>
                 ))}
-              </select>
+              </KitSelect>
             </div>
 
             {/* Style */}
@@ -801,7 +822,8 @@ ${caption?.hashtags?.join(' ') || ''}
               <label>{lang === 'ru' ? 'Стиль' : 'Style'}</label>
               <div className="script-chips">
                 {STYLE_OPTIONS.map(opt => (
-                  <button
+                  <KitButton
+                    role="chip"
                     key={opt.value}
                     className={`script-chip ${input.style === opt.value ? 'active' : ''}`}
                     onClick={() =>
@@ -809,7 +831,7 @@ ${caption?.hashtags?.join(' ') || ''}
                     }
                   >
                     {getLabel(opt)}
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -819,7 +841,8 @@ ${caption?.hashtags?.join(' ') || ''}
               <label>{lang === 'ru' ? 'Длительность' : 'Duration'}</label>
               <div className="script-chips">
                 {DURATION_OPTIONS.map(opt => (
-                  <button
+                  <KitButton
+                    role="chip"
                     key={opt.value}
                     className={`script-chip ${input.duration === opt.value ? 'active' : ''}`}
                     onClick={() =>
@@ -830,7 +853,7 @@ ${caption?.hashtags?.join(' ') || ''}
                     }
                   >
                     {opt.label}
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -841,18 +864,20 @@ ${caption?.hashtags?.join(' ') || ''}
                 {lang === 'ru' ? 'Язык сценария' : 'Script Language'}
               </label>
               <div className="script-chips">
-                <button
+                <KitButton
+                  role="chip"
                   className={`script-chip ${input.language === 'ru' ? 'active' : ''}`}
                   onClick={() => setInput({ ...input, language: 'ru' })}
                 >
                   {lang === 'ru' ? 'Русский' : 'Russian'}
-                </button>
-                <button
+                </KitButton>
+                <KitButton
+                  role="chip"
                   className={`script-chip ${input.language === 'en' ? 'active' : ''}`}
                   onClick={() => setInput({ ...input, language: 'en' })}
                 >
                   {lang === 'ru' ? 'Английский' : 'English'}
-                </button>
+                </KitButton>
               </div>
             </div>
 
@@ -865,7 +890,9 @@ ${caption?.hashtags?.join(' ') || ''}
             )}
 
             {/* Generate Button */}
-            <button
+            <KitButton
+              role="primary"
+              own
               className="script-generate-btn"
               onClick={handleGenerate}
               disabled={isGenerating || !input.topic.trim()}
@@ -887,11 +914,12 @@ ${caption?.hashtags?.join(' ') || ''}
                   <span className="script-shortcut">⌘↵</span>
                 </>
               )}
-            </button>
+            </KitButton>
 
             {/* History Toggle */}
             {history.length > 0 && (
-              <button
+              <KitButton
+                own
                 className="script-history-toggle"
                 onClick={() => setShowHistory(!showHistory)}
               >
@@ -899,7 +927,7 @@ ${caption?.hashtags?.join(' ') || ''}
                 {lang === 'ru'
                   ? `История (${history.length})`
                   : `History (${history.length})`}
-              </button>
+              </KitButton>
             )}
 
             {/* Preview */}
@@ -908,7 +936,7 @@ ${caption?.hashtags?.join(' ') || ''}
             )}
 
             {/* Keyboard Shortcuts Hint */}
-            <div className="script-shortcuts-hint">
+            <KitCard className="script-shortcuts-hint">
               <span className="script-shortcuts-title">
                 {lang === 'ru' ? 'Горячие клавиши:' : 'Shortcuts:'}
               </span>
@@ -926,18 +954,18 @@ ${caption?.hashtags?.join(' ') || ''}
                   {lang === 'ru' ? 'Очистить' : 'Clear'}
                 </span>
               </div>
-            </div>
+            </KitCard>
 
             {/* Clear Button */}
             {data && (
-              <button className="script-clear-btn" onClick={clearScript}>
+              <KitButton own className="script-clear-btn" onClick={clearScript}>
                 <Trash2 size={16} />
                 {lang === 'ru' ? 'Очистить' : 'Clear'}
-              </button>
+              </KitButton>
             )}
 
             {/* Prompt Tips */}
-            <div className="script-tips">
+            <KitCard className="script-tips">
               <div className="script-tips-header">
                 <Lightbulb size={14} />
                 <span>{lang === 'ru' ? 'Советы' : 'Tips'}</span>
@@ -964,10 +992,11 @@ ${caption?.hashtags?.join(' ') || ''}
                     : 'Cut every 3-5 sec'}
                 </li>
               </ul>
-            </div>
+            </KitCard>
 
             {/* Templates Toggle */}
-            <button
+            <KitButton
+              own
               className="script-templates-toggle"
               onClick={() => setShowTemplates(!showTemplates)}
             >
@@ -975,12 +1004,12 @@ ${caption?.hashtags?.join(' ') || ''}
               {lang === 'ru'
                 ? `Шаблоны (${templates.length})`
                 : `Templates (${templates.length})`}
-            </button>
+            </KitButton>
           </div>
 
           {/* Templates Panel */}
           {showTemplates && (
-            <div className="script-templates-panel">
+            <KitCard className="script-templates-panel">
               <div className="script-templates-header">
                 <h3>{lang === 'ru' ? 'Мои шаблоны' : 'My Templates'}</h3>
                 <button
@@ -993,7 +1022,7 @@ ${caption?.hashtags?.join(' ') || ''}
 
               {/* Save new template */}
               <div className="script-template-save">
-                <input
+                <KitInput
                   type="text"
                   className="script-template-input"
                   value={newTemplateName}
@@ -1003,13 +1032,15 @@ ${caption?.hashtags?.join(' ') || ''}
                   }
                   onKeyDown={e => e.key === 'Enter' && handleSaveTemplate()}
                 />
-                <button
+                <KitButton
+                  role="primary"
+                  own
                   className="script-template-save-btn"
                   onClick={handleSaveTemplate}
                   disabled={!newTemplateName.trim()}
                 >
                   <Plus size={16} />
-                </button>
+                </KitButton>
               </div>
 
               {/* Template list */}
@@ -1023,7 +1054,8 @@ ${caption?.hashtags?.join(' ') || ''}
                 ) : (
                   templates.map(template => (
                     <div key={template.id} className="script-template-item">
-                      <button
+                      <KitButton
+                        role="choice"
                         className="script-template-load"
                         onClick={() => {
                           loadTemplate(template.id)
@@ -1046,7 +1078,7 @@ ${caption?.hashtags?.join(' ') || ''}
                           }{' '}
                           {template.duration}s
                         </span>
-                      </button>
+                      </KitButton>
                       <button
                         className="script-template-delete"
                         onClick={() => deleteTemplate(template.id)}
@@ -1057,7 +1089,7 @@ ${caption?.hashtags?.join(' ') || ''}
                   ))
                 )}
               </div>
-            </div>
+            </KitCard>
           )}
 
           {/* History Panel */}
@@ -1076,7 +1108,8 @@ ${caption?.hashtags?.join(' ') || ''}
               </div>
               <div className="script-history-list">
                 {history.map((item, index) => (
-                  <button
+                  <KitButton
+                    role="choice"
                     key={index}
                     className="script-history-item"
                     onClick={() => {
@@ -1112,7 +1145,7 @@ ${caption?.hashtags?.join(' ') || ''}
                         }
                       </span>
                     </div>
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -1126,7 +1159,9 @@ ${caption?.hashtags?.join(' ') || ''}
               нажатия, а не разделы. Кнопка «копировать всё» осталась. */}
           <div className="script-output-tools">
             {data?.output && (
-              <button
+              <KitButton
+                role="primary"
+                own
                 className="script-copy-all-btn"
                 onClick={handleCopyAll}
                 title={
@@ -1147,7 +1182,7 @@ ${caption?.hashtags?.join(' ') || ''}
                   : lang === 'ru'
                     ? 'Копировать всё'
                     : 'Copy All'}
-              </button>
+              </KitButton>
             )}
           </div>
 

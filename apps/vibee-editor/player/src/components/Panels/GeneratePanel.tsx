@@ -84,6 +84,7 @@ import {
 } from '@/lib/brollPromptQueue'
 import { generationRefusalText } from '@/lib/generationRefusal'
 import './GeneratePanel.css'
+import { KitArea, KitButton, KitCard } from '../Kit/controls'
 
 // Re-export GenerateTab type for use in Editor.tsx
 export type { GenerateTab }
@@ -965,21 +966,22 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               <label>{t('generate.model')}</label>
               <div className="model-buttons">
                 {IMAGE_MODELS.map(model => (
-                  <button
+                  <KitButton
+                    role="choice"
                     key={model.id}
                     className={`model-btn model-btn-image ${imageModel === model.id ? 'active' : ''}`}
                     onClick={() => setImageModel(model.id)}
                   >
                     <span className="model-name">{model.name}</span>
                     <span className="model-desc">{model.description}</span>
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
 
             <div className="form-group">
               <label>{t('generate.prompt')}</label>
-              <textarea
+              <KitArea
                 value={imagePrompt}
                 onChange={e => setImagePrompt(e.target.value)}
                 placeholder={t('generate.promptPlaceholder')}
@@ -1005,19 +1007,22 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                 <label>{t('generate.aspectRatio')}</label>
                 <div className="form-chips">
                   {ASPECT_RATIOS.map(ratio => (
-                    <button
+                    <KitButton
+                      role="chip"
                       key={ratio}
                       className={`form-chip ${imageAspect === ratio ? 'active' : ''}`}
                       onClick={() => setImageAspect(ratio)}
                     >
                       {ratio}
-                    </button>
+                    </KitButton>
                   ))}
                 </div>
               </div>
             )}
 
-            <button
+            <KitButton
+              role="primary"
+              own
               className="generate-btn"
               onClick={handleGenerateImage}
               disabled={
@@ -1038,7 +1043,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   {подписьЦены('image_generate', imageModel)}
                 </>
               )}
-            </button>
+            </KitButton>
 
             {/* Причина ТЕКСТОМ: `title` на телефоне не видно. */}
             {почемуНельзя(
@@ -1095,20 +1100,22 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                         }}
                       />
                       <div className="result-actions">
-                        <button
+                        <KitButton
+                          own
                           className="result-add-btn"
                           onClick={() => handleAddToTimeline(result)}
                           title={t('generate.addToTimeline')}
                         >
                           <Plus size={14} />
-                        </button>
-                        <button
+                        </KitButton>
+                        <KitButton
+                          own
                           className="result-remove-btn"
                           onClick={() => handleRemoveResult('image', result.id)}
                           title={t('generate.remove')}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </KitButton>
                       </div>
                     </div>
                   ))}
@@ -1125,7 +1132,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               <label>{t('generate.model')}</label>
               <div className="model-buttons">
                 {VIDEO_MODELS.map(model => (
-                  <button
+                  <KitButton
+                    role="choice"
                     key={model.id}
                     className={`model-btn model-btn-video ${videoModel === model.id ? 'active' : ''}`}
                     onClick={() => {
@@ -1145,13 +1153,14 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   >
                     <span className="model-name">{model.name}</span>
                     <span className="model-desc">{model.description}</span>
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
 
             {brollPromptQueue.length > 0 && (
-              <section
+              <KitCard
+                as="section"
                 className="broll-prompt-queue"
                 aria-label="Кадры сценария"
               >
@@ -1163,9 +1172,9 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                 </div>
                 <div className="broll-prompt-queue__items">
                   {brollPromptQueue.map((shot, index) => (
-                    <button
+                    <KitButton
+                      role="chip"
                       key={`${shot.index}:${shot.prompt}`}
-                      type="button"
                       className={`broll-prompt-queue__item${index === activeBrollPromptIndex ? ' is-active' : ''}${completedBrollPrompts.has(index) ? ' is-complete' : ''}`}
                       onClick={() => selectBrollPrompt(index)}
                       title={shot.prompt}
@@ -1175,7 +1184,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                       {completedBrollPrompts.has(index) && (
                         <span aria-label="Готово">✓</span>
                       )}
-                    </button>
+                    </KitButton>
                   ))}
                 </div>
                 <p className="broll-prompt-queue__hint">
@@ -1183,12 +1192,12 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                     ? 'Выберите кадр, проверьте промпт и запускайте каждый отдельно. Следующий кадр подставится сам, но генерация не начнётся без нажатия.'
                     : 'Choose a shot, review its prompt, and run each one separately. The next shot is prefilled, but generation never starts without a click.'}
                 </p>
-              </section>
+              </KitCard>
             )}
 
             <div className="form-group">
               <label>{t('generate.prompt')}</label>
-              <textarea
+              <KitArea
                 value={videoPrompt}
                 onChange={e => setVideoPrompt(e.target.value)}
                 placeholder={t('generate.videoPromptPlaceholder')}
@@ -1216,13 +1225,14 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                       ? KIE_VIDEO_DURATIONS
                       : DURATIONS
                     ).map(dur => (
-                      <button
+                      <KitButton
+                        role="chip"
                         key={dur}
                         className={`form-chip ${videoDuration === dur ? 'active' : ''}`}
                         onClick={() => setVideoDuration(dur)}
                       >
                         {dur}
-                      </button>
+                      </KitButton>
                     ))}
                   </div>
                 </div>
@@ -1233,20 +1243,23 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   <label>{t('generate.aspectRatio')}</label>
                   <div className="form-chips">
                     {ASPECT_RATIOS.slice(0, 3).map(ratio => (
-                      <button
+                      <KitButton
+                        role="chip"
                         key={ratio}
                         className={`form-chip ${videoAspect === ratio ? 'active' : ''}`}
                         onClick={() => setVideoAspect(ratio)}
                       >
                         {ratio}
-                      </button>
+                      </KitButton>
                     ))}
                   </div>
                 </div>
               )}
             </div>
 
-            <button
+            <KitButton
+              role="primary"
+              own
               className="generate-btn"
               onClick={handleGenerateVideo}
               disabled={
@@ -1272,7 +1285,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   {подписьЦены('video_generate', videoModel, 1, videoDuration)}
                 </>
               )}
-            </button>
+            </KitButton>
 
             {/* Причина ТЕКСТОМ, а не подсказкой: `title` на телефоне не
                 показывается вовсе, и кнопка выглядела бы сломанной. */}
@@ -1330,27 +1343,31 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                         muted
                       />
                       <div className="result-actions">
-                        <button
+                        <KitButton
+                          own
                           className="result-add-btn"
                           onClick={() => handleAddToTimeline(result)}
                           title={t('generate.addToTimeline')}
                         >
                           <Plus size={14} />
-                        </button>
-                        <button
+                        </KitButton>
+                        <KitButton
+                          role="primary"
+                          own
                           className="result-publish-btn"
                           onClick={() => handlePublish(result)}
                           title="Publish to Feed"
                         >
                           <Share size={14} />
-                        </button>
-                        <button
+                        </KitButton>
+                        <KitButton
+                          own
                           className="result-remove-btn"
                           onClick={() => handleRemoveResult('video', result.id)}
                           title={t('generate.remove')}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </KitButton>
                       </div>
                     </div>
                   ))}
@@ -1366,26 +1383,26 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
             <div className="form-group">
               <label>{t('generate.model')}</label>
               <div className="model-buttons">
-                <button
+                <KitButton
+                  role="choice"
                   className={`model-btn model-btn-audio ${audioModel === 'direct/elevenlabs' ? 'active' : ''}`}
                   onClick={() => setAudioModel('direct/elevenlabs')}
-                  type="button"
                 >
                   <span className="model-name">ElevenLabs · Direct</span>
                   <span className="model-desc">
                     {'Точный тайминг титров из той же озвучки'}
                   </span>
-                </button>
+                </KitButton>
                 {KIE_WEB_MODELS.audio.map(model => (
-                  <button
+                  <KitButton
+                    role="choice"
                     key={model.id}
                     className={`model-btn model-btn-audio ${audioModel === model.id ? 'active' : ''}`}
                     onClick={() => setAudioModel(model.id)}
-                    type="button"
                   >
                     <span className="model-name">{model.name}</span>
                     <span className="model-desc">{model.description}</span>
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -1405,7 +1422,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               )}
               <div className="model-buttons voices-grid">
                 {voices.map(voice => (
-                  <button
+                  <KitButton
+                    role="choice"
                     key={voice.id}
                     className={`model-btn model-btn-audio ${audioVoice === voice.id ? 'active' : ''}`}
                     onClick={() => setAudioVoice(voice.id)}
@@ -1434,14 +1452,14 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                         voice.labels?.gender ||
                         voice.category}
                     </span>
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
 
             <div className="form-group">
               <label>{t('generate.text')}</label>
-              <textarea
+              <KitArea
                 value={audioText}
                 onChange={e => setAudioText(e.target.value)}
                 placeholder={t('generate.textPlaceholder')}
@@ -1465,7 +1483,9 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               />
             </div>
 
-            <button
+            <KitButton
+              role="primary"
+              own
               className="generate-btn"
               onClick={handleGenerateAudio}
               disabled={
@@ -1486,7 +1506,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   {подписьЦены('audio_generate', audioModel, тысячиОзвучки)}
                 </>
               )}
-            </button>
+            </KitButton>
 
             {/* Причина ТЕКСТОМ: `title` на телефоне не видно. */}
             {почемуНельзя(
@@ -1545,20 +1565,22 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                         className="result-audio-player"
                       />
                       <div className="result-actions">
-                        <button
+                        <KitButton
+                          own
                           className="result-add-btn"
                           onClick={() => handleAddToTimeline(result)}
                           title={t('generate.addToTimeline')}
                         >
                           <Plus size={14} />
-                        </button>
-                        <button
+                        </KitButton>
+                        <KitButton
+                          own
                           className="result-remove-btn"
                           onClick={() => handleRemoveResult('audio', result.id)}
                           title={t('generate.remove')}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </KitButton>
                       </div>
                     </div>
                   ))}
@@ -1586,7 +1608,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
 
               {/* Upload and Record buttons */}
               <div className="audio-source-buttons">
-                <button
+                <KitButton
+                  own
                   className="audio-source-btn"
                   onClick={() => audioInputRef.current?.click()}
                   disabled={isUploadingAudio || isRecording}
@@ -1597,9 +1620,10 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                     <Upload size={14} />
                   )}
                   <span>{t('generate.uploadAudio')}</span>
-                </button>
+                </KitButton>
 
-                <button
+                <KitButton
+                  own
                   className={`audio-source-btn ${isRecording ? 'recording' : ''}`}
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isUploadingAudio}
@@ -1610,7 +1634,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                       ? `${Math.floor(recordingDuration)}s`
                       : t('generate.recordAudio')}
                   </span>
-                </button>
+                </KitButton>
               </div>
 
               {/* Recording upload progress */}
@@ -1639,13 +1663,14 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                     controls
                     className="audio-preview"
                   />
-                  <button
+                  <KitButton
+                    own
                     className="clear-audio-btn"
                     onClick={() => setLipsyncAudioUrl('')}
                     title="Clear"
                   >
                     <Trash2 size={12} />
-                  </button>
+                  </KitButton>
                 </div>
               )}
             </div>
@@ -1663,7 +1688,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               />
 
               {/* Upload button */}
-              <button
+              <KitButton
+                own
                 className="audio-source-btn"
                 onClick={() => imageInputRef.current?.click()}
                 disabled={isUploadingImage}
@@ -1675,7 +1701,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   <Upload size={14} />
                 )}
                 <span>{t('generate.uploadImage')}</span>
-              </button>
+              </KitButton>
 
               {/* Image preview */}
               {lipsyncImageUrl && (
@@ -1689,7 +1715,8 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                         'none'
                     }}
                   />
-                  <button
+                  <KitButton
+                    own
                     className="clear-audio-btn"
                     onClick={() => {
                       setLipsyncImageUrl('')
@@ -1698,13 +1725,14 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                     title="Clear"
                   >
                     <Trash2 size={12} />
-                  </button>
+                  </KitButton>
                 </div>
               )}
 
               {/* Сохранить текущее фото в профиль аватара */}
               {lipsyncImageUrl && (
-                <button
+                <KitButton
+                  own
                   className="audio-source-btn"
                   onClick={handleSaveAvatarPhoto}
                   disabled={isSavingAvatarPhoto}
@@ -1720,7 +1748,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                       ? t('generate.savedToAvatar')
                       : t('generate.saveToAvatar')}
                   </span>
-                </button>
+                </KitButton>
               )}
             </div>
 
@@ -1792,15 +1820,15 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                 <label>{t('generate.model')}</label>
                 <div className="model-buttons">
                   {KIE_WEB_MODELS.lipsync.map(model => (
-                    <button
+                    <KitButton
+                      role="choice"
                       key={model.id}
-                      type="button"
                       className={`model-btn ${lipsyncModel === model.id ? 'active' : ''}`}
                       onClick={() => setLipsyncModel(model.id)}
                     >
                       <span className="model-name">{model.name}</span>
                       <span className="model-desc">{model.description}</span>
-                    </button>
+                    </KitButton>
                   ))}
                 </div>
               </div>
@@ -1828,7 +1856,9 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
               */}
             </div>
 
-            <button
+            <KitButton
+              role="primary"
+              own
               className="generate-btn"
               onClick={handleGenerateLipsync}
               disabled={
@@ -1851,7 +1881,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                   {подписьЦены('lipsync_generate', lipsyncModel)}
                 </>
               )}
-            </button>
+            </KitButton>
 
             {/*
               ВОРОТА, ПРИЧИНА И ЧЕК — как у остальных трёх кнопок.
@@ -1913,21 +1943,25 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                         muted
                       />
                       <div className="result-actions">
-                        <button
+                        <KitButton
+                          own
                           className="result-add-btn"
                           onClick={() => handleAddToTimeline(result)}
                           title={t('generate.addToTimeline')}
                         >
                           <Plus size={14} />
-                        </button>
-                        <button
+                        </KitButton>
+                        <KitButton
+                          role="primary"
+                          own
                           className="result-publish-btn"
                           onClick={() => handlePublish(result)}
                           title="Publish to Feed"
                         >
                           <Share size={14} />
-                        </button>
-                        <button
+                        </KitButton>
+                        <KitButton
+                          own
                           className="result-remove-btn"
                           onClick={() =>
                             handleRemoveResult('lipsync', result.id)
@@ -1935,7 +1969,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                           title={t('generate.remove')}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </KitButton>
                       </div>
                     </div>
                   ))}

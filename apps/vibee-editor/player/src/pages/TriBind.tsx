@@ -9,6 +9,7 @@ import {
   signWith,
 } from '@/lib/triChains'
 import '@/components/Profile/Profile.css'
+import { KitButton } from '../components/Kit/controls'
 
 /**
  * THE WALLET APP'S OWN BROWSER: /tri/bind#c=<chain>&n=<nonce>
@@ -73,14 +74,14 @@ export default function TriBindPage() {
             </p>
           ) : (
             <div className="profile-topup__others">
-              <button
-                type="button"
+              <KitButton
+                own
                 className="profile-topup__pack"
                 disabled={state === 'busy'}
                 onClick={() => void run()}
               >
                 {t('tri.bind.sign')}
-              </button>
+              </KitButton>
             </div>
           )}
           {state === 'nowallet' && (

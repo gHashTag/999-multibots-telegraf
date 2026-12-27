@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useLanguage } from '@/hooks/useLanguage'
 import { QUIET_ZONE, qrModules, qrPath } from './qrMatrix'
 import './ConnectQr.css'
+import { KitButton } from '../Kit/controls'
 
 /**
  * THE QR SCREEN: THE WAY IN THAT WAITS FOR NO CODE.
@@ -47,9 +48,9 @@ export function ConnectQr(props: ConnectQrProps) {
   return (
     <section className="tg-qr">
       <header className="tg-qr__top">
-        <button type="button" className="tg-qr__back" onClick={props.onBack}>
+        <KitButton own className="tg-qr__back" onClick={props.onBack}>
           <span aria-hidden="true">←</span> {t('connect.back')}
-        </button>
+        </KitButton>
       </header>
 
       <h3 className="tg-qr__title">{t('connect.qr.title')}</h3>

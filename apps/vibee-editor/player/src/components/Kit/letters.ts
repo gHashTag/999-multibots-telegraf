@@ -1,3 +1,4 @@
+import * as DUST from '../../spec/kit-dust.gen'
 import letterPaths from './letterPaths.json'
 
 /**
@@ -23,11 +24,15 @@ export function rowOf(row: string, x: number, y: number, size: number): string {
     pen += glyph?.[0] ?? SPACE
     return mark
   })
-  return `<g transform="translate(${x} ${y}) scale(${k})" fill="#f8f8f8">${marks.join('')}</g>`
+  return `<g transform="translate(${x} ${y}) scale(${k})" fill="${DUST.INK}">${marks.join('')}</g>`
 }
 
 /** A word under a mark, in a box of 100: the picture of a heading for the factory. */
 export function wordInside(word: string, mark: string): string {
-  const size = Math.min(20, (92 / wideOf(word)) * 1000)
-  return `<g transform="translate(27 6) scale(1.9)">${mark}</g>${rowOf(word, 50, 78 + size * 0.36, size)}`
+  const size = Math.min(
+    DUST.HEAD_WORD_TALL,
+    (DUST.HEAD_WORD_WIDE / wideOf(word)) * 1000
+  )
+  const y = DUST.HEAD_WORD_Y + (size * DUST.HEAD_WORD_DROP_E2) / 100
+  return `<g transform="translate(${DUST.HEAD_MARK_X} ${DUST.HEAD_MARK_Y}) scale(${DUST.HEAD_MARK_SCALE_E2 / 100})">${mark}</g>${rowOf(word, DUST.BOARD / 2, y, size)}`
 }

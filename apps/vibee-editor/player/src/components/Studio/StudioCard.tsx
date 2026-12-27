@@ -143,9 +143,9 @@ export function StudioCard({
           {CREW_LIST.find(m => m.id === item.crew)?.name}
         </span>
         {item.text ? (
-          <div className="message-content">
+          <KitCard className="message-content">
             <ChatAssets text={item.text} />
-          </div>
+          </KitCard>
         ) : null}
         {item.step !== undefined ? (
           <p className="studio-wait" role="status">

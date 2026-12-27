@@ -7,9 +7,9 @@
  * one, until when, and the way back into the conversation. The other packages
  * stay one tap away, folded, for an upgrade.
  */
-import { Link } from 'react-router-dom'
 import { AGENT_PACKAGES, levelOfPackage, type UserLevel } from '@vibee/atoms'
 import type { PackageStatus } from '@/hooks/useUserLevel'
+import { KitLink } from '../Kit/controls'
 
 const COPY = {
   en: {
@@ -47,12 +47,12 @@ export function MyAgentPackage(props: {
       <h2>{pkg ? pkg.name[props.lang] : copy.yours}</h2>
       {until ? <p>{copy.until(until)}</p> : null}
       <div className="my-agent-package__actions">
-        <Link to="/chat" className="agent-card__cta">
+        <KitLink role="primary" own to="/chat" className="agent-card__cta">
           {copy.chat}
-        </Link>
-        <Link to="/crm" className="agent-card__cta">
+        </KitLink>
+        <KitLink role="primary" own to="/crm" className="agent-card__cta">
           {copy.crm}
-        </Link>
+        </KitLink>
       </div>
     </div>
   )

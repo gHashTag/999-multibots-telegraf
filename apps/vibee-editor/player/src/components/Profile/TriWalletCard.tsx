@@ -25,6 +25,7 @@ import {
   type TextChain,
 } from '@/lib/triChains'
 import { tonConnect } from '@/lib/tonConnect'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * THE TRI WALLET, ON THE OWN PROFILE, ON EVERY CHAIN (render src/tri-wallet.ts,
@@ -242,7 +243,11 @@ export function TriWalletCard({ isOwn }: TriWalletCardProps) {
   const hasTon = wallets.some(w => w.chain === 'ton')
 
   return (
-    <section className="profile-topup" data-testid="profile-tri-wallet">
+    <KitCard
+      as="section"
+      className="profile-topup"
+      data-testid="profile-tri-wallet"
+    >
       <h3 className="profile-topup__title">{t('tri.wallet.title')}</h3>
       <p className="profile-topup__note">{t('tri.wallet.note')}</p>
       {wallets.length > 0 && (
@@ -258,14 +263,14 @@ export function TriWalletCard({ isOwn }: TriWalletCardProps) {
               <span className="profile-bots__why">
                 {w.paid ? t('tri.wallet.paid') : t('tri.wallet.bridge')}
               </span>
-              <button
-                type="button"
+              <KitButton
+                own
                 className="profile-topup__other"
                 disabled={busy}
                 onClick={() => void unbind(w)}
               >
                 {t('tri.wallet.unbind')}
-              </button>
+              </KitButton>
             </li>
           ))}
         </ul>
@@ -282,37 +287,37 @@ export function TriWalletCard({ isOwn }: TriWalletCardProps) {
               address: p.address,
             })}
           </p>
-          <button
-            type="button"
+          <KitButton
+            own
             className="profile-topup__pack"
             disabled={busy}
             onClick={() => void confirm(p)}
           >
             {t('tri.wallet.proposal.confirm')}
-          </button>
+          </KitButton>
           <p className="profile-topup__note">{t('tri.wallet.proposal.note')}</p>
         </div>
       ))}
       <div className="profile-topup__others">
-        <button
-          type="button"
+        <KitButton
+          own
           className="profile-topup__pack"
           disabled={busy}
           onClick={() => void bindTon()}
         >
           {hasTon ? t('tri.wallet.rebind') : t('tri.wallet.bind')}
-        </button>
+        </KitButton>
         {TEXT_CHAINS.map(chain => (
-          <button
+          <KitButton
+            own
             key={chain}
-            type="button"
             className="profile-topup__pack"
             data-chain={chain}
             disabled={busy}
             onClick={() => void bindText(chain)}
           >
             {t(`tri.wallet.bind.${chain}`)}
-          </button>
+          </KitButton>
         ))}
       </div>
       {handoff && (
@@ -321,22 +326,22 @@ export function TriWalletCard({ isOwn }: TriWalletCardProps) {
             {t('tri.wallet.open.note', { chain: CHAIN_LABEL[handoff.chain] })}
           </p>
           {WALLET_APPS[handoff.chain].map(app => (
-            <button
+            <KitButton
+              own
               key={app.name}
-              type="button"
               className="profile-topup__other"
               onClick={() => openOutside(app.link(handoff.url))}
             >
               {app.name}
-            </button>
+            </KitButton>
           ))}
-          <button
-            type="button"
+          <KitButton
+            own
             className="profile-topup__other"
             onClick={() => void copy(handoff.url)}
           >
             {copied ? t('tri.wallet.open.copied') : t('tri.wallet.open.copy')}
-          </button>
+          </KitButton>
           <p className="profile-topup__note">{t('tri.wallet.open.waiting')}</p>
         </div>
       )}
@@ -345,6 +350,6 @@ export function TriWalletCard({ isOwn }: TriWalletCardProps) {
           {error}
         </p>
       )}
-    </section>
+    </KitCard>
   )
 }

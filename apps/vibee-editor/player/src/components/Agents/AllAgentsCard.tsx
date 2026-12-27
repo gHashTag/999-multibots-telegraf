@@ -10,6 +10,7 @@ import { openTelegramLink } from '@/lib/telegram'
 import { allAgentsPrice } from './onePrice'
 import { tryFreeNote } from './tryFree'
 import './AllAgentsCard.css'
+import { KitLink } from '../Kit/controls'
 
 /**
  * ONE PRICE FOR ALL AGENTS (owner, 2026-12-26: "we have one price, 10000 Stars
@@ -92,13 +93,15 @@ export function AllAgentsCard({
         })}
       </ul>
       <div className="all-agents__actions">
-        <Link
+        <KitLink
+          role="primary"
+          own
           className="all-agents__go"
           to="/profile"
           onClick={() => onAction?.('buy')}
         >
           {text.go(allAgentsPrice(l))}
-        </Link>
+        </KitLink>
         {tryable ? (
           <Link
             className="all-agents__quiet"

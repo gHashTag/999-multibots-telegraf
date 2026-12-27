@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
 import { loadMyStory, type StoryJob } from '@/lib/crm'
 import { previewShown, previewsShown } from '@/lib/planReel'
 import { ReelPreview } from '@/components/Story/ReelPreview'
+import { KitCard, KitLink } from '../Kit/controls'
 
 /**
  * THE STORY PAGE HAD NO DOOR EITHER.
@@ -43,7 +43,7 @@ export function StoryCard({ isOwn }: StoryCardProps) {
   }, [isOwn])
   if (!isOwn) return null
   return (
-    <section className="profile-topup" data-testid="profile-story">
+    <KitCard as="section" className="profile-topup" data-testid="profile-story">
       <h3 className="profile-topup__title">{t('story.card.title')}</h3>
       <p className="profile-topup__note">{t('story.card.note')}</p>
       {out.length ? (
@@ -63,9 +63,9 @@ export function StoryCard({ isOwn }: StoryCardProps) {
           ))}
         </div>
       ) : null}
-      <Link className="profile-topup__pack" to="/story">
+      <KitLink own className="profile-topup__pack" to="/story">
         {t('story.card.open')}
-      </Link>
-    </section>
+      </KitLink>
+    </KitCard>
   )
 }

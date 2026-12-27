@@ -8,7 +8,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/hooks/useLanguage'
 import { ConnectTelegram } from '@/components/Profile/ConnectTelegram'
 import { AgStateDot, AgStatusLine, type AgState } from '@/components/Kit/agent'
-import { KitArea, KitButton, KitCard } from '@/components/Kit/controls'
+import {
+  KitAnchor,
+  KitArea,
+  KitButton,
+  KitCard,
+} from '@/components/Kit/controls'
 import {
   doPromo,
   filmItem,
@@ -373,9 +378,7 @@ export function PromoPanel({ lang }: { lang: 'ru' | 'en' }) {
           </KitButton>
         ) : null}
         {view.instagram.account ? null : (
-          <a className="kit-quiet" href="/profile">
-            {c.connect}
-          </a>
+          <KitAnchor href="/profile">{c.connect}</KitAnchor>
         )}
       </div>
       {gone.length ? (

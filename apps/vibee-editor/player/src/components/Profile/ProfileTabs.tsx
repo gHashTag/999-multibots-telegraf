@@ -37,6 +37,7 @@ import { useSwipeGesture } from '@/hooks/useSwipeGesture'
 import { UserCard } from './UserCard'
 import { ProfileTemplatesGrid } from './ProfileTemplatesGrid'
 import { profileTabCount } from './profileTabCounts'
+import { KitCard } from '../Kit/controls'
 
 type TabId =
   | 'templates'
@@ -320,7 +321,7 @@ export function ProfileTabs({
             {followersLoading ? (
               <div className="profile-tabs__users">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="user-card">
+                  <KitCard key={i} className="user-card">
                     <div
                       className="skeleton skeleton-avatar"
                       style={{ width: 48, height: 48 }}
@@ -329,7 +330,7 @@ export function ProfileTabs({
                       <div className="skeleton skeleton-text skeleton-text--md" />
                       <div className="skeleton skeleton-text skeleton-text--sm" />
                     </div>
-                  </div>
+                  </KitCard>
                 ))}
               </div>
             ) : followers.length === 0 ? (
@@ -357,7 +358,7 @@ export function ProfileTabs({
             {followingLoading ? (
               <div className="profile-tabs__users">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="user-card">
+                  <KitCard key={i} className="user-card">
                     <div
                       className="skeleton skeleton-avatar"
                       style={{ width: 48, height: 48 }}
@@ -366,7 +367,7 @@ export function ProfileTabs({
                       <div className="skeleton skeleton-text skeleton-text--md" />
                       <div className="skeleton skeleton-text skeleton-text--sm" />
                     </div>
-                  </div>
+                  </KitCard>
                 ))}
               </div>
             ) : following.length === 0 ? (

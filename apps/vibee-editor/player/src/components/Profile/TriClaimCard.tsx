@@ -16,6 +16,7 @@ import {
   type TriEarning,
 } from '@/lib/triClaim'
 import { tonConnect } from '@/lib/tonConnect'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * TRI FOR ACCEPTED SPECS, ON THE OWN PROFILE (render src/tri-claim.ts).
@@ -248,7 +249,11 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
     e => !e.revokedAt && !sent.has(e.workId)
   ).length
   return (
-    <section className="profile-topup" data-testid="profile-tri-claim">
+    <KitCard
+      as="section"
+      className="profile-topup"
+      data-testid="profile-tri-claim"
+    >
       <h3 className="profile-topup__title">{t('tri.claim.title')}</h3>
       <p className="profile-topup__note">{t('tri.claim.status')}</p>
 
@@ -257,14 +262,14 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
           <span className="profile-bots__name">
             {t('tri.claim.github.as', { login: claims.github.login })}
           </span>
-          <button
-            type="button"
+          <KitButton
+            own
             className="profile-topup__other"
             disabled={busy !== null}
             onClick={() => void unlink()}
           >
             {t('tri.claim.github.unlink')}
-          </button>
+          </KitButton>
         </div>
       ) : code ? (
         <div className="profile-topup__note" data-testid="tri-github-code">
@@ -283,14 +288,14 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
       ) : (
         <div className="profile-topup__others">
           <p className="profile-topup__note">{t('tri.claim.github.why')}</p>
-          <button
-            type="button"
+          <KitButton
+            own
             className="profile-topup__pack"
             disabled={busy !== null}
             onClick={() => void link()}
           >
             {t('tri.claim.github.link')}
-          </button>
+          </KitButton>
         </div>
       )}
 
@@ -302,8 +307,8 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
       )}
       {claims.github && claims.wallet && pendingCount > 0 && (
         <div className="profile-topup__others" data-testid="tri-claim-all">
-          <button
-            type="button"
+          <KitButton
+            own
             className="profile-topup__pack"
             disabled={busy !== null}
             onClick={() => void withdrawAll()}
@@ -311,7 +316,7 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
             {busy === 'all'
               ? t('tri.claim.working')
               : t('tri.claim.all', { n: pendingCount })}
-          </button>
+          </KitButton>
           <p className="profile-topup__note">
             {t('tri.claim.all.note', {
               ton: String(
@@ -337,8 +342,8 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
                 {e.repo.split('/')[1] ?? e.repo} #{e.issue}
               </span>
               <code className="profile-bots__state">{tri} TRI</code>
-              <button
-                type="button"
+              <KitButton
+                own
                 className="profile-topup__pack"
                 disabled={
                   busy !== null || !claims.wallet || Boolean(e.revokedAt)
@@ -350,7 +355,7 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
                   : sent.has(e.workId)
                     ? t('tri.claim.sent')
                     : t('tri.claim.withdraw')}
-              </button>
+              </KitButton>
             </li>
           ))}
         </ul>
@@ -363,6 +368,6 @@ export function TriClaimCard({ isOwn }: TriClaimCardProps) {
           {error}
         </p>
       )}
-    </section>
+    </KitCard>
   )
 }

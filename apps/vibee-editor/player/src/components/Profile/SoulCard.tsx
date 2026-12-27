@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { API_BASE } from '../../config'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * SOUL НА ГЛАВНОЙ ПРОФИЛЯ — У ВСЕХ, А НЕ ВО ВКЛАДКЕ ДЛЯ СЕБЯ.
@@ -121,14 +122,14 @@ export function SoulCard({ username, isOwn, onEdit }: SoulCardProps) {
     развёрнуто || !длинный ? строки : строки.slice(0, СТРОК_В_ПРЕВЬЮ)
 
   return (
-    <section className="soul-card" data-soul-owner={username}>
+    <KitCard as="section" className="soul-card" data-soul-owner={username}>
       <header className="soul-card__head">
         <Sparkles size={16} />
         <h2 className="soul-card__title">SOUL.md</h2>
         {isOwn && onEdit && (
-          <button type="button" className="soul-card__edit" onClick={onEdit}>
+          <KitButton own className="soul-card__edit" onClick={onEdit}>
             Изменить
-          </button>
+          </KitButton>
         )}
       </header>
 
@@ -154,13 +155,13 @@ export function SoulCard({ username, isOwn, onEdit }: SoulCardProps) {
           {/* Cut text always offers the way in, however few lines it has. */}
           {/* cyrillic-ok-next-line: existing names in this file are Russian */}
           {(длинный || cut) && (
-            <button
-              type="button"
+            <KitButton
+              own
               className="soul-card__more"
               onClick={() => setРазвёрнуто(в => !в)}
             >
               {развёрнуто ? 'Свернуть' : 'Читать целиком'}
-            </button>
+            </KitButton>
           )}
         </>
       )}
@@ -176,6 +177,6 @@ export function SoulCard({ username, isOwn, onEdit }: SoulCardProps) {
         Открыт для агентов: <code>GET /api/soul/{username}</code> · инструмент{' '}
         <code>soul_of</code>
       </p>
-    </section>
+    </KitCard>
   )
 }

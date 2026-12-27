@@ -26,6 +26,7 @@ import { FollowButton } from './FollowButton'
 import { SocialLinks } from './SocialLinks'
 import { useIsOwnProfile } from './useIsOwnProfile'
 import { useToast } from '@/hooks/useToast'
+import { KitButton } from '../Kit/controls'
 
 interface ProfileHeaderProps {
   onEditClick?: () => void
@@ -165,24 +166,31 @@ export function ProfileHeader({ onEditClick }: ProfileHeaderProps) {
         <div className="profile-cover__gradient" />
         {isOwn && (
           <div className="profile-cover__actions">
-            <button className="profile-cover__edit" onClick={onEditClick}>
+            <KitButton
+              role="round"
+              own
+              className="profile-cover__edit"
+              onClick={onEditClick}
+            >
               <Camera size={16} />
               <span>{t('profile.edit_cover')}</span>
-            </button>
+            </KitButton>
             {/*
               ОБЛОЖКА ПО НАЖАТИЮ, А НЕ КАЖДОМУ ПРИ ВХОДЕ.
               Рисуем за свой счёт, поэтому тратим только на того, кто
               попросил: генерация каждому при входе — расход на всех сразу,
               включая тех, кто обложку никогда не откроет.
             */}
-            <button
+            <KitButton
+              role="round"
+              own
               className="profile-cover__edit"
               disabled={делаю}
               onClick={сделатьОбложку}
             >
               <Sparkles size={16} />
               <span>{делаю ? 'Рисую…' : 'Сделать обложку'}</span>
-            </button>
+            </KitButton>
           </div>
         )}
         {ошибкаОбложки && (
@@ -229,13 +237,14 @@ export function ProfileHeader({ onEditClick }: ProfileHeaderProps) {
 
           <div className="profile-header__actions">
             {isOwn ? (
-              <button
+              <KitButton
+                own
                 className="profile-header__edit-btn"
                 onClick={onEditClick}
               >
                 <Settings size={18} />
                 <span>{t('profile.edit')}</span>
-              </button>
+              </KitButton>
             ) : (
               <FollowButton
                 isFollowing={profile.is_following}

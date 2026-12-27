@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
-import { useLanguage } from '@/hooks/useLanguage';
-import './Header.css';
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
+import { useLanguage } from '@/hooks/useLanguage'
+import './Header.css'
+import { KitButton } from '../Kit/controls'
 
 export function Header() {
-  const { lang, setLang, t } = useLanguage();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { lang, setLang, t } = useLanguage()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const closeMobileMenu = () => setMobileMenuOpen(false);
+  const closeMobileMenu = () => setMobileMenuOpen(false)
 
   return (
     <>
@@ -19,19 +20,33 @@ export function Header() {
           </Link>
 
           <nav className="header-nav">
-            <a href="#features" className="nav-link">{t('nav.features')}</a>
-            <a href="#pricing" className="nav-link">{t('nav.pricing')}</a>
-            <a href="https://github.com/gHashTag/vibee" className="nav-link" target="_blank" rel="noopener noreferrer">{t('nav.docs')}</a>
+            <a href="#features" className="nav-link">
+              {t('nav.features')}
+            </a>
+            <a href="#pricing" className="nav-link">
+              {t('nav.pricing')}
+            </a>
+            <a
+              href="https://github.com/gHashTag/vibee"
+              className="nav-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('nav.docs')}
+            </a>
           </nav>
 
           <div className="header-actions">
-            <button
+            <KitButton
+              own
               className="lang-toggle"
               onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
-              title={lang === 'en' ? 'Переключить на русский' : 'Switch to English'}
+              title={
+                lang === 'en' ? 'Переключить на русский' : 'Switch to English'
+              }
             >
               {lang.toUpperCase()}
-            </button>
+            </KitButton>
             <Link to="/editor" className="btn-cta">
               {t('nav.getStarted')}
             </Link>
@@ -52,13 +67,27 @@ export function Header() {
         onClick={closeMobileMenu}
       />
       <nav className={`mobile-nav ${mobileMenuOpen ? 'open' : ''}`}>
-        <a href="#features" className="mobile-nav-link" onClick={closeMobileMenu}>
+        <a
+          href="#features"
+          className="mobile-nav-link"
+          onClick={closeMobileMenu}
+        >
           {t('nav.features')}
         </a>
-        <a href="#pricing" className="mobile-nav-link" onClick={closeMobileMenu}>
+        <a
+          href="#pricing"
+          className="mobile-nav-link"
+          onClick={closeMobileMenu}
+        >
           {t('nav.pricing')}
         </a>
-        <a href="https://github.com/gHashTag/vibee" className="mobile-nav-link" onClick={closeMobileMenu} target="_blank" rel="noopener noreferrer">
+        <a
+          href="https://github.com/gHashTag/vibee"
+          className="mobile-nav-link"
+          onClick={closeMobileMenu}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {t('nav.docs')}
         </a>
         <div className="mobile-nav-divider" />
@@ -67,5 +96,5 @@ export function Header() {
         </Link>
       </nav>
     </>
-  );
+  )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { API_BASE } from '../../config'
 import { authHeaders } from '@/lib/apiFetch'
 import { useLanguage } from '@/hooks/useLanguage'
+import { KitCard } from '../Kit/controls'
 
 /**
  * IS MY BOT ALIVE — ON THE SCREEN, NOT ONLY IN AN ALARM.
@@ -69,7 +70,7 @@ export function BotsCard({ isOwn, bots: given }: BotsCardProps) {
   if (!isOwn || !bots || bots.length === 0) return null
 
   return (
-    <section className="profile-topup" data-testid="profile-bots">
+    <KitCard as="section" className="profile-topup" data-testid="profile-bots">
       <h3 className="profile-topup__title">{t('bots.card.title')}</h3>
       <ul className="profile-bots__list">
         {bots.map(b => {
@@ -99,6 +100,6 @@ export function BotsCard({ isOwn, bots: given }: BotsCardProps) {
           )
         })}
       </ul>
-    </section>
+    </KitCard>
   )
 }

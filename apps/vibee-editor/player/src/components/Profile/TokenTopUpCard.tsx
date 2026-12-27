@@ -18,6 +18,7 @@
 import { useEffect, useState } from 'react'
 import { API_BASE } from '@/config'
 import { useLanguage } from '@/hooks/useLanguage'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /** The bot that holds the rouble and crypto cashiers. */
 const BOT = 't27ai_bot'
@@ -99,7 +100,7 @@ export function TokenTopUpCard({ tokens, note, buy }: TokenTopUpCardProps) {
     : null
 
   return (
-    <section className="profile-topup" data-testid="profile-topup">
+    <KitCard as="section" className="profile-topup" data-testid="profile-topup">
       <h3 className="profile-topup__title">
         {tokens === null
           ? t('topup.balance')
@@ -113,16 +114,16 @@ export function TokenTopUpCard({ tokens, note, buy }: TokenTopUpCardProps) {
       )}
       <div className="profile-topup__packs">
         {(packs ?? []).map(p => (
-          <button
+          <KitButton
+            own
             key={p.id || p.tokens}
-            type="button"
             className="profile-topup__pack"
             onClick={() => buy(p.id || String(p.tokens))}
           >
             {p.tokens} {t('topup.tokens')}
             {best && p.id === best.id ? ` · ${t('topup.best')}` : ''}
             <span>{p.stars} ⭐</span>
-          </button>
+          </KitButton>
         ))}
       </div>
       {note && <p className="profile-topup__note">{note}</p>}
@@ -137,22 +138,22 @@ export function TokenTopUpCard({ tokens, note, buy }: TokenTopUpCardProps) {
         taught to read, rather than on a greeting to navigate out of.
       */}
       <div className="profile-topup__others">
-        <button
-          type="button"
+        <KitButton
+          own
           className="profile-topup__other"
           onClick={() => openInBot('topup_rub')}
         >
           💳 {t('topup.rubles')}
-        </button>
-        <button
-          type="button"
+        </KitButton>
+        <KitButton
+          own
           className="profile-topup__other"
           onClick={() => openInBot('topup_crypto')}
         >
           💎 {t('topup.crypto')}
-        </button>
+        </KitButton>
       </div>
       <p className="profile-topup__note">{t('topup.inTheBot')}</p>
-    </section>
+    </KitCard>
   )
 }

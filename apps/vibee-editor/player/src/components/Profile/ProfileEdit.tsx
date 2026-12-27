@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
-import { X, Save, Plus, Trash2 } from 'lucide-react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { myProfileAtom, updateProfileAtom } from '@/atoms';
-import type { SocialLink } from '@/atoms';
-import { useLanguage } from '@/hooks/useLanguage';
+import { useState, useEffect } from 'react'
+import { X, Save, Plus, Trash2 } from 'lucide-react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { myProfileAtom, updateProfileAtom } from '@/atoms'
+import type { SocialLink } from '@/atoms'
+import { useLanguage } from '@/hooks/useLanguage'
+import { KitButton } from '../Kit/controls'
 
 interface ProfileEditProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen: boolean
+  onClose: () => void
 }
 
 const PLATFORMS: SocialLink['platform'][] = [
@@ -17,75 +18,82 @@ const PLATFORMS: SocialLink['platform'][] = [
   'youtube',
   'tiktok',
   'website',
-];
+]
 
 export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
-  const { t } = useLanguage();
-  const profile = useAtomValue(myProfileAtom);
-  const updateProfile = useSetAtom(updateProfileAtom);
+  const { t } = useLanguage()
+  const profile = useAtomValue(myProfileAtom)
+  const updateProfile = useSetAtom(updateProfileAtom)
 
-  const [displayName, setDisplayName] = useState('');
-  const [bio, setBio] = useState('');
-  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
-  const [isPublic, setIsPublic] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState('')
+  const [bio, setBio] = useState('')
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([])
+  const [isPublic, setIsPublic] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (profile) {
-      setDisplayName(profile.display_name || '');
-      setBio(profile.bio || '');
-      setSocialLinks(profile.social_links || []);
-      setIsPublic(profile.is_public);
+      setDisplayName(profile.display_name || '')
+      setBio(profile.bio || '')
+      setSocialLinks(profile.social_links || [])
+      setIsPublic(profile.is_public)
     }
-  }, [profile]);
+  }, [profile])
 
-  if (!isOpen || !profile) return null;
+  if (!isOpen || !profile) return null
 
   const handleSave = async () => {
-    setIsSaving(true);
-    setError(null);
+    setIsSaving(true)
+    setError(null)
     try {
       const result = await updateProfile({
         display_name: displayName || null,
         bio: bio || null,
         is_public: isPublic,
-        social_links: JSON.stringify(socialLinks.filter((l) => l.url)),
-      });
+        social_links: JSON.stringify(socialLinks.filter(l => l.url)),
+      })
       if (result) {
-        onClose();
+        onClose()
       } else {
-        setError(t('profile.save_error'));
+        setError(t('profile.save_error'))
       }
     } catch (err) {
-      console.error('Profile update error:', err);
-      setError(t('profile.save_error'));
+      console.error('Profile update error:', err)
+      setError(t('profile.save_error'))
     } finally {
-      setIsSaving(false);
+      setIsSaving(false)
     }
-  };
+  }
 
   const addSocialLink = () => {
-    setSocialLinks([...socialLinks, { platform: 'telegram', url: '' }]);
-  };
+    setSocialLinks([...socialLinks, { platform: 'telegram', url: '' }])
+  }
 
-  const updateSocialLink = (index: number, field: keyof SocialLink, value: string) => {
-    const updated = [...socialLinks];
+  const updateSocialLink = (
+    index: number,
+    field: keyof SocialLink,
+    value: string
+  ) => {
+    const updated = [...socialLinks]
     if (field === 'platform') {
-      updated[index] = { ...updated[index], platform: value as SocialLink['platform'] };
+      updated[index] = {
+        ...updated[index],
+        platform: value as SocialLink['platform'],
+      }
     } else {
-      updated[index] = { ...updated[index], [field]: value };
+      updated[index] = { ...updated[index], [field]: value }
     }
-    setSocialLinks(updated);
-  };
+    setSocialLinks(updated)
+  }
 
   const removeSocialLink = (index: number) => {
-    setSocialLinks(socialLinks.filter((_, i) => i !== index));
-  };
+    setSocialLinks(socialLinks.filter((_, i) => i !== index))
+  }
 
   return (
     <div className="profile-edit-overlay" onClick={onClose}>
-      <div className="profile-edit" onClick={(e) => e.stopPropagation()}>
+      <div className="profile-edit" onClick={e => e.stopPropagation()}>
         <div className="profile-edit__header">
           <h2>{t('profile.edit_profile')}</h2>
           <button className="profile-edit__close" onClick={onClose}>
@@ -99,7 +107,7 @@ export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
             <input
               type="text"
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              onChange={e => setDisplayName(e.target.value)}
               placeholder={t('profile.display_name_placeholder')}
               maxLength={100}
             />
@@ -109,7 +117,7 @@ export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
             <label>{t('profile.bio')}</label>
             <textarea
               value={bio}
-              onChange={(e) => setBio(e.target.value)}
+              onChange={e => setBio(e.target.value)}
               placeholder={t('profile.bio_placeholder')}
               rows={3}
               maxLength={500}
@@ -123,9 +131,11 @@ export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
                 <div key={index} className="profile-edit__social-link">
                   <select
                     value={link.platform}
-                    onChange={(e) => updateSocialLink(index, 'platform', e.target.value)}
+                    onChange={e =>
+                      updateSocialLink(index, 'platform', e.target.value)
+                    }
                   >
-                    {PLATFORMS.map((p) => (
+                    {PLATFORMS.map(p => (
                       <option key={p} value={p}>
                         {p.charAt(0).toUpperCase() + p.slice(1)}
                       </option>
@@ -134,7 +144,9 @@ export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
                   <input
                     type="url"
                     value={link.url}
-                    onChange={(e) => updateSocialLink(index, 'url', e.target.value)}
+                    onChange={e =>
+                      updateSocialLink(index, 'url', e.target.value)
+                    }
                     placeholder="https://..."
                   />
                   <button
@@ -145,10 +157,14 @@ export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
                   </button>
                 </div>
               ))}
-              <button className="profile-edit__add-link" onClick={addSocialLink}>
+              <KitButton
+                own
+                className="profile-edit__add-link"
+                onClick={addSocialLink}
+              >
                 <Plus size={16} />
                 <span>{t('profile.add_link')}</span>
-              </button>
+              </KitButton>
             </div>
           </div>
 
@@ -157,34 +173,34 @@ export function ProfileEdit({ isOpen, onClose }: ProfileEditProps) {
               <input
                 type="checkbox"
                 checked={isPublic}
-                onChange={(e) => setIsPublic(e.target.checked)}
+                onChange={e => setIsPublic(e.target.checked)}
               />
               <span>{t('profile.public_profile')}</span>
             </label>
-            <p className="profile-edit__hint">{t('profile.public_profile_hint')}</p>
+            <p className="profile-edit__hint">
+              {t('profile.public_profile_hint')}
+            </p>
           </div>
         </div>
 
-        {error && (
-          <div className="profile-edit__error">
-            {error}
-          </div>
-        )}
+        {error && <div className="profile-edit__error">{error}</div>}
 
         <div className="profile-edit__footer">
-          <button className="profile-edit__cancel" onClick={onClose}>
+          <KitButton own className="profile-edit__cancel" onClick={onClose}>
             {t('common.cancel')}
-          </button>
-          <button
+          </KitButton>
+          <KitButton
+            role="primary"
+            own
             className="profile-edit__save"
             onClick={handleSave}
             disabled={isSaving}
           >
             <Save size={18} />
             <span>{isSaving ? t('common.saving') : t('common.save')}</span>
-          </button>
+          </KitButton>
         </div>
       </div>
     </div>
-  );
+  )
 }

@@ -50,6 +50,7 @@ tri — оболочка Trinity S³AI
   tri fresh      сверить рабочую копию с origin/main (частая причина ложных диагнозов)
   tri vps        что не так на сервере: пропавшие настройки (имена), упавшие службы, жалобы за сутки
   tri crew [up|board|goal|add|doctor|mcp]  раздать задачи агентам: своё дерево у каждого, решает проверка (specs: packages/t27-crew/specs/crew-desk.t27)
+  tri kit [--check|--write|sheet]                  что в приложении не из UI Kit; sheet пишет controls.css из спеки
   tri disk       освободить место и проверить сам инструмент чистки
   tri pipeline   проверка конвейера без единой траты кредитов
   tri prices     таблица цен: модель, токены, единица
@@ -702,6 +703,11 @@ case "${1:-}" in
   card)   shift; bash "$ROOT/bin/helpers/card.sh" "$ROOT" "$@" ;;
   vps)    bash "$ROOT/bin/helpers/vps.sh" ;;
   crew)   shift; bash "$ROOT/bin/helpers/crew.sh" "$ROOT" "$@" ;;
+  # One design system: `tri kit` counts the controls drawn by hand,
+  # `tri kit sheet` writes controls.css from kit-controls.t27.
+  kit)    shift
+          if [ "${1:-}" = sheet ]; then shift; node "$ROOT/scripts/kit-sheet.mjs" "$@"
+          else node "$ROOT/scripts/kit-census.mjs" "$@"; fi ;;
   ball)   shift; bash "$ROOT/bin/helpers/ball.sh" "$ROOT" "$@" ;;
   growth) shift; bash "$ROOT/bin/helpers/growth.sh" "$ROOT" ;;
   prices)   (cd "$RENDER" && npx tsx scripts/prices.ts) ;;

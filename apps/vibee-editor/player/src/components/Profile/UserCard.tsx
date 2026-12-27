@@ -11,6 +11,7 @@ import {
 import type { FollowUser } from '@/atoms'
 import { FollowButton } from './FollowButton'
 import { useToast } from '@/hooks/useToast'
+import { KitCard } from '../Kit/controls'
 
 interface UserCardProps {
   user: FollowUser
@@ -55,7 +56,7 @@ export function UserCard({ user }: UserCardProps) {
       : undefined
 
   return (
-    <div className="user-card">
+    <KitCard className="user-card">
       <Link to={`/${user.username}`} className="user-card__link">
         <div className="user-card__avatar">
           {avatarUrl && !imgError ? (
@@ -86,6 +87,6 @@ export function UserCard({ user }: UserCardProps) {
           size="small"
         />
       )}
-    </div>
+    </KitCard>
   )
 }

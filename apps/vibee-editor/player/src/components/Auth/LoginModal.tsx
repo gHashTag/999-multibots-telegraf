@@ -17,6 +17,7 @@ import { APP_ORIGIN, IS_EMBED, widgetFrameAllowed } from '@/lib/embed'
 // styled only by a hand-copied duplicate living in Header/styles.css. The
 // duplicate is gone; this import is what replaces it.
 import './styles.css'
+import { KitAnchor, KitButton } from '../Kit/controls'
 
 /**
  * Одна модалка входа на всё приложение.
@@ -125,13 +126,14 @@ export function LoginModal() {
             <h2 id="login-modal-title">{t('login.tgUnsignedTitle')}</h2>
             <p>{t('login.tgUnsignedBody')}</p>
             <div className="login-modal-widget">
-              <button
+              <KitButton
+                role="primary"
+                own
                 className="telegram-login-btn"
-                type="button"
                 onClick={close}
               >
                 <span>{t('common.close')}</span>
-              </button>
+              </KitButton>
             </div>
           </>
         ) : inTelegram ? (
@@ -139,13 +141,14 @@ export function LoginModal() {
             <h2 id="login-modal-title">{t('login.tgSignedTitle')}</h2>
             <p>{t('login.tgSignedBody')}</p>
             <div className="login-modal-widget">
-              <button
+              <KitButton
+                role="primary"
+                own
                 className="telegram-login-btn"
-                type="button"
                 onClick={retryFromLaunchData}
               >
                 <span>{t('login.tgContinue')}</span>
-              </button>
+              </KitButton>
             </div>
           </>
         ) : IS_EMBED && !widgetFrameAllowed() ? (
@@ -159,14 +162,16 @@ export function LoginModal() {
             <h2 id="login-modal-title">{t('embed.signInTitle')}</h2>
             <p>{t('embed.signInBody')}</p>
             <div className="login-modal-widget">
-              <a
+              <KitAnchor
+                role="primary"
+                own
                 className="telegram-login-btn embed-open-app"
                 href={APP_ORIGIN + window.location.pathname}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <span>{t('embed.openApp')}</span>
-              </a>
+              </KitAnchor>
             </div>
           </>
         ) : (

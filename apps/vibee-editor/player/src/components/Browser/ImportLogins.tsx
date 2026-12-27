@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './ImportLogins.css'
 import { useLanguage } from '@/hooks/useLanguage'
 import { importBrowserLogins, sitesInWords } from '@/lib/remoteBrowser'
+import { KitArea, KitButton, KitCard } from '../Kit/controls'
 
 /**
  * BRING YOUR LOGINS OVER, IN ONE GO.
@@ -70,7 +71,11 @@ export function ImportLogins() {
   }
 
   return (
-    <section className="import-logins" aria-labelledby="import-logins-title">
+    <KitCard
+      as="section"
+      className="import-logins"
+      aria-labelledby="import-logins-title"
+    >
       <h2 id="import-logins-title">{t('browser.import.title')}</h2>
       <p>{t('browser.import.passwords')}</p>
       <p>{t('browser.import.cookiesHow')}</p>
@@ -87,7 +92,7 @@ export function ImportLogins() {
           }}
         />
       </label>
-      <textarea
+      <KitArea
         className="import-logins__paste"
         data-ai="off"
         placeholder={t('browser.import.paste')}
@@ -97,14 +102,15 @@ export function ImportLogins() {
         spellCheck={false}
         autoComplete="off"
       />
-      <button
-        type="button"
+      <KitButton
+        role="primary"
+        own
         className="remote-browser__cta"
         disabled={busy || !text.trim()}
         onClick={() => void bring()}
       >
         {busy ? t('browser.import.going') : t('browser.import.go')}
-      </button>
+      </KitButton>
       {said ? (
         <p
           className={said.ok ? 'import-logins__ok' : 'import-logins__fail'}
@@ -114,6 +120,6 @@ export function ImportLogins() {
         </p>
       ) : null}
       <p className="import-logins__warn">{t('browser.import.warn')}</p>
-    </section>
+    </KitCard>
   )
 }

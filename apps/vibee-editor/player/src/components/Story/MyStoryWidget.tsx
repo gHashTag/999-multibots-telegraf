@@ -15,6 +15,7 @@ import {
   type StoryReady,
   type StoryStart,
 } from '@/lib/crm'
+import { KitButton } from '../Kit/controls'
 
 /**
  * MY REELS, THE WIDGET -- the story-reel template for the person herself (owner,
@@ -152,14 +153,15 @@ export function MyStoryWidget({
                   onChange={e => setTopic(e.target.value)}
                   disabled={busy}
                 />
-                <button
-                  type="button"
+                <KitButton
+                  role="primary"
+                  own
                   className="crm-client__duet-go"
                   onClick={() => void onMake()}
                   disabled={busy}
                 >
                   {busy ? t('story.making') : t('story.make')}
-                </button>
+                </KitButton>
               </div>
             </>
           ) : null}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { API_BASE } from '../../config'
 import { authHeaders } from '@/lib/apiFetch'
+import { KitButton } from '../Kit/controls'
 
 /**
  * ЖДУТ ОДОБРЕНИЯ — единственное место, где видно свой НЕОДОБРЕННЫЙ пост.
@@ -111,13 +112,15 @@ export function ProfilePending() {
               <div className="profile-pending__desc">{п.description}</div>
             )}
           </div>
-          <button
+          <KitButton
+            role="primary"
+            own
             className="profile-pending__approve"
             disabled={занят === п.id}
             onClick={() => одобрить(п.id)}
           >
             {занят === п.id ? 'Публикую…' : 'Опубликовать'}
-          </button>
+          </KitButton>
         </div>
       ))}
     </div>

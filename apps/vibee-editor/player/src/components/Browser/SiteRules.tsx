@@ -11,6 +11,7 @@ import {
   type SiteListState,
   type SiteRule,
 } from '@/lib/remoteBrowser'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * WHERE THE AGENT ASKS FIRST, AND WHERE IT NEVER GOES.
@@ -65,7 +66,11 @@ export function SiteRules() {
     })
 
   return (
-    <section className="site-rules" aria-labelledby="site-rules-title">
+    <KitCard
+      as="section"
+      className="site-rules"
+      aria-labelledby="site-rules-title"
+    >
       <h2 id="site-rules-title">{t('browser.sites.title')}</h2>
       <p>{t('browser.sites.how')}</p>
 
@@ -95,22 +100,22 @@ export function SiteRules() {
               void add('ask')
           }}
         />
-        <button
-          type="button"
+        <KitButton
+          own
           className="remote-browser__secondary"
           disabled={busy || !site.trim()}
           onClick={() => void add('ask')}
         >
           {t('browser.sites.ask')}
-        </button>
-        <button
-          type="button"
+        </KitButton>
+        <KitButton
+          own
           className="remote-browser__danger"
           disabled={busy || !site.trim()}
           onClick={() => void add('block')}
         >
           {t('browser.sites.block')}
-        </button>
+        </KitButton>
       </div>
 
       {error ? (
@@ -142,8 +147,8 @@ export function SiteRules() {
                   : t('browser.sites.ask')}
                 {row.by === 'agent' ? ` · ${t('browser.sites.byAgent')}` : ''}
               </span>
-              <button
-                type="button"
+              <KitButton
+                own
                 className="remote-browser__secondary"
                 disabled={busy}
                 onClick={() =>
@@ -153,19 +158,19 @@ export function SiteRules() {
                 {row.rule === 'block'
                   ? t('browser.sites.toAsk')
                   : t('browser.sites.toBlock')}
-              </button>
-              <button
-                type="button"
+              </KitButton>
+              <KitButton
+                own
                 className="remote-browser__secondary"
                 disabled={busy}
                 onClick={() => void run(() => dropSiteRule(row.site))}
               >
                 {t('browser.sites.remove')}
-              </button>
+              </KitButton>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </KitCard>
   )
 }
