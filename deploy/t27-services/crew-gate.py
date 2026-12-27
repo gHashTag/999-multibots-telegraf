@@ -11,10 +11,19 @@ the agent's own command, without a shell, and its answer comes back. DSH thinks 
     {"do": "ask", ..., "wait": 900, "run": "id"}     a step of a run (GODMODE): more time, and it can be stopped
     {"do": "stop", "agent": "hermes", "run": "id"}   ends the program of that run and no other
     {"do": "think", "text": "...", "model": "auto"}  -> a model of the ladder, through the agent gate beside
+
+DSH works in a box (issue 4222): a user of its own without any right to become root, one folder to write in, and
+nothing of this server to read: no keys, no other service, no docker, no files of people. It is never run outside of it.
+Hermes is NOT in the box yet: in it, on 2026-12-27, it answered "Gateway inaccessible: service_manager_unavailable".
+Until that is solved it runs as before, as root, and its rights must not be widened. CREW_BOXED names who is boxed.
 """
+import glob
 import json
 import os
+import pwd
 import re
+import secrets
+import shutil
 import signal
 import socketserver
 import subprocess
@@ -24,7 +33,9 @@ import time
 import urllib.request
 
 SOCKET = os.environ.get("CREW_SOCKET", "/run/t27-crew/crew.sock")
-HOME = os.environ.get("CREW_HOME", "/root/t27-crew")
+HOME = os.environ.get("CREW_HOME", "/var/lib/t27-crew")
+USER = "t27crew"
+HERMES, PROFILE = "/root/.hermes", "/root/.hermes/profiles/box"
 LADDER = "http://127.0.0.1:3131/v1"
 MODEL = "glm-5.3-flash"
 THINK = os.environ.get("CREW_THINK", "http://127.0.0.1:8093/think")
@@ -52,13 +63,78 @@ DSH_PATCH = f"""- id: llm-pi-ai
 """
 RUN = {
     # "-z" is its one-shot door; "chat --query-file" answered invalid_params with the same profile.
-    "hermes": ["hermes", "-p", "t27coder", "-z", "{text}"],
-    "dsh": ["dsh", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
+    "hermes": [f"{HERMES}/hermes-agent/.hermes/bin/hermes", "-z", "{text}"],
+    "dsh": ["/usr/bin/node", "/root/deepseek-harness/apps/cli/lib/bin.js", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
 }
-ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
+ENV = {"HOME": f"{HOME}/home", "HERMES_HOME": PROFILE, "PATH": "/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
+HERMES_CONFIG = f"""model:
+  provider: custom
+  base_url: {LADDER}
+  default: {MODEL}
+  api_key: local
+security:
+  allow_lazy_installs: false
+platforms:
+  telegram:
+    enabled: false
+"""
+CLOSED = ["/opt", "/etc/caddy", "/var/lib/docker", "/run/docker.sock", "/run/containerd", "/run/t27-crew", "/var/lib/t27-files", "/var/log",
+          "/var/backups", "/etc/systemd/system", "/etc/letsencrypt"]
+BOX = [f"User={USER}", f"Group={USER}", "NoNewPrivileges=yes", "CapabilityBoundingSet=", "AmbientCapabilities=", "ProtectSystem=strict",
+       f"ReadWritePaths={HOME}", "PrivateTmp=yes", "PrivateDevices=yes", "ProtectKernelTunables=yes", "ProtectKernelModules=yes",
+       "ProtectControlGroups=yes", "ProtectProc=invisible", "RestrictSUIDSGID=yes", "LockPersonality=yes",
+       "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX", "TemporaryFileSystem=/root:mode=0755 /home /srv /mnt",
+       "InaccessiblePaths=" + " ".join(f"-{x}" for x in CLOSED), "MemoryMax=1500M", "TasksMax=256", "CPUQuota=150%"]
+BOXED = set(os.environ.get("CREW_BOXED", "dsh").split())
+FREE = ["hermes", "-p", "t27coder", "-z", "{text}"]
+FREE_ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
+SEES = {"hermes": [f"BindReadOnlyPaths={HERMES}/hermes-agent {HERMES}/tools", f"BindPaths={HOME}/hermes:{PROFILE}", f"BindPaths={HOME}/installs:{HERMES}/installs"],
+        "dsh": ["BindReadOnlyPaths=/root/deepseek-harness"]}
+
+
+def furnish():
+    """The folder of the box. The libraries of Hermes are seen in it, never copied and never written."""
+    try:
+        pwd.getpwnam(USER)
+    except KeyError:
+        subprocess.run(["useradd", "--system", "--home-dir", HOME, "--shell", "/usr/sbin/nologin", USER], check=True)
+    for x in ("work", "home", "hermes", "installs"):
+        os.makedirs(f"{HOME}/{x}", exist_ok=True)
+    with open(f"{HOME}/dsh.yml", "w", encoding="utf-8") as f:
+        f.write(DSH_PATCH)
+    if not os.path.exists(f"{HOME}/hermes/config.yaml"):
+        with open(f"{HOME}/hermes/config.yaml", "w", encoding="utf-8") as f:
+            f.write(HERMES_CONFIG)
+    for one in glob.glob(f"{HERMES}/installs/*/"):
+        mine = f"{HOME}/installs/{os.path.basename(one[:-1])}"
+        os.makedirs(mine, exist_ok=True)
+        for x in os.scandir(one):
+            if x.is_dir(follow_symlinks=False):
+                os.makedirs(f"{mine}/{x.name}", exist_ok=True)
+                if x.name in ("environments", "pm-runtime"):
+                    SEES["hermes"].append(f"BindReadOnlyPaths={x.path}")
+            elif x.is_file() and not os.path.exists(f"{mine}/{x.name}"):
+                shutil.copyfile(x.path, f"{mine}/{x.name}")
+    law = f"{os.path.dirname(os.path.abspath(__file__))}/AGENTS.md"
+    if os.path.exists(law):
+        for x in ("work", "home", "hermes"):
+            shutil.copyfile(law, f"{HOME}/{x}/AGENTS.md")
+    subprocess.run(["chown", "-R", f"{USER}:{USER}", HOME], check=True)
+    os.chmod(HOME, 0o750)
+
+
+def boxed(name, unit, line, wait):
+    out = ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit={unit}", f"--working-directory={HOME}/work"]
+    for x in [*BOX, *SEES[name], f"RuntimeMaxSec={int(wait) + 30}"]:
+        out += ["-p", x]
+    for k, v in ENV.items():
+        out += ["-E", f"{k}={v}"]
+    return out + ["--", *line]
+
+
 state = {name: {"awake": False, "at": 0.0, "why": "not asked yet"} for name in RUN}
 turn = {name: threading.Lock() for name in RUN}
-running = {}  # agent -> (run, program)
+running = {}  # agent -> (run, program, unit)
 
 
 def clean(text):
@@ -67,7 +143,9 @@ def clean(text):
     return "\n".join(keep).strip()
 
 
-def end(program):
+def end(program, unit):
+    # The program of the box is a child of systemd, not ours: the unit is stopped, then the one who waits for it.
+    subprocess.run(["systemctl", "stop", f"{unit}.service"], capture_output=True, timeout=60, check=False)
     try:
         os.killpg(program.pid, signal.SIGTERM)
     except OSError:
@@ -75,9 +153,9 @@ def end(program):
 
 
 def stop(name, run):
-    mine, program = running.get(name, ("", None))
+    mine, program, unit = running.get(name, ("", None, ""))
     if program and run and mine == run:
-        end(program)
+        end(program, unit)
         return {"ok": True}
     return {"ok": False, "error": "not running"}
 
@@ -97,15 +175,18 @@ def ask(name, text, wait=WAIT_S, run=""):
         return {"ok": False, "error": "busy"}
     try:
         text = text[:TEXT_MAX].replace("\0", "")
-        line = [text if x == "{text}" else x for x in RUN[name]]
-        r = subprocess.Popen(line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=HOME, env=ENV, start_new_session=True)
-        running[name] = (run, r)
+        line = [text if x == "{text}" else x for x in (RUN[name] if name in BOXED else FREE)]
+        unit = f"t27-box-{name}-{secrets.token_hex(4)}"
+        inside = name in BOXED
+        r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait)) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True, cwd=f"{HOME}/work", env=None if inside else FREE_ENV)
+        running[name] = (run, r, unit)
         out, err = r.communicate("" if text in line else text, timeout=max(1, min(WAIT_MAX, wait)))
         said = clean(out)
         good = r.returncode == 0 and bool(said)
         why = "" if good else (clean(err) or said or f"exit {r.returncode}")[-300:]
     except subprocess.TimeoutExpired:
-        end(r)
+        end(r, unit)
         try:
             r.communicate(timeout=10)
         except subprocess.TimeoutExpired:
@@ -157,11 +238,10 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--ask"]:  # by hand: crew-gate.py --ask < line.json
+        furnish()
         print(json.dumps(ask(**json.load(sys.stdin)), ensure_ascii=False))
         sys.exit()
-    os.makedirs(HOME, exist_ok=True)
-    with open(f"{HOME}/dsh.yml", "w", encoding="utf-8") as f:
-        f.write(DSH_PATCH)
+    furnish()
     folder = os.path.dirname(SOCKET)
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(SOCKET):

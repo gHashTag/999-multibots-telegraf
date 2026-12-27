@@ -44,7 +44,7 @@ module automation::agent_run {
     pub const HANDS : [2]str = ["hermes", "dsh"];
     pub const HEADS : [3]str = ["researcher", "critic", "writer"];
     pub const TASKS_AT_ONCE : u32 = 3;
-    pub const WORKPLACE : str = "/root/t27-crew/work";
+    pub const WORKPLACE : str = "/var/lib/t27-crew/work";
     // A lesson becomes a rule only by the owner's press: what an agent read on the way must not order the next ones.
     pub const RULE_BY_PRESS_ONLY : bool = true;
     pub const RULES_KEEP : u32 = 12;

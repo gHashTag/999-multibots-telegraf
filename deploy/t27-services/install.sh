@@ -73,7 +73,7 @@ UNIT
 
 echo "-- Hermes and DSH"
 # A unix socket for the passport's container: no port, no key. The agents stay as they are; this only runs their commands.
-install -m 644 "$HERE/crew-gate.py" "$A/" || bad "files of the crew"
+install -m 644 "$HERE/crew-gate.py" "$HERE/AGENTS.md" "$A/" || bad "files of the crew"
 cat > "$ROOT/etc/systemd/system/t27-crew.service" <<UNIT
 [Unit]
 Description=The door of app.t27.ai to Hermes and DSH (a unix socket, admins only)
