@@ -37,7 +37,11 @@ vi.mock('@/components/Chat/ChatAssets', () => ({
 vi.mock('@/components/Voice/VoiceOrb', () => ({
   VoiceOrb: () => <button type="button" data-testid="voice-orb" />,
 }))
-vi.mock('@/lib/apiFetch', () => ({ authHeaders: () => new Headers() }))
+vi.mock('@/lib/apiFetch', () => ({
+  authHeaders: () => new Headers(),
+  apiFetch: async (url: string, init?: RequestInit) =>
+    (await fetch(url, init)).json(),
+}))
 vi.mock('@/config', async () => ({
   ...(await vi.importActual<Record<string, unknown>>('@/config')),
   API_BASE: 'https://api.example.test',

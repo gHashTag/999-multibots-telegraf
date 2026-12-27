@@ -33,7 +33,11 @@ vi.mock('@/components/Header', () => ({ Header: () => null }))
 vi.mock('@/components/Chat/ChatAssets', () => ({
   ChatAssets: ({ text }: { text: string }) => <span>{text}</span>,
 }))
-vi.mock('@/lib/apiFetch', () => ({ authHeaders: () => new Headers() }))
+vi.mock('@/lib/apiFetch', () => ({
+  authHeaders: () => new Headers(),
+  apiFetch: async (url: string, init?: RequestInit) =>
+    (await fetch(url, init)).json(),
+}))
 vi.mock('@/config', async () => ({
   ...(await vi.importActual<Record<string, unknown>>('@/config')),
   API_BASE: 'https://api.example.test',
