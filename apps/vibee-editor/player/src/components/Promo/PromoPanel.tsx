@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/hooks/useLanguage'
+import { ConnectTelegram } from '@/components/Profile/ConnectTelegram'
 import { AgStateDot, AgStatusLine, type AgState } from '@/components/Kit/agent'
 import { KitArea, KitButton, KitCard } from '@/components/Kit/controls'
 import {
@@ -73,7 +74,9 @@ export function PromoPanel({ lang }: { lang: 'ru' | 'en' }) {
     }
   }, [take])
 
-  const say = (e: string) => c.errors[e] ?? e
+  /** The person's Telegram has to be connected (again) before anything goes. */
+  const cut = /session has expired|is not connected/i.test(error)
+  const say = (e: string) => (cut ? c.reconnect : (c.errors[e] ?? e))
   const act = async (body: Record<string, unknown>) => {
     setBusy(true)
     setError('')
@@ -89,9 +92,9 @@ export function PromoPanel({ lang }: { lang: 'ru' | 'en' }) {
       setBusy(false)
     }
   }
-  const look = async () => {
+  const look = async (anew = false) => {
     setSetup(true)
-    if (places || looking) return
+    if ((places && !anew) || looking) return
     setLooking(true)
     setError('')
     const a = await promoPlaces().catch(e => ({
@@ -325,6 +328,14 @@ export function PromoPanel({ lang }: { lang: 'ru' | 'en' }) {
         </div>
       ) : null}
       {error ? <p className="studio-note">{say(error)}</p> : null}
+      {cut ? (
+        <ConnectTelegram
+          again={() => {
+            setPlaces(null)
+            void look(true)
+          }}
+        />
+      ) : null}
       <div className="studio-row">
         {setup ? (
           <KitButton

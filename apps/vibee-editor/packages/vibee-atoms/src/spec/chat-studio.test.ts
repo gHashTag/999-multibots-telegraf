@@ -6,6 +6,7 @@ import {
   MEMBER_LIST,
   memberIn,
   modeOf,
+  needsPay,
   snowsOn,
 } from '../chat-studio'
 import * as SPEC from './chat-studio.gen'
@@ -31,6 +32,9 @@ describe('chat-studio.t27, its own tests', () => {
     expect(memberIn('tabtelegram')?.faces).toBe(true)
     expect(memberIn('tabmybot')?.faces).toBe(false)
     expect(memberIn(null)).toBeNull()
+  })
+  it('only the presentation is free', () => {
+    expect(SPEC.MODES.filter(m => !needsPay(m))).toEqual(['deck'])
   })
   it('no two agents share a circle', () => {
     expect(new Set(CREW_LIST.map(c => c.radius)).size).toBe(CREW_LIST.length)

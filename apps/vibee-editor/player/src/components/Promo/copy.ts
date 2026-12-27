@@ -14,6 +14,8 @@ const RU = {
   none: 'Нет каналов и групп, где ты админ с правом публикации.', // cyrillic-ok
   stories: 'Сторис в моём профиле', // cyrillic-ok
   connect: 'Подключить Instagram', // cyrillic-ok
+  reconnect:
+    'Сессия твоего Telegram закончилась. Подключи его ещё раз, и я увижу каналы и группы.', // cyrillic-ok
   start: 'Запустить', // cyrillic-ok
   save: 'Сохранить и запустить', // cyrillic-ok
   change: 'Изменить', // cyrillic-ok
@@ -68,6 +70,8 @@ const EN: PromoCopy = {
   none: 'There is no channel or group where you may post as an admin.',
   stories: 'Stories in my profile',
   connect: 'Connect Instagram',
+  reconnect:
+    'The session of your Telegram has ended. Connect it once more and I will see the channels and groups.',
   start: 'Start',
   save: 'Save and start',
   change: 'Change',

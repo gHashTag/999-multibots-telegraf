@@ -1,4 +1,7 @@
 /* The plan of the factory: the rows of the kit's agent, one under another. */
+.promo .studio-row > [data-testid='agent-status'] {
+  flex: 1;
+}
 .promo-list {
   display: grid;
   margin: 0;

@@ -38,6 +38,8 @@ module automation::chat_studio {
     pub const MODES : [5]str = ["auto", "god", "deck", "reel", "face"];
     // Hermes and DSH answer or carry a goal; presentations and reels are the craft of TRI.
     pub const MODES_OF_ALL : u32 = 2;
+    // Free for everybody; the rest is for people who paid (owner, 2026-12-27: "only the presentation is free").
+    pub const FREE_MODES : [1]str = ["deck"];
     pub const DECK_SIZE : str = "16:9";
     pub const REEL_SIZE : str = "9:16";
     // A reel is watched to the end when it is short: a cover and four thoughts.
@@ -74,6 +76,9 @@ module automation::chat_studio {
     test "every member has a chat and the faces have one home" {
         assert(MEMBER_CHATS[0] != MEMBER_CHATS[1]);
         assert(MEMBERS[1] == FACES_IN);
+    }
+    test "only the presentation is free" {
+        assert(FREE_MODES[0] == "deck");
     }
     test "no two agents share a circle" {
         assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);

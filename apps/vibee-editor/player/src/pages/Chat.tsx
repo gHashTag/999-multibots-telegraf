@@ -75,6 +75,7 @@ import { VoiceOverlay } from '@/components/Voice/VoiceOverlay'
 import { VoiceDock } from '@/components/Voice/VoiceDock'
 import { isConversationId, newConversationId } from '@/lib/conversations'
 import { AgStatusLine, AgToolCallRow } from '@/components/Kit/agent'
+import { KitButton, KitCard, KitLink } from '@/components/Kit/controls'
 import { KitMark } from '@/components/Kit/KitMark'
 import { KitSnow } from '@/components/Kit/KitSnow'
 import { StudioBar } from '@/components/Studio/StudioBar'
@@ -104,6 +105,7 @@ import {
   memberIn,
   MEMBER_LIST,
   modeOf,
+  needsPay,
   snowsOn,
   type CrewId,
 } from '../../../packages/vibee-atoms/src/chat-studio'
@@ -669,8 +671,22 @@ function ChatThread({
     ]
   )
 
+  const [paywall, setPaywall] = useState(false)
+  /** A balance nobody could read is no reason to stop a person who signed in. */
+  const paid = () => {
+    if (owner || (tokens !== null && tokens > 0)) return true
+    const h = authHeaders()
+    return (
+      tokens === null &&
+      (h.has('Authorization') || h.has('X-Telegram-Init-Data'))
+    )
+  }
+
   /** The composer's own press: a card's answer or a retry never lands here. */
   const submit = (text: string) => {
+    const asked = mode === 'auto' && wantsDeck(text) ? 'deck' : mode
+    setPaywall(false)
+    if (makes && needsPay(asked) && !paid()) return setPaywall(true)
     if (!makes || voiceRef.current || uploading) return send(text)
     // The agents of the server read a file by its address.
     const whole = [text.trim(), ...attachments.map(a => `${a.name}: ${a.url}`)]
@@ -1415,6 +1431,25 @@ function ChatThread({
                   </span>
                 ) : null}
               </div>
+            ) : null}
+            {paywall ? (
+              <KitCard className="studio-card" role="status">
+                <p className="studio-note">{copy.paywall}</p>
+                <div className="studio-row">
+                  <KitLink role="primary" to="/welcome">
+                    {copy.unlock}
+                  </KitLink>
+                  <KitButton
+                    onClick={() => {
+                      setPaywall(false)
+                      setCrew('tri')
+                      setMode('deck')
+                    }}
+                  >
+                    {copy.modes.deck}
+                  </KitButton>
+                </div>
+              </KitCard>
             ) : null}
             {queued.length > 0 ? (
               <ol className="chat-queue" aria-label={t('chat.queue.title')}>

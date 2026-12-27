@@ -38,7 +38,7 @@ vi.mock('@/components/Voice/VoiceOrb', () => ({
   VoiceOrb: () => <button type="button" data-testid="voice-orb" />,
 }))
 vi.mock('@/lib/apiFetch', () => ({
-  authHeaders: () => new Headers(),
+  authHeaders: () => new Headers({ 'X-Telegram-Init-Data': 'signed' }),
   apiFetch: async (url: string, init?: RequestInit) =>
     (await fetch(url, init)).json(),
 }))

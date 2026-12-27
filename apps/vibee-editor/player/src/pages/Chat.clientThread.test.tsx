@@ -44,7 +44,7 @@ vi.mock('@/components/Chat/ChatAssets', () => ({
   ChatAssets: ({ text }: { text: string }) => <span>{text}</span>,
 }))
 vi.mock('@/lib/apiFetch', () => ({
-  authHeaders: () => new Headers(),
+  authHeaders: () => new Headers({ 'X-Telegram-Init-Data': 'signed' }),
   apiFetch: async (url: string, init?: RequestInit) =>
     (await fetch(url, init)).json(),
 }))

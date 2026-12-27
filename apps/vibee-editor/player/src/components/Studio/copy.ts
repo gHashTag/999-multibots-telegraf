@@ -54,6 +54,8 @@ export interface StudioCopy {
   place: Record<StudioMode, string>
   /** What the agent went over before it answered; and that it does so now. */
   thought: string
+  paywall: string
+  unlock: string
   thinks: string
   what: string
   to: string
@@ -140,6 +142,9 @@ const RU: StudioCopy = {
     face: 'твоё лицо и голос', // cyrillic-ok
   },
   thought: 'размышление', // cyrillic-ok
+  paywall:
+    'Бесплатно здесь презентация из звёздной пыли. Агенты, рилсы и ответы моделей открываются после оплаты.', // cyrillic-ok
+  unlock: 'Открыть всё', // cyrillic-ok
   thinks: 'Думаю', // cyrillic-ok
   what: 'Что сделать', // cyrillic-ok
   place: {
@@ -340,6 +345,9 @@ const EN: StudioCopy = {
     face: 'your face and voice',
   },
   thought: 'thoughts',
+  paywall:
+    'The presentation from star dust is free. Agents, reels and answers of the models open after payment.',
+  unlock: 'Open everything',
   thinks: 'Thinking',
   what: 'What to make',
   place: {

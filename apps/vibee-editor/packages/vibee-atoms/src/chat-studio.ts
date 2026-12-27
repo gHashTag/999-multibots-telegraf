@@ -7,6 +7,7 @@ import {
   CREW_NAMES,
   DECK_SIZE,
   FACES_IN,
+  FREE_MODES,
   HOLIDAY_NAMES,
   HOLIDAY_STROKES,
   KEEP,
@@ -62,6 +63,10 @@ export const crewOf = (raw: string | null | undefined): CrewId =>
 
 export const modeOf = (raw: string | null | undefined): StudioMode =>
   MODES.find(id => id === raw) ?? MODES[0]
+
+/** Must a person have paid for this? The server asks again where it spends. */
+export const needsPay = (mode: StudioMode): boolean =>
+  !FREE_MODES.some(m => m === mode)
 
 export const STUDIO_KEEP = KEEP
 export const sizeOfKind = (kind: StudioKind): string =>

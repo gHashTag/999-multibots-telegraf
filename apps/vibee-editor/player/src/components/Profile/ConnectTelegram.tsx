@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './ConnectTelegram.css'
 import { API_BASE } from '../../config'
 import { authHeaders } from '@/lib/apiFetch'
@@ -58,9 +58,26 @@ type Step = 'checking' | 'connected' | 'phone' | 'code' | 'qr' | 'password'
  */
 const TELEGRAM_SERVICE_CHAT = 'https://t.me/+42777'
 
-export function ConnectTelegram() {
+export function ConnectTelegram({
+  again,
+}: {
+  /**
+   * The server holds a session and Telegram has ended it: the row still says
+   * "connected", so the person was shown that word and no way back in. The new
+   * session takes the place of the old one; then this is called.
+   */
+  again?: () => void
+} = {}) {
   const { t } = useLanguage()
   const [step, setStep] = useState<Step>('checking')
+  const anew = again !== undefined
+  const told = useRef(again)
+  useEffect(() => {
+    told.current = again
+  }, [again])
+  useEffect(() => {
+    if (step === 'connected') told.current?.()
+  }, [step])
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
@@ -116,7 +133,7 @@ export function ConnectTelegram() {
           setPhoneFromTelegram(true)
         }
         setConnected(!!d['подключено'])
-        if (d['подключено']) {
+        if (d['подключено'] && !anew) {
           clearAttempt(browserStore())
           setStep('connected')
           return
@@ -156,7 +173,7 @@ export function ConnectTelegram() {
     return () => {
       alive = false
     }
-  }, [ask, setConnected])
+  }, [anew, ask, setConnected])
 
   /**
    * Turn Telegram's own wording into something a person can act on.
