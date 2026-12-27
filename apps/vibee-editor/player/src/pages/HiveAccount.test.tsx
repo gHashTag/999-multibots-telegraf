@@ -15,6 +15,9 @@ vi.mock('@/lib/apiFetch', () => ({
       ? catalogApi(url, init)
       : api(url, init),
 }))
+// The passport is closed here: its door is told apart in its own test below.
+const passport = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/passport', () => ({ loadPassport: passport }))
 vi.mock('@/config', () => ({ API_BASE: 'https://render.example.test' }))
 vi.mock('@/atoms', async () => {
   const { atom } = await import('jotai')
@@ -417,7 +420,20 @@ describe('personal contribution account', () => {
     expect(container.textContent).toContain('Проверено 1 из 2. 1 сейчас')
   })
 
+  it('shows the way to the passport to whom the server opens it', async () => {
+    passport.mockResolvedValueOnce({})
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <HiveAccountLink isOwn />
+        </MemoryRouter>
+      )
+    )
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('/passport')
+  })
+
   it('offers the profile entry only on the own profile without requiring club state', async () => {
+    passport.mockRejectedValueOnce(new Error('closed'))
     await act(async () =>
       root.render(
         <MemoryRouter>
