@@ -11,6 +11,7 @@ import {
   type Outcomes,
   type Reached,
 } from '@/lib/crm'
+import { KitButton } from '@/components/Kit/controls'
 
 /**
  * THE AUTO SWITCH, WHERE THE WORK IS PLANNED.
@@ -100,8 +101,9 @@ export function AutoPanel({ pickAll = null }: { pickAll?: PickAll | null }) {
         <div className="crm-auto__line">
           <h3 className="crm-auto__title">
             {/* The disclosure pattern: a heading that holds its button. */}
-            <button
-              type="button"
+            <KitButton
+              role="bare"
+              own
               className="crm-auto__fold"
               aria-expanded={!folded}
               onClick={() => setOpened(o => !o)}
@@ -123,7 +125,7 @@ export function AutoPanel({ pickAll = null }: { pickAll?: PickAll | null }) {
                       })
                     : t('crm.auto.offShort')}
               </span>
-            </button>
+            </KitButton>
           </h3>
           {/*
             On, the line holds the stop: the state that writes to people by
@@ -132,14 +134,14 @@ export function AutoPanel({ pickAll = null }: { pickAll?: PickAll | null }) {
             Opened, the panel's own switch is the one to press.
           */}
           {folded && lineStops(on) ? (
-            <button
-              type="button"
+            <KitButton
+              own
               className="crm-auto__stop"
               disabled={busy}
               onClick={() => void flip(false)}
             >
               {t('crm.auto.stop')}
-            </button>
+            </KitButton>
           ) : null}
         </div>
       ) : (
@@ -178,17 +180,18 @@ export function AutoPanel({ pickAll = null }: { pickAll?: PickAll | null }) {
             aria-label={t('crm.auto.scope')}
           >
             {(['all', 'chosen'] as const).map(k => (
-              <button
+              <KitButton
+                role="chip"
+                own
                 key={k}
-                type="button"
-                className={`crm__chip${(a?.on ? a.scope : scope) === k ? ' crm__chip--on' : ''}`}
+                className="crm__chip"
                 aria-pressed={(a?.on ? a.scope : scope) === k}
                 disabled={busy || Boolean(a?.on)}
                 onClick={() => setScope(k)}
               >
                 {t(`crm.auto.scope.${k}`)}
                 {k === 'chosen' && a ? ` ${a.chosen}` : ''}
-              </button>
+              </KitButton>
             ))}
           </div>
 
@@ -198,24 +201,20 @@ export function AutoPanel({ pickAll = null }: { pickAll?: PickAll | null }) {
         down). Shown only once the chosen list is known.
       */}
           {pickAll ? (
-            <button
-              type="button"
-              className="crm__pick-all"
-              onClick={pickAll.pick}
-            >
+            <KitButton own className="crm__pick-all" onClick={pickAll.pick}>
               {t('crm.waiting.pickAll', { n: pickAll.n })}
-            </button>
+            </KitButton>
           ) : null}
 
           <div className="crm-auto__acts">
-            <button
-              type="button"
+            <KitButton
+              own
               className="crm-auto__btn"
               disabled={busy || !state.reachable}
               onClick={() => void flip(!(a?.on ?? false))}
             >
               {a?.on ? t('crm.auto.turnOff') : t('crm.auto.turnOn')}
-            </button>
+            </KitButton>
           </div>
 
           {/*

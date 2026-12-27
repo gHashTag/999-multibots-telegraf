@@ -31,7 +31,12 @@ import {
   type LeadMedia,
   type Reached,
 } from '@/lib/crm'
-import { KitButton } from '../components/Kit/controls'
+import {
+  KitButton,
+  KitCheck,
+  KitLink,
+  KitSelect,
+} from '@/components/Kit/controls'
 
 /**
  * ONE CLIENT, ON ONE SCREEN.
@@ -236,9 +241,9 @@ export default function CrmClientPage() {
             ) : null}
           </h2>
         </div>
-        <button type="button" onClick={() => void reload()} disabled={busy}>
+        <KitButton own onClick={() => void reload()} disabled={busy}>
           {busy ? t('crm.refreshing') : t('crm.refresh')}
-        </button>
+        </KitButton>
       </header>
 
       {noticeFailure ? (
@@ -338,7 +343,8 @@ export default function CrmClientPage() {
         <div className="crm-client__duet-start">
           <label>
             {t('crm.client.duets.turns')}{' '}
-            <select
+            <KitSelect
+              own
               value={duetTurns}
               onChange={e => setDuetTurns(Number(e.target.value))}
               disabled={duetBusy}
@@ -348,11 +354,10 @@ export default function CrmClientPage() {
                   {n}
                 </option>
               ))}
-            </select>
+            </KitSelect>
           </label>
           <label>
-            <input
-              type="checkbox"
+            <KitCheck
               checked={duetDry}
               onChange={e => {
                 setDuetDry(e.target.checked)
@@ -378,20 +383,21 @@ export default function CrmClientPage() {
           <div className="crm-client__duet-confirm" role="alert">
             <p>{t('crm.client.duets.confirm')}</p>
             <div className="crm__acts">
-              <button
-                type="button"
+              <KitButton
+                role="primary"
+                own
                 className="crm-client__duet-yes"
                 onClick={() => void runDuet(false)}
               >
                 {t('crm.client.duets.confirmYes')}
-              </button>
-              <button
-                type="button"
+              </KitButton>
+              <KitButton
+                own
                 className="crm-client__duet-no"
                 onClick={() => setDuetConfirming(false)}
               >
                 {t('crm.client.duets.confirmNo')}
-              </button>
+              </KitButton>
             </div>
           </div>
         ) : null}
@@ -583,7 +589,9 @@ export default function CrmClientPage() {
         reads right before answering. Here it sits under the thumb from the
         first screen down, and settles in place at the end.
       */}
-      <Link
+      <KitLink
+        role="primary"
+        own
         to={`/crm/${clientId}/chat`}
         state={{
           ...cameFrom(`/crm/${clientId}`),
@@ -594,7 +602,7 @@ export default function CrmClientPage() {
         className="crm-client__chat"
       >
         {t('crm.client.chatButton')}
-      </Link>
+      </KitLink>
 
       <p className="crm__note">{t('crm.note')}</p>
     </div>

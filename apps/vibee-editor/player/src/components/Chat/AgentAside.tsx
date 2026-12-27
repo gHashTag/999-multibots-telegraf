@@ -4,6 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { useAgentClients } from '@/hooks/useAgentClients'
 import { marketplaceAgentById } from '../../../../packages/vibee-atoms/src/agent-marketplace'
 import { AgentTemplates } from './AgentTemplates'
+import { KitButton } from '@/components/Kit/controls'
 /* The sheet/column look is the client card's (.chat-aside, Chat.css); the
  * panel borrows it wholesale so both cards behave as one control. */
 import '../../pages/Chat.css'
@@ -58,14 +59,15 @@ export function AgentAside({
           <span className="chat-aside__name">{agent.name[l]}</span>
           <span className="chat-aside__handle">{agent.role[l]}</span>
         </div>
-        <button
-          type="button"
+        <KitButton
+          role="round"
+          own
           className="chat-aside__close"
           aria-label={t('crm.aside.close')}
           onClick={onClose}
         >
           ×
-        </button>
+        </KitButton>
       </div>
 
       <AgentTemplates

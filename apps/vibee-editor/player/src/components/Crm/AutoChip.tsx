@@ -7,6 +7,7 @@ import {
   type Autopilot,
   type Reached,
 } from '@/lib/crm'
+import { KitButton } from '@/components/Kit/controls'
 import './AutoChip.css'
 
 /**
@@ -77,14 +78,14 @@ export function AutoChip() {
           ? ` · ${t('crm.auto.scope.chosen')} ${a.chosen}`
           : ''}
       </Link>
-      <button
-        type="button"
+      <KitButton
+        own
         className="auto-chip__flip"
         disabled={busy}
         onClick={() => void flip()}
       >
         {a.on ? t('autoChip.turnOff') : t('autoChip.turnOn')}
-      </button>
+      </KitButton>
     </span>
   )
 }

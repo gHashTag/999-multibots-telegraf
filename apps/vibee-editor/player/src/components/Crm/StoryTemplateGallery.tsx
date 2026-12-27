@@ -2,6 +2,7 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { templateKey, type StoryTemplate } from '@/lib/crm'
 import type { StoryEndCard } from '@/lib/storyPalette'
 import * as SPEC from '@/spec/crm-story-reel.gen'
+import { KitButton } from '@/components/Kit/controls'
 
 /**
  * THE TEMPLATE GALLERY of the story-reel panel (crm-story-reel v20,
@@ -55,8 +56,9 @@ export function StoryTemplateGallery({
           const price = priceOf(tpl.scenes)
           return (
             <li key={key}>
-              <button
-                type="button"
+              <KitButton
+                role="choice"
+                own
                 className="story-reel__template"
                 aria-pressed={on}
                 disabled={disabled}
@@ -112,7 +114,7 @@ export function StoryTemplateGallery({
                     ? t('crm.client.story.gallery.price', { n: price })
                     : t('crm.client.story.gallery.noPrice')}
                 </span>
-              </button>
+              </KitButton>
             </li>
           )
         })}

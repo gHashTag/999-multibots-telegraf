@@ -17,6 +17,8 @@ import '../index.css'
 import '../styles/design-system.css'
 import '../styles/telegram.css'
 import '../styles/board-shell.css'
+import '../components/Kit/kit.css'
+import '../components/Kit/controls.css'
 import '../pages/Browser.css'
 import { TabStrip } from '@/components/Browser/TabStrip'
 

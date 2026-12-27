@@ -5,6 +5,7 @@ import { agentMessagesAtomFor } from '@/atoms/agentChat'
 import { SendCardView } from '@/components/Chat/SendCardView'
 import type { ClientTimeline as Timeline, TimelineEvent } from '@/lib/crm'
 import { waitingCards } from '@/lib/sendCards'
+import { KitButton } from '@/components/Kit/controls'
 
 /**
  * THE CLIENT CARD AS THE MAIN DASHBOARD (owner, 2026-09-26: "do all three").
@@ -153,17 +154,18 @@ export function ClientFeed({ timeline }: { timeline: Timeline }) {
     <>
       <div className="chat-aside__feed-filter" role="group">
         {(['all', 'in', 'group', 'touch'] as const).map(f => (
-          <button
+          <KitButton
+            role="chip"
+            own
             key={f}
-            type="button"
-            className={filter === f ? 'is-on' : ''}
+            on={filter === f}
             onClick={() => {
               setFilter(f)
               setShown(15)
             }}
           >
             {t(`crm.feed.filter.${f}`)}
-          </button>
+          </KitButton>
         ))}
       </div>
       <ul className="chat-aside__list chat-aside__feed">
@@ -172,13 +174,13 @@ export function ClientFeed({ timeline }: { timeline: Timeline }) {
         ))}
       </ul>
       {events.length > shown ? (
-        <button
-          type="button"
+        <KitButton
+          own
           className="chat-aside__more"
           onClick={() => setShown(n => n + 20)}
         >
           {t('crm.feed.more', { n: events.length - shown })}
-        </button>
+        </KitButton>
       ) : null}
     </>
   )

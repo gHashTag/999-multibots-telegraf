@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
 import {
   loadClientGroup,
@@ -8,6 +7,7 @@ import {
   type ClientGroupLink,
   type GroupRow,
 } from '@/lib/crm'
+import { KitButton, KitLink, KitSelect } from '@/components/Kit/controls'
 
 /**
  * THE CLIENT'S GROUP, ON THE CARD.
@@ -94,33 +94,25 @@ export function ClientGroup({
           </p>
           <div className="chat-aside__group-actions">
             {onAsk ? (
-              <button
-                type="button"
+              <KitButton
+                own
                 disabled={askDisabled}
                 onClick={() =>
                   onAsk(t('crm.clientGroup.askPost', { name, group: title }))
                 }
               >
                 {t('crm.clientGroup.post')}
-              </button>
+              </KitButton>
             ) : null}
-            <Link to={`/crm/g/${encodeURIComponent(group.chatId)}/chat`}>
+            <KitLink own to={`/crm/g/${encodeURIComponent(group.chatId)}/chat`}>
               {t('crm.clientGroup.open')}
-            </Link>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void openPicker()}
-            >
+            </KitLink>
+            <KitButton own disabled={busy} onClick={() => void openPicker()}>
               {t('crm.clientGroup.change')}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void bind(null)}
-            >
+            </KitButton>
+            <KitButton own disabled={busy} onClick={() => void bind(null)}>
               {t('crm.clientGroup.unbind')}
-            </button>
+            </KitButton>
           </div>
           <p className="chat-aside__group-rule">{t('crm.clientGroup.rule')}</p>
         </>
@@ -129,13 +121,9 @@ export function ClientGroup({
           <span className="chat-aside__group-none">
             {t('crm.clientGroup.none')}
           </span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void openPicker()}
-          >
+          <KitButton own disabled={busy} onClick={() => void openPicker()}>
             {t('crm.clientGroup.bind')}
-          </button>
+          </KitButton>
         </div>
       )}
       {picking ? (
@@ -148,7 +136,8 @@ export function ClientGroup({
             {t('crm.clientGroup.noGroups')}
           </p>
         ) : (
-          <select
+          <KitSelect
+            own
             className="chat-aside__group-pick"
             aria-label={t('crm.clientGroup.pick')}
             defaultValue=""
@@ -166,7 +155,7 @@ export function ClientGroup({
                   (g.membersCount !== null ? ` · ${g.membersCount}` : '')}
               </option>
             ))}
-          </select>
+          </KitSelect>
         )
       ) : null}
       {failed ? (

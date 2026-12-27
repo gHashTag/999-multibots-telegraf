@@ -3,6 +3,8 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { crmErrorText } from '@/lib/crmErrorText'
 import type { Reached, StoryReady } from '@/lib/crm'
 import { uploadToS3 } from '@/lib/s3Upload'
+import { KitButton, KitFile } from '@/components/Kit/controls'
+import { kitClass } from '../../../../packages/vibee-atoms/src/kit-controls'
 
 /**
  * The face of the reel: her avatar by default, any photo over it, and the
@@ -66,9 +68,11 @@ export function StoryFacePicker({
                 : 'crm.client.story.photo.avatar'
             )}
       </span>
-      <label className="story-reel__photo-btn" aria-disabled={busy || disabled}>
-        <input
-          type="file"
+      <label
+        className={kitClass('quiet', 'kit-own story-reel__photo-btn')}
+        aria-disabled={busy || disabled}
+      >
+        <KitFile
           accept="image/*"
           hidden
           disabled={busy || disabled}
@@ -82,14 +86,14 @@ export function StoryFacePicker({
           : t('crm.client.story.photo.replace')}
       </label>
       {ready.faceCustom ? (
-        <button
-          type="button"
+        <KitButton
+          own
           className="story-reel__photo-btn"
           disabled={busy || disabled}
           onClick={() => void onAvatar()}
         >
           {t('crm.client.story.photo.reset')}
-        </button>
+        </KitButton>
       ) : null}
       {why ? <p className="story-reel__why">{why}</p> : null}
     </div>

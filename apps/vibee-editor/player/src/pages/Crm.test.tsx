@@ -1350,6 +1350,20 @@ describe('contacts on a phone', () => {
     expect(press(host.querySelector('.crm__chip')!)).toBe(true)
   })
 
+  it('the search box is one field: the label wears it, the input in it is bare', async () => {
+    serve()
+    await draw()
+    const work = host.querySelector('.crm__find')!
+    expect(work.classList.contains('kit-field')).toBe(true)
+    expect(work.querySelector('input')!.className).toContain('kit-bare')
+    await act(async () => {
+      work.querySelector('input')!.focus()
+    })
+    const input = host.querySelector('.crm__finder input[type="search"]')!
+    expect(input.className).toContain('kit-bare')
+    expect(input.closest('.crm__search')!.className).toContain('kit-field')
+  })
+
   it('no "More clients" under an answered search: the server looked at all', async () => {
     const saved = answers.crm_clients as Record<string, unknown>
     answers.crm_clients = { ...saved, next_offset: 50 }

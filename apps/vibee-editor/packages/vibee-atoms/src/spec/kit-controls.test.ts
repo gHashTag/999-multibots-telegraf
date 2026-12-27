@@ -22,6 +22,9 @@ describe('kit-controls.t27, its own tests', () => {
     for (const [when, whom, how] of rules) {
       expect(when === '' || when.startsWith('@media ')).toBe(true)
       expect(whom).not.toBe('')
+      // The sheet's writer opens a role only at the start of a selector: a tag
+      // before it (input%bare) goes to the browser as it is and is dropped.
+      expect(whom).not.toMatch(/[\w)\]]%/)
       expect(how).toMatch(/^[a-z-]+: /)
     }
     for (const role of SPEC.ROLES)

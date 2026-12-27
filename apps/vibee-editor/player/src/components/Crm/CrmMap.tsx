@@ -18,6 +18,7 @@ import {
   type MapNodeData,
   type PlacedNode,
 } from '@/lib/crmMap'
+import { KitAnchor, KitButton } from '@/components/Kit/controls'
 import './CrmMap.css'
 
 /**
@@ -126,39 +127,45 @@ export function CrmMap() {
   return (
     <section className="crm-map" aria-label={t('crm.map.title')}>
       <div className="crm-map__bar">
-        <button
-          type="button"
-          className={`crm-map__chip${sphere === null ? ' is-on' : ''}`}
+        <KitButton
+          role="chip"
+          own
+          className="crm-map__chip"
+          on={sphere === null}
           onClick={() => setSphere(null)}
         >
           {t('crm.map.all')} · {nodes.length}
-        </button>
+        </KitButton>
         {counts.map(([s, n]) => (
-          <button
+          <KitButton
+            role="chip"
+            own
             key={s}
-            type="button"
-            className={`crm-map__chip${sphere === s ? ' is-on' : ''}`}
+            className="crm-map__chip"
+            on={sphere === s}
             data-sphere={s}
             onClick={() => setSphere(sphere === s ? null : s)}
           >
             {t(`crm.map.sphere.${s}`)} · {n}
-          </button>
+          </KitButton>
         ))}
         <span className="crm-map__zoom">
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             aria-label={t('crm.map.zoomOut')}
             onClick={() => setZoom(z => Math.max(0.5, z - 0.25))}
           >
             −
-          </button>
-          <button
-            type="button"
+          </KitButton>
+          <KitButton
+            role="round"
+            own
             aria-label={t('crm.map.zoomIn')}
             onClick={() => setZoom(z => Math.min(3, z + 0.25))}
           >
             +
-          </button>
+          </KitButton>
         </span>
       </div>
 
@@ -322,52 +329,55 @@ export function CrmMap() {
               {t(`crm.map.sphere.${sel.sphere}`)} ·{' '}
               {t('crm.map.talk', { n: sel.talk })}
             </span>
-            <button
-              type="button"
+            <KitButton
+              role="round"
+              own
               className="crm-map__close"
               aria-label={t('crm.map.close')}
               onClick={() => setPicked(null)}
             >
               ×
-            </button>
+            </KitButton>
           </header>
           <div className="crm-map__actions">
-            <button
-              type="button"
+            <KitButton
+              own
               onClick={() =>
                 navigate(`/crm/${encodeURIComponent(sel.id)}/chat`)
               }
             >
               {t('crm.map.action.chat')}
-            </button>
-            <button
-              type="button"
+            </KitButton>
+            <KitButton
+              own
               onClick={() => navigate(`/crm/${encodeURIComponent(sel.id)}`)}
             >
               {t('crm.map.action.card')}
-            </button>
-            <button
-              type="button"
-              className={focusLinks ? 'is-on' : ''}
+            </KitButton>
+            <KitButton
+              role="chip"
+              own
+              on={focusLinks}
               onClick={() => setFocusLinks(v => !v)}
             >
               {t('crm.map.action.links', {
                 n: neighboursOf(sel.id, edges).size,
               })}
-            </button>
+            </KitButton>
             {isAuto !== null ? (
-              <button type="button" onClick={() => void toggleAuto()}>
+              <KitButton own onClick={() => void toggleAuto()}>
                 {t(isAuto ? 'crm.map.action.autoOff' : 'crm.map.action.autoOn')}
-              </button>
+              </KitButton>
             ) : null}
             {sel.username ? (
-              <a
+              <KitAnchor
+                own
                 href={`https://t.me/${encodeURIComponent(sel.username)}`}
                 target="_blank"
                 rel="noreferrer"
               >
                 {t('crm.map.action.telegram')}
-              </a>
+              </KitAnchor>
             ) : null}
           </div>
         </div>

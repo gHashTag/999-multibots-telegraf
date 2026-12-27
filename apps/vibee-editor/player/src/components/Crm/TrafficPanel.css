@@ -8,18 +8,8 @@
 .crm-traffic__day {
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--t27-border);
-  background: transparent;
-  color: var(--t27-text);
   font: inherit;
   font-size: 13px;
-  cursor: pointer;
-}
-
-.crm-traffic__day[aria-pressed='true'] {
-  border-color: var(--t27-accent);
-  color: var(--t27-accent);
 }
 
 .crm-traffic__list {

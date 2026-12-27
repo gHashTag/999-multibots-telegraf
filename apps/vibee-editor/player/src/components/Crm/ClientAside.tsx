@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useSetAtom } from 'jotai'
 import { clientWidgetsAtom } from '@/atoms/clientWidgets'
 import { AgentTemplates } from '@/components/Chat/AgentTemplates'
@@ -46,6 +45,13 @@ import {
   profileHighlights,
   temperatureOf,
 } from '@/lib/clientStrategy'
+import {
+  KitAnchor,
+  KitButton,
+  KitCheck,
+  KitInput,
+  KitLink,
+} from '@/components/Kit/controls'
 
 /**
  * WHO THIS CONVERSATION IS ABOUT, AND WHAT TO DO NEXT, WITHOUT LEAVING IT.
@@ -345,14 +351,15 @@ export function ClientAside({
           ) : null}
         </div>
         {onClose ? (
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="chat-aside__close"
             aria-label={t('crm.aside.close')}
             onClick={onClose}
           >
             ×
-          </button>
+          </KitButton>
         ) : null}
       </div>
 
@@ -425,18 +432,18 @@ export function ClientAside({
         aria-label={t('crm.aside.menu')}
       >
         {menu.map(w => (
-          <button
-            key={`${w.id}-${w.owner ?? ''}`}
-            type="button"
+          <KitButton
             role="tab"
+            own
+            key={`${w.id}-${w.owner ?? ''}`}
+            aria="tab"
             aria-selected={widget === w.id}
-            className={widget === w.id ? 'is-active' : ''}
             data-widget={w.id}
             data-owner={w.owner ?? 'client'}
             onClick={() => setWidget(w.id)}
           >
             {t(WIDGET_LABEL[w.id])}
-          </button>
+          </KitButton>
         ))}
       </div>
 
@@ -479,13 +486,13 @@ export function ClientAside({
                         </small>
                       ) : null}
                       {m.tone !== 'stop' && onAsk ? (
-                        <button
-                          type="button"
+                        <KitButton
+                          own
                           disabled={askDisabled}
                           onClick={() => askMove(m.id)}
                         >
                           {t('crm.aside.askAgent')}
-                        </button>
+                        </KitButton>
                       ) : null}
                     </div>
                   ))}
@@ -540,13 +547,13 @@ export function ClientAside({
                     </span>
                   ) : null}
                   <p>{pr.soul ?? pr.soulExcerpt}</p>
-                  <button
-                    type="button"
+                  <KitButton
+                    own
                     className="chat-aside__more"
                     onClick={() => setSoulOpen(true)}
                   >
                     {t('crm.aside.soul.readAll')}
-                  </button>
+                  </KitButton>
                   {soulOpen ? (
                     <div
                       className="soul-reader"
@@ -561,13 +568,14 @@ export function ClientAside({
                       <article className="soul-reader__sheet">
                         <header>
                           <b>SOUL · {name}</b>
-                          <button
-                            type="button"
+                          <KitButton
+                            role="round"
+                            own
                             aria-label={t('crm.aside.close')}
                             onClick={() => setSoulOpen(false)}
                           >
                             ×
-                          </button>
+                          </KitButton>
                         </header>
                         <div className="soul-reader__text">
                           {pr.soul ?? pr.soulExcerpt}
@@ -698,7 +706,8 @@ export function ClientAside({
                 void saveNote()
               }}
             >
-              <input
+              <KitInput
+                own
                 type="text"
                 value={note}
                 maxLength={500}
@@ -708,12 +717,13 @@ export function ClientAside({
                   if (noteState !== 'saving') setNoteState('idle')
                 }}
               />
-              <button
+              <KitButton
+                own
                 type="submit"
                 disabled={!note.trim() || noteState === 'saving'}
               >
                 {t('crm.aside.note.save')}
-              </button>
+              </KitButton>
             </form>
             {noteState === 'saved' || noteState === 'failed' ? (
               <p className="chat-aside__muted">
@@ -749,15 +759,15 @@ export function ClientAside({
                 <span>{t('crm.aside.portrait')}</span>
                 <small>{portraitState}</small>
                 {portraitMove && onAsk ? (
-                  <button
-                    type="button"
+                  <KitButton
+                    own
                     disabled={askDisabled}
                     onClick={() => askMove(portraitMove)}
                   >
                     {portraitMove === 'portraitSend'
                       ? t('crm.aside.gift.portrait.send')
                       : t('crm.aside.gift.portrait.give')}
-                  </button>
+                  </KitButton>
                 ) : null}
               </div>
             ) : null}
@@ -781,8 +791,7 @@ export function ClientAside({
 
       {picked === null ? null : (
         <label className="chat-aside__auto">
-          <input
-            type="checkbox"
+          <KitCheck
             checked={picked}
             disabled={saving}
             onChange={async e => {
@@ -802,20 +811,22 @@ export function ClientAside({
       )}
 
       <div className="chat-aside__actions">
-        <Link
+        <KitLink
+          own
           className="chat-aside__link"
           to={`/crm/${client}`}
           onClick={backToCard}
         >
           {t('crm.aside.open')}
-        </Link>
-        <a
+        </KitLink>
+        <KitAnchor
+          own
           className="chat-aside__link"
           href={`tg://user?id=${client}`}
           rel="noreferrer"
         >
           {t('crm.aside.telegram')}
-        </a>
+        </KitAnchor>
       </div>
     </aside>
   )
