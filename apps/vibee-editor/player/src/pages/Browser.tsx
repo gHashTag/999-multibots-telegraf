@@ -646,6 +646,10 @@ export default function BrowserPage() {
           <p className="remote-browser__notice">{t('browser.unavailable')}</p>
         ) : null}
 
+        {state === 'closed' ? (
+          <p className="remote-browser__notice">{t('browser.closed')}</p>
+        ) : null}
+
         {/* Not an error: the ordinary state of somebody who has not signed in. */}
         {state === 'signin' ? (
           <section className="kit-empty">

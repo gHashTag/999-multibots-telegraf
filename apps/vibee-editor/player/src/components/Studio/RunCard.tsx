@@ -5,6 +5,7 @@
  * answer. States and their order: automation/agent-run.t27.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { KitButton, KitCard } from '@/components/Kit/controls'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import {
@@ -19,13 +20,19 @@ import {
   runEnded,
   type RunState,
 } from '../../../../packages/vibee-atoms/src/agent-run'
+import { BROWSER_HAND } from '../../../../packages/vibee-atoms/src/spec/agent-run.gen'
 import { askRun, seeRun, type RunView } from '@/lib/crew'
 import type { Lang, StudioItem } from '@/lib/studio'
 import { studioCopy } from './copy'
 
 const EVERY_MS = 3000
-const nameOf = (id: string) =>
-  CREW_LIST.find(m => m.id === id)?.name ?? id[0].toUpperCase() + id.slice(1)
+/** How many repairs of the supervisor stand on the card. */
+const MENDED_SEEN = 2
+const nameIn = (id: string, lang: Lang) =>
+  id === BROWSER_HAND
+    ? studioCopy(lang).modes.web
+    : (CREW_LIST.find(m => m.id === id)?.name ??
+      id[0].toUpperCase() + id.slice(1))
 /** The dot of the kit for each state of a run. */
 const DOT: Record<RunState, AgState> = {
   acting: 'ongoing',
@@ -48,10 +55,13 @@ export function RunCard({
   onAgain: () => void
 }) {
   const c = studioCopy(lang).run
+  const nameOf = (id: string) => nameIn(id, lang)
+  const web = item.mode === 'web'
   const [run, setRun] = useState<RunView | null>(null)
   const [lost, setLost] = useState('')
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const go = useNavigate()
   const id = item.run
   const state = run?.id === id ? run?.state : undefined
 
@@ -103,9 +113,9 @@ export function RunCard({
       data-testid="run-card"
     >
       <header className="run-head">
-        <CrewIcon id="god" size={20} />
-        <b>GODMODE</b>
-        <span>{nameOf(lead)}</span>
+        <CrewIcon id={web ? 'web' : 'god'} size={20} />
+        <b>{studioCopy(lang).modes[web ? 'web' : 'god']}</b>
+        {web ? null : <span>{nameOf(lead)}</span>}
         <span className="run-state" role="status">
           {seen ? <AgStateDot state={DOT[seen.state]} /> : null}
           {seen ? c.states[seen.state] : item.retry ? '' : c.begins}
@@ -119,7 +129,11 @@ export function RunCard({
                 <summary>
                   {s.who === 'owner' ? null : (
                     <CrewIcon
-                      id={CREW_LIST.find(m => m.id === s.who)?.id ?? 'tri'}
+                      id={
+                        s.who === BROWSER_HAND
+                          ? 'web'
+                          : (CREW_LIST.find(m => m.id === s.who)?.id ?? 'tri')
+                      }
                       size={16}
                     />
                   )}
@@ -134,10 +148,7 @@ export function RunCard({
       ) : null}
       {(seen && works(seen.state)) || item.step !== undefined
         ? (seen?.state === 'acting'
-            ? [
-                { who: seen.who as string, what: seen.what },
-                ...(seen.also ?? []),
-              ]
+            ? [{ who: seen.who, what: seen.what }, ...(seen.also ?? [])]
             : [null]
           ).map((x, i) =>
             x ? (
@@ -156,6 +167,11 @@ export function RunCard({
             )
           )
         : null}
+      {seen?.mended?.slice(-MENDED_SEEN).map((x, i) => (
+        <p className="studio-note" key={i} title={x.why}>
+          {c.mended(nameOf(x.from), nameOf(x.to))}
+        </p>
+      ))}
       {seen?.note || item.note || lost ? (
         <p className="studio-note">
           {say(seen?.note || item.note || (lost === 'network' ? c.lost : lost))}
@@ -195,6 +211,9 @@ export function RunCard({
         </div>
       ) : null}
       <div className="studio-row">
+        {seen && works(seen.state) && (web || seen.who === BROWSER_HAND) ? (
+          <KitButton onClick={() => go('/browser')}>{c.watch}</KitButton>
+        ) : null}
         {seen && !runEnded(seen.state) ? (
           <KitButton
             disabled={sending}

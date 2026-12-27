@@ -257,10 +257,12 @@ const en: Translations = {
   'browser.import.fail': 'Could not bring them in: {error}',
   'browser.import.warn':
     'Cookies are the keys to your accounts: bring only your own. They go straight into your browser and are not kept by us. Google and banks may still ask you to sign in again — that is their protection working.',
+  'browser.closed':
+    'The browser is open to its owner only for now. Your account is not on the list.',
   'browser.unavailable':
     'A remote browser is not set up on this deployment yet.',
   'browser.signInFirst':
-    'Open this page from the bot to see your browser: it has to know who you are first.',
+    'Sign in to see your browser: it has to know who you are first.',
   // ── CRM ───────────────────────────────────────────────────────────────────
   'profile.club_only': 'The profile is open to club members',
   'profile.club_only_desc':
@@ -3431,9 +3433,11 @@ const ru: Translations = {
   'browser.import.fail': 'Не удалось перенести: {error}',
   'browser.import.warn':
     'Cookies — это ключи от ваших аккаунтов: переносите только свои. Они уходят прямо в ваш браузер и у нас не хранятся. Google и банки всё равно могут попросить войти заново — это их защита.',
+  'browser.closed':
+    'Браузер пока открыт только владельцу. Вашего аккаунта нет в списке.',
   'browser.unavailable': 'На этой площадке удалённый браузер пока не настроен.',
   'browser.signInFirst':
-    'Откройте эту страницу из бота, чтобы увидеть свой браузер: сначала нужно понять, кто вы.',
+    'Войдите, чтобы увидеть свой браузер: сначала нужно понять, кто вы.',
   // cyrillic-ok: UI dictionary, Russian half
   'profile.club_only': 'Профиль открыт участникам клуба',
   'profile.club_only_desc':

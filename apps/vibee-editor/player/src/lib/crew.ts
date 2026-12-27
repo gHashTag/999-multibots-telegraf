@@ -20,11 +20,13 @@ export interface RunView {
   lead: CrewId
   state: RunState
   /** Who takes the step now, and which. */
-  who: CrewId
+  who: string
   what: string
   also?: { who: string; what: string }[]
   lesson?: string
   kept?: boolean
+  /** What the supervisor did when a hand fell. */
+  mended?: { from: string; to: string; why: string }[]
   steps: { who: string; text: string; why?: string; model?: string }[]
   note: string
 }
@@ -33,7 +35,13 @@ export interface RunAnswer {
   error?: string
 }
 type RunAsk =
-  | { do: 'start'; goal: string; agent: CrewId; model: string }
+  | {
+      do: 'start'
+      goal: string
+      agent: CrewId
+      model: string
+      first?: string
+    }
   | { do: 'stop' | 'keep'; id: string }
   | { do: 'reply'; id: string; text: string }
 

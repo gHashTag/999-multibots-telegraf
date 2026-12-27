@@ -19,6 +19,7 @@ import {
   ORBIT_RADIUS_PC,
   ORBIT_START_DEG,
   ORBIT_TURN_S,
+  OWNER_MODES,
   PHONE_SIDE_MAX,
   REEL_SIZE,
   REEL_SLIDES,
@@ -29,7 +30,7 @@ import {
 export type CrewId = (typeof CREW)[number]
 export type StudioMode = (typeof MODES)[number]
 /** What the studio itself makes; a reel with a face is the agent's work. */
-export type StudioKind = Exclude<StudioMode, 'auto' | 'god' | 'face'>
+export type StudioKind = Exclude<StudioMode, 'auto' | 'god' | 'web' | 'face'>
 
 export interface CrewMember {
   id: CrewId
@@ -65,6 +66,11 @@ export const crewOf = (raw: string | null | undefined): CrewId =>
 
 export const modeOf = (raw: string | null | undefined): StudioMode =>
   MODES.find(id => id === raw) ?? MODES[0]
+
+/** GODMODE and the browser: a run of agents on the server. */
+export type RunMode = (typeof OWNER_MODES)[number]
+export const isRunMode = (mode: StudioMode): mode is RunMode =>
+  OWNER_MODES.some(m => m === mode)
 
 /** Must a person have paid for this? The server asks again where it spends. */
 export const needsPay = (mode: StudioMode): boolean =>

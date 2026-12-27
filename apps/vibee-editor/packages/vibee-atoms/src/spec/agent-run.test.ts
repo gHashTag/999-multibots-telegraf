@@ -23,8 +23,19 @@ describe('agent-run.t27, its own tests', () => {
     expect(SPEC.RUNS_AT_ONCE).toBe(1)
   })
   it('a round is small and a rule needs a press', () => {
-    expect(SPEC.TASKS_AT_ONCE).toBe(SPEC.HANDS.length + 1)
+    expect(SPEC.TASKS_AT_ONCE).toBe(SPEC.HANDS.length)
     expect(SPEC.RULE_BY_PRESS_ONLY).toBe(true)
+  })
+  it('a fallen hand is repaired before a person is asked', () => {
+    expect(SPEC.REPAIR).toEqual(['stop', 'wake', 'hand_over'])
+    expect(SPEC.HANDS[SPEC.GATE_HANDS]).toBe(SPEC.BROWSER_HAND)
+    expect(SPEC.AFTER_HERMES).not.toContain('hermes')
+    expect(SPEC.AFTER_DSH).not.toContain('dsh')
+    expect(SPEC.BROWSER_WAIT_S).toBeLessThan(SPEC.RUN_MIN * 60)
+    expect(runNext('acting', 'lost', { may_retry: true })).toBe('acting')
+    expect(runNext('acting', 'lost')).toBe('waiting')
+    expect(runNext('checking', 'failed', { may_retry: true })).toBe('checking')
+    expect(runNext('checking', 'failed')).toBe('waiting')
   })
   it('money and other people are behind a person', () => {
     expect(SPEC.GATED).toContain('message other people')

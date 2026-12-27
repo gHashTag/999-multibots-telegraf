@@ -89,9 +89,9 @@
   justify-content: center;
   gap: 2px;
 
-  padding: 6px 4px;
+  padding: 6px 8px;
   text-decoration: none;
-  color: #a6a6a6;
+  color: #8a8a8a;
   transition: color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -120,13 +120,11 @@
 }
 
 .tma-tabbar__label {
-  /* The same caption as .header-tab-label: one bar, seen twice. */
   font:
-    500 10px/1.3 'JetBrains Mono',
-    ui-monospace,
-    Menlo,
-    monospace;
-  text-transform: uppercase;
+    500 10px/1.2 'Outfit',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;

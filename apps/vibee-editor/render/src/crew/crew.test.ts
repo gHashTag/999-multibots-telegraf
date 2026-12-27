@@ -49,6 +49,7 @@ describe('the door to Hermes and DSH', () => {
         agent: 'dsh',
         text: 'hi',
         run: expect.stringMatching(/^talk-/),
+        owner: '1',
       },
     ])
   })

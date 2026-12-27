@@ -538,18 +538,60 @@
 
 :is(#kit, body) .header .header-tab {
   position: relative;
-  background: transparent;
-  border-color: transparent;
+  box-sizing: border-box;
+  flex-direction: row;
+  gap: 7px;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--kit-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  opacity: 1;
 }
 
-:is(#kit, body) .header .header-tab.active::after {
-  content: '';
-  position: absolute;
-  right: 20%;
-  bottom: -4px;
-  left: 20%;
-  height: 2px;
-  background: linear-gradient(90deg, #555, #f8f8f8 50%, #555);
+:is(#kit, body) .header .header-tab:hover {
+  color: var(--kit-metal);
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.16);
+}
+
+:is(#kit, body) .header .header-tab.active {
+  padding: 0 13px;
+  color: var(--kit-metal);
+  background:
+    linear-gradient(#000, #000) padding-box,
+    conic-gradient(
+        from var(--kit-turn),
+        #2a2a2a 0deg,
+        #afafaf 48deg,
+        #f8f8f8 78deg,
+        #cfcfcf 112deg,
+        #ececec 146deg,
+        #2a2a2a 210deg,
+        #dddddd 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.28);
+  animation: kit-turn 3.2s linear infinite;
+}
+
+:is(#kit, body) .header .header-tab .header-tab-label {
+  font:
+    500 13px/1 Outfit,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:is(#kit, body) .header .header-tab svg {
+  width: 16px;
+  height: 16px;
 }
 
 :is(#kit, body) .header :is(.lang-toggle, .account__face) {
@@ -607,7 +649,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(#kit, body) .header .header-mcp {
+  :is(#kit, body) .header :is(.header-mcp, .header-tab.active) {
     animation: none;
   }
 }

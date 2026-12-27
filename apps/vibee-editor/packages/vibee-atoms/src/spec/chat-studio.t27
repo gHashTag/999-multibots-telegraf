@@ -16,7 +16,7 @@ module automation::chat_studio {
     pub const KIND : str = "automation";
     pub const ID : str = "chat-studio";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 3;
+    pub const VERSION : u8 = 4;
 
     // Whom a line is for. TRI is the first and the one that is always there.
     pub const CREW : [3]str = ["tri", "hermes", "dsh"];
@@ -35,7 +35,10 @@ module automation::chat_studio {
     pub const BODY_PX : u32 = 60;
 
     // What comes out: the agent's answer, a goal carried to its end (GODMODE, agent-run.t27), a presentation, a reel of star particles, a reel with the person's own face.
-    pub const MODES : [5]str = ["auto", "god", "deck", "reel", "face"];
+    // v4 (owner, 2026-12-27): "web" hands the line to the browser hand of a run, chosen like a presentation is.
+    pub const MODES : [6]str = ["auto", "god", "web", "deck", "reel", "face"];
+    // These run agents on the server, so only its owner sees them.
+    pub const OWNER_MODES : [2]str = ["god", "web"];
     // Hermes and DSH answer or carry a goal; presentations and reels are the craft of TRI.
     pub const MODES_OF_ALL : u32 = 2;
     // Free for everybody; the rest is for people who paid (owner, 2026-12-27: "only the presentation is free").
@@ -81,6 +84,10 @@ module automation::chat_studio {
     test "every member has a chat and the faces have one home" {
         assert(MEMBER_CHATS[0] != MEMBER_CHATS[1]);
         assert(MEMBERS[1] == FACES_IN);
+    }
+    test "the browser is chosen beside GODMODE and is the owner's" {
+        assert(MODES[MODES_OF_ALL] == "web");
+        assert(OWNER_MODES[1] == "web");
     }
     test "only the presentation is free" {
         assert(FREE_MODES[0] == "deck");

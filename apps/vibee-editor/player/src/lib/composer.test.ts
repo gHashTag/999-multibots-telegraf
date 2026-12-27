@@ -17,6 +17,11 @@ describe('the commands of the field', () => {
       'tri',
     ])
     expect(commandIn('/god ship it', false)).toBeNull()
+    expect(commandIn('/web read t27.ai', false)).toBeNull()
+    expect(commandIn('/web read t27.ai', true)).toMatchObject({
+      command: { make: 'web' },
+      rest: 'read t27.ai',
+    })
   })
   it('a whole command and a space is taken, the rest stays the line', () => {
     expect(commandIn('/reel one spec', true)).toMatchObject({

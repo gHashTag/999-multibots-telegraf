@@ -36,6 +36,9 @@ export interface RunCopy {
   kept: string
   lost: string
   notes: Record<string, string>
+  /** The supervisor's line: who fell and who took the step. */
+  mended: (from: string, to: string) => string
+  watch: string
 }
 
 export interface StudioCopy {
@@ -122,10 +125,16 @@ const RU: StudioCopy = {
       running: 'Одна цель уже в работе. Дождись её или останови.', // cyrillic-ok
       admins_only: 'GODMODE открыт владельцу: агенты работают на сервере.', // cyrillic-ok
       unauthorized: 'Войди через Telegram, чтобы запустить GODMODE.', // cyrillic-ok
-      judge: 'Проверяющая модель не ответила. Напиши «дальше», и я продолжу.', // cyrillic-ok
-      restart: 'Сервер перезапустился посреди шага. Напиши «дальше».', // cyrillic-ok
+      judge:
+        'Проверяющая модель не ответила. Если карточка ждёт, напиши «дальше».', // cyrillic-ok
+      restart: 'Сервер перезапустился посреди шага, продолжаю с этого места.', // cyrillic-ok
       network: 'Нет связи с сервером.', // cyrillic-ok
     },
+    mended: (from, to) =>
+      from === to
+        ? `${from} сбился. Перезапустил, шаг идёт заново.`
+        : `${from} не ответил. Шаг взял ${to}.`,
+    watch: 'Смотреть браузер',
   },
   autoHint: 'лестница выбирает сама', // cyrillic-ok
   toolsHint: 'TRI с инструментами', // cyrillic-ok
@@ -136,6 +145,7 @@ const RU: StudioCopy = {
   commands: 'Команды', // cyrillic-ok
   modes: {
     god: 'GODMODE',
+    web: 'Браузер', // cyrillic-ok
     auto: 'Задание', // cyrillic-ok
     deck: 'Презентация', // cyrillic-ok
     reel: 'Рилс', // cyrillic-ok
@@ -144,6 +154,7 @@ const RU: StudioCopy = {
   modeHints: {
     auto: 'одна просьба, один ответ', // cyrillic-ok
     god: 'оркестр агентов, до конца', // cyrillic-ok
+    web: 'агент работает на сайтах', // cyrillic-ok
     deck: 'из звёздных частиц', // cyrillic-ok
     reel: '9:16, из частиц', // cyrillic-ok
     face: 'твоё лицо и голос', // cyrillic-ok
@@ -157,6 +168,7 @@ const RU: StudioCopy = {
   place: {
     auto: 'Что нужно сделать?', // cyrillic-ok
     god: 'Цель: что должно быть готово?', // cyrillic-ok
+    web: 'Что сделать в браузере?', // cyrillic-ok
     deck: 'Тема презентации', // cyrillic-ok
     reel: 'Тема рилса', // cyrillic-ok
     face: 'О чём рассказать?', // cyrillic-ok
@@ -330,10 +342,17 @@ const EN: StudioCopy = {
       admins_only:
         'GODMODE is open to the owner: the agents work on the server.',
       unauthorized: 'Sign in with Telegram to start GODMODE.',
-      judge: 'The checking model gave no answer. Write "go on" to continue.',
-      restart: 'The server restarted in the middle of a step. Write "go on".',
+      judge:
+        'The checking model gave no answer. If the card waits, write "go on".',
+      restart:
+        'The server restarted in the middle of a step; going on from there.',
       network: 'No connection to the server.',
     },
+    mended: (from, to) =>
+      from === to
+        ? `${from} broke off. It was started again and the step goes on.`
+        : `${from} gave no answer. ${to} took the step.`,
+    watch: 'Watch the browser',
   },
   autoHint: 'the ladder chooses',
   toolsHint: 'TRI with its tools',
@@ -344,6 +363,7 @@ const EN: StudioCopy = {
   commands: 'Commands',
   modes: {
     god: 'GODMODE',
+    web: 'Browser',
     auto: 'Task',
     deck: 'Presentation',
     reel: 'Reel',
@@ -352,6 +372,7 @@ const EN: StudioCopy = {
   modeHints: {
     auto: 'one request, one answer',
     god: 'an orchestra of agents, to the end',
+    web: 'an agent works on the sites',
     deck: 'of star particles',
     reel: '9:16, of particles',
     face: 'your face and voice',
@@ -365,6 +386,7 @@ const EN: StudioCopy = {
   place: {
     auto: 'What needs doing?',
     god: 'The goal: what should be ready?',
+    web: 'What to do in the browser?',
     deck: 'What is the presentation about?',
     reel: 'What is the reel about?',
     face: 'What to talk about?',

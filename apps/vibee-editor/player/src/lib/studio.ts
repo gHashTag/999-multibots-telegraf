@@ -14,8 +14,10 @@ import {
   isPhone,
   sizeOfKind,
   type CrewId,
+  type RunMode,
   type StudioKind,
 } from '../../../packages/vibee-atoms/src/chat-studio'
+import { BROWSER_HAND } from '../../../packages/vibee-atoms/src/spec/agent-run.gen'
 import {
   asJson,
   countOf,
@@ -72,6 +74,8 @@ export interface StudioItem {
   kind: StudioKind | 'talk' | 'run'
   /** GODMODE: the run on the server that carries this goal. */
   run?: string
+  /** Which run it is: a goal of GODMODE, or a task for the browser. */
+  mode?: RunMode
   /** A line to Hermes or DSH, and what it answered. */
   crew?: CrewId
   text?: string
@@ -563,13 +567,14 @@ export function useStudio(thread: string, lang: Lang, model: string) {
 
   /** GODMODE: the goal goes to the server, which carries it to the end. */
   const begin = useCallback(
-    async (id: string, crew: CrewId, goal: string) => {
+    async (id: string, crew: CrewId, goal: string, mode: RunMode = 'god') => {
       patch(id, { step: 0, note: undefined, retry: false, run: undefined })
       const a = await askRun({
         do: 'start',
         goal,
         agent: crew,
         model: crew === 'tri' ? model : 'auto',
+        ...(mode === 'web' ? { first: BROWSER_HAND } : {}),
       })
       patch(
         id,
@@ -581,12 +586,15 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     [model, patch]
   )
   const pursue = useCallback(
-    (crew: CrewId, raw: string, after: number) => {
+    (crew: CrewId, raw: string, after: number, mode: RunMode = 'god') => {
       const said = raw.trim()
       if (!said) return
       const id = newId()
-      setItems(all => [...all, { id, kind: 'run', crew, said, after, step: 0 }])
-      void begin(id, crew, said)
+      setItems(all => [
+        ...all,
+        { id, kind: 'run', mode, crew, said, after, step: 0 },
+      ])
+      void begin(id, crew, said, mode)
     },
     [begin, setItems]
   )
@@ -595,7 +603,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     (item: StudioItem) => {
       const { kind } = item
       if (kind === 'run')
-        return void begin(item.id, item.crew ?? 'tri', item.said)
+        return void begin(item.id, item.crew ?? 'tri', item.said, item.mode)
       void guarded(me =>
         kind === 'talk'
           ? talk(item.id, item.crew ?? 'hermes', item.said, me)

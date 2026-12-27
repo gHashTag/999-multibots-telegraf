@@ -18,7 +18,7 @@ module automation::agent_run {
     pub const KIND : str = "automation";
     pub const ID : str = "agent-run";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 2;
+    pub const VERSION : u8 = 3;
 
     pub const STATES : [7]str = ["acting", "checking", "waiting", "done", "spent", "failed", "stopped"];
     pub const INITIAL : str = "acting";
@@ -26,11 +26,11 @@ module automation::agent_run {
     pub const TERMINAL_FROM : u32 = 3;
 
     // One rule per column. A guard is tried in the order of the rows; "else" is always true.
-    pub const RULES : u32 = 13;
-    pub const FROM : [13]str = ["acting", "acting", "acting", "acting", "acting", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "checking"];
-    pub const EVENT : [13]str = ["answered", "failed", "failed", "lost", "stop", "passed", "more", "more", "ask", "stop", "reply", "stop", "failed"];
-    pub const GUARD : [13]str = ["else", "may_retry", "else", "else", "else", "else", "has_budget", "else", "else", "else", "else", "else", "else"];
-    pub const TO : [13]str = ["checking", "acting", "failed", "waiting", "stopped", "done", "acting", "spent", "waiting", "stopped", "acting", "stopped", "waiting"];
+    pub const RULES : u32 = 15;
+    pub const FROM : [15]str = ["acting", "acting", "acting", "acting", "acting", "acting", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "checking", "checking"];
+    pub const EVENT : [15]str = ["answered", "failed", "failed", "lost", "lost", "stop", "passed", "more", "more", "ask", "stop", "reply", "stop", "failed", "failed"];
+    pub const GUARD : [15]str = ["else", "may_retry", "else", "may_retry", "else", "else", "else", "has_budget", "else", "else", "else", "else", "else", "may_retry", "else"];
+    pub const TO : [15]str = ["checking", "acting", "failed", "acting", "waiting", "stopped", "done", "acting", "spent", "waiting", "stopped", "acting", "stopped", "checking", "waiting"];
 
     // The budget of one run: steps, retries in a row (GM_RETRY_CAP of godmode_run) and minutes.
     pub const STEPS_MAX : u32 = 12;
@@ -41,7 +41,24 @@ module automation::agent_run {
     // v2 (owner 2026-12-27, translated: "better that it becomes an orchestrator over subagents and manages them").
     // The conductor hands out up to TASKS_AT_ONCE tasks of one round and they run side by side. A hand holds tools and
     // takes one task at a time, in a folder of its own; a head only thinks, on a free model, so several cost nothing.
-    pub const HANDS : [2]str = ["hermes", "dsh"];
+    // v3 (owner 2026-12-27, translated: "connect the browser to the agent in the chat, so that it can be chosen like the
+    // presentation and the task handed to subagents; work through subagents and a supervisor, so that when an agent
+    // breaks it can repair it"). The third hand drives the one browser of the owner, who sees every press in /browser.
+    pub const HANDS : [3]str = ["hermes", "dsh", "browser"];
+    // These stand behind the gate of the server and can be ended and woken there; the browser hand is the app's agent.
+    pub const GATE_HANDS : u32 = 2;
+    pub const BROWSER_HAND : str = "browser";
+    pub const BROWSER_WAIT_S : u32 = 600;
+    // The supervisor, when a hand says nothing: end its program, wake it, and give the step to one that answers.
+    // It never widens what a hand may do, and the retries above bound it.
+    pub const REPAIR : [3]str = ["stop", "wake", "hand_over"];
+    // Who takes the step of a hand that fell, in this order; only the browser is tried once more by itself.
+    pub const AFTER_HERMES : [2]str = ["dsh", "browser"];
+    pub const AFTER_DSH : [1]str = ["hermes"];
+    pub const AFTER_BROWSER : [2]str = ["browser", "hermes"];
+    // A finished file goes from the workplace to the owner's shelf: this many of one answer, each no bigger than this.
+    pub const FILES_OF_ANSWER : u32 = 4;
+    pub const FILE_MB : u32 = 20;
     pub const HEADS : [3]str = ["researcher", "critic", "writer"];
     pub const TASKS_AT_ONCE : u32 = 3;
     pub const WORKPLACE : str = "/var/lib/t27-crew/work";
@@ -68,8 +85,16 @@ module automation::agent_run {
         assert(RUNS_AT_ONCE == 1);
     }
     test "a round is small and a rule needs a press" {
-        assert(TASKS_AT_ONCE == HANDS.len + 1);
+        assert(TASKS_AT_ONCE == HANDS.len);
         assert(RULE_BY_PRESS_ONLY);
+    }
+    test "a fallen hand is repaired before a person is asked" {
+        assert(REPAIR[0] == "stop");
+        assert(REPAIR[2] == "hand_over");
+        assert(HANDS[GATE_HANDS] == BROWSER_HAND);
+        assert(AFTER_HERMES[0] != "hermes");
+        assert(AFTER_DSH[0] != "dsh");
+        assert(BROWSER_WAIT_S < RUN_MIN * 60);
     }
     test "money and other people are behind a person" {
         assert(GATED[1] == "message other people");

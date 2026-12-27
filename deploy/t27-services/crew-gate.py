@@ -6,10 +6,11 @@ The passport process stands in front and lets admins through (src/crew/routes.ts
 the agent's own command, without a shell, and its answer comes back. DSH thinks with the ladder of this server
 (127.0.0.1:3131), Hermes with the model of its own profile. One request and one answer, as JSON lines:
 
-    {"do": "status"}                                 -> {"ok": true, "crew": {"hermes": {"awake": true}, ...}}
+    {"do": "status"}  ("wake": true wakes at once)   -> {"ok": true, "crew": {"hermes": {"awake": true}, ...}}
     {"do": "ask", "agent": "hermes", "text": "..."}  -> {"ok": true, "text": "..."}
     {"do": "ask", ..., "wait": 900, "run": "id"}     a step of a run (GODMODE): more time, and it can be stopped
     {"do": "stop", "agent": "hermes", "run": "id"}   ends the program of that run and no other
+    {"do": "file", "path": "...", "most": 20}        a finished file out of the work folder, and from nowhere else
     {"do": "think", "text": "...", "model": "auto"}  -> a model of the ladder, through the agent gate beside
 
 DSH works in a box (issue 4222): a user of its own without any right to become root, one folder to write in, and
@@ -17,6 +18,7 @@ nothing of this server to read: no keys, no other service, no docker, no files o
 Hermes is NOT in the box yet: in it, on 2026-12-27, it answered "Gateway inaccessible: service_manager_unavailable".
 Until that is solved it runs as before, as root, and its rights must not be widened. CREW_BOXED names who is boxed.
 """
+import base64
 import glob
 import json
 import os
@@ -26,6 +28,7 @@ import secrets
 import shutil
 import signal
 import socketserver
+import stat
 import subprocess
 import sys
 import threading
@@ -40,6 +43,7 @@ LADDER = "http://127.0.0.1:3131/v1"
 MODEL = "glm-5.3-flash"
 THINK = os.environ.get("CREW_THINK", "http://127.0.0.1:8093/think")
 TEXT_MAX, WAIT_S, WAIT_MAX, THINK_S, AGAIN_S = 48000, 170, 900, 130, 600
+FILE_MAX_MB = 20  # agent-run.t27 FILE_MB
 GROUP = 65534  # the user of the passport's container
 
 DSH_PATCH = f"""- id: llm-pi-ai
@@ -160,6 +164,22 @@ def stop(name, run):
     return {"ok": False, "error": "not running"}
 
 
+def hand_over(path, most):
+    """One plain file of the work folder. The opened file is looked at, not its name: a link leads nowhere."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except (OSError, ValueError):
+        return {"ok": False, "error": "no file"}
+    with os.fdopen(fd, "rb") as f:
+        s = os.fstat(f.fileno())
+        real = os.readlink(f"/proc/self/fd/{f.fileno()}")
+        if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or not real.startswith(f"{os.path.realpath(HOME)}/work/"):
+            return {"ok": False, "error": "closed"}
+        if s.st_size > min(FILE_MAX_MB, most) * 1048576:
+            return {"ok": False, "error": "too large"}
+        return {"ok": True, "data": base64.b64encode(f.read()).decode()}
+
+
 def think(text, model):
     body = json.dumps({"prompt": text[:TEXT_MAX], "model": model}).encode()
     try:
@@ -213,13 +233,15 @@ class Door(socketserver.StreamRequestHandler):
             name = q.get("agent")
             if q.get("do") == "status":
                 for n, s in state.items():
-                    if not s["awake"] and time.time() - s["at"] > AGAIN_S and not turn[n].locked():
+                    if not s["awake"] and (q.get("wake") or time.time() - s["at"] > AGAIN_S) and not turn[n].locked():
                         wake(n)
                 out = {"ok": True, "crew": {n: {"awake": s["awake"]} for n, s in state.items()}}
             elif q.get("do") == "ask" and name in RUN and str(q.get("text", "")).strip():
                 out = ask(name, str(q["text"]), int(q.get("wait") or WAIT_S), str(q.get("run") or ""))
             elif q.get("do") == "stop" and name in RUN:
                 out = stop(name, str(q.get("run") or ""))
+            elif q.get("do") == "file":
+                out = hand_over(str(q.get("path") or ""), int(q.get("most") or FILE_MAX_MB))
             elif q.get("do") == "think" and str(q.get("text", "")).strip():
                 out = think(str(q["text"]), str(q.get("model") or "auto"))
             else:

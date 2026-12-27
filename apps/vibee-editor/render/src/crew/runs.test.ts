@@ -128,7 +128,11 @@ describe('a run to the end', () => {
     const { deps, rows, asked } = rig(() => ({ ok: false, error: 'busy' }))
     const run = await startRun(deps, '1', 'g', 'dsh', '')
     expect(await rest(rows, run!.id)).toBe('failed')
-    expect(asked).toHaveLength(4)
+    expect(asked.filter(l => l.do === 'ask')).toHaveLength(4)
+    // Each time the supervisor ended its program and woke the gate.
+    expect(asked.filter(l => l.do === 'stop')).toHaveLength(3)
+    // The owner chose DSH by name, so nobody else takes the step.
+    expect(run!.mended!.every(m => m.to === 'dsh')).toBe(true)
     expect(run!.note).toBe('dsh: busy')
   })
   it('waits for the owner and goes on with the answer', async () => {
@@ -169,8 +173,8 @@ describe('a run to the end', () => {
     expect(rows.get(run!.id)?.state).toBe('stopped')
     expect(asked.at(-1)).toEqual({ do: 'stop', agent: 'hermes', run: run!.id })
   })
-  it('after a restart a lost step waits for a person', async () => {
-    const { deps, rows } = rig(() => verdict('done'))
+  it('after a restart a lost step is taken up again, and not for ever', async () => {
+    const { deps, rows, asked } = rig(() => verdict('done'))
     const run = {
       id: 'a',
       owner: '1',
@@ -180,6 +184,39 @@ describe('a run to the end', () => {
     }
     await deps.db.query('INSERT', ['a', '1', 'acting', JSON.stringify(run)])
     expect(await resumeRuns(deps)).toBe(1)
-    expect(rows.get('a')?.state).toBe('waiting')
+    expect(await rest(rows, 'a')).toBe('done')
+    expect(asked[0].text).toContain('do not do it twice')
+    const tired = { ...run, id: 'b', retries: 3 }
+    await deps.db.query('INSERT', ['b', '1', 'acting', JSON.stringify(tired)])
+    await resumeRuns(deps)
+    expect(rows.get('b')?.state).toBe('waiting')
+  })
+  it('the supervisor gives the step of a fallen hand to one that answers', async () => {
+    const { deps, rows, asked } = rig(line => {
+      if (line.do === 'status')
+        return {
+          ok: true,
+          crew: { hermes: { awake: true }, dsh: { awake: false } },
+        }
+      if (line.do === 'think')
+        return /You are the judge/.test(line.text)
+          ? verdict('done')
+          : { ok: true, text: 'none' }
+      return line.agent === 'browser'
+        ? { ok: false, error: 'too slow' }
+        : { ok: true, text: 'EVIDENCE' }
+    })
+    const run = await startRun(deps, '1', 'g', 'tri', '', 'browser')
+    expect(await rest(rows, run!.id)).toBe('done')
+    // Once more by itself, then Hermes; DSH sleeps and is passed over.
+    expect(run!.mended!.map(m => m.to)).toEqual(['browser', 'hermes'])
+    expect(asked.filter(l => l.do === 'ask').map(l => l.agent)).toEqual([
+      'browser',
+      'browser',
+      'hermes',
+    ])
+    expect(asked.filter(l => l.agent === 'hermes')[0].text).toContain(
+      'broke off (browser: too slow)'
+    )
   })
 })
