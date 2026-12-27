@@ -552,6 +552,24 @@
   background: linear-gradient(90deg, #555, #f8f8f8 50%, #555);
 }
 
+:is(#kit, body) .header :is(.header-mcp, .lang-toggle, .account__face) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:is(#kit, body)
+  .header
+  :is(
+    .header-mcp:hover,
+    .header-mcp[aria-current='page'],
+    .lang-toggle:hover,
+    .account__face:hover,
+    .account__face[aria-expanded='true']
+  ) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
 :is(#kit, body) .kit-range {
   appearance: none;
   margin: 0;
