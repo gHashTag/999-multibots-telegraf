@@ -13,6 +13,7 @@ import type {
 } from '../../../packages/vibee-atoms/src/digital-passport'
 
 export type ConsentKind = 'voice' | 'face'
+export type AnyConsent = ConsentKind | 'voiceover'
 
 export interface Passport {
   number: string
@@ -35,7 +36,7 @@ export interface Passport {
   soul: string | null
   voice_cloned: boolean
   consents: Array<{
-    kind: ConsentKind
+    kind: AnyConsent
     scope: string
     granted_at: string
     revoked_at: string | null
@@ -73,7 +74,7 @@ export const saveSettings = (
 export const giveConsent = (kind: ConsentKind) =>
   ask(`/consent?kind=${kind}`, { method: 'POST' })
 
-export const withdrawConsent = (kind: ConsentKind) =>
+export const withdrawConsent = (kind: AnyConsent) =>
   ask(`/consent?kind=${kind}`, { method: 'DELETE' })
 
 export const uploadFile = (kind: ConsentKind, file: Blob) =>

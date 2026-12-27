@@ -141,7 +141,7 @@ UNIT
 
 systemctl daemon-reload
 for s in t27-crew t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
-AGENT=no; CREW=no; ROOMS=no; CHATS=no; PROMO=no; FILES=no; INVITE=no; PASS=no; KEYS=no; ROAD=no; MCP=no
+AGENT=no; CREW=no; ROOMS=no; CHATS=no; PROMO=no; FILES=no; INVITE=no; VOICE=no; PASS=no; KEYS=no; ROAD=no; MCP=no
 up http://127.0.0.1:8093/health && [ "$(code http://127.0.0.1:8093/api/agent/models)" = 200 ] && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
 up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/agent/keys)" = 401 ] && KEYS=yes || bad "the keys of agents stay with the render server"
@@ -152,6 +152,7 @@ up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passpor
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/promo)" = 401 ] && PROMO=yes || bad "the factory of promotion has no door"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/files)" = 401 ] && FILES=yes || bad "the shelf of files has no door"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/invite)" = 401 ] && INVITE=yes || bad "the invitations have no door"
+[ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/voiceover)" = 401 ] && VOICE=yes || bad "the voice has no door"
 # The gate must answer exactly as the server behind it, with a key and without one.
 list() { curl -s -m 20 -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$1" | head -c 200; }
 if [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/mcp)" = 200 ] && [ -n "$(list http://127.0.0.1:8090/mcp)" ] && [ "$(list http://127.0.0.1:$PORT/mcp)" = "$(list http://127.0.0.1:8090/mcp)" ]
@@ -163,7 +164,7 @@ echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT CREW=$CREW ROOMS=$ROOMS CHATS=$CHATS PROMO=$PROMO FILES=$FILES INVITE=$INVITE PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT CREW=$CREW ROOMS=$ROOMS CHATS=$CHATS PROMO=$PROMO FILES=$FILES INVITE=$INVITE VOICE=$VOICE PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"

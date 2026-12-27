@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/voice-over.t27 -- a person's own voice over a film of the chat: when it may sound, and how it is laid.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/voiceover/voiceover.ts asks for the consent and keeps the work,
+// deploy/t27-services/voice-gate.py speaks and mixes on the server, the card of a presentation has the button.
+// Trace: owner 2026-12-27 (translated): "my voice over the reels and the posts"; "the voice is used only with my explicit
+// consent, there is a mark in the passport; without the mark the clone is not applied".
+// The model is ours: Qwen3-TTS 0.6B on our own server (deployment/voice-clone). No sample leaves it.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: tested on a real Postgres with a stand-in for the gate; the gate is tested with ffmpeg.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::voice_over {
+    pub const KIND : str = "automation";
+    pub const ID : str = "voice-over";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // A consent of its own: a stored sample is not yet a leave to speak with it.
+    pub const CONSENT_KIND : str = "voiceover";
+    pub const CONSENT_SCOPE : str = "own-voice-over-own-films";
+    pub const CONSENT_VERSION : u32 = 1;
+
+    pub const STATES : [3]str = ["speaking", "ready", "failed"];
+    pub const LINE_MAX : u32 = 600;
+    pub const LINES_MAX : u32 = 14;
+    // One film at a time for a person; a voice is slower than speech on this server.
+    pub const AT_ONCE : u8 = 1;
+    pub const DAY_MAX : u32 = 20;
+    pub const FILM_WAIT_S : u32 = 3600;
+
+    // How long the player stays on a slide, in hundredths of a second: the same numbers as in its film.
+    pub const FPS : u32 = 30;
+    pub const OPEN_CS : u32 = 420;
+    pub const MOVE_CS : u32 = 150;
+    pub const CLOSE_CS : u32 = 160;
+    pub const STAY_MIN_CS : u32 = 260;
+    pub const STAY_MAX_CS : u32 = 800;
+    pub const WORD_CS : u32 = 32;
+    pub const STAY_ADD_CS : u32 = 60;
+
+    test "a sample is not a consent to speak" {
+        assert(CONSENT_KIND == "voiceover");
+        assert(CONSENT_VERSION == 1);
+    }
+    test "one film at a time" {
+        assert(AT_ONCE == 1);
+        assert(STATES[1] == "ready");
+    }
+    test "a slide is on show long enough to be read" {
+        assert(STAY_MIN_CS < STAY_MAX_CS);
+        assert(OPEN_CS > MOVE_CS);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

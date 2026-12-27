@@ -29,7 +29,7 @@ import '@/components/Passport/Passport.css'
 
 type Question =
   | { ask: 'step'; step: PassportStep }
-  | { ask: 'withdraw'; kind: api.ConsentKind }
+  | { ask: 'withdraw'; kind: api.AnyConsent }
   | { ask: 'all' }
 
 const icons = { soul: FileText, voice: Mic, face: ScanFace }

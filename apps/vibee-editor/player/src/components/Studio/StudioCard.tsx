@@ -18,6 +18,7 @@ import { studioWords, type Lang, type StudioItem } from '@/lib/studio'
 import { SIZES } from '@/vendor/t27-chat/lib/homeChat.gen'
 import { zip } from '@/vendor/t27-chat/lib/zip'
 import { studioCopy } from './copy'
+import { VoiceOver } from './VoiceOver'
 
 type Size = (typeof SIZES)[number]
 const plain = (s: string) =>
@@ -284,6 +285,22 @@ export function StudioCard({
           </KitButton>
         </div>
       )}
+      <VoiceOver
+        card={item.id}
+        name={name}
+        slides={deck.slides}
+        lang={lang}
+        shoot={async () => {
+          setNote('')
+          setJob({ what: w.filming, done: 0 })
+          const r = await shoot(size, 'video', done =>
+            setJob({ what: w.filming, done })
+          )
+          setJob(null)
+          if (r.error) setNote(r.error === 'codec' ? w.noVideo : r.error)
+          return r.files?.[0]?.blob ?? null
+        }}
+      />
       {more && !job ? (
         <div className="studio-more">
           <KitChips

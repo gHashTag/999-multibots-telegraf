@@ -36,6 +36,8 @@ export type Pool = {
 
 export type FileKind = 'avatar' | 'face' | 'voice'
 export type ConsentKind = 'voice' | 'face'
+/** A leave that holds no data of its own: given on the film, seen and taken back in the passport. */
+export type AnyConsent = ConsentKind | 'voiceover'
 
 export interface StoredFile {
   bytes: Buffer
@@ -296,7 +298,7 @@ export interface PassportFacts {
   /** A clone made by the bot. It is not the sample this page plays. */
   voice_cloned: boolean
   consents: Array<{
-    kind: ConsentKind
+    kind: AnyConsent
     scope: string
     granted_at: string
     revoked_at: string | null
@@ -404,7 +406,7 @@ export async function passportFacts(
     soul: text.trim() ? text : null,
     voice_cloned: columns.length > 0 || clones.length > 0,
     consents: consents.rows.map(c => ({
-      kind: c.kind as ConsentKind,
+      kind: c.kind as AnyConsent,
       scope: String(c.scope),
       granted_at: iso(c.granted_at) as string,
       revoked_at: iso(c.revoked_at),
@@ -492,9 +494,9 @@ export async function eraseStep(
 export async function revokeConsent(
   pool: Pool,
   owner: string,
-  kind: ConsentKind
+  kind: AnyConsent
 ): Promise<void> {
-  await eraseStep(pool, owner, kind)
+  if (kind !== 'voiceover') await eraseStep(pool, owner, kind)
   await pool.query(
     `UPDATE passport_consents SET revoked_at = now()
       WHERE telegram_id = $1 AND kind = $2 AND revoked_at IS NULL`,

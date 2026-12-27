@@ -85,6 +85,7 @@ const en = {
   scopes: {
     voice: 'Storing a voice sample in the passport',
     face: 'Storing a face photo in the passport',
+    voiceover: 'My voice over my films',
   },
   given: 'Given',
   withdrawn: 'Withdrawn',
@@ -136,6 +137,10 @@ const en = {
     face: {
       title: 'Withdraw the face consent?',
       body: 'The passport photo is deleted at once and your avatar profile is emptied. Photos uploaded there earlier still open by their direct links.',
+    },
+    voiceover: {
+      title: 'Stop speaking with your voice?',
+      body: 'Your films are no longer voiced. The sample stays in the passport, films already made stay with you.',
     },
   },
   confirmAll: {
@@ -258,6 +263,7 @@ const ru: Copy = {
   scopes: {
     voice: 'Хранение образца голоса в паспорте',
     face: 'Хранение фото лица в паспорте',
+    voiceover: 'Мой голос поверх моих видео',
   },
   given: 'Дано',
   withdrawn: 'Отозвано',
@@ -308,6 +314,10 @@ const ru: Copy = {
     face: {
       title: 'Отозвать согласие на лицо?',
       body: 'Фото паспорта удалится сразу, а профиль аватара опустеет. Фото, загруженные туда раньше, останутся доступны по прямым ссылкам.',
+    },
+    voiceover: {
+      title: 'Больше не озвучивать твоим голосом?',
+      body: 'Новые видео озвучиваться не будут. Образец останется в паспорте, готовые видео останутся у тебя.',
     },
   },
   confirmAll: {

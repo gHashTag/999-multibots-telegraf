@@ -193,6 +193,9 @@ export async function keep(
     throw e
   }
 }
+/** Where the voice service leaves a film it has made, before it is kept. */
+export const sidePath = (d: ShelfDeps, id: string) =>
+  join(dirOf(d), 'in', `voice-${id}`)
 export const pathOf = (d: ShelfDeps, id: string) =>
   join(dirOf(d), id.slice(0, 2), id)
 

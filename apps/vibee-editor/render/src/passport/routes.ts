@@ -221,7 +221,13 @@ async function answerOwner(
 
     case 'POST /consent':
     case 'DELETE /consent': {
-      const kind = asConsentKind(url.searchParams.get('kind'))
+      const raw = url.searchParams.get('kind')
+      // The leave to speak is given on the film; here it is only taken back.
+      if (raw === 'voiceover' && req.method === 'DELETE') {
+        await revokeConsent(pool, owner, raw)
+        return whole()
+      }
+      const kind = asConsentKind(raw)
       if (!kind) return refuse(res, 400, 'bad_request')
       if (req.method === 'POST') await grantConsent(pool, owner, kind)
       else await revokeConsent(pool, owner, kind)

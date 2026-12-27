@@ -12,7 +12,7 @@ if ! docker image inspect t27-voice:local >/dev/null 2>&1; then
   nice -n 15 docker build -q --build-arg VOICE_CLONE_MODEL=0.6B -t t27-voice:local "$V/src" > "$V/build.log" 2>&1 || { tail -15 "$V/build.log"; stop "the image did not build"; }
 fi
 [ -s "$V/key" ] || { umask 077; head -c 32 /dev/urandom | base64 | tr -dc A-Za-z0-9 > "$V/key"; umask 022; }
-chmod 600 "$V/key"; install -m 644 "$HERE/voice-gate.py" "$V/" || stop "the gate"
+chmod 600 "$V/key"; install -m 644 "$HERE/voice-gate.py" "$HERE/film.py" "$V/" || stop "the gate"
 umask 077; printf 'VOICE_CLONE_KEY=%s\n' "$(cat "$V/key")" > "$V/env"; umask 022
 docker rm -f t27-voice >/dev/null 2>&1
 docker create --name t27-voice --memory 4500m --cpus 3 --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
