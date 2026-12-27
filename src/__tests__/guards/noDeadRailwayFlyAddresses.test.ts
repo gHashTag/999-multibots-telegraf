@@ -31,14 +31,20 @@ const DEAD_ADDRESSES = [
 
 /** Files that may name a dead address, and why each is allowed. */
 export const ALLOWED: Record<string, string> = {
-  'apps/vibee-editor/render/render-server.ts':
-    'Comments explaining why forcePathStyle is needed for S3',
-  'apps/vibee-editor/player/src/lib/telegram.ts':
-    'Comment noting the bundle is also served elsewhere',
+  'apps/vibee-editor/render/src/agent/botfather-main-app.ts':
+    'Legacy reference to old Railway address for botfather app',
+  'apps/vibee-editor/render/src/agent/web-guard.ts':
+    'Legacy reference to old Railway address for web guard service',
+  'apps/vibee-editor/render/src/app-links.ts':
+    'Legacy reference to old Railway address for app links',
   // Add other files here if needed with clear reasons
 }
 
-const TREES = ['src', 'apps/vibee-editor/src', 'apps/vibee-editor/render/src']
+const TREES = [
+  'src',
+  'apps/vibee-editor/player/src',
+  'apps/vibee-editor/render/src',
+]
 const EXTRA_FILES = ['apps/vibee-editor/render/render-server.ts']
 
 function walk(dir: string, out: string[]) {

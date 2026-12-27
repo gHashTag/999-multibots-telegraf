@@ -8,11 +8,11 @@
  * <code> is an 8-character code.
  */
 import { describe, it, expect } from 'vitest'
-import { inviteLink } from './apps/vibee-editor/packages/vibee-atoms/src/invite-links'
+import { inviteLink } from '../../apps/vibee-editor/packages/vibee-atoms/src/invite-links'
 import {
   LINK,
   CODE_LEN,
-} from './apps/vibee-editor/packages/vibee-atoms/src/invite-links.gen'
+} from '../../apps/vibee-editor/packages/vibee-atoms/src/spec/invite-links.gen'
 
 describe('QR functionality for invite links', () => {
   it('inviteLink function generates correct URL format', () => {
