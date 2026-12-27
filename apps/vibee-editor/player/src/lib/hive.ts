@@ -247,3 +247,26 @@ export function answerIdentityRequests(options: {
   win.addEventListener('message', onMessage)
   return () => win.removeEventListener('message', onMessage)
 }
+
+/**
+ * Whether the page around this one is this same app. A frame of another
+ * origin (Telegram, t27.ai) throws on read, and is not us.
+ */
+export function framedByThisApp(win: Window = window): boolean {
+  try {
+    return (
+      win.parent !== win && win.parent.location.origin === win.location.origin
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Whether the frame that asked for /queen/ holds the app instead: a server
+ * without the board answers with the app's index.html, whose router moves to
+ * /game. An empty frame (about:blank has the path "blank") is neither.
+ */
+export function isAppNotBoard(framePath: string | undefined): boolean {
+  return !!framePath?.startsWith('/') && !framePath.startsWith('/queen/')
+}

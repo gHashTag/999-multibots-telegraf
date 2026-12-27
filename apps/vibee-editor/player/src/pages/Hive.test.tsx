@@ -139,6 +139,7 @@ describe('the hive page', () => {
 describe('the game address follows the board, and the board the address', () => {
   type Board = {
     hash: string
+    path: string
     drawn: boolean
     replace: ReturnType<typeof vi.fn>
   }
@@ -147,7 +148,7 @@ describe('the game address follows the board, and the board the address', () => 
   beforeEach(() => {
     vi.useFakeTimers()
     language.lang = 'en'
-    board = { hash: '#/queen', drawn: true, replace: vi.fn() }
+    board = { hash: '#/queen', path: '/queen/', drawn: true, replace: vi.fn() }
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -162,6 +163,9 @@ describe('the game address follows the board, and the board the address', () => 
         location: {
           get hash() {
             return board.hash
+          },
+          get pathname() {
+            return board.path
           },
           href: `https://app.t27.ai/queen/?lang=en${board.hash}`,
           replace: board.replace,
@@ -249,6 +253,35 @@ describe('the game address follows the board, and the board the address', () => 
     expect(out, 'a board that is not there must say where it is').toBeTruthy()
     expect(out!.getAttribute('href')).toContain('t27.ai')
     expect(container.textContent).toContain('hive.stuck')
+  })
+
+  it('a server that answers the board with this app gets no second app', () => {
+    // app.t27.ai, December 2026: /queen/ had no board and fell back to the
+    // app's index.html, which framed /queen/ again, 29 times in 8 seconds.
+    open('/game/kanban')
+    board.path = '/game/kanban'
+    tick()
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(container.textContent).toContain('hive.stuck')
+  })
+
+  it('a page of this origin around the app gets no frame at all', () => {
+    const around = vi.spyOn(window, 'parent', 'get').mockReturnValue({
+      location: { origin: window.location.origin },
+    } as unknown as Window)
+    act(() => root.render(<Page at="/game/kanban" />))
+    expect(container.querySelector('iframe')).toBeNull()
+    // Telegram's own frame is another origin, and the board opens in it.
+    act(() => root.unmount())
+    around.mockReturnValue({
+      get location(): Location {
+        throw new DOMException('cross-origin', 'SecurityError')
+      },
+    } as unknown as Window)
+    root = createRoot(container)
+    act(() => root.render(<Page at="/game/kanban" />))
+    expect(container.querySelector('iframe')).toBeTruthy()
+    around.mockRestore()
   })
 
   it('control: a board that drew itself keeps the screen to itself', () => {

@@ -21,6 +21,8 @@ on:
       - "tsconfig.json"
       - "scripts/install-hooks.cjs"
       - "apps/vibee-editor/player/**"
+      - "apps/vibee-editor/Dockerfile" # QUEEN_REF: the board the editor ships
+      - "bin/helpers/build-board.sh"
       - "bin/helpers/deploy-context.py"
       - "bin/helpers/deploy-bot.sh"
       - "bin/helpers/deploy-editor.sh"
