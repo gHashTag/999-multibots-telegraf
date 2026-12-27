@@ -6,6 +6,14 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
+  /* An address or a key without a space breaks where the bubble ends. */
+  overflow-wrap: anywhere;
+}
+
+.chat-assets > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chat-assets__text {
@@ -76,8 +84,10 @@
   font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 0.9em;
   overflow-wrap: anywhere;
-  white-space: nowrap;
-  vertical-align: bottom;
+  /* Never nowrap: one long address used to push the whole message aside. */
+  white-space: pre-wrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Обычная ссылка отдельной строкой (когда модель дала её без текста) */
