@@ -45,3 +45,12 @@ description: Hand out work to several agents of the T27 crew by MCP and judge it
 - A long command in a card pushed the phone page sideways: `minmax(0, 1fr)` and `overflow-wrap: anywhere`.
 - An agent that works fine in your terminal may answer 401 from the desk: it gets a short environment. Try it by hand first: `echo "write a.txt" | <cmd>`.
 - GitHub shows a pull request without a red mark also when every job was skipped (`CI_ENABLED` off) or never started (billing). Read the annotations of the run; then the proof is a local run.
+
+## Пишем на .t27
+
+**Владелец, 07.10.2026: «все пишем на .t27».** Число, порог, правило, цена,
+лимит, порядок на экране -- всё, что в этой теме решает поведение, пишется
+спекой `.t27` ПЕРВОЙ (в `gHashTag/t27`); хост импортирует числа из вывода
+`t27c gen-ts`, а тест гоняет каждый `test` спеки против кода. Код без спеки --
+долг, а не норма. Как именно, законы и ловушки -- только в навыке
+`t27-spec-first`: здесь указатель, не копия правила.
