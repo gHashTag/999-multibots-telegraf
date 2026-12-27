@@ -1404,7 +1404,13 @@ function ChatThread({
                 {attachments.map(attachment => (
                   <span className="chat-attachment-chip" key={attachment.id}>
                     {attachment.kind === 'image' ? (
-                      <img src={attachment.url} alt="" />
+                      <img
+                        src={attachment.url}
+                        alt=""
+                        onError={e => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                      />
                     ) : null}
                     <span className="chat-attachment-name">
                       {attachment.name}

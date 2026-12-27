@@ -155,7 +155,7 @@ describe('summary and feed', () => {
       )
     )
     const dd = [...host.querySelectorAll('dd')][0]
-    expect(dd.textContent).toMatch(/⭐ 1[\s\u00a0,]?500/)
+    expect(dd.textContent).toMatch(/★ 1[\s\u00a0,]?500/)
     expect(dd.getAttribute('title')).toContain('crm.summary.paid.last')
   })
 
