@@ -45,7 +45,7 @@ import { useTokenTopUp } from '@/hooks/useTokenTopUp'
 import { Header } from '@/components/Header'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
 import { API_BASE } from '@/config'
-import { authHeaders } from '@/lib/apiFetch'
+import { apiFetch, authHeaders } from '@/lib/apiFetch'
 import { uploadToS3 } from '@/lib/s3Upload'
 import { toAbsoluteUrl } from '@/lib/mediaUrl'
 import { parseCards, cardStates, answerFor } from '@/lib/agentCards'
@@ -520,13 +520,11 @@ function ChatThread({
       ) {
         return
       }
-      fetch(
-        `${API_BASE}/api/agent/history?limit=100${threadQuery(client, marketplaceAgent, conversation, false)}`,
-        {
-          headers: authHeaders(),
-        }
+      // apiFetch renews a session that ran out; a bare fetch got a silent 401
+      // ten minutes after sign-in and the talk looked lost.
+      apiFetch(
+        `${API_BASE}/api/agent/history?limit=100${threadQuery(client, marketplaceAgent, conversation, false)}`
       )
-        .then(response => (response.ok ? response.json() : null))
         .then(body => {
           if (!alive) return
           const server = turnsFromResponse(body)
@@ -1087,14 +1085,13 @@ function ChatThread({
                   </button>
                 </>
               ) : null}
-              {/* Переписка теперь переживает уход со страницы — значит нужен и
-          способ её закончить. Без этой кнопки старый разговор оставался
-          бы на экране навсегда. */}
-              {(messages.length > 1 || (makes && studio.items.length > 0)) && (
+              {/* CLEARING IS FOR A CLIENT'S THREAD ONLY. Beside "+ New chat" the
+                  same words deleted the history on the server (owner,
+                  2026-12-27: "chats are not saved"). */}
+              {!splits && messages.length > 1 && (
                 <button
                   className="chat-reset"
                   onClick={() => {
-                    studio.clear()
                     /*
                      * «Начать заново» ТЕПЕРЬ ЧИСТИТ И СЕРВЕР.
                      *

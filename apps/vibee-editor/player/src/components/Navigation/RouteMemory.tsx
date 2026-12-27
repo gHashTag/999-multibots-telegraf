@@ -16,7 +16,11 @@ import {
   isRestorable,
   resumeTarget,
 } from '@/lib/launchMemory'
-import { rememberChatTab } from '@/lib/chatTabMemory'
+import {
+  readChatTabMemory,
+  rememberChatTab,
+  withConversation,
+} from '@/lib/chatTabMemory'
 
 /**
  * Приложение открывается там, где человека прервали.
@@ -49,6 +53,8 @@ const LAST_CHAT = readRemembered(STORAGE_KEYS.lastChat)
 const LAST_CHAT_AT = Number(readRemembered(STORAGE_KEYS.lastChatAt)) || 0
 /** Where a greeted person is sent from "/" (LaunchRedirect). */
 const RESUMED = resumeTarget(REMEMBERED, LAST_CHAT)
+/** The same place with the conversation that was open in it. */
+const RESUMED_AT = withConversation(RESUMED, readChatTabMemory().last)
 
 /**
  * A third-party frame (the game's TRI tab) may have no storage at all: a
@@ -83,7 +89,7 @@ export function LaunchRedirect() {
   // A person who has never been greeted sees who we are first -- unless a
   // link asked for a screen, or the game's frame chose one.
   const target =
-    IS_EMBED || startParam ? HOME : !isWelcomed() ? WELCOME : RESUMED
+    IS_EMBED || startParam ? HOME : !isWelcomed() ? WELCOME : RESUMED_AT
 
   return <Navigate to={target} replace />
 }

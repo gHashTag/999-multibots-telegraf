@@ -9,7 +9,8 @@
  * on their own.
  */
 import { API_BASE } from '@/config'
-import { authHeaders } from '@/lib/apiFetch'
+import { apiFetch, authHeaders } from '@/lib/apiFetch'
+import { hideKept, listKept } from '@/lib/chatKeep'
 
 /** The server's CONVERSATION_RE; an id that fails it is never sent. */
 export const CONVERSATION_RE = /^[a-z0-9]{4,24}$/
@@ -42,23 +43,44 @@ export interface Conversation {
 const agentQuery = (agent: string | null, first: boolean) =>
   agent ? `${first ? '?' : '&'}agent=${encodeURIComponent(agent)}` : ''
 
+/** Turns of the agent and things made, one row per chat. Pure. */
+export function joined(
+  turns: readonly Conversation[],
+  made: readonly Conversation[]
+): Conversation[] {
+  const rows = new Map(turns.map(r => [r.conversation, r]))
+  for (const m of made) {
+    const r = rows.get(m.conversation)
+    const later = !r || m.lastAt > r.lastAt
+    rows.set(m.conversation, {
+      conversation: m.conversation,
+      title: r?.title || m.title,
+      turns: (r?.turns ?? 0) + m.turns,
+      lastAt: later ? m.lastAt : r.lastAt,
+      preview: later ? m.preview : r.preview,
+    })
+  }
+  return [...rows.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt))
+}
+
 /** The list, or null when it could not be read -- never an empty guess. */
 export async function loadConversations(
   agent: string | null
 ): Promise<Conversation[] | null> {
-  try {
-    const r = await fetch(
-      `${API_BASE}/api/agent/conversations${agentQuery(agent, true)}`,
-      { headers: authHeaders() }
-    )
-    if (!r.ok) return null
-    const body = (await r.json()) as { conversations?: unknown }
-    return Array.isArray(body.conversations)
-      ? (body.conversations as Conversation[])
-      : null
-  } catch {
-    return null
-  }
+  const base = rowThreadKey(agent, null)
+  const [turns, made] = await Promise.all([
+    apiFetch<{ conversations?: unknown }>(
+      `${API_BASE}/api/agent/conversations${agentQuery(agent, true)}`
+    ).then(
+      body =>
+        Array.isArray(body.conversations)
+          ? (body.conversations as Conversation[])
+          : null,
+      () => null
+    ),
+    listKept(base),
+  ])
+  return turns || made.length ? joined(turns ?? [], made) : null
 }
 
 export async function renameConversation(
@@ -92,6 +114,7 @@ export async function deleteConversation(
   if (conversation) params.set('conversation', conversation)
   const q = params.toString()
   try {
+    await hideKept(rowThreadKey(agent, conversation))
     const r = await fetch(`${API_BASE}/api/agent/history${q ? `?${q}` : ''}`, {
       method: 'DELETE',
       headers: authHeaders(),

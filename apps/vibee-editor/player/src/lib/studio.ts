@@ -43,6 +43,7 @@ import {
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
 import { askRun, useAskCrew } from './crew'
+import { bring, keep, merged, readKept, stamped } from './chatKeep'
 import { pour } from './pour'
 import { LIMITS } from '../vendor/t27-chat/lib/homeAgent.gen'
 import {
@@ -56,6 +57,9 @@ export const studioWords = (lang: Lang): Words => WORDS[lang]
 
 export interface StudioItem {
   id: string
+  /** Born, and last changed: the later copy wins (chat-keep.t27). */
+  at?: number
+  rev?: number
   kind: StudioKind | 'talk' | 'run'
   /** GODMODE: the run on the server that carries this goal. */
   run?: string
@@ -79,7 +83,9 @@ export interface StudioItem {
 }
 
 type Items = StudioItem[]
-type ItemsAtom = WritableAtom<Items, [Items | ((prev: Items) => Items)], void>
+/** Copies from the server: they are taken in, not sent back. */
+type Update = Items | ((prev: Items) => Items) | { kept: Items }
+type ItemsAtom = WritableAtom<Items, [Update], void>
 
 const atoms = new Map<string, ItemsAtom>()
 
@@ -112,12 +118,15 @@ export function studioAtomFor(thread: string): ItemsAtom {
       get => get(live) ?? settled(get(stored)),
       (get, set, update) => {
         const prev = get(live) ?? settled(get(stored))
-        const next = (
-          typeof update === 'function' ? update(prev) : update
-        ).slice(-STUDIO_KEEP)
+        const came = typeof update === 'object' && 'kept' in update
+        const next = came
+          ? merged(prev, settled(update.kept))
+          : stamped(prev, typeof update === 'function' ? update(prev) : update)
         set(live, next)
+        if (!came) keep(thread, prev, next)
         try {
-          set(stored, next)
+          // The device holds the last of them, the server holds them all.
+          set(stored, next.slice(-STUDIO_KEEP))
         } catch {
           // A full or private storage: the talk lives until the page closes.
         }
@@ -201,6 +210,19 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     latest.current = items
   }, [items])
   const w = WORDS[lang]
+
+  /** Everything made in this chat, on any device; and what only this one had. */
+  useEffect(() => {
+    let live = true
+    void readKept(thread).then(kept => {
+      if (!live || !kept) return
+      bring(thread, latest.current, kept)
+      if (kept.length) setItems({ kept })
+    })
+    return () => {
+      live = false
+    }
+  }, [thread, setItems])
 
   const patch = useCallback(
     (id: string, more: Partial<StudioItem>) =>
@@ -541,12 +563,6 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     setBusy(false)
     setItems(settled)
   }, [setItems])
-  const clear = useCallback(() => {
-    turn.current++
-    setBusy(false)
-    setItems([])
-  }, [setItems])
-
   return {
     items,
     busy,
@@ -557,6 +573,5 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     place,
     resize,
     stop,
-    clear,
   }
 }

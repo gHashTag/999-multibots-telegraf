@@ -20,6 +20,7 @@
  * to the render server and adds the tools written after its build.
  *
  * And /api/rooms, a chat of several people and agents (src/rooms/rooms.ts).
+ * And /api/chats, what was made in a chat, kept (src/chats/chats.ts).
  *
  * And /api/crew, a line to Hermes or DSH, admins only (src/crew/routes.ts).
  *
@@ -40,6 +41,7 @@ import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
 import { handleRooms } from './src/rooms/rooms'
+import { handleChats } from './src/chats/chats'
 import { passportDeps, projectOwner } from './project-routes'
 import { ensureAuthTables, pollRevocations } from './session-store'
 
@@ -119,9 +121,11 @@ const server = createServer((req, res) => {
               signed: verifiedTelegramId,
               door: crewDoor,
             })
-          : path === '/api/crew'
-            ? handleCrew(req, res, road)
-            : handlePassportRoute(req, res, deps)
+          : path === '/api/chats'
+            ? handleChats(req, res, road)
+            : path === '/api/crew'
+              ? handleCrew(req, res, road)
+              : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return

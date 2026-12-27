@@ -31,10 +31,25 @@ const CHAT_PATH = /^\/(?:chat|agents\/[a-z0-9-]+\/work|crm\/\d{5,15}\/chat)$/
 
 export function chatAddress(pathname: string, search = ''): string | null {
   if (!CHAT_PATH.test(pathname)) return null
-  // Only the conversation travels with the address; other query is dropped.
-  const c = new URLSearchParams(search).get('c')
+  // Only the conversation travels with the address, or the chat of a team;
+  // other query is dropped.
+  const q = new URLSearchParams(search)
+  const room = q.get('room')
+  if (pathname === OWN_CHAT && room && ROOM.test(room))
+    return `${pathname}?room=${room}`
+  const c = q.get('c')
   return isConversationId(c) ? `${pathname}?c=${c}` : pathname
 }
+
+const ROOM = /^[a-z0-9-]{2,64}$/
+
+/**
+ * The app opened again on a chat opens THAT chat: the last screen is kept as
+ * a bare path, and a person came back from `/chat?c=...` to the first chat of
+ * all (owner, 2026-12-27: "chats are not saved after leaving").
+ */
+export const withConversation = (path: string, last: string | null): string =>
+  last?.split('?')[0] === path ? last : path
 
 export interface ChatTabMemory {
   seen: boolean

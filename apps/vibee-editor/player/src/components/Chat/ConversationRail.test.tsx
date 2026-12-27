@@ -15,7 +15,10 @@ import { ConversationRail } from './ConversationRail'
 ;(
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
-vi.mock('@/lib/apiFetch', () => ({ authHeaders: () => new Headers() }))
+vi.mock('@/lib/apiFetch', () => ({
+  authHeaders: () => new Headers(),
+  apiFetch: async (url: string) => (await fetch(url)).json(),
+}))
 vi.mock('@/config', () => ({ API_BASE: '' }))
 
 const rows = [

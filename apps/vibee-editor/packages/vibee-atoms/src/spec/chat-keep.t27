@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/chat-keep.t27 -- everything made in a chat is kept by the server and is there after leaving it.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/chats/chats.ts keeps the items, the player sends and
+// asks for them (lib/chatKeep.ts) and the list of chats shows them beside the turns of the agent.
+// Trace: owner 2026-12-27 (translated): "chats are not saved after leaving the chat", "I started an agent and it
+// vanished somewhere after the update".
+// Measured before: a presentation, a talk with Hermes or DSH, an answer of a model chosen by hand and the card of a
+// GODMODE run lived in the storage of ONE device, twelve per chat; the list of chats came from agent_messages, which
+// had never heard of them. So a chat made of them was in no list, and a run went on with nobody to show it.
+// Reused, not repeated: the key of a chat is that of agent-conversations.t27 (base thread + '~' + id, NO_ID_IS_BASE);
+// the end of a run is that of agent-run.t27. This spec adds only what is kept and who wins.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: tested on a real Postgres and with two pretend devices.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::chat_keep {
+    pub const KIND : str = "automation";
+    pub const ID : str = "chat-keep";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // What a chat may hold besides the turns of the agent.
+    pub const KINDS : [4]str = ["deck", "reel", "talk", "run"];
+    // Two copies of one item: the later change wins, on the server as on the device. An older one changes nothing.
+    pub const LATER_WINS : bool = true;
+    // The first visit after this spec brings up what only the device had.
+    pub const DEVICE_BRINGS_ITS_OWN : bool = true;
+    // Clearing a chat hides its items; the row stays, so a mistake can be undone.
+    pub const CLEAR_HIDES : bool = true;
+    // A run without a card in any chat gets one, in a chat of its own.
+    pub const RUN_ALWAYS_HAS_A_CARD : bool = true;
+    pub const RUN_CHAT : str = "run";
+    pub const RUN_CHAT_ID_LEN : u32 = 12;
+
+    pub const ITEM_BYTES_MAX : u32 = 400000;
+    pub const ITEMS_AT_ONCE : u32 = 60;
+    pub const PER_CHAT_MAX : u32 = 300;
+    pub const CHATS_MAX : u32 = 200;
+    pub const SEND_AFTER_MS : u32 = 700;
+
+    test "nothing is lost by leaving" {
+        assert(DEVICE_BRINGS_ITS_OWN);
+        assert(CLEAR_HIDES);
+    }
+    test "a run is never without a card" {
+        assert(RUN_ALWAYS_HAS_A_CARD);
+        assert(RUN_CHAT_ID_LEN + 3 <= 24);
+    }
+    test "a chat is longer than one evening" {
+        assert(PER_CHAT_MAX >= 100);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

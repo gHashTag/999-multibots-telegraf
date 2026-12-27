@@ -6,6 +6,7 @@ import {
   chatTabHref,
   readChatTabMemory,
   rememberChatTab,
+  withConversation,
 } from './chatTabMemory'
 import { TAB_ROUTE_PATTERNS } from './primaryNavigation'
 
@@ -30,6 +31,15 @@ describe('the agents tab: the market once, then the chat left last', () => {
     expect(chatTabHref(at('/browser'), readChatTabMemory())).toBe(
       '/crm/144022504/chat'
     )
+  })
+
+  it('the app opened again returns to the conversation, and to a team', () => {
+    rememberChatTab('/chat', '?c=abcd1234')
+    const { last } = readChatTabMemory()
+    expect(withConversation('/chat', last)).toBe('/chat?c=abcd1234')
+    expect(withConversation('/feed', last)).toBe('/feed')
+    expect(chatAddress('/chat', '?room=builder')).toBe('/chat?room=builder')
+    expect(chatAddress('/chat', '?room=//x')).toBe('/chat')
   })
 
   it('returns to the conversation, not just the thread', () => {
