@@ -8,7 +8,7 @@ import { AGENT, BIN, CHECK, newRepo, sh, until } from './help.mjs'
 import { fakeHub } from './fakehub.mjs'
 import { cleanEnv } from '../src/git.mjs'
 
-const require = createRequire(import.meta.url)
+const require = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url)
 let pw
 try {
   pw = require('playwright')
@@ -65,7 +65,10 @@ const up = async () => {
   return { p, link }
 }
 let desk = await up()
-const browser = await pw.chromium.launch(),
+const browser = await pw.chromium.launch({
+    // CHROME: a browser that is there already.
+    executablePath: process.env.CHROME || undefined,
+  }),
   ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     locale: 'ru-RU',

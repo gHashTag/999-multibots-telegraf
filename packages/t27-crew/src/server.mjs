@@ -159,6 +159,8 @@ export function createWeb(desk, { github }) {
       const url = new URL(req.url, `http://${req.headers.host}`),
         path = url.pathname
       if (path === '/health') return send(200, { ok: true })
+      // A browser asks for it by itself; a 404 in its console looks like a fault.
+      if (path === '/favicon.ico') return send(204, '', 'image/x-icon')
       if (path === '/mcp') {
         if (
           req.headers.origin ||
