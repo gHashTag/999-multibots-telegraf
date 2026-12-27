@@ -84,6 +84,15 @@ import {
 } from 'lucide-react'
 import { analyzeFace } from '@/lib/faceApi'
 import { POPULAR_FONTS, UNIQUE_FONTS, type CyrillicFont } from '@/shared/fonts'
+import {
+  KitArea,
+  KitButton,
+  KitFile,
+  KitInput,
+  KitRange,
+  KitSelect,
+  KitSwatch,
+} from '@/components/Kit/controls'
 import './PropertiesPanel.css'
 import './PlayerPanel.css'
 
@@ -611,37 +620,45 @@ export function PropertiesPanel() {
               {t('props.adjustDuration')}
             </label>
             <div className="batch-buttons">
-              <button
+              <KitButton
+                own
                 onClick={() => adjustDuration(-fps)}
                 title={t('props.minus1s')}
               >
                 -1s
-              </button>
-              <button
+              </KitButton>
+              <KitButton
+                own
                 onClick={() => adjustDuration(Math.round(-fps / 2))}
                 title={t('props.minus05s')}
               >
                 -0.5s
-              </button>
-              <button
+              </KitButton>
+              <KitButton
+                own
                 onClick={() => adjustDuration(Math.round(fps / 2))}
                 title={t('props.plus05s')}
               >
                 +0.5s
-              </button>
-              <button
+              </KitButton>
+              <KitButton
+                own
                 onClick={() => adjustDuration(fps)}
                 title={t('props.plus1s')}
               >
                 +1s
-              </button>
+              </KitButton>
             </div>
           </div>
 
           <div className="batch-uniform">
-            <button className="batch-uniform-btn" onClick={setUniformDuration}>
+            <KitButton
+              own
+              className="batch-uniform-btn"
+              onClick={setUniformDuration}
+            >
               {t('props.makeSameDuration')}
-            </button>
+            </KitButton>
             <span className="batch-hint">
               {t('props.setsAllToShortest')}:{' '}
               {Math.min(...selectedItems.map(i => i.durationInFrames))}f
@@ -675,34 +692,46 @@ export function PropertiesPanel() {
     return (
       <div className="properties-panel">
         <div className="properties-tabs">
-          <button
-            className={`properties-tab ${activeTab === 'avatar' ? 'active' : ''}`}
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'avatar'}
             onClick={() => setActiveTab('avatar')}
           >
             <span className="tab-emoji">✏️</span>
             <span className="tab-label">{t('section.text')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'effects' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'effects'}
             onClick={() => setActiveTab('effects')}
           >
             <span className="tab-emoji">🎨</span>
             <span className="tab-label">{t('section.style')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'layout' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'layout'}
             onClick={() => setActiveTab('layout')}
           >
             <span className="tab-emoji">📍</span>
             <span className="tab-label">{t('section.position')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'audio' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'audio'}
             onClick={() => setActiveTab('audio')}
           >
             <span className="tab-emoji">⏱️</span>
             <span className="tab-label">{t('section.timing')}</span>
-          </button>
+          </KitButton>
         </div>
 
         {/* ✏️ TEXT Tab */}
@@ -849,41 +878,56 @@ export function PropertiesPanel() {
         {/* Пять вкладок-эмодзи. Раньше повторяли боковую панель
             VerticalTabs — та удалена как мёртвая, эти живут сами. */}
         <div className="properties-tabs">
-          <button
-            className={`properties-tab ${activeTab === 'avatar' ? 'active' : ''}`}
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'avatar'}
             onClick={() => setActiveTab('avatar')}
           >
             <span className="tab-emoji">👤</span>
             <span className="tab-label">{t('player.avatar')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'layout' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'layout'}
             onClick={() => setActiveTab('layout')}
           >
             <span className="tab-emoji">📐</span>
             <span className="tab-label">{t('section.layout')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'effects' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'effects'}
             onClick={() => setActiveTab('effects')}
           >
             <span className="tab-emoji">🎨</span>
             <span className="tab-label">{t('player.effects')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'audio' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'audio'}
             onClick={() => setActiveTab('audio')}
           >
             <span className="tab-emoji">🔊</span>
             <span className="tab-label">{t('section.audio')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'captions' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'captions'}
             onClick={() => setActiveTab('captions')}
           >
             <span className="tab-emoji">💬</span>
             <span className="tab-label">{t('player.captions')}</span>
-          </button>
+          </KitButton>
         </div>
 
         {/* 👤 AVATAR Tab */}
@@ -892,53 +936,65 @@ export function PropertiesPanel() {
             {/* Mode Tabs */}
             <div className="player-tabs-row">
               <div className="player-tabs">
-                <button
-                  className={`player-tab ${avatarTab === 'fullscreen' ? 'active' : ''}`}
+                <KitButton
+                  role="tab"
+                  own
+                  className="player-tab"
+                  on={avatarTab === 'fullscreen'}
                   onClick={() => setAvatarTab('fullscreen')}
                 >
                   <Maximize size={12} />
                   {t('player.fullscreen')}
-                </button>
-                <button
-                  className={`player-tab ${avatarTab === 'split' ? 'active' : ''}`}
+                </KitButton>
+                <KitButton
+                  role="tab"
+                  own
+                  className="player-tab"
+                  on={avatarTab === 'split'}
                   onClick={() => setAvatarTab('split')}
                 >
                   <Layers size={12} />
                   {t('player.split')}
-                </button>
+                </KitButton>
               </div>
-              <button
+              <KitButton
+                role="round"
+                own
                 className="player-reset-btn"
                 onClick={handleResetAvatar}
                 title={t('player.reset')}
               >
                 <RotateCcw size={14} />
-              </button>
+              </KitButton>
             </div>
 
             {/* Face Detection */}
             <div className="player-control">
               <label>{t('player.autoDetect')}</label>
-              <button
+              <KitButton
+                own
                 className={`player-action-btn ${isDetecting ? 'loading' : ''}`}
                 onClick={handleAutoDetect}
                 disabled={isDetecting || !lipSyncVideo}
               >
                 <ScanFace size={14} />
                 {isDetecting ? t('player.detecting') : t('player.detect')}
-              </button>
+              </KitButton>
             </div>
 
             {/* Circle Toggle */}
             <div className="player-control">
               <label>{t('player.circle')}</label>
-              <button
-                className={`player-toggle ${isCircle ? 'active' : ''}`}
+              <KitButton
+                role="chip"
+                own
+                className="player-toggle"
+                on={isCircle}
                 onClick={() => setIsCircle(!isCircle)}
               >
                 <Circle size={14} />
                 {isCircle ? 'ON' : 'OFF'}
-              </button>
+              </KitButton>
             </div>
 
             {/* Border Radius */}
@@ -991,7 +1047,8 @@ export function PropertiesPanel() {
             {/* Animation */}
             <div className="player-control">
               <label>{t('player.avatarEffect')}</label>
-              <select
+              <KitSelect
+                own
                 className="player-select"
                 value={avatarAnimation}
                 onChange={e =>
@@ -1004,13 +1061,14 @@ export function PropertiesPanel() {
                 <option value="slide">Slide</option>
                 <option value="bounce">Bounce</option>
                 <option value="none">{t('player.none')}</option>
-              </select>
+              </KitSelect>
             </div>
 
             {/* Border Effect */}
             <div className="player-control">
               <label>{t('player.borderEffect')}</label>
-              <select
+              <KitSelect
+                own
                 className="player-select"
                 value={borderEffect}
                 onChange={e =>
@@ -1024,15 +1082,14 @@ export function PropertiesPanel() {
                 <option value="gradient">{t('player.gradient')}</option>
                 <option value="pulse">{t('player.pulse')}</option>
                 <option value="glow">{t('player.glow')}</option>
-              </select>
+              </KitSelect>
             </div>
 
             {/* Border Color */}
             {!['none', 'rainbow'].includes(borderEffect) && (
               <div className="player-control">
                 <label>{t('player.borderColor')}</label>
-                <input
-                  type="color"
+                <KitSwatch
                   className="player-color-input"
                   value={borderColor}
                   onChange={e => setBorderColor(e.target.value)}
@@ -1047,28 +1104,34 @@ export function PropertiesPanel() {
           <div className="properties-section">
             <div className="layout-grid">
               {SPLIT_LAYOUTS.map(opt => (
-                <button
+                <KitButton
+                  role="choice"
+                  own
                   key={opt.value}
-                  className={`layout-btn ${currentVideoLayout === opt.value ? 'active' : ''}`}
+                  className="layout-btn"
+                  on={currentVideoLayout === opt.value}
                   onClick={() => setAllVideoItemsLayout(opt.value)}
                   title={opt.label}
                 >
                   <LayoutIcon type={opt.value} />
                   <span className="layout-label">{opt.label}</span>
-                </button>
+                </KitButton>
               ))}
             </div>
             <div className="layout-grid pip-grid" style={{ marginTop: 8 }}>
               {PIP_LAYOUTS.map(opt => (
-                <button
+                <KitButton
+                  role="choice"
+                  own
                   key={opt.value}
-                  className={`layout-btn ${currentVideoLayout === opt.value ? 'active' : ''}`}
+                  className="layout-btn"
+                  on={currentVideoLayout === opt.value}
                   onClick={() => setAllVideoItemsLayout(opt.value)}
                   title={opt.label}
                 >
                   <LayoutIcon type={opt.value} />
                   <span className="layout-label">{opt.label}</span>
-                </button>
+                </KitButton>
               ))}
             </div>
           </div>
@@ -1132,13 +1195,16 @@ export function PropertiesPanel() {
               <label>{t('player.playbackSpeed')}</label>
               <div className="player-speed-buttons">
                 {[0.5, 1, 1.5, 2].map(speed => (
-                  <button
+                  <KitButton
+                    role="chip"
+                    own
                     key={speed}
-                    className={`player-speed-btn ${playbackRate === speed ? 'active' : ''}`}
+                    className="player-speed-btn"
+                    on={playbackRate === speed}
                     onClick={() => setPlaybackRate(speed)}
                   >
                     {speed}x
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -1159,18 +1225,20 @@ export function PropertiesPanel() {
               <div className="style-row-mini">
                 <label>{t('captions.font')}</label>
                 <div className="font-selector-mini" ref={fontDropdownRef}>
-                  <button
+                  <KitButton
+                    own
                     className="font-selector-btn-mini"
                     onClick={() => setShowFontDropdown(!showFontDropdown)}
                   >
                     <span>{currentFont.name}</span>
                     <ChevronDown size={12} />
-                  </button>
+                  </KitButton>
                   {showFontDropdown && (
                     <div className="font-dropdown-mini">
                       <div className="font-search-mini">
                         <Search size={12} />
-                        <input
+                        <KitInput
+                          own
                           placeholder={t('captions.searchFonts')}
                           value={fontSearch}
                           onChange={e => setFontSearch(e.target.value)}
@@ -1179,17 +1247,17 @@ export function PropertiesPanel() {
                       </div>
                       <div className="font-list-mini">
                         {filteredFonts.map((font: CyrillicFont) => (
-                          <button
+                          <KitButton
+                            role="tab"
+                            own
                             key={font.id}
-                            className={
-                              currentFontId === font.id ? 'selected' : ''
-                            }
+                            on={currentFontId === font.id}
                             onClick={() => handleFontSelect(font.id)}
                           >
                             <span style={{ fontFamily: font.name }}>
                               {font.name}
                             </span>
-                          </button>
+                          </KitButton>
                         ))}
                       </div>
                     </div>
@@ -1200,7 +1268,8 @@ export function PropertiesPanel() {
               {/* Font size */}
               <div className="style-row-mini">
                 <label>{t('captions.fontSize')}</label>
-                <input
+                <KitInput
+                  own
                   type="number"
                   value={captionStyle.fontSize || 48}
                   onChange={e =>
@@ -1214,16 +1283,14 @@ export function PropertiesPanel() {
               {/* Colors */}
               <div className="style-row-mini">
                 <label>{t('captions.textColor')}</label>
-                <input
-                  type="color"
+                <KitSwatch
                   value={toHexColor(captionStyle.textColor, '#ffffff')}
                   onChange={e => handleStyleChange('textColor', e.target.value)}
                 />
               </div>
               <div className="style-row-mini">
                 <label>{t('captions.highlight')}</label>
-                <input
-                  type="color"
+                <KitSwatch
                   value={toHexColor(
                     captionStyle.highlightColor,
                     BRAND_COLORS.amber
@@ -1241,36 +1308,40 @@ export function PropertiesPanel() {
             {/* Show/Hide toggle */}
             <div className="player-control" style={{ marginBottom: 12 }}>
               <label>{t('player.showCaptions')}</label>
-              <button
-                className={`player-toggle ${showCaptions ? 'active' : ''}`}
+              <KitButton
+                role="chip"
+                own
+                className="player-toggle"
+                on={showCaptions}
                 onClick={() => setShowCaptions(!showCaptions)}
               >
                 {showCaptions ? 'ON' : 'OFF'}
-              </button>
+              </KitButton>
             </div>
 
             {/* Action buttons */}
             <div className="caption-actions-mini">
-              <button
+              <KitButton
+                own
                 className="caption-action-btn add"
                 onClick={handleAddCaption}
               >
                 <Plus size={14} />
                 {t('captions.add')}
-              </button>
-              <input
+              </KitButton>
+              <KitFile
                 ref={fileInputRef}
-                type="file"
                 accept=".srt,.vtt"
                 onChange={handleFileUpload}
                 style={{ display: 'none' }}
               />
-              <button
+              <KitButton
+                own
                 className="caption-action-btn"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload size={14} />
-              </button>
+              </KitButton>
             </div>
 
             {/* Captions list - BOTTOM */}
@@ -1294,7 +1365,8 @@ export function PropertiesPanel() {
                         className={`caption-item-mini ${isCurrent ? 'current' : ''}`}
                       >
                         <div className="caption-timing-mini">
-                          <input
+                          <KitInput
+                            own
                             type="text"
                             value={formatTime(caption.startMs)}
                             onChange={e => {
@@ -1307,7 +1379,8 @@ export function PropertiesPanel() {
                             className="time-input-mini"
                           />
                           <span>→</span>
-                          <input
+                          <KitInput
+                            own
                             type="text"
                             value={formatTime(caption.endMs)}
                             onChange={e =>
@@ -1317,14 +1390,17 @@ export function PropertiesPanel() {
                             }
                             className="time-input-mini"
                           />
-                          <button
+                          <KitButton
+                            role="round"
+                            own
                             className="caption-delete-mini"
                             onClick={() => handleDeleteCaption(index)}
                           >
                             <Trash2 size={12} />
-                          </button>
+                          </KitButton>
                         </div>
-                        <textarea
+                        <KitArea
+                          own
                           value={caption.text}
                           onChange={e =>
                             handleUpdateCaption(index, { text: e.target.value })
@@ -1348,34 +1424,46 @@ export function PropertiesPanel() {
     return (
       <div className="properties-panel">
         <div className="properties-tabs">
-          <button
-            className={`properties-tab ${activeTab === 'layout' ? 'active' : ''}`}
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'layout'}
             onClick={() => setActiveTab('layout')}
           >
             <span className="tab-emoji">📐</span>
             <span className="tab-label">{t('section.layout')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'avatar' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'avatar'}
             onClick={() => setActiveTab('avatar')}
           >
             <span className="tab-emoji">🔄</span>
             <span className="tab-label">Transform</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'effects' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'effects'}
             onClick={() => setActiveTab('effects')}
           >
             <span className="tab-emoji">🎨</span>
             <span className="tab-label">{t('player.effects')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'audio' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'audio'}
             onClick={() => setActiveTab('audio')}
           >
             <span className="tab-emoji">🔊</span>
             <span className="tab-label">{t('section.audio')}</span>
-          </button>
+          </KitButton>
         </div>
 
         {/* 📐 LAYOUT Tab */}
@@ -1383,28 +1471,34 @@ export function PropertiesPanel() {
           <div className="properties-section">
             <div className="layout-grid">
               {SPLIT_LAYOUTS.map(opt => (
-                <button
+                <KitButton
+                  role="choice"
+                  own
                   key={opt.value}
-                  className={`layout-btn ${currentVideoLayout === opt.value ? 'active' : ''}`}
+                  className="layout-btn"
+                  on={currentVideoLayout === opt.value}
                   onClick={() => setAllVideoItemsLayout(opt.value)}
                   title={opt.label}
                 >
                   <LayoutIcon type={opt.value} />
                   <span className="layout-label">{opt.label}</span>
-                </button>
+                </KitButton>
               ))}
             </div>
             <div className="layout-grid pip-grid" style={{ marginTop: 8 }}>
               {PIP_LAYOUTS.map(opt => (
-                <button
+                <KitButton
+                  role="choice"
+                  own
                   key={opt.value}
-                  className={`layout-btn ${currentVideoLayout === opt.value ? 'active' : ''}`}
+                  className="layout-btn"
+                  on={currentVideoLayout === opt.value}
                   onClick={() => setAllVideoItemsLayout(opt.value)}
                   title={opt.label}
                 >
                   <LayoutIcon type={opt.value} />
                   <span className="layout-label">{opt.label}</span>
-                </button>
+                </KitButton>
               ))}
             </div>
           </div>
@@ -1544,13 +1638,16 @@ export function PropertiesPanel() {
               <label>{t('player.playbackSpeed')}</label>
               <div className="player-speed-buttons">
                 {[0.5, 1, 1.5, 2].map(speed => (
-                  <button
+                  <KitButton
+                    role="chip"
+                    own
                     key={speed}
-                    className={`player-speed-btn ${playbackRate === speed ? 'active' : ''}`}
+                    className="player-speed-btn"
+                    on={playbackRate === speed}
                     onClick={() => setPlaybackRate(speed)}
                   >
                     {speed}x
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -1565,20 +1662,26 @@ export function PropertiesPanel() {
     return (
       <div className="properties-panel">
         <div className="properties-tabs">
-          <button
-            className={`properties-tab ${activeTab === 'effects' ? 'active' : ''}`}
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'effects'}
             onClick={() => setActiveTab('effects')}
           >
             <span className="tab-emoji">🎨</span>
             <span className="tab-label">{t('player.effects')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'audio' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'audio'}
             onClick={() => setActiveTab('audio')}
           >
             <span className="tab-emoji">🔊</span>
             <span className="tab-label">{t('section.audio')}</span>
-          </button>
+          </KitButton>
         </div>
 
         {/* 🎨 EFFECTS Tab */}
@@ -1620,13 +1723,16 @@ export function PropertiesPanel() {
               <label>{t('player.playbackSpeed')}</label>
               <div className="player-speed-buttons">
                 {[0.5, 1, 1.5, 2].map(speed => (
-                  <button
+                  <KitButton
+                    role="chip"
+                    own
                     key={speed}
-                    className={`player-speed-btn ${playbackRate === speed ? 'active' : ''}`}
+                    className="player-speed-btn"
+                    on={playbackRate === speed}
                     onClick={() => setPlaybackRate(speed)}
                   >
                     {speed}x
-                  </button>
+                  </KitButton>
                 ))}
               </div>
             </div>
@@ -1641,27 +1747,36 @@ export function PropertiesPanel() {
     return (
       <div className="properties-panel">
         <div className="properties-tabs">
-          <button
-            className={`properties-tab ${activeTab === 'layout' ? 'active' : ''}`}
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'layout'}
             onClick={() => setActiveTab('layout')}
           >
             <span className="tab-emoji">📐</span>
             <span className="tab-label">{t('section.layout')}</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'avatar' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'avatar'}
             onClick={() => setActiveTab('avatar')}
           >
             <span className="tab-emoji">🔄</span>
             <span className="tab-label">Transform</span>
-          </button>
-          <button
-            className={`properties-tab ${activeTab === 'effects' ? 'active' : ''}`}
+          </KitButton>
+          <KitButton
+            role="tab"
+            own
+            className="properties-tab"
+            on={activeTab === 'effects'}
             onClick={() => setActiveTab('effects')}
           >
             <span className="tab-emoji">🎨</span>
             <span className="tab-label">{t('player.effects')}</span>
-          </button>
+          </KitButton>
         </div>
 
         {/* 📐 LAYOUT Tab */}
@@ -1669,28 +1784,34 @@ export function PropertiesPanel() {
           <div className="properties-section">
             <div className="layout-grid">
               {SPLIT_LAYOUTS.map(opt => (
-                <button
+                <KitButton
+                  role="choice"
+                  own
                   key={opt.value}
-                  className={`layout-btn ${currentVideoLayout === opt.value ? 'active' : ''}`}
+                  className="layout-btn"
+                  on={currentVideoLayout === opt.value}
                   onClick={() => setAllVideoItemsLayout(opt.value)}
                   title={opt.label}
                 >
                   <LayoutIcon type={opt.value} />
                   <span className="layout-label">{opt.label}</span>
-                </button>
+                </KitButton>
               ))}
             </div>
             <div className="layout-grid pip-grid" style={{ marginTop: 8 }}>
               {PIP_LAYOUTS.map(opt => (
-                <button
+                <KitButton
+                  role="choice"
+                  own
                   key={opt.value}
-                  className={`layout-btn ${currentVideoLayout === opt.value ? 'active' : ''}`}
+                  className="layout-btn"
+                  on={currentVideoLayout === opt.value}
                   onClick={() => setAllVideoItemsLayout(opt.value)}
                   title={opt.label}
                 >
                   <LayoutIcon type={opt.value} />
                   <span className="layout-label">{opt.label}</span>
-                </button>
+                </KitButton>
               ))}
             </div>
           </div>
@@ -1859,7 +1980,8 @@ function PropertyInput({
     <div className="property-input">
       <label className="property-label">{label}</label>
       <div className="property-input-wrapper">
-        <input
+        <KitInput
+          own
           type="number"
           value={value}
           onChange={e => onChange(Number(e.target.value))}
@@ -1906,8 +2028,7 @@ function PropertySlider({
         <label className="property-label">{label}</label>
         <span className="property-value">{formatValue(value)}</span>
       </div>
-      <input
-        type="range"
+      <KitRange
         value={value}
         onChange={e => onChange(Number(e.target.value))}
         min={min}
@@ -1941,7 +2062,8 @@ function PropertyFileInput({
         <span className="property-file-name" title={value}>
           {fileName}
         </span>
-        <input
+        <KitInput
+          own
           type="text"
           value={value}
           onChange={e => onChange(e.target.value)}
@@ -1969,7 +2091,8 @@ function PropertyTextArea({
   return (
     <div className="property-textarea">
       <label className="property-label">{label}</label>
-      <textarea
+      <KitArea
+        own
         value={value}
         onChange={e => onChange(e.target.value)}
         rows={3}
@@ -1990,12 +2113,9 @@ function PropertyColor({ label, value, onChange }: PropertyColorProps) {
     <div className="property-color">
       <label className="property-label">{label}</label>
       <div className="property-color-wrapper">
-        <input
-          type="color"
-          value={value}
-          onChange={e => onChange(e.target.value)}
-        />
-        <input
+        <KitSwatch value={value} onChange={e => onChange(e.target.value)} />
+        <KitInput
+          own
           type="text"
           value={value}
           onChange={e => onChange(e.target.value)}
@@ -2023,13 +2143,13 @@ function PropertySelect({
   return (
     <div className="property-select">
       <label className="property-label">{label}</label>
-      <select value={value} onChange={e => onChange(e.target.value)}>
+      <KitSelect own value={value} onChange={e => onChange(e.target.value)}>
         {options.map(opt => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
           </option>
         ))}
-      </select>
+      </KitSelect>
     </div>
   )
 }

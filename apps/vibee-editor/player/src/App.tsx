@@ -22,6 +22,7 @@ import { AiFillLayer } from '@/components/AiFill/AiFillLayer'
 import { PageTransition } from '@/components/PageTransition'
 import { TelegramProvider } from '@/components/Telegram/TelegramProvider'
 import { TelegramTabBar } from '@/components/Navigation/TelegramTabBar'
+import { KitLink } from '@/components/Kit/controls'
 import { RoadNudge } from '@/components/Navigation/RoadNudge'
 import {
   RouteMemory,
@@ -181,9 +182,7 @@ function ProfileHasNoUsername() {
         <div className="pass-gate">
           <h1>{t('login.noNameTitle')}</h1>
           <p>{t('login.noNameBody')}</p>
-          <Link className="pass-btn" to="/feed">
-            {t('login.openFeed')}
-          </Link>
+          <KitLink to="/feed">{t('login.openFeed')}</KitLink>
         </div>
       </main>
     </div>

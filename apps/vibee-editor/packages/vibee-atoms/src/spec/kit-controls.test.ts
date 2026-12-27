@@ -15,7 +15,7 @@ describe('kit-controls.t27, its own tests', () => {
     expect(SPEC.CHROMA_MAX).toBeLessThan(3)
   })
   it('every rule of the look says when, whom and how', () => {
-    expect(SPEC.LOOKS).toHaveLength(SPEC.ROLES.length + 2)
+    expect(SPEC.LOOKS).toHaveLength(SPEC.ROLES.length + 1)
     const rules = SPEC.LOOKS.flatMap(name => [
       ...(SPEC[`LOOK_${name}`] as readonly (readonly string[])[]),
     ])

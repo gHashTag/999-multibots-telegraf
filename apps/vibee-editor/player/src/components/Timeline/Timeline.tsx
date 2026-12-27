@@ -153,6 +153,12 @@ import {
   STATUS_COLORS,
 } from '@vibee/atoms'
 import { PublishModal } from '@/components/Modals/PublishModal'
+import {
+  KitButton,
+  KitFile,
+  KitInput,
+  KitRange,
+} from '@/components/Kit/controls'
 import './Timeline.css'
 
 // Render session type for localStorage persistence
@@ -1495,7 +1501,8 @@ export function Timeline({
         {/* LEFT: Project name + Volume + Speed */}
         <div className="transport-left">
           {/* Project Name */}
-          <input
+          <KitInput
+            own
             type="text"
             className="project-name-input"
             value={project.name}
@@ -1512,17 +1519,19 @@ export function Timeline({
             role="group"
             aria-label={t('timeline.volume')}
           >
-            <button
-              className={`transport-btn ${isMuted ? '' : 'active'}`}
+            <KitButton
+              role="round"
+              own
+              className="transport-btn"
               onClick={handleMuteToggle}
               title={isMuted ? t('timeline.unmute') : t('timeline.mute')}
               aria-label={isMuted ? t('timeline.unmute') : t('timeline.mute')}
               aria-pressed={!isMuted}
             >
               {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            </button>
-            <input
-              type="range"
+            </KitButton>
+            <KitRange
+              own
               className="volume-slider"
               min="0"
               max="1"
@@ -1540,7 +1549,9 @@ export function Timeline({
             role="group"
             aria-label={t('timeline.speed')}
           >
-            <button
+            <KitButton
+              role="round"
+              own
               className="speed-btn"
               onClick={handleSpeedDown}
               disabled={currentSpeedIndex <= 0}
@@ -1548,14 +1559,16 @@ export function Timeline({
               aria-label={t('timeline.slower')}
             >
               <ChevronDown size={12} />
-            </button>
+            </KitButton>
             <span
               className={`speed-value ${playbackRate !== 1 ? 'modified' : ''}`}
               aria-live="polite"
             >
               {playbackRate}x
             </span>
-            <button
+            <KitButton
+              role="round"
+              own
               className="speed-btn"
               onClick={handleSpeedUp}
               disabled={currentSpeedIndex >= speedPresets.length - 1}
@@ -1563,7 +1576,7 @@ export function Timeline({
               aria-label={t('timeline.faster')}
             >
               <ChevronUp size={12} />
-            </button>
+            </KitButton>
           </div>
         </div>
 
@@ -1575,50 +1588,60 @@ export function Timeline({
             role="group"
             aria-label={t('timeline.zoom')}
           >
-            <button
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={handleZoomOut}
               title={`${t('timeline.zoomOut')} (-)`}
               aria-label={t('timeline.zoomOut')}
             >
               <ZoomOut size={14} />
-            </button>
+            </KitButton>
             <span className="zoom-label" aria-live="polite">
               {Math.round(timelineZoom * 100)}%
             </span>
-            <button
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={handleZoomIn}
               title={`${t('timeline.zoomIn')} (+)`}
               aria-label={t('timeline.zoomIn')}
             >
               <ZoomIn size={14} />
-            </button>
+            </KitButton>
           </div>
 
-          <button
-            className={`transport-btn snap-btn ${snapSettings.enabled ? 'active' : ''}`}
+          <KitButton
+            role="round"
+            own
+            className="transport-btn snap-btn"
             onClick={() => setSnapEnabled(!snapSettings.enabled)}
             title={`${t('timeline.snapToGrid')} (${snapSettings.enabled ? t('timeline.on') : t('timeline.off')})`}
             aria-label={t('timeline.snapToGrid')}
             aria-pressed={snapSettings.enabled}
           >
             <Magnet size={14} />
-          </button>
+          </KitButton>
 
           <CloudProjectControls />
 
           <div className="transport-divider" />
 
-          <button
+          <KitButton
+            role="round"
+            own
             className="transport-btn"
             onClick={handleSkipBack}
             title={t('timeline.skipToStart')}
             aria-label={t('timeline.skipToStart')}
           >
             <SkipBack size={16} />
-          </button>
-          <button
+          </KitButton>
+          <KitButton
+            role="round"
+            own
             className="transport-btn play-btn"
             onClickCapture={handlePlay}
             title={
@@ -1629,15 +1652,17 @@ export function Timeline({
             aria-label={isPlaying ? t('timeline.pause') : t('timeline.play')}
           >
             {isPlaying ? <Pause size={24} /> : <Play size={24} />}
-          </button>
-          <button
+          </KitButton>
+          <KitButton
+            role="round"
+            own
             className="transport-btn"
             onClick={handleSkipForward}
             title={t('timeline.skipToEnd')}
             aria-label={t('timeline.skipToEnd')}
           >
             <SkipForward size={16} />
-          </button>
+          </KitButton>
         </div>
 
         {/* RIGHT: Editing tools + Time, Volume, Speed, File ops, Export */}
@@ -1648,7 +1673,9 @@ export function Timeline({
             role="group"
             aria-label={t('editor.history')}
           >
-            <button
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={undo}
               disabled={!canUndo()}
@@ -1656,8 +1683,10 @@ export function Timeline({
               aria-label={t('editor.undo')}
             >
               <Undo2 size={16} />
-            </button>
-            <button
+            </KitButton>
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={redo}
               disabled={!canRedo()}
@@ -1665,7 +1694,7 @@ export function Timeline({
               aria-label={t('editor.redo')}
             >
               <Redo2 size={16} />
-            </button>
+            </KitButton>
           </div>
 
           <div className="transport-divider" />
@@ -1689,39 +1718,46 @@ export function Timeline({
             role="group"
             aria-label={t('editor.fileOps')}
           >
-            <button
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={handleSaveClick}
               title={t('editor.saveTemplate')}
               aria-label={t('editor.saveTemplate')}
             >
               <Save size={16} />
-            </button>
-            <input
+            </KitButton>
+            <KitFile
               ref={projectImportRef}
-              type="file"
               accept=".json,.vibee.json"
               onChange={handleProjectImport}
               style={{ display: 'none' }}
               aria-hidden="true"
             />
-            <button
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={() => projectImportRef.current?.click()}
               title={t('editor.load')}
               aria-label={t('editor.load')}
             >
               <Upload size={16} />
-            </button>
-            <button
+            </KitButton>
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={() => setShowResetConfirm(true)}
               title={t('editor.reset')}
               aria-label={t('editor.reset')}
             >
               <RotateCcw size={16} />
-            </button>
-            <button
+            </KitButton>
+            <KitButton
+              role="round"
+              own
               className="transport-btn"
               onClick={handleDeleteTemplate}
               disabled={
@@ -1732,11 +1768,13 @@ export function Timeline({
               aria-label={t('templates.delete')}
             >
               <Trash2 size={16} />
-            </button>
+            </KitButton>
           </div>
 
           {/* Export Button */}
-          <button
+          <KitButton
+            role="primary"
+            own
             className={`export-btn-large ${isExporting ? 'exporting' : ''}`}
             onClick={handleExportClick}
             disabled={isExporting}
@@ -1761,7 +1799,7 @@ export function Timeline({
                 <span>{t('editor.export')}</span>
               </>
             )}
-          </button>
+          </KitButton>
         </div>
       </div>
 
@@ -1775,15 +1813,16 @@ export function Timeline({
           onDrop={handleBrowserDrop}
         >
           <div className="timeline-browser-header">
-            <input
+            <KitFile
               ref={fileInputRef}
-              type="file"
               multiple
               accept="video/*,audio/*,image/*"
               onChange={handleBrowserFileChange}
               style={{ display: 'none' }}
             />
-            <button
+            <KitButton
+              role="round"
+              own
               className="browser-upload-btn"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
@@ -1794,16 +1833,20 @@ export function Timeline({
               ) : (
                 <Plus size={16} />
               )}
-            </button>
-            <button
-              className={`browser-search-btn ${showBrowserSearch ? 'active' : ''}`}
+            </KitButton>
+            <KitButton
+              role="round"
+              own
+              className="browser-search-btn"
+              on={showBrowserSearch}
               onClick={() => setShowBrowserSearch(!showBrowserSearch)}
               title={t('assets.search')}
             >
               <Search size={16} />
-            </button>
+            </KitButton>
             {showBrowserSearch && (
-              <input
+              <KitInput
+                own
                 type="text"
                 className="browser-search-input"
                 placeholder={t('assets.searchPlaceholder')}
@@ -1818,9 +1861,12 @@ export function Timeline({
                 const count = counts[cat]
                 const isActive = category === cat
                 return (
-                  <button
+                  <KitButton
+                    role="chip"
+                    own
                     key={cat}
-                    className={`browser-category-chip ${isActive ? 'active' : ''}`}
+                    className="browser-category-chip"
+                    on={isActive}
                     onClick={() => setCategory(cat)}
                     style={
                       { '--chip-color': config.color } as React.CSSProperties
@@ -1829,7 +1875,7 @@ export function Timeline({
                     <span className="chip-icon">{config.icon}</span>
                     <span className="chip-label">{config.label}</span>
                     <span className="chip-count">{count}</span>
-                  </button>
+                  </KitButton>
                 )
               })}
             </div>
@@ -1955,8 +2001,11 @@ export function Timeline({
                   {(track.type === 'audio' ||
                     track.type === 'video' ||
                     track.type === 'avatar') && (
-                    <button
-                      className={`track-mute-btn ${track.muted ? 'active' : ''}`}
+                    <KitButton
+                      role="round"
+                      own
+                      className="track-mute-btn"
+                      on={track.muted}
                       onClick={() =>
                         updateTrack({
                           trackId: track.id,
@@ -1972,14 +2021,17 @@ export function Timeline({
                       ) : (
                         <Volume2 size={12} />
                       )}
-                    </button>
+                    </KitButton>
                   )}
                   {/* Solo button - only for audio/video/avatar tracks */}
                   {(track.type === 'audio' ||
                     track.type === 'video' ||
                     track.type === 'avatar') && (
-                    <button
-                      className={`track-solo-btn ${track.solo ? 'active' : ''}`}
+                    <KitButton
+                      role="round"
+                      own
+                      className="track-solo-btn"
+                      on={track.solo}
                       onClick={() =>
                         updateTrack({
                           trackId: track.id,
@@ -1991,11 +2043,14 @@ export function Timeline({
                       }
                     >
                       S
-                    </button>
+                    </KitButton>
                   )}
                   {/* Lock button */}
-                  <button
-                    className={`track-lock-btn ${track.locked ? 'active' : ''}`}
+                  <KitButton
+                    role="round"
+                    own
+                    className="track-lock-btn"
+                    on={track.locked}
                     onClick={() =>
                       updateTrack({
                         trackId: track.id,
@@ -2009,7 +2064,7 @@ export function Timeline({
                     }
                   >
                     {track.locked ? <Lock size={12} /> : <Unlock size={12} />}
-                  </button>
+                  </KitButton>
                 </div>
               </div>
             )
@@ -2151,12 +2206,12 @@ export function Timeline({
             </ul>
             <p className="blob-warning-hint">{t('blob.criticalHint')}</p>
             <div className="blob-warning-actions">
-              <button
-                className="blob-warning-btn primary"
+              <KitButton
+                role="primary"
                 onClick={() => setShowCriticalBlobError(false)}
               >
                 {t('dialog.ok')}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>
@@ -2184,18 +2239,12 @@ export function Timeline({
             </ul>
             <p className="blob-warning-hint">{t('blob.hint')}</p>
             <div className="blob-warning-actions">
-              <button
-                className="blob-warning-btn secondary"
-                onClick={() => setShowBlobWarning(false)}
-              >
+              <KitButton onClick={() => setShowBlobWarning(false)}>
                 {t('dialog.cancel')}
-              </button>
-              <button
-                className="blob-warning-btn primary"
-                onClick={handleExport}
-              >
+              </KitButton>
+              <KitButton role="primary" onClick={handleExport}>
                 {t('dialog.exportAnyway')}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>
@@ -2215,21 +2264,18 @@ export function Timeline({
             <p className="reset-text">{t('dialog.reset.text')}</p>
             <p className="reset-warning">{t('dialog.reset.warning')}</p>
             <div className="reset-actions">
-              <button
-                className="reset-btn-secondary"
-                onClick={() => setShowResetConfirm(false)}
-              >
+              <KitButton onClick={() => setShowResetConfirm(false)}>
                 {t('dialog.cancel')}
-              </button>
-              <button
-                className="reset-btn-danger"
+              </KitButton>
+              <KitButton
+                role="primary"
                 onClick={() => {
                   resetToDefaults()
                   setShowResetConfirm(false)
                 }}
               >
                 {t('dialog.reset')}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>
@@ -2252,7 +2298,7 @@ export function Timeline({
             <p className="save-template-text">
               {t('templates.saveDescription')}
             </p>
-            <input
+            <KitInput
               type="text"
               className="save-template-input"
               value={templateName}
@@ -2265,19 +2311,16 @@ export function Timeline({
               }}
             />
             <div className="save-template-actions">
-              <button
-                className="save-template-btn secondary"
-                onClick={() => setShowSaveTemplateDialog(false)}
-              >
+              <KitButton onClick={() => setShowSaveTemplateDialog(false)}>
                 {t('dialog.cancel')}
-              </button>
-              <button
-                className="save-template-btn primary"
+              </KitButton>
+              <KitButton
+                role="primary"
                 onClick={handleSaveTemplate}
                 disabled={!templateName.trim()}
               >
                 {t('templates.save')}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>

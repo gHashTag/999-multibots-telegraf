@@ -424,29 +424,7 @@
   color: #000;
 }
 
-.pass-page .pass-btn--admin {
-  border-style: dashed;
-}
-
-.pass-page .pass-btn--danger {
-  border-width: 2px;
-  border-color: var(--pass-metal);
-}
-
-.pass-page .pass-link {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pass-metal);
-  font-size: 15px;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.pass-page :is(.pass-btn, .pass-link):is(:disabled, [aria-disabled='true']) {
+.pass-page .pass-btn:is(:disabled, [aria-disabled='true']) {
   border-color: var(--pass-line);
   background: transparent;
   color: #8a8a8a;
@@ -458,14 +436,6 @@
   position: relative;
 }
 
-.pass-file input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: inherit;
-}
-
 .pass-check {
   display: flex;
   align-items: flex-start;
@@ -473,14 +443,6 @@
   max-width: 64ch;
   font-size: 15px;
   cursor: pointer;
-}
-
-.pass-check input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--pass-metal);
 }
 
 .pass-switch,
@@ -516,46 +478,6 @@
   display: block;
   font-size: 14px;
   color: var(--pass-muted);
-}
-
-.pass-page .pass-switch input {
-  position: relative;
-  flex: none;
-  width: 52px;
-  height: 30px;
-  margin: 0;
-  appearance: none;
-  border: 1px solid #888;
-  border-radius: 999px;
-  background: #000;
-  cursor: pointer;
-}
-
-.pass-page .pass-switch input::before {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #888;
-  transition: transform 0.15s ease;
-}
-
-.pass-page .pass-switch input:checked {
-  border-color: var(--pass-metal);
-  background: var(--pass-metal);
-}
-
-.pass-page .pass-switch input:checked::before {
-  background: #000;
-  transform: translateX(22px);
-}
-
-.pass-page .pass-switch input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .pass-page textarea,
@@ -603,11 +525,6 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--pass-metal);
-  color: #000;
-  cursor: pointer;
 }
 
 .pass-player__wave {

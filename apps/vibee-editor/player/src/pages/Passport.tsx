@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { Link } from 'react-router-dom'
 import { FileText, Loader2, Mic, ScanFace } from 'lucide-react'
 import { openLoginAtom, userAtom } from '@/atoms/user'
 import { clubStatusAtom, loadClubStatusAtom } from '@/atoms/club'
@@ -24,6 +23,14 @@ import {
   COPIED_MS,
   SOUL_MAX_CHARS,
 } from '../../../packages/vibee-atoms/src/spec/digital-passport.gen'
+import {
+  KitArea,
+  KitButton,
+  KitCheck,
+  KitFile,
+  KitLink,
+} from '@/components/Kit/controls'
+import { kitClass } from '../../../packages/vibee-atoms/src/kit-controls'
 import '@/components/Kit/kit.css'
 import '@/components/Passport/Passport.css'
 
@@ -171,13 +178,9 @@ export function PassportPage() {
             <>
               <h1>{t.signIn}</h1>
               <p>{t.signInWhy}</p>
-              <button
-                type="button"
-                className="pass-btn pass-btn--main"
-                onClick={() => openLogin(null)}
-              >
+              <KitButton role="primary" onClick={() => openLogin(null)}>
                 {t.signInButton}
-              </button>
+              </KitButton>
             </>
           ) : gate === 'closed' ? (
             <>
@@ -187,13 +190,9 @@ export function PassportPage() {
           ) : gate ? (
             <>
               <h1>{gate === 'deleted' ? t.deleted : t.errors.unavailable}</h1>
-              <button
-                type="button"
-                className="pass-btn pass-btn--main"
-                onClick={() => void load()}
-              >
+              <KitButton role="primary" onClick={() => void load()}>
                 {gate === 'deleted' ? t.startOver : t.retry}
-              </button>
+              </KitButton>
             </>
           ) : (
             <p>
@@ -245,8 +244,7 @@ export function PassportPage() {
   const consentBox = (kind: api.ConsentKind) =>
     live(kind) ? null : (
       <label className="pass-check">
-        <input
-          type="checkbox"
+        <KitCheck
           checked={agreed[kind]}
           onChange={e => setAgreed(a => ({ ...a, [kind]: e.target.checked }))}
         />
@@ -257,12 +255,11 @@ export function PassportPage() {
 
   const picker = (kind: api.ConsentKind, label: string, accept: string) => (
     <label
-      className="pass-btn pass-file"
+      className={kitClass('quiet', 'pass-file')}
       aria-disabled={busy || !may(kind) || recorder.left !== null}
     >
       {label}
-      <input
-        type="file"
+      <KitFile
         accept={accept}
         disabled={busy || !may(kind) || recorder.left !== null}
         onChange={e => {
@@ -284,8 +281,7 @@ export function PassportPage() {
         <strong>{label}</strong>
         {note && <small id={`pass-${key}`}>{note}</small>}
       </span>
-      <input
-        type="checkbox"
+      <KitCheck
         role="switch"
         aria-describedby={note ? `pass-${key}` : undefined}
         checked={passport[key]}
@@ -354,24 +350,22 @@ export function PassportPage() {
                   {s.at && <small>{passportDate(s.at, lang)}</small>}
                 </p>
                 <div className="pass-row">
-                  <button
-                    type="button"
-                    className="pass-link"
+                  <KitButton
+                    role="link"
                     aria-label={`${s.at ? t.edit : t.add}: ${t.steps[s.id]}`}
                     onClick={() => edit(s.id)}
                   >
                     {s.at ? t.edit : t.add}
-                  </button>
+                  </KitButton>
                   {s.at && (
-                    <button
-                      type="button"
-                      className="pass-link"
+                    <KitButton
+                      role="link"
                       aria-label={`${t.remove}: ${t.steps[s.id]}`}
                       disabled={busy}
                       onClick={() => setQuestion({ ask: 'step', step: s.id })}
                     >
                       {t.remove}
-                    </button>
+                    </KitButton>
                   )}
                 </div>
               </li>
@@ -380,22 +374,14 @@ export function PassportPage() {
         </ol>
         {next && (
           <div className="pass-stack">
-            <button
-              type="button"
-              className="pass-btn pass-btn--main"
-              onClick={() => edit(next)}
-            >
+            <KitButton role="primary" onClick={() => edit(next)}>
               {t.finish(t.steps[next])}
-            </button>
+            </KitButton>
             {admin && (
               <>
-                <button
-                  type="button"
-                  className="pass-btn pass-btn--admin"
-                  onClick={() => setSkipped(list => [...list, next])}
-                >
+                <KitButton onClick={() => setSkipped(list => [...list, next])}>
                   {t.skip}
-                </button>
+                </KitButton>
                 <p className="pass-note">{t.skipNote}</p>
               </>
             )}
@@ -416,9 +402,7 @@ export function PassportPage() {
           {consentBox('face')}
           {!may('face') && <p className="pass-note">{t.consentFirst}</p>}
           <div className="pass-row">
-            <button
-              type="button"
-              className="pass-btn"
+            <KitButton
               disabled={busy || !may('face') || !passport.has_avatar}
               onClick={() =>
                 void run(async () => {
@@ -428,15 +412,11 @@ export function PassportPage() {
               }
             >
               {t.faceTelegram}
-            </button>
+            </KitButton>
             {picker('face', t.faceUpload, 'image/jpeg,image/png,image/webp')}
-            <button
-              type="button"
-              className="pass-link"
-              onClick={() => setOpen(null)}
-            >
+            <KitButton role="link" onClick={() => setOpen(null)}>
               {t.cancel}
-            </button>
+            </KitButton>
           </div>
           <p className="pass-note">
             {passport.has_avatar ? t.faceLimits : t.faceNoTelegram}
@@ -462,9 +442,7 @@ export function PassportPage() {
         {consentBox('voice')}
         {!may('voice') && <p className="pass-note">{t.consentFirst}</p>}
         <div className="pass-row">
-          <button
-            type="button"
-            className="pass-btn"
+          <KitButton
             disabled={busy || !may('voice') || !canRecord()}
             onClick={() =>
               recorder.left === null
@@ -477,7 +455,7 @@ export function PassportPage() {
               : voiceAt
                 ? t.recordAgain
                 : t.record}
-          </button>
+          </KitButton>
           {picker('voice', t.voiceUpload, 'audio/*,video/webm,video/mp4')}
         </div>
         <p className="pass-note">{canRecord() ? t.voiceLimits : t.noMic}</p>
@@ -502,7 +480,7 @@ export function PassportPage() {
               }).then(ok => ok && setOpen(null))
             }}
           >
-            <textarea
+            <KitArea
               aria-label={t.soulLabel}
               rows={10}
               maxLength={SOUL_MAX_CHARS}
@@ -511,20 +489,14 @@ export function PassportPage() {
               onChange={e => setDraft(e.target.value)}
             />
             <div className="pass-row">
-              <button
+              <KitButton
+                role="primary"
                 type="submit"
-                className="pass-btn pass-btn--main"
                 disabled={busy || !draft.trim()}
               >
                 {busy ? t.saving : t.save}
-              </button>
-              <button
-                type="button"
-                className="pass-btn"
-                onClick={() => setOpen(null)}
-              >
-                {t.cancel}
-              </button>
+              </KitButton>
+              <KitButton onClick={() => setOpen(null)}>{t.cancel}</KitButton>
             </div>
           </form>
         ) : preview && passport.soul ? (
@@ -534,19 +506,15 @@ export function PassportPage() {
             </pre>
             <div className="pass-row">
               {preview.more && (
-                <button
-                  type="button"
-                  className="pass-btn"
+                <KitButton
                   aria-expanded={whole}
                   aria-controls="pass-soul-text"
                   onClick={() => setWhole(w => !w)}
                 >
                   {whole ? t.soulLess : t.soulMore}
-                </button>
+                </KitButton>
               )}
-              <button
-                type="button"
-                className="pass-btn"
+              <KitButton
                 onClick={() =>
                   void run(() =>
                     api.saveBlob(
@@ -559,20 +527,14 @@ export function PassportPage() {
                 }
               >
                 {t.soulDownload}
-              </button>
+              </KitButton>
             </div>
           </>
         ) : (
           <>
             <p className="pass-note">{t.soulEmpty}</p>
             <div className="pass-row">
-              <button
-                type="button"
-                className="pass-btn"
-                onClick={() => edit('soul')}
-              >
-                {t.soulWrite}
-              </button>
+              <KitButton onClick={() => edit('soul')}>{t.soulWrite}</KitButton>
             </div>
           </>
         )}
@@ -609,9 +571,8 @@ export function PassportPage() {
                   </small>
                 </span>
                 {!c.revoked_at && (
-                  <button
-                    type="button"
-                    className="pass-link"
+                  <KitButton
+                    role="link"
                     aria-label={`${t.withdraw}: ${t.scopes[c.kind]}`}
                     disabled={busy}
                     onClick={() =>
@@ -619,7 +580,7 @@ export function PassportPage() {
                     }
                   >
                     {t.withdraw}
-                  </button>
+                  </KitButton>
                 )}
               </li>
             ))}
@@ -650,9 +611,7 @@ export function PassportPage() {
           ) : (
             !club.active && (
               <div className="pass-row">
-                <Link className="pass-btn" to="/profile">
-                  {t.planJoin}
-                </Link>
+                <KitLink to="/profile">{t.planJoin}</KitLink>
               </div>
             )
           )}
@@ -662,9 +621,7 @@ export function PassportPage() {
       <section aria-labelledby="pass-actions">
         <h2 id="pass-actions">{t.actions}</h2>
         <div className="pass-row">
-          <button
-            type="button"
-            className="pass-btn"
+          <KitButton
             disabled={busy}
             onClick={() =>
               void run(async () =>
@@ -689,10 +646,8 @@ export function PassportPage() {
             }
           >
             {t.download}
-          </button>
-          <button
-            type="button"
-            className="pass-btn"
+          </KitButton>
+          <KitButton
             disabled={!link}
             aria-describedby={link ? undefined : 'pass-copy-off'}
             onClick={() =>
@@ -704,15 +659,13 @@ export function PassportPage() {
             }
           >
             <span aria-live="polite">{copied ? t.copied : t.copyLink}</span>
-          </button>
+          </KitButton>
           {link && (
-            <Link className="pass-btn" to={`/passport/p/${passport.token}`}>
+            <KitLink to={`/passport/p/${passport.token}`}>
               {t.openPublic}
-            </Link>
+            </KitLink>
           )}
-          <button
-            type="button"
-            className="pass-btn"
+          <KitButton
             disabled={busy}
             onClick={() =>
               void run(async () =>
@@ -721,17 +674,15 @@ export function PassportPage() {
             }
           >
             {t.export}
-          </button>
-          <button
-            type="button"
-            className="pass-btn"
+          </KitButton>
+          <KitButton
             disabled={busy}
             onClick={() =>
               void run(() => api.saveSettings({ paused: !passport.paused }))
             }
           >
             {passport.paused ? t.resumePassport : t.pausePassport}
-          </button>
+          </KitButton>
         </div>
         <ul className="pass-notes">
           {!link && <li id="pass-copy-off">{t.copyOff}</li>}
@@ -744,14 +695,12 @@ export function PassportPage() {
         <h2 id="pass-danger">{t.danger}</h2>
         <p className="pass-note">{t.dangerNote}</p>
         <div className="pass-row">
-          <button
-            type="button"
-            className="pass-btn pass-btn--danger"
+          <KitButton
             disabled={busy}
             onClick={() => setQuestion({ ask: 'all' })}
           >
             {t.deleteAll}
-          </button>
+          </KitButton>
         </div>
       </section>
 
