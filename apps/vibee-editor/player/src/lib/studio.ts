@@ -11,6 +11,7 @@ import {
   HOLIDAY_ART,
   REEL_LENGTH,
   STUDIO_KEEP,
+  isPhone,
   sizeOfKind,
   type CrewId,
   type StudioKind,
@@ -194,6 +195,14 @@ export const readyDeck = (
   slides: slides.map(([h, t, art]) => ({ h, t, p: HOLIDAY_ART[art] })),
 })
 
+/** The screen in the hand: a finger for a pointer and a short side of a phone. */
+const onPhone = () =>
+  isPhone({
+    touch: window.matchMedia('(pointer: coarse)').matches,
+    width: window.screen.width,
+    height: window.screen.height,
+  })
+
 const newId = () =>
   `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
@@ -316,7 +325,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
         patch(id, { step: undefined, note: w.noAgent, retry: true })
         return
       }
-      deck.size = sizeOf(said) ?? sizeOfKind(kind)
+      deck.size = sizeOf(said) ?? sizeOfKind(kind, onPhone())
       if (holiday) deck = festive(deck)
       patch(id, { step: 1 })
       const code = await pack(deck)
@@ -541,7 +550,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
   const place = useCallback(
     (said: string, deck: Deck, kind: StudioKind, after: number) =>
       void guarded(async () => {
-        const whole = { ...deck, size: sizeOfKind(kind) }
+        const whole = { ...deck, size: sizeOfKind(kind, onPhone()) }
         const code = await pack(whole)
         setItems(all => [
           ...all,

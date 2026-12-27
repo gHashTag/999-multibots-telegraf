@@ -36,9 +36,9 @@ export async function askVoice(
   const url = await uploadToS3(
     new File([film], name, { type: 'video/mp4' }),
     name
-  )
+  ).catch(() => null)
   const file = /\/api\/files\/([a-f0-9]{24})\//.exec(url ?? '')?.[1]
-  if (!file) throw new Error('upload')
+  if (!file) throw Object.assign(new Error('upload'), { code: 'upload' })
   await apiFetch(`${AT}/film`, {
     method: 'POST',
     body: JSON.stringify({

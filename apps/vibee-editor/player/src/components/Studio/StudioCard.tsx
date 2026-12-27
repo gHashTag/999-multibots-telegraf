@@ -60,24 +60,35 @@ export function StudioCard({
   const b = board(size)
   const fit = Math.min(room.w / b.w, room.h / b.h)
 
+  /*
+   * The address of the frame belongs to the size and to the deck it was opened
+   * with, never to the slide on show and never to a later deck: a new address
+   * reloads the player in front of the reader (owner, 2026-12-26 and -27). New
+   * words and pictures are handed to the running player; it says with every
+   * slide which deck it holds, so one that was still loading gets them too.
+   */
+  const [opened, setOpened] = useState({ size: size.id, code, at: 0 })
+  if (opened.size !== size.id || (!opened.code && code))
+    setOpened({ size: size.id, code, at })
+  const src = `${PLAYER}?size=${size.w}x${size.h}#${opened.code}${opened.at ? `~${opened.at + 1}` : ''}`
+  const give = useCallback(() => {
+    if (code)
+      frame.current?.contentWindow?.postMessage(
+        { type: 't27-deck:deck', code },
+        window.location.origin
+      )
+  }, [code])
+  useEffect(give, [give])
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
-      if (e.data?.type === 't27-deck:at') setAt(Number(e.data.i) || 0)
+      if (e.data?.type !== 't27-deck:at') return
+      setAt(Number(e.data.i) || 0)
+      if (e.data.code !== code) give()
     }
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
-  }, [])
-  /*
-   * The address of the frame belongs to the deck and its size, never to the
-   * slide on show: a new address reloads the player, and the particles would
-   * jump to the next slide instead of flying into it (owner, 2026-12-26).
-   */
-  const address = `${PLAYER}?size=${size.w}x${size.h}#${code}`
-  const [opened, setOpened] = useState({ address, at: 0 })
-  // New pictures or a new size: the player opens again on the slide on show.
-  if (opened.address !== address) setOpened({ address, at })
-  const src = opened.at ? `${opened.address}~${opened.at + 1}` : opened.address
+  }, [code, give])
   const shown = Boolean(deck && code)
   useEffect(() => {
     const el = stage.current
@@ -240,7 +251,7 @@ export function StudioCard({
         {running ? (
           <iframe
             ref={frame}
-            key={`${size.id} ${code}`}
+            key={size.id}
             src={src}
             title={deck.slides[0].t}
             tabIndex={-1}

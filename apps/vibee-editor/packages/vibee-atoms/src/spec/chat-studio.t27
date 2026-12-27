@@ -16,7 +16,7 @@ module automation::chat_studio {
     pub const KIND : str = "automation";
     pub const ID : str = "chat-studio";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 2;
+    pub const VERSION : u8 = 3;
 
     // Whom a line is for. TRI is the first and the one that is always there.
     pub const CREW : [3]str = ["tri", "hermes", "dsh"];
@@ -40,7 +40,12 @@ module automation::chat_studio {
     pub const MODES_OF_ALL : u32 = 2;
     // Free for everybody; the rest is for people who paid (owner, 2026-12-27: "only the presentation is free").
     pub const FREE_MODES : [1]str = ["deck"];
+    // A presentation takes the shape of the screen it is asked from (owner, 2026-12-27: "9:16 by default from a phone,
+    // 16:9 from a computer"). A size said in words or chosen by hand is stronger; a reel is upright everywhere.
     pub const DECK_SIZE : str = "16:9";
+    pub const DECK_SIZE_PHONE : str = "9:16";
+    // A phone: a finger is its pointer and the short side of its screen is not longer than this. A tablet is not one.
+    pub const PHONE_SIDE_MAX : u32 = 600;
     pub const REEL_SIZE : str = "9:16";
     // A reel is watched to the end when it is short: a cover and four thoughts.
     pub const REEL_SLIDES : u32 = 5;
@@ -79,6 +84,11 @@ module automation::chat_studio {
     }
     test "only the presentation is free" {
         assert(FREE_MODES[0] == "deck");
+    }
+    test "a phone gets an upright presentation and a computer a wide one" {
+        assert(DECK_SIZE == "16:9");
+        assert(DECK_SIZE_PHONE == REEL_SIZE);
+        assert(PHONE_SIDE_MAX < 744);
     }
     test "no two agents share a circle" {
         assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);

@@ -6,6 +6,7 @@ import {
   CREW,
   CREW_NAMES,
   DECK_SIZE,
+  DECK_SIZE_PHONE,
   FACES_IN,
   FREE_MODES,
   HOLIDAY_NAMES,
@@ -18,6 +19,7 @@ import {
   ORBIT_RADIUS_PC,
   ORBIT_START_DEG,
   ORBIT_TURN_S,
+  PHONE_SIDE_MAX,
   REEL_SIZE,
   REEL_SLIDES,
   SNOW_FROM,
@@ -69,8 +71,15 @@ export const needsPay = (mode: StudioMode): boolean =>
   !FREE_MODES.some(m => m === mode)
 
 export const STUDIO_KEEP = KEEP
-export const sizeOfKind = (kind: StudioKind): string =>
-  kind === 'reel' ? REEL_SIZE : DECK_SIZE
+export const isPhone = (screen: {
+  touch: boolean
+  width: number
+  height: number
+}): boolean =>
+  screen.touch && Math.min(screen.width, screen.height) <= PHONE_SIDE_MAX
+/** The shape nobody asked for in words: by what is made and where it is asked. */
+export const sizeOfKind = (kind: StudioKind, phone: boolean): string =>
+  kind === 'reel' ? REEL_SIZE : phone ? DECK_SIZE_PHONE : DECK_SIZE
 export const REEL_LENGTH = REEL_SLIDES
 
 /** The holiday drawings as a slide wears them: "~" and the strokes. */

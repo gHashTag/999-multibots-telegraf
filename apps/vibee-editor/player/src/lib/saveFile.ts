@@ -8,6 +8,41 @@ export const needsPress = (): boolean =>
 
 export type Saved = 'shared' | 'saved' | 'refused'
 
+const telegramApp = () =>
+  getWebApp() as unknown as {
+    downloadFile?: (p: { url: string; file_name: string }) => void
+    openLink?: (url: string) => void
+  } | null
+
+const pressLink = (url: string, name: string) => {
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+}
+
+/**
+ * A FILE THAT ALREADY HAS AN ADDRESS. Nothing is awaited: a press that waits
+ * for the bytes is no press any more on a phone, and Telegram takes the address
+ * as it is, without the file going up a second time.
+ */
+export function saveUrl(url: string, name: string): Saved {
+  const at = `${toAbsoluteUrl(url)}${url.includes('?') ? '&' : '?'}download=1`
+  const app = isTelegram() ? telegramApp() : null
+  if (typeof app?.downloadFile === 'function')
+    try {
+      app.downloadFile({ url: at, file_name: name })
+      return 'saved'
+    } catch {
+      // An older Telegram has the word and not the deed: its browser takes the file.
+    }
+  if (app?.openLink) app.openLink(at)
+  else pressLink(at, name)
+  return 'saved'
+}
+
 /**
  * A FILE MADE IN THE BROWSER, INTO THE PERSON'S HANDS. A phone gets the share
  * sheet, where "save video" is. Telegram's own window ignores a download link,
@@ -25,29 +60,13 @@ export async function saveFile(blob: Blob, name: string): Promise<Saved> {
       if (e instanceof Error && e.name === 'AbortError') return 'refused'
     }
   }
-  const app = getWebApp() as unknown as {
-    downloadFile?: (p: { url: string; file_name: string }) => void
-    openLink?: (url: string) => void
-  } | null
-  if (isTelegram() && typeof app?.downloadFile === 'function') {
+  if (isTelegram() && typeof telegramApp()?.downloadFile === 'function') {
     const url = await uploadToS3(file, name).catch(() => null)
     if (!url) throw new Error('upload')
-    const at = `${toAbsoluteUrl(url)}${url.includes('?') ? '&' : '?'}download=1`
-    try {
-      app.downloadFile({ url: at, file_name: name })
-    } catch {
-      // An older Telegram has the word and not the deed: its browser takes the file.
-      app.openLink?.(at)
-    }
-    return 'saved'
+    return saveUrl(url, name)
   }
-  const a = document.createElement('a')
   const u = URL.createObjectURL(blob)
-  a.href = u
-  a.download = name
-  document.body.append(a)
-  a.click()
-  a.remove()
+  pressLink(u, name)
   window.setTimeout(() => URL.revokeObjectURL(u), 60_000)
   return 'saved'
 }

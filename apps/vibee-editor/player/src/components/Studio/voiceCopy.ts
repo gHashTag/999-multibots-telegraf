@@ -9,6 +9,7 @@ export interface VoiceCopy {
   speaking: string
   save: string
   again: string
+  away: string
   errors: Record<string, string>
 }
 const RU: VoiceCopy = {
@@ -22,9 +23,12 @@ const RU: VoiceCopy = {
     'Озвучиваю твоим голосом. Это около десяти минут, чат можно закрыть: видео появится здесь.', // cyrillic-ok
   save: 'Сохранить с голосом', // cyrillic-ok
   again: 'Озвучить заново', // cyrillic-ok
+  away: 'Озвучка не отвечает. Проверить ещё раз', // cyrillic-ok
   errors: {
     busy: 'Уже озвучиваю другое видео. Попробуй, когда оно будет готово.', // cyrillic-ok
     day_limit: 'На сегодня озвучек достаточно, продолжим завтра.', // cyrillic-ok
+    upload:
+      'Сервер не принял видео, поэтому голос не добавить. Обычно это значит, что на нём кончилось место.', // cyrillic-ok
     no_sample: 'В паспорте нет образца голоса.', // cyrillic-ok
     consent_required: 'Согласие на голос отозвано, поэтому не озвучиваю.', // cyrillic-ok
     restarted: 'Сервер перезапустился посреди работы. Запусти ещё раз.', // cyrillic-ok
@@ -42,9 +46,12 @@ const EN: VoiceCopy = {
     'Speaking in your voice. It takes about ten minutes, you may close the chat: the film will appear here.',
   save: 'Save with the voice',
   again: 'Speak it again',
+  away: 'The voice does not answer. Try again',
   errors: {
     busy: 'Another film is being spoken. Try when it is ready.',
     day_limit: 'Enough for today, we go on tomorrow.',
+    upload:
+      'The server did not take the film, so there is nothing to speak over. Usually its disk is full.',
     no_sample: 'There is no voice sample in the passport.',
     consent_required:
       'The consent to speak was withdrawn, so nothing is spoken.',

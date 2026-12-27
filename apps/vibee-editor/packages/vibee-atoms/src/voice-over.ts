@@ -25,6 +25,15 @@ export function segmentsOf(slides: readonly Said[]): number[] {
   })
 }
 
+/** Seconds at the end of each slide when the dust is on its way: this part of a film is never stretched. */
+export const endsOf = (slides: readonly Said[]): number[] =>
+  slides.map(
+    (_, i) =>
+      (i === slides.length - 1
+        ? frames(SPEC.CLOSE_CS)
+        : frames(SPEC.MOVE_CS) - 1) / SPEC.FPS
+  )
+
 const stop = (s: string) => (/[.!?…:]$/.test(s) ? s : `${s}.`)
 export const lineOf = (x: Said): string =>
   [x.h, x.t]

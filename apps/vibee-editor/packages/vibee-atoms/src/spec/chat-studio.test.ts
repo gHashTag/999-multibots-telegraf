@@ -3,10 +3,12 @@ import {
   CREW_LIST,
   crewOf,
   HOLIDAY_ART,
+  isPhone,
   MEMBER_LIST,
   memberIn,
   modeOf,
   needsPay,
+  sizeOfKind,
   snowsOn,
 } from '../chat-studio'
 import * as SPEC from './chat-studio.gen'
@@ -35,6 +37,19 @@ describe('chat-studio.t27, its own tests', () => {
   })
   it('only the presentation is free', () => {
     expect(SPEC.MODES.filter(m => !needsPay(m))).toEqual(['deck'])
+  })
+  it('a phone gets an upright presentation and a computer a wide one', () => {
+    const phone = isPhone({ touch: true, width: 390, height: 844 })
+    expect(phone).toBe(true)
+    // On its side it is still a phone.
+    expect(isPhone({ touch: true, width: 844, height: 390 })).toBe(true)
+    expect(isPhone({ touch: true, width: 1024, height: 1366 })).toBe(false)
+    // A narrow window of a computer is not a phone.
+    expect(isPhone({ touch: false, width: 390, height: 844 })).toBe(false)
+    expect(sizeOfKind('deck', phone)).toBe('9:16')
+    expect(sizeOfKind('deck', false)).toBe('16:9')
+    expect(sizeOfKind('reel', false)).toBe('9:16')
+    expect(sizeOfKind('reel', true)).toBe('9:16')
   })
   it('no two agents share a circle', () => {
     expect(new Set(CREW_LIST.map(c => c.radius)).size).toBe(CREW_LIST.length)

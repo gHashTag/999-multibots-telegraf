@@ -6,7 +6,7 @@ sleep again. The passport process stands in front (src/voice/voice.ts): it reads
 passport and asks for the consent; here nobody is known by name and no sample is kept. One JSON line in, one out:
 
     {"text": "...", "lang": "ru", "ref": "<base64 of the sample>"} -> {"ok": true, "wav": "<base64>", "seconds": 7.4}
-    {"do": "film", "video": "<id>", "out": "<id>", "lines": ["..."], "segments": [5.6], "lang", "ref"} -> {"ok": true, "seconds": 41.2}
+    {"do": "film", "video": "<id>", "out": "<id>", "lines": ["..."], "segments": [5.6], "ends": [1.5], "lang", "ref"} -> {"ok": true, "seconds": 41.2}
 
 The film of the second is read from the shelf of files and its new copy is left there as in/voice-<out> (film.py).
 """
@@ -102,6 +102,9 @@ def one(q, lang, wav, words):
 def whole(q, lang, wav, words):
     video, out = str(q["video"]), str(q["out"])
     lines, segments = [str(x).strip()[:TEXT_MAX] for x in q["lines"]][:14], [float(x) for x in q["segments"]]
+    ends = [float(x) for x in q.get("ends") or []] or None  # an older passport service does not send them
+    if ends and len(ends) != len(segments):
+        return {"ok": False, "error": "bad request"}
     if not all(re.fullmatch(r"[a-f0-9]{24}", x) for x in (video, out)) or len(lines) != len(segments) or not any(lines):
         return {"ok": False, "error": "bad request"}
     with tempfile.TemporaryDirectory() as d:
@@ -112,7 +115,7 @@ def whole(q, lang, wav, words):
                 open(voices[-1], "wb").write(say(text, lang, wav, words))
         # The model rests while the film is laid: both together do not fit into the memory.
         subprocess.run(["docker", "stop", "-t", "5", NAME], capture_output=True, timeout=60, check=False)
-        total = film.lay(f"{SHELF}/{video[:2]}/{video}", voices, segments, f"{d}/film.mp4")
+        total = film.lay(f"{SHELF}/{video[:2]}/{video}", voices, segments, f"{d}/film.mp4", ends)
         at = f"{SHELF}/in/voice-{out}"
         shutil.copyfile(f"{d}/film.mp4", at)
         os.chown(at, GROUP, GROUP)

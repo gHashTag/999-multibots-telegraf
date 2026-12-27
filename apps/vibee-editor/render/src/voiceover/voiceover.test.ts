@@ -149,6 +149,8 @@ describe.skipIf(!DB)('my voice over my film, on a real database', () => {
       lang: 'ru',
     })
     expect(asked[0].segments).toHaveLength(2)
+    // The flight into the next slide, then the end of the film.
+    expect(asked[0].ends).toEqual([44 / 30, 48 / 30])
     expect(existsSync(sidePath(files, asked[0].out))).toBe(false)
   })
   it("another's film is not taken", async () => {

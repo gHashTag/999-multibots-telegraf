@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { KitButton, KitLink } from '@/components/Kit/controls'
 import type { ApiError } from '@/lib/apiFetch'
-import { saveFile } from '@/lib/saveFile'
+import { saveUrl } from '@/lib/saveFile'
 import type { Lang } from '@/lib/studio'
 import {
   askVoice,
@@ -41,9 +41,18 @@ export function VoiceOver({
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [away, setAway] = useState(false)
 
   const look = useCallback(
-    () => seeVoice().then(setView, () => undefined /* Not for this person. */),
+    () =>
+      seeVoice().then(
+        v => {
+          setView(v)
+          setAway(false)
+        },
+        // Nobody is signed in: there is nothing to offer. Anything else is said.
+        e => setAway(![401, 403].includes((e as ApiError)?.status ?? 0))
+      ),
     []
   )
   useEffect(() => {
@@ -57,7 +66,12 @@ export function VoiceOver({
     return () => window.clearInterval(t)
   }, [look, speaking])
 
-  if (!view) return null
+  if (!view)
+    return away ? (
+      <div className="studio-row">
+        <KitButton onClick={() => void look()}>{c.away}</KitButton>
+      </div>
+    ) : null
   if (!view.sample)
     return (
       <div className="studio-row">
@@ -91,17 +105,14 @@ export function VoiceOver({
       setError(c.errors.other)
     }
   }
-  const save = async (url: string) => {
-    const r = await fetch(url)
-    await saveFile(await r.blob(), `${name}-voice.mp4`)
-  }
+  const save = (url: string) => saveUrl(url, `${name}-voice.mp4`)
 
   if (work?.state === 'ready' && work.url)
     return (
       <div className="studio-voice" data-testid="voiced">
         <video src={work.url} controls playsInline preload="metadata" />
         <div className="studio-row">
-          <KitButton role="primary" onClick={() => void save(work.url ?? '')}>
+          <KitButton role="primary" onClick={() => save(work.url ?? '')}>
             {c.save}
           </KitButton>
           <KitButton disabled={busy} onClick={() => void start()}>
