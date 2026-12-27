@@ -991,7 +991,7 @@ const S3_PUBLIC_URL = process.env.S3_PUBLIC_URL || `${S3_ENDPOINT}/${S3_BUCKET}`
 
 // MinIO (и большинство S3-совместимых хранилищ, кроме самого AWS) адресует
 // бакет путём, а не поддоменом. Без forcePathStyle SDK пойдёт на
-// https://<bucket>.bucket-production-8259.up.railway.app — такого хоста нет,
+// Without forcePathStyle, SDK would go to https://<bucket>.s3.amazonaws.com
 // и загрузка падает на DNS, а не на правах доступа, что уводит диагностику
 // совсем не туда.
 //
@@ -1156,7 +1156,7 @@ async function sendTelegramVideo(
  *   1. HTTP-обработчик POST /api/feed/publish — рабочий;
  *   2. publishToFeed() после рендера — делал fetch на FEED_API_URL, а тот по
  *      умолчанию равен SERVICE_ENDPOINTS.mcp, то есть адресу самого сервера,
- *      захардкоженному на мёртвый https://vibee-render-server.fly.dev.
+ *      which was hardcoded to a dead address.
  *
  * Дефекта там было два, независимых, и оба молчали:
  *   - хост мёртв (curl обрывается на рукопожатии TLS, HTTP-кода нет вовсе),

@@ -94,16 +94,16 @@ Trinity S³AI — приложение и агент этого же челов�
 
 ## 4. Банк фактов (для подстановки в контент)
 
-| Факт                  | Значение                                                                                | Статус        |
-| --------------------- | --------------------------------------------------------------------------------------- | ------------- |
-| Инструментов у агента | 7 (whoami, feed_list, feed_get, templates_list, my_assets, feed_publish, feed_stats)    | measured      |
-| Предел витков петли   | 8                                                                                       | specification |
-| Формат чата           | NDJSON-стрим: размышление → инструмент → текст                                          | specification |
-| Подключение агента    | HTTP MCP: `https://vibee-render-production.up.railway.app/mcp`, заголовок `X-Agent-Key` | measured      |
-| Модель                | glm-5.3 (z.ai, thinking)                                                                | specification |
-| Тернарная база бренда | GFTernary + TNF, 52 теоремы, 16 ретракций, XC7A200T, open flow                          | measured      |
-| Тождество имени       | φ² + 1/φ² = 3                                                                           | identity      |
-| Палитра               | #000 фон, #00FF88 акцент, #FFD700 золото, #888 muted                                    | specification |
+| Факт                  | Значение                                                                             | Статус        |
+| --------------------- | ------------------------------------------------------------------------------------ | ------------- |
+| Инструментов у агента | 7 (whoami, feed_list, feed_get, templates_list, my_assets, feed_publish, feed_stats) | measured      |
+| Предел витков петли   | 8                                                                                    | specification |
+| Формат чата           | NDJSON-стрим: размышление → инструмент → текст                                       | specification |
+| Подключение агента    | HTTP MCP: `https://app.t27.ai/mcp`, заголовок `X-Agent-Key`                          | measured      |
+| Модель                | glm-5.3 (z.ai, thinking)                                                             | specification |
+| Тернарная база бренда | GFTernary + TNF, 52 теоремы, 16 ретракций, XC7A200T, open flow                       | measured      |
+| Тождество имени       | φ² + 1/φ² = 3                                                                        | identity      |
+| Палитра               | #000 фон, #00FF88 акцент, #FFD700 золото, #888 muted                                 | specification |
 
 ## 5. Как агент применяет этот файл
 

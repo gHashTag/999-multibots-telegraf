@@ -185,8 +185,23 @@ export function StudioCard({
           : { name: `${tag}.zip`, blob: await zip(files) }
       setMade(one)
       if (!needsPress()) await saveFile(one.blob, one.name)
-    } catch {
-      setNote(c.notSaved)
+    } catch (error) {
+      // Extract specific error information
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
+
+      // Check for specific error reasons and use appropriate language message
+      if (errorMessage.includes('quota')) {
+        setNote(c.notSavedQuota)
+      } else if (errorMessage.includes('disk')) {
+        setNote(c.notSavedDisk)
+      } else if (errorMessage.includes('401')) {
+        setNote(c.notSavedAuth)
+      } else if (errorMessage.includes('upload')) {
+        setNote(c.notSavedUpload)
+      } else {
+        setNote(c.notSaved)
+      }
     }
   }
   const hand = async () => {
@@ -196,8 +211,23 @@ export function StudioCard({
     try {
       if ((await saveFile(made.blob, made.name)) === 'saved')
         setNote(`${w.saved}.`)
-    } catch {
-      setNote(c.notSaved)
+    } catch (error) {
+      // Extract specific error information
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
+
+      // Check for specific error reasons and use appropriate language message
+      if (errorMessage.includes('quota')) {
+        setNote(c.notSavedQuota)
+      } else if (errorMessage.includes('disk')) {
+        setNote(c.notSavedDisk)
+      } else if (errorMessage.includes('401')) {
+        setNote(c.notSavedAuth)
+      } else if (errorMessage.includes('upload')) {
+        setNote(c.notSavedUpload)
+      } else {
+        setNote(c.notSaved)
+      }
     } finally {
       setHanding(false)
     }

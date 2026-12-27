@@ -77,6 +77,10 @@ export interface StudioCopy {
   download: (mb: string) => string
   handing: string
   notSaved: string
+  notSavedQuota: string
+  notSavedDisk: string
+  notSavedAuth: string
+  notSavedUpload: string
   more: string
   another: string
   anotherHint: string
@@ -185,6 +189,11 @@ const RU: StudioCopy = {
   download: mb => `Скачать файл, ${mb} МБ`, // cyrillic-ok
   handing: 'Передаю файл', // cyrillic-ok
   notSaved: 'Файл не сохранился. Нажми «Скачать файл» ещё раз.', // cyrillic-ok
+  notSavedQuota:
+    'Лимит хранилища исчерпан. Удали файлы, чтобы освободить место.', // cyrillic-ok
+  notSavedDisk: 'Диск заполнен. Обратись в поддержку для очистки места.', // cyrillic-ok
+  notSavedAuth: 'Ошибка аутентификации. Войдите снова.', // cyrillic-ok
+  notSavedUpload: 'Ошибка загрузки. Попробуйте снова.', // cyrillic-ok
   more: 'Формат', // cyrillic-ok
   another: 'Новая с нуля', // cyrillic-ok
   anotherHint: 'следующая строка не правит прошлую', // cyrillic-ok
@@ -388,6 +397,10 @@ const EN: StudioCopy = {
   download: mb => `Download the file, ${mb} MB`,
   handing: 'Handing the file over',
   notSaved: 'The file was not saved. Press Download once more.',
+  notSavedQuota: 'Storage limit reached. Delete some files to free up space.',
+  notSavedDisk: 'Disk is full. Contact support to clear space.',
+  notSavedAuth: 'Authentication failed. Please sign in again.',
+  notSavedUpload: 'Upload failed. Please try again.',
   more: 'Format',
   another: 'A new one',
   anotherHint: 'the next line does not edit the last',
