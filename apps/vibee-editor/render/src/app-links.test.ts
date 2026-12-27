@@ -151,7 +151,8 @@ describe('rewriteAppUrlsForToken -- the safety net on render notices', () => {
   })
 
   it('leaves look-alike hosts alone', () => {
-    const t = 'https://app.t27.ai.evil.example/x https://app.t27.ai/s3/a'
+    const t =
+      'https://app.t27.ai.evil.example/x https://vibee-render-production.up.railway.app/s3/a'
     expect(rewriteAppUrls(t, 'example_farm_bot')).toBe(t)
   })
 })
