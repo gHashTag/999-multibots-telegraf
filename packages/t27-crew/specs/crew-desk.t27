@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crew-desk.t27 -- the desk of the crew: a conductor hands out tasks, agents do them, a check decides.
+// Host: t27-crew. src/store.mjs walks this table, src/loop.mjs runs the agents, src/mcp.mjs is the door for a conductor.
+// Trace: owner 2026-12-27 (translated): "set up the orchestration through MCP, so that you only hand out tasks and the
+// agents work"; "one agent, one worktree, one set of write paths".
+// It continues agent-run.t27: the same budget, the same gated actions, a lesson becomes a rule only by a press. What is
+// new: the judge is a command with an exit code, and the paths of two tasks at work never overlap.
+// An event without a rule changes nothing (t27-ecsm-core, fail closed). The first row whose guard is true wins.
+// Claim status: executed by a small reader (src/spec.mjs) that takes constants and asserts; t27c was not at hand.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::crew_desk {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crew-desk";
+    pub const VERSION : u8 = 1;
+
+    pub const STATES : [6]str = ["queued", "working", "checking", "waiting", "done", "stopped"];
+    pub const INITIAL : str = "queued";
+    // From this index on a state is terminal and ignores every event.
+    pub const TERMINAL_FROM : u32 = 4;
+
+    pub const RULES : u32 = 18;
+    pub const FROM : [18]str = ["queued", "queued", "queued", "working", "working", "working", "working", "working", "working", "working", "checking", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting"];
+    pub const EVENT : [18]str = ["claim", "gate", "stop", "submit", "failed", "failed", "lost", "lost", "ask", "stop", "passed", "red", "red", "conflict", "conflict", "stop", "reply", "stop"];
+    pub const GUARD : [18]str = ["free_paths", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else"];
+    pub const TO : [18]str = ["working", "waiting", "stopped", "checking", "queued", "waiting", "queued", "waiting", "waiting", "stopped", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued", "stopped"];
+
+    // While a task is in one of these states nobody else may take its paths.
+    pub const HOLDS_PATHS : [2]str = ["working", "checking"];
+
+    pub const TASKS_AT_ONCE : u32 = 3;
+    pub const RETRY_MAX : u32 = 3;
+    pub const GOAL_TASKS_MAX : u32 = 12;
+    pub const GOAL_MAX : u32 = 6000;
+    pub const PATHS_MAX : u32 = 24;
+    // Minutes of one attempt of an agent, and of one check.
+    pub const AGENT_MIN : u32 = 15;
+    pub const CHECK_MIN : u32 = 10;
+    // Seconds without a sign of life before the task goes to somebody else: a program of ours, an agent by MCP.
+    pub const BEAT_S : u32 = 60;
+    pub const LEASE_S : u32 = 900;
+
+    pub const TASK_KINDS : [2]str = ["write", "read"];
+    // A task that writes names at least one check of crew.json. A word of the agent is not a check.
+    pub const CHECK_REQUIRED : bool = true;
+    pub const INTEGRATION : str = "crew/integration";
+
+    // The same six as in agent-run.t27. Such a task is born waiting and only the owner lets it go.
+    pub const GATED : [6]str = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production"];
+    pub const RULE_AFTER_SEEN : u32 = 2;
+    pub const RULE_BY_PRESS_ONLY : bool = true;
+    pub const RULES_KEEP : u32 = 12;
+
+    // A line that a task adds may not hold one of these.
+    pub const SECRET_MARKS : [7]str = ["ghp_", "gho_", "ghu_", "github_pat_", "sk-ant-", "AKIA", "PRIVATE KEY-----"];
+
+    // An agent never changes who works and what is checked, whatever paths he was given.
+    pub const PROTECTED : [1]str = ["crew.json"];
+
+    // GitHub: what a person's sign-in asks for. A pull request is merged only when every check is green.
+    pub const GITHUB_SCOPE : str = "repo";
+    pub const MERGE_NEEDS_CHECKS : bool = true;
+
+    // ---- what it looks like: grains of star dust in a word of a heading (900 in the sky, as in invite-links.t27)
+    pub const DUST_SKY : u32 = 900;
+    pub const DUST_WORD : u32 = 1500;
+
+    test "every rule has all of its four parts" {
+        assert(FROM.len == RULES);
+        assert(EVENT.len == RULES);
+        assert(GUARD.len == RULES);
+        assert(TO.len == RULES);
+    }
+    test "a task begins in the queue and two states are the end" {
+        assert(INITIAL == STATES[0]);
+        assert(STATES[TERMINAL_FROM] == "done");
+        assert(STATES.len == TERMINAL_FROM + 2);
+    }
+    test "the budget is bounded" {
+        assert(TASKS_AT_ONCE <= 3);
+        assert(RETRY_MAX <= 3);
+        assert(BEAT_S < LEASE_S);
+    }
+    test "a check decides and a rule needs a press" {
+        assert(CHECK_REQUIRED);
+        assert(RULE_BY_PRESS_ONLY);
+        assert(MERGE_NEEDS_CHECKS);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

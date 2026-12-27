@@ -1,0 +1,25 @@
+{
+  "agents": {
+    "opencode": {
+      "cmd": ["opencode", "run", "{prompt}"]
+    },
+    "claude": {
+      "cmd": ["claude", "-p", "--permission-mode", "acceptEdits"]
+    },
+    "session": {}
+  },
+  "checks": {
+    "specs": ["node", "scripts/check-t27-specs.mjs"],
+    "types": ["node", "scripts/check-player-types.cjs"],
+    "crew": ["npm", "--prefix", "packages/t27-crew", "test"]
+  },
+  "share": [
+    "node_modules",
+    "apps/vibee-editor/player/node_modules",
+    "apps/vibee-editor/render/node_modules"
+  ],
+  "planner": null,
+  "github": {
+    "clientId": "Ov23lin1tYAHrKx2IaDw"
+  }
+}
