@@ -40,6 +40,8 @@ import {
 import { Pool } from 'pg'
 import { verifiedTelegramId } from './auth'
 import { serveAgentKeys } from './src/agent/agent-keys'
+import { withBrowser } from './src/crew/browser-hand'
+import { withShelf } from './src/crew/hand-over'
 import { crewDoor, handleCrew } from './src/crew/routes'
 import { resumeRuns } from './src/crew/runs'
 import { handlePassportRoute } from './src/passport/routes'
@@ -49,7 +51,7 @@ import { handleRooms } from './src/rooms/rooms'
 import { handleChats } from './src/chats/chats'
 import { FILE_MAX } from '../packages/vibee-atoms/src/file-shelf'
 import { resolveFinalUrl } from './src/agent/web-guard'
-import { handleFiles, type ShelfDeps } from './src/files/shelf'
+import { handleFiles, keep, type ShelfDeps } from './src/files/shelf'
 import { handleVoice } from './src/voiceover/voiceover'
 import { handleReplies, replyTick } from './src/replies/replies'
 import { replyTelegram } from './src/replies/telegram'
@@ -117,6 +119,22 @@ const replies = {
 }
 /** The render server in the same docker network. */
 const upstream = process.env.RENDER_UPSTREAM || 'http://t27ai-render:8080'
+
+/** The hands with everything they need: the owner's browser, and a way for a file to the owner. */
+const hands = withShelf(
+  withBrowser(crewDoor, { upstream, key: process.env.RENDER_API_KEY ?? '' }),
+  async (owner, name, body) =>
+    (
+      await keep(
+        files,
+        owner,
+        name,
+        (async function* () {
+          yield body
+        })()
+      )
+    ).url
+)
 
 const isKeysPath = (path: string) =>
   path === '/api/agent/keys' || /^\/api\/agent\/keys\/[\w-]{1,64}$/.test(path)
@@ -187,7 +205,7 @@ const server = createServer((req, res) => {
                       : path === '/api/chats'
                         ? handleChats(req, res, road)
                         : path === '/api/crew'
-                          ? handleCrew(req, res, road)
+                          ? handleCrew(req, res, { ...road, door: hands })
                           : handlePassportRoute(req, res, deps)
   route.then(
     done => {
@@ -229,7 +247,7 @@ async function start(): Promise<void> {
       .catch(e => console.error('[replies] failed:', (e as Error)?.name))
       .finally(() => (looking = false))
   }, TICK_S * 1000).unref()
-  await resumeRuns({ db: pool, door: crewDoor }).catch(e =>
+  await resumeRuns({ db: pool, door: hands }).catch(e =>
     console.error('[runs] not resumed:', (e as Error)?.name ?? 'Error')
   )
   server.listen(PORT, '0.0.0.0', () =>

@@ -14,6 +14,10 @@
 // v4 (2026-12-27): the CRM. A bare press or input (a heading that folds, a photo, the input inside a search box)
 // wears no edge of its own; a tab and a choice are chosen by aria-selected as well.
 // v5 (2026-12-27): the weight of a bare press is a wish, not an order: a title that opens stays bold.
+// v6 (2026-12-27): the language and the face in the header wear no ring; a finger gives them a quiet fill, and
+// the ring of the keyboard focus stays. MCP and the open page glow: the turning metal edge of the kit.
+// In the header only the open page wears its pill, the other doors stand bare (owner, 2026-12-27); the bar at the bottom keeps its own look.
+// All of them are 36 pixels high and stand on one line; the finger still gets 44, the rest is an unseen margin.
 // Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
 // Claim status: the numbers are those of t27-ui-kit src/lib/kitTokens.ts, black, white and grey.
 // phi^2 + 1/phi^2 = 3 | TRINITY
@@ -22,7 +26,7 @@ module automation::kit_controls {
     pub const KIND : str = "automation";
     pub const ID : str = "kit-controls";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 5;
+    pub const VERSION : u8 = 6;
 
     // Black, white, grey (t27-ui-kit src/lib/kitTokens.ts).
     pub const BG : str = "#000000";
@@ -167,7 +171,7 @@ module automation::kit_controls {
         ["", "^ .message .message-content", "background: rgba(29, 29, 29, 0.72); border-color: rgba(48, 48, 48, 0.72); border-radius: 14px; box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.03)"],
         ["", "^ .message.user .message-content", "background: rgba(0, 0, 0, 0.55); border-color: rgba(255, 255, 255, 0.35)"]
     ];
-    pub const LOOK_TAB : [9][3]str = [
+    pub const LOOK_TAB : [19][3]str = [
         ["", "^ %tab, .ai-pipeline__item, .profile-tabs__tab", "position: relative; color: var(--kit-muted); background: transparent; border-color: transparent; border-radius: 0; box-shadow: none"],
         ["", "^ %tab[aria-pressed='true'], %tab[aria-selected='true'], .ai-pipeline__item.is-active, .profile-tabs__tab.profile-tabs__tab--active", "color: var(--kit-metal); background: transparent; border-color: transparent"],
         ["", "^ %tab[aria-pressed='true']::after, %tab[aria-selected='true']::after, .ai-pipeline__item.is-active::after, .profile-tabs__tab.profile-tabs__tab--active::after", "content: ''; position: absolute; right: 22%; bottom: 0; left: 22%; height: 2px; background: linear-gradient(90deg, #555, #f8f8f8 50%, #555)"],
@@ -175,8 +179,18 @@ module automation::kit_controls {
         ["", ".kit-tab:where(:not(.kit-own))", "display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: var(--kit-touch); height: auto; padding: 10px 14px; font-size: 14px; cursor: pointer"],
         ["", "^ .ai-pipeline__item .ai-pipeline__label", "font-size: 13px"],
         ["@media (max-width: 768px)", "^ .ai-pipeline__item .ai-pipeline__label", "font-size: 11px; letter-spacing: -0.02em"],
-        ["", "^ .header .header-tab", "position: relative; background: transparent; border-color: transparent"],
-        ["", "^ .header .header-tab.active::after", "content: ''; position: absolute; right: 20%; bottom: -4px; left: 20%; height: 2px; background: linear-gradient(90deg, #555, #f8f8f8 50%, #555)"]
+        ["", "^ .header .header-tab", "position: relative; box-sizing: border-box; flex-direction: row; gap: 7px; min-width: 0; height: 36px; min-height: 36px; padding: 0 14px; color: var(--kit-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; opacity: 1"],
+        ["", "^ .header .header-tab:hover", "color: var(--kit-metal); background: rgba(255, 255, 255, 0.1)"],
+        ["", "^ .header .header-tab.active", "padding: 0 13px; color: var(--kit-metal); background: linear-gradient(#000, #000) padding-box, {EDGE} border-box; border: 2px solid transparent; box-shadow: 0 0 12px rgba(255, 255, 255, 0.28); animation: kit-turn 3.2s linear infinite"],
+        ["", "^ .header .header-tab .header-tab-label", "font: 500 13px/1 Outfit, system-ui, sans-serif; letter-spacing: 0; text-transform: none"],
+        ["", "^ .header .header-tab svg", "width: 16px; height: 16px"],
+        ["", "^ .header :is(.lang-toggle, .account__face)", "background: transparent; border-color: transparent; box-shadow: none"],
+        ["", "^ .header :is(.lang-toggle:hover, .account__face:hover, .account__face[aria-expanded='true'])", "background: rgba(255, 255, 255, 0.1)"],
+        ["", "^ .header .header-mcp", "background: linear-gradient(#000, #000) padding-box, {EDGE} border-box; border: 2px solid transparent; box-shadow: 0 0 12px rgba(255, 255, 255, 0.28); animation: kit-turn 3.2s linear infinite"],
+        ["", "^ .header .header-mcp:is(:hover, [aria-current='page'])", "background: linear-gradient(#1c1c1c, #1c1c1c) padding-box, {EDGE} border-box; box-shadow: 0 0 18px rgba(255, 255, 255, 0.45)"],
+        ["@media (prefers-reduced-motion: reduce)", "^ .header :is(.header-mcp, .header-tab.active)", "animation: none"],
+        ["", "^ .header :is(.header-mcp, .lang-toggle, .account__face, .telegram-login-btn.small)", "position: relative; box-sizing: border-box; height: 36px; min-height: 36px"],
+        ["", "^ .header :is(.lang-toggle, .account__face, .telegram-login-btn.small)::after", "content: ''; position: absolute; inset: -4px"]
     ];
     pub const LOOK_RANGE : [12][3]str = [
         ["", "^ %range", "appearance: none; margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer"],

@@ -117,7 +117,14 @@ export async function handleCrew(
       const goal = words(body.goal)
       if (!lead || !goal)
         return json(400, { ok: false, error: 'agent and goal' })
-      const run = await startRun(runs, who, goal, lead, words(body.model))
+      const run = await startRun(
+        runs,
+        who,
+        goal,
+        lead,
+        words(body.model),
+        words(body.first)
+      )
       return run
         ? json(200, { ok: true, run: shown(run) })
         : json(409, { ok: false, error: 'running' })
@@ -142,6 +149,6 @@ export async function handleCrew(
     gone = true
     void door({ do: 'stop', agent, run })
   })
-  const said = await door({ do: 'ask', agent, text, run })
+  const said = await door({ do: 'ask', agent, text, run, owner: who })
   return gone || json(200, said)
 }

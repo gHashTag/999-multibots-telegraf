@@ -6,21 +6,30 @@
 export const KIND = "automation" satisfies string;
 export const ID = "agent-run" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 2 satisfies number;
+export const VERSION = 3 satisfies number;
 export const STATES = ["acting", "checking", "waiting", "done", "spent", "failed", "stopped"] as const satisfies readonly [string, string, string, string, string, string, string];
 export const INITIAL = "acting" satisfies string;
 export const TERMINAL_FROM = 3 satisfies number;
-export const RULES = 13 satisfies number;
-export const FROM = ["acting", "acting", "acting", "acting", "acting", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "checking"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string];
-export const EVENT = ["answered", "failed", "failed", "lost", "stop", "passed", "more", "more", "ask", "stop", "reply", "stop", "failed"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string];
-export const GUARD = ["else", "may_retry", "else", "else", "else", "else", "has_budget", "else", "else", "else", "else", "else", "else"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string];
-export const TO = ["checking", "acting", "failed", "waiting", "stopped", "done", "acting", "spent", "waiting", "stopped", "acting", "stopped", "waiting"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string];
+export const RULES = 15 satisfies number;
+export const FROM = ["acting", "acting", "acting", "acting", "acting", "acting", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "checking", "checking"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
+export const EVENT = ["answered", "failed", "failed", "lost", "lost", "stop", "passed", "more", "more", "ask", "stop", "reply", "stop", "failed", "failed"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
+export const GUARD = ["else", "may_retry", "else", "may_retry", "else", "else", "else", "has_budget", "else", "else", "else", "else", "else", "may_retry", "else"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
+export const TO = ["checking", "acting", "failed", "acting", "waiting", "stopped", "done", "acting", "spent", "waiting", "stopped", "acting", "stopped", "checking", "waiting"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
 export const STEPS_MAX = 12 satisfies number;
 export const RETRY_MAX = 3 satisfies number;
 export const RUN_MIN = 45 satisfies number;
 export const GOAL_MAX = 6000 satisfies number;
 export const RUNS_AT_ONCE = 1 satisfies number;
-export const HANDS = ["hermes", "dsh"] as const satisfies readonly [string, string];
+export const HANDS = ["hermes", "dsh", "browser"] as const satisfies readonly [string, string, string];
+export const GATE_HANDS = 2 satisfies number;
+export const BROWSER_HAND = "browser" satisfies string;
+export const BROWSER_WAIT_S = 600 satisfies number;
+export const REPAIR = ["stop", "wake", "hand_over"] as const satisfies readonly [string, string, string];
+export const AFTER_HERMES = ["dsh", "browser"] as const satisfies readonly [string, string];
+export const AFTER_DSH = ["hermes"] as const satisfies readonly [string];
+export const AFTER_BROWSER = ["browser", "hermes"] as const satisfies readonly [string, string];
+export const FILES_OF_ANSWER = 4 satisfies number;
+export const FILE_MB = 20 satisfies number;
 export const HEADS = ["researcher", "critic", "writer"] as const satisfies readonly [string, string, string];
 export const TASKS_AT_ONCE = 3 satisfies number;
 export const WORKPLACE = "/var/lib/t27-crew/work" satisfies string;
@@ -32,10 +41,11 @@ export const GATED = ["publish", "message other people", "spend money or tokens"
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "STATES", "INITIAL", "TERMINAL_FROM", "RULES", "FROM", "EVENT", "GUARD", "TO", "STEPS_MAX", "RETRY_MAX", "RUN_MIN", "GOAL_MAX", "RUNS_AT_ONCE", "HANDS", "HEADS", "TASKS_AT_ONCE", "WORKPLACE", "RULE_BY_PRESS_ONLY", "RULES_KEEP", "GATED"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "STATES", "INITIAL", "TERMINAL_FROM", "RULES", "FROM", "EVENT", "GUARD", "TO", "STEPS_MAX", "RETRY_MAX", "RUN_MIN", "GOAL_MAX", "RUNS_AT_ONCE", "HANDS", "GATE_HANDS", "BROWSER_HAND", "BROWSER_WAIT_S", "REPAIR", "AFTER_HERMES", "AFTER_DSH", "AFTER_BROWSER", "FILES_OF_ANSWER", "FILE_MB", "HEADS", "TASKS_AT_ONCE", "WORKPLACE", "RULE_BY_PRESS_ONLY", "RULES_KEEP", "GATED"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

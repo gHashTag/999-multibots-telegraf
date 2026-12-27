@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/browser-gate.t27 -- who may open the browser of the app: the people of a list, signed in by any of our own doors.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/browser/manager-gate.ts; render-server.ts asks it before the broker.
+// Trace: owner 2026-12-27 (translated): "the browser does not work, app.t27.ai/browser". The gate lived on the server only and
+// knew one door, the signature of Telegram, which an ordinary browser does not have: a signed-in owner got 401 on every try.
+// Generated: t27c gen-ts; vendored spec and generated constants in apps/vibee-editor/render/src/spec/.
+// Claim status: the list itself is a setting of the server and is not written here.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::browser_gate {
+    pub const KIND : str = "automation";
+    pub const ID : str = "browser-gate";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The person proves who they are by the signature of Telegram or by the session of the app. A key that was handed to
+    // an agent is not a person and does not open the browser here.
+    pub const PERSON_DOORS : [2]str = ["signature", "session"];
+    // Telegram ids, a comma between them. No list means nobody: silence is not a permission.
+    pub const LIST_SETTING : str = "BROWSER_MANAGER_IDS";
+    pub const EMPTY_LIST_OPENS : bool = false;
+    // The key of our own server stands inside of the trust already.
+    pub const SERVER_KEY_OPENS : bool = true;
+    pub const STATUS_UNKNOWN : u32 = 401;
+    pub const STATUS_CLOSED : u32 = 403;
+
+    test "a session of the app is as good as a signature" {
+        assert(PERSON_DOORS.len == 2);
+        assert(PERSON_DOORS[1] == "session");
+    }
+    test "no list opens to nobody" {
+        assert(!EMPTY_LIST_OPENS);
+    }
+    test "an unknown person signs in and a known one is told no" {
+        assert(STATUS_UNKNOWN == 401);
+        assert(STATUS_CLOSED == 403);
+        assert(SERVER_KEY_OPENS);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -132,6 +132,7 @@ import {
   configureAgentStart,
   type BrowserDeps,
 } from './src/browser/routes'
+import { managerRefusal, managersOf } from './src/browser/manager-gate'
 
 /*
  * The browser broker's wiring, in one place: the HTTP route uses it, and so
@@ -9328,6 +9329,16 @@ const server = createServer(async (req, res) => {
   }
 
   if (isBrowserPath(req.url?.split('?')[0] || '')) {
+    const refused = managerRefusal(
+      personIdentity(req),
+      hasServerKey(req),
+      managersOf(process.env)
+    )
+    if (refused) {
+      res.writeHead(refused.status, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(refused.body))
+      return
+    }
     const out = await handleBrowser(req, browserBrokerDeps())
     res.writeHead(out.status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(out.body))

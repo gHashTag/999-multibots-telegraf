@@ -24,6 +24,7 @@ export type BrowserState =
   | 'live'
   | 'unavailable'
   | 'signin'
+  | 'closed'
 
 export interface BrowserSessionView {
   state: BrowserState
@@ -151,6 +152,9 @@ function stateOrThrow(e: unknown): BrowserSessionView {
     throw e
   if (status === 503) return { state: 'unavailable' }
   if (status === 401) return { state: 'signin' }
+  // Known, and not on the list of this server (browser-gate.t27): say so in words.
+  if (status === 403 && (e as ApiError).code === 'not_a_manager')
+    return { state: 'closed' }
   throw e
 }
 

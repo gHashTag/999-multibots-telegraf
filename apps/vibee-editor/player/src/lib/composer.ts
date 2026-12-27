@@ -13,6 +13,7 @@ import {
 import {
   CREW,
   MODES,
+  OWNER_MODES,
 } from '../../../packages/vibee-atoms/src/spec/chat-studio.gen'
 import type {
   CrewId,
@@ -39,7 +40,8 @@ export function commandsFor(text: string, owner: boolean): Command[] {
 }
 /** Hermes, DSH and GODMODE work on the server and answer to its owner only. */
 const needsOwner = (x: Command) =>
-  x.make === 'god' || (x.to !== undefined && x.to !== CREW[0])
+  OWNER_MODES.some(m => m === x.make) ||
+  (x.to !== undefined && x.to !== CREW[0])
 
 /** A whole command and a space: "/reel " is taken at once, the rest is the line. */
 export function commandIn(

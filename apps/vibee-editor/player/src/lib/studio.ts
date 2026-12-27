@@ -14,12 +14,13 @@ import {
   isPhone,
   sizeOfKind,
   type CrewId,
+  type RunMode,
   type StudioKind,
 } from '../../../packages/vibee-atoms/src/chat-studio'
+import { BROWSER_HAND } from '../../../packages/vibee-atoms/src/spec/agent-run.gen'
 import {
   asJson,
   countOf,
-  deckFromPlan,
   deckFromText,
   edit,
   factsOf,
@@ -43,6 +44,14 @@ import {
   readPlan,
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
+import {
+  deckLang,
+  langNamed,
+  slidesSaid,
+  withinDeck,
+} from '../../../packages/vibee-atoms/src/deck-ask'
+import { BATCH } from '../../../packages/vibee-atoms/src/spec/deck-ask.gen'
+import { isOwnText, planPages, wholeDeck } from './deckPlan'
 import { askRun, useAskCrew } from './crew'
 import { bring, keep, merged, readKept, stamped } from './chatKeep'
 import { pour } from './pour'
@@ -52,6 +61,7 @@ import {
   type Lang,
   type Words,
 } from '../vendor/t27-chat/lib/homeChat.gen'
+import { studioCopy } from '@/components/Studio/copy'
 
 export { wantsDeck, type Deck, type Lang }
 export const studioWords = (lang: Lang): Words => WORDS[lang]
@@ -64,6 +74,8 @@ export interface StudioItem {
   kind: StudioKind | 'talk' | 'run'
   /** GODMODE: the run on the server that carries this goal. */
   run?: string
+  /** Which run it is: a goal of GODMODE, or a task for the browser. */
+  mode?: RunMode
   /** A line to Hermes or DSH, and what it answered. */
   crew?: CrewId
   text?: string
@@ -162,7 +174,7 @@ const factsFor = (lang: Lang): Promise<Index | null> => {
 /** The reader of everything made here (owner, 2026-12-26: "for developers"). */
 const FACTS_ROOM = LIMITS.FACTS_MAX
 const READER =
-  ' (the audience: software and hardware developers; show code ideas, tools and numbers from the facts, no small talk)'
+  'Unless the message names the audience: software and hardware developers; show code ideas, tools and numbers from the facts, no small talk.'
 
 const HOLIDAY =
   /рождеств|новогод|нов(?:ый|ого|ым) год|christmas|new year|holiday/iu // cyrillic-ok
@@ -172,7 +184,14 @@ const CHANGE =
   // cyrillic-ok-next-line
   /^(?:(?:а |и |теперь |now |please |пожалуйста )*)(?:сделай|добав|убери|удали|помен|замен|переп|переведи|исправ|сократ|короче|длиннее|теплее|строже|проще|больше|меньше|более|менее|ещё|еще|слайд|назови|make|add|remove|delete|change|replace|rewrite|translate|fix|shorter|longer|warmer|simpler|more|less|slide|title)/iu
 /** Words that change the deck on show; any other line is a new subject. */
-export const asksChange = (said: string): boolean => CHANGE.test(said.trim())
+export const asksChange = (said: string): boolean =>
+  CHANGE.test(said.trim()) ||
+  // "10 slides" alone is an order about the deck on show.
+  (slidesSaid(said) !== null && said.trim().split(/\s+/).length <= 3)
+/** "Add three slides" names what to add, not how long the deck is. */
+const ADDS =
+  // cyrillic-ok-next-line
+  /(?<!\p{L})(?:добав|ещё|еще|убер|удал|сократ|add|more|remove|delete|drop)/iu
 
 /** A holiday deck wears the holiday drawings, in turn. */
 export function festive(deck: Deck): Deck {
@@ -244,83 +263,92 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     async (id: string, deck: Deck, which: number[], me: number) => {
       if (!which.length) return
       patch(id, { drawing: true })
-      const told = JSON.stringify(
-        which.map(i => ({
-          head: deck.slides[i].h || deck.slides[i].t,
-          text: i ? deck.slides[i].t : '',
-        }))
-      )
-      const r = await run(
-        {
-          task: 'draw',
-          lang,
-          topic: deck.slides[0].t.slice(0, 400),
-          n: which.length,
-          deck: told,
-        },
-        model
-      )
-      if (me !== turn.current) return
-      const list = r ? readDrawings(r.text) : []
-      const slides = deck.slides.map((s, i) => {
-        const p = list[which.indexOf(i)]
-        return which.includes(i) && p ? { ...s, p } : s
-      })
-      if (!list.slice(0, which.length).some(Boolean)) {
-        patch(id, { drawing: false, drew: w.noDraw })
-        return
+      let next = deck
+      let drawn = 0
+      // The gate draws a small number at once; a long deck is drawn in parts.
+      for (let from = 0; from < which.length; from += BATCH) {
+        const part = which.slice(from, from + BATCH)
+        const told = JSON.stringify(
+          part.map(i => ({
+            head: deck.slides[i].h || deck.slides[i].t,
+            text: i ? deck.slides[i].t : '',
+          }))
+        )
+        const r = await run(
+          {
+            task: 'draw',
+            lang: deck.lang,
+            topic: deck.slides[0].t.slice(0, 400),
+            n: part.length,
+            deck: told,
+          },
+          model
+        )
+        if (me !== turn.current) return
+        const list = r ? readDrawings(r.text) : []
+        const got = list.slice(0, part.length).filter(Boolean).length
+        if (!got) continue
+        drawn += got
+        next = {
+          ...next,
+          slides: next.slides.map((s, i) => {
+            const p = list[part.indexOf(i)]
+            return part.includes(i) && p ? { ...s, p } : s
+          }),
+        }
+        const code = await pack(next)
+        if (me !== turn.current) return
+        patch(id, { deck: next, code })
       }
-      const next = { ...deck, slides }
-      const code = await pack(next)
-      if (me !== turn.current) return
-      patch(id, { deck: next, code, drawing: false, drew: undefined })
+      patch(id, { drawing: false, drew: drawn ? undefined : w.noDraw })
     },
-    [lang, model, patch, w]
+    [model, patch, w]
   )
 
   const make = useCallback(
     async (id: string, said: string, kind: StudioKind, me: number) => {
       patch(id, { step: 0, note: undefined, retry: false })
+      const asked = slidesSaid(said)
       const n =
-        kind === 'reel' && !/\d/.test(said) ? REEL_LENGTH : countOf(said)
+        asked === null
+          ? kind === 'reel'
+            ? REEL_LENGTH
+            : countOf('')
+          : withinDeck(asked)
+      // The deck speaks the language of the message, not of the buttons.
+      const tongue = deckLang(said, lang)
       const topic = topicOf(said)
       const holiday = isHoliday(said)
-      const know = await factsFor(lang)
+      const own = isOwnText(said)
+      const know = await factsFor(tongue)
       if (me !== turn.current) return
-      const hits = know && !isPaste(said) ? findAll(know, topic, 6) : []
+      const hits = know && !own ? findAll(know, topic, 6) : []
       let deck: Deck | null = null
       let by = ''
-      if (isPaste(said)) deck = deckFromText(said, n, lang, null)
-      else
-        // Every slide at once; an answer that holds too few is asked for again, once.
-        for (let k = 0; k < 2; k++) {
-          const r = await run(
-            {
-              task: 'plan',
-              lang,
-              topic: topic + READER,
-              n: n - 1,
-              facts: factsOf(hits, FACTS_ROOM),
-            },
-            model
+      if (own) deck = deckFromText(said, n, tongue, null)
+      else {
+        const plan = await planPages(
+          {
+            said,
+            lang: tongue,
+            want: n - 1,
+            facts: factsOf(hits, FACTS_ROOM),
+            reader: hits.length ? READER : undefined,
+          },
+          job => run(job, model),
+          () => me === turn.current
+        )
+        if (me !== turn.current) return
+        if (plan) {
+          deck = wholeDeck(
+            topic,
+            { title: plan.title, slides: plan.pages },
+            hits.map(f => sourceOf(f, tongue)),
+            tongue
           )
-          if (me !== turn.current) return
-          const plan = r && readPlan(r.text)
-          if (
-            r &&
-            plan &&
-            (!deck || plan.slides.length >= deck.slides.length)
-          ) {
-            deck = deckFromPlan(
-              topic,
-              { ...plan, slides: plan.slides.slice(0, n - 1) },
-              hits.map(f => sourceOf(f, lang)),
-              lang
-            )
-            by = r.model
-          }
-          if (!r || (deck && deck.slides.length >= n)) break
+          by = plan.by
         }
+      }
       if (!deck) {
         patch(id, { step: undefined, note: w.noAgent, retry: true })
         return
@@ -330,7 +358,17 @@ export function useStudio(thread: string, lang: Lang, model: string) {
       patch(id, { step: 1 })
       const code = await pack(deck)
       if (me !== turn.current) return
-      patch(id, { step: undefined, deck, code, by })
+      // Fewer than the number named is said aloud, never passed over.
+      const short = asked !== null && deck.slides.length < asked
+      patch(id, {
+        step: undefined,
+        deck,
+        code,
+        by,
+        note: short
+          ? studioCopy(lang).fewer(deck.slides.length, asked)
+          : undefined,
+      })
       if (!holiday && (await findDoor()).door !== 'none')
         await illustrate(
           id,
@@ -368,24 +406,46 @@ export function useStudio(thread: string, lang: Lang, model: string) {
       if (!asksChange(said)) return false
       // In the author's own words: the agent makes the change.
       patch(id, { drawing: true, note: undefined })
+      const asked = ADDS.test(said) ? null : slidesSaid(said)
+      const want = asked === null ? null : withinDeck(asked)
+      const tongue = langNamed(said) ?? deck.lang
       const reply = await run(
-        { task: 'revise', lang, topic: said, deck: asJson(deck) },
+        {
+          task: 'revise',
+          lang: deck.lang,
+          topic: `${said}\n(${
+            want
+              ? `Exactly ${want - 1} slides after the cover.`
+              : `There are ${deck.slides.length - 1} slides after the cover; keep as many unless the author asks for more or fewer.`
+          })`,
+          deck: asJson(deck),
+        },
         model
       )
       if (me !== turn.current) return true
       const plan = reply && readPlan(reply.text)
+      if (plan && want) {
+        const full = await planPages(
+          {
+            said: deck.slides[0].t,
+            lang: tongue,
+            want: want - 1,
+            have: plan.slides,
+            title: plan.title,
+            facts: '',
+          },
+          job => run(job, model),
+          () => me === turn.current
+        )
+        if (me !== turn.current) return true
+        if (full) plan.slides = full.pages
+      }
       if (!plan) {
         patch(id, { drawing: false, note: w.noAgent })
         return true
       }
       const next = {
-        ...deckFromPlan(
-          deck.slides[0].t,
-          plan,
-          deck.src,
-          deck.lang,
-          deck.slides
-        ),
+        ...wholeDeck(deck.slides[0].t, plan, deck.src, tongue, deck.slides),
         size: deck.size,
       }
       const code = await pack(next)
@@ -394,7 +454,10 @@ export function useStudio(thread: string, lang: Lang, model: string) {
         deck: next,
         code,
         by: reply.model,
-        note: w.changed,
+        note:
+          want !== null && next.slides.length < asked!
+            ? studioCopy(lang).fewer(next.slides.length, asked!)
+            : w.changed,
       })
       const had = new Set(deck.slides.map(s => s.p))
       if (!Object.values(HOLIDAY_ART).some(p => had.has(p)))
@@ -504,13 +567,14 @@ export function useStudio(thread: string, lang: Lang, model: string) {
 
   /** GODMODE: the goal goes to the server, which carries it to the end. */
   const begin = useCallback(
-    async (id: string, crew: CrewId, goal: string) => {
+    async (id: string, crew: CrewId, goal: string, mode: RunMode = 'god') => {
       patch(id, { step: 0, note: undefined, retry: false, run: undefined })
       const a = await askRun({
         do: 'start',
         goal,
         agent: crew,
         model: crew === 'tri' ? model : 'auto',
+        ...(mode === 'web' ? { first: BROWSER_HAND } : {}),
       })
       patch(
         id,
@@ -522,12 +586,15 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     [model, patch]
   )
   const pursue = useCallback(
-    (crew: CrewId, raw: string, after: number) => {
+    (crew: CrewId, raw: string, after: number, mode: RunMode = 'god') => {
       const said = raw.trim()
       if (!said) return
       const id = newId()
-      setItems(all => [...all, { id, kind: 'run', crew, said, after, step: 0 }])
-      void begin(id, crew, said)
+      setItems(all => [
+        ...all,
+        { id, kind: 'run', mode, crew, said, after, step: 0 },
+      ])
+      void begin(id, crew, said, mode)
     },
     [begin, setItems]
   )
@@ -536,7 +603,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
     (item: StudioItem) => {
       const { kind } = item
       if (kind === 'run')
-        return void begin(item.id, item.crew ?? 'tri', item.said)
+        return void begin(item.id, item.crew ?? 'tri', item.said, item.mode)
       void guarded(me =>
         kind === 'talk'
           ? talk(item.id, item.crew ?? 'hermes', item.said, me)

@@ -57,7 +57,7 @@
   align-items: center;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid #777;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: #000;
   color: #f8f8f8;
@@ -67,10 +67,6 @@
     monospace;
   letter-spacing: 0.04em;
   text-decoration: none;
-}
-
-.header .header-mcp:is(:hover, [aria-current='page']) {
-  border-color: #f8f8f8;
 }
 
 /* The finger's target is 44px, the drawing stays 36px. */
@@ -277,9 +273,9 @@
 }
 
 .header-tab-icon {
-  width: 20px;
+  display: grid;
+  place-items: center;
   height: 20px;
-  stroke-width: 1.5;
 }
 
 /* Tab label */
@@ -1412,17 +1408,12 @@ html[data-tg='1'] .header-tabs {
 .account__face {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 1px solid #333;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: #0a0a0a;
   cursor: pointer;
-}
-
-.account__face:is(:hover, [aria-expanded='true']) {
-  border-color: #f8f8f8;
 }
 
 .account__face > * {

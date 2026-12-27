@@ -9,6 +9,7 @@ import { ChevronDown } from 'lucide-react'
 import { KitButton } from '@/components/Kit/controls'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import {
+  isRunMode,
   CREW_LIST,
   MEMBER_LIST,
   type CrewId,
@@ -163,7 +164,7 @@ export function StudioBar({
   const w = studioWords(lang)
   const mine = crew === 'tri' ? MODES : MODES.slice(0, MODES_OF_ALL)
   const made: Option[] = mine
-    .filter(id => owner || id !== 'god')
+    .filter(id => owner || !isRunMode(id))
     .map(id => ({
       id,
       name: c.modes[id],

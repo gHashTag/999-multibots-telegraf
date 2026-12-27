@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/deck-ask.t27 -- what a person says about a presentation is what they get: its language and its length.
+// Host: 999-multibots-telegraf apps/vibee-editor: packages/vibee-atoms/src/deck-ask.ts reads the message,
+// player/src/lib/deckPlan.ts asks the agent until every slide is there.
+// Trace: owner 2026-12-27 (translated): "if the user writes in Russian, make the presentation in Russian; if they name
+// a number of slides, do as the user said; the making of presentations has to be smarter".
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: the numbers are ours; the gate of the agent takes at most twelve slides in one question.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::deck_ask {
+    pub const KIND : str = "automation";
+    pub const ID : str = "deck-ask";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The number named in the message is the whole deck, the cover included.
+    pub const SAID_MIN : u32 = 1;
+    // Past this the deck no longer fits a link; the person is told so.
+    pub const SAID_MAX : u32 = 50;
+    // Slides after the cover in one question; a longer deck is written in parts, each told what is already there.
+    pub const BATCH : u32 = 11;
+    pub const GATE_MAX : u32 = 12;
+    // Questions over the count of the parts, for an answer that came back short.
+    pub const SPARE_ASKS : u32 = 2;
+    // Words between the number and the word "slides": "ten very short slides".
+    pub const WORDS_BETWEEN : u32 = 2;
+    // The language is that of the message, not of the buttons. Names of things are often Latin in a Russian line,
+    // so a Cyrillic letter weighs this much. A language named in words is stronger.
+    pub const CYRILLIC_WEIGHT : u32 = 3;
+    // One or two Latin words are a name, not a language: the language of the buttons is kept.
+    pub const LATIN_WORDS_MIN : u32 = 3;
+
+    test "a part fits one question to the agent" {
+        assert(BATCH < GATE_MAX);
+    }
+    test "a named number is kept from the smallest to the largest" {
+        assert(SAID_MIN == 1);
+        assert(SAID_MAX > GATE_MAX);
+    }
+    test "a short answer is asked for again" {
+        assert(SPARE_ASKS >= 1);
+    }
+    test "a russian line with latin names is russian" {
+        assert(CYRILLIC_WEIGHT * 10 > 20);
+        assert(WORDS_BETWEEN >= 1);
+        assert(LATIN_WORDS_MIN > 1);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

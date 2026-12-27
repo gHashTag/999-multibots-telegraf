@@ -103,6 +103,7 @@ import {
 import { findDoor } from '@/vendor/t27-chat/lib/homeAgent'
 import {
   crewOf,
+  isRunMode,
   memberIn,
   MEMBER_LIST,
   modeOf,
@@ -693,9 +694,9 @@ function ChatThread({
     const whole = [text.trim(), ...attachments.map(a => `${a.name}: ${a.url}`)]
       .filter(Boolean)
       .join('\n')
-    if (mode === 'god') {
+    if (isRunMode(mode)) {
       if (!whole) return
-      studio.pursue(crew, whole, messages.length)
+      studio.pursue(crew, whole, messages.length, mode)
       setInput('')
       setAttachments([])
       setAttachmentError(null)
@@ -1509,7 +1510,7 @@ function ChatThread({
               />
             ) : null}
             <div
-              className={`chat-input-container${mode === 'god' ? ' is-god' : ''}${over ? ' is-over' : ''}`}
+              className={`chat-input-container${isRunMode(mode) ? ' is-god' : ''}${over ? ' is-over' : ''}`}
             >
               {over ? <p className="chat-drop">{copy.drop}</p> : null}
               {commands.length ? (

@@ -4,6 +4,7 @@ import {
   crewOf,
   HOLIDAY_ART,
   isPhone,
+  isRunMode,
   MEMBER_LIST,
   memberIn,
   modeOf,
@@ -34,6 +35,10 @@ describe('chat-studio.t27, its own tests', () => {
     expect(memberIn('tabtelegram')?.faces).toBe(true)
     expect(memberIn('tabmybot')?.faces).toBe(false)
     expect(memberIn(null)).toBeNull()
+  })
+  it("the browser is chosen beside GODMODE and is the owner's", () => {
+    expect(SPEC.MODES[SPEC.MODES_OF_ALL]).toBe('web')
+    expect(SPEC.MODES.filter(isRunMode)).toEqual(['god', 'web'])
   })
   it('only the presentation is free', () => {
     expect(SPEC.MODES.filter(m => !needsPay(m))).toEqual(['deck'])
