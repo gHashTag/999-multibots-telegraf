@@ -1,0 +1,10 @@
+	# The Queen's board (deployment/queen-server). Reading only, and only the
+	# doors made public: the same server also has /mcp, /vault and /agents.
+	@queen {
+		method GET
+		path /api/queen/status /api/queen/public-*
+	}
+	handle @queen {
+		uri strip_prefix /api
+		reverse_proxy 127.0.0.1:8097
+	}
