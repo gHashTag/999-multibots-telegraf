@@ -144,6 +144,10 @@ export function t27bRunArgs(input: StartInput): string[] {
     '--shm-size=1g',
     '--cap-drop=ALL',
     '--security-opt=no-new-privileges',
+    /* A page of moving stars took 2.2 of the server's 4 cores (2026-12-28). */
+    '--cpus=1.5',
+    '--memory=2g',
+    '--pids-limit=600',
     '-e',
     `T27B_VIEW_TOKEN=${input.viewToken}`,
     '-e',

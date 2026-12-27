@@ -89,6 +89,7 @@ describe('a pod started by a broker in a container', () => {
     expect(run.at(-1)).toBe('t27b-browser:local')
     expect(run.filter(a => a === '-p')).toHaveLength(1)
     expect(run).toContain('--cap-drop=ALL')
+    expect(run).toContain('--cpus=1.5')
     expect(run).toContain('browser-profile-p:/profile')
     expect(run.join(' ')).not.toContain('NEKO')
     expect(pod.cdpEndpoint).toBe('127.0.0.1:42001')
