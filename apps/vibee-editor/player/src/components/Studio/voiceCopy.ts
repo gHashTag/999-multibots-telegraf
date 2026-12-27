@@ -19,7 +19,7 @@ const RU: VoiceCopy = {
   agree: 'Согласен, озвучить', // cyrillic-ok
   no: 'Не сейчас', // cyrillic-ok
   speaking:
-    'Озвучиваю твоим голосом. Это несколько минут, чат можно закрыть: видео появится здесь.', // cyrillic-ok
+    'Озвучиваю твоим голосом. Это около десяти минут, чат можно закрыть: видео появится здесь.', // cyrillic-ok
   save: 'Сохранить с голосом', // cyrillic-ok
   again: 'Озвучить заново', // cyrillic-ok
   errors: {
@@ -39,7 +39,7 @@ const EN: VoiceCopy = {
   agree: 'I agree, speak it',
   no: 'Not now',
   speaking:
-    'Speaking in your voice. It takes a few minutes, you may close the chat: the film will appear here.',
+    'Speaking in your voice. It takes about ten minutes, you may close the chat: the film will appear here.',
   save: 'Save with the voice',
   again: 'Speak it again',
   errors: {

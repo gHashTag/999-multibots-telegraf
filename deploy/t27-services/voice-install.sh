@@ -15,8 +15,8 @@ fi
 chmod 600 "$V/key"; install -m 644 "$HERE/voice-gate.py" "$HERE/film.py" "$V/" || stop "the gate"
 umask 077; printf 'VOICE_CLONE_KEY=%s\n' "$(cat "$V/key")" > "$V/env"; umask 022
 docker rm -f t27-voice >/dev/null 2>&1
-docker create --name t27-voice --memory 4500m --cpus 3 --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
-  --env-file "$V/env" -e VOICE_CLONE_MODEL=0.6B -e VOICE_CLONE_THREADS=3 -p 127.0.0.1:8098:8080 t27-voice:local >/dev/null || stop "the container"
+docker create --name t27-voice --memory 5000m --memory-swap 8000m --cpus 3 --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
+  --env-file "$V/env" -e VOICE_CLONE_MODEL=0.6B -e VOICE_CLONE_THREADS=3 -e VOICE_CLONE_DTYPE=bfloat16 -e MALLOC_ARENA_MAX=2 -e MALLOC_TRIM_THRESHOLD_=100000 -p 127.0.0.1:8098:8080 t27-voice:local >/dev/null || stop "the container"
 command -v whisper >/dev/null || echo "note: no whisper here, the clone will not know the words of the sample"
 cat > /etc/systemd/system/t27-voice.service <<UNIT
 [Unit]

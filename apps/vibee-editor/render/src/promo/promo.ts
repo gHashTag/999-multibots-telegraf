@@ -105,6 +105,18 @@ export async function siteLessons(): Promise<Lesson[]> {
   }
 }
 
+/** A person the owner has let work with his own account beside him. */
+export async function isPromoManager(
+  db: { query: (sql: string, p?: unknown[]) => Promise<{ rows: any[] }> },
+  who: string
+): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM promo_managers m JOIN users u ON lower(u.username) = m.username WHERE u.telegram_id::text = $1`,
+    [who]
+  )
+  return rows.length > 0
+}
+
 /** What this turn is about: of its topic, the one said longest ago; a lesson when all of ours are fresh. */
 export function choose(
   n: number,
@@ -523,13 +535,8 @@ export async function handlePromo(
   const owner = d.who(req)
   if (!owner) return json(401, { ok: false, error: 'unauthorized' })
   const admin = await d.isAdmin(owner)
-  if (!admin) {
-    const { rows } = await db.query(
-      `SELECT 1 FROM promo_managers m JOIN users u ON lower(u.username) = m.username WHERE u.telegram_id::text = $1`,
-      [owner]
-    )
-    if (!rows.length) return json(403, { ok: false, error: 'managers_only' })
-  }
+  if (!admin && !(await isPromoManager(db, owner)))
+    return json(403, { ok: false, error: 'managers_only' })
 
   if (media && req.method === 'PUT') {
     const known = await db.query(

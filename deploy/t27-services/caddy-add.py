@@ -1,4 +1,4 @@
-"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys, /api/passport, /api/onboarding, /api/crew, /api/rooms, /api/chats, /api/promo, /api/files, /api/invite, /i, /api/voiceover and /mcp to the site blocks of app.t27.ai and of the sslip name.
+"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys, /api/passport, /api/onboarding, /api/crew, /api/rooms, /api/chats, /api/promo, /api/files, /api/invite, /api/replies, /i, /api/voiceover and /mcp to the site blocks of app.t27.ai and of the sslip name.
 
 They go right under the opening brace: handle blocks are mutually exclusive and the first match wins, so
 nothing below them changes for any other address. Blocks of other projects are left alone. Run twice, it
@@ -28,6 +28,8 @@ DOORS = [(name, prefix, port) for name, prefix, port, on in (
     ("t27files", "/api/files /api/files/*", int(os.environ.get("PORT") or 8094), os.environ.get("FILES") == "yes"),
     # Who brought whom, and the short link of a person.
     ("t27invite", "/api/invite /api/invite/* /i/*", int(os.environ.get("PORT") or 8094), os.environ.get("INVITE") == "yes"),
+    # Answers to clients that wait for a press.
+    ("t27replies", "/api/replies /api/replies/*", int(os.environ.get("PORT") or 8094), os.environ.get("REPLIES") == "yes"),
     # My voice over my film.
     ("t27voice", "/api/voiceover /api/voiceover/*", int(os.environ.get("PORT") or 8094), os.environ.get("VOICE") == "yes"),
     ("t27road", "/api/onboarding/*", int(os.environ.get("PORT") or 8094), os.environ.get("ROAD") == "yes"),

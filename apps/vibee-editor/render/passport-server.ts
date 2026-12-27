@@ -21,6 +21,7 @@
  *
  * And /api/rooms, a chat of several people and agents (src/rooms/rooms.ts).
  * And /api/files, the shelf of files on this server (src/files/shelf.ts).
+ * And /api/replies, answers that wait for a press (src/replies/replies.ts).
  * And /api/voiceover, my voice over my film (src/voiceover/voiceover.ts).
  * And /api/invite with /i/<code>, who brought whom (src/invite/invite.ts).
  * And /api/promo, the factory of promotion (src/promo/promo.ts).
@@ -50,12 +51,14 @@ import { FILE_MAX } from '../packages/vibee-atoms/src/file-shelf'
 import { resolveFinalUrl } from './src/agent/web-guard'
 import { handleFiles, type ShelfDeps } from './src/files/shelf'
 import { handleVoice } from './src/voiceover/voiceover'
-import { handleInvite } from './src/invite/invite'
+import { handleReplies, replyTick } from './src/replies/replies'
+import { replyTelegram } from './src/replies/telegram'
+import { handleInvite, inviteView } from './src/invite/invite'
 import { downloadBoundedMediaToFile } from './src/lib/remoteMediaDuration'
 import { TICK_S } from '../packages/vibee-atoms/src/promo-factory'
 import { tellPerson } from './src/onboarding/calls'
 import { instagramOf } from './src/promo/instagram'
-import { handlePromo, promoTick } from './src/promo/promo'
+import { handlePromo, isPromoManager, promoTick } from './src/promo/promo'
 import { telegramOf } from './src/promo/telegram'
 import { passportDeps, projectOwner } from './project-routes'
 import { ensureAuthTables, pollRevocations } from './session-store'
@@ -100,6 +103,16 @@ const promo = {
   telegram: telegramOf(pool),
   instagram: instagramOf(pool),
   tell: (who: string, text: string) => tellPerson(pool, who, () => ({ text })),
+}
+const replies = {
+  ...road,
+  telegram: replyTelegram(pool),
+  think: (text: string) => crewDoor({ do: 'think', text, model: 'auto' }),
+  tell: promo.tell,
+  code: async (who: string) => (await inviteView(pool, who)).code,
+  may: async (who: string) =>
+    (await deps.isAdmin(who)) ||
+    (await isPromoManager(pool, who).catch(() => false)),
 }
 /** The render server in the same docker network. */
 const upstream = process.env.RENDER_UPSTREAM || 'http://t27ai-render:8080'
@@ -160,17 +173,19 @@ const server = createServer((req, res) => {
             ? handleFiles(req, res, files)
             : path === '/api/voiceover' || path.startsWith('/api/voiceover/')
               ? handleVoice(req, res, { db: pool, who: projectOwner, files })
-              : path === '/api/invite' ||
-                  path.startsWith('/api/invite/') ||
-                  path.startsWith('/i/')
-                ? handleInvite(req, res, road)
-                : path === '/api/promo' || path.startsWith('/api/promo/')
-                  ? handlePromo(req, res, promo)
-                  : path === '/api/chats'
-                    ? handleChats(req, res, road)
-                    : path === '/api/crew'
-                      ? handleCrew(req, res, road)
-                      : handlePassportRoute(req, res, deps)
+              : path === '/api/replies' || path.startsWith('/api/replies/')
+                ? handleReplies(req, res, replies)
+                : path === '/api/invite' ||
+                    path.startsWith('/api/invite/') ||
+                    path.startsWith('/i/')
+                  ? handleInvite(req, res, road)
+                  : path === '/api/promo' || path.startsWith('/api/promo/')
+                    ? handlePromo(req, res, promo)
+                    : path === '/api/chats'
+                      ? handleChats(req, res, road)
+                      : path === '/api/crew'
+                        ? handleCrew(req, res, road)
+                        : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return
@@ -202,6 +217,14 @@ async function start(): Promise<void> {
     void promoTick(promo)
       .catch(e => console.error('[promo] failed:', (e as Error)?.name))
       .finally(() => (turning = false))
+  }, TICK_S * 1000).unref()
+  let looking = false
+  setInterval(() => {
+    if (looking) return
+    looking = true
+    void replyTick(replies)
+      .catch(e => console.error('[replies] failed:', (e as Error)?.name))
+      .finally(() => (looking = false))
   }, TICK_S * 1000).unref()
   await resumeRuns({ db: pool, door: crewDoor }).catch(e =>
     console.error('[runs] not resumed:', (e as Error)?.name ?? 'Error')

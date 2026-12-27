@@ -2,155 +2,48 @@
 <!-- A deck of star particles by its link: the slides stand after the #, so no server sees them. The words of the button
      are the lead magnet: whoever watched one makes the next (automation/chat-studio.t27). -->
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <meta name="robots" content="noindex" />
-    <title>T27</title>
-    <style>
-      @font-face {
-        font-family: Outfit;
-        src: url(/kit/deck/fonts/Outfit-wght.woff2) format('woff2');
-        font-weight: 100 900;
-        font-display: swap;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        background: #000;
-        color: #f8f8f8;
-        font:
-          500 16px/1.4 Outfit,
-          system-ui,
-          sans-serif;
-      }
-      body {
-        display: flex;
-        flex-direction: column;
-        height: 100dvh;
-        overflow: hidden;
-      }
-      #stage {
-        position: relative;
-        flex: 1;
-        min-height: 0;
-        overflow: hidden;
-      }
-      #stage iframe {
-        position: absolute;
-        border: 0;
-        transform-origin: 0 0;
-      }
-      #row {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 16px max(16px, env(safe-area-inset-bottom));
-      }
-      #row button {
-        width: 48px;
-        height: 48px;
-        border: 1px solid #333;
-        border-radius: 999px;
-        background: #0a0a0a;
-        color: #f8f8f8;
-        font: inherit;
-        font-size: 20px;
-        cursor: pointer;
-      }
-      #row button:disabled {
-        color: #7a7a7a;
-      }
-      #row a {
-        display: grid;
-        place-items: center;
-        min-height: 48px;
-        padding: 0 24px;
-        border-radius: 999px;
-        background: #f8f8f8;
-        color: #000;
-        font-weight: 600;
-        text-decoration: none;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="stage"></div>
-    <div id="row">
-      <button id="prev" type="button" aria-label="Back">&#8592;</button
-      ><a id="make" href="https://t.me/t27ai_bot?start=app_chat" rel="noopener"
-        >Make one like this</a
-      ><button id="next" type="button" aria-label="Next">&#8594;</button>
-    </div>
-    <script>
-      ;(function () {
-        var stage = document.getElementById('stage'),
-          size = (
-            /^(\d{3,4})x(\d{3,4})$/.exec(
-              new URLSearchParams(location.search).get('size') || ''
-            ) || [0, 1080, 1920]
-          ).map(Number)
-        var k = 720 / Math.min(size[1], size[2]),
-          w = size[1] * k,
-          h = size[2] * k,
-          at = 0,
-          f = document.createElement('iframe')
-        var ru = /^ru/i.test(navigator.language || '')
-        if (ru)
-          document.getElementById('make').textContent =
-            '\u0421\u0434\u0435\u043b\u0430\u0442\u044c \u0442\u0430\u043a\u0443\u044e \u0436\u0435'
-        f.src =
-          '/kit/deck/deck.html?size=' + size[1] + 'x' + size[2] + location.hash
-        f.title = 'T27'
-        f.style.width = w + 'px'
-        f.style.height = h + 'px'
-        stage.append(f)
-        function fit() {
-          var s = Math.min(stage.clientWidth / w, stage.clientHeight / h)
-          f.style.left = (stage.clientWidth - w * s) / 2 + 'px'
-          f.style.top = (stage.clientHeight - h * s) / 2 + 'px'
-          f.style.transform = 'scale(' + s + ')'
-        }
-        function go(i) {
-          f.contentWindow.postMessage(
-            { type: 't27-deck:go', i: Math.max(0, i) },
-            '*'
-          )
-        }
-        fit()
-        addEventListener('resize', fit)
-        document.getElementById('prev').onclick = function () {
-          go(at - 1)
-        }
-        document.getElementById('next').onclick = function () {
-          go(at + 1)
-        }
-        // it plays by itself until the viewer takes the buttons
-        var own = false
-        document.getElementById('row').addEventListener('click', function () {
-          own = true
-        })
-        addEventListener('message', function (e) {
-          if (
-            e.source === f.contentWindow &&
-            e.data &&
-            e.data.type === 't27-deck:at'
-          )
-            at = Number(e.data.i) || 0
-        })
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-          setInterval(function () {
-            if (!own && !document.hidden) go(at + 1)
-          }, 5000)
-      })()
-    </script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>T27</title>
+<style>
+@font-face{font-family:Outfit;src:url(/kit/deck/fonts/Outfit-wght.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#f8f8f8;font:500 16px/1.4 Outfit,system-ui,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#stage iframe{position:absolute;border:0;transform-origin:0 0}
+#row{display:flex;justify-content:center;align-items:center;gap:10px;padding:12px 16px max(16px,env(safe-area-inset-bottom))}
+#row button{width:48px;height:48px;border:1px solid #333;border-radius:999px;background:#0a0a0a;color:#f8f8f8;font:inherit;font-size:20px;cursor:pointer}
+#row button:disabled{color:#7a7a7a}
+#row a{display:grid;place-items:center;min-height:48px;padding:0 24px;border-radius:999px;background:#f8f8f8;color:#000;font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="row"><button id="prev" type="button" aria-label="Back">&#8592;</button><a id="make" href="https://t.me/t27ai_bot?start=app_chat" rel="noopener">Make one like this</a><button id="next" type="button" aria-label="Next">&#8594;</button></div>
+<script>
+(function () {
+  var stage = document.getElementById('stage'), size = (/^(\d{3,4})x(\d{3,4})$/.exec(new URLSearchParams(location.search).get('size') || '') || [0, 1080, 1920]).map(Number)
+  var k = 720 / Math.min(size[1], size[2]), w = size[1] * k, h = size[2] * k, at = 0, f = document.createElement('iframe')
+  var ru = /^ru/i.test(navigator.language || '')
+  if (ru) document.getElementById('make').textContent = '\u0421\u0434\u0435\u043b\u0430\u0442\u044c \u0442\u0430\u043a\u0443\u044e \u0436\u0435'
+  // whoever makes one of their own is counted to the person who showed it (automation/invite-links.t27)
+  var ref = /^[a-z2-9]{8}$/.exec(new URLSearchParams(location.search).get('ref') || '')
+  if (ref) document.getElementById('make').href = 'https://t.me/t27ai_bot?startapp=ref_' + ref[0]
+  f.src = '/kit/deck/deck.html?size=' + size[1] + 'x' + size[2] + location.hash
+  f.title = 'T27'; f.style.width = w + 'px'; f.style.height = h + 'px'; stage.append(f)
+  function fit() { var s = Math.min(stage.clientWidth / w, stage.clientHeight / h); f.style.left = (stage.clientWidth - w * s) / 2 + 'px'; f.style.top = (stage.clientHeight - h * s) / 2 + 'px'; f.style.transform = 'scale(' + s + ')' }
+  function go(i) { f.contentWindow.postMessage({ type: 't27-deck:go', i: Math.max(0, i) }, '*') }
+  fit(); addEventListener('resize', fit)
+  document.getElementById('prev').onclick = function () { go(at - 1) }
+  document.getElementById('next').onclick = function () { go(at + 1) }
+  // it plays by itself until the viewer takes the buttons
+  var own = false
+  document.getElementById('row').addEventListener('click', function () { own = true })
+  addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && e.data.type === 't27-deck:at') at = Number(e.data.i) || 0 })
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(function () { if (!own && !document.hidden) go(at + 1) }, 5000)
+})()
+</script>
+</body>
 </html>

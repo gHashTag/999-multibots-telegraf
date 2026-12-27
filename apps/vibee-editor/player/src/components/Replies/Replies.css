@@ -1,0 +1,71 @@
+/* A draft of an answer: the talk, the presentation and the words side by side. */
+.reply-open {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 16px;
+}
+.reply-talk {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.reply-talk li {
+  justify-self: start;
+  max-width: 85%;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  color: #d9d9d9;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.reply-talk li.is-mine {
+  justify-self: end;
+  background: #111111;
+}
+.reply-talk small {
+  display: block;
+  color: #8a8a8a;
+  font-size: 12px;
+}
+.reply-two {
+  display: grid;
+  gap: 12px;
+}
+.reply-deck {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: #000000;
+}
+.reply-deck iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border: 0;
+  transform-origin: 0 0;
+}
+.reply-went {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #f8f8f8;
+  font-size: 14px;
+}
+@media (min-width: 700px) {
+  .reply-two {
+    grid-template-columns: auto 1fr;
+  }
+}
+:is(#kit, body) .reply-open .kit-field {
+  padding: 12px 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
