@@ -28,7 +28,14 @@ import { KitButton } from '../Kit/controls'
  * sent only on "Close". The server refuses an unconfirmed close with 409
  * `agent-working`, so a tab that became the agent's between two reads asks too.
  */
-export function TabStrip({ live }: { live: boolean }) {
+export function TabStrip({
+  live,
+  quietWhenOne = false,
+}: {
+  live: boolean
+  /** One page is no choice: over a full-screen picture it needs no strip. */
+  quietWhenOne?: boolean
+}) {
   const { t } = useLanguage()
   const [tabs, setTabs] = useState<BrowserTab[]>([])
   const [busy, setBusy] = useState(false)
@@ -104,6 +111,7 @@ export function TabStrip({ live }: { live: boolean }) {
 
   if (!live) return null
   const canClose = tabs.length > 1
+  if (quietWhenOne && !canClose && !refused) return null
   const canOpen = tabs.length < SPEC.MAX_TABS_SHOWN
   const asked = asking ? tabs.find(tab => tab.id === asking) : undefined
   const askedName = asked

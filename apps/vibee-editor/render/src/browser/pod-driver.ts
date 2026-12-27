@@ -20,6 +20,8 @@
  * than kept warm.
  */
 
+import { closeRelay, openRelay } from './cdp-relay'
+
 export interface PodHandle {
   /** What the driver calls this pod. Internal; never sent to a client. */
   podId: string
@@ -125,6 +127,32 @@ export const STOP_GRACE_SECONDS = 15
 export const MUX_PORT_MIN = 52000
 export const MUX_PORT_MAX = 52999
 
+/**
+ * OUR OWN BROWSER: T27B (gHashTag's t27b-browser-agent, services/person-browser).
+ *
+ * One Chromium, one black window of our own, pictures and hands over one
+ * WebSocket through the broker. So there is no media port, no address to
+ * advertise and nothing of the pod on the internet. It keeps the same volume:
+ * the logins a person made in the previous engine are still theirs.
+ */
+export const T27B_IMAGE = 't27b-browser:local'
+export const T27B_PROFILE_PATH = '/profile'
+
+/** What a T27B pod is started with. Its numbers are person-browser.t27's. */
+export function t27bRunArgs(input: StartInput): string[] {
+  return [
+    '--shm-size=1g',
+    '--cap-drop=ALL',
+    '--security-opt=no-new-privileges',
+    '-e',
+    `T27B_VIEW_TOKEN=${input.viewToken}`,
+    '-e',
+    `T27B_ADMIN_TOKEN=${input.adminToken}`,
+    '-v',
+    `${volumeNameFor(input.profileId)}:${T27B_PROFILE_PATH}`,
+  ]
+}
+
 /** One volume per profile. The id is opaque, so the name says nothing. */
 export function volumeNameFor(profileId: string): string {
   return `browser-profile-${profileId}`
@@ -144,20 +172,55 @@ export function dockerDriver(opts: {
   image?: string
   /** Screen the person will see. Bigger costs more pixels to encode. */
   screen?: string
+  /** Our own browser instead of neko (T27B_IMAGE). */
+  own?: boolean
   /** Address the pod should advertise for media. Not where it listens. */
   advertise?: string
+  /**
+   * The docker gateway, when the broker itself runs in a container: the pod's
+   * window is published there and not to the world, and the agent goes through
+   * cdp-relay.ts. Unset: a broker on the machine itself, loopback is enough.
+   */
+  reachHost?: string
+  /** Opens the agent's way into a pod and answers its address. */
+  relay?: (podId: string) => Promise<string>
   random?: () => number
 }): PodDriver {
-  const image = opts.image || DEFAULT_POD_IMAGE
+  const image = opts.image || (opts.own ? T27B_IMAGE : DEFAULT_POD_IMAGE)
   const screen = opts.screen || '1280x800@30'
   const advertise = opts.advertise || '127.0.0.1'
+  const reachHost = opts.reachHost?.trim() || ''
+  /* T27B has no bridge of its own at all: the relay is the only way in. */
+  const relayed = Boolean(reachHost || opts.own)
+  const relay = opts.relay ?? openRelay
   const nameOf = (sessionId: string) => `browser-${sessionId}`
+  /* A pod outlives the broker; its relay does not, and its address is kept. */
+  const restored = relayed
+    ? opts
+        .exec('docker', [
+          'ps',
+          '--filter',
+          'name=^browser-',
+          '--format',
+          '{{.Names}}',
+        ])
+        .then(({ stdout }) =>
+          Promise.all(
+            stdout
+              .split('\n')
+              .filter(n => n.startsWith('browser-'))
+              .map(n => relay(n))
+          )
+        )
+        .catch(e => console.warn('[browser] a relay was not restored:', e))
+    : Promise.resolve()
 
   return {
     name: 'docker',
 
     async start(input) {
       const podId = nameOf(input.sessionId)
+      await restored
       /*
        * The person's password IS the session's view token, so watching the
        * room and holding the token are the same thing and there is no shared
@@ -169,58 +232,78 @@ export function dockerDriver(opts: {
        * fixed port would collide with the next person's pod.
        */
       const mux = pickMuxPort(opts.random)
+      const engine = opts.own
+        ? t27bRunArgs(input)
+        : [
+            '--shm-size=1g',
+            '-e',
+            `NEKO_DESKTOP_SCREEN=${screen}`,
+            /* The person's first touch takes control (see the pod Dockerfile). */
+            '-e',
+            'NEKO_SESSION_IMPLICIT_HOSTING=true',
+            '-e',
+            `NEKO_MEMBER_MULTIUSER_USER_PASSWORD=${input.viewToken}`,
+            '-e',
+            `NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=${input.adminToken}`,
+            '-e',
+            `NEKO_WEBRTC_UDPMUX=${mux}`,
+            '-e',
+            `NEKO_WEBRTC_TCPMUX=${mux}`,
+            '-e',
+            `NEKO_WEBRTC_NAT1TO1=${advertise}`,
+            '-v',
+            `${volumeNameFor(input.profileId)}:${PROFILE_PATH}`,
+            /* Same number inside and out: the candidate carries the number. */
+            '-p',
+            `${mux}:${mux}/udp`,
+            '-p',
+            `${mux}:${mux}/tcp`,
+          ]
       await opts.exec('docker', [
         'run',
         '-d',
         '--name',
         podId,
-        '--shm-size=1g',
-        '-e',
-        `NEKO_DESKTOP_SCREEN=${screen}`,
-        /* The person's first touch takes control (see the pod Dockerfile). */
-        '-e',
-        'NEKO_SESSION_IMPLICIT_HOSTING=true',
-        '-e',
-        `NEKO_MEMBER_MULTIUSER_USER_PASSWORD=${input.viewToken}`,
-        '-e',
-        `NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=${input.adminToken}`,
-        '-e',
-        `NEKO_WEBRTC_UDPMUX=${mux}`,
-        '-e',
-        `NEKO_WEBRTC_TCPMUX=${mux}`,
-        '-e',
-        `NEKO_WEBRTC_NAT1TO1=${advertise}`,
-        '-v',
-        `${volumeNameFor(input.profileId)}:${PROFILE_PATH}`,
+        ...engine,
         '-p',
-        '0:8080',
+        reachHost
+          ? `${reachHost}:0:8080`
+          : opts.own
+            ? '127.0.0.1:0:8080'
+            : '0:8080',
         /* Loopback only: the agent runs here, the internet does not. */
-        '-p',
-        `127.0.0.1:0:${CDP_BRIDGE_PORT}`,
-        /* Same number inside and out: the candidate carries the number. */
-        '-p',
-        `${mux}:${mux}/udp`,
-        '-p',
-        `${mux}:${mux}/tcp`,
+        ...(relayed ? [] : ['-p', `127.0.0.1:0:${CDP_BRIDGE_PORT}`]),
         image,
       ])
 
       const { stdout } = await opts.exec('docker', ['port', podId, '8080'])
       const endpoint = firstMapping(stdout)
-      const cdp = await opts.exec('docker', [
-        'port',
-        podId,
-        String(CDP_BRIDGE_PORT),
-      ])
-      const cdpEndpoint = firstMapping(cdp.stdout)
+      const cdpEndpoint = relayed
+        ? await relay(podId)
+        : firstMapping(
+            (
+              await opts.exec('docker', [
+                'port',
+                podId,
+                String(CDP_BRIDGE_PORT),
+              ])
+            ).stdout
+          )
       if (!endpoint || !cdpEndpoint) {
         await opts.exec('docker', ['rm', '-f', podId]).catch(() => undefined)
         throw new Error(`pod ${podId} started but published no port`)
       }
-      return { podId, endpoint, cdpEndpoint }
+      return {
+        podId,
+        endpoint: reachHost
+          ? `${reachHost}:${endpoint.split(':').pop()}`
+          : endpoint,
+        cdpEndpoint,
+      }
     },
 
     async stop(podId) {
+      closeRelay(podId)
       /* Graceful first -- see STOP_GRACE_SECONDS. Killing loses the logins. */
       await opts
         .exec('docker', ['stop', '-t', String(STOP_GRACE_SECONDS), podId])
@@ -499,7 +582,10 @@ export function driverFromEnv(
     return dockerDriver({
       exec,
       image: env.BROWSER_POD_IMAGE,
+      own: env.BROWSER_POD_ENGINE?.trim() === 't27b',
       screen: env.BROWSER_POD_SCREEN,
+      advertise: env.BROWSER_POD_ADVERTISE?.trim() || undefined,
+      reachHost: env.BROWSER_POD_REACH_HOST,
     })
   }
   return null

@@ -14,7 +14,7 @@ DEST="${VPS_SSH_DEST:-givel-vps}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
-cp "$ROOT"/deploy/t27-services/* "$OUT/"
+cp -R "$ROOT"/deploy/t27-services/* "$OUT/"
 TOOLS="${T27_TOOLS:-$HOME/.cache/t27-tools}"
 [ -x "$TOOLS/node_modules/.bin/esbuild" ] && [ -d "$TOOLS/node_modules/pg" ] \
   || npm install --prefix "$TOOLS" --no-audit --no-fund --silent esbuild@0.25 pg@8

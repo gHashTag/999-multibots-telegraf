@@ -138,8 +138,8 @@ describe('the glow does not lie about who is driving', () => {
 
   it('respects a request for less motion', () => {
     const css = readFileSync(join(__dirname, 'Browser.css'), 'utf8')
-    const reduced = css.slice(css.indexOf('prefers-reduced-motion'))
-    expect(reduced).toContain('animation: none')
+    /* Nothing on this page moves by itself, so nobody has to ask. */
+    expect(css).not.toMatch(/animation:|@keyframes/)
   })
 })
 

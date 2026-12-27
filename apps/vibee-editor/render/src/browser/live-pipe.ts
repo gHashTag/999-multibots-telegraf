@@ -260,7 +260,8 @@ export function pipeHttp(
        * buffering a browser's traffic to paint it would be both slow and
        * none of our business.
        */
-      if (!shouldDress(podRes.headers)) {
+      /* T27B's window is our own already: there is nothing to dress. */
+      if (podRes.headers['x-t27-window'] || !shouldDress(podRes.headers)) {
         res.writeHead(podRes.statusCode || 502, out)
         podRes.pipe(res)
         return

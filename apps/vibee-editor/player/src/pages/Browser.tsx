@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { useAtom, useSetAtom } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { Globe } from 'lucide-react'
 import { Header } from '@/components/Header'
-import { openLoginAtom } from '@/atoms/user'
+import { openLoginAtom, userAtom } from '@/atoms/user'
 import './Browser.css'
 import { useLanguage } from '@/hooks/useLanguage'
 import {
@@ -19,6 +19,7 @@ import {
   readPendingApproval,
   isPressedAsk,
   walkMyAccounts,
+  actOnBrowserTab,
 } from '@/lib/remoteBrowser'
 import {
   askFor,
@@ -163,9 +164,15 @@ export default function BrowserPage() {
    */
   const { pathname } = useLocation()
   const onThisTab = isBrowserPath(pathname)
+  /*
+   * And again when the PERSON arrives: a page opened by its address asks
+   * before the sign-in is renewed, is told 401, and showed "Sign in" to
+   * somebody who was signed in.
+   */
+  const person = useAtomValue(userAtom)?.id
   useEffect(() => {
     if (onThisTab) void act(readBrowserSession)
-  }, [act, onThisTab])
+  }, [act, onThisTab, person])
 
   /*
    * The window says when its connection is lost (lib/frameState.ts). A lost
@@ -475,6 +482,20 @@ export default function BrowserPage() {
           )
         ) : null}
 
+        {/* With one page open there is no strip over it, so "+" lives here. */}
+        {embedded ? (
+          <KitButton
+            own
+            className="remote-browser__secondary"
+            onClick={() => {
+              void actOnBrowserTab('new')
+              setSheet(() => 'peek')
+            }}
+          >
+            {t('browser.tabs.new')}
+          </KitButton>
+        ) : null}
+
         {/* Taking the wheel is a press too: watching must not interrupt. */}
         {agentWorking ? (
           <KitButton
@@ -692,7 +713,9 @@ export default function BrowserPage() {
         {live ? (
           <section className="remote-browser__live">
             {/* Every page of the pod, one tap away (components/Browser/TabStrip). */}
-            {embedded ? <TabStrip live={live && onThisTab} /> : null}
+            {embedded ? (
+              <TabStrip live={live && onThisTab} quietWhenOne={minimal} />
+            ) : null}
 
             {embedded ? (
               /*

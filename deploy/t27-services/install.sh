@@ -11,6 +11,7 @@
 #                 the same process         /api/promo*  the factory of promotion: posts and stories by a plan
 #                 the same process         /api/files*  the shelf of files, kept in /var/lib/t27-files
 #                 the same process         /api/onboarding/*  where people stand on the welcome road
+#   render        127.0.0.1:8090  /live/* /watch/*   the picture of a person's browser
 #                 the same process         /mcp  a gate: the render server's tools plus the newer ones
 #
 # Undo: systemctl disable --now t27-agent t27-passport t27-crew, then put back the copy
@@ -154,6 +155,8 @@ up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passpor
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/invite)" = 401 ] && INVITE=yes || bad "the invitations have no door"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/voiceover)" = 401 ] && VOICE=yes || bad "the voice has no door"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/replies)" = 401 ] && REPLIES=yes || bad "the replies have no door"
+# The picture of the browser is the render server's own: an address it does not know is its 404, not a page.
+LIVE=no; [ "$(code http://127.0.0.1:8090/live/x/)" = 404 ] && LIVE=yes || bad "the picture of the browser has no door"
 # The gate must answer exactly as the server behind it, with a key and without one.
 list() { curl -s -m 20 -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$1" | head -c 200; }
 if [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/mcp)" = 200 ] && [ -n "$(list http://127.0.0.1:8090/mcp)" ] && [ "$(list http://127.0.0.1:$PORT/mcp)" = "$(list http://127.0.0.1:8090/mcp)" ]
@@ -165,7 +168,7 @@ echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT CREW=$CREW ROOMS=$ROOMS CHATS=$CHATS PROMO=$PROMO FILES=$FILES INVITE=$INVITE VOICE=$VOICE REPLIES=$REPLIES PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT CREW=$CREW ROOMS=$ROOMS CHATS=$CHATS PROMO=$PROMO FILES=$FILES INVITE=$INVITE VOICE=$VOICE REPLIES=$REPLIES PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP LIVE=$LIVE PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"

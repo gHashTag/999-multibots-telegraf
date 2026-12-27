@@ -795,3 +795,21 @@ fresh start and sent "the agent opened your browser" all night. Now
 from the journal (`announced: true`), so a deploy does not reset it. Tool
 starts and restarts still announce. Any new desk passes `by`; before a
 notification on an hourly path, multiply by 24.
+
+## Наш движок T27B вместо neko (2026-12-28)
+
+Владелец: «у нас другой свой ИИ браузер, его настрой для работы агентов на
+.t27», и про окно neko: «криво, сделай минималистично и чёрный наш».
+
+- **Где:** репозиторий `Trinity-S-AI-DNA/t27b-browser-agent`,
+  `services/person-browser`; числа и правила — `specs/browser/person-browser.t27`.
+- **Включается** у брокера: `BROWSER_POD_ENGINE=t27b`,
+  `BROWSER_POD_IMAGE=t27b-browser:local`. Без первой переменной всё как было.
+- **Профиль тот же том**, поэтому входы человека остаются. Медиапорта нет:
+  кадры и руки идут одним сокетом через `/live/`. Порт отладки не
+  публикуется, агент входит через `cdp-relay.ts` (`docker exec … socat`).
+- **Окно не переодевается:** ответ с `x-t27-window` проходит мимо `skin.ts`.
+  Селекторы `skin.ts` написаны под neko v2 и к новой её вёрстке не подходят.
+- **Стенд:** `player/harness/browser.html` — вся страница целиком.
+- **Ловушка:** `names.map(openRelay)` передаёт номер строки вторым
+  аргументом, и вместо `docker exec` запускается ничто. Нашёл tsc, не тест.
