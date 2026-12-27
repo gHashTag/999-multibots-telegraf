@@ -13,10 +13,7 @@
          а не накрывает его — иначе поле ввода уезжает под клавиатуру.
          maximum-scale — страховка от зума при фокусе (основное лечение —
          font-size: 16px на сенсорных, см. design-system.css). -->
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 
     <!-- Embed guard. Must stay ABOVE telegram-web-app.js.
          Inside the game's TRI frame (https://t27.ai frames the app with
@@ -28,41 +25,41 @@
          repeats detectEmbed in src/lib/embed.ts, and
          src/__tests__/embed-parent-guard.test.ts fails if the two disagree. -->
     <script id="embed-parent-guard">
-      ;(function (w) {
+      (function (w) {
         try {
-          if (w.self === w.top) return
-          var PARENTS = ['https://t27.ai', 'https://app.t27.ai']
-          var PREFIX = 't27-embed:'
+          if (w.self === w.top) return;
+          var PARENTS = ['https://t27.ai', 'https://app.t27.ai'];
+          var PREFIX = 't27-embed:';
           var originOf = function (url) {
             try {
-              return url ? new URL(url).origin : null
+              return url ? new URL(url).origin : null;
             } catch (e) {
-              return null
+              return null;
             }
-          }
-          var ancestors = w.location.ancestorOrigins
-          var live = ancestors && ancestors.length ? ancestors[0] : null
-          var stored = null
+          };
+          var ancestors = w.location.ancestorOrigins;
+          var live = ancestors && ancestors.length ? ancestors[0] : null;
+          var stored = null;
           if (typeof w.name === 'string' && w.name.indexOf(PREFIX) === 0) {
             try {
-              var marker = JSON.parse(w.name.slice(PREFIX.length))
+              var marker = JSON.parse(w.name.slice(PREFIX.length));
               if (marker && PARENTS.indexOf(marker.parent) >= 0) {
-                stored = marker.parent
+                stored = marker.parent;
               }
             } catch (e) {}
           }
-          var parent = null
+          var parent = null;
           if (new URLSearchParams(w.location.search).get('embed') === '1') {
-            parent = live || stored || originOf(w.document.referrer)
+            parent = live || stored || originOf(w.document.referrer);
           } else if (stored && (live === null || live === stored)) {
-            parent = stored
+            parent = stored;
           }
-          if (PARENTS.indexOf(parent) < 0) return
+          if (PARENTS.indexOf(parent) < 0) return;
           w.addEventListener('message', function (event) {
-            if (event.source === w.parent) event.stopImmediatePropagation()
-          })
+            if (event.source === w.parent) event.stopImmediatePropagation();
+          });
         } catch (e) {}
-      })(window)
+      })(window);
     </script>
 
     <!-- Telegram Mini Apps runtime. Must be a classic (non-async, non-defer)
@@ -83,10 +80,7 @@
          stood here until 2026-10-04: nothing in this app is any of them. -->
     <title>TRINITY S³AI — AGI game — play, direct, earn</title>
     <meta name="title" content="TRINITY S³AI — AGI game — play, direct, earn" />
-    <meta
-      name="description"
-      content="Play, direct, earn: the core is a game, and the board is public"
-    />
+    <meta name="description" content="Play, direct, earn: the core is a game, and the board is public" />
     <meta name="author" content="TRINITY S³AI" />
     <meta name="robots" content="index, follow" />
     <!-- No canonical, og:url or twitter:url in the shell: this one index.html is
@@ -96,14 +90,8 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="AGI game — play, direct, earn" />
-    <meta
-      property="og:description"
-      content="Play, direct, earn: the core is a game, and the board is public"
-    />
-    <meta
-      property="og:image"
-      content="https://app.t27.ai/icons/icon-512x512.png"
-    />
+    <meta property="og:description" content="Play, direct, earn: the core is a game, and the board is public" />
+    <meta property="og:image" content="https://app.t27.ai/icons/icon-512x512.png" />
     <meta property="og:site_name" content="TRINITY S³AI" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ru_RU" />
@@ -112,45 +100,29 @@
     <!-- "summary", not "summary_large_image": the only preview image is the square 512px icon. -->
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="AGI game — play, direct, earn" />
-    <meta
-      name="twitter:description"
-      content="Play, direct, earn: the core is a game, and the board is public"
-    />
-    <meta
-      name="twitter:image"
-      content="https://app.t27.ai/icons/icon-512x512.png"
-    />
+    <meta name="twitter:description" content="Play, direct, earn: the core is a game, and the board is public" />
+    <meta name="twitter:image" content="https://app.t27.ai/icons/icon-512x512.png" />
 
     <!-- Theme Color -->
     <meta name="theme-color" content="#000000" />
     <meta name="msapplication-TileColor" content="#000000" />
 
     <!-- For programs that read the web (public/robots.txt lets them all in): the same words without a screen. -->
-    <link
-      rel="alternate"
-      type="text/markdown"
-      href="/llms.txt"
-      title="TRINITY S³AI for language models"
-    />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="TRINITY S³AI for language models" />
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="TRINITY S³AI" />
     <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
 
     <!-- Preconnect to external resources -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
-    />
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" />
     <!-- The API's own host is NOT written here. It is a build-time variable
          (VITE_API_URL) and a hand-typed copy is a second home for it: the
          wrong host in a preconnect opens a connection nobody will use, and
@@ -201,115 +173,63 @@
     <!-- A crawler that runs no scripts reads this; the facts are those of public/llms.txt. -->
     <noscript>
       <h1>TRINITY S³AI: the app of the T27 language</h1>
-      <p>
-        T27 is a language for programs and chips: one specification, code in
-        several languages. This app holds its agent, courses, the game and the
-        studio of presentations and films.
-      </p>
-      <p>
-        <a href="https://t27.ai/">The site</a> ·
-        <a href="https://t27.ai/learn/">The course</a> ·
-        <a href="https://t.me/t27ai_bot">The app in Telegram</a> ·
-        <a href="/llms.txt">For language models</a>
-      </p>
+      <p>T27 is a language for programs and chips: one specification, code in several languages. This app holds its agent, courses, the game and the studio of presentations and films.</p>
+      <p><a href="https://t27.ai/">The site</a> · <a href="https://t27.ai/learn/">The course</a> · <a href="https://t.me/t27ai_bot">The app in Telegram</a> · <a href="/llms.txt">For language models</a></p>
     </noscript>
     <div id="root">
-      <div
-        id="boot-fallback"
-        style="
-          min-height: 100dvh;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 14px;
-          padding: 32px;
-          text-align: center;
-          font-family:
-            system-ui,
-            -apple-system,
-            'Segoe UI',
-            sans-serif;
-          color: #888;
-          background: #000;
-        "
-      >
-        <img
-          src="/t27-mark.svg"
-          alt=""
-          width="44"
-          height="44"
-          style="opacity: 0.9"
-        />
-        <div
-          style="
-            width: 34px;
-            height: 34px;
-            box-sizing: border-box;
-            border: 2px solid #1a1a1a;
-            border-top-color: #f8f8f8;
-            border-radius: 50%;
-            animation: boot-spin 0.9s linear infinite;
-          "
-        ></div>
-        <p style="margin: 0; font-size: 14px; color: #fff">
-          Загружаю приложение…
-        </p>
-        <p
-          id="boot-hint"
-          style="margin: 0; font-size: 12px; max-width: 280px; line-height: 1.5"
-        >
+      <div id="boot-fallback" style="
+        min-height:100dvh;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:14px;
+        padding:32px;text-align:center;
+        font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+        color:#888;background:#000;">
+        <img src="/t27-mark.svg" alt="" width="44" height="44" style="opacity:.9">
+        <div style="width:34px;height:34px;box-sizing:border-box;
+          border:2px solid #1a1a1a;border-top-color:#f8f8f8;border-radius:50%;
+          animation:boot-spin .9s linear infinite"></div>
+        <p style="margin:0;font-size:14px;color:#fff">Загружаю приложение…</p>
+        <p id="boot-hint" style="margin:0;font-size:12px;max-width:280px;line-height:1.5">
           Если экран не сменится — значит не догрузились файлы. Обнови страницу.
         </p>
       </div>
-      <style>
-        @keyframes boot-spin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      </style>
+      <style>@keyframes boot-spin{to{transform:rotate(360deg)}}</style>
     </div>
     <script>
       // Один автоматический повтор при сорвавшейся загрузке модуля: чаще
       // всего это моргнувшая сеть, и второй заход проходит. Повторяем ровно
       // один раз — метка в sessionStorage, иначе сломанная сборка дала бы
       // бесконечную петлю перезагрузок.
-      ;(function () {
-        var KEY = 'vibee-boot-retry'
+      (function () {
+        var KEY = 'vibee-boot-retry';
         function onFail() {
           if (sessionStorage.getItem(KEY)) {
-            var h = document.getElementById('boot-hint')
+            var h = document.getElementById('boot-hint');
             if (h) {
               h.textContent =
-                'Файлы приложения не загрузились. Проверь связь и обнови страницу.'
-              h.style.color = '#d98c8c'
+                'Файлы приложения не загрузились. Проверь связь и обнови страницу.';
+              h.style.color = '#d98c8c';
             }
-            return
+            return;
           }
-          sessionStorage.setItem(KEY, '1')
-          location.reload()
+          sessionStorage.setItem(KEY, '1');
+          location.reload();
         }
-        window.addEventListener(
-          'error',
-          function (e) {
-            var t = e && e.target
-            if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) onFail()
-          },
-          true
-        )
-        window.addEventListener('vite:preloadError', onFail)
+        window.addEventListener('error', function (e) {
+          var t = e && e.target;
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) onFail();
+        }, true);
+        window.addEventListener('vite:preloadError', onFail);
         // Успешное монтирование снимает метку: следующая настоящая поломка
         // снова получит право на один автоматический повтор.
         window.addEventListener('load', function () {
           setTimeout(function () {
-            var r = document.getElementById('root')
+            var r = document.getElementById('root');
             if (r && !document.getElementById('boot-fallback')) {
-              sessionStorage.removeItem(KEY)
+              sessionStorage.removeItem(KEY);
             }
-          }, 3000)
-        })
-      })()
+          }, 3000);
+        });
+      })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
