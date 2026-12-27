@@ -46,6 +46,8 @@ export interface StudioCopy {
   drop: string
   uploading: string
   stopIt: string
+  /** A deck that came out shorter than was asked for. */
+  fewer: (got: number, asked: number) => string
   commands: string
   title: string
   lead: string
@@ -91,6 +93,8 @@ export interface StudioCopy {
 }
 
 const RU: StudioCopy = {
+  fewer: (got, asked) =>
+    `Готово слайдов: ${got} из ${asked}. Напишите число ещё раз, и я допишу.`,
   title: 'Что соберём?', // cyrillic-ok
   lead: 'T27 — язык для программ и чипов. Напиши тему: соберу презентацию или рилс для разработчиков.', // cyrillic-ok
   run: {
@@ -296,6 +300,8 @@ const RU: StudioCopy = {
 }
 
 const EN: StudioCopy = {
+  fewer: (got, asked) =>
+    `Slides ready: ${got} of ${asked}. Name the number again and I will write the rest.`,
   title: 'What shall we build?',
   lead: 'T27 is a language for programs and chips. Write a subject and get a presentation or a reel for developers.',
   run: {
