@@ -31,3 +31,45 @@ describe('the nginx of app.t27.ai serves the bridge', () => {
     expect(conf).toContain('absolute_redirect off;')
   })
 })
+
+/** A block with its nested blocks, comments and blank lines left out. */
+const braced = (text: string, head: string) => {
+  const start = text.indexOf(`${head} {\n`)
+  if (start < 0) return `no ${head}`
+  let depth = 0
+  const body: string[] = []
+  for (const line of text.slice(start).split('\n')) {
+    const rule = line.trim()
+    if (!rule || rule.startsWith('#')) continue
+    body.push(rule)
+    if (rule.endsWith('{')) depth += 1
+    if (rule === '}') depth -= 1
+    if (depth === 0) break
+  }
+  return body.join('\n')
+}
+
+/**
+ * The board (issue 4241). queen-nginx.test.ts holds every rule of it on the
+ * other config; here only one thing can go wrong, that the two differ.
+ */
+describe('the nginx of app.t27.ai serves the board', () => {
+  const template = fs.readFileSync(
+    path.resolve(__dirname, '../../../nginx/default.conf.template'),
+    'utf8'
+  )
+  it.each([
+    'location ^~ /queen/',
+    'map $uri $queen_hashed_name',
+    'map $arg_v $queen_tagged_url',
+    'map $queen_hashed_name$queen_tagged_url $queen_asset_cache',
+  ])('%s is the one the board was written for', head => {
+    expect(braced(conf, head)).toContain('{')
+    expect(braced(conf, head)).toBe(braced(template, head))
+  })
+  it('/queen opens the app, never the board without its folder', () => {
+    expect(braced(conf, 'location = /queen')).toContain(
+      'try_files /index.html =404;'
+    )
+  })
+})

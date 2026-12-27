@@ -5,7 +5,7 @@
 #   tri deploy-editor           # VPS_SSH_DEST=root@HOST for CI
 #
 # The player image is nginx + a PREBUILT dist/ (player/Dockerfile), so the
-# build happens here: npm ci -> vite build -> tar(dist, nginx.conf, Dockerfile)
+# build happens here: npm ci -> vite build -> tar(dist, board, nginx.conf, Dockerfile)
 # -> docker build on the VPS -> recreate the container (same flags, no unit).
 # The verdict is the compiled spec automation/deploy-gate
 # (deployment/ci-bridge/deploy-gate.mjs): the shell gathers facts, the spec
@@ -33,6 +33,10 @@ else
   ./node_modules/.bin/vite build
 fi
 
+# The Queen's board, served at /queen/. Without it the game page has nothing to
+# frame, so a release that cannot build it stops here.
+bash "$ROOT/bin/helpers/build-board.sh" "$PLAYER/board"
+
 # URL GATE (spec automation/url-gate -> deployment/ci-bridge/url-gate.mjs):
 # the 2026-12-07 incident twice shipped dead hosts inside dist assets --
 # they rode in bridge/bridge.js and sw-video-cache.js, NOT index, so the
@@ -44,13 +48,13 @@ URL_GATE_DEAD_RE='vibee-render-production\.up\.railway\.app|vibee-api-server\.fl
 # LAW 2: a host of the dead ones' shape (ephemeral PaaS) must be vetted by
 # name; extend URL_GATE_KNOWN_HOSTS when a new PaaS host is signed off.
 URL_GATE_KNOWN_RE="${URL_GATE_KNOWN_HOSTS:-^(app\\.t27\\.ai|([a-z0-9-]+\\.)*t27\\.ai|localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|api\\.telegram\\.org)$}"
-URL_GATE_UNITS_TOTAL="$(find dist -type f -name '*.js' | wc -l | tr -d ' ' || true)"
+URL_GATE_UNITS_TOTAL="$(find dist board -type f -name '*.js' | wc -l | tr -d ' ' || true)"
 # checked = every file grep could read, plus the empty ones (a 0-byte asset
 # is fully scanned by definition); anything unreadable stays missing and
 # refuses via the spec's scan_complete.
-URL_GATE_UNITS_CHECKED="$( { grep -rlaE '' --include='*.js' dist 2>/dev/null; find dist -type f -name '*.js' -empty; } | sort -u | wc -l | tr -d ' ' || true)"
-URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" --include='*.js' dist | wc -l | tr -d ' ' || true)"
-URL_GATE_UNKNOWN_HITS="$(grep -rahoE 'https?://[A-Za-z0-9][A-Za-z0-9.-]*' --include='*.js' dist \
+URL_GATE_UNITS_CHECKED="$( { grep -rlaE '' --include='*.js' dist board 2>/dev/null; find dist board -type f -name '*.js' -empty; } | sort -u | wc -l | tr -d ' ' || true)"
+URL_GATE_DEAD_HITS="$(grep -rahoE "$URL_GATE_DEAD_RE" --include='*.js' dist board | wc -l | tr -d ' ' || true)"
+URL_GATE_UNKNOWN_HITS="$(grep -rahoE 'https?://[A-Za-z0-9][A-Za-z0-9.-]*' --include='*.js' dist board \
   | sed -E 's#^https?://##' | sort -u \
   | grep -E '(railway\.app|fly\.dev|onrender\.com|vercel\.app|netlify\.app|herokuapp\.com|\.shop)$' \
   | grep -cvE "$URL_GATE_KNOWN_RE" || true)"
@@ -66,7 +70,7 @@ node "$URL_GATE" --dead-hits="$URL_GATE_DEAD_HITS" --unknown-hits="$URL_GATE_UNK
   --pinned-is-origin="$URL_GATE_PINNED_ORIGIN" --url-https="$URL_GATE_HTTPS"
 
 MANIFEST="/tmp/t27ai-editor-$SHA.sha256"
-find dist nginx.conf Dockerfile -type f -print0 | sort -z | xargs -0 shasum -a 256 > "$MANIFEST"
+find dist board nginx.conf Dockerfile -type f -print0 | sort -z | xargs -0 shasum -a 256 > "$MANIFEST"
 # The names the VPS lacks or holds with other bytes. A first deploy lacks them all.
 ssh "$DEST" 'mkdir -p /root/t27ai-editor-build && cd /root/t27ai-editor-build && cat > .manifest \
   && { sha256sum -c .manifest 2>/dev/null || true; } | sed -n "s/: FAILED.*$//p"' < "$MANIFEST" > "$TAR.list"
@@ -103,7 +107,11 @@ if [ "$BUILT" = "1" ]; then
   sleep 3
   GATE=1
   BUNDLE="$(curl -sf http://127.0.0.1:8099/ | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
-  if [ -n "$BUNDLE" ]; then GATE_VALUE=1; SMOKE=1; SMOKE_VALUE=1; fi
+  if [ -n "$BUNDLE" ]; then GATE_VALUE=1; SMOKE=1; fi
+  # The board is live when /queen/ answers the very file that was shipped,
+  # asked the way the frame asks. Any other answer is the app framing itself.
+  if [ "$SMOKE" = 1 ] && curl -sf -H 'Sec-Fetch-Dest: iframe' http://127.0.0.1:8099/queen/ \
+      | cmp -s - board/index.html; then SMOKE_VALUE=1; fi
 fi
 PREV_KEPT=0
 cd /root

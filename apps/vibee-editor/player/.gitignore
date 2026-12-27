@@ -1,3 +1,5 @@
 .vercel
 .env
 .env*.local
+# The Queen's board, built by bin/helpers/build-board.sh
+/board/

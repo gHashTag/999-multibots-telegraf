@@ -17,6 +17,8 @@ import {
   gamePathFor,
   queenPage,
   queenPublicPage,
+  framedByThisApp,
+  isAppNotBoard,
 } from '@/lib/hive'
 import { IS_EMBED } from '@/lib/embed'
 import { API_BASE } from '@/config'
@@ -116,6 +118,8 @@ export default function HivePage() {
   const { lang, t } = useLanguage()
   const [loaded, setLoaded] = useState(false)
   const [stuck, setStuck] = useState(false)
+  // The frame opened this app instead of the board: the server has no board.
+  const [missing, setMissing] = useState(false)
   const loadedAt = useRef<number | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
@@ -288,7 +292,12 @@ export default function HivePage() {
       let hash = ''
       let drawn = false
       try {
-        hash = frame.contentWindow?.location.hash ?? ''
+        const at = frame.contentWindow?.location
+        if (isAppNotBoard(at?.pathname)) {
+          setMissing(true)
+          return
+        }
+        hash = at?.hash ?? ''
         const board = frame.contentDocument?.getElementById('root')
         drawn = (board?.childElementCount ?? 0) > 0
       } catch {
@@ -321,14 +330,26 @@ export default function HivePage() {
   // Inside the game's TRI frame the hive IS the page around this frame.
   // Framing it again would nest game > app > game > app without end, so no
   // path that reaches /hive there (the welcome exit, a start_param, a typed
-  // link) gets a frame.
-  if (IS_EMBED) {
+  // link) gets a frame. The same when a server without the board answers
+  // /queen/ with this app: the page around us is already the game.
+  if (IS_EMBED || framedByThisApp()) {
     return (
       <div className="hive-page">
         <div className="hive-stage">
           <p className="hive-loading hive-inside-game">
             {t('hive.insideGame')}
           </p>
+        </div>
+      </div>
+    )
+  }
+
+  // No link: t27.ai/#/queen leads back to this very page.
+  if (missing) {
+    return (
+      <div className="hive-page">
+        <div className="hive-stage">
+          <p className="hive-loading">{t('hive.stuck')}</p>
         </div>
       </div>
     )
