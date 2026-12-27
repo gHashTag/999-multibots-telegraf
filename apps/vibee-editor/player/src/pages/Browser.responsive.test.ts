@@ -68,10 +68,14 @@ describe('the phone layout and the phone measurement agree', () => {
 
   it('lets full screen actually fill the screen, above the tab bar', () => {
     const rule = css.match(
-      /\.remote-browser--full \.remote-browser__stage \{([^}]*)\}/
+      /\.remote-browser--full \.remote-browser__live \{([^}]*)\}/
     )
     expect(rule).not.toBeNull()
     expect(rule![1]).toContain('position: fixed')
+    /* The strip stands above and the picture takes all that is left. */
+    expect(css).toMatch(
+      /\.remote-browser--full \.remote-browser__stage \{[^}]*flex: 1 1 0/
+    )
     /*
      * Not the inset: the transformed, already-moved body is what it is
      * positioned against in Telegram fullscreen (styles/telegram.css).
@@ -145,7 +149,7 @@ describe('the live screen scrolls instead of clipping the cards (owner, 2026-09-
 })
 
 describe('the agent at the wheel is visible from across the room', () => {
-  it('draws a band of light, not a hairline', () => {
+  it('draws one even line, thick enough to see and without a glow', () => {
     const rule = css.match(
       /\.remote-browser--minimal \.remote-browser__stage--working::after \{([^}]*)\}/
     )
@@ -153,7 +157,9 @@ describe('the agent at the wheel is visible from across the room', () => {
     const width = Number(/border-width:\s*(\d+)px/.exec(rule![1])?.[1])
     /* The owner asked for a thicker line; 2px was the one they could miss. */
     expect(width).toBeGreaterThanOrEqual(4)
-    expect(rule![1]).toMatch(/box-shadow:[^;]*rgba\(255, 255, 255/)
+    /* 2026-12-28: "crooked; minimal and black" -- the glow is gone. */
+    expect(rule![1]).toContain('border-color: #f8f8f8')
+    expect(rule![1]).not.toMatch(/box-shadow|animation/)
   })
 
   it('never takes a tap, whatever it draws', () => {
@@ -164,6 +170,6 @@ describe('the agent at the wheel is visible from across the room', () => {
   })
 
   it('says it on the island as well', () => {
-    expect(css).toMatch(/\.detent-sheet--working \{[^}]*rgba\(255, 255, 255/)
+    expect(css).toMatch(/\.detent-sheet--working \{[^}]*#f8f8f8/)
   })
 })

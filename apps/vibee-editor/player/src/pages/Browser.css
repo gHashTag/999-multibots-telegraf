@@ -146,39 +146,17 @@
   position: relative;
   width: 100%;
   border-radius: 14px;
-  padding: 3px;
+  padding: 1px;
+  background: rgba(255, 255, 255, 0.14);
   box-sizing: border-box;
 }
 
 .remote-browser__stage--working {
-  background: linear-gradient(
-    120deg,
-    rgba(255, 255, 255, 0.585),
-    rgba(255, 255, 255, 0.552),
-    rgba(255, 255, 255, 0.585),
-    rgba(255, 255, 255, 0.585)
-  );
-  background-size: 300% 300%;
-  animation: remote-browser-aura 5.5s ease-in-out infinite;
-  box-shadow:
-    0 0 18px rgba(255, 255, 255, 0.293),
-    0 0 44px rgba(255, 255, 255, 0.182);
+  background: rgba(255, 255, 255, 0.585);
 }
 
-@keyframes remote-browser-aura {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.remote-browser__stage--working .remote-browser__frame {
-  border-radius: 11px;
+.remote-browser__stage .remote-browser__frame {
+  border-radius: 13px;
 }
 
 /*
@@ -215,17 +193,6 @@
 
 .remote-browser__working--agent::before {
   background: #f8f8f8;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.455);
-}
-
-/*
- * A moving border next to a person who asked the system not to move things is
- * not a nice touch, it is a symptom trigger. The colour stays, the motion goes.
- */
-@media (prefers-reduced-motion: reduce) {
-  .remote-browser__stage--working {
-    animation: none;
-  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -369,7 +336,7 @@
  * No padding and no radius: the glow is a frame, and a frame around the
  * whole screen is a border eating the picture.
  * ───────────────────────────────────────────────────────────────────────── */
-.remote-browser--full .remote-browser__stage {
+.remote-browser--full .remote-browser__live {
   position: fixed;
   /*
    * ZERO, NOT THE INSET. In Telegram fullscreen the body itself is fixed,
@@ -385,13 +352,28 @@
   bottom: 0;
   left: 0;
   z-index: calc(var(--z-tabbar, 900) + 10);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: #000;
+}
+
+/* The strip, when there is one, stands above; the picture takes the rest. */
+.remote-browser--full .remote-browser__stage {
+  flex: 1 1 0;
   width: auto;
   height: auto;
   min-height: 0;
   padding: 0;
   border-radius: 0;
   background: #000;
-  box-shadow: none;
+}
+
+/* It ends above the island: nothing of the page is under it. */
+.remote-browser--minimal .remote-browser__stage {
+  margin-bottom: calc(
+    var(--sheet-peek, 60px) + 16px + var(--app-safe-bottom, 0px)
+  );
 }
 
 .remote-browser--full .remote-browser__frame {
@@ -563,11 +545,11 @@
  * the stage and blind to the finger: nothing over the picture takes a tap.
  * ───────────────────────────────────────────────────────────────────────── */
 /*
- * THE AGENT AT THE WHEEL IS SEEN FROM ACROSS THE ROOM (owner, 2026-09-23:
- * "make the line under the agent's control thicker, improve how that mode
- * looks"). A hairline was polite and easy to miss; this is a band of light
- * around the whole screen that breathes, with the glow falling inwards over
- * the picture and nothing of it taking a tap.
+ * THE AGENT AT THE WHEEL IS ONE EVEN WHITE LINE (owner, 2026-12-28: "crooked;
+ * make it minimal and black, ours"). The band of light that breathed here
+ * covered the edges of the page and read as a grey, uneven frame. It keeps the
+ * width they asked for on 2026-09-23 so it is seen across a room. The island
+ * says the same in words.
  */
 .remote-browser--minimal .remote-browser__stage::after {
   content: '';
@@ -576,28 +558,11 @@
   pointer-events: none;
   border: 0 solid transparent;
   border-radius: inherit;
-  transition:
-    border-width 240ms ease,
-    border-color 300ms ease,
-    box-shadow 300ms ease;
 }
 
 .remote-browser--minimal .remote-browser__stage--working::after {
-  border-width: 5px;
-  border-color: rgba(255, 255, 255, 0.585);
-  box-shadow:
-    inset 0 0 36px rgba(255, 255, 255, 0.195),
-    inset 0 0 4px rgba(255, 255, 255, 0.358);
-  animation: remote-browser-edge 2.4s ease-in-out infinite;
-}
-
-@keyframes remote-browser-edge {
-  50% {
-    border-color: rgba(255, 255, 255, 0.293);
-    box-shadow:
-      inset 0 0 20px rgba(255, 255, 255, 0.104),
-      inset 0 0 3px rgba(255, 255, 255, 0.195);
-  }
+  border-width: 4px;
+  border-color: #f8f8f8;
 }
 
 /* A notice or an error would sit under the picture; it floats as glass. */
@@ -622,6 +587,14 @@
   border-color: rgba(255, 255, 255, 0.325);
 }
 
+/* The island is the same black as the window: one thin line, no glass. */
+.remote-browser--minimal .detent-sheet--glass {
+  background: #000;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* The page's own title is under the picture anyway; say nothing twice. */
 .remote-browser--minimal .remote-browser__head {
   display: none;
@@ -632,19 +605,9 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .remote-browser--minimal .remote-browser__stage--working::after {
-    animation: none;
-  }
-}
-
 /* The island says it too: a green edge and a brighter line while it works. */
 .detent-sheet--working {
-  border-color: rgba(255, 255, 255, 0.358) !important;
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.163),
-    0 0 28px rgba(255, 255, 255, 0.143) !important;
+  border-color: #f8f8f8 !important;
 }
 
 .detent-sheet--working .detent-sheet__grabber {
@@ -669,30 +632,35 @@
 
 /* ─────────────────────────────────────────────────────────────────────────
  * THE TAB STRIP OVER A FULL-SCREEN PICTURE (components/Browser/TabStrip).
- * In the full and minimal views the picture covers the app, so the strip is
- * laid over it at the top and the picture starts below the strip's row.
+ * It stands above the picture, never on it, and only when there is a choice
+ * of pages. Black, one thin line a tab, the chosen one white.
  * ───────────────────────────────────────────────────────────────────────── */
-.remote-browser--tabs {
-  --tab-strip-h: calc(var(--touch-target, 44px) + 8px);
-}
-
 .remote-browser--full.remote-browser--tabs .tab-strip {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: calc(var(--z-tabbar, 900) + 11);
   margin: 0;
-  padding: 4px 6px;
+  padding: 6px 8px 0;
   background: #000;
 }
 
-.remote-browser--full.remote-browser--tabs .tab-strip__refused {
-  position: absolute;
-  top: 100%;
-  left: 8px;
+.remote-browser--full.remote-browser--tabs .tab-strip__row {
+  max-height: 98px;
 }
 
-.remote-browser--full.remote-browser--tabs .remote-browser__stage {
-  top: var(--tab-strip-h);
+.remote-browser--full.remote-browser--tabs .tab-strip__tab {
+  height: 44px;
+  border-radius: 999px;
+  background: #000;
+}
+
+.remote-browser--full.remote-browser--tabs .tab-strip__host {
+  display: none;
+}
+
+.remote-browser--full.remote-browser--tabs .tab-strip__title {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.remote-browser--full.remote-browser--tabs .tab-strip__new {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
 }

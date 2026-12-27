@@ -1,4 +1,4 @@
-"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys, /api/passport, /api/onboarding, /api/crew, /api/rooms, /api/chats, /api/promo, /api/files, /api/invite, /api/replies, /i, /api/voiceover and /mcp to the site blocks of app.t27.ai and of the sslip name.
+"""Adds handles for /api/agent/models, /api/agent/run, /api/agent/keys, /api/passport, /api/onboarding, /api/crew, /api/rooms, /api/chats, /api/promo, /api/files, /api/invite, /api/replies, /i, /api/voiceover, /live, /watch and /mcp to the site blocks of app.t27.ai and of the sslip name.
 
 They go right under the opening brace: handle blocks are mutually exclusive and the first match wins, so
 nothing below them changes for any other address. Blocks of other projects are left alone. Run twice, it
@@ -35,6 +35,8 @@ DOORS = [(name, prefix, port) for name, prefix, port, on in (
     # My voice over my film.
     ("t27voice", "/api/voiceover /api/voiceover/*", int(os.environ.get("PORT") or 8094), os.environ.get("VOICE") == "yes"),
     ("t27road", "/api/onboarding/*", int(os.environ.get("PORT") or 8094), os.environ.get("ROAD") == "yes"),
+    # The picture of a person's browser. Without it the app answers /live/ with itself and frames itself forever.
+    ("t27live", "/live/* /watch/*", 8090, os.environ.get("LIVE") == "yes"),
     # The gate of /mcp. When it does not answer, Caddy goes to the render server itself.
     ("t27mcp", "/mcp", int(os.environ.get("PORT") or 8094), os.environ.get("MCP") == "yes"),
 ) if on]
@@ -67,6 +69,12 @@ while i < len(lines):
                 proxy = [f"\t\treverse_proxy 127.0.0.1:{port}"]
                 if name == "t27mcp":
                     proxy = [f"\t\treverse_proxy 127.0.0.1:{port} 127.0.0.1:8090 {{", "\t\t\tlb_policy first", "\t\t\tlb_try_duration 3s", "\t\t\tfail_duration 10s", "\t\t}"]
+                if name == "t27live":
+                    # Every frame at once, and only we and Telegram may frame it.
+                    proxy = [
+                        "\t\theader ?Content-Security-Policy \"frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://t27.ai\"",
+                        f"\t\treverse_proxy 127.0.0.1:{port} {{", "\t\t\tflush_interval -1", "\t\t}",
+                    ]
                 out += [f"\t@{name} path {prefix}", f"\thandle @{name} {{", *proxy, "\t}"]
                 print(f"{names[0]}: {prefix} -> {port}")
     depth += len(re.findall(r"\{(?=\s*$)", bare)) - (1 if bare.strip() == "}" else 0)
