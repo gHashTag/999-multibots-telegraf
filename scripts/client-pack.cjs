@@ -27,7 +27,7 @@
 
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://app.t27.ai'
 
 /** The parts no tool can do for the person. Printed, never skipped. */
 const HUMAN_ONLY = [

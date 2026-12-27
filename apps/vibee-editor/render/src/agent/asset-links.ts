@@ -47,12 +47,10 @@
 export function assetOrigins(): string[] {
   const bucket =
     process.env.S3_PUBLIC_URL ||
-    `${process.env.AWS_ENDPOINT_URL_S3 || 'https://fly.storage.tigris.dev'}/${
+    `${process.env.AWS_ENDPOINT_URL_S3 || ''}/${
       process.env.BUCKET_NAME || process.env.S3_BUCKET || 'vibee-assets'
     }`
-  const proxy = `${
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
-  }/s3`
+  const proxy = `${process.env.PUBLIC_URL || 'https://app.t27.ai'}/s3`
   return [bucket, proxy]
     .map(s => s.trim().replace(/\/+$/, ''))
     .filter(Boolean)

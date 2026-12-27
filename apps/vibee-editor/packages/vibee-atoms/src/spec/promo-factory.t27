@@ -56,6 +56,8 @@ module automation::promo_factory {
     pub const SLIDES : u32 = 3;
     pub const POST_SIZE : str = "1080x1350";
     pub const STORY_SIZE : str = "720x1280";
+    // Raised when the drawings change: pictures of an older look are taken again.
+    pub const LOOK : u32 = 1;
     pub const MEDIA_MAX : u32 = 29000000;
 
     // ---- how it is counted and who earns

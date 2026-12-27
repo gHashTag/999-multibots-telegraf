@@ -16,7 +16,7 @@ import { Readable } from 'node:stream'
 // S3 client for downloading videos
 const s3Client = new S3Client({
   region: process.env.AWS_REGION || 'auto',
-  endpoint: process.env.AWS_ENDPOINT_URL_S3 || 'https://fly.storage.tigris.dev',
+  endpoint: process.env.AWS_ENDPOINT_URL_S3 || undefined,
   credentials: process.env.AWS_ACCESS_KEY_ID
     ? {
         accessKeyId: process.env.AWS_ACCESS_KEY_ID,

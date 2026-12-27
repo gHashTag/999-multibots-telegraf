@@ -11,7 +11,7 @@
  */
 const { execFileSync } = require('child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://app.t27.ai'
 
 function agentKey() {
   const fromEnv = (

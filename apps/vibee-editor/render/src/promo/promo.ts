@@ -17,6 +17,7 @@ import {
   DAY_MS as DAY,
   INSTAGRAM_A_DAY_MAX,
   LATE_MAX_MIN,
+  LOOK,
   MEDIA_MAX,
   PLACES_MAX,
   PLAN_DAYS,
@@ -70,6 +71,7 @@ const TABLES = [
      subject TEXT NOT NULL, kind TEXT NOT NULL, n INT NOT NULL, type TEXT NOT NULL,
      bytes BYTEA NOT NULL, made_at TIMESTAMPTZ NOT NULL DEFAULT now(),
      PRIMARY KEY (subject, kind, n))`,
+  `ALTER TABLE promo_media ADD COLUMN IF NOT EXISTS look INT NOT NULL DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS promo_clicks (
      post INT NOT NULL, day DATE NOT NULL DEFAULT current_date, n INT NOT NULL DEFAULT 1,
      PRIMARY KEY (post, day))`,
@@ -206,7 +208,7 @@ interface Row {
 const mediaOf = async (db: Db, subject: string, kind: PromoKind) =>
   (
     await db.query(
-      `SELECT bytes FROM promo_media WHERE subject = $1 AND kind = $2 ORDER BY n`,
+      `SELECT bytes FROM promo_media WHERE subject = $1 AND kind = $2 AND look = ${LOOK} ORDER BY n`,
       [subject, kind]
     )
   ).rows.map(r => r.bytes as Buffer)
@@ -360,7 +362,7 @@ async function view(d: PromoDeps, owner: string, admin: boolean) {
   const { rows } = await db.query(
     `SELECT p.id, p.at::text AS at, p.kind, p.subject, p.body, p.state, p.went,
             coalesce((SELECT sum(n)::int FROM promo_clicks c WHERE c.post = p.id), 0) AS clicks,
-            (SELECT count(*)::int FROM promo_media m WHERE m.subject = p.subject AND m.kind = p.kind) AS parts
+            (SELECT count(*)::int FROM promo_media m WHERE m.subject = p.subject AND m.kind = p.kind AND m.look = ${LOOK}) AS parts
        FROM promo_posts p WHERE p.owner = $1 AND p.at > $2 ORDER BY p.at`,
     [owner, now - 7 * DAY]
   )
@@ -551,8 +553,9 @@ export async function handlePromo(
     if (!right) return json(400, { ok: false, error: 'not a jpeg or an mp4' })
     // Pictures are shared by all factories; only an admin takes one anew.
     await db.query(
-      `INSERT INTO promo_media (subject, kind, n, type, bytes) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (subject, kind, n) DO ${admin ? 'UPDATE SET bytes = EXCLUDED.bytes, made_at = now()' : 'NOTHING'}`,
+      `INSERT INTO promo_media (subject, kind, n, type, bytes, look) VALUES ($1, $2, $3, $4, $5, ${LOOK})
+       ON CONFLICT (subject, kind, n) DO UPDATE SET bytes = EXCLUDED.bytes, look = EXCLUDED.look, made_at = now()
+       ${admin ? '' : 'WHERE promo_media.look < EXCLUDED.look'}`,
       [subject, kind, n, TYPES[kind], bytes]
     )
     return json(200, { ok: true })

@@ -129,10 +129,7 @@ describe('voice_clone_speak: locked to the owner and keepers', () => {
       'http on the render /s3/',
       'http://vibee-render-production.up.railway.app/s3/owner/voice.ogg',
     ],
-    [
-      'doubled slash /s3//',
-      'https://vibee-render-production.up.railway.app/s3//owner/voice.ogg',
-    ],
+    ['doubled slash /s3//', 'https://app.t27.ai/s3//owner/voice.ogg'],
   ])(
     "refuses the owner's sample spelled another way (%s) by its content",
     async (_label, spelling) => {

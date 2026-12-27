@@ -22,8 +22,7 @@ process.env.MEDIA_RETRY_BASE_MS = '0'
 process.env.MEDIA_DESCRIBE_PAUSE_MS = '0'
 const OWNER = '144022504'
 const LEAD = '900000001'
-const SHELF =
-  'https://vibee-render-production.up.railway.app/s3/assets/1-voice.ogg'
+const SHELF = 'https://app.t27.ai/s3/assets/1-voice.ogg'
 
 interface Row {
   id: number
@@ -1818,7 +1817,7 @@ describe('reading a streamed transcription', () => {
  * audio". `.oga` matters for a plainer reason -- it is what Telegram calls a
  * voice note on some paths, which is exactly the thing this feature is for.
  */
-const SHELF_ORIGIN = 'https://vibee-render-production.up.railway.app'
+const SHELF_ORIGIN = 'https://app.t27.ai'
 
 describe('what may be handed to a transcriber', () => {
   it('takes every container ffmpeg opens, not just the four a chat model takes', async () => {

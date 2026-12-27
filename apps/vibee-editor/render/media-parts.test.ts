@@ -18,7 +18,7 @@ import type { ChatMessage } from './src/agent/chat'
  *   the loop length.
  */
 
-const SHELF = 'https://vibee-render-production.up.railway.app'
+const SHELF = 'https://app.t27.ai'
 const IMG = `${SHELF}/s3/assets/1788-cat.jpg`
 const VOICE = `${SHELF}/s3/assets/1788-voice.ogg`
 const VOICE_LINE = `[attached audio: voice.ogg; mime=audio/ogg; url=${VOICE}]`
@@ -62,10 +62,7 @@ describe('which URLs may be handed to a provider', () => {
       usableMediaUrl('http://169.254.169.254/s3/a.jpg', 'image')
     ).toBeNull()
     expect(
-      usableMediaUrl(
-        'https://vibee-render-production.up.railway.app.evil.com/s3/a.jpg',
-        'image'
-      )
+      usableMediaUrl('https://app.t27.ai.evil.com/s3/a.jpg', 'image')
     ).toBeNull()
   })
 

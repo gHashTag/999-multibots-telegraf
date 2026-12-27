@@ -253,7 +253,7 @@ export default defineConfig({
        * an iframe here and a separate tab there.
        */
       '/live': {
-        target: 'https://vibee-render-production.up.railway.app',
+        target: 'https://app.t27.ai',
         changeOrigin: true,
         secure: true,
         ws: true,

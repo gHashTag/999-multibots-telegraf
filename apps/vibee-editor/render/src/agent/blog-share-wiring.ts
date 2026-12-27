@@ -570,9 +570,10 @@ export function xComposerText(box: number): string {
 
 /** The post the API connectors are given: the card lives at our own address. */
 function cardPost(a: Article) {
-  const base = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
-  ).replace(/\/+$/, '')
+  const base = (process.env.PUBLIC_URL || 'https://app.t27.ai').replace(
+    /\/+$/,
+    ''
+  )
   return {
     title: a.title,
     link: a.link,

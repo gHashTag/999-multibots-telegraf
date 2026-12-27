@@ -97,7 +97,7 @@ describe('business replies carry in-Telegram links only', () => {
     expect(answers).toHaveLength(1)
 
     answers[0](
-      'Смотрите в ленте: https://app.t27.ai/feed, а агент тут https://vibee-editor-production.up.railway.app/chat.'
+      'Смотрите в ленте: https://app.t27.ai/feed, а агент тут https://app.t27.ai/chat.'
     )
     await vi.advanceTimersByTimeAsync(0)
 

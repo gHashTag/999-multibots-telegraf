@@ -341,8 +341,9 @@ export async function withTask(
   raw: unknown
 ): Promise<ThreadGate> {
   if (!gate.ok || raw == null || raw === '') return gate
-  const { resolveTask, taskThread, taskLabel, combines } =
-    await import('./task-thread')
+  const { resolveTask, taskThread, taskLabel, combines } = await import(
+    './task-thread'
+  )
   if (
     gate.supervisor ||
     !combines(!!gate.client, !!gate.room, !!gate.conversation)
@@ -514,7 +515,7 @@ const CARD = () => {
       шаг2: 'Шлите POST на этот же адрес с заголовком X-Agent-Key: <ключ>.',
       шаг3: 'Начните с {"jsonrpc":"2.0","id":1,"method":"tools/list"}.',
       пример:
-        'curl -s https://vibee-render-production.up.railway.app/mcp ' +
+        'curl -s https://app.t27.ai/mcp ' +
         "-H 'X-Agent-Key: КЛЮЧ' -H 'Content-Type: application/json' " +
         '-d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'',
     },
@@ -1927,8 +1928,9 @@ export async function handleAgentConversations(
   telegramId: string,
   getPool: () => any
 ) {
-  const { listConversations, renameConversation } =
-    await import('./conversation')
+  const { listConversations, renameConversation } = await import(
+    './conversation'
+  )
   if (req.method === 'GET') {
     const gate = await threadFor(null, telegramId, getPool, agentParam(req))
     if (!gate.ok)

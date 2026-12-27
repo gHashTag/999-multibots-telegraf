@@ -61,12 +61,20 @@ const sides = (size: string) => {
   return { w, h }
 }
 
+/** A drawing kept by the browser from before an update would be filmed again. */
+let drawn: Promise<unknown> | null = null
+const drawings = () =>
+  (drawn ??= fetch('/kit/deck/plates.json', { cache: 'reload' })
+    .then(r => r.arrayBuffer())
+    .catch(() => (drawn = null)))
+
 /** Films one item here and hands it to the server; false when it was stopped. */
 export async function filmItem(
   x: PromoItem,
   tell: (p: number) => void,
   held: (stop: (() => void) | null) => void
 ): Promise<boolean> {
+  await drawings()
   const code = await pack({
     v: 1,
     lang: 'ru',

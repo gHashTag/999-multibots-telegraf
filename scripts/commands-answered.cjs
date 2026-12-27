@@ -46,7 +46,7 @@ const {
 
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://vibee-render-production.up.railway.app'
+  'https://app.t27.ai'
 /** Whose correspondence: the first admin, as every other owner-side tool. */
 const OWNER =
   process.env.OWNER_TELEGRAM_ID ||

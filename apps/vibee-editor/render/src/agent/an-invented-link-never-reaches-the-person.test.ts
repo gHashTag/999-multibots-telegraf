@@ -27,18 +27,14 @@ const SPLICED = `${BASE}/assets/1789924443235674-agent-edit-1789924443235613.png
 
 beforeEach(() => {
   vi.stubEnv('S3_PUBLIC_URL', BASE)
-  vi.stubEnv('PUBLIC_URL', 'https://vibee-render-production.up.railway.app')
+  vi.stubEnv('PUBLIC_URL', 'https://app.t27.ai')
 })
 afterEach(() => vi.unstubAllEnvs())
 
 describe('what counts as one of our addresses', () => {
   it('both shapes the service hands out, and nobody else', () => {
     expect(isAssetUrl(REAL_A)).toBe(true)
-    expect(
-      isAssetUrl(
-        'https://vibee-render-production.up.railway.app/s3/assets/x.png'
-      )
-    ).toBe(true)
+    expect(isAssetUrl('https://app.t27.ai/s3/assets/x.png')).toBe(true)
     expect(isAssetUrl('https://example.com/assets/x.png')).toBe(false)
     // A link to the docs is a link to the docs. The gate is about files.
     expect(isAssetUrl('https://t.me/t27ai_bot')).toBe(false)

@@ -17,7 +17,7 @@ import path from 'node:path'
 const TEMPLATE = path.resolve(__dirname, '../../../nginx/default.conf.template')
 
 const BRIDGE_CSP =
-  "default-src 'none'; script-src 'self'; connect-src https://vibee-render-production.up.railway.app; style-src 'self'; frame-ancestors https://t27.ai"
+  "default-src 'none'; script-src 'self'; connect-src https://app.t27.ai; style-src 'self'; frame-ancestors https://t27.ai"
 
 const LOCATIONS = ['= /bridge', '^~ /bridge/']
 

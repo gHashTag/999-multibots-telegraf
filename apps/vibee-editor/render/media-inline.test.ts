@@ -28,7 +28,7 @@ import { docxOf, pdfOf, zipOf } from './test-support/files'
  * provider takes.
  */
 
-const SHELF = 'https://vibee-render-production.up.railway.app'
+const SHELF = 'https://app.t27.ai'
 const DOC = `${SHELF}/s3/assets/1788-plan.txt`
 const PDF = `${SHELF}/s3/assets/1788-report.pdf`
 const DOCX = `${SHELF}/s3/assets/1788-deck.docx`
@@ -842,7 +842,7 @@ describe('the live turn hears what the sweep hears', () => {
      * happily while this function still asks the other gate, and one did.
      */
     const heard = await transcribeShelfAudioNow(
-      'https://vibee-render-production.up.railway.app/s3/assets/r.mp4',
+      'https://app.t27.ai/s3/assets/r.mp4',
       'r.mp4',
       20_000
     )

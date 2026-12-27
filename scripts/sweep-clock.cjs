@@ -29,7 +29,7 @@
 
 const { execSync } = require('node:child_process')
 
-const BASE = 'https://vibee-render-production.up.railway.app'
+const BASE = 'https://app.t27.ai'
 const OWNER = '144022504'
 
 /** From hiveNote.ts: a holding seller writes one line per heartbeat. */

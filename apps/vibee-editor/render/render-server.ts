@@ -715,26 +715,9 @@ import { TICK_MS as ENGAGE_TICK_MS } from './src/spec/engage-desk.gen'
 /**
  * Адреса сервисов. Inlined, чтобы не тянуть workspace-зависимость в Docker.
  *
- * ВСЕ ЧЕТЫРЕ значения указывали на fly.dev — площадку, с которой проект ушёл
- * на Railway. Проверено 24.08.2026 запросом, а не чтением:
- *
- *   vibee-telegram-bridge.fly.dev   NXDOMAIN — хоста НЕ СУЩЕСТВУЕТ
- *   vibee-player.fly.dev            NXDOMAIN — хоста НЕ СУЩЕСТВУЕТ
- *   vibee-render-server.fly.dev     DNS есть, но это тоже мёртвая площадка
- *
- * В этом же файле уже стояли комментарии «fly.dev мёртв давно» — то есть про
- * это знали и чинили точечно (см. проксирование ниже), а сами константы
- * остались. Так и живёт: одно место починено, источник — нет.
- *
- * Что заменено на живое (Railway, проверено HTTP 200):
- *   remotion / mcp — этот же сервис; свой адрес берём из переменной, а не
- *     угадываем: сервис может стоять за своим доменом.
- *   player — адрес мини-аппа, он попадает В ТЕКСТ ПОСТА как ссылка «смотреть
- *     ленту». То есть мёртвый player давал мёртвую ссылку читателю.
- *
- * bridge заменить НЕ НА ЧТО: хоста нет, и в Railway сервиса-моста тоже нет.
- * Оставлен как есть и помечен — см. обработчик post_to_telegram, где отказ
- * больше не молчит.
+ * One address, our own: PUBLIC_URL, or app.t27.ai without it. The bridge to
+ * Telegram is removed: there was no such service, a reel goes straight through
+ * the Bot API (postReelToChannel).
  */
 /**
  * Собственный домен проекта — то, что видит человек в подписи поста.
@@ -756,13 +739,8 @@ import { TICK_MS as ENGAGE_TICK_MS } from './src/spec/engage-desk.gen'
 const CANONICAL_SITE = process.env.CANONICAL_SITE || 't27.ai'
 
 const SERVICE_ENDPOINTS = {
-  remotion:
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app',
-  mcp:
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app',
-  // dead-domain-ok: замены нет, отказ теперь виден в ответе публикации
-  bridge:
-    process.env.TELEGRAM_BRIDGE_URL || 'https://vibee-telegram-bridge.fly.dev',
+  remotion: process.env.PUBLIC_URL || 'https://app.t27.ai',
+  mcp: process.env.PUBLIC_URL || 'https://app.t27.ai',
   /*
    * `player` (PLAYER_URL || app.t27.ai) stood here, read by nothing. Removed
    * 2026-09-22: a link to the app for a person is the bot's t.me link
@@ -773,9 +751,8 @@ const SERVICE_ENDPOINTS = {
 /**
  * Публикация готового ролика в Telegram-канал — НАПРЯМУЮ через Bot API.
  *
- * Почему не через «мост». Раньше здесь стоял запрос к
- * vibee-telegram-bridge.fly.dev — отдельному сервису, которого НЕ СУЩЕСТВУЕТ
- * (NXDOMAIN, проверено запросом). Ни один ролик за всё время в канал не ушёл,
+ * Not through a bridge: a separate service was asked here and it never existed.
+ * Ни один ролик за всё время в канал не ушёл, // cyrillic-ok
  * а публикация при этом отвечала успехом.
  *
  * Поднимать мост заново не нужно: у этого сервиса УЖЕ есть токены ботов
@@ -1007,8 +984,7 @@ console.log(
 )
 
 // S3/Tigris Configuration
-const S3_ENDPOINT =
-  process.env.AWS_ENDPOINT_URL_S3 || 'https://fly.storage.tigris.dev'
+const S3_ENDPOINT = process.env.AWS_ENDPOINT_URL_S3 || ''
 const S3_BUCKET =
   process.env.BUCKET_NAME || process.env.S3_BUCKET || 'vibee-assets'
 const S3_PUBLIC_URL = process.env.S3_PUBLIC_URL || `${S3_ENDPOINT}/${S3_BUCKET}`
@@ -1028,7 +1004,7 @@ const forcePathStyle =
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION || 'auto',
-  endpoint: S3_ENDPOINT,
+  endpoint: S3_ENDPOINT || undefined,
   forcePathStyle,
   credentials: process.env.AWS_ACCESS_KEY_ID
     ? {
@@ -1881,9 +1857,10 @@ async function uploadedAssetResult(key: string): Promise<UploadedAsset> {
    * Only the host is added, from PUBLIC_URL -- the same variable and fallback
    * already used for the remotion and mcp URLs above.
    */
-  const PUBLIC_BASE = (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
-  ).replace(/\/+$/, '')
+  const PUBLIC_BASE = (process.env.PUBLIC_URL || 'https://app.t27.ai').replace(
+    /\/+$/,
+    ''
+  )
   const proxyUrl = `${PUBLIC_BASE}/s3/${key}`
   const directUrl = `${S3_PUBLIC_URL}/${key}`
   // Signed URLs are credentials. Log the stable object key only.
@@ -6468,9 +6445,7 @@ const server = createServer(async (req, res) => {
     // дублированием. Значит запрос сюда за медиа — всегда ошибка вызывающего,
     // а не отсутствующий файл. Прошлый текст «File not found» это скрывал:
     // из него не было видно, ни почему файла нет, ни куда идти.
-    const MEDIA_HINT =
-      process.env.MEDIA_ORIGIN ||
-      'https://vibee-editor-production.up.railway.app' // app-link-ok: a 404 hint for a developer, not a link to a person
+    const MEDIA_HINT = process.env.MEDIA_ORIGIN || 'https://app.t27.ai' // app-link-ok: a 404 hint for a developer, not a link to a person
     console.log(
       `❌ Media requested from the render server: ${filePath}\n` +
         `   Этот сервер не хранит public/. Правильный адрес: ${MEDIA_HINT}${req.url}\n` +
@@ -8419,8 +8394,8 @@ const server = createServer(async (req, res) => {
          * Отказ БОЛЬШЕ НЕ МОЛЧИТ. Раньше здесь стоял `catch` с одним
          * `console.warn`, а ответ всё равно уходил `success: true`. Человеку
          * в мини-аппе галочка «Также опубликовать в Telegram» подтверждала
-         * успех, которого не было: адрес моста — `vibee-telegram-bridge.fly.dev`,
-         * и он отвечает NXDOMAIN, то есть хоста не существует вовсе.
+         * успех, которого не было:
+         * a service that never existed was asked.
          *
          * Сколько это стоило: за всё время ни один ролик не ушёл в канал, а
          * лента внутри приложения набрала 22 просмотра на 12 роликов. Продукт
@@ -11735,10 +11710,8 @@ const server = createServer(async (req, res) => {
       const row = result.rows[0]
       let avatarUrl = row.avatar_url
       if (avatarUrl && avatarUrl.includes('t.me/')) {
-        // fly.dev мёртв давно: проксируем своим путём, он публичен.
-        const self =
-          process.env.SELF_URL ||
-          'https://vibee-render-production.up.railway.app'
+        // проксируем своим путём, он публичен.
+        const self = process.env.SELF_URL || 'https://app.t27.ai'
         avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
       }
       res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -12186,9 +12159,7 @@ const server = createServer(async (req, res) => {
           }
           let avatarUrl = row.avatar_url
           if (avatarUrl && avatarUrl.includes('t.me/')) {
-            const self =
-              process.env.SELF_URL ||
-              'https://vibee-render-production.up.railway.app'
+            const self = process.env.SELF_URL || 'https://app.t27.ai'
             avatarUrl = `${self}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
@@ -12252,7 +12223,7 @@ const server = createServer(async (req, res) => {
           const row = fallbackResult.rows[0]
           let avatarUrl = row.creator_avatar
           if (avatarUrl && avatarUrl.includes('t.me/')) {
-            avatarUrl = `${process.env.SELF_URL || 'https://vibee-render-production.up.railway.app'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
+            avatarUrl = `${process.env.SELF_URL || 'https://app.t27.ai'}/proxy/image?url=${encodeURIComponent(avatarUrl)}`
           }
           profile = {
             id: String(row.telegram_id),

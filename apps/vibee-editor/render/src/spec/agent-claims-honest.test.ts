@@ -152,8 +152,7 @@ const outcome = (done: boolean, extra: Record<string, unknown> = {}) => ({
   [DONE]: done,
   ...extra,
 })
-const URL =
-  'https://vibee-render-production.up.railway.app/s3/assets/agent-edit-1.png'
+const URL = 'https://app.t27.ai/s3/assets/agent-edit-1.png'
 
 describe('the Director, 2026-10-09, replayed (#3921)', () => {
   const poster =

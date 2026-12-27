@@ -365,7 +365,7 @@ describe('crm_ingest_chats', () => {
     // the shelf's, never Telegram's.
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/1-${name}`,
-      url: `https://vibee-render-production.up.railway.app/s3/assets/1-${name}`,
+      url: `https://app.t27.ai/s3/assets/1-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     // No provider must be reached from a test: the background describe sees
@@ -436,7 +436,7 @@ describe('crm_ingest_chats', () => {
     // synthetic file names. The memory now says what the person saw sent.
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/3-${name}`,
-      url: `https://vibee-render-production.up.railway.app/s3/assets/3-${name}`,
+      url: `https://app.t27.ai/s3/assets/3-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     vi.stubGlobal(
@@ -486,7 +486,7 @@ describe('crm_ingest_chats', () => {
     // sender said may be seen once. The memory still knows one was sent.
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/4-${name}`,
-      url: `https://vibee-render-production.up.railway.app/s3/assets/4-${name}`,
+      url: `https://app.t27.ai/s3/assets/4-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     vi.stubGlobal(
@@ -533,7 +533,7 @@ describe('crm_ingest_chats', () => {
   it('a file whose message is already on the shelf is not downloaded again on the next pass', async () => {
     const put = vi.fn(async (_b: Buffer, name: string) => ({
       key: `assets/2-${name}`,
-      url: `https://vibee-render-production.up.railway.app/s3/assets/2-${name}`,
+      url: `https://app.t27.ai/s3/assets/2-${name}`,
     }))
     vi.doMock('./src/lib/s3-put', () => ({ s3PutBytes: put }))
     vi.stubGlobal(

@@ -33,8 +33,7 @@ import {
   HeadObjectCommand,
 } from '@aws-sdk/client-s3'
 
-const S3_ENDPOINT =
-  process.env.AWS_ENDPOINT_URL_S3 || 'https://fly.storage.tigris.dev'
+const S3_ENDPOINT = process.env.AWS_ENDPOINT_URL_S3 || ''
 const S3_BUCKET =
   process.env.BUCKET_NAME || process.env.S3_BUCKET || 'vibee-assets'
 const useCustomEndpoint = Boolean(process.env.AWS_ENDPOINT_URL_S3)
@@ -46,7 +45,7 @@ function s3(): S3Client {
   if (!client) {
     client = new S3Client({
       region: process.env.AWS_REGION || 'auto',
-      endpoint: S3_ENDPOINT,
+      endpoint: S3_ENDPOINT || undefined,
       forcePathStyle,
       credentials: process.env.AWS_ACCESS_KEY_ID
         ? {
@@ -61,9 +60,7 @@ function s3(): S3Client {
 
 /** The shelf's public origin, the same fallback as everywhere else. */
 export function shelfBase(): string {
-  return (
-    process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app'
-  ).replace(/\/+$/, '')
+  return (process.env.PUBLIC_URL || 'https://app.t27.ai').replace(/\/+$/, '')
 }
 
 /** `${PUBLIC_URL}/s3/<key>` -- the proxy URL the provider may be handed. */

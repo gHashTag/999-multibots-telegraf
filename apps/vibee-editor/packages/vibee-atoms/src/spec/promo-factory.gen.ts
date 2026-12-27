@@ -26,6 +26,7 @@ export const STATES = ["planned", "sending", "sent", "failed", "skipped", "unkno
 export const SLIDES = 3 satisfies number;
 export const POST_SIZE = "1080x1350" satisfies string;
 export const STORY_SIZE = "720x1280" satisfies string;
+export const LOOK = 1 satisfies number;
 export const MEDIA_MAX = 29000000 satisfies number;
 export const UTM_SOURCES = ["telegram", "instagram"] as const satisfies readonly [string, string];
 export const UTM_MEDIUMS = ["post", "story"] as const satisfies readonly [string, string];
@@ -39,7 +40,7 @@ export const SHARE_SET_BY_OWNER = true satisfies boolean;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOPICS", "TURN", "TURN_T27", "POST_AT", "STORY_AT", "PLAN_DAYS", "REPEAT_DAYS", "LATE_MAX_MIN", "TICK_S", "DAY_MS", "INSTAGRAM_A_DAY_MAX", "STARTS_BY_PRESS", "ONLY_OWN_PLACES", "PLACES_MAX", "NEVER_TWICE", "STATES", "SLIDES", "POST_SIZE", "STORY_SIZE", "MEDIA_MAX", "UTM_SOURCES", "UTM_MEDIUMS", "MANAGER_HAS_OWN_ACCOUNT", "SHARE_SET_BY_OWNER"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "TOPICS", "TURN", "TURN_T27", "POST_AT", "STORY_AT", "PLAN_DAYS", "REPEAT_DAYS", "LATE_MAX_MIN", "TICK_S", "DAY_MS", "INSTAGRAM_A_DAY_MAX", "STARTS_BY_PRESS", "ONLY_OWN_PLACES", "PLACES_MAX", "NEVER_TWICE", "STATES", "SLIDES", "POST_SIZE", "STORY_SIZE", "LOOK", "MEDIA_MAX", "UTM_SOURCES", "UTM_MEDIUMS", "MANAGER_HAS_OWN_ACCOUNT", "SHARE_SET_BY_OWNER"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

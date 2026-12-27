@@ -376,7 +376,7 @@ const WORDS = {
 
 /** Where the calendar file lives. Public, behind the meeting's own ics_token. */
 export const icsUrl = (m: Pick<Meeting, 'ics_token'>) =>
-  `${(process.env.PUBLIC_URL || 'https://vibee-render-production.up.railway.app').replace(/\/+$/, '')}${SPEC.ICS_PATH}?t=${encodeURIComponent(m.ics_token)}`
+  `${(process.env.PUBLIC_URL || 'https://app.t27.ai').replace(/\/+$/, '')}${SPEC.ICS_PATH}?t=${encodeURIComponent(m.ics_token)}`
 
 /** UTC as the words an old client shows in place of the time entity. */
 const utcWords = (d: Date) =>
