@@ -1,0 +1,104 @@
+/* Places only: how a chip, a card and a tab look is the Kit's (Kit/controls.css). */
+.profile-rooms {
+  margin-top: 20px;
+}
+.profile-rooms > .kit-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.profile-rooms > .kit-chips > button {
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 4px;
+}
+.profile-rooms > .kit-word {
+  margin: 4px 0 8px;
+  pointer-events: none;
+}
+/* The page scrolls. A second scroll inside of it caught the finger. */
+.profile-rooms .profile-tabs__content {
+  max-height: none;
+  overflow: visible;
+}
+
+/* The ways out of the profile: one row under the name, not three over it. */
+.profile-doors {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.profile-doors .hive-account-entry {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  margin: 0;
+  padding: 10px 8px;
+  text-align: center;
+}
+.profile-doors .hive-account-entry span {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.profile-doors .hive-account-entry svg:last-child {
+  display: none;
+}
+
+.profile-page:has(.profile-rooms) .profile-header__edit-btn {
+  min-height: var(--kit-touch, 44px);
+}
+
+/* On a phone the face stands beside the name, so the rooms are in sight. */
+@media (max-width: 640px) {
+  .profile-page:has(.profile-rooms) .profile-header {
+    padding: 0 16px 14px;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__top {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 14px;
+    text-align: left;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__avatar {
+    width: 72px;
+    height: 72px;
+    margin: 0;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__info {
+    align-items: flex-start;
+    margin: 0;
+    padding-top: 12px;
+    text-align: left;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__name {
+    justify-content: flex-start;
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+  .profile-page:has(.profile-rooms)
+    :is(.profile-header__username, .profile-header__bio) {
+    margin: 0 0 4px;
+    font-size: 14px;
+    text-align: left;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__actions {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__edit-btn {
+    width: 100%;
+  }
+  .profile-page:has(.profile-rooms) .profile-header__stats {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .profile-doors .hive-account-entry {
+    min-height: 60px;
+  }
+}

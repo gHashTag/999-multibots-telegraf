@@ -11,6 +11,7 @@ export type DustMark =
   | 'god'
   | 'builder'
   | 'telegram'
+  | 'coin'
 
 /** Lines in a box of 24 units, as an icon. */
 const LINES: Record<Exclude<DustMark, 'tri'>, string> = {
@@ -24,6 +25,7 @@ const LINES: Record<Exclude<DustMark, 'tri'>, string> = {
   god: 'M7 7.8a4.2 4.2 0 1 0 0 8.4c4.2 0 5.8-8.4 10-8.4a4.2 4.2 0 1 1 0 8.4c-4.2 0-5.8-8.4-10-8.4Z',
   // Builder: a block that others are built of.
   telegram: 'M3 11.2L21 4l-3.4 16-5.2-4.1L9.6 19l-.8-5.3L21 4M3 11.2l5.8 2.5',
+  coin: 'M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4ZM12 7l4.4 8.2H7.6Z',
   builder: 'M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4ZM4 7.4l8 4.6 8-4.6M12 12v9.2',
   face: 'M12 3.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6ZM3.6 21.2c.6-4.2 4-6 8.4-6s7.8 1.8 8.4 6',
 }

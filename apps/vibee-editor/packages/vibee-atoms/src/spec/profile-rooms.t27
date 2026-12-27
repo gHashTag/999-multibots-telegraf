@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/profile-rooms.t27 -- the rooms of a person's own profile.
+// Host: 999-multibots-telegraf apps/vibee-editor: player/src/components/Profile/ProfileRooms.tsx draws them,
+// ProfileTabs.tsx keeps the sections of the open room only.
+// Trace: owner 2026-12-27 (translated): "the profile in the app is a complete mess"; measured the same day at 390 px:
+// eleven blocks one under another, then a strip of ten tabs that began 1022 px down.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::profile_rooms {
+    pub const KIND : str = "automation";
+    pub const ID : str = "profile-rooms";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The chips under the name, in this order; the first one is open when the address names none.
+    pub const ROOMS : [4]str = ["work", "agent", "money", "people"];
+    // What the star particles gather into over the open room (Kit/dustMarks.ts).
+    pub const ROOM_MARK : [4]str = ["reel", "tri", "coin", "face"];
+
+    // Every section has one room: TAB_ROOM[i] is the room of TABS[i]. Within a room they keep this order.
+    pub const TABS : [10]str = ["templates", "pending", "plan", "files", "blog", "agent", "soul", "skills", "followers", "following"];
+    pub const TAB_ROOM : [10]str = ["work", "work", "work", "work", "work", "agent", "agent", "agent", "people", "people"];
+
+    // Every card has one room as well.
+    pub const CARDS : [9]str = ["story", "soul", "bots", "networks", "meta", "topup", "wallet", "claim", "crm"];
+    pub const CARD_ROOM : [9]str = ["work", "agent", "agent", "agent", "agent", "money", "money", "money", "people"];
+
+    // As many chips as a phone holds in one row without scrolling.
+    pub const ROOMS_MAX : u32 = 4;
+    pub const TITLE_PX : u32 = 168;
+
+    test "a phone shows every room at once" {
+        assert(ROOMS.len <= ROOMS_MAX);
+        assert(ROOM_MARK.len == ROOMS.len);
+    }
+    test "nothing is without a room" {
+        assert(TAB_ROOM.len == TABS.len);
+        assert(CARD_ROOM.len == CARDS.len);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

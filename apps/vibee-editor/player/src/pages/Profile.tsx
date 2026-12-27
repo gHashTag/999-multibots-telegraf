@@ -22,6 +22,7 @@ import {
 } from '@/components/Profile'
 import { loadPassport } from '@/lib/passport'
 import { HiveAccountLink } from '@/components/Profile/HiveAccountLink'
+import { ProfileRooms } from '@/components/Profile/ProfileRooms'
 import { SoulCard } from '@/components/Profile/SoulCard'
 import { useIsOwnProfile } from '@/components/Profile/useIsOwnProfile'
 import { WelcomeOnboarding } from '@/components/Profile/WelcomeOnboarding'
@@ -395,10 +396,17 @@ export function ProfilePage() {
     )
   }
 
+  const soulCard = profile?.username ? (
+    <SoulCard
+      username={profile.username}
+      isOwn={isOwn}
+      onEdit={() => setShowEdit(true)}
+    />
+  ) : null
+
   return (
     <>
       <Header />
-      <HiveAccountLink isOwn={isOwn} />
       <div className="profile-page kit-sky">
         <div className="profile-page__container">
           {badge}
@@ -422,77 +430,42 @@ export function ProfilePage() {
               </div>
             )}
           <ProfileHeader onEditClick={() => setShowEdit(true)} />
+          <div className="profile-doors">
+            <HiveAccountLink isOwn={isOwn} />
+          </div>
           {/*
-            SOUL СРАЗУ ПОД ШАПКОЙ, ДО ВКЛАДОК.
-
-            Он был седьмой вкладкой и только у себя. Но SOUL.md — это то, по
-            чему людей находят: по нему знакомятся люди и агенты a2a.
-            Спрятанный на седьмой вкладке открытый файл почти не отличается
-            от закрытого.
+            ONE'S OWN PROFILE IS FOUR ROOMS (profile-rooms.t27); each card says
+            in its own file why it is there. A guest sees the SOUL at once,
+            before the sections: it is what people and agents find a person by.
           */}
-          {profile?.username && (
-            <SoulCard
-              username={profile.username}
-              isOwn={своя}
-              onEdit={() => setShowEdit(true)}
+          {isOwn ? (
+            <ProfileRooms
+              cards={{
+                story: <StoryCard isOwn />,
+                soul: soulCard,
+                bots: <BotsCard isOwn />,
+                networks: (
+                  <CloneNetworksCard isOwn accounts={cloneReady.accounts} />
+                ),
+                meta: <MetaConnectCard isOwn />,
+                topup: (
+                  <TokenTopUpCard
+                    tokens={topUp.tokens}
+                    note={topUp.note}
+                    buy={p => void topUp.buy(p)}
+                  />
+                ),
+                wallet: <TriWalletCard isOwn />,
+                claim: <TriClaimCard isOwn />,
+                crm: <CrmCard isOwn />,
+              }}
             />
+          ) : (
+            <>
+              {soulCard}
+              <ProfileTabs />
+            </>
           )}
-          {/*
-            A WAY TO PAY ON THE SCREEN THAT SHOWS THE BALANCE.
-
-            Own profile only: somebody else's balance is not ours to top up,
-            and the buttons would mint an invoice against the viewer anyway.
-          */}
-          {isOwn && (
-            <TokenTopUpCard
-              tokens={topUp.tokens}
-              note={topUp.note}
-              buy={p => void topUp.buy(p)}
-            />
-          )}
-          {/*
-            THE CRM CONSOLE HAD NO DOOR. Measured 2026-09-20: the only link
-            into /crm anywhere in the player was a breadcrumb INSIDE the CRM.
-            See CrmCard for why a card here rather than a seventh tab.
-          */}
-          <CrmCard isOwn={isOwn} />
-          {/*
-            THE STORY PAGE HAD NO DOOR EITHER (2026-09-29): /story answered
-            only to the bot's deep link. Same place, same rule as the CRM
-            card above -- the viewer's own profile only.
-          */}
-          <StoryCard isOwn={isOwn} />
-          {/*
-            IS MY BOT ALIVE -- ON THE SCREEN, NOT ONLY IN AN ALARM.
-
-            A client's bot was down for nineteen days and she heard it from
-            her own clients. The watchman now tells an owner when that starts;
-            this card is the same answer on demand. It renders nothing for
-            somebody who owns no bot, which is most people.
-          */}
-          <BotsCard isOwn={isOwn} />
-          {/*
-            THE CLONE'S NETWORKS (#2963): where the person's own browser is
-            signed in. Nothing drawn until the server answered.
-          */}
-          <CloneNetworksCard isOwn={isOwn} accounts={cloneReady.accounts} />
-          {/*
-            THE META API CONNECTOR (meta-connect.t27): the owner's own door to
-            Threads, Instagram and a Facebook Page. Draws nothing for anyone
-            the server does not answer as the owner.
-          */}
-          <MetaConnectCard isOwn={isOwn} />
-          {/*
-            THE TRI PAYOUT WALLET (render src/tri-wallet.ts): where TRI would
-            be paid, proved by the wallet's signature. Own profile only.
-          */}
-          <TriWalletCard isOwn={isOwn} />
-          {/*
-            TRI FOR ACCEPTED SPECS (render src/tri-claim.ts): link GitHub,
-            then Withdraw -- a mint the person's own wallet sends. Testnet.
-          */}
-          <TriClaimCard isOwn={isOwn} />
-          <ProfileTabs />
 
           <ProfileEdit isOpen={showEdit} onClose={() => setShowEdit(false)} />
         </div>

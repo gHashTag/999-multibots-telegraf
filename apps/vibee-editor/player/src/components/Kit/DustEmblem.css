@@ -20,3 +20,8 @@
   mix-blend-mode: screen;
   mask-image: radial-gradient(closest-side, #000 78%, transparent);
 }
+.kit-word {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+}
