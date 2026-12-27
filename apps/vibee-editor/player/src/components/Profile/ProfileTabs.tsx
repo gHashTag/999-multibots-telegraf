@@ -85,10 +85,14 @@ const PUBLIC_TAB_ORDER: TabId[] = [
   'following',
 ]
 
-export function ProfileTabs() {
+/** `sections`: only these, in this order (a room of one's own profile). */
+export function ProfileTabs({
+  sections,
+}: { sections?: readonly TabId[] } = {}) {
   const { t } = useLanguage()
   const isOwn = useIsOwnProfile()
-  const tabOrder = isOwn ? OWNER_TAB_ORDER : PUBLIC_TAB_ORDER
+  const all = isOwn ? OWNER_TAB_ORDER : PUBLIC_TAB_ORDER
+  const tabOrder = sections ?? all
   /**
    * НАЧАЛЬНАЯ ВКЛАДКА — ИЗ АДРЕСА, ЕСЛИ ЕЁ ТАМ НАЗВАЛИ.
    *
@@ -112,7 +116,7 @@ export function ProfileTabs() {
   )
   const visibleActiveTab = tabOrder.includes(activeTab)
     ? activeTab
-    : 'templates'
+    : tabOrder[0]
   const contentRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
 
@@ -254,7 +258,9 @@ export function ProfileTabs() {
       label: t('profile.following'),
       count: profileTabCount(profile, 'following'),
     },
-  ].filter(Boolean)
+  ]
+    .filter(tab => tabOrder.includes(tab.id))
+    .sort((a, b) => tabOrder.indexOf(a.id) - tabOrder.indexOf(b.id))
 
   return (
     <div className="profile-tabs">

@@ -19,8 +19,10 @@ const СТРАНИЦА = fs.readFileSync(
 describe('SOUL виден всем и до вкладок', () => {
   it('карточка стоит между шапкой и вкладками', () => {
     const шапка = СТРАНИЦА.indexOf('<ProfileHeader')
-    const карточка = СТРАНИЦА.indexOf('<SoulCard')
+    // The guest's page: the owner's own SOUL has its room (profile-rooms.t27).
+    const карточка = СТРАНИЦА.indexOf('{soulCard}')
     const вкладки = СТРАНИЦА.indexOf('<ProfileTabs')
+    expect(СТРАНИЦА).toContain('<SoulCard')
     expect(шапка).toBeGreaterThan(-1)
     expect(карточка).toBeGreaterThan(шапка)
     expect(вкладки).toBeGreaterThan(карточка)
