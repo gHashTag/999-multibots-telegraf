@@ -739,18 +739,19 @@ settled.catch((e) => console.error('t27-dust: the field did not start', e))
 // SPDX-License-Identifier: Apache-2.0
 // Thin glue of the lessons hub: the reader scrolls, specs/lesson_deck.t27 says which slide that is, the dust host moves the
 // grains. Drawings, names, words, sizes, line breaks and the engine arrive built; nothing here is a law, a colour or a word.
-const read_ = async () => {
-  const code = location.hash.slice(1).split('~')[0], raw = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0))
+const read_ = async (code) => {
+  const raw = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0))
   const [lang, , rows] = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())
   const all = await (await fetch('plates.json')).json(), text = (x) => String(x).slice(0, 400)
   if (!Array.isArray(rows) || !rows.length || rows.length > 40) throw new Error('not a deck')
   return { lang: lang === 'ru' ? 'ru' : 'en', rows: rows.map(([h, t, p]) => ({ h: text(h), t: text(t), plate: drawn_(p) || (Object.hasOwn(all, p) ? all[p] : drawn_('~M48 54Q36 44 36 30A24 24 0 0 1 84 30Q84 44 72 54Z|M50 62h20M54 70h12|M60 54V38M52 32l8 6l8-6')) })) }
 }
-const deck_ = await read_().catch(() => null)
+let code_ = location.hash.slice(1).split('~')[0], deck_ = await read_(code_).catch(() => null)
 if (!deck_) { document.body.innerHTML = '<p style="font:500 20px/1.5 Outfit,system-ui,sans-serif;color:#ececec;text-align:center;margin:42vh 24px">' + 'The link is not complete. Ask for it again.' + '</p>'; throw new Error('no deck in the link') }
 const D = window.T27_LESSONS, K = D.deck, $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)]
 const law = (await WebAssembly.instantiate(Uint8Array.from(atob(D.law), (x) => x.charCodeAt(0)), {})).instance.exports
-{ const one = (x) => ({ en: [x], ru: [x] }), r = deck_.rows; D.courses = [{ id: 'deck', ids: ['deck'], name: { en: r[0].t, ru: r[0].t }, title: one(r[0].t), goal: one(''), text: one(''), task: one(''), parts: one(''), specs: [''], plates: [r[0].plate] }] }
+const shelve_ = () => { const one = (x) => ({ en: [x], ru: [x] }), r = deck_.rows; D.courses = [{ id: 'deck', ids: ['deck'], name: { en: r[0].t, ru: r[0].t }, title: one(r[0].t), goal: one(''), text: one(''), task: one(''), parts: one(''), specs: [''], plates: [r[0].plate] }] }
+shelve_()
 const store = { get() { try { return JSON.parse(localStorage.getItem('t27-lessons')) || {} } catch (e) { return {} } }, set(v) { try { localStorage.setItem('t27-lessons', JSON.stringify(v)) } catch (e) { /* a private window keeps nothing */ } } }
 const saved = store.get(), knobs = {}, calm = matchMedia('(prefers-reduced-motion: reduce)')
 let [c, n, lang, slide] = [0, 0, D.words[saved.picked] ? saved.picked : 'en', 0]      // English unless the reader picked another
@@ -873,7 +874,15 @@ function mp4(frames, { w, h, fps, head }) {
 
 // ---- the film: the clock of the dust is moved by hand, so no frame is lost on a slow computer
 const FPS = 30, MOVE = 1.5, OPEN = 4.2, CLOSE = 1.6
-const calmly = (x) => x * x * x * (x * (x * 6 - 15) + 10), soon = () => new Promise((done) => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0) })
+// The engine eases every flight by itself, between 15% and 85% of the way from a slide to the next, and stands outside of it.
+// So the way is walked evenly and only where the grains move: a second ease here made them stand, dash and stand again.
+const EASE_FROM = 0.13, EASE_TO = 0.87
+const way = (from, to, x) => {
+  if (x >= 1) return to
+  const k = Math.floor(from), start = k + Math.min(1, Math.max(0, (from - k - EASE_FROM) / (EASE_TO - EASE_FROM))), u = start + (to - start) * Math.max(0, x), i = Math.floor(u)
+  return i + EASE_FROM + (EASE_TO - EASE_FROM) * (u - i)
+}
+const soon = () => new Promise((done) => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0) })
 const stay = (row, i) => (i ? Math.min(8, Math.max(2.6, (row.h + ' ' + row.t).split(/\s+/).length * 0.32 + 0.6)) : OPEN)
 async function film(kind, [w, h], tell) {
   if (!dust) throw new Error('WebGL 2')
@@ -896,7 +905,7 @@ async function film(kind, [w, h], tell) {
   const coder = new VideoEncoder({ error: (x) => { broken = x }, output: (chunk, meta) => { if (meta?.decoderConfig?.description) { const d = meta.decoderConfig.description; head = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)) } const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); frames.push({ data, at: chunk.timestamp, key: chunk.type === 'key' }) } })
   coder.configure(config)
   // where the deck is at each moment: it rests on a slide, then moves to the next
-  const path = []; rows_.forEach((r, i) => { for (let k = 0; k < stay(r, i) * FPS; k++) path.push(i); if (i < rows_.length - 1) for (let k = 1; k < MOVE * FPS; k++) path.push(i + calmly(k / (MOVE * FPS))) }); for (let k = 0; k < CLOSE * FPS; k++) path.push(rows_.length - 1)
+  const path = []; rows_.forEach((r, i) => { for (let k = 0; k < stay(r, i) * FPS; k++) path.push(i); if (i < rows_.length - 1) for (let k = 1; k < MOVE * FPS; k++) path.push(way(i, i + 1, k / (MOVE * FPS))) }); for (let k = 0; k < CLOSE * FPS; k++) path.push(rows_.length - 1)
   dust.at(0, true); e.scatter(false)
   for (let k = 0; k < path.length; k++) {
     dust.at(path[k]); e.frame(step, true)
@@ -955,22 +964,23 @@ function mark(force) {
   slide = i
   $$('#dots button').forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current') })
   $('#spoken').textContent = slides[i][1]
-  if (parent !== window) parent.postMessage({ type: 't27-deck:at', i }, '*'); $('#prev').disabled = !i; $('#next').disabled = i === slides.length - 1
+  if (parent !== window) parent.postMessage({ type: 't27-deck:at', i, code: code_ }, '*'); $('#prev').disabled = !i; $('#next').disabled = i === slides.length - 1
   if (!dust) still()
 }
 const still = () => { const s = build()[slide]; plate.innerHTML = (s.figure || s.still || '') + s.letters }      // without WebGL: the slide as a drawing
 const glide = (i, jump) => scrollTo({ top: track.offsetTop + law.place(i, run(), slides.length), behavior: jump || calm.matches ? 'instant' : 'smooth' })
-// a press flies as a film does: the same time and the same ease, so every grain is seen on its way
+// a press flies as a film does: the same way in the same time, so every grain is seen; a longer way takes more of it
 let flight = 0
+const land = () => { cancelAnimationFrame(flight); flight = 0 }
 function fly(to) {
-  cancelAnimationFrame(flight)
+  land()
   if (calm.matches) return glide(to)
-  const from = where(), start = performance.now()
-  const step = (now) => { const x = Math.min(1, (now - start) / (MOVE * 1000)); scrollTo({ top: track.offsetTop + law.place(from + (to - from) * calmly(x), run(), slides.length), behavior: 'instant' }); if (x < 1) flight = requestAnimationFrame(step) }
+  const from = where(), start = performance.now(), long = MOVE * 1000 * Math.max(1, Math.sqrt(Math.abs(to - from)))
+  const step = (now) => { const x = Math.min(1, (now - start) / long); scrollTo({ top: track.offsetTop + law.place(way(from, to, x), run(), slides.length), behavior: 'instant' }); flight = x < 1 ? requestAnimationFrame(step) : 0 }
   flight = requestAnimationFrame(step)
 }
 function settle() {                                          // a finished scroll comes to a whole slide
-  if (finger || scrollY - track.offsetTop > run()) return
+  if (finger || flight || scrollY - track.offsetTop > run()) return
   const f = where(), to = law.rest(f, dir, slides.length)
   if (Math.abs(law.place(f - to, run(), slides.length)) > 1) glide(to)
 }
@@ -981,7 +991,7 @@ addEventListener('scroll', () => {
   if (dust) { dust.at(f); if (engine().state().phase === 'cloud') { engine().gather(); face() } }
   mark(); clearTimeout(quiet); quiet = setTimeout(settle, K.REST_MS)
 }, { passive: true })
-addEventListener('touchstart', () => { finger = true }, { passive: true })
+addEventListener('touchstart', () => { finger = true; land() }, { passive: true })
 for (const end of ['touchend', 'touchcancel']) addEventListener(end, () => { finger = false; clearTimeout(quiet); quiet = setTimeout(settle, K.REST_MS) }, { passive: true })
 
 async function open(first) {
@@ -1036,12 +1046,34 @@ addEventListener('resize', () => { if (fits() !== shape) { shape = fits(); open(
 addEventListener('hashchange', () => location.reload())
 
 if (parent !== window) document.documentElement.classList.add('framed')
-addEventListener('message', (e) => { if (e.source === parent && e.data && e.data.type === 't27-deck:go') fly(Math.min(slides.length - 1, Math.max(0, Number(e.data.i) || 0))) })
+// new words or drawings are taken in place: a new address would load the page again in front of the reader
+let up_ = false, next_ = null, taking_ = false
+async function take_() {
+  if (!up_ || taking_) return
+  taking_ = true
+  try {
+    while (next_ !== null) {
+      const code = next_; next_ = null
+      if (code === code_) continue
+      const deck = await read_(code).catch(() => null)
+      if (!deck) continue
+      while (flight) await new Promise((done) => setTimeout(done, 60))
+      code_ = code; deck_ = deck; shelve_()
+      await open(slide)
+    }
+  } catch (e) { console.error('deck', e) } finally { taking_ = false }
+}
+addEventListener('message', (e) => {
+  if (e.source !== parent || !e.data) return
+  if (e.data.type === 't27-deck:go') fly(Math.min(slides.length - 1, Math.max(0, Number(e.data.i) || 0)))
+  if (e.data.type === 't27-deck:deck' && typeof e.data.code === 'string') { next_ = e.data.code; take_() }
+})
 read(); look(K.EV_ANOTHER_LESSON)
 await Promise.race([document.fonts.load('600 ' + K.MEASURE + 'px Outfit'), new Promise((done) => setTimeout(done, 2000))]).catch(() => {})
 await open(slide)
 await new Promise((done) => { const wait = () => window.T27Dust ? done() : setTimeout(wait, 50); wait() })
 try { plate.innerHTML = ''; await window.T27Dust.mount(plate); dust = window.T27Dust; engine().updateOptions(knobs); await open(slide) } catch (e) { console.error('t27-dust', e); dust = null; still(); say(t().wait) }
+up_ = true; take_()
 setInterval(face, 200)
 // for evidence/lessons-scroll-check.js: set every text of every lesson and report those that leave their box
 window.__lessonsAudit = () => {

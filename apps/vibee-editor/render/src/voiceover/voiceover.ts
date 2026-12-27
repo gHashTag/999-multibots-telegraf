@@ -23,6 +23,7 @@ import {
   DAY_MAX,
   FILM_WAIT_S,
   LINES_MAX,
+  endsOf,
   lineOf,
   segmentsOf,
   type Said,
@@ -39,6 +40,7 @@ export interface GateLine {
   ref: string
   lines: string[]
   segments: number[]
+  ends: number[]
 }
 export interface VoiceDeps {
   db: Pool
@@ -220,6 +222,7 @@ export async function handleVoice(
         ref: sample.bytes.toString('base64'),
         lines,
         segments: segmentsOf(slides),
+        ends: endsOf(slides),
       },
       String(own.rows[0].name)
     )
