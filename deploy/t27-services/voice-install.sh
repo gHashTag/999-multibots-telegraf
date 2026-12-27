@@ -22,6 +22,8 @@ cat > /etc/systemd/system/t27-voice.service <<UNIT
 [Unit]
 Description=The door to our own voice service (a unix socket for the passport's container)
 After=docker.service t27-crew.service
+# The socket lives in the folder of the crew, which is made anew at its every start.
+PartOf=t27-crew.service
 
 [Service]
 ExecStart=/usr/bin/python3 $V/voice-gate.py
