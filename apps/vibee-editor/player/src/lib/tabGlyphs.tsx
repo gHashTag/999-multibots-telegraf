@@ -17,11 +17,11 @@ import {
  * (Globe and Bot in the list, Home and Users on the screen).
  */
 export const TAB_GLYPHS: Record<string, ReactNode> = {
-  Film: <Film size={20} />,
-  Users: <Users size={20} />,
-  Globe: <Globe size={20} />,
-  Sparkles: <Sparkles size={20} />,
-  Hexagon: <Hexagon size={20} />,
-  ListTodo: <ListTodo size={20} />,
-  User: <User size={20} />,
+  Film: <Film size={20} strokeWidth={1.5} />,
+  Users: <Users size={20} strokeWidth={1.5} />,
+  Globe: <Globe size={20} strokeWidth={1.5} />,
+  Sparkles: <Sparkles size={20} strokeWidth={1.5} />,
+  Hexagon: <Hexagon size={20} strokeWidth={1.5} />,
+  ListTodo: <ListTodo size={20} strokeWidth={1.5} />,
+  User: <User size={20} strokeWidth={1.5} />,
 }

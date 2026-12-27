@@ -24,17 +24,11 @@ import {
 } from '@/atoms'
 import {
   AudioLines,
-  Bot,
   Clapperboard,
   FileText,
-  Film,
   Image,
-  Newspaper,
   ScanFace,
   Scissors,
-  Search,
-  Sparkles,
-  UserRound,
   X,
   Keyboard,
   Instagram,
@@ -55,31 +49,14 @@ import {
 } from '@/lib/appSession'
 import { AI_PIPELINE_STAGES, type AiPipelineStageId } from '@/lib/aiPipeline'
 import { IS_EMBED } from '@/lib/embed'
+import { PRIMARY_NAV_ITEMS } from '@/lib/primaryNavigation'
+import { TAB_GLYPHS } from '@/lib/tabGlyphs'
 import { LevelSwitch } from '@/components/Level/LevelSwitch'
 import { chatTabHref, readChatTabMemory } from '@/lib/chatTabMemory'
 import { KitButton } from '../Kit/controls'
 
-// Page navigation tabs. Editor belongs to the AI creation pipeline.
-const NAV_TABS = [
-  { id: 'feed', icon: Film, labelKey: 'tabs.feed', route: '/feed' },
-  { id: 'blog', icon: Newspaper, labelKey: 'tabs.blog', route: '/blog' },
-  { id: 'agents', icon: Bot, labelKey: 'tabs.agents', route: '/agents' },
-  { id: 'search', icon: Search, labelKey: 'tabs.search', route: '/search' },
-  {
-    id: 'ai',
-    icon: Sparkles,
-    labelKey: 'tabs.ai',
-    route: '/generate',
-    hasSubmenu: true,
-  },
-  {
-    id: 'profile',
-    icon: UserRound,
-    labelKey: 'tabs.profile',
-    route: '/profile',
-    isDynamic: true,
-  },
-] as const
+// The same destinations as the bar at the bottom: one list, navigation.json.
+const NAV_TABS = PRIMARY_NAV_ITEMS
 
 // The steps of the AI menu, drawn in the same line as the tabs.
 const STAGE_ICONS: Record<AiPipelineStageId, LucideIcon> = {
@@ -89,17 +66,6 @@ const STAGE_ICONS: Record<AiPipelineStageId, LucideIcon> = {
   avatar: ScanFace,
   video: Clapperboard,
   editor: Scissors,
-}
-
-// Route patterns to match for active state
-const ROUTE_PATTERNS: Record<string, RegExp> = {
-  feed: /^\/feed/,
-  blog: /^\/blog/,
-  agents: /^\/(agents|chat|crm\/\d+\/chat(\/|$))/,
-  search: /^\/search/,
-  ai: /^\/generate/,
-  profile:
-    /^\/(?!feed|blog|agents|search|editor|generate|templates|chat)[^/]+$/, // matches /:username but not known routes
 }
 
 // Export settings stored in localStorage
@@ -239,7 +205,7 @@ export function Header() {
         return `/${myProfile.username}`
       }
       // The chat left last, the market only once (lib/chatTabMemory.ts).
-      if (tab.id === 'agents') return chatTabHref(location, readChatTabMemory())
+      if (tab.id === 'chat') return chatTabHref(location, readChatTabMemory())
       return tab.route
     },
     [myProfile, location]
@@ -247,7 +213,7 @@ export function Header() {
 
   // Find active tab index for slide indicator
   const activeTabIndex = NAV_TABS.findIndex(tab =>
-    ROUTE_PATTERNS[tab.id]?.test(location.pathname)
+    tab.match.test(location.pathname)
   )
 
   const [showSettings, setShowSettings] = useState(false)
@@ -397,10 +363,9 @@ export function Header() {
           )}
 
           {NAV_TABS.map(tab => {
-            const isActive = ROUTE_PATTERNS[tab.id]?.test(location.pathname)
+            const isActive = tab.match.test(location.pathname)
             const tabRoute = getTabRoute(tab)
-            const hasSubmenu = 'hasSubmenu' in tab && tab.hasSubmenu
-            const Icon = tab.icon
+            const hasSubmenu = tab.id === 'ai'
 
             // AI tab with click submenu
             if (hasSubmenu) {
@@ -422,7 +387,9 @@ export function Header() {
                       setShowAiSubmenu(!showAiSubmenu)
                     }}
                   >
-                    <Icon className="header-tab-icon" aria-hidden="true" />
+                    <span className="header-tab-icon" aria-hidden="true">
+                      {TAB_GLYPHS[tab.icon]}
+                    </span>
                     <span className="header-tab-label">{t(tab.labelKey)}</span>
                   </Link>
 
@@ -470,7 +437,9 @@ export function Header() {
                 aria-current={isActive ? 'page' : undefined}
                 onClick={e => handleTabClick(e, tab)}
               >
-                <Icon className="header-tab-icon" aria-hidden="true" />
+                <span className="header-tab-icon" aria-hidden="true">
+                  {TAB_GLYPHS[tab.icon]}
+                </span>
                 <span className="header-tab-label">{t(tab.labelKey)}</span>
               </Link>
             )

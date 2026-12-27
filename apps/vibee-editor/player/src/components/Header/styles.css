@@ -273,9 +273,9 @@
 }
 
 .header-tab-icon {
-  width: 20px;
+  display: grid;
+  place-items: center;
   height: 20px;
-  stroke-width: 1.5;
 }
 
 /* Tab label */
