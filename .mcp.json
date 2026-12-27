@@ -27,6 +27,10 @@
       "env": {
         "REELS_RUN_DIR": "${REELS_RUN_DIR:-}"
       }
+    },
+    "t27-crew": {
+      "command": "bash",
+      "args": ["bin/tri", "crew", "mcp"]
     }
   }
 }

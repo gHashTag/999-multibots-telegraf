@@ -1,0 +1,17 @@
+{
+  "name": "t27-crew",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "tri-crew": "bin/tri-crew"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "e2e": "node test/e2e.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include='src/**' test/*.test.mjs"
+  }
+}

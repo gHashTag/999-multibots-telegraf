@@ -1,0 +1,14 @@
+{
+  "agents": {
+    "claude": { "cmd": ["claude", "-p", "--permission-mode", "acceptEdits"] },
+    "codex": { "cmd": ["codex", "exec", "-"] },
+    "session": {}
+  },
+  "checks": {
+    "test": ["npm", "test"],
+    "types": ["npx", "tsc", "--noEmit"]
+  },
+  "share": ["node_modules"],
+  "planner": null,
+  "github": { "clientId": "" }
+}
