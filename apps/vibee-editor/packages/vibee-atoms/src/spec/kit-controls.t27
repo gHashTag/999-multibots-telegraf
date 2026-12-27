@@ -59,6 +59,7 @@ module automation::kit_controls {
     ];
 
     // The running silver edge: the kit's mark of the one action and of the chosen one.
+    pub const TURN : str = "@property --kit-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg } @keyframes kit-turn { to { --kit-turn: 360deg } }";
     pub const EDGE : str = "conic-gradient(from var(--kit-turn), #2a2a2a 0deg, #afafaf 48deg, #f8f8f8 78deg, #cfcfcf 112deg, #ececec 146deg, #2a2a2a 210deg, #dddddd 300deg, #2a2a2a 360deg)";
 
     // WEAR_*: elements that still write their own tag and only borrow the look. A debt that only shrinks: a screen that

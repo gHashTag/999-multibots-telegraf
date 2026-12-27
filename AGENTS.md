@@ -320,6 +320,10 @@ in `.t27`. The page that shows it to people is https://t27.ai/#/uikit.
 - **What still has to be TypeScript.** `t27c` writes constants, rules (WASM) and
   text such as a stylesheet. It has no output for React markup or browser calls,
   so a screen's `.tsx` stays, and holds no colour, size, number or rule.
+- **The page of the kit takes it from here.** `scripts/kit-export.mjs` hands the
+  look, the marks and the headings to `gHashTag/trinity`
+  (`apps/website/scripts/uikit-app-from-spec.mjs --from THIS_REPOSITORY`). Change
+  the spec here first; the copies there are never edited.
 - **"Looks the same" is measured:** open both versions and compare the boxes and
   styles of every element, on a phone and on a desktop.
 

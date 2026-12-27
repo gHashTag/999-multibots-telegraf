@@ -71,7 +71,7 @@ export function sheetOf(spec, { kitOnly = false } = {}) {
     .map(r => (r[0] ? `${r[0]} { ${rule(r)} }` : rule(r)))
     .join('\n\n')
   return prettier.format(
-    `/* Written by scripts/kit-sheet.mjs from kit-controls.t27. Do not edit: change the spec. */\n:root { ${vars} }\n\n${rules}\n`,
+    `/* Written by scripts/kit-sheet.mjs from kit-controls.t27. Do not edit: change the spec. */\n:root { ${vars} }\n\n${spec.TURN}\n\n${rules}\n`,
     { parser: 'css', singleQuote: true }
   )
 }

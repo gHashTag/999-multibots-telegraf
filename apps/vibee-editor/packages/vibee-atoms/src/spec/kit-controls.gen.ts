@@ -24,6 +24,7 @@ export const FIELD_TEXT_PX = 16 satisfies number;
 export const LABEL_MIN_PX = 11 satisfies number;
 export const ROLES = ["primary", "quiet", "round", "chip", "field", "choice", "card"] as const satisfies readonly [string, string, string, string, string, string, string];
 export const VARS = [["--kit-surface", "#0a0a0a"], ["--kit-field", "#111111"], ["--kit-line", "#333333"], ["--kit-hair", "rgba(255, 255, 255, 0.1)"], ["--kit-muted", "#a6a6a6"], ["--kit-dust", "#b0b0b0"], ["--kit-metal", "#f8f8f8"], ["--kit-touch", "44px"], ["--kit-pill", "999px"], ["--kit-card", "16px"], ["--kit-field-radius", "14px"], ["--kit-mono", "'JetBrains Mono', ui-monospace, Menlo, monospace"]] as const satisfies readonly [readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string]];
+export const TURN = "@property --kit-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg } @keyframes kit-turn { to { --kit-turn: 360deg } }" satisfies string;
 export const EDGE = "conic-gradient(from var(--kit-turn), #2a2a2a 0deg, #afafaf 48deg, #f8f8f8 78deg, #cfcfcf 112deg, #ececec 146deg, #2a2a2a 210deg, #dddddd 300deg, #2a2a2a 360deg)" satisfies string;
 export const WEAR_PRIMARY = [".agent-dash__cta", ".heatmap__all.is-asking", ".type-sheet__btn--go", ".asked-permission__yes", ".desks__run", ".voice-overlay__action--primary", ".agent-card__cta"] as const satisfies readonly [string, string, string, string, string, string, string];
 export const WEAR_QUIET = [".asked-permission__no", ".desks__go", ".type-sheet__btn", ".tg-code__resend", ".voice-overlay__action", ".agent-card__cta--preview"] as const satisfies readonly [string, string, string, string, string, string];
@@ -49,7 +50,7 @@ export const LOOKS = ["PRIMARY", "QUIET", "ROUND", "CHIP", "FIELD", "CHOICE", "C
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "BG", "SURFACE", "FIELD", "LINE", "MUTED", "DUST", "METAL", "CHROMA_MAX", "FORBIDDEN", "TOUCH_PX", "PILL_PX", "CARD_RADIUS_PX", "FIELD_RADIUS_PX", "FIELD_TEXT_PX", "LABEL_MIN_PX", "ROLES", "VARS", "EDGE", "WEAR_PRIMARY", "WEAR_QUIET", "WEAR_ROUND", "WEAR_CHIP", "WEAR_FIELD", "WEAR_CHOICE", "WEAR_CARD", "LOOK_PRIMARY", "LOOK_QUIET", "LOOK_ROUND", "LOOK_CHIP", "LOOK_FIELD", "LOOK_CHOICE", "LOOK_CARD", "LOOK_TABS", "LOOK_PAGE", "LOOKS"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "BG", "SURFACE", "FIELD", "LINE", "MUTED", "DUST", "METAL", "CHROMA_MAX", "FORBIDDEN", "TOUCH_PX", "PILL_PX", "CARD_RADIUS_PX", "FIELD_RADIUS_PX", "FIELD_TEXT_PX", "LABEL_MIN_PX", "ROLES", "VARS", "TURN", "EDGE", "WEAR_PRIMARY", "WEAR_QUIET", "WEAR_ROUND", "WEAR_CHIP", "WEAR_FIELD", "WEAR_CHOICE", "WEAR_CARD", "LOOK_PRIMARY", "LOOK_QUIET", "LOOK_ROUND", "LOOK_CHIP", "LOOK_FIELD", "LOOK_CHOICE", "LOOK_CARD", "LOOK_TABS", "LOOK_PAGE", "LOOKS"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

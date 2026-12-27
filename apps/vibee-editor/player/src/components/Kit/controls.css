@@ -14,6 +14,17 @@
   --kit-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 }
 
+@property --kit-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes kit-turn {
+  to {
+    --kit-turn: 360deg;
+  }
+}
+
 :is(#kit, body) .kit-primary,
 :is(#kit, body) .agent-dash__cta,
 :is(#kit, body) .heatmap__all.is-asking,
