@@ -612,6 +612,23 @@
   }
 }
 
+:is(#kit, body)
+  .header
+  :is(.header-mcp, .lang-toggle, .account__face, .telegram-login-btn.small) {
+  position: relative;
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+}
+
+:is(#kit, body)
+  .header
+  :is(.lang-toggle, .account__face, .telegram-login-btn.small)::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
 :is(#kit, body) .kit-range {
   appearance: none;
   margin: 0;

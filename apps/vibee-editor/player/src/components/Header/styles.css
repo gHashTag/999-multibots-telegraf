@@ -1408,8 +1408,8 @@ html[data-tg='1'] .header-tabs {
 .account__face {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 999px;
