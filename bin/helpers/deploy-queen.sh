@@ -26,7 +26,15 @@ for p in status public-board 'public-tasks?limit=5' public-activity; do
   [ "$code" = 200 ] || bad=1
 done
 sql() { docker exec queen-db psql -U queen -d queen -Atc "$1"; }
-echo "cards: $(sql 'select count(*) from trios.queen_issues')"
+# The first round reads GitHub for a few seconds after the start.
+cards=0
+for i in $(seq 20); do
+  cards="$(sql 'select count(*) from trios.queen_issues')"
+  [ "${cards:-0}" -gt 0 ] && break
+  sleep 2
+done
+echo "cards: $cards"
+[ "${cards:-0}" -gt 0 ] || bad=1
 bees="$(sql 'select count(*) from trios.queen_dispatch')"
 echo "bees ever started: $bees"
 [ "$bees" = 0 ] || bad=1
@@ -37,13 +45,12 @@ REMOTE
 case "${1:-}" in
   up)
     ssh "$DEST" "mkdir -p $DIR"
-    tar -C "$ROOT/deployment/queen-server" -czf - Dockerfile bees-off.sh first-row.sql \
+    COPYFILE_DISABLE=1 tar --no-xattrs -C "$ROOT/deployment/queen-server" -czf - Dockerfile bees-off.sh first-row.sql \
       | ssh "$DEST" "tar -C $DIR -xzf -"
     ssh "$DEST" DIR="$DIR" bash -s <<'REMOTE'
 set -euo pipefail
 cd "$DIR"
 free_gb="$(df -BG --output=avail / | tail -1 | tr -dc 0-9)"
-[ "$free_gb" -ge 6 ] || { echo "only ${free_gb} GB free, 6 needed"; exit 1; }
 # Made here once and never printed. github.env is the owner's (README.md).
 if [ ! -f secrets.env ]; then
   ( umask 077
@@ -52,9 +59,14 @@ if [ ! -f secrets.env ]; then
       "$pw" "$pw" "$(openssl rand -hex 32)" > secrets.env )
 fi
 [ -f github.env ] || ( umask 077; : > github.env )
-DOCKER_BUILDKIT=0 nice -n 19 docker build --memory 2g -t queen-server:local . > build.log 2>&1 \
-  || { tail -30 build.log; exit 1; }
-docker image prune -f --filter label=queen-server=build > /dev/null
+# A build takes ten minutes and 2 GB, so an image of these same files is reused.
+recipe="$(cat Dockerfile bees-off.sh | sha256sum | cut -c1-12)"
+if ! docker image inspect "queen-server:$recipe" >/dev/null 2>&1; then
+  [ "$free_gb" -ge 6 ] || { echo "only ${free_gb} GB free, 6 needed to build"; exit 1; }
+  DOCKER_BUILDKIT=0 nice -n 19 docker build --memory 2g -t "queen-server:$recipe" . > build.log 2>&1 \
+    || { tail -30 build.log; exit 1; }
+  docker image prune -f --filter label=queen-server=build > /dev/null
+fi
 docker network inspect queen-net >/dev/null 2>&1 || docker network create queen-net >/dev/null
 grep '^POSTGRES_PASSWORD=' secrets.env > db.env; chmod 600 db.env
 if ! docker inspect queen-db >/dev/null 2>&1; then
@@ -72,12 +84,14 @@ for i in $(seq 60); do
 done
 docker rm -f queen-server >/dev/null 2>&1 || true
 grep -v '^POSTGRES_PASSWORD=' secrets.env > app.env; chmod 600 app.env
+# The server keeps its login file in ../../trios beside the folder it runs in,
+# so that folder sits two levels down, inside the part it may write to.
 docker run -d --name queen-server --network queen-net --restart unless-stopped \
   --memory 1g --cpus 1 --cap-drop ALL --security-opt no-new-privileges \
   --env-file app.env --env-file github.env \
   -e TRIOS_GITHUB_REPO=gHashTag/t27 -e TRIOS_QUEEN_TICK_SECONDS=1800 \
-  -e TRIOS_QUEEN_REVIEWER=off \
-  -p 127.0.0.1:8097:8080 queen-server:local > /dev/null
+  -e TRIOS_QUEEN_REVIEWER=off -e BROWSEROS_EXECUTION_DIR=/data/app/server/exec \
+  -p 127.0.0.1:8097:8080 "queen-server:$recipe" > /dev/null
 REMOTE
     check
     ;;
