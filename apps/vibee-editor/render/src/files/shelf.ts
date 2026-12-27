@@ -204,7 +204,9 @@ export async function oneTimeLink(d: ShelfDeps, owner: string) {
     `INSERT INTO shelf_doors (hash, owner, kind, until) VALUES ($1, $2, 'link', now() + interval '${LINK_LIFE_S} seconds')`,
     [hash(token), owner]
   )
-  return { url: `${APP}/api/files/up/${token}`, minutes: LINK_LIFE_S / 60 }
+  // For a program that sends the file, not for a person to open.
+  const url = `${APP}/api/files/up/${token}`
+  return { url, minutes: LINK_LIFE_S / 60 }
 }
 
 export async function listFiles(d: ShelfDeps, owner: string): Promise<Kept[]> {

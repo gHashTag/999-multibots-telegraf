@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://app.t27.ai/feed</loc></url>
+  <url><loc>https://app.t27.ai/blog</loc></url>
+  <url><loc>https://app.t27.ai/chat</loc></url>
+  <url><loc>https://app.t27.ai/agents</loc></url>
+  <url><loc>https://app.t27.ai/learn</loc></url>
+  <url><loc>https://app.t27.ai/game</loc></url>
+  <url><loc>https://app.t27.ai/search</loc></url>
+  <url><loc>https://app.t27.ai/generate</loc></url>
+  <url><loc>https://app.t27.ai/templates</loc></url>
+  <url><loc>https://app.t27.ai/welcome</loc></url>
+  <url><loc>https://app.t27.ai/privacy-policy</loc></url>
+  <url><loc>https://app.t27.ai/terms-service</loc></url>
+</urlset>

@@ -1,0 +1,30 @@
+# TRINITY S³AI (app.t27.ai)
+
+> The app of T27, a language for programs and chips: one specification in a `.t27` file, code in several languages made from it. The app holds an agent, a course, a game with a public board, and a studio that makes presentations and films out of star dust.
+
+The language itself, its compiler and its proofs live on https://t27.ai. This file describes the app only.
+
+## Read
+
+- [The site of the language](https://t27.ai/): what T27 is
+- [For agents, in T27 itself](https://t27.ai/agents.t27): addresses, the compiler, the corpus
+- [The course](https://t27.ai/learn/): free, English and Russian
+- [All pages of the site](https://t27.ai/sitemap.xml)
+- [Blog](https://app.t27.ai/blog)
+- [Feed](https://app.t27.ai/feed)
+
+## Use
+
+- [The agent](https://app.t27.ai/chat): a presentation is free to try; the rest opens with a subscription
+- [The same app in Telegram](https://t.me/t27ai_bot)
+- [Game and board](https://app.t27.ai/game)
+
+## Connect your own agent
+
+- MCP server: `https://app.t27.ai/mcp` (Streamable HTTP). It answers only with a key; without one the list of tools is empty.
+- A person makes the key at https://app.t27.ai/agents/connect and can take it back there at any time.
+
+## Rules
+
+- Pages under `/api`, `/mcp`, `/crm` and `/passport` are private; `robots.txt` says so.
+- Never ask a person for a password or a key on our behalf.

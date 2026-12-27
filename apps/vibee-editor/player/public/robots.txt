@@ -1,0 +1,32 @@
+# app.t27.ai: people, search engines and agents are welcome.
+# What a language model should read first: https://app.t27.ai/llms.txt
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /mcp
+Disallow: /crm
+Disallow: /passport
+Disallow: /pair
+Disallow: /instagram/callback
+
+# Named so that nobody has to guess: these may read, answer from and learn from the public pages.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: YandexBot
+Allow: /
+Disallow: /api/
+Disallow: /mcp
+Disallow: /crm
+Disallow: /passport
+Disallow: /pair
+
+Sitemap: https://app.t27.ai/sitemap.xml

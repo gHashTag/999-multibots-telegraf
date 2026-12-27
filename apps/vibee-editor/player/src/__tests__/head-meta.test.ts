@@ -110,8 +110,10 @@ describe('the tab wears the t27 triangle', () => {
       /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg" \/>/
     )
     expect(HTML).not.toMatch(/rel="icon"[^>]*logo\.svg/)
-    // t27.ai's mark: 27 pieces, one green, on black.
-    expect(svg.match(/<path [^>]*fill="#08FAB5"/g)).toHaveLength(27)
+    // t27.ai's mark: 27 pieces, white on black (the owner, 2026-12-27).
+    expect(svg.match(/<path [^>]*fill="#FFFFFF"/g)).toHaveLength(27)
+    expect(svg).not.toMatch(/08FAB5/i)
+    expect(HTML).not.toContain('#f59e0b')
     expect(svg).toContain(
       '<rect width="512" height="512" rx="64" fill="#000000"/>'
     )
@@ -126,6 +128,25 @@ describe('the tab wears the t27 triangle', () => {
     const n = ico.readUInt16LE(4)
     const sizes = Array.from({ length: n }, (_, i) => ico[6 + i * 16])
     expect(sizes).toEqual([16, 32, 48])
+  })
+
+  it('programs that read the web are let in, and what is private is not', () => {
+    const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), 'utf8')
+    const robots = read('robots.txt')
+    for (const bot of ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'YandexBot'])
+      expect(robots).toContain(`User-agent: ${bot}`)
+    expect(robots).not.toMatch(/^Disallow: \/$/m)
+    // Each group stands alone for a robot, so each one names what is private.
+    for (const path of ['/api/', '/crm', '/passport'])
+      expect(robots.split(`Disallow: ${path}\n`)).toHaveLength(3)
+    expect(robots).toContain('Sitemap: https://app.t27.ai/sitemap.xml')
+    const app = fs.readFileSync(path.join(PLAYER, 'src/App.tsx'), 'utf8')
+    for (const [, at] of read('sitemap.xml').matchAll(
+      /<loc>https:\/\/app\.t27\.ai([^<]+)<\/loc>/g
+    ))
+      expect(app, at).toMatch(new RegExp(`path="${at}(/\\*)?"`))
+    expect(read('llms.txt')).toMatch(/^# TRINITY S³AI[^]*\n> /)
+    expect(HTML).toContain('href="/llms.txt"')
   })
 
   it.each([192, 512])('icons/icon-%ix%i.png is that size', size => {
