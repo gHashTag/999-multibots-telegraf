@@ -16,7 +16,7 @@
 // v5 (2026-12-27): the weight of a bare press is a wish, not an order: a title that opens stays bold.
 // v6 (2026-12-27): the language and the face in the header wear no ring; a finger gives them a quiet fill, and
 // the ring of the keyboard focus stays. MCP and the open page glow: the turning metal edge of the kit.
-// The doors in the header are pills like every button of the app (owner, 2026-12-27); the bar at the bottom keeps its own look.
+// In the header only the open page wears its pill, the other doors stand bare (owner, 2026-12-27); the bar at the bottom keeps its own look.
 // All of them are 36 pixels high and stand on one line; the finger still gets 44, the rest is an unseen margin.
 // Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
 // Claim status: the numbers are those of t27-ui-kit src/lib/kitTokens.ts, black, white and grey.
@@ -179,8 +179,8 @@ module automation::kit_controls {
         ["", ".kit-tab:where(:not(.kit-own))", "display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: var(--kit-touch); height: auto; padding: 10px 14px; font-size: 14px; cursor: pointer"],
         ["", "^ .ai-pipeline__item .ai-pipeline__label", "font-size: 13px"],
         ["@media (max-width: 768px)", "^ .ai-pipeline__item .ai-pipeline__label", "font-size: 11px; letter-spacing: -0.02em"],
-        ["", "^ .header .header-tab", "position: relative; box-sizing: border-box; flex-direction: row; gap: 7px; min-width: 0; height: 36px; min-height: 36px; padding: 0 14px; color: var(--kit-muted); background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; opacity: 1"],
-        ["", "^ .header .header-tab:hover", "color: var(--kit-metal); border-color: rgba(255, 255, 255, 0.45); box-shadow: 0 0 12px rgba(255, 255, 255, 0.16)"],
+        ["", "^ .header .header-tab", "position: relative; box-sizing: border-box; flex-direction: row; gap: 7px; min-width: 0; height: 36px; min-height: 36px; padding: 0 14px; color: var(--kit-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; opacity: 1"],
+        ["", "^ .header .header-tab:hover", "color: var(--kit-metal); background: rgba(255, 255, 255, 0.1)"],
         ["", "^ .header .header-tab.active", "padding: 0 13px; color: var(--kit-metal); background: linear-gradient(#000, #000) padding-box, {EDGE} border-box; border: 2px solid transparent; box-shadow: 0 0 12px rgba(255, 255, 255, 0.28); animation: kit-turn 3.2s linear infinite"],
         ["", "^ .header .header-tab .header-tab-label", "font: 500 13px/1 Outfit, system-ui, sans-serif; letter-spacing: 0; text-transform: none"],
         ["", "^ .header .header-tab svg", "width: 16px; height: 16px"],
