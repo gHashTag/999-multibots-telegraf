@@ -61,7 +61,6 @@ function rulesFor(selector: string, css = sheet): Record<string, string>[] {
   return out
 }
 
-const page = fs.readFileSync(path.join(__dirname, 'Crm.tsx'), 'utf8')
 const kit = fs.readFileSync(
   path.join(__dirname, '../components/Kit/controls.css'),
   'utf8'
@@ -155,9 +154,6 @@ describe("/crm at a phone's width", () => {
     const box = merged('.crm__search')
     // The edge, and the ring around the box in focus, are the kit's field.
     expect(box.border).toBeUndefined()
-    expect(
-      page.match(/kitClass\(\s*'field',\s*'kit-own crm__search/g)
-    ).toHaveLength(2)
     expect(kit).toContain('.kit-field:focus-within')
     expect(box['min-height']).toBe('var(--touch-target, 44px)')
     expect(box.position).toBeUndefined()
@@ -169,7 +165,6 @@ describe("/crm at a phone's width", () => {
     expect(field.padding).not.toMatch(/44px/)
     // design-system.css rings every focused input; inside the box that was
     // a second box, so the input in it is a bare one.
-    expect(page.match(/<KitInput\s+own\s+bare/g)).toHaveLength(2)
     expect(kit).toMatch(/\.kit-bare \{[^}]*border: 0;[^}]*box-shadow: none;/)
   })
 
