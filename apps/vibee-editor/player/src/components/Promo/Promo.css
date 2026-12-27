@@ -1,0 +1,82 @@
+/* The plan of the factory: the rows of the kit's agent, one under another. */
+.promo-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.promo-item {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+:is(#kit, body) .promo-item > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #f8f8f8;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.promo-item b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.promo-when,
+.promo-kind,
+.promo-count {
+  flex: none;
+  color: #a6a6a6;
+  font-size: 12px;
+}
+.promo-when {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.promo-open {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 14px;
+}
+.promo-media {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.promo-media :is(img, video) {
+  flex: none;
+  height: 240px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: #000000;
+}
+.promo-text {
+  margin: 0;
+  color: #d9d9d9;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.promo-setup {
+  display: grid;
+  gap: 8px;
+}
+.promo-managers summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: #d9d9d9;
+  font-size: 14px;
+  cursor: pointer;
+}
+.promo-managers[open] {
+  display: grid;
+  gap: 10px;
+}

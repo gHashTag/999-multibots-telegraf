@@ -11,24 +11,15 @@ import { KitButton, KitCard, KitChips } from '@/components/Kit/controls'
 import { CrewIcon } from '@/components/Kit/CrewOrbit'
 import { ChatAssets } from '@/components/Chat/ChatAssets'
 import { CREW_LIST } from '../../../../packages/vibee-atoms/src/chat-studio'
+import { PLAYER, board, filmDeck } from '@/lib/film'
 import { saveFile } from '@/lib/saveFile'
 import { isTelegram, openTelegramLink } from '@/lib/telegram'
 import { studioWords, type Lang, type StudioItem } from '@/lib/studio'
-import { SHORT_SIDE, SIZES } from '@/vendor/t27-chat/lib/homeChat.gen'
+import { SIZES } from '@/vendor/t27-chat/lib/homeChat.gen'
 import { zip } from '@/vendor/t27-chat/lib/zip'
 import { studioCopy } from './copy'
 
 type Size = (typeof SIZES)[number]
-interface Taken {
-  name: string
-  blob: Blob
-}
-const PLAYER = '/kit/deck/deck.html'
-
-const board = (s: Size) => {
-  const k = SHORT_SIDE / Math.min(s.w, s.h)
-  return { w: s.w * k, h: s.h * k }
-}
 const plain = (s: string) =>
   s
     .replace(/[^\p{L}\p{N}]+/gu, '-')
@@ -102,33 +93,9 @@ export function StudioCard({
   }, [note])
   useEffect(() => () => stop.current?.(), [])
 
-  /** One run of the unseen frame; empty when it was stopped. */
   const shoot = useCallback(
     (s: Size, kind: 'video' | 'images', tell: (p: number) => void) =>
-      new Promise<{ files?: Taken[]; error?: string }>(done => {
-        const el = document.createElement('iframe')
-        const l = board(s)
-        const end = (r: { files?: Taken[]; error?: string }) => {
-          window.removeEventListener('message', on)
-          el.remove()
-          stop.current = null
-          done(r)
-        }
-        const on = (e: MessageEvent) => {
-          if (e.source !== el.contentWindow) return
-          if (e.data?.type !== 't27-deck:film') return
-          if (e.data.files || e.data.error) end(e.data)
-          else tell(Number(e.data.p) || 0)
-        }
-        window.addEventListener('message', on)
-        stop.current = () => end({})
-        el.className = 'studio-film'
-        el.tabIndex = -1
-        el.setAttribute('aria-hidden', 'true')
-        el.style.cssText = `width:${l.w}px;height:${l.h}px;transform:scale(.02)`
-        el.src = `${PLAYER}?film=${kind}&size=${s.w}x${s.h}#${code}`
-        document.body.append(el)
-      }),
+      filmDeck(code ?? '', s, kind, tell, end => (stop.current = end)),
     [code]
   )
 

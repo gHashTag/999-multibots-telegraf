@@ -59,6 +59,7 @@ import { useEarnedAgent } from '@/hooks/useAgentAcceptance'
 import { AgentSkillsPanel } from '@/components/Chat/AgentSkillsPanel'
 import { MyStoryWidget } from '@/components/Story/MyStoryWidget'
 import { AgentTemplates } from '@/components/Chat/AgentTemplates'
+import { PromoPanel } from '@/components/Promo/PromoPanel'
 import { AgentAside } from '@/components/Chat/AgentAside'
 import { ClientHelperPicker } from '@/components/Chat/ClientHelperPicker'
 import { PhotoActionChips } from '@/components/Chat/PhotoActionChips'
@@ -1165,7 +1166,8 @@ function ChatThread({
           <div className="chat-container" ref={scrollRef}>
             <div className="chat-messages">
               {makes ? <RoomCalls lang={sl} /> : null}
-              {empty ? (
+              {member?.faces ? <PromoPanel lang={sl} /> : null}
+              {empty && !member?.faces ? (
                 <StudioHero
                   lang={sl}
                   mode={mode}

@@ -8,6 +8,7 @@
 #                 the same process         /api/agent/keys*  a person's own keys for /mcp, by a signature or a session
 #                 the same process         /api/rooms*  chats of several people and agents
 #                 the same process         /api/chats   what was made in a chat, kept for its owner
+#                 the same process         /api/promo*  the factory of promotion: posts and stories by a plan
 #                 the same process         /api/onboarding/*  where people stand on the welcome road
 #                 the same process         /mcp  a gate: the render server's tools plus the newer ones
 #
@@ -136,7 +137,7 @@ UNIT
 
 systemctl daemon-reload
 for s in t27-crew t27-agent t27-passport; do systemctl enable -q "$s"; systemctl restart "$s"; done
-AGENT=no; CREW=no; ROOMS=no; CHATS=no; PASS=no; KEYS=no; ROAD=no; MCP=no
+AGENT=no; CREW=no; ROOMS=no; CHATS=no; PROMO=no; PASS=no; KEYS=no; ROAD=no; MCP=no
 up http://127.0.0.1:8093/health && [ "$(code http://127.0.0.1:8093/api/agent/models)" = 200 ] && AGENT=yes || { bad "t27-agent does not answer"; why t27-agent; }
 up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passport)" = 401 ] && PASS=yes || { bad "t27-passport does not answer"; why t27-passport; }
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/agent/keys)" = 401 ] && KEYS=yes || bad "the keys of agents stay with the render server"
@@ -144,6 +145,7 @@ up http://127.0.0.1:$PORT/health && [ "$(code http://127.0.0.1:$PORT/api/passpor
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/crew)" = 401 ] && CREW=yes || bad "Hermes and DSH have no door"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/rooms)" = 401 ] && ROOMS=yes || bad "the chats of teams have no door"
 [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/chats)" = 401 ] && CHATS=yes || bad "what is made in a chat has no door"
+[ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/api/promo)" = 401 ] && PROMO=yes || bad "the factory of promotion has no door"
 # The gate must answer exactly as the server behind it, with a key and without one.
 list() { curl -s -m 20 -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$1" | head -c 200; }
 if [ $PASS = yes ] && [ "$(code http://127.0.0.1:$PORT/mcp)" = 200 ] && [ -n "$(list http://127.0.0.1:8090/mcp)" ] && [ "$(list http://127.0.0.1:$PORT/mcp)" = "$(list http://127.0.0.1:8090/mcp)" ]
@@ -155,7 +157,7 @@ echo "-- the addresses"
 AUTH=no
 if [ "$(getent ahostsv4 auth.t27.ai | awk 'NR==1{print $1}')" = "${T27_IP:-130.17.9.230}" ]; then AUTH=yes; fi
 cp -p "$CADDY" "$CADDY.t27-new" || { bad "no Caddyfile"; exit 1; }
-AGENT=$AGENT CREW=$CREW ROOMS=$ROOMS CHATS=$CHATS PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
+AGENT=$AGENT CREW=$CREW ROOMS=$ROOMS CHATS=$CHATS PROMO=$PROMO PASS=$PASS KEYS=$KEYS ROAD=$ROAD MCP=$MCP PORT=$PORT AUTH=$AUTH python3 "$HERE/caddy-add.py" "$CADDY.t27-new" || { bad "the Caddyfile has a shape this script does not know; it was not changed"; rm -f "$CADDY.t27-new"; exit 1; }
 if cmp -s "$CADDY" "$CADDY.t27-new"; then echo "Caddy already has them"; rm -f "$CADDY.t27-new"
 else
   BAK="$CADDY.bak-$(date +%Y%m%d-%H%M%S)-t27"

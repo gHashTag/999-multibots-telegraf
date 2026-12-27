@@ -20,6 +20,7 @@
  * to the render server and adds the tools written after its build.
  *
  * And /api/rooms, a chat of several people and agents (src/rooms/rooms.ts).
+ * And /api/promo, the factory of promotion (src/promo/promo.ts).
  * And /api/chats, what was made in a chat, kept (src/chats/chats.ts).
  *
  * And /api/crew, a line to Hermes or DSH, admins only (src/crew/routes.ts).
@@ -42,6 +43,11 @@ import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
 import { handleRooms } from './src/rooms/rooms'
 import { handleChats } from './src/chats/chats'
+import { TICK_S } from '../packages/vibee-atoms/src/promo-factory'
+import { tellPerson } from './src/onboarding/calls'
+import { instagramOf } from './src/promo/instagram'
+import { handlePromo, promoTick } from './src/promo/promo'
+import { telegramOf } from './src/promo/telegram'
 import { passportDeps, projectOwner } from './project-routes'
 import { ensureAuthTables, pollRevocations } from './session-store'
 
@@ -68,6 +74,12 @@ const pool = new Pool({
 pool.on('error', e => console.error('[passport] pool:', e.name))
 const deps = passportDeps(projectOwner, () => pool)
 const road = { db: pool, who: projectOwner, isAdmin: deps.isAdmin }
+const promo = {
+  ...road,
+  telegram: telegramOf(pool),
+  instagram: instagramOf(pool),
+  tell: (who: string, text: string) => tellPerson(pool, who, () => ({ text })),
+}
 /** The render server in the same docker network. */
 const upstream = process.env.RENDER_UPSTREAM || 'http://t27ai-render:8080'
 
@@ -112,7 +124,7 @@ const server = createServer((req, res) => {
   const route = isKeysPath(path)
     ? keysRoute(req, res)
     : path === '/mcp'
-      ? handleMcp(req, res, { ...road, upstream }).then(() => true)
+      ? handleMcp(req, res, { ...road, upstream, promo }).then(() => true)
       : path.startsWith('/api/onboarding/')
         ? handleRoad(req, res, road)
         : path === '/api/rooms' || path.startsWith('/api/rooms/')
@@ -121,11 +133,13 @@ const server = createServer((req, res) => {
               signed: verifiedTelegramId,
               door: crewDoor,
             })
-          : path === '/api/chats'
-            ? handleChats(req, res, road)
-            : path === '/api/crew'
-              ? handleCrew(req, res, road)
-              : handlePassportRoute(req, res, deps)
+          : path === '/api/promo' || path.startsWith('/api/promo/')
+            ? handlePromo(req, res, promo)
+            : path === '/api/chats'
+              ? handleChats(req, res, road)
+              : path === '/api/crew'
+                ? handleCrew(req, res, road)
+                : handlePassportRoute(req, res, deps)
   route.then(
     done => {
       if (done) return
@@ -149,6 +163,15 @@ async function start(): Promise<void> {
       console.error('[passport] revocation sync failed')
     )
   }, REVOCATION_POLL_MS).unref()
+  // The clock of the factory; a turn that is still going is not joined by another.
+  let turning = false
+  setInterval(() => {
+    if (turning) return
+    turning = true
+    void promoTick(promo)
+      .catch(e => console.error('[promo] failed:', (e as Error)?.name))
+      .finally(() => (turning = false))
+  }, TICK_S * 1000).unref()
   await resumeRuns({ db: pool, door: crewDoor }).catch(e =>
     console.error('[runs] not resumed:', (e as Error)?.name ?? 'Error')
   )

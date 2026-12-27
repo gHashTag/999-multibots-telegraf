@@ -15,6 +15,7 @@ import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
 import { stepsOf, walkBot } from './bot-walk'
 import type { Db } from './road'
 import { mapFor } from './routes'
+import { promoStatus, type PromoDeps } from '../promo/promo'
 import { callRead } from './tg-api'
 import { walkClient, withTelegram } from './tg-session'
 
@@ -25,6 +26,8 @@ export interface GateDeps {
   isAdmin: (id: string) => Promise<boolean>
   telegram?: typeof withTelegram
   crew?: (line: object) => Promise<CrewAnswer>
+  /** The factory of promotion; without it its tool says nothing. */
+  promo?: PromoDeps
 }
 
 const MAX_BODY = 8 * 1024 * 1024 // t27-plumbing: a transport bound, files travel as base64
@@ -96,6 +99,12 @@ const TOOLS = [
     },
   },
   {
+    name: 'promo_status',
+    description:
+      'The factory of promotion of the person who asks: is it running, where it posts, what goes out and when in the next seven days, what was sent, what was refused and why, and how many people came by the links. Reads only: it is started, paused and changed by a press in the chat of the Telegram agent, https://app.t27.ai/chat?c=tabtelegram.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'onboarding_map',
     description:
       'Admins only. The heat map of the onboarding: how many people reached, passed and stopped at each step, how long a step takes, who stands where. Reads only; people are called on by a press at https://app.t27.ai/welcome/map.',
@@ -153,6 +162,7 @@ async function run(
     return telegram(deps.db, who, (c, Api) =>
       callRead(c, Api, String(args.method ?? ''), args.args ?? {})
     )
+  if (name === 'promo_status' && deps.promo) return promoStatus(deps.promo, who)
   if (!(await deps.isAdmin(who))) throw new Error('admins only')
   if (name === 'crew_ask') {
     const door = deps.crew ?? crewDoor
