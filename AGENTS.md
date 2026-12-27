@@ -291,6 +291,44 @@ changes; `client-doors.test.ts` fails when the words differ.
 
 ---
 
+## 8a. One design system: the T27 UI Kit (owner, 2026-12-27)
+
+Every control of the app comes from the kit, and the look of the kit is written
+in `.t27`. The page that shows it to people is https://t27.ai/#/uikit.
+
+| What                                     | Where                                                                      |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| The look: colours, sizes, states, motion | `apps/vibee-editor/packages/vibee-atoms/src/spec/kit-controls.t27`         |
+| The stylesheet, written from it          | `apps/vibee-editor/player/src/components/Kit/controls.css` (never by hand) |
+| The parts a screen places                | `apps/vibee-editor/player/src/components/Kit/controls.tsx`                 |
+| Marks and headings of star particles     | `apps/vibee-editor/player/src/spec/kit-dust.t27`                           |
+| What is not from the kit yet             | `scripts/spec/kit-census.t27`                                              |
+
+- **A new screen places kit parts:** `KitButton`, `KitLink`, `KitAnchor`,
+  `KitInput`, `KitSelect`, `KitArea`, `KitChips`, `KitCard`. A `<button>`,
+  `<input>`, `<select>` or `<textarea>` of its own is refused by
+  `tri kit --check`, which runs before every commit.
+- **To change the look, change the spec:** edit `kit-controls.t27`, run
+  `t27c gen-ts`, then `tri kit sheet`. A colour or a size written into a
+  screen's own stylesheet is debt.
+- **Marks of the census.** `kit`: nothing drawn by hand. `dogfood`: the file
+  takes the kit and still draws something beside it. `refactor`: it takes
+  nothing from the kit. `unreached`: no page leads to it. That is not "delete":
+  the render opens files of its own. Look, then ask the owner.
+- **The number only goes down.** After moving a file run `tri kit --write` and
+  commit the smaller list.
+- **What still has to be TypeScript.** `t27c` writes constants, rules (WASM) and
+  text such as a stylesheet. It has no output for React markup or browser calls,
+  so a screen's `.tsx` stays, and holds no colour, size, number or rule.
+- **The page of the kit takes it from here.** `scripts/kit-export.mjs` hands the
+  look, the marks and the headings to `gHashTag/trinity`
+  (`apps/website/scripts/uikit-app-from-spec.mjs --from THIS_REPOSITORY`). Change
+  the spec here first; the copies there are never edited.
+- **"Looks the same" is measured:** open both versions and compare the boxes and
+  styles of every element, on a phone and on a desktop.
+
+---
+
 ## 9. Open epics
 
 - #2131 — Onboarding through GitHub: a fork of t27 and a scan of the repo

@@ -17,6 +17,7 @@ import { currentDoor, rememberDoor } from '@/lib/door'
 import { doorId, doorOf } from '../../../packages/vibee-atoms/src/welcome-doors'
 import '@/components/Kit/kit.css'
 import './Welcome.css'
+import { KitAnchor, KitLink } from '../components/Kit/controls'
 
 /** Where the free presentation is made: the chat on the front page of t27.ai. */
 const DECK_DOOR = { en: 'https://t27.ai/', ru: 'https://t27.ai/ru/' } as const
@@ -230,9 +231,14 @@ export function WelcomePage() {
             </button>
           </div>
           <FirstScreen door={door} lang={l}>
-            <Link className="door-stage__go" to="/profile">
+            <KitLink
+              role="primary"
+              own
+              className="door-stage__go"
+              to="/profile"
+            >
               {text.start} <span aria-hidden="true">→</span>
-            </Link>
+            </KitLink>
           </FirstScreen>
         </header>
 
@@ -258,7 +264,9 @@ export function WelcomePage() {
           </h2>
           <p className="welcome-gift__title">{door.gift[l]}</p>
           <p className="welcome-gift__body">{text.giftBody}</p>
-          <a
+          <KitAnchor
+            role="primary"
+            own
             className="welcome-gift__cta"
             href={DECK_DOOR[l]}
             target="_blank"
@@ -266,7 +274,7 @@ export function WelcomePage() {
             onClick={() => void reportWelcomeStep('gift')}
           >
             {text.giftCta} <span aria-hidden="true">→</span>
-          </a>
+          </KitAnchor>
         </section>
 
         {working.length > 0 ? (
@@ -400,16 +408,20 @@ export function WelcomePage() {
         {/* Pinned to the bottom, so the one main action is always in reach. */}
         <nav className="welcome-exits">
           {atPackages ? (
-            <Link
+            <KitLink
+              role="primary"
+              own
               className="welcome-exit welcome-exit--primary"
               data-stage="order"
               to="/profile"
               onClick={() => void reportWelcomeStep('pinned_order', 'blogger')}
             >
               {text.order(allAgentsPrice(l))} <span aria-hidden="true">→</span>
-            </Link>
+            </KitLink>
           ) : (
-            <a
+            <KitAnchor
+              role="primary"
+              own
               className="welcome-exit welcome-exit--primary"
               data-stage="gift"
               href={DECK_DOOR[l]}
@@ -418,7 +430,7 @@ export function WelcomePage() {
               onClick={() => void reportWelcomeStep('pinned_gift')}
             >
               {text.giftShort} <span aria-hidden="true">→</span>
-            </a>
+            </KitAnchor>
           )}
           <Link
             className="welcome-exit welcome-exit--quiet"

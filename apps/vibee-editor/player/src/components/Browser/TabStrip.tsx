@@ -9,6 +9,7 @@ import {
   type TabAction,
 } from '@/lib/remoteBrowser'
 import * as SPEC from '@/spec/browser-tab-strip.gen'
+import { KitButton } from '../Kit/controls'
 
 /**
  * THE TABS OF THE PERSON'S OWN BROWSER, ABOVE THE PICTURE.
@@ -170,15 +171,15 @@ export function TabStrip({ live }: { live: boolean }) {
             </div>
           )
         })}
-        <button
-          type="button"
+        <KitButton
+          own
           className="tab-strip__new"
           disabled={busy || !canOpen}
           aria-label={t('browser.tabs.new')}
           onClick={() => void act('new')}
         >
           +
-        </button>
+        </KitButton>
       </div>
       {asked ? (
         <div
@@ -195,21 +196,21 @@ export function TabStrip({ live }: { live: boolean }) {
             )}
           </p>
           <div className="tab-strip__confirm-actions">
-            <button
-              type="button"
+            <KitButton
+              own
               className="tab-strip__confirm-close"
               disabled={busy}
               onClick={() => void act('close', asked.id, true)}
             >
               {t('browser.tabs.closeAnyway')}
-            </button>
-            <button
-              type="button"
+            </KitButton>
+            <KitButton
+              own
               className="tab-strip__confirm-keep"
               onClick={() => setAsking(null)}
             >
               {t('browser.tabs.keep')}
-            </button>
+            </KitButton>
           </div>
         </div>
       ) : null}

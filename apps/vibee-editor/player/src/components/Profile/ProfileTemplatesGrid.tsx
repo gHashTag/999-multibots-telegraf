@@ -17,6 +17,7 @@ import type { FeedTemplate } from '@/atoms'
 import { useLanguage } from '@/hooks/useLanguage'
 import { API_BASE } from '../../config'
 import { поШаблонам } from './группыШаблонов'
+import { KitButton } from '../Kit/controls'
 
 interface ProfileTemplatesGridProps {
   username: string
@@ -470,12 +471,14 @@ export function ProfileTemplatesGrid({
         <p className="empty-state__desc" role="alert">
           {t('profile.templates_failed')}
         </p>
-        <button
+        <KitButton
+          role="primary"
+          own
           className="empty-state__action"
           onClick={() => loadTemplates(0)}
         >
           <span>{t('profile.retry')}</span>
-        </button>
+        </KitButton>
       </div>
     )
   }
@@ -488,13 +491,15 @@ export function ProfileTemplatesGrid({
         </div>
         <h3 className="empty-state__title">{t('profile.no_templates')}</h3>
         <p className="empty-state__desc">{t('profile.no_templates_desc')}</p>
-        <button
+        <KitButton
+          role="primary"
+          own
           className="empty-state__action"
           onClick={() => navigate('/editor')}
         >
           <Plus size={18} />
           <span>{t('profile.create_first_video')}</span>
-        </button>
+        </KitButton>
       </div>
     )
   }
@@ -531,8 +536,8 @@ export function ProfileTemplatesGrid({
     <div className="profile-templates">
       {группы.map(г => (
         <div key={г.ключ ?? 'без'} className="profile-templates__group">
-          <button
-            type="button"
+          <KitButton
+            role="choice"
             className="profile-templates__group-head"
             aria-expanded={раскрыта(г.ключ)}
             data-group={г.ключ ?? ''}
@@ -555,7 +560,7 @@ export function ProfileTemplatesGrid({
               */}
               {всегоВГруппе[г.ключ ?? ''] ?? г.ролики.length}
             </span>
-          </button>
+          </KitButton>
           {раскрыта(г.ключ) && (
             <div className="profile-templates__grid">
               {г.ролики.map(template => {
@@ -695,8 +700,8 @@ export function ProfileTemplatesGrid({
                 */}
                       {!isOwn && (
                         <div className="profile-templates__social-actions">
-                          <button
-                            type="button"
+                          <KitButton
+                            own
                             className="profile-templates__social-action"
                             aria-label={`Взять шаблон ${template.name}`}
                             disabled={беруId === template.id}
@@ -707,14 +712,14 @@ export function ProfileTemplatesGrid({
                             ) : (
                               <Plus size={16} />
                             )}
-                          </button>
+                          </KitButton>
                         </div>
                       )}
 
                       {isOwn && (
                         <div className="profile-templates__social-actions">
-                          <button
-                            type="button"
+                          <KitButton
+                            own
                             className="profile-templates__social-action profile-templates__social-action--edit"
                             aria-label={`${t('profile.edit_template')} ${template.name}`}
                             onClick={() => handleEditTemplate(template)}
@@ -736,9 +741,9 @@ export function ProfileTemplatesGrid({
                             ) : (
                               <Pencil size={16} />
                             )}
-                          </button>
-                          <button
-                            type="button"
+                          </KitButton>
+                          <KitButton
+                            own
                             className="profile-templates__social-action profile-templates__social-action--delete"
                             aria-label={`${t('profile.delete_template')} ${template.name}`}
                             onClick={() => setPendingDelete(template)}
@@ -748,7 +753,7 @@ export function ProfileTemplatesGrid({
                             }
                           >
                             <Trash2 size={16} />
-                          </button>
+                          </KitButton>
                         </div>
                       )}
                     </div>
@@ -766,13 +771,14 @@ export function ProfileTemplatesGrid({
         vanished: a blink under the groups that nobody pressed.
       */}
       {hasMore && !autoPaging && (
-        <button
+        <KitButton
+          own
           className="profile-templates__load-more"
           onClick={() => loadTemplates(page + 1)}
           disabled={loading}
         >
           {loading ? t('common.loading') : t('profile.load_more')}
-        </button>
+        </KitButton>
       )}
 
       {actionError && (
@@ -798,8 +804,8 @@ export function ProfileTemplatesGrid({
               <button type="button" onClick={() => setPendingDelete(null)}>
                 {t('common.cancel')}
               </button>
-              <button
-                type="button"
+              <KitButton
+                own
                 className="profile-templates__confirm-delete"
                 data-action="confirm-delete"
                 onClick={handleDeleteTemplate}
@@ -809,7 +815,7 @@ export function ProfileTemplatesGrid({
                   <Loader2 className="spinning" size={16} />
                 )}
                 {t('common.delete')}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>

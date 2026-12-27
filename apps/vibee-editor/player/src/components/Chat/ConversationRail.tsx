@@ -15,6 +15,7 @@ import {
 } from '@/lib/conversations'
 import { RoomList } from '@/components/Rooms/RoomList'
 import './ConversationRail.css'
+import { KitButton, KitInput } from '../Kit/controls'
 
 /**
  * SEVERAL CHATS WITH ONE AGENT (owner, 2026-09-26: "so I can keep several
@@ -112,8 +113,9 @@ export function ConversationRail({
         data-testid="conversation-rail"
       >
         <div className="conv-rail__top">
-          <button
-            type="button"
+          <KitButton
+            role="primary"
+            own
             className="conv-rail__new"
             data-testid="conv-new"
             onClick={() => {
@@ -122,7 +124,7 @@ export function ConversationRail({
             }}
           >
             + {t('chat.conv.new')}
-          </button>
+          </KitButton>
           <button
             type="button"
             className="conv-rail__close"
@@ -132,7 +134,7 @@ export function ConversationRail({
             ×
           </button>
         </div>
-        <input
+        <KitInput
           className="conv-rail__search"
           value={query}
           placeholder={t('chat.conv.search')}
@@ -170,7 +172,7 @@ export function ConversationRail({
                     data-testid="conv-row"
                   >
                     {renaming === id && id ? (
-                      <input
+                      <KitInput
                         className="conv-row__rename"
                         autoFocus
                         value={draft}

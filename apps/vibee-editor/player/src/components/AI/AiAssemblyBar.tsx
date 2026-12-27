@@ -10,6 +10,7 @@ import { mergeAssemblyTimedCaptions } from '@/lib/timedCaptions'
 import { useEditorStore } from '@/store/editorStore'
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH } from '@vibee/atoms'
 import './AiAssemblyBar.css'
+import { KitButton } from '../Kit/controls'
 
 export function AiAssemblyBar() {
   const { lang } = useLanguage()
@@ -85,15 +86,16 @@ export function AiAssemblyBar() {
           <span>{status}</span>
         </div>
       </div>
-      <button
-        type="button"
+      <KitButton
+        role="primary"
+        own
         className="ai-assembly__button"
         onClick={assemble}
         disabled={plan.length === 0}
       >
         {plan.length === 0 ? <Check size={16} /> : <Layers3 size={16} />}
         {lang === 'ru' ? 'Добавить на дорожки' : 'Add to tracks'}
-      </button>
+      </KitButton>
     </section>
   )
 }

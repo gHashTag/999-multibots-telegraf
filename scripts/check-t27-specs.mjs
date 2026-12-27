@@ -79,7 +79,7 @@ export function specConsts(text) {
   // An array const (`: [6]str = ["a", "b"]`) is read whole too: its literal
   // is JSON, and a `;` inside one of its strings does not end it either.
   const re =
-    /^\s*pub const (\w+)\s*:\s*(\[\d+\]\w+|\w+)\s*=\s*("(?:[^"\\]|\\.)*"|\[(?:"(?:[^"\\]|\\.)*"|[^\]";])*\]|[^;]+?)\s*;/gm
+    /^\s*pub const (\w+)\s*:\s*((?:\[\d+\])+\w+|\w+)\s*=\s*("(?:[^"\\]|\\.)*"|\[(?:"(?:[^"\\]|\\.)*"|\[(?:"(?:[^"\\]|\\.)*"|[^\]";])*\]|[^[\]";])*\]|[^;]+?)\s*;/gm
   for (const [, name, type, raw] of text.matchAll(re)) {
     const v = raw.trim()
     let value

@@ -17,6 +17,7 @@ import {
 import { helpersFor } from '@/lib/clientHelpers'
 import { agentGate } from './agentSuggestions'
 import './AgentDashboard.css'
+import { KitLink } from '../components/Kit/controls'
 
 /**
  * EVERY AGENT HAS ITS OWN DASHBOARD (owner, 2026-09-26).
@@ -320,13 +321,15 @@ export default function AgentDashboardPage() {
 
       <div className="agent-dash__actions">
         {canOpen ? (
-          <Link
+          <KitLink
+            role="primary"
+            own
             className="agent-dash__cta"
             to={`/agents/${agent.id}/work`}
             data-testid="agent-dash-open"
           >
             {t('agents.dash.open')} →
-          </Link>
+          </KitLink>
         ) : (
           <span className="agent-dash__cta agent-dash__cta--disabled">
             {t('agents.dash.wait')}

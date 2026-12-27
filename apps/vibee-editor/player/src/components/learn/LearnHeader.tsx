@@ -1,9 +1,10 @@
-import { Link } from 'react-router-dom';
-import { useLanguage } from '@/hooks/useLanguage';
-import './LearnHeader.css';
+import { Link } from 'react-router-dom'
+import { useLanguage } from '@/hooks/useLanguage'
+import './LearnHeader.css'
+import { KitButton } from '../Kit/controls'
 
 export function LearnHeader() {
-  const { lang, setLang } = useLanguage();
+  const { lang, setLang } = useLanguage()
 
   return (
     <header className="learn-header">
@@ -18,15 +19,18 @@ export function LearnHeader() {
 
         {/* Actions */}
         <div className="learn-header-actions">
-          <button
+          <KitButton
+            own
             className="lang-toggle"
             onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
-            title={lang === 'en' ? 'Переключить на русский' : 'Switch to English'}
+            title={
+              lang === 'en' ? 'Переключить на русский' : 'Switch to English'
+            }
           >
             {lang.toUpperCase()}
-          </button>
+          </KitButton>
         </div>
       </div>
     </header>
-  );
+  )
 }

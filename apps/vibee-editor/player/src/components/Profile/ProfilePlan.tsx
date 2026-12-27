@@ -31,6 +31,7 @@ import { authHeaders } from '@/lib/apiFetch'
 import { isTrial, previewShown } from '@/lib/planReel'
 import { useLanguage } from '@/hooks/useLanguage'
 import { ReelPreview } from '@/components/Story/ReelPreview'
+import { KitArea, KitButton, KitCard, KitInput } from '../Kit/controls'
 
 type Status = 'замысел' | 'в работе' | 'вышло'
 
@@ -282,21 +283,23 @@ export function ProfilePlan() {
           Цели и то, что под них снимается. Агент видит этот список и правит его
           вместе с тобой
         </p>
-        <button
+        <KitButton
+          own
           className="profile-skills__add"
           onClick={() => setGoalDraft({ title: '', intent: '' })}
         >
           <Plus size={16} /> Цель
-        </button>
+        </KitButton>
         {isAdmin() ? (
-          <button
+          <KitButton
+            own
             className="profile-skills__add"
             data-testid="plan-course-add"
             disabled={busy}
             onClick={() => void addCourse()}
           >
             {t('plan.course.add')}
-          </button>
+          </KitButton>
         ) : null}
       </div>
 
@@ -335,7 +338,9 @@ export function ProfilePlan() {
             Завёл цель — скажи агенту «набросай план под неё». Он пишет в этот
             же список, и вышедшие ролики отмечает сам.
           </p>
-          <button
+          <KitButton
+            role="primary"
+            own
             className="profile-files__cta"
             onClick={() =>
               setGoalDraft({
@@ -345,7 +350,7 @@ export function ProfilePlan() {
             }
           >
             Завести первую цель
-          </button>
+          </KitButton>
         </div>
       ) : (
         <div className="profile-skills__list">
@@ -407,7 +412,7 @@ export function ProfilePlan() {
                       </p>
                     ) : (
                       g.карточки.map(item => (
-                        <div key={item.id} className="profile-plan__item">
+                        <KitCard key={item.id} className="profile-plan__item">
                           <button
                             className={`profile-plan__status profile-plan__status--${CODE[item.статус] ?? 'idea'}`}
                             title="Сменить статус"
@@ -430,14 +435,15 @@ export function ProfilePlan() {
                                 {t('plan.reel.making')}
                               </span>
                             ) : item.press ? (
-                              <button
+                              <KitButton
+                                own
                                 className="profile-plan__reel"
                                 data-testid="plan-reel-make"
                                 disabled={busy}
                                 onClick={() => void makeReel(item)}
                               >
                                 {t('plan.reel.make')}
-                              </button>
+                              </KitButton>
                             ) : null}
                             {/* Under the card's words, as the press: beside
                                 them it squeezed the text to a narrow column. */}
@@ -472,7 +478,7 @@ export function ProfilePlan() {
                               <Trash2 size={14} />
                             </button>
                           </span>
-                        </div>
+                        </KitCard>
                       ))
                     )}
                   </div>
@@ -494,7 +500,7 @@ export function ProfilePlan() {
                 <X size={16} />
               </button>
             </div>
-            <input
+            <KitInput
               className="profile-skills__input"
               placeholder="Цель: продать курс / набрать 1000 подписчиков"
               value={goalDraft.title}
@@ -503,7 +509,7 @@ export function ProfilePlan() {
                 setGoalDraft({ ...goalDraft, title: e.target.value })
               }
             />
-            <textarea
+            <KitArea
               className="profile-skills__textarea"
               placeholder="Зачем она тебе — своими словами. Агент прочитает это, когда будет придумывать темы"
               value={goalDraft.intent}
@@ -513,13 +519,15 @@ export function ProfilePlan() {
               }
             />
             {note && <p className="profile-skills__note">{note}</p>}
-            <button
+            <KitButton
+              role="primary"
+              own
               className="profile-skills__save"
               disabled={busy || !goalDraft.title.trim()}
               onClick={saveGoal}
             >
               {busy ? 'Сохраняю…' : 'Завести цель'}
-            </button>
+            </KitButton>
           </div>
         </div>
       )}
@@ -535,7 +543,7 @@ export function ProfilePlan() {
                 <X size={16} />
               </button>
             </div>
-            <input
+            <KitInput
               className="profile-skills__input"
               placeholder="О чём ролик — одной строкой"
               value={itemDraft.title}
@@ -544,7 +552,7 @@ export function ProfilePlan() {
                 setItemDraft({ ...itemDraft, title: e.target.value })
               }
             />
-            <textarea
+            <KitArea
               className="profile-skills__textarea"
               placeholder="Тезисы, референсы, что показать. Это увидит агент, когда возьмётся делать"
               value={itemDraft.note}
@@ -554,13 +562,15 @@ export function ProfilePlan() {
               }
             />
             {note && <p className="profile-skills__note">{note}</p>}
-            <button
+            <KitButton
+              role="primary"
+              own
               className="profile-skills__save"
               disabled={busy || !itemDraft.title.trim()}
               onClick={saveItem}
             >
               {busy ? 'Сохраняю…' : itemDraft.id ? 'Сохранить' : 'Добавить'}
-            </button>
+            </KitButton>
           </div>
         </div>
       )}

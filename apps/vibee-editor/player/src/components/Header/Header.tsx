@@ -57,6 +57,7 @@ import { AI_PIPELINE_STAGES, type AiPipelineStageId } from '@/lib/aiPipeline'
 import { IS_EMBED } from '@/lib/embed'
 import { LevelSwitch } from '@/components/Level/LevelSwitch'
 import { chatTabHref, readChatTabMemory } from '@/lib/chatTabMemory'
+import { KitButton } from '../Kit/controls'
 
 // Page navigation tabs. Editor belongs to the AI creation pipeline.
 const NAV_TABS = [
@@ -495,7 +496,8 @@ export function Header() {
           </Link>
 
           {/* Language Switcher */}
-          <button
+          <KitButton
+            own
             className="header-button lang-toggle"
             onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
             title={
@@ -503,7 +505,7 @@ export function Header() {
             }
           >
             {lang.toUpperCase()}
-          </button>
+          </KitButton>
 
           {/* User login / Quota display */}
           {user ? (
@@ -539,13 +541,14 @@ export function Header() {
               </UserAvatar>
             </div>
           ) : (
-            <button
-              type="button"
+            <KitButton
+              role="primary"
+              own
               className="telegram-login-btn small"
               onClick={() => openLogin(null)}
             >
               <span>{t('login.button')}</span>
-            </button>
+            </KitButton>
           )}
         </div>
 
@@ -715,7 +718,8 @@ export function Header() {
                           </div>
                         </div>
                         {instagramStatus?.connected ? (
-                          <button
+                          <KitButton
+                            own
                             className="connection-btn disconnect"
                             onClick={handleDisconnectInstagram}
                             disabled={isDisconnectingInstagram}
@@ -726,7 +730,7 @@ export function Header() {
                               <Unlink size={14} />
                             )}
                             <span>{t('settings.disconnect')}</span>
-                          </button>
+                          </KitButton>
                         ) : instagramStatus?.unavailable ? (
                           /**
                            * Кнопки нет НАМЕРЕННО — та же причина, что в
@@ -739,7 +743,8 @@ export function Header() {
                             {t('publish.instagramUnavailable')}
                           </span>
                         ) : (
-                          <button
+                          <KitButton
+                            own
                             className="connection-btn connect"
                             onClick={handleConnectInstagram}
                             disabled={isConnectingInstagram}
@@ -750,7 +755,7 @@ export function Header() {
                               <Link2 size={14} />
                             )}
                             <span>{t('settings.connect')}</span>
-                          </button>
+                          </KitButton>
                         )}
                       </div>
                     </div>

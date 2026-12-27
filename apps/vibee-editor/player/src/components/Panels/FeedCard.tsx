@@ -33,6 +33,7 @@ import {
   Star,
 } from 'lucide-react'
 import './FeedPanel.css'
+import { KitButton } from '../Kit/controls'
 
 interface FeedCardProps {
   template: FeedTemplate
@@ -638,15 +639,21 @@ export function FeedCard({ template }: FeedCardProps) {
             <Trash2 size={32} className="delete-confirm-icon" />
             <p>{t('feed.deleteConfirm') || 'Delete this video?'}</p>
             <div className="delete-confirm-buttons">
-              <button
+              <KitButton
+                own
                 className="cancel-btn"
                 onClick={() => setShowDeleteConfirm(false)}
               >
                 {t('common.cancel') || 'Cancel'}
-              </button>
-              <button className="confirm-btn" onClick={handleDeleteConfirm}>
+              </KitButton>
+              <KitButton
+                role="primary"
+                own
+                className="confirm-btn"
+                onClick={handleDeleteConfirm}
+              >
                 {t('common.delete') || 'Delete'}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>
@@ -683,12 +690,13 @@ export function FeedCard({ template }: FeedCardProps) {
               )}
             </div>
             <div className="remix-info-actions">
-              <button
+              <KitButton
+                own
                 className="remix-close-btn"
                 onClick={() => setShowRemixInfo(false)}
               >
                 {t('common.close') || 'Close'}
-              </button>
+              </KitButton>
             </div>
           </div>
         </div>

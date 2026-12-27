@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
 import { useLanguage } from '@/hooks/useLanguage'
 import { BROWSER_ROUTE } from '@/lib/browserWatch'
+import { KitCard, KitLink } from '../Kit/controls'
 
 /**
  * WHICH NETWORKS THE CLONE HOLDS, ON THE SCREEN (#2963, epic #2961).
@@ -51,19 +51,27 @@ export function CloneNetworksCard({ isOwn, accounts }: CloneNetworksCardProps) {
   if (!isOwn || accounts === undefined) return null
   if (accounts === null) {
     return (
-      <section className="profile-topup" data-testid="profile-clone-networks">
+      <KitCard
+        as="section"
+        className="profile-topup"
+        data-testid="profile-clone-networks"
+      >
         <h3 className="profile-topup__title">{t('clone.networks.title')}</h3>
         <p className="profile-topup__note">{t('clone.networks.off')}</p>
-        <Link className="profile-topup__pack" to={BROWSER_ROUTE}>
+        <KitLink own className="profile-topup__pack" to={BROWSER_ROUTE}>
           {t('clone.networks.open')}
-        </Link>
-      </section>
+        </KitLink>
+      </KitCard>
     )
   }
   const rows = Object.entries(accounts)
   const connected = rows.filter(([, v]) => v === true).length
   return (
-    <section className="profile-topup" data-testid="profile-clone-networks">
+    <KitCard
+      as="section"
+      className="profile-topup"
+      data-testid="profile-clone-networks"
+    >
       <h3 className="profile-topup__title">
         {t('clone.networks.title')} ·{' '}
         {t('clone.networks.count', { n: connected })}
@@ -91,6 +99,6 @@ export function CloneNetworksCard({ isOwn, accounts }: CloneNetworksCardProps) {
       {connected < rows.length ? (
         <p className="profile-topup__note">{t('clone.networks.ask')}</p>
       ) : null}
-    </section>
+    </KitCard>
   )
 }

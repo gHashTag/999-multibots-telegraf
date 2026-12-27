@@ -8,10 +8,10 @@
  * подписью мини-аппа (в DEV — ключом агента), только для СВОЕГО профиля.
  */
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Film, ImageIcon, Mic, Sparkles } from 'lucide-react'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
+import { KitLink } from '../Kit/controls'
 
 interface AssetItem {
   id: number
@@ -86,9 +86,9 @@ export function ProfileFilesGrid() {
           call to action. A static link cannot know a price -- the agent
           names it from my_balance when asked.
         */}
-        <Link to="/chat" className="profile-files__cta">
+        <KitLink role="primary" own to="/chat" className="profile-files__cta">
           {'Попроси агента — он сделает первую и назовёт цену'}
-        </Link>
+        </KitLink>
       </div>
     )
   }

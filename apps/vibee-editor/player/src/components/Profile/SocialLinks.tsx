@@ -1,6 +1,7 @@
-import { Globe, Send, Instagram, Twitter, Youtube } from 'lucide-react';
-import type { SocialLink } from '@/atoms';
-import { BRAND_COLORS } from '@vibee/atoms';
+import { Globe, Send, Instagram, Twitter, Youtube } from 'lucide-react'
+import type { SocialLink } from '@/atoms'
+import { BRAND_COLORS } from '@vibee/atoms'
+import { KitAnchor } from '../Kit/controls'
 
 // TikTok icon (not in lucide-react)
 const TikTokIcon = () => (
@@ -16,10 +17,10 @@ const TikTokIcon = () => (
   >
     <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
   </svg>
-);
+)
 
 interface SocialLinksProps {
-  links: SocialLink[];
+  links: SocialLink[]
 }
 
 const PLATFORM_ICONS: Record<SocialLink['platform'], React.ReactNode> = {
@@ -29,7 +30,7 @@ const PLATFORM_ICONS: Record<SocialLink['platform'], React.ReactNode> = {
   youtube: <Youtube size={18} />,
   tiktok: <TikTokIcon />,
   website: <Globe size={18} />,
-};
+}
 
 const PLATFORM_COLORS: Record<SocialLink['platform'], string> = {
   telegram: '#0088cc',
@@ -38,26 +39,31 @@ const PLATFORM_COLORS: Record<SocialLink['platform'], string> = {
   youtube: '#FF0000',
   tiktok: '#000000',
   website: BRAND_COLORS.amber,
-};
+}
 
 export function SocialLinks({ links }: SocialLinksProps) {
-  if (!links || links.length === 0) return null;
+  if (!links || links.length === 0) return null
 
   return (
     <div className="social-links">
       {links.map((link, index) => (
-        <a
+        <KitAnchor
+          role="chip"
           key={`${link.platform}-${index}`}
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
           className="social-links__item"
           title={link.label || link.platform}
-          style={{ '--platform-color': PLATFORM_COLORS[link.platform] } as React.CSSProperties}
+          style={
+            {
+              '--platform-color': PLATFORM_COLORS[link.platform],
+            } as React.CSSProperties
+          }
         >
           {PLATFORM_ICONS[link.platform]}
-        </a>
+        </KitAnchor>
       ))}
     </div>
-  );
+  )
 }

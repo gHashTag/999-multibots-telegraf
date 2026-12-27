@@ -1,6 +1,7 @@
 import { useLanguage } from '@/hooks/useLanguage'
 import { AGENT_TEMPLATES } from '@/pages/agentSuggestions'
 import './AgentTemplates.css'
+import { KitButton } from '../Kit/controls'
 
 /**
  * THE AGENT'S CONFIGURED WORK, BACK IN ONE PRESS (owner, 2026-09-29).
@@ -30,16 +31,16 @@ export function AgentTemplates({
   return (
     <div className="agent-templates" data-testid="agent-templates">
       {templates.map(tp => (
-        <button
+        <KitButton
+          own
           key={tp.labelKey}
-          type="button"
           className="agent-templates__btn"
           data-testid={`agent-template-${tp.labelKey.split('.').pop()}`}
           disabled={disabled}
           onClick={() => onSend(tp.prompt)}
         >
           {t(tp.labelKey)}
-        </button>
+        </KitButton>
       ))}
     </div>
   )

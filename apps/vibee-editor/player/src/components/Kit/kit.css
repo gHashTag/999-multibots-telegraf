@@ -6,12 +6,6 @@
  *   .kit-beam   the travelling metal edge: one per screen, on its main object
  *   .kit-steps  the thin bars that say how far a road is
  */
-@property --kit-turn {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .kit-sky {
   position: relative;
   isolation: isolate;
@@ -234,12 +228,6 @@
 @keyframes kit-drift {
   to {
     background-position: -397px -523px;
-  }
-}
-
-@keyframes kit-turn {
-  to {
-    --kit-turn: 360deg;
   }
 }
 

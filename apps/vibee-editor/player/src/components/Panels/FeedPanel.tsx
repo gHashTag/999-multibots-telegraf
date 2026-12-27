@@ -14,6 +14,7 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { Globe, TrendingUp, Clock, Loader2, RefreshCw } from 'lucide-react'
 import { FeedCard } from './FeedCard'
 import './FeedPanel.css'
+import { KitButton, KitCard } from '../Kit/controls'
 
 interface FeedPanelProps {
   fullscreen?: boolean
@@ -147,45 +148,48 @@ export function FeedPanel({ fullscreen = false }: FeedPanelProps) {
       <div className="panel-header">
         <Globe size={14} />
         <span>{t('feed.title')}</span>
-        <button
+        <KitButton
+          own
           className="feed-refresh"
           onClick={handleRefresh}
           disabled={loading}
           title={t('feed.refresh')}
         >
           <RefreshCw size={14} className={loading ? 'spinning' : ''} />
-        </button>
+        </KitButton>
       </div>
 
       <div ref={sortRef} className="feed-sort">
-        <button
+        <KitButton
+          role="chip"
           className={`sort-btn ${sort === 'recent' ? 'active' : ''}`}
           onClick={() => handleSortChange('recent')}
         >
           <Clock size={12} />
           {t('feed.recent')}
-        </button>
-        <button
+        </KitButton>
+        <KitButton
+          role="chip"
           className={`sort-btn ${sort === 'popular' ? 'active' : ''}`}
           onClick={() => handleSortChange('popular')}
         >
           <TrendingUp size={12} />
           {t('feed.popular')}
-        </button>
+        </KitButton>
       </div>
 
       {error && (
-        <div className="feed-error">
+        <KitCard className="feed-error">
           {/* Текст приходит уже локализованным: атом зовёт getErrorMessage,
               который знает язык и сам подбирает формулировку и подсказку
               действия. Оборачивать в t() не нужно — и вредно, потому что
               t() на неизвестном ключе вернул бы аргумент как есть, скрыв
               ошибку в цепочке. */}
           {error}
-          <button className="feed-error__retry" onClick={handleRefresh}>
+          <KitButton own className="feed-error__retry" onClick={handleRefresh}>
             {t('feed.retry')}
-          </button>
-        </div>
+          </KitButton>
+        </KitCard>
       )}
 
       <div className="feed-list">
@@ -208,7 +212,8 @@ export function FeedPanel({ fullscreen = false }: FeedPanelProps) {
         )}
 
         {hasMore && templates.length > 0 && (
-          <button
+          <KitButton
+            own
             className="feed-load-more"
             onClick={handleLoadMore}
             disabled={loading}
@@ -221,7 +226,7 @@ export function FeedPanel({ fullscreen = false }: FeedPanelProps) {
             ) : (
               t('feed.loadMore')
             )}
-          </button>
+          </KitButton>
         )}
       </div>
     </div>

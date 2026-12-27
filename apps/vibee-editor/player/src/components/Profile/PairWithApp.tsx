@@ -7,6 +7,7 @@ import { getInitData, isTelegram } from '@/lib/telegram'
 import { getAppAccessToken } from '@/lib/appSession'
 import { TelegramMiniAppQr } from './TelegramMiniAppQr'
 import './PairWithApp.css'
+import { KitButton } from '../Kit/controls'
 
 /** Один заголовок на оба состояния панели, чтобы они не разъехались. */
 const PANEL_TITLE = 'Войти в приложение на телефоне'
@@ -208,8 +209,9 @@ export function PairWithApp() {
   const seconds = String(secondsLeft % 60).padStart(2, '0')
 
   const actionButton = (
-    <button
-      type="button"
+    <KitButton
+      role="primary"
+      own
       className="pair-with-app__action"
       onClick={requestCode}
       aria-disabled={loading}
@@ -225,7 +227,7 @@ export function PairWithApp() {
                обещающая шесть, приводила к экрану с восемью.
              */
             'Показать код для входа'}
-    </button>
+    </KitButton>
   )
 
   const telegramLogin = (

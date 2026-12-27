@@ -76,7 +76,7 @@ import { VoiceOverlay } from '@/components/Voice/VoiceOverlay'
 import { VoiceDock } from '@/components/Voice/VoiceDock'
 import { isConversationId, newConversationId } from '@/lib/conversations'
 import { AgStatusLine, AgToolCallRow } from '@/components/Kit/agent'
-import { KitButton, KitCard, KitLink } from '@/components/Kit/controls'
+import { KitArea, KitButton, KitCard, KitLink } from '@/components/Kit/controls'
 import { KitMark } from '@/components/Kit/KitMark'
 import { KitSnow } from '@/components/Kit/KitSnow'
 import { StudioBar } from '@/components/Studio/StudioBar'
@@ -786,7 +786,7 @@ function ChatThread({
   const card = (item: StudioItem) => (
     <div key={item.id} className="studio-turned">
       <div className="message user studio-said">
-        <div className="message-content">{item.said}</div>
+        <KitCard className="message-content">{item.said}</KitCard>
       </div>
       {item.kind === 'run' ? (
         <RunCard item={item} lang={sl} onAgain={() => studio.again(item)} />
@@ -1087,30 +1087,31 @@ function ChatThread({
               where the thread splits into conversations (not a client thread). */}
               {splits ? (
                 <>
-                  <button
-                    type="button"
+                  <KitButton
+                    own
                     className="chat-conv-btn chat-conv-toggle"
                     aria-expanded={railOpen}
                     data-testid="conv-toggle"
                     onClick={() => setRailOpen(v => !v)}
                   >
                     {t('chat.conv.open')}
-                  </button>
-                  <button
-                    type="button"
+                  </KitButton>
+                  <KitButton
+                    own
                     className="chat-conv-btn"
                     data-testid="conv-new-top"
                     onClick={onNewConversation}
                   >
                     + {t('chat.conv.new')}
-                  </button>
+                  </KitButton>
                 </>
               ) : null}
               {/* CLEARING IS FOR A CLIENT'S THREAD ONLY. Beside "+ New chat" the
                   same words deleted the history on the server (owner,
                   2026-12-27: "chats are not saved"). */}
               {!splits && messages.length > 1 && (
-                <button
+                <KitButton
+                  own
                   className="chat-reset"
                   onClick={() => {
                     /*
@@ -1145,18 +1146,19 @@ function ChatThread({
                   }}
                 >
                   Новый разговор
-                </button>
+                </KitButton>
               )}
               {/* AUTO, beside the conversation that prepares the cards: the agent
                 may not flip it, so the owner's button is here, not a screen away. */}
               <AutoChip />
               {tokens !== null && (
-                <button
+                <KitButton
+                  own
                   className="chat-tokens"
                   onClick={() => setTopUp(v => !v)}
                 >
                   {tokens} токенов · пополнить
-                </button>
+                </KitButton>
               )}
               {topUp && (
                 <div className="chat-topup">
@@ -1164,7 +1166,8 @@ function ChatThread({
               на его фоне выглядит выгодным. 150: 1.17⭐/ток против 1.5
               у десятки — честный «выгоднее всех», не маркетинговый. */}
                   {[150, 50, 10].map(p => (
-                    <button
+                    <KitButton
+                      own
                       key={p}
                       className="chat-topup__pack"
                       onClick={() => buy(String(p))}
@@ -1173,7 +1176,7 @@ function ChatThread({
                       <span>
                         {p === 10 ? '15 ★' : p === 50 ? '65 ★' : '175 ★'}
                       </span>
-                    </button>
+                    </KitButton>
                   ))}
                   {topUpNote && <p className="chat-topup__note">{topUpNote}</p>}
                 </div>
@@ -1264,7 +1267,7 @@ function ChatThread({
                       {/* Ассеты — живыми превью: картинка показывается картинкой,
                   видео плеером, аудио плеером. Голые ссылки не смотрятся. */}
                       {m.text || (m.attachments?.length ?? 0) > 0 ? (
-                        <div className="message-content">
+                        <KitCard className="message-content">
                           {m.text ? (
                             <ChatAssets
                               text={
@@ -1287,7 +1290,7 @@ function ChatThread({
                               ))}
                             </div>
                           ) : null}
-                        </div>
+                        </KitCard>
                       ) : null}
                       {m.role === 'assistant'
                         ? cardsOf(m.text || '', idx)
@@ -1312,25 +1315,25 @@ function ChatThread({
                   this answer; shown only when nothing is being written. */}
                       {m.text && !(m.role === 'assistant' && !m.text) ? (
                         <div className="message-actions">
-                          <button
-                            type="button"
+                          <KitButton
+                            own
                             className="message-action"
                             onClick={() => void copyText(m.text, m.id)}
                           >
                             {copied === m.id
                               ? t('chat.copied')
                               : t('chat.copy')}
-                          </button>
+                          </KitButton>
                           {m.role === 'assistant' &&
                           idx === lastAnswer &&
                           !busy ? (
-                            <button
-                              type="button"
+                            <KitButton
+                              own
                               className="message-action"
                               onClick={() => retryFrom(idx)}
                             >
                               ↻ {t('chat.retry')}
-                            </button>
+                            </KitButton>
                           ) : null}
                         </div>
                       ) : null}
@@ -1378,13 +1381,14 @@ function ChatThread({
                       ? AGENT_SUGGESTIONS[marketplaceAgent]
                       : SUGGESTIONS
                   ).map((s, i) => (
-                    <button
+                    <KitButton
+                      own
                       key={i}
                       className="suggestion-btn"
                       onClick={() => send(s)}
                     >
                       {s}
-                    </button>
+                    </KitButton>
                   ))}
                 </div>
               ) : null}
@@ -1532,8 +1536,9 @@ function ChatThread({
                 tabIndex={-1}
                 onChange={event => void uploadAttachments(event.target.files)}
               />
-              <button
-                type="button"
+              <KitButton
+                role="round"
+                own
                 className="attach-btn"
                 aria-label={t('chat.attachAny')}
                 title={t('chat.attachAny')}
@@ -1541,14 +1546,14 @@ function ChatThread({
                 onClick={() => fileInputRef.current?.click()}
               >
                 {uploading ? '…' : '+'}
-              </button>
+              </KitButton>
               {/*
                * A TEXTAREA, NOT A ONE-LINE INPUT. A task to the agent is a
                * paragraph, and a single line hid all but its end. Enter sends,
                * Shift+Enter is a new line -- the convention people already
                * know from every chat; the hint under the field says so.
                */}
-              <textarea
+              <KitArea
                 ref={fieldRef}
                 className="chat-input chat-input--area"
                 data-ai="off"
@@ -1609,8 +1614,9 @@ function ChatThread({
                   another={another}
                 />
               ) : null}
-              <button
-                type="button"
+              <KitButton
+                role="round"
+                own
                 className="voice-btn"
                 data-testid="chat-voice"
                 aria-label={t('voice.open')}
@@ -1628,21 +1634,24 @@ function ChatThread({
                     d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"
                   />
                 </svg>
-              </button>
+              </KitButton>
               {/* While THIS conversation is answering, the send button becomes
               Stop: it cuts this stream only (agentStream.stopAgent). */}
               {busy || (makes && studio.busy) ? (
-                <button
-                  type="button"
+                <KitButton
+                  role="primary"
+                  own
                   className="send-btn send-btn--stop"
                   data-testid="chat-stop"
                   aria-label={t('chat.stop')}
                   onClick={() => (busy ? stopAgent(threadKey) : studio.stop())}
                 >
                   ⏹ {t('chat.stop')}
-                </button>
+                </KitButton>
               ) : (
-                <button
+                <KitButton
+                  role="primary"
+                  own
                   className="send-btn"
                   aria-label={t('chat.send')}
                   onClick={() => submit(input)}
@@ -1651,7 +1660,7 @@ function ChatThread({
                   }
                 >
                   {makes ? <KitMark size={24} /> : t('chat.send')}
-                </button>
+                </KitButton>
               )}
             </div>
             <p className="chat-composer-hint">{t('chat.composer.hint')}</p>

@@ -10,6 +10,7 @@ import {
   marketplaceAgentById,
 } from '../../../../packages/vibee-atoms/src/agent-marketplace'
 import './AgentSkillsPanel.css'
+import { KitButton, KitInput } from '../Kit/controls'
 
 /**
  * WHAT THIS AGENT CARRIES, AND A RULE FOR IT IN ONE LINE.
@@ -71,7 +72,7 @@ export function AgentSkillsPanel({ agentId }: { agentId: string }) {
           void add()
         }}
       >
-        <input
+        <KitInput
           className="agent-skills-add__input"
           data-testid="agent-skills-input"
           value={draft}
@@ -79,14 +80,16 @@ export function AgentSkillsPanel({ agentId }: { agentId: string }) {
           placeholder={t('chat.agentSkills.add.placeholder')}
           onChange={e => setDraft(e.target.value)}
         />
-        <button
+        <KitButton
+          role="primary"
+          own
           type="submit"
           className="agent-skills-add__button"
           data-testid="agent-skills-add"
           disabled={busy || !draft.trim()}
         >
           {t('chat.agentSkills.add.button')}
-        </button>
+        </KitButton>
       </form>
       {result ? (
         <p

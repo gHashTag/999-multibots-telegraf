@@ -3,6 +3,7 @@ import { API_BASE } from '../../config'
 import { authHeaders } from '@/lib/apiFetch'
 import { getWebApp } from '@/lib/telegram'
 import { useLanguage } from '@/hooks/useLanguage'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * THREADS, INSTAGRAM, A FACEBOOK PAGE (meta-connect.t27), LINKEDIN AND X
@@ -155,7 +156,11 @@ export function MetaConnectCard({
   }
 
   return (
-    <section className="profile-topup" data-testid="profile-meta-connect">
+    <KitCard
+      as="section"
+      className="profile-topup"
+      data-testid="profile-meta-connect"
+    >
       <h3 className="profile-topup__title">{t('meta.card.title')}</h3>
       <p className="profile-topup__note">{t('meta.card.note')}</p>
       <ul className="profile-networks">
@@ -187,13 +192,13 @@ export function MetaConnectCard({
                     : t('meta.card.noApp')}
               </span>{' '}
               {status.apps[network] ? (
-                <button
-                  type="button"
+                <KitButton
+                  own
                   className="profile-topup__pack"
                   onClick={() => void connect(network)}
                 >
                   {held?.usable ? t('meta.card.again') : t('meta.card.connect')}
-                </button>
+                </KitButton>
               ) : null}
             </li>
           )
@@ -206,6 +211,6 @@ export function MetaConnectCard({
         </p>
       ) : null}
       {said ? <p className="profile-topup__note">{said}</p> : null}
-    </section>
+    </KitCard>
   )
 }

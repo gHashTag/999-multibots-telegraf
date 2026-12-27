@@ -1,6 +1,7 @@
 import './AgentCards.css'
 import { useLanguage } from '@/hooks/useLanguage'
 import type { AgentCard, CardState } from '@/lib/agentCards'
+import { KitButton, KitCard } from '../Kit/controls'
 
 /**
  * THE AGENT'S PROPOSALS, AS CARDS (lib/agentCards.ts).
@@ -37,7 +38,8 @@ export function AgentCards({
         const state = states[i]
         const live = actionable && state === 'open'
         return (
-          <article
+          <KitCard
+            as="article"
             key={card.title}
             className={
               `agent-card agent-card--${live ? 'live' : state} ` +
@@ -73,33 +75,35 @@ export function AgentCards({
             </div>
             {live ? (
               <div className="agent-card__buttons">
-                <button
-                  type="button"
+                <KitButton
+                  own
                   className="agent-card__no"
                   onClick={() => onAnswer([card], false)}
                 >
                   {t('chat.cards.decline')}
-                </button>
-                <button
-                  type="button"
+                </KitButton>
+                <KitButton
+                  role="primary"
+                  own
                   className="agent-card__yes"
                   onClick={() => onAnswer([card], true)}
                 >
                   {t('chat.cards.approve')}
-                </button>
+                </KitButton>
               </div>
             ) : null}
-          </article>
+          </KitCard>
         )
       })}
       {actionable && openSteps.length > 1 ? (
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="agent-cards__all"
           onClick={() => onAnswer(openSteps, true)}
         >
           {t('chat.cards.approveAll', { n: openSteps.length })}
-        </button>
+        </KitButton>
       ) : null}
     </div>
   )

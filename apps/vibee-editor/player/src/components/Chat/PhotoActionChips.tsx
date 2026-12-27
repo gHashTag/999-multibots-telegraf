@@ -5,6 +5,7 @@ import {
   type PhotoActionId,
 } from '@/lib/photoActions'
 import './PhotoActionChips.css'
+import { KitButton } from '../Kit/controls'
 
 /**
  * ONE-TAP PHOTO ACTIONS ABOVE THE INPUT (spec photo-actions.t27). Shown by
@@ -31,9 +32,9 @@ export function PhotoActionChips({
       data-testid="photo-actions"
     >
       {PHOTO_ACTION_IDS.map((id: PhotoActionId) => (
-        <button
+        <KitButton
+          own
           key={id}
-          type="button"
           className="photo-actions__btn"
           data-testid={`photo-action-${id}`}
           disabled={disabled}
@@ -43,7 +44,7 @@ export function PhotoActionChips({
           }}
         >
           {t(`chat.photo.${id}`)}
-        </button>
+        </KitButton>
       ))}
     </div>
   )

@@ -8,6 +8,7 @@ import {
   type BrowserFocus,
   type InputRequestView,
 } from '@/lib/remoteBrowser'
+import { KitButton, KitInput } from '../Kit/controls'
 
 /** How often the sheet asks where the text would go, while it is open. */
 export const FOCUS_POLL_MS = 1500
@@ -132,7 +133,7 @@ export function TypeSheet({
           void send(true)
         }}
       >
-        <input
+        <KitInput
           ref={input}
           className="type-sheet__input"
           data-ai="off"
@@ -155,27 +156,28 @@ export function TypeSheet({
           aria-label={t('browser.type.placeholder')}
         />
         {secret ? (
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="type-sheet__eye"
             aria-pressed={shown}
             aria-label={shown ? t('browser.type.hide') : t('browser.type.show')}
             onClick={() => setShown(v => !v)}
           >
             {shown ? '◉' : '◎'}
-          </button>
+          </KitButton>
         ) : null}
       </form>
 
       <div className="type-sheet__buttons">
-        <button
-          type="button"
+        <KitButton
+          own
           className="type-sheet__btn"
           disabled={!canSend || text.length === 0}
           onClick={() => void send(false)}
         >
           {t('browser.type.put')}
-        </button>
+        </KitButton>
         <button
           type="button"
           className="type-sheet__btn type-sheet__btn--go"

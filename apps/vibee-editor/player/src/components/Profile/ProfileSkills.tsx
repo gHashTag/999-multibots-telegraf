@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Globe, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
+import { KitArea, KitButton, KitInput } from '../Kit/controls'
 
 interface Skill {
   id: number
@@ -96,7 +97,10 @@ export function ProfileSkills() {
             name: draft.name,
             content: draft.content,
           })
-        : await call('skills_create', { name: draft.name, content: draft.content })
+        : await call('skills_create', {
+            name: draft.name,
+            content: draft.content,
+          })
       const okKey = draft.id ? 'обновлено' : 'создано'
       if (r[okKey]) {
         setDraft(null)
@@ -126,25 +130,34 @@ export function ProfileSkills() {
         <p className="profile-skills__hint">
           Правила, которые агент применяет к твоим рилсам и постам
         </p>
-        <button
+        <KitButton
+          own
           className="profile-skills__add"
           onClick={() => setDraft({ id: null, name: '', content: '' })}
         >
           <Plus size={16} /> Новый скилл
-        </button>
+        </KitButton>
       </div>
 
       {skills === null ? (
         <div className="profile-skills__list">
           {[1, 2].map(i => (
-            <div key={i} className="skeleton" style={{ height: 92, borderRadius: 12 }} />
+            <div
+              key={i}
+              className="skeleton"
+              style={{ height: 92, borderRadius: 12 }}
+            />
           ))}
         </div>
       ) : skills.length === 0 && !draft ? (
         <div className="profile-files__empty">
           <Sparkles size={32} />
-          <p>Скиллов пока нет. Одно-два правила — и агент пишет твоим голосом.</p>
-          <button
+          <p>
+            Скиллов пока нет. Одно-два правила — и агент пишет твоим голосом.
+          </p>
+          <KitButton
+            role="primary"
+            own
             className="profile-files__cta"
             onClick={() =>
               setDraft({
@@ -156,7 +169,7 @@ export function ProfileSkills() {
             }
           >
             Создать первый скилл
-          </button>
+          </KitButton>
         </div>
       ) : (
         <div className="profile-skills__list">
@@ -168,18 +181,31 @@ export function ProfileSkills() {
                   <button
                     title="Изменить"
                     onClick={() =>
-                      setDraft({ id: sk.id, name: sk.name, content: sk.content })
+                      setDraft({
+                        id: sk.id,
+                        name: sk.name,
+                        content: sk.content,
+                      })
                     }
                   >
                     <Pencil size={14} />
                   </button>
                   <button
-                    title={(sk as { is_public?: boolean }).is_public ? 'Скрыть с витрины' : 'На витрину маркета'}
-                    onClick={() => publish(sk.id, !(sk as { is_public?: boolean }).is_public)}
+                    title={
+                      (sk as { is_public?: boolean }).is_public
+                        ? 'Скрыть с витрины'
+                        : 'На витрину маркета'
+                    }
+                    onClick={() =>
+                      publish(sk.id, !(sk as { is_public?: boolean }).is_public)
+                    }
                   >
                     <Globe size={14} />
                   </button>
-                  <button title="Удалить" onClick={() => remove(sk.id, sk.name)}>
+                  <button
+                    title="Удалить"
+                    onClick={() => remove(sk.id, sk.name)}
+                  >
                     <Trash2 size={14} />
                   </button>
                 </span>
@@ -198,16 +224,18 @@ export function ProfileSkills() {
               <div key={mk.id} className="profile-skills__card">
                 <div className="profile-skills__card-head">
                   <span className="profile-skills__name">{mk.name}</span>
-                  <button
+                  <KitButton
+                    own
                     className="profile-skills__install"
                     disabled={busy}
                     onClick={() => install(mk.id)}
                   >
                     <Plus size={12} /> Установить
-                  </button>
+                  </KitButton>
                 </div>
                 <p className="profile-skills__content">
-                  {mk.excerpt}… <span className="profile-skills__author">@{mk.author}</span>
+                  {mk.excerpt}…{' '}
+                  <span className="profile-skills__author">@{mk.author}</span>
                 </p>
               </div>
             ))}
@@ -224,14 +252,14 @@ export function ProfileSkills() {
                 <X size={16} />
               </button>
             </div>
-            <input
+            <KitInput
               className="profile-skills__input"
               placeholder="Имя: Тон рилсов / Запрещённое / Хештеги"
               value={draft.name}
               maxLength={100}
               onChange={e => setDraft({ ...draft, name: e.target.value })}
             />
-            <textarea
+            <KitArea
               className="profile-skills__textarea"
               placeholder="Правило: как агент должен писать и что делать нельзя"
               value={draft.content}
@@ -239,13 +267,15 @@ export function ProfileSkills() {
               onChange={e => setDraft({ ...draft, content: e.target.value })}
             />
             {note && <p className="profile-skills__note">{note}</p>}
-            <button
+            <KitButton
+              role="primary"
+              own
               className="profile-skills__save"
               disabled={busy || !draft.name.trim() || !draft.content.trim()}
               onClick={save}
             >
               {busy ? 'Сохраняю…' : draft.id ? 'Сохранить' : 'Создать'}
-            </button>
+            </KitButton>
           </div>
         </div>
       )}

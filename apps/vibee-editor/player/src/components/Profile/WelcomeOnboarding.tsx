@@ -94,6 +94,7 @@ import {
 import { getTelegramUser } from '@/lib/telegram'
 import { useNavigate } from 'react-router-dom'
 import './WelcomeOnboarding.css'
+import { KitButton } from '../Kit/controls'
 
 interface WelcomeOnboardingProps {
   facts: WelcomeFacts
@@ -297,13 +298,14 @@ export function WelcomeOnboarding({
             </li>
           </ul>
           <div className="welcome__actions">
-            <button
-              type="button"
+            <KitButton
+              role="primary"
+              own
               className="welcome__btn welcome__btn--primary"
               onClick={goPlay}
             >
               {t('welcome.done.play')}
-            </button>
+            </KitButton>
             <button
               type="button"
               className="welcome__btn welcome__btn--secondary"
@@ -376,13 +378,14 @@ function StoryStep(props: {
       </ul>
       <p className="welcome__note">{props.note}</p>
       <div className="welcome__actions">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="welcome__btn welcome__btn--primary"
           onClick={props.onNext}
         >
           {props.nextLabel}
-        </button>
+        </KitButton>
       </div>
     </div>
   )
@@ -568,8 +571,9 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
       )}
 
       <div className="welcome__actions">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="welcome__btn welcome__btn--primary"
           onClick={anonymous ? signIn : buy}
           disabled={busy || !status || (!anonymous && stars <= 0)}
@@ -588,7 +592,7 @@ function ClubStep(props: { onJoined: () => void; deliberate?: boolean }) {
             // must not promise "0 Stars" -- app.t27.ai/t27_dev, 2026-09-13.
             t('welcome.club.loading')
           )}
-        </button>
+        </KitButton>
       </div>
     </div>
   )
@@ -709,8 +713,9 @@ function SoulStep(props: { onSaved: () => void }) {
       ))}
       {error && <p className="welcome__error">{error}</p>}
       <div className="welcome__actions">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="welcome__btn welcome__btn--primary"
           onClick={submit}
           disabled={saving || !soulHasSubstance(answers)}
@@ -723,7 +728,7 @@ function SoulStep(props: { onSaved: () => void }) {
           ) : (
             t('welcome.soul.save')
           )}
-        </button>
+        </KitButton>
       </div>
     </div>
   )
@@ -806,13 +811,14 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
         </li>
       </ul>
       <div className="welcome__actions">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="welcome__btn welcome__btn--primary"
           onClick={open}
         >
           {t('welcome.voice.open')}
-        </button>
+        </KitButton>
         <button
           type="button"
           className="welcome__btn welcome__btn--secondary"
@@ -900,8 +906,9 @@ function PhotoStep({ onSaved }: { onSaved: () => void }) {
         onChange={e => void take(e)}
       />
       <div className="welcome__actions">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="welcome__btn welcome__btn--primary"
           disabled={busy}
           onClick={() => input.current?.click()}
@@ -914,7 +921,7 @@ function PhotoStep({ onSaved }: { onSaved: () => void }) {
           ) : (
             t(failed ? 'welcome.photo.again' : 'welcome.photo.pick')
           )}
-        </button>
+        </KitButton>
       </div>
     </div>
   )

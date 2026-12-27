@@ -63,6 +63,7 @@ import {
 import { BrandLoader } from '@/components/BrandLoader/BrandLoader'
 import { sendToAgent, isAgentBusy } from '@/lib/agentStream'
 import { shouldWakeAgent, wakeMessage } from '@/lib/wakeAgent'
+import { KitAnchor, KitButton } from '../components/Kit/controls'
 
 /**
  * THE PICTURE TAKES THE WHOLE SCREEN -- BY DEFAULT (lib/browserLayout.ts).
@@ -354,8 +355,8 @@ export default function BrowserPage() {
     <>
       {embedded && journal.length > 0 ? (
         <div className="remote-browser__journal-wrap">
-          <button
-            type="button"
+          <KitButton
+            own
             className="remote-browser__journal-toggle"
             aria-expanded={journalOpen}
             onClick={() => setJournalOpen(v => !v)}
@@ -365,7 +366,7 @@ export default function BrowserPage() {
               : t('browser.journal.show', {
                   n: foldRepeats(journal, t).length,
                 })}
-          </button>
+          </KitButton>
           {journalOpen ? (
             <ol
               className="remote-browser__journal"
@@ -441,13 +442,14 @@ export default function BrowserPage() {
             }}
           />
         ) : (
-          <button
-            type="button"
+          <KitButton
+            role="primary"
+            own
             className="remote-browser__cta remote-browser__type"
             onClick={() => setShowType(true)}
           >
             {t('browser.type.open')}
-          </button>
+          </KitButton>
         )
       ) : null}
 
@@ -455,39 +457,39 @@ export default function BrowserPage() {
         {/* A history entry either way, so Back undoes it; see browserLayout. */}
         {embedded ? (
           minimal ? (
-            <button
-              type="button"
+            <KitButton
+              own
               className="remote-browser__secondary"
               onClick={() => setParams({ view: CLASSIC_VIEW })}
             >
               {t('browser.classic')}
-            </button>
+            </KitButton>
           ) : (
-            <button
-              type="button"
+            <KitButton
+              own
               className="remote-browser__secondary"
               onClick={() => setParams({ view: FULL_VIEW })}
             >
               {t('browser.fullscreen')}
-            </button>
+            </KitButton>
           )
         ) : null}
 
         {/* Taking the wheel is a press too: watching must not interrupt. */}
         {agentWorking ? (
-          <button
-            type="button"
+          <KitButton
+            own
             className="remote-browser__secondary"
             onClick={takeTheWheel}
           >
             {t('browser.takeTheWheel')}
-          </button>
+          </KitButton>
         ) : null}
 
         {/* Handing the wheel back is a press, never a timeout. */}
         {!agentWorking ? (
-          <button
-            type="button"
+          <KitButton
+            own
             className="remote-browser__secondary"
             onClick={() => {
               setAgentWorking(wheelAfterHandBack() === 'agent')
@@ -516,7 +518,7 @@ export default function BrowserPage() {
             }}
           >
             {t('browser.handBack')}
-          </button>
+          </KitButton>
         ) : null}
 
         {/*
@@ -524,8 +526,8 @@ export default function BrowserPage() {
          * It reports in the chat, so the button only says what happened to
          * the asking.
          */}
-        <button
-          type="button"
+        <KitButton
+          own
           className="remote-browser__secondary"
           disabled={walking}
           onClick={() => {
@@ -538,40 +540,40 @@ export default function BrowserPage() {
           }}
         >
           {walking ? t('browser.round.going') : t('browser.round')}
-        </button>
+        </KitButton>
 
         {/* Passwords through the vault, sessions from a file; see ImportLogins. */}
-        <button
-          type="button"
+        <KitButton
+          own
           className="remote-browser__secondary"
           aria-expanded={showImport}
           onClick={() => setShowImport(v => !v)}
         >
           {t('browser.import.open')}
-        </button>
+        </KitButton>
 
         {/* Where the agent asks first or never goes; see SiteRules. */}
-        <button
-          type="button"
+        <KitButton
+          own
           className="remote-browser__secondary"
           aria-expanded={showSites}
           onClick={() => setShowSites(v => !v)}
         >
           {t('browser.sites.open')}
-        </button>
+        </KitButton>
 
-        <button
-          type="button"
+        <KitButton
+          own
           className="remote-browser__secondary"
           disabled={busy}
           onClick={() => void act(BROWSER_BUTTONS.close)}
         >
           {t('browser.close')}
-        </button>
+        </KitButton>
 
         {/* Irreversible, so it asks once. */}
-        <button
-          type="button"
+        <KitButton
+          own
           className="remote-browser__danger"
           disabled={busy}
           onClick={() => {
@@ -581,7 +583,7 @@ export default function BrowserPage() {
           }}
         >
           {confirmForget ? t('browser.forget.sure') : t('browser.forget')}
-        </button>
+        </KitButton>
       </div>
       {walked ? (
         <p className="remote-browser__muted" aria-live="polite">
@@ -649,13 +651,14 @@ export default function BrowserPage() {
           <section className="kit-empty">
             <Globe size={40} strokeWidth={1.25} aria-hidden="true" />
             <p>{t('browser.signInFirst')}</p>
-            <button
-              type="button"
+            <KitButton
+              role="primary"
+              own
               className="remote-browser__cta"
               onClick={() => openLogin(null)}
             >
               {t('login.button')}
-            </button>
+            </KitButton>
           </section>
         ) : null}
 
@@ -669,14 +672,15 @@ export default function BrowserPage() {
           <section className="remote-browser__start">
             {/* The promise, before the button, not after it. */}
             <p className="remote-browser__promise">{t('browser.youSignIn')}</p>
-            <button
-              type="button"
+            <KitButton
+              role="primary"
+              own
               className="remote-browser__cta"
               disabled={busy}
               onClick={() => void act(openBrowserSession)}
             >
               {busy ? t('browser.opening') : t('browser.open')}
-            </button>
+            </KitButton>
             <p className="remote-browser__muted">{t('browser.startsIn')}</p>
           </section>
         ) : null}
@@ -722,14 +726,16 @@ export default function BrowserPage() {
               </div>
             ) : (
               <div className="remote-browser__elsewhere">
-                <a
+                <KitAnchor
+                  role="primary"
+                  own
                   className="remote-browser__cta"
                   href={absoluteViewUrl(view!.viewUrl!)}
                   target="_blank"
                   rel="noreferrer"
                 >
                   {t('browser.openTab')}
-                </a>
+                </KitAnchor>
                 <p className="remote-browser__muted">{t('browser.whyTab')}</p>
               </div>
             )}

@@ -18,7 +18,6 @@
  * (club-membership.ts), so the button opens that step on purpose.
  */
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { isAdmin } from '@/config/admin'
 import { LevelSwitch } from '@/components/Level/LevelSwitch'
 import {
@@ -28,6 +27,7 @@ import {
   type VerdictInput,
 } from './screenVerdict'
 import './AdminScreenBadge.css'
+import { KitButton, KitLink } from '../Kit/controls'
 
 const MARK: Record<FactState, string> = { yes: '✓', no: '✗', unknown: '…' }
 
@@ -99,35 +99,35 @@ export function AdminScreenBadge(props: {
             <b>{v.decidedBy}</b>
           </p>
 
-          <Link className="admin-badge__act" to="/welcome/map">
+          <KitLink own className="admin-badge__act" to="/welcome/map">
             {OPEN_MAP}
-          </Link>
+          </KitLink>
           {props.onOpenWelcome && (
-            <button
-              type="button"
+            <KitButton
+              own
               className="admin-badge__act"
               onClick={props.onOpenWelcome}
             >
               {OPEN_WELCOME}
-            </button>
+            </KitButton>
           )}
           {props.onOpenRoad && (
-            <button
-              type="button"
+            <KitButton
+              own
               className="admin-badge__act"
               onClick={props.onOpenRoad}
             >
               {OPEN_ROAD}
-            </button>
+            </KitButton>
           )}
           {payable && props.onOpenPayment && (
-            <button
-              type="button"
+            <KitButton
+              own
               className="admin-badge__act"
               onClick={props.onOpenPayment}
             >
               {OPEN_PAYMENT}
-            </button>
+            </KitButton>
           )}
         </div>
       )}
