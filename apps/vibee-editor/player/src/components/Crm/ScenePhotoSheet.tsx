@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { BottomSheet } from '@/components/BottomSheet/BottomSheet'
 import { useLanguage } from '@/hooks/useLanguage'
 import { uploadToS3 } from '@/lib/s3Upload'
+import { KitButton, KitFile } from '@/components/Kit/controls'
+import { kitClass } from '../../../../packages/vibee-atoms/src/kit-controls'
 import './ScenePhotoSheet.css'
 
 /**
@@ -92,9 +94,10 @@ export function ScenePhotoSheet({
         <ul className="scene-photo__grid" role="listbox">
           {candidates.map((url, i) => (
             <li key={url}>
-              <button
-                type="button"
-                role="option"
+              <KitButton
+                role="choice"
+                own
+                aria="option"
                 aria-selected={url === current}
                 aria-label={t('crm.client.story.scene.option', { n: i + 1 })}
                 className="scene-photo__opt"
@@ -113,16 +116,18 @@ export function ScenePhotoSheet({
                     onError={() => markBroken(url)}
                   />
                 )}
-              </button>
+              </KitButton>
             </li>
           ))}
           <li>
             <label
-              className="scene-photo__opt scene-photo__upload"
+              className={kitClass(
+                'choice',
+                'kit-own scene-photo__opt scene-photo__upload'
+              )}
               aria-disabled={busy || uploading}
             >
-              <input
-                type="file"
+              <KitFile
                 accept="image/*"
                 hidden
                 disabled={busy || uploading}
@@ -142,15 +147,15 @@ export function ScenePhotoSheet({
           </li>
         </ul>
         {picked ? (
-          <button
-            type="button"
+          <KitButton
+            own
             className="scene-photo__reset"
             data-testid="scene-photo-default"
             disabled={busy || uploading}
             onClick={() => onPick('')}
           >
             {t('crm.client.story.scene.back')}
-          </button>
+          </KitButton>
         ) : null}
         {failed || why ? (
           <p className="story-reel__why">

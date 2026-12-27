@@ -61,6 +61,12 @@ function rulesFor(selector: string, css = sheet): Record<string, string>[] {
   return out
 }
 
+const page = fs.readFileSync(path.join(__dirname, 'Crm.tsx'), 'utf8')
+const kit = fs.readFileSync(
+  path.join(__dirname, '../components/Kit/controls.css'),
+  'utf8'
+)
+
 describe('/crm insets', () => {
   it('the section strip bleeds through the page inset and keeps it as padding', () => {
     const rule = Object.assign({}, ...rulesFor('.crm > .section-strip'))
@@ -147,19 +153,24 @@ describe("/crm at a phone's width", () => {
 
   it('the search box is the label; glyph, field and clear sit side by side', () => {
     const box = merged('.crm__search')
-    expect(box.border).toBeDefined()
+    // The edge, and the ring around the box in focus, are the kit's field.
+    expect(box.border).toBeUndefined()
+    expect(
+      page.match(/kitClass\(\s*'field',\s*'kit-own crm__search/g)
+    ).toHaveLength(2)
+    expect(kit).toContain('.kit-field:focus-within')
     expect(box['min-height']).toBe('var(--touch-target, 44px)')
     expect(box.position).toBeUndefined()
-    expect(merged('.crm__search:focus-within')['border-color']).toBeDefined()
     expect(merged('.crm__search .crm__glyph').position).toBeUndefined()
     expect(merged('.crm__search-clear').position).toBeUndefined()
     const field = merged('.crm__search input')
-    expect(field.border).toBe('0')
+    expect(field.border).toBeUndefined()
     // No room reserved under a button laid on top of the field.
     expect(field.padding).not.toMatch(/44px/)
     // design-system.css rings every focused input; inside the box that was
-    // a second box.
-    expect(merged('.crm__search input:focus')['box-shadow']).toBe('none')
+    // a second box, so the input in it is a bare one.
+    expect(page.match(/<KitInput\s+own\s+bare/g)).toHaveLength(2)
+    expect(kit).toMatch(/\.kit-bare \{[^}]*border: 0;[^}]*box-shadow: none;/)
   })
 
   it('at 320 the filter chips wrap rather than hide one past the edge', () => {

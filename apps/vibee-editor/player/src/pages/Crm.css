@@ -65,18 +65,6 @@
   min-height: var(--touch-target, 44px);
   padding: 10px 16px;
   font-size: 16px;
-  font-weight: 600;
-  color: #000;
-  background: var(--vibee-green, #f8f8f8);
-  border: 0;
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.crm__top button:disabled {
-  background: rgba(255, 255, 255, 0.182);
-  color: rgba(0, 0, 0, 0.55);
-  cursor: not-allowed;
 }
 
 .crm__panel {
@@ -193,11 +181,6 @@
   min-height: 40px;
   padding: 8px 14px;
   font-size: 15px;
-  color: var(--text-primary, #fff);
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
-  cursor: pointer;
 }
 
 .crm__next {
@@ -220,17 +203,6 @@
   .crm__acts button {
     min-height: var(--touch-target, 44px);
   }
-}
-
-.crm__acts button.crm__prepare,
-.crm__acts button.crm__return {
-  border-color: var(--accent, #c8c8c8);
-  color: var(--accent, #c8c8c8);
-  font-weight: 600;
-}
-
-.crm__acts button:active {
-  transform: translateY(1px);
 }
 
 .crm__stats {
@@ -306,11 +278,6 @@
   padding: 4px 12px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--text-primary, #fff);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  cursor: pointer;
   flex: none;
   white-space: nowrap;
 }
@@ -447,12 +414,8 @@
   width: 100%;
   min-height: var(--touch-target, 44px);
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
 .crm-auto__word {
@@ -550,14 +513,6 @@
   align-items: center;
   margin: 0;
   min-height: var(--touch-target, 44px);
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.1));
-  border-radius: 12px;
-  background: var(--t27-surface-2, rgba(255, 255, 255, 0.08));
-}
-
-.crm__search:focus-within {
-  border-color: var(--vibee-green, #f8f8f8);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.065);
 }
 
 .crm__glyph {
@@ -577,25 +532,15 @@
 .crm__search input {
   flex: 1;
   min-width: 0;
-  min-height: 42px;
+  min-height: var(--touch-target, 44px);
   padding: 10px 12px 10px 8px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-primary, #fff);
   font: inherit;
   font-size: 16px;
-  -webkit-appearance: none;
-  appearance: none;
 }
 
 /* The focus ring belongs to the box (the label), not to the bare field
    inside it: design-system.css rings every focused input, and here that
    drew a second box inside the first. */
-.crm__search input:focus {
-  outline: none;
-  box-shadow: none;
-}
 
 /* Our own clear button, at a finger's size; the browser's is a speck. */
 .crm__search input::-webkit-search-cancel-button {
@@ -607,16 +552,9 @@
   width: var(--touch-target, 44px);
   height: var(--touch-target, 44px);
   font-size: 16px;
-  color: var(--text-muted, #888);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
 /* On the work section: the way into the contacts is the same search box. */
-.crm__find input::placeholder {
-  color: var(--text-muted, #888);
-}
 
 .crm__subtitle {
   margin: 12px 0 2px;
@@ -624,10 +562,6 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--t27-muted, #888);
-}
-
-.crm__danger {
-  border-color: rgba(255, 255, 255, 0.26);
 }
 
 /* The measured figure, under the switch it is about. */
@@ -659,7 +593,6 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--vibee-green, #f8f8f8);
 }
 
 /* Only a phone's rows drop the word; elsewhere the pill says it itself. */
@@ -699,16 +632,6 @@
   margin-top: 8px;
   padding: 6px 16px;
   font-size: 14px;
-  color: var(--text-primary, #fff);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.crm__more:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /*
@@ -801,16 +724,6 @@
   min-height: 36px;
   font-size: 20px;
   line-height: 1;
-  color: var(--text-muted, #888);
-  background: transparent;
-  border: 0;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.crm__contact-toggle[aria-expanded='true'] {
-  color: var(--text-primary, #fff);
-  background: rgba(255, 255, 255, 0.08);
 }
 
 @media (pointer: coarse) {
@@ -890,15 +803,6 @@
   .crm__top button {
     padding: 8px 14px;
     font-size: 15px;
-    color: var(--vibee-green, #f8f8f8);
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.293);
-  }
-
-  .crm__top button:disabled {
-    background: transparent;
-    color: var(--text-muted, #888);
-    border-color: rgba(255, 255, 255, 0.16);
   }
 
   .crm__panel {
@@ -931,7 +835,10 @@
     gap: 6px;
   }
 
-  .crm__acts > .crm__prepare,
+  .crm__acts > .crm__prepare {
+    flex: 1 1 auto;
+  }
+
   .crm__outcomes {
     flex: 1 1 auto;
   }

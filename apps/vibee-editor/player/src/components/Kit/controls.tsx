@@ -3,7 +3,7 @@
  * says what a thing is -- the one action, a chip, a field -- and where it
  * stands. How it looks is components/Kit/controls.css and nowhere else.
  */
-import type { ComponentProps, ReactNode } from 'react'
+import type { AriaRole, ComponentProps, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import {
   kitClass,
@@ -12,7 +12,7 @@ import {
 
 type ButtonRole = Extract<
   KitRole,
-  'primary' | 'quiet' | 'round' | 'chip' | 'choice' | 'tab' | 'link'
+  'primary' | 'quiet' | 'round' | 'chip' | 'choice' | 'tab' | 'link' | 'bare'
 >
 /** The look is the kit's; with `own` the size stays the one its screen gives. */
 type Own = { own?: boolean }
@@ -23,6 +23,7 @@ export function KitButton({
   role = 'quiet',
   on,
   own,
+  aria,
   className,
   ...rest
 }: Omit<ComponentProps<'button'>, 'role'> &
@@ -30,10 +31,13 @@ export function KitButton({
     role?: ButtonRole
     /** A chosen chip or tab, a round button that is switched on. */
     on?: boolean
+    /** What it is to a screen reader when `button` is not enough: a tab. */
+    aria?: AriaRole
   }) {
   return (
     <button
       type="button"
+      role={aria}
       aria-pressed={on}
       {...rest}
       className={wear(role, own, className)}
@@ -70,10 +74,20 @@ export function KitArea({
 
 export function KitInput({
   own,
+  bare,
   className,
   ...rest
-}: ComponentProps<'input'> & Own) {
-  return <input {...rest} className={wear('field', own, className)} />
+}: ComponentProps<'input'> &
+  Own & {
+    /** It stands inside a box that is the field already. */
+    bare?: boolean
+  }) {
+  return (
+    <input
+      {...rest}
+      className={wear(bare ? 'bare' : 'field', own, className)}
+    />
+  )
 }
 
 export function KitSelect({

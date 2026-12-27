@@ -3,6 +3,7 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { Avatar } from '@/components/Crm/Avatar'
 import { askAgentInThread } from '@/lib/crmAsk'
 import type { WinbackList, WinbackRow } from '@/lib/crm'
+import { KitButton } from '@/components/Kit/controls'
 
 /**
  * WHOM TO WIN BACK (`crm_winback`): people who PAID before and went quiet,
@@ -81,13 +82,14 @@ export function WinbackPanel({
               {t('crm.winback.quiet', { days: r.daysQuiet ?? '?' })}
             </p>
             <div className="crm__acts">
-              <button
-                type="button"
+              <KitButton
+                role="primary"
+                own
                 className="crm__return"
                 onClick={() => giveBack(r)}
               >
                 {t('crm.winback.return')}
-              </button>
+              </KitButton>
             </div>
           </li>
         ))}

@@ -82,11 +82,6 @@
   min-height: var(--touch-target, 44px);
   padding: 12px 16px;
   font-size: 16px;
-  font-weight: 700;
-  color: #000;
-  background: var(--vibee-green, #f8f8f8);
-  border-radius: 12px;
-  text-decoration: none;
 }
 
 .crm-client__chat:active {
@@ -271,30 +266,16 @@
 }
 
 .crm-client__duet-start select {
+  min-width: var(--touch-target, 44px);
   min-height: 32px;
   padding: 2px 8px;
   font-size: 14px;
-  color: var(--text-primary, #fff);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 8px;
 }
 
 .crm-client__duet-go {
   min-height: 36px;
   padding: 6px 14px;
   font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary, #fff);
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.crm-client__duet-go:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* Dry run off: a second question before anything is sent. Gold, because
@@ -311,11 +292,6 @@
   margin: 0 0 8px;
   font-size: 14px;
   line-height: 1.4;
-  color: var(--vibee-gold, #e6e6e6);
-}
-
-.crm__acts .crm-client__duet-yes {
-  border-color: rgba(255, 255, 255, 0.455);
   color: var(--vibee-gold, #e6e6e6);
 }
 
@@ -376,16 +352,6 @@
   min-height: 32px;
   padding: 4px 12px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary, #fff);
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
-  cursor: pointer;
-}
-.crm-client__palette-go:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 .crm-client__palette-actions {
   display: flex;
@@ -434,8 +400,6 @@
   width: 36px;
   height: 24px;
   padding: 0;
-  border: none;
-  background: none;
 }
 
 /*
@@ -453,10 +417,12 @@
  */
 @media (pointer: coarse) {
   .crm-client__palette-go,
+  .crm-client__palette-edit input[type='text'] {
+    min-height: var(--touch-target, 44px);
+  }
   .crm-client__duet-go,
   .crm-client__duet-start select,
-  .crm-client__duet-start input[type='text'],
-  .crm-client__palette-edit input[type='text'] {
+  .crm-client__duet-start input[type='text'] {
     min-height: var(--touch-target, 44px);
   }
   .crm-client__duet-start input[type='text'] {

@@ -4,6 +4,7 @@ import { Panel } from '@/components/Crm/Panel'
 import { coveredByNotice } from '@/components/Crm/refusalRules'
 import { NETWORK_NAMES } from '@/components/Profile/CloneNetworksCard'
 import { loadTraffic, type Reached, type Traffic } from '@/lib/crm'
+import { KitButton } from '@/components/Kit/controls'
 import './TrafficPanel.css'
 
 /**
@@ -80,15 +81,16 @@ export function TrafficPanel({
         <div className="crm-traffic" data-testid="crm-traffic">
           <div className="crm-traffic__days" role="group">
             {DAY_CHOICES.map(n => (
-              <button
+              <KitButton
+                role="chip"
+                own
                 key={n}
-                type="button"
                 className="crm-traffic__day"
                 aria-pressed={days === n}
                 onClick={() => setDays(n)}
               >
                 {t('crm.traffic.days', { n })}
-              </button>
+              </KitButton>
             ))}
           </div>
           {data.sources.length ? (

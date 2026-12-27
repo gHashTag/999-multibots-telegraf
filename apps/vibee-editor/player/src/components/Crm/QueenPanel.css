@@ -42,12 +42,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: transparent;
-  color: #bbb;
   font-size: 15px;
-  cursor: pointer;
 }
 .queen__auto {
   display: flex;
@@ -77,14 +72,9 @@
   justify-content: flex-start;
   height: auto;
   padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.195);
-  background: rgba(255, 255, 255, 0.026);
-  color: #e6e6e6;
   font: inherit;
   text-align: left;
   white-space: normal;
-  cursor: pointer;
 }
 .queen__msg {
   max-width: 100%;
@@ -129,18 +119,24 @@
   height: auto;
   flex: 0 0 auto;
   padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.293);
-  background: transparent;
-  color: #f8f8f8;
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
 }
-.queen__tasks button:disabled {
-  opacity: 0.55;
-  cursor: default;
+/* A round press: as wide as it is tall. */
+.queen__composer button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  align-self: center;
 }
+
+@media (pointer: coarse) {
+  .queen__composer button {
+    width: var(--touch-target, 44px);
+    height: var(--touch-target, 44px);
+  }
+}
+
 .queen__composer {
   display: flex;
   gap: 6px;
@@ -149,10 +145,6 @@
   flex: 1;
   min-width: 0;
   padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: inherit;
   font: inherit;
 }
 

@@ -77,6 +77,8 @@ import {
   type ClientsList,
   type Reached,
 } from '@/lib/crm'
+import { KitButton, KitCheck, KitInput } from '@/components/Kit/controls'
+import { kitClass } from '../../../packages/vibee-atoms/src/kit-controls'
 
 /**
  * THE CRM, ON A SCREEN.
@@ -550,13 +552,14 @@ export default function CrmPage() {
         </p>
       ) : null}
       <div className="crm__acts">
-        <button
-          type="button"
+        <KitButton
+          role="primary"
+          own
           className="crm__prepare"
           onClick={() => prepare(r)}
         >
           {t('crm.wait.prepare')}
-        </button>
+        </KitButton>
         {/*
           The three that describe what actually happened. No "warm" or "in
           progress": a month later nobody can count those.
@@ -570,13 +573,13 @@ export default function CrmPage() {
         */}
         <div className="crm__outcomes" role="group">
           {(['written', 'replied', 'refused'] as const).map(kind => (
-            <button
+            <KitButton
+              own
               key={kind}
-              type="button"
               onClick={() => void touch(r.telegramId, kind)}
             >
               {t(`crm.act.${kind}`)}
-            </button>
+            </KitButton>
           ))}
         </div>
       </div>
@@ -720,23 +723,23 @@ export default function CrmPage() {
                 picked.has(x.telegramId) ? ' crm__auto--on' : ''
               }`}
             >
-              <input
-                type="checkbox"
+              <KitCheck
                 checked={picked.has(x.telegramId)}
                 onChange={e => void toggleAuto(x.telegramId, e.target.checked)}
               />
               <span className="crm__auto-word">{t('crm.row.auto')}</span>
             </label>
           )}
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="crm__contact-toggle"
             aria-expanded={open}
             aria-label={t('crm.row.more')}
             onClick={() => setOpenRow(open ? null : x.telegramId)}
           >
             ⋯
-          </button>
+          </KitButton>
         </div>
         {open ? (
           <div className="crm__contact-extra">
@@ -765,21 +768,18 @@ export default function CrmPage() {
               {isDropped ? (
                 <>
                   <span className="crm__muted">{t('crm.row.dropped')}</span>
-                  <button
-                    type="button"
-                    onClick={() => void undrop(x.telegramId)}
-                  >
+                  <KitButton own onClick={() => void undrop(x.telegramId)}>
                     {t('crm.row.restore')}
-                  </button>
+                  </KitButton>
                 </>
               ) : (
-                <button
-                  type="button"
+                <KitButton
+                  own
                   className="crm__danger"
                   onClick={() => void drop(x)}
                 >
                   {t('crm.row.drop')}
-                </button>
+                </KitButton>
               )}
             </div>
           </div>
@@ -857,9 +857,11 @@ export default function CrmPage() {
             one letter is how it was not.
           */
           <div className="crm__finder" ref={finderRef}>
-            <label className="crm__search">
+            <label className={kitClass('field', 'kit-own crm__search')}>
               <SearchGlyph />
-              <input
+              <KitInput
+                own
+                bare
                 type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
@@ -873,8 +875,9 @@ export default function CrmPage() {
                 onBlur={() => setFocusSearch(false)}
               />
               {query ? (
-                <button
-                  type="button"
+                <KitButton
+                  role="bare"
+                  own
                   className="crm__search-clear"
                   aria-label={t('crm.filter.clear')}
                   // Keep the focus (and the phone's keyboard) in the box.
@@ -882,23 +885,22 @@ export default function CrmPage() {
                   onClick={() => setQuery('')}
                 >
                   ✕
-                </button>
+                </KitButton>
               ) : null}
             </label>
             <div className="crm__filter" role="group">
               {filterChips.map(([kind, n]) => (
-                <button
+                <KitButton
+                  role="chip"
+                  own
                   key={kind}
-                  type="button"
-                  className={`crm__chip${
-                    clientsFilter === kind ? ' crm__chip--on' : ''
-                  }`}
+                  className="crm__chip"
                   aria-pressed={clientsFilter === kind}
                   onPointerDown={e => e.preventDefault()}
                   onClick={() => setClientsFilter(kind)}
                 >
                   {t(`crm.clients.filter.${kind}`)} {n}
-                </button>
+                </KitButton>
               ))}
             </div>
           </div>
@@ -1012,14 +1014,14 @@ export default function CrmPage() {
         c &&
         c.nextOffset !== null &&
         query.trim().length < 2 ? (
-          <button
-            type="button"
+          <KitButton
+            own
             className="crm__more"
             onClick={() => void loadMoreClients()}
             disabled={loadingMore}
           >
             {loadingMore ? t('crm.clients.loadingMore') : t('crm.clients.more')}
-          </button>
+          </KitButton>
         ) : null}
       </>
     )
@@ -1091,9 +1093,9 @@ export default function CrmPage() {
     <div className="crm">
       <header className="crm__top">
         <h2>{t('crm.title')}</h2>
-        <button type="button" onClick={() => void reload()} disabled={busy}>
+        <KitButton own onClick={() => void reload()} disabled={busy}>
           {busy ? t('crm.refreshing') : t('crm.refresh')}
-        </button>
+        </KitButton>
       </header>
 
       <LevelSwitch variant={phone ? 'row' : 'chips'} />
@@ -1144,9 +1146,11 @@ export default function CrmPage() {
             input to input, which keeps the keyboard up. Letters typed in
             between land in the same query.
           */}
-          <label className="crm__search crm__find">
+          <label className={kitClass('field', 'kit-own crm__search crm__find')}>
             <SearchGlyph />
-            <input
+            <KitInput
+              own
+              bare
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
@@ -1212,12 +1216,12 @@ export default function CrmPage() {
                           {t('crm.leads.quiet', { days: p.quietDays ?? '?' })}
                         </p>
                         <div className="crm__acts">
-                          <button
-                            type="button"
+                          <KitButton
+                            own
                             onClick={() => void touch(p.telegramId, 'written')}
                           >
                             {t('crm.act.written')}
-                          </button>
+                          </KitButton>
                         </div>
                       </li>
                     ))}

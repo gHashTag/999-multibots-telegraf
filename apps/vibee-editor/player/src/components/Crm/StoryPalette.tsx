@@ -14,6 +14,7 @@ import {
   toColourInput,
   type StoryEndCard,
 } from '@/lib/storyPalette'
+import { KitButton, KitInput, KitSwatch } from '@/components/Kit/controls'
 
 /**
  * What the server named beside a refusal (v12, v13): the shade of her
@@ -183,15 +184,15 @@ export function StoryPalette({
             </span>
           ))}
       </span>
-      <button
-        type="button"
+      <KitButton
+        own
         className="crm-client__palette-go"
         data-action={OPTION[option.kind].action}
         disabled={busy}
         onClick={() => void onTake(from, option)}
       >
         {t('crm.client.story.take')}
-      </button>
+      </KitButton>
     </div>
   )
 
@@ -253,20 +254,15 @@ export function StoryPalette({
         ? loadOptions.map(o => fixRow(o, { ...(card ?? {}) }))
         : null}
       {!open ? (
-        <button
-          type="button"
-          className="crm-client__palette-go"
-          onClick={onOpen}
-        >
+        <KitButton own className="crm-client__palette-go" onClick={onOpen}>
           {t('crm.client.story.edit')}
-        </button>
+        </KitButton>
       ) : (
         <div className="crm-client__palette-edit">
           {END_CARD_COLOURS.map(k => (
             <label key={k}>
               <span>{t(`crm.client.story.field.${k}`)}</span>
-              <input
-                type="color"
+              <KitSwatch
                 data-field={k}
                 value={toColourInput(draft[k])}
                 disabled={busy}
@@ -278,7 +274,8 @@ export function StoryPalette({
           ))}
           <label>
             <span>{t('crm.client.story.field.button')}</span>
-            <input
+            <KitInput
+              own
               type="text"
               data-field="button"
               value={draft.button ?? ''}
@@ -287,8 +284,8 @@ export function StoryPalette({
             />
           </label>
           <div className="crm-client__palette-actions">
-            <button
-              type="button"
+            <KitButton
+              own
               className="crm-client__palette-go"
               data-action="check"
               onClick={() => void onCheck()}
@@ -297,9 +294,9 @@ export function StoryPalette({
               {busy
                 ? t('crm.client.story.checking')
                 : t('crm.client.story.check')}
-            </button>
-            <button
-              type="button"
+            </KitButton>
+            <KitButton
+              own
               data-action="keep"
               className="crm-client__palette-go"
               onClick={() => void onKeep(draft)}
@@ -307,17 +304,17 @@ export function StoryPalette({
               title={offered ? undefined : t('crm.client.story.checkFirst')}
             >
               {t('crm.client.story.keep')}
-            </button>
+            </KitButton>
             {kept ? (
-              <button
-                type="button"
+              <KitButton
+                own
                 className="crm-client__palette-go"
                 data-action="clear"
                 onClick={() => void onKeep(null)}
                 disabled={busy}
               >
                 {t('crm.client.story.clear')}
-              </button>
+              </KitButton>
             ) : null}
           </div>
           {checked && !edited ? (

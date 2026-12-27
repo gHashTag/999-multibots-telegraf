@@ -686,9 +686,11 @@ html[data-keyboard='open'] .chat-page {
     box-shadow: none;
     padding-bottom: 16px;
   }
+  .chat-aside .chat-aside__close {
+    display: none;
+  }
   .chat-aside-backdrop,
-  .chat-client__card,
-  .chat-aside__close {
+  .chat-client__card {
     display: none;
   }
   /* Between the two widths the Queen is a panel from the right, on a press. */
@@ -808,12 +810,7 @@ html[data-keyboard='open'] .chat-page {
 .chat-aside__close {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.1));
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
   font-size: 18px;
-  cursor: pointer;
 }
 
 .chat-aside__off,
@@ -984,13 +981,8 @@ html[data-keyboard='open'] .chat-page {
 .chat-aside__gift button {
   flex: 0 0 auto;
   padding: 5px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--t27-accent, #f8f8f8);
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
 }
 .chat-aside__move {
   display: flex;
@@ -1022,18 +1014,8 @@ html[data-keyboard='open'] .chat-page {
 .chat-aside__more {
   flex: 0 0 auto;
   padding: 5px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--t27-accent, #f8f8f8);
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
-}
-.chat-aside__move button:disabled,
-.chat-aside__note button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 .chat-aside__quote {
@@ -1067,27 +1049,11 @@ html[data-keyboard='open'] .chat-page {
 }
 .chat-aside__menu button {
   padding: 6px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--t27-muted, #888);
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.chat-aside__menu button:not([data-owner='client']) {
-  color: var(--t27-golden, #e6e6e6);
-}
-.chat-aside__menu button.is-active {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--t27-text, #fff);
-}
-.chat-aside__menu button.is-active:not([data-owner='client']) {
-  background: rgba(255, 255, 255, 0.091);
-  color: var(--t27-golden, #e6e6e6);
 }
 .chat-aside__pane {
   display: flex;
@@ -1187,10 +1153,6 @@ html[data-keyboard='open'] .chat-page {
   flex: 1;
   min-width: 0;
   padding: 7px 9px;
-  border-radius: 8px;
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.1));
-  background: rgba(255, 255, 255, 0.04);
-  color: inherit;
   font: inherit;
 }
 
@@ -1203,10 +1165,6 @@ html[data-keyboard='open'] .chat-page {
   flex: 1;
   text-align: center;
   padding: 8px 10px;
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.1));
-  border-radius: 10px;
-  color: var(--t27-text, #fff);
-  text-decoration: none;
 }
 
 /* The tick that decides whether AUTO may write to THIS person. */
@@ -1309,12 +1267,7 @@ html[data-keyboard='open'] .chat-page {
 .soul-reader__sheet header button {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: transparent;
-  color: inherit;
   font-size: 18px;
-  cursor: pointer;
 }
 .soul-reader__text {
   overflow-y: auto;
@@ -1434,26 +1387,12 @@ html[data-keyboard='open'] .chat-page {
 .chat-aside__group-actions a {
   height: auto;
   padding: 5px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--t27-accent, #f8f8f8);
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
-  text-decoration: none;
-}
-.chat-aside__group-actions button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 .chat-aside__group-pick {
   width: 100%;
   padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.15));
-  background: #191919;
-  color: inherit;
   font: inherit;
   font-size: 13px;
 }
@@ -1493,17 +1432,8 @@ html[data-keyboard='open'] .chat-page {
 .chat-aside__feed-filter button {
   height: auto;
   padding: 4px 10px;
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.15));
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
-}
-.chat-aside__feed-filter button.is-on {
-  border-color: var(--t27-accent, #f8f8f8);
-  color: var(--t27-accent, #f8f8f8);
 }
 .chat-aside__feed {
   display: flex;

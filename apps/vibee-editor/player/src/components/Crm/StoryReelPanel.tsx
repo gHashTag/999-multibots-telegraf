@@ -28,6 +28,12 @@ import {
   templateKey,
   type StoryTemplate,
 } from '@/lib/crm'
+import {
+  KitArea,
+  KitButton,
+  KitCheck,
+  KitInput,
+} from '@/components/Kit/controls'
 
 /**
  * THE STORY-REEL TEMPLATE ON THE CLIENT'S CARD (owner, 2026-09-26: "create
@@ -107,15 +113,16 @@ function Storyboard({
         return (
           <li key={i} className="story-reel__frame">
             {onScene ? (
-              <button
-                type="button"
+              <KitButton
+                role="bare"
+                own
                 className="story-reel__frame-tap"
                 data-testid={`story-scene-${i}`}
                 aria-label={t('crm.client.story.scene.open', { n: i + 1 })}
                 onClick={() => onScene(i)}
               >
                 {tile}
-              </button>
+              </KitButton>
             ) : (
               tile
             )}
@@ -369,8 +376,9 @@ export function StoryReelPanel({
           <p className="story-reel__scene-hint" data-testid="story-scene-hint">
             {t('crm.client.story.scene.hint', { n: s.avatars.length })}
             {s.faceCustom ? (
-              <button
-                type="button"
+              <KitButton
+                role="link"
+                own
                 className="story-reel__link"
                 disabled={busy || sceneBusy}
                 onClick={() =>
@@ -380,7 +388,7 @@ export function StoryReelPanel({
                 }
               >
                 {t('crm.client.story.scene.resetAll')}
-              </button>
+              </KitButton>
             ) : null}
           </p>
           {scene !== null ? (
@@ -430,25 +438,27 @@ export function StoryReelPanel({
               {t('crm.client.story.frames')}
             </span>
             <div className="story-reel__stepper" role="group">
-              <button
-                type="button"
+              <KitButton
+                role="bare"
+                own
                 onClick={() => step(-1)}
                 disabled={busy || n <= range.min}
                 aria-label={t('crm.client.story.frames.less')}
               >
                 −
-              </button>
+              </KitButton>
               <output aria-live="polite" data-testid="story-reel-count">
                 {n}
               </output>
-              <button
-                type="button"
+              <KitButton
+                role="bare"
+                own
                 onClick={() => step(1)}
                 disabled={busy || n >= range.max}
                 aria-label={t('crm.client.story.frames.more')}
               >
                 +
-              </button>
+              </KitButton>
             </div>
             <span className="story-reel__hint">
               {t('crm.client.story.frames.hint', { n })}
@@ -472,7 +482,8 @@ export function StoryReelPanel({
                       <span className="story-reel__label">
                         {t('crm.client.story.gallery.line', { n: i + 1 })}
                       </span>
-                      <textarea
+                      <KitArea
+                        own
                         value={line}
                         rows={2}
                         disabled={busy}
@@ -486,7 +497,8 @@ export function StoryReelPanel({
                   ))}
                 </div>
               ) : null}
-              <textarea
+              <KitArea
+                own
                 className="story-reel__topic"
                 value={topic}
                 rows={2}
@@ -507,21 +519,21 @@ export function StoryReelPanel({
                     : [1, 2, 3, 4].map(i => t(`crm.client.story.quick.${i}`))),
                 ].map(q => (
                   <li key={q}>
-                    <button
-                      type="button"
+                    <KitButton
+                      role="chip"
+                      own
                       aria-pressed={topic === q}
                       disabled={busy}
                       onClick={() => setTopic(topic === q ? '' : q)}
                     >
                       {q}
-                    </button>
+                    </KitButton>
                   </li>
                 ))}
               </ul>
               <p className="story-reel__hint">{t('crm.client.story.tips')}</p>
               <label className="story-reel__dm">
-                <input
-                  type="checkbox"
+                <KitCheck
                   checked={toDm}
                   disabled={busy}
                   onChange={e => setToDm(e.target.checked)}
@@ -534,7 +546,8 @@ export function StoryReelPanel({
                   <span className="story-reel__label">
                     {t('crm.client.story.cta')}
                   </span>
-                  <input
+                  <KitInput
+                    own
                     type="text"
                     value={cta}
                     maxLength={120}
@@ -547,7 +560,8 @@ export function StoryReelPanel({
                   <span className="story-reel__label">
                     {t('crm.client.story.style')}
                   </span>
-                  <textarea
+                  <KitArea
+                    own
                     value={style}
                     rows={2}
                     maxLength={600}
@@ -569,8 +583,9 @@ export function StoryReelPanel({
                   {t('crm.client.story.price', { n: price })}
                 </p>
               ) : null}
-              <button
-                type="button"
+              <KitButton
+                role="primary"
+                own
                 className="story-reel__go"
                 onClick={() => void onStart()}
                 disabled={busy}
@@ -578,7 +593,7 @@ export function StoryReelPanel({
                 {busy
                   ? t('crm.client.story.starting')
                   : `${t('crm.client.story.start')} · ${t('crm.client.story.framesShort', { n })}`}
-              </button>
+              </KitButton>
             </>
           ) : (
             <StoryPalette

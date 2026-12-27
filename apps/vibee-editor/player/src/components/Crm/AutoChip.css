@@ -39,17 +39,5 @@
 .auto-chip__flip {
   flex: 0 0 auto;
   padding: 3px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 999px;
-  background: transparent;
-  color: #f8f8f8;
   font: inherit;
-  cursor: pointer;
-}
-.auto-chip--on .auto-chip__flip {
-  border-color: rgba(255, 255, 255, 0.325);
-  color: #c8c8c8;
-}
-.auto-chip__flip:disabled {
-  opacity: 0.5;
 }

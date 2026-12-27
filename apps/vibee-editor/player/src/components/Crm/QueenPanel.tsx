@@ -17,6 +17,7 @@ import {
   type QueenTask,
 } from '@/lib/queen'
 import { sendOrQueue } from '@/lib/agentStream'
+import { KitButton, KitCheck, KitInput } from '@/components/Kit/controls'
 import './QueenPanel.css'
 
 const AUTO_KEY = 'vibee:queen:autoTasks'
@@ -119,30 +120,31 @@ export function QueenPanel({
           <small>{t('queen.subtitle')}</small>
         </div>
         {messages.length > 0 ? (
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="queen__icon"
             title={t('queen.reset')}
             onClick={() => void clearQueen(client)}
           >
             ↺
-          </button>
+          </KitButton>
         ) : null}
         {onClose ? (
-          <button
-            type="button"
+          <KitButton
+            role="round"
+            own
             className="queen__icon queen__close"
             aria-label={t('crm.aside.close')}
             onClick={onClose}
           >
             ×
-          </button>
+          </KitButton>
         ) : null}
       </header>
 
       <label className="queen__auto">
-        <input
-          type="checkbox"
+        <KitCheck
           checked={auto}
           onChange={e => {
             setAuto(e.target.checked)
@@ -161,14 +163,15 @@ export function QueenPanel({
           <div className="queen__empty">
             <p>{t('queen.empty')}</p>
             {suggestions.map(s => (
-              <button
+              <KitButton
+                role="choice"
+                own
                 key={s}
-                type="button"
                 className="queen__suggest"
                 onClick={() => void ask(s)}
               >
                 {s}
-              </button>
+              </KitButton>
             ))}
           </div>
         ) : (
@@ -200,13 +203,13 @@ export function QueenPanel({
                             ) : null}
                             {task.text}
                           </span>
-                          <button
-                            type="button"
+                          <KitButton
+                            own
                             disabled={done}
                             onClick={() => give(task, key)}
                           >
                             {done ? t('queen.given') : t('queen.give')}
-                          </button>
+                          </KitButton>
                         </li>
                       )
                     })}
@@ -225,15 +228,21 @@ export function QueenPanel({
           void ask(input)
         }}
       >
-        <input
+        <KitInput
+          own
           type="text"
           value={input}
           placeholder={t('queen.placeholder')}
           onChange={e => setInput(e.target.value)}
         />
-        <button type="submit" disabled={busy || !input.trim()}>
+        <KitButton
+          role="round"
+          own
+          type="submit"
+          disabled={busy || !input.trim()}
+        >
           {busy ? '…' : '↑'}
-        </button>
+        </KitButton>
       </form>
     </aside>
   )

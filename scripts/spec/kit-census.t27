@@ -23,7 +23,7 @@ module automation::kit_census {
     pub const ENTRANCES : [2]str = ["main.tsx", "harness/"];
 
     // Places the kit's controls and still draws some by hand.
-    pub const DOGFOOD : [36]str = [
+    pub const DOGFOOD : [35]str = [
         "components/Auth/LoginModal.tsx",
         "components/Auth/TelegramLoginButton.tsx",
         "components/Browser/BrowserKeys.tsx",
@@ -57,35 +57,19 @@ module automation::kit_census {
         "components/landing/Header.tsx",
         "pages/AgentDashboard.tsx",
         "pages/Chat.tsx",
-        "pages/CrmClient.tsx",
         "pages/Script.tsx",
         "pages/Welcome.tsx"
     ];
     // Draws controls by hand and places none of the kit's.
-    pub const REFACTOR : [58]str = [
+    pub const REFACTOR : [42]str = [
         "components/AiFill/AiFillLayer.tsx",
         "components/Auth/PaywallModal.tsx",
         "components/BottomSheet/BottomSheet.tsx",
         "components/Canvas/CanvasOverlays.tsx",
         "components/Canvas/TabletPlaybackControls.tsx",
-        "components/Chat/AgentAside.tsx",
         "components/Chat/ChatAssets.tsx",
         "components/Chat/ChatThreads.tsx",
         "components/Chat/TeamRow.tsx",
-        "components/Crm/AutoChip.tsx",
-        "components/Crm/AutoPanel.tsx",
-        "components/Crm/ClientAside.tsx",
-        "components/Crm/ClientGroup.tsx",
-        "components/Crm/ClientTimeline.tsx",
-        "components/Crm/CrmMap.tsx",
-        "components/Crm/QueenPanel.tsx",
-        "components/Crm/ScenePhotoSheet.tsx",
-        "components/Crm/StoryFacePicker.tsx",
-        "components/Crm/StoryPalette.tsx",
-        "components/Crm/StoryReelPanel.tsx",
-        "components/Crm/StoryTemplateGallery.tsx",
-        "components/Crm/TrafficPanel.tsx",
-        "components/Crm/WinbackPanel.tsx",
         "components/ErrorBoundary.tsx",
         "components/Leads/AccountSelector.tsx",
         "components/Leads/EventStream.tsx",
@@ -115,7 +99,6 @@ module automation::kit_census {
         "components/landing/Hero.tsx",
         "pages/AgentHarness.tsx",
         "pages/Blog.tsx",
-        "pages/Crm.tsx",
         "pages/Editor.tsx",
         "pages/HiveAccount.tsx",
         "pages/InstagramCallback.tsx",
@@ -169,7 +152,7 @@ module automation::kit_census {
         "compositions/SplitTalkingHead.tsx"
     ];
     // Controls drawn by hand in everything that is reached. It only goes down.
-    pub const OWN_MAX : u32 = 338;
+    pub const OWN_MAX : u32 = 255;
 
     test "a control is something a person presses or types into" {
         assert(TAGS.len == 4);

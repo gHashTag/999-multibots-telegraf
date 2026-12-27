@@ -24,19 +24,8 @@
 .crm-map__close {
   height: auto;
   padding: 5px 10px;
-  border: 1px solid var(--t27-border, rgba(255, 255, 255, 0.12));
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
-  text-decoration: none;
-}
-.crm-map__chip.is-on,
-.crm-map__actions .is-on {
-  border-color: var(--t27-accent, #f8f8f8);
-  color: var(--t27-accent, #f8f8f8);
 }
 .crm-map__zoom {
   margin-left: auto;
