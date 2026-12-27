@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { passportCopy } from './copy'
 import type { Language } from '@/hooks/useLanguage'
+import { KitButton, KitInput } from '@/components/Kit/controls'
 
 interface Props {
   lang: Language
@@ -50,7 +51,7 @@ export function Confirm(p: Props) {
         {asking && p.word && (
           <label>
             {t.typeWord(p.word)}
-            <input
+            <KitInput
               autoFocus
               autoComplete="off"
               value={typed}
@@ -59,16 +60,10 @@ export function Confirm(p: Props) {
           </label>
         )}
         <div className="pass-row">
-          <button type="button" className="pass-btn" onClick={p.onCancel}>
-            {t.cancel}
-          </button>
-          <button
-            type="submit"
-            className="pass-btn pass-btn--danger"
-            disabled={blocked}
-          >
+          <KitButton onClick={p.onCancel}>{t.cancel}</KitButton>
+          <KitButton type="submit" disabled={blocked}>
             {p.word && !asking ? t.goOn : p.action}
-          </button>
+          </KitButton>
         </div>
       </form>
     </dialog>

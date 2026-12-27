@@ -627,43 +627,6 @@
   justify-content: flex-end;
 }
 
-.blob-warning-btn {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.blob-warning-btn.secondary {
-  background: var(--bg-input);
-  color: #ccc;
-}
-
-.blob-warning-btn.secondary:hover {
-  background: var(--bg-hover);
-  color: #fff;
-}
-
-.blob-warning-btn.primary {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  color: #000;
-}
-
-.blob-warning-btn.primary:hover {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  );
-}
-
 /* Undo/Redo Group */
 .undo-redo-group {
   display: flex;
@@ -1041,40 +1004,6 @@
   justify-content: flex-end;
 }
 
-.reset-btn-secondary {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-  background: var(--bg-input);
-  color: #ccc;
-}
-
-.reset-btn-secondary:hover {
-  background: var(--bg-hover);
-  color: #fff;
-}
-
-.reset-btn-danger {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  background: linear-gradient(135deg, var(--status-error), #333333);
-  color: #fff;
-}
-
-.reset-btn-danger:hover {
-  background: linear-gradient(135deg, #333333, #333333);
-  box-shadow: 0 2px 12px rgba(255, 255, 255, 0.195);
-}
-
 /* Reset button in header */
 .header-button.reset-btn:hover {
   background: rgba(255, 255, 255, 0.098);
@@ -1163,70 +1092,10 @@
   line-height: 1.5;
 }
 
-.save-template-input {
-  width: 100%;
-  padding: 12px 16px;
-  background: #0d0d0d;
-  border: 1px solid var(--bg-input);
-  border-radius: 8px;
-  color: #fff;
-  font-size: 15px;
-  margin-bottom: 20px;
-  box-sizing: border-box;
-}
-
-.save-template-input:focus {
-  outline: none;
-  border-color: var(--vibee-green);
-}
-
-.save-template-input::placeholder {
-  color: #555;
-}
-
 .save-template-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
-}
-
-.save-template-btn {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.save-template-btn.secondary {
-  background: var(--bg-input);
-  color: #ccc;
-}
-
-.save-template-btn.secondary:hover {
-  background: var(--bg-hover);
-  color: #fff;
-}
-
-.save-template-btn.primary {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  color: #000;
-  font-weight: 600;
-}
-
-.save-template-btn.primary:hover:not(:disabled) {
-  box-shadow: 0 2px 12px rgba(248, 248, 248, 0.4);
-}
-
-.save-template-btn.primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* Language Toggle */
@@ -1359,9 +1228,8 @@
     gap: 8px;
   }
 
-  .blob-warning-btn {
+  .blob-warning-actions button {
     width: 100%;
-    min-height: var(--touch-target, 44px);
   }
 
   /* Settings Modal - Fullscreen */
@@ -1418,10 +1286,8 @@
     gap: 8px;
   }
 
-  .reset-btn-secondary,
-  .reset-btn-danger {
+  .reset-actions button {
     width: 100%;
-    min-height: var(--touch-target, 44px);
   }
 
   /* Save Template Dialog - Fullscreen */
@@ -1443,18 +1309,13 @@
     align-items: stretch;
   }
 
-  .save-template-input {
-    min-height: var(--touch-target, 44px);
-  }
-
   .save-template-actions {
     flex-direction: column;
     gap: 8px;
   }
 
-  .save-template-btn {
+  .save-template-actions button {
     width: 100%;
-    min-height: var(--touch-target, 44px);
   }
 
   /* Телефонный вид модалки входа переехал туда же, в Auth/styles.css. */
@@ -1471,30 +1332,6 @@
   background: var(--bg-elevated);
   border-radius: 8px;
   margin-left: 8px;
-}
-
-.layout-btn {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.layout-btn:hover {
-  background: var(--bg-secondary);
-  color: #fff;
-}
-
-.layout-btn.active {
-  background: rgba(248, 248, 248, 0.2);
-  color: var(--vibee-green);
 }
 
 .layout-icon {

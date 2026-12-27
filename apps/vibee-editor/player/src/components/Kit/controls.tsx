@@ -12,7 +12,7 @@ import {
 
 type ButtonRole = Extract<
   KitRole,
-  'primary' | 'quiet' | 'round' | 'chip' | 'choice'
+  'primary' | 'quiet' | 'round' | 'chip' | 'choice' | 'tab' | 'link'
 >
 /** The look is the kit's; with `own` the size stays the one its screen gives. */
 type Own = { own?: boolean }
@@ -28,7 +28,7 @@ export function KitButton({
 }: Omit<ComponentProps<'button'>, 'role'> &
   Own & {
     role?: ButtonRole
-    /** A chosen chip. */
+    /** A chosen chip or tab, a round button that is switched on. */
     on?: boolean
   }) {
   return (
@@ -60,16 +60,62 @@ export function KitAnchor({
   return <a {...rest} className={wear(role, own, className)} />
 }
 
-export function KitArea({ className, ...rest }: ComponentProps<'textarea'>) {
-  return <textarea {...rest} className={kitClass('field', className)} />
+export function KitArea({
+  own,
+  className,
+  ...rest
+}: ComponentProps<'textarea'> & Own) {
+  return <textarea {...rest} className={wear('field', own, className)} />
 }
 
-export function KitInput({ className, ...rest }: ComponentProps<'input'>) {
-  return <input {...rest} className={kitClass('field', className)} />
+export function KitInput({
+  own,
+  className,
+  ...rest
+}: ComponentProps<'input'> & Own) {
+  return <input {...rest} className={wear('field', own, className)} />
 }
 
-export function KitSelect({ className, ...rest }: ComponentProps<'select'>) {
-  return <select {...rest} className={kitClass('field', className)} />
+export function KitSelect({
+  own,
+  className,
+  ...rest
+}: ComponentProps<'select'> & Own) {
+  return <select {...rest} className={wear('field', own, className)} />
+}
+
+type Special = Omit<ComponentProps<'input'>, 'type'> & Own
+
+/** A number a person drags. */
+export function KitRange({ own, className, ...rest }: Special) {
+  return (
+    <input {...rest} type="range" className={wear('range', own, className)} />
+  )
+}
+
+/** A colour. */
+export function KitSwatch({ own, className, ...rest }: Special) {
+  return (
+    <input {...rest} type="color" className={wear('swatch', own, className)} />
+  )
+}
+
+/** A tick; with `role="switch"` a choice that takes effect at once. */
+export function KitCheck({ own, className, ...rest }: Special) {
+  return (
+    <input
+      {...rest}
+      type="checkbox"
+      className={wear('check', own, className)}
+    />
+  )
+}
+
+/** A file: it lies unseen over the button that names it. */
+export function KitFile({ own, className, ...rest }: Special) {
+  return (
+    <input {...rest} type="file" className={wear('file', own, className)} />
+  )
 }
 
 export function KitCard({

@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react'
 import type { Language } from '@/hooks/useLanguage'
 import { WAVE_BARS } from '../../../../packages/vibee-atoms/src/spec/digital-passport.gen'
 import { passportCopy } from './copy'
+import { KitButton, KitRange } from '@/components/Kit/controls'
 
 const clock = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -71,8 +72,9 @@ export function VoicePlayer(p: { lang: Language; blob: Blob }) {
             setSound(s => (s.seconds ? s : { ...s, seconds }))
         }}
       />
-      <button
-        type="button"
+      <KitButton
+        role="round"
+        own
         className="pass-player__play"
         aria-label={playing ? t.pause : t.play}
         onClick={() =>
@@ -84,7 +86,7 @@ export function VoicePlayer(p: { lang: Language; blob: Blob }) {
         ) : (
           <Play size={20} aria-hidden="true" />
         )}
-      </button>
+      </KitButton>
       <div className="pass-player__wave">
         <svg
           viewBox={`0 0 ${WAVE_BARS * 4} 40`}
@@ -105,8 +107,8 @@ export function VoicePlayer(p: { lang: Language; blob: Blob }) {
             )
           })}
         </svg>
-        <input
-          type="range"
+        <KitRange
+          own
           aria-label={t.seek}
           aria-valuetext={`${clock(now)} / ${clock(sound.seconds)}`}
           min={0}

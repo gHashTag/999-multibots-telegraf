@@ -18,6 +18,7 @@ import {
   saveCloudProject,
   type CloudProjectSummary,
 } from '@/lib/projectSync'
+import { KitButton } from '@/components/Kit/controls'
 import './CloudProjectControls.css'
 
 const newProjectId = (): string => {
@@ -112,14 +113,16 @@ export function CloudProjectControls() {
 
   return (
     <>
-      <button
+      <KitButton
+        role="round"
+        own
         className="transport-btn"
         onClick={() => setOpen(true)}
         title="Cloud projects"
         aria-label="Cloud projects"
       >
         <Cloud size={16} />
-      </button>
+      </KitButton>
       {open && (
         <div
           className="cloud-projects-backdrop"
@@ -138,15 +141,18 @@ export function CloudProjectControls() {
                 <strong>Private cloud projects</strong>
                 <span>Shared by web, iPhone, and your agent</span>
               </div>
-              <button
+              <KitButton
+                role="round"
+                own
                 className="transport-btn"
                 onClick={() => setOpen(false)}
                 aria-label="Close cloud projects"
               >
                 <X size={16} />
-              </button>
+              </KitButton>
             </header>
-            <button
+            <KitButton
+              own
               className="cloud-projects-save"
               onClick={save}
               disabled={busy}
@@ -157,10 +163,11 @@ export function CloudProjectControls() {
                 <Save size={17} />
               )}
               Save current project
-            </button>
+            </KitButton>
             <div className="cloud-projects-list">
               {projects.map(item => (
-                <button
+                <KitButton
+                  own
                   key={item.id}
                   onClick={() => void load(item.id)}
                   disabled={busy}
@@ -170,7 +177,7 @@ export function CloudProjectControls() {
                     <small>{new Date(item.updated_at).toLocaleString()}</small>
                   </span>
                   <Download size={17} />
-                </button>
+                </KitButton>
               ))}
               {!busy && projects.length === 0 && (
                 <p>No cloud projects yet. Save this edit first.</p>

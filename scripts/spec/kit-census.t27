@@ -16,7 +16,7 @@ module automation::kit_census {
 
     // A control: a tag a person presses or types into. A screen places the kit's part instead of writing one.
     pub const TAGS : [4]str = ["button", "input", "textarea", "select"];
-    pub const KIT_PARTS : [8]str = ["KitButton", "KitLink", "KitAnchor", "KitInput", "KitArea", "KitSelect", "KitCard", "KitChips"];
+    pub const KIT_PARTS : [12]str = ["KitButton", "KitLink", "KitAnchor", "KitInput", "KitArea", "KitSelect", "KitCard", "KitChips", "KitRange", "KitSwatch", "KitCheck", "KitFile"];
     // Here the kit itself is drawn: its controls, and the agent parts of t27.ai carried byte for byte.
     pub const KIT_HOMES : [2]str = ["components/Kit/", "vendor/"];
     // Where the app starts, and the stands `tri shot` opens a screen on; a name that ends in "/" is a whole folder.
@@ -62,7 +62,7 @@ module automation::kit_census {
         "pages/Welcome.tsx"
     ];
     // Draws controls by hand and places none of the kit's.
-    pub const REFACTOR : [64]str = [
+    pub const REFACTOR : [58]str = [
         "components/AiFill/AiFillLayer.tsx",
         "components/Auth/PaywallModal.tsx",
         "components/BottomSheet/BottomSheet.tsx",
@@ -98,17 +98,12 @@ module automation::kit_census {
         "components/Navigation/RoadNudge.tsx",
         "components/Panels/AssetsPanel.tsx",
         "components/Panels/PanelError.tsx",
-        "components/Panels/PropertiesPanel.tsx",
         "components/Panels/TemplatesPanel.tsx",
-        "components/Passport/Confirm.tsx",
-        "components/Passport/VoicePlayer.tsx",
         "components/Queen/BeeLog.tsx",
         "components/Queen/CardChat.tsx",
         "components/RemixBadge/RemixBadge.tsx",
         "components/Studio/CommandMenu.tsx",
-        "components/Timeline/CloudProjectControls.tsx",
         "components/Timeline/ContextMenu.tsx",
-        "components/Timeline/Timeline.tsx",
         "components/Timeline/VolumePopup.tsx",
         "components/Toast/Toast.tsx",
         "components/Voice/VoiceDock.tsx",
@@ -125,7 +120,6 @@ module automation::kit_census {
         "pages/HiveAccount.tsx",
         "pages/InstagramCallback.tsx",
         "pages/Learn.tsx",
-        "pages/Passport.tsx",
         "pages/RoadMap.tsx"
     ];
     // Nothing that starts from the entrance imports it: to be deleted or connected, not to be repainted.
@@ -175,7 +169,7 @@ module automation::kit_census {
         "compositions/SplitTalkingHead.tsx"
     ];
     // Controls drawn by hand in everything that is reached. It only goes down.
-    pub const OWN_MAX : u32 = 463;
+    pub const OWN_MAX : u32 = 338;
 
     test "a control is something a person presses or types into" {
         assert(TAGS.len == 4);

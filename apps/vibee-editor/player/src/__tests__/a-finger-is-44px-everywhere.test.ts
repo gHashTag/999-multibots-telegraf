@@ -165,9 +165,9 @@ describe('a finger is 44px wherever it is attached', () => {
       'height: var(--touch-target'
     )
     expect(
-      timeline,
-      'and the thin LOOK moves to the track, so nothing changes visually'
-    ).toContain('::-webkit-slider-runnable-track')
+      read('components/Kit/controls.css'),
+      'and the thin LOOK is on the track, in the kit that draws the slider'
+    ).toContain('.kit-range::-webkit-slider-runnable-track')
 
     const del = ruleFor(templates, '.template-card-delete').at(-1)!
     expect(del, 'a delete must be finger-sized').toContain(

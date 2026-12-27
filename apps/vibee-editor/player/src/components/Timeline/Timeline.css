@@ -63,36 +63,13 @@
 
 /* Upload button */
 .browser-upload-btn {
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 20px;
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  border: none;
-  border-radius: 4px;
-  color: #000;
-  cursor: pointer;
-  transition: all 0.15s;
   flex-shrink: 0;
-}
-
-.browser-upload-btn:hover:not(:disabled) {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  );
-  transform: scale(1.05);
-}
-
-.browser-upload-btn:disabled {
-  opacity: 0.7;
-  cursor: wait;
 }
 
 .browser-upload-btn .spin {
@@ -101,50 +78,20 @@
 
 /* Search button */
 .browser-search-btn {
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 20px;
-  background: var(--bg-elevated);
-  border: none;
-  border-radius: 4px;
-  color: var(--text-muted-light);
-  cursor: pointer;
-  transition: all 0.15s;
   flex-shrink: 0;
-}
-
-.browser-search-btn:hover {
-  background: var(--bg-secondary);
-  color: #fff;
-}
-
-.browser-search-btn.active {
-  background: var(--bg-secondary);
-  color: var(--vibee-green);
 }
 
 /* Search input */
 .browser-search-input {
   width: 150px;
   padding: 6px 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--bg-input);
-  border-radius: 6px;
-  color: #fff;
   font-size: 12px;
-  outline: none;
-  transition: all 0.15s;
-}
-
-.browser-search-input:focus {
-  border-color: var(--vibee-green);
-  background: var(--bg-card);
-}
-
-.browser-search-input::placeholder {
-  color: var(--text-muted);
 }
 
 /* Category chips container */
@@ -167,26 +114,9 @@
   align-items: center;
   gap: 3px;
   padding: 2px 8px;
-  background: var(--bg-elevated);
-  border: 1px solid transparent;
-  border-radius: 12px;
-  color: var(--text-muted-light);
   font-size: 10px;
-  cursor: pointer;
-  transition: all 0.15s;
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-.browser-category-chip:hover {
-  background: var(--bg-secondary);
-  color: #fff;
-}
-
-.browser-category-chip.active {
-  background: rgba(255, 255, 255, 0.098);
-  border-color: rgba(255, 255, 255, 0.195);
-  color: var(--vibee-green);
 }
 
 .browser-category-chip .chip-icon {
@@ -205,7 +135,7 @@
   font-weight: 600;
 }
 
-.browser-category-chip.active .chip-count {
+.browser-category-chip[aria-pressed='true'] .chip-count {
   background: rgba(255, 255, 255, 0.195);
   color: var(--vibee-green-light);
 }
@@ -339,22 +269,7 @@
 .transport-left .project-name-input {
   width: clamp(80px, 18vw, 140px);
   padding: 6px 12px;
-  background: var(--bg-elevated);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: #fff;
   font-size: 13px;
-  transition: all 0.15s;
-}
-
-.transport-left .project-name-input:hover {
-  background: var(--bg-card);
-}
-
-.transport-left .project-name-input:focus {
-  outline: none;
-  border-color: var(--vibee-green);
-  background: var(--bg-elevated);
 }
 
 /* Responsive: Tablets landscape */
@@ -480,12 +395,6 @@
   height: 32px;
   min-width: var(--touch-target-sm);
   min-height: var(--touch-target-sm);
-  background: var(--bg-elevated);
-  border: none;
-  border-radius: 6px;
-  color: var(--text-muted-light);
-  cursor: pointer;
-  transition: all 0.15s;
 }
 
 /* Mobile: Larger touch targets */
@@ -498,45 +407,9 @@
   }
 }
 
-.transport-btn:hover {
-  background: var(--bg-secondary);
-  color: #fff;
-}
-
 .play-btn {
   width: 40px;
   height: 40px;
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  color: #000;
-}
-
-.play-btn:hover {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  );
-}
-
-.snap-btn.active {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  color: #000;
-}
-
-.snap-btn.active:hover {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  );
 }
 
 /* Time Display */
@@ -571,17 +444,12 @@
 }
 
 .speed-btn {
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: all 0.15s;
 }
 
 /* Mobile: Larger touch targets for speed buttons */
@@ -590,16 +458,6 @@
     width: var(--touch-target-sm);
     height: var(--touch-target-sm);
   }
-}
-
-.speed-btn:hover:not(:disabled) {
-  background: var(--bg-secondary);
-  color: #fff;
-}
-
-.speed-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 .speed-value {
@@ -701,40 +559,20 @@
 }
 
 .track-lock-btn {
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: #555;
-  cursor: pointer;
-  opacity: 1;
-  transition: all 0.15s;
 }
 
 /* Mobile: Larger touch targets for track lock */
 @media (max-width: 1023px) {
   .track-lock-btn {
     width: var(--touch-target-sm);
-    height: var(--touch-target-sm);
-    opacity: 1; /* Always visible on touch devices */
+    height: var(--touch-target-sm); /* Always visible on touch devices */
   }
-}
-
-.track-lock-btn:hover {
-  background: var(--bg-secondary);
-  color: var(--text-muted-light);
-}
-
-.track-lock-btn.active {
-  color: var(--status-error);
-}
-
-.track-lock-btn.active:hover {
-  background: rgba(255, 255, 255, 0.065);
 }
 
 /* Track Controls Container */
@@ -746,56 +584,23 @@
 
 /* Track Mute Button */
 .track-mute-btn {
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
-  background: transparent;
-  border: none;
-  border-radius: 3px;
-  color: #555;
-  cursor: pointer;
-  opacity: 1;
-  transition: all 0.15s;
-}
-
-.track-mute-btn:hover {
-  background: var(--bg-secondary);
-  color: var(--text-muted-light);
-}
-
-.track-mute-btn.active {
-  color: var(--vibee-green);
-  background: rgba(255, 255, 255, 0.065);
 }
 
 /* Track Solo Button */
 .track-solo-btn {
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
-  background: transparent;
-  border: none;
-  border-radius: 3px;
-  color: #555;
-  cursor: pointer;
-  opacity: 1;
-  transition: all 0.15s;
   font-size: 10px;
-  font-weight: 700;
-}
-
-.track-solo-btn:hover {
-  background: var(--bg-secondary);
-  color: var(--text-muted-light);
-}
-
-.track-solo-btn.active {
-  color: var(--status-success);
-  background: rgba(255, 255, 255, 0.098);
 }
 
 /* Track label muted state */
@@ -1555,38 +1360,10 @@
   gap: 6px;
 }
 
+/* Its look, the thin line and the bigger thumb, is the kit's range. */
 .volume-slider {
   width: 60px;
-  height: 4px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--bg-input);
-  border-radius: 2px;
-  cursor: pointer;
-}
-
-.volume-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  background: var(--vibee-green);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.1s;
-}
-
-.volume-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-}
-
-.volume-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  background: var(--vibee-green);
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
+  height: 24px;
 }
 
 /* Undo/Redo group */
@@ -1596,46 +1373,11 @@
   gap: 4px;
 }
 
-.transport-undo-redo .transport-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
 /* File operations group */
 .transport-file-ops {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-/* Export Button - Small (legacy) */
-.export-btn {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  ) !important;
-  color: #000 !important;
-  min-width: 36px;
-  gap: 4px;
-}
-
-.export-btn:hover {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  ) !important;
-  box-shadow: 0 2px 12px rgba(255, 255, 255, 0.195);
-}
-
-.export-btn:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.export-btn.exporting {
-  min-width: 60px;
 }
 
 /* Export Button - LARGE with text */
@@ -1658,29 +1400,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  background: transparent;
-  color: var(--vibee-green);
-  border: 1px solid var(--vibee-green);
-  border-radius: 8px;
-  font-weight: 600;
   font-size: 14px;
-  cursor: pointer;
-  transition: all 0.15s;
   white-space: nowrap;
-}
-
-.export-btn-large:hover {
-  /* На наведении заливка появляется — это подтверждение, что кнопка живая,
-     а не заявка на первенство: в покое она остаётся контурной. */
-  background: rgba(255, 255, 255, 0.078);
-  border-color: var(--vibee-green-light);
-  transform: translateY(-1px);
-}
-
-.export-btn-large:disabled {
-  opacity: 0.8;
-  cursor: wait;
-  transform: none;
 }
 
 .export-btn-large.exporting {
@@ -1789,45 +1510,6 @@
   justify-content: flex-end;
 }
 
-.blob-warning-btn {
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.blob-warning-btn.primary {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  color: #000;
-  border: none;
-}
-
-.blob-warning-btn.primary:hover {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  );
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
-}
-
-.blob-warning-btn.secondary {
-  background: transparent;
-  color: #a2a2a2;
-  border: 1px solid var(--bg-hover);
-}
-
-.blob-warning-btn.secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
-}
-
 /* Reset Confirmation Dialog */
 .reset-overlay {
   position: fixed;
@@ -1892,40 +1574,6 @@
   justify-content: flex-end;
 }
 
-.reset-btn-secondary {
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-  background: transparent;
-  color: #a2a2a2;
-  border: 1px solid var(--bg-hover);
-}
-
-.reset-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
-}
-
-.reset-btn-danger {
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-  background: var(--status-error);
-  color: #000;
-  border: none;
-}
-
-.reset-btn-danger:hover {
-  background: #333333;
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
-}
-
 /* Save Template Dialog */
 .save-template-overlay {
   position: fixed;
@@ -1976,72 +1624,13 @@
 .save-template-input {
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid var(--bg-hover);
-  border-radius: 8px;
-  background: #0f0f0f;
-  color: #fff;
-  font-size: 14px;
   margin-bottom: 20px;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.save-template-input:focus {
-  border-color: var(--vibee-green);
-}
-
-.save-template-input::placeholder {
-  color: var(--text-muted);
 }
 
 .save-template-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
-}
-
-.save-template-btn {
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.save-template-btn.primary {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green),
-    var(--vibee-green-light)
-  );
-  color: #000;
-  border: none;
-}
-
-.save-template-btn.primary:hover:not(:disabled) {
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green-dark),
-    var(--vibee-green)
-  );
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.195);
-}
-
-.save-template-btn.primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.save-template-btn.secondary {
-  background: transparent;
-  color: #a2a2a2;
-  border: 1px solid var(--bg-hover);
-}
-
-.save-template-btn.secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
 }
 
 /* ===============================
@@ -2128,7 +1717,6 @@
 
   /* Show mute icons on tracks */
   .track-lock-btn {
-    opacity: 1;
     width: 28px;
     height: 28px;
   }
@@ -2209,72 +1797,6 @@
    Make all interactive elements more responsive
    =============================== */
 
-/* Transport buttons */
-.transport-btn {
-  transition: all 0.15s ease;
-}
-
-.transport-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.transport-btn:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-/* Play button - special treatment */
-.play-btn {
-  transition: all 0.15s ease;
-}
-
-.play-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.26);
-}
-
-.play-btn:active {
-  transform: scale(0.98);
-}
-
-/* Export button */
-.export-btn-large {
-  transition: all 0.15s ease;
-}
-
-.export-btn-large:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.26);
-}
-
-.export-btn-large:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-/* Browser upload button */
-.browser-upload-btn {
-  transition: all 0.15s ease;
-}
-
-.browser-upload-btn:hover:not(:disabled) {
-  transform: scale(1.1);
-  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.195);
-}
-
-/* Category chips */
-.browser-category-chip {
-  transition: all 0.15s ease;
-}
-
-.browser-category-chip:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.browser-category-chip.active {
-  box-shadow: 0 0 0 2px var(--vibee-green);
-}
-
 /* Track items */
 .track-item {
   transition: all 0.15s ease;
@@ -2297,25 +1819,6 @@
 .track-control:hover {
   background: var(--bg-secondary);
   transform: scale(1.1);
-}
-
-/* Zoom controls */
-.transport-zoom button {
-  transition: all 0.15s ease;
-}
-
-.transport-zoom button:hover {
-  transform: scale(1.1);
-}
-
-/* Speed controls */
-.speed-btn {
-  transition: all 0.15s ease;
-}
-
-.speed-btn:hover:not(:disabled) {
-  transform: scale(1.2);
-  background: var(--bg-secondary);
 }
 
 /* ===============================
@@ -2492,29 +1995,5 @@
 @media (pointer: coarse) {
   .volume-slider {
     height: var(--touch-target, 44px);
-    background: transparent;
-  }
-
-  .volume-slider::-webkit-slider-runnable-track {
-    height: 4px;
-    background: var(--bg-input);
-    border-radius: 2px;
-  }
-
-  .volume-slider::-moz-range-track {
-    height: 4px;
-    background: var(--bg-input);
-    border-radius: 2px;
-  }
-
-  .volume-slider::-webkit-slider-thumb {
-    width: 20px;
-    height: 20px;
-    margin-top: -8px;
-  }
-
-  .volume-slider::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
   }
 }

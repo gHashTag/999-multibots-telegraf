@@ -21,6 +21,10 @@ The rules and the table of files are in `AGENTS.md`, section 8a. This is how to 
 - **Compare with motion at rest, and look at every difference.** The old sign-in button kept its light running for people who asked for reduced motion; the kit's part stands still. That was the one real difference between the versions.
 - **A list of lists longer than 32 rows does not pass tsc** in what `t27c gen-ts` writes. Keep each list shorter.
 - **A name of another file is a promise.** A file on the list `unreached` may be opened by the render or by `tri shot`.
+- **Six parts came with the editor** (spec v3): the roles `tab` and `link` of `KitButton`, and `KitRange`, `KitSwatch`, `KitCheck` (`role="switch"` makes it a switch), `KitFile`. A field takes `own` too.
+- **`on` replaces the class `active`.** Look for `.<name>.active .<child>` in the sheet: a chosen tab kept a black label on a black ground until it became `[aria-pressed='true']`.
+- **Numbers do not show it all.** Open each tab and each dialog in both versions and look at the pictures side by side: a round button as wide as the screen is an oval, and no box in the report said so.
+- **When a sheet is cleaned, keep the size**: `width`, `flex`, `margin` and the finger's height stay with the screen, the kit does not know them.
 
 ## Пишем на .t27
 
