@@ -2,7 +2,7 @@
 // The owner's yes is in neither list: it is given in the browser or in the terminal.
 import { createInterface } from 'node:readline'
 import { LAW } from './spec.mjs'
-import { Refused } from './store.mjs'
+import { Refused, mask, terminal } from './store.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const S = { type: 'string' },
@@ -29,7 +29,21 @@ export const brief = t => ({
   gate: t.gate || undefined,
   note: t.note ? t.note.slice(0, 600) : undefined,
   evidence: t.evidence ?? undefined,
+  trace: t.trace,
   issue: t.issue ?? undefined,
+})
+
+/** One line for a conductor: the whole board is read often, a task in full only when it is needed. */
+const line = t => ({
+  id: t.id,
+  title: t.title,
+  state: t.state,
+  agent: t.worker ?? t.agent,
+  attempt: t.attempt,
+  ...(t.state === 'waiting' ? { note: t.note.slice(0, 300) } : {}),
+  ...(t.state === 'review'
+    ? { files: t.evidence?.files, proof: t.evidence?.proof }
+    : {}),
 })
 
 export function createMcp({ config, store, git }, role = 'conductor') {
@@ -65,12 +79,67 @@ export function createMcp({ config, store, git }, role = 'conductor') {
         },
         agents: Object.keys(config.agents),
         checks: config.checks,
+        stopped: store.halted() ?? undefined,
         goals: store.goals().filter(g => !a.goal || g.id === a.goal),
         tasks: store
           .tasks()
-          .filter(t => !a.goal || t.goal === a.goal)
-          .map(brief),
+          .filter(t => (a.goal ? t.goal === a.goal : !terminal(t.state)))
+          .map(line),
       }),
+    ],
+    desk_wait: [
+      `Sleep until a task needs you or all of them are finished, at most ${LAW.WAIT_MAX_S} seconds. Cheaper than asking desk_board again and again.`,
+      shape({ goal: N, seconds: N }),
+      async a => {
+        const end =
+          Date.now() +
+          1000 * Math.min(a.seconds ?? LAW.WAIT_MAX_S, LAW.WAIT_MAX_S)
+        for (;;) {
+          const all = store.tasks().filter(t => !a.goal || t.goal === a.goal),
+            need = all.filter(t => ['review', 'waiting'].includes(t.state)),
+            busy = all.filter(t => !terminal(t.state)).length - need.length
+          if (need.length || !busy || store.halted() || Date.now() >= end)
+            return {
+              need: need.map(line),
+              busy,
+              stopped: store.halted() ?? undefined,
+            }
+          await new Promise(r => setTimeout(r, 500))
+        }
+      },
+    ],
+    desk_diff: [
+      'What a task changes, before you accept it.',
+      shape({ id: N }, ['id']),
+      async a => {
+        const t = store.task(a.id)
+        if (!t.head) throw new Refused(`task ${a.id} has no commit`)
+        const d = mask(await git.diff(t.head))
+        return {
+          diff: d.slice(0, LAW.DIFF_MAX),
+          cut: d.length > LAW.DIFF_MAX ? d.length : undefined,
+        }
+      },
+    ],
+    desk_accept: [
+      'Accept a task in review. "proof" comes from its evidence, "why" says what you have looked at. The checks run once more, then it is merged.',
+      shape({ id: N, proof: S, why: S }, ['id', 'proof', 'why']),
+      a => line(store.accept(a.id, a.proof, a.why, 'conductor')),
+    ],
+    desk_reject: [
+      'Send a task in review back. The agent reads "why": say what is wrong and what you want to see.',
+      shape({ id: N, why: S }, ['id', 'why']),
+      a => line(store.reject(a.id, a.why, 'conductor')),
+    ],
+    desk_recheck: [
+      'Run the checks of finished work again. When they are red, its acceptance is taken back.',
+      shape({ id: N }, ['id']),
+      a => line(store.askAgain(a.id, 'conductor')),
+    ],
+    desk_halt: [
+      'Stop the whole crew at once. Only the owner starts it again.',
+      shape({ why: S }, ['why']),
+      a => store.halt(a.why, 'conductor'),
     ],
     desk_goal: [
       'Put a goal on the desk. Split it with desk_plan.',
@@ -193,7 +262,7 @@ export function createMcp({ config, store, git }, role = 'conductor') {
         instructions:
           role === 'worker'
             ? 'Claim a task, work in its folder, submit. The desk checks the result.'
-            : 'You only hand out tasks. Read desk_board, put a goal, give a plan, look at the evidence. Agents do the work; the owner approves gated tasks himself.',
+            : 'You only hand out tasks and accept them. Read desk_board, put a goal, give a plan, desk_wait, read desk_diff and the evidence, then desk_accept or desk_reject. Agents do the work; the owner approves gated tasks himself.',
       })
     if (q.method === 'ping') return ok({})
     if (q.method === 'tools/list')

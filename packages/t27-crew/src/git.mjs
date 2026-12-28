@@ -127,46 +127,44 @@ export function openGit(repo, dir, share = []) {
     async collect(t) {
       const tree = t.tree
       await git(tree, 'add', '-A', '--', '.', ...skip)
-      if ((await raw(tree, 'diff', '--cached', '--quiet')).code) {
-        const c = await raw(
-          tree,
-          'commit',
-          '-q',
-          '-m',
-          `crew: task ${t.id}, attempt ${t.attempt}`
-        )
-        if (c.code)
-          return {
-            why: `the commit hook said no:\n${(c.out + c.err).slice(-1500)}`,
-            sign: 'hook',
-          }
-      }
-      const head = await git(tree, 'rev-parse', 'HEAD'),
-        onto = await this.integration()
+      const onto = await this.integration(),
+        from = await git(tree, 'merge-base', onto, 'HEAD')
       const files = (
         await git(
           tree,
           'diff',
+          '--cached',
           '--name-only',
           '--no-renames',
           '-z',
-          `${onto}...${head}`
+          from
         )
       )
         .split('\0')
         .filter(Boolean)
+      // Kept for the next attempt without a hook: nothing an agent may not write is ever started by a commit.
+      const keep = async () =>
+        git(
+          tree,
+          'commit-tree',
+          await git(tree, 'write-tree'),
+          '-p',
+          from,
+          '-m',
+          `crew: task ${t.id}, attempt ${t.attempt}, refused`
+        )
       if (t.kind === 'read')
         return files.length
           ? {
-              head,
+              head: null,
               files,
               why: `a reading task changed files: ${files.join(', ')}`,
               sign: 'read-wrote',
             }
-          : { head, files }
+          : { head: await git(tree, 'rev-parse', 'HEAD'), files }
       if (!files.length)
         return {
-          head,
+          head: null,
           files,
           why: 'nothing was changed: a story about work is not work',
           sign: 'empty',
@@ -178,7 +176,7 @@ export function openGit(repo, dir, share = []) {
       )
       if (out.length)
         return {
-          head,
+          head: await keep(),
           files,
           why: `outside of its paths: ${out.join(', ')}. Put these back as they were; allowed: ${t.paths.join(', ')}`,
           sign: 'outside',
@@ -187,10 +185,11 @@ export function openGit(repo, dir, share = []) {
         await git(
           tree,
           'diff',
+          '--cached',
           '--no-ext-diff',
           '--text',
           '-U0',
-          `${onto}...${head}`
+          from
         )
       )
         .split('\n')
@@ -203,10 +202,25 @@ export function openGit(repo, dir, share = []) {
           why: `a line looks like a key ("${mark}..."). It must not be in a commit; start again without it`,
           sign: 'secret',
         }
+      await git(tree, 'reset', '-q', '--soft', from)
+      const c = await raw(
+        tree,
+        'commit',
+        '-q',
+        '-m',
+        `crew: task ${t.id}, attempt ${t.attempt}`
+      )
+      if (c.code)
+        return {
+          why: `the commit hook said no:\n${(c.out + c.err).slice(-1500)}`,
+          sign: 'hook',
+        }
+      const head = await git(tree, 'rev-parse', 'HEAD')
       return { head, files }
     },
-    /** Merge in a folder aside, check the merged result there, and only then move the branch, if nobody moved it. */
-    async land(t, head, check) {
+    /** Merge in a folder aside, check the merged result there, and only then move the branch, if nobody moved it.
+     *  `dry`: the same without moving it, for work that nobody has accepted yet. */
+    async land(t, head, check, dry = false) {
       for (let i = 0; i < 3; i++) {
         const onto = await this.integration(),
           tree = await this.look(onto)
@@ -233,6 +247,7 @@ export function openGit(repo, dir, share = []) {
               why: `check "${bad.name}" is red, exit ${bad.exit}\n${bad.tail}`,
             }
           const merged = await git(tree, 'rev-parse', 'HEAD')
+          if (dry) return { verdict: 'passed', checks, commit: null }
           if (!(await raw(repo, 'update-ref', ref, merged, onto)).code)
             return { verdict: 'passed', checks, commit: merged }
         } finally {
@@ -243,6 +258,15 @@ export function openGit(repo, dir, share = []) {
         verdict: 'conflict',
         why: 'the branch moved three times while it was checked',
       }
+    },
+    /** What a task changes, for the eyes of the one who accepts. */
+    async diff(head) {
+      return git(
+        repo,
+        'diff',
+        '--no-ext-diff',
+        `${await this.integration()}...${head}`
+      )
     },
     async trees() {
       return (await git(repo, 'worktree', 'list', '--porcelain'))

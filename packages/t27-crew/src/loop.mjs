@@ -2,13 +2,21 @@
 // itself: the states are the table's, the verdict is an exit code.
 import { spawn } from 'node:child_process'
 import { createConnection } from 'node:net'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { LAW } from './spec.mjs'
-import { cleanEnv, exec } from './git.mjs'
-import { Refused, terminal } from './store.mjs'
+import { exec } from './git.mjs'
+import { boxed, canBox, home } from './box.mjs'
+import { Refused, proofOf, terminal } from './store.mjs'
 
+class Halted extends Error {}
 const RULE_OF = {
   outside:
     'Change only the files under your paths; when another file is needed, ask with NEED_APPROVAL.',
@@ -51,7 +59,7 @@ export function prompt(t, rules) {
     `You are ${t.worker}, an agent of the T27 crew. TASK ${t.id}: ${t.title}`,
     `GOAL\n${t.brief}`,
     t.kind === 'write'
-      ? `SCOPE\nYou may change only: ${t.paths.join(', ')}\nYour folder is a git worktree of your own. Do not push, do not switch branches.`
+      ? `SCOPE\nYou may change only: ${t.paths.join(', ')}\nYour folder is yours alone. git is not reachable from it: write the files, the desk commits them.`
       : 'SCOPE\nRead only. Change no file. Your answer is the result.',
     t.checks.length
       ? `ACCEPTANCE\nThese checks run after you, on the merged result: ${t.checks.join(', ')}.`
@@ -116,6 +124,21 @@ export function createLoop(
     jobs = new Map(),
     kids = new Set()
   let judging = false
+
+  const inBox = (cmd, name, tree, env, net) =>
+    config.box
+      ? boxed(cmd.map(home), {
+          tree,
+          own: join(dir, 'home', name.replace(/[^\w-]/g, '_')),
+          reads: [
+            join(dir, 'base'),
+            ...config.reads,
+            ...config.share.map(x => join(repo, x)),
+          ],
+          env: { ...env, PATH: [...config.path.map(home), env.PATH].join(':') },
+          net,
+        })
+      : { cmd, env }
 
   function program(cmd, { cwd, input, env, ms, alive }) {
     return new Promise(done => {
@@ -226,16 +249,20 @@ export function createLoop(
         }
       } else {
         const inline = a.cmd.some(x => x.includes('{prompt}'))
-        r = await program(
+        const b = inBox(
           a.cmd.map(x => x.replaceAll('{prompt}', () => text)),
-          {
-            cwd: at.tree,
-            input: inline ? '' : text,
-            env: agentEnv(a.env),
-            ms: agentMs,
-            alive: beat,
-          }
+          name,
+          at.tree,
+          agentEnv(a.env),
+          true
         )
+        r = await program(b.cmd, {
+          cwd: at.tree,
+          input: inline ? '' : text,
+          env: b.env,
+          ms: agentMs,
+          alive: beat,
+        })
       }
       const said = r.out.trim(),
         need = said
@@ -263,37 +290,147 @@ export function createLoop(
     }
   }
 
-  const runChecks = names => async tree => {
-    const out = []
-    for (const name of names) {
-      const cmd = config.checks[name],
-        from = Date.now()
-      const r = cmd
-        ? await exec(cmd[0], cmd.slice(1), {
+  const runChecks =
+    (names, files = []) =>
+    async tree => {
+      const out = []
+      // The files as they were, so that a check can see what went away; git is not reachable from its box.
+      const was = join(dir, 'base')
+      rmSync(was, { recursive: true, force: true })
+      for (const f of files) {
+        const old = await git.raw(tree, 'show', `HEAD^1:${f}`)
+        if (old.code) continue
+        mkdirSync(dirname(join(was, f)), { recursive: true })
+        writeFileSync(join(was, f), old.out)
+      }
+      for (const name of names) {
+        const cmd = config.checks[name],
+          from = Date.now()
+        let r = { code: -1, out: '', why: 'the check is gone from crew.json' }
+        if (cmd) {
+          // Code of an agent runs here, so it sees as little as the agent, and no network at all.
+          const b = inBox(
+            cmd,
+            `check-${name}`,
+            tree,
+            {
+              ...agentEnv(),
+              CI: '1',
+              T27_CREW_FILES: files.join('\n'),
+              T27_CREW_BASE: was,
+            },
+            false
+          )
+          r = await program(b.cmd, {
             cwd: tree,
-            timeout: checkMs,
-            env: cleanEnv({ CI: '1', NO_COLOR: '1' }),
+            input: '',
+            env: b.env,
+            ms: checkMs,
           })
-        : {
-            code: -1,
-            out: '',
-            err: 'the check is gone from crew.json',
-            why: '',
-          }
-      out.push({
-        name,
-        cmd: cmd?.join(' ') ?? '',
-        exit: r.code,
-        ms: Date.now() - from,
-        tail: `${r.out}\n${r.err}\n${r.why}`.trim().slice(-1500),
-      })
-      if (r.code) break
+        }
+        if (store.halted()) throw new Halted()
+        out.push({
+          name,
+          cmd: cmd?.join(' ') ?? '',
+          exit: r.code,
+          ms: Date.now() - from,
+          tail: `${r.out}\n${r.why}`.trim().slice(-1500),
+        })
+        if (r.code) break
+      }
+      return out
     }
-    return out
+
+  const ranBy = t => {
+    const c = store
+        .events(0, 1e6)
+        .findLast(e => e.task === t.id && e.kind === 'claim'),
+      cmd = config.agents[c?.by]?.cmd ?? []
+    return {
+      agent: c?.by ?? null,
+      model: cmd[cmd.findIndex(x => x === '-m' || x === '--model') + 1] ?? null,
+      seconds: c ? Math.round((t.moved - c.at) / 1000) : null,
+      attempt: t.attempt,
+    }
+  }
+  const sealed = e => ({ ...e, proof: proofOf(e) })
+
+  /** Accepted: the same work once more on what is merged now, and only then into the branch. */
+  async function land(t) {
+    let v
+    if (t.kind === 'read') v = { event: 'passed', text: 'accepted', patch: {} }
+    else
+      try {
+        const r = await git.land(
+          t,
+          t.head,
+          runChecks(t.checks, t.evidence.files)
+        )
+        v =
+          r.verdict === 'passed'
+            ? {
+                event: 'passed',
+                text: `accepted and merged into ${LAW.INTEGRATION}`,
+                patch: {
+                  evidence: {
+                    ...t.evidence,
+                    commit: r.commit,
+                    checks: r.checks,
+                  },
+                },
+              }
+            : {
+                event: r.verdict,
+                text: `the acceptance is taken back: ${r.why}`,
+                patch: r.verdict === 'conflict' ? { head: null } : {},
+              }
+      } catch (e) {
+        if (e instanceof Halted) return
+        v = {
+          event: 'red',
+          text: `the acceptance is taken back, the desk could not check it: ${e.message}`,
+          patch: {},
+        }
+      }
+    try {
+      store.judge(t.id, v.event, v.text, v.patch)
+    } catch (e) {
+      if (!(e instanceof Refused)) throw e
+    }
+  }
+  /** Work that was accepted long ago against the branch of today. */
+  async function again(id) {
+    const t = store.task(id)
+    if (t.state === 'done' && t.kind === 'write') {
+      const tree = await git.look(await git.integration())
+      try {
+        const bad = (await runChecks(t.checks, t.evidence.files)(tree)).find(
+          c => c.exit !== 0
+        )
+        if (bad)
+          store.withdraw(
+            id,
+            `check "${bad.name}" is red now, exit ${bad.exit}\n${bad.tail}`
+          )
+        else store.say('recheck', 'still green', { goal: t.goal, task: id })
+      } catch (e) {
+        if (e instanceof Halted) return
+        throw e
+      } finally {
+        await git.drop(tree)
+      }
+    }
+    store.del(`again:${id}`)
   }
 
   async function judge(t) {
-    const say = t.note
+    if (t.state === 'landing') {
+      await land(t)
+      if (terminal(store.task(t.id).state)) await tidy()
+      return
+    }
+    const say = t.note,
+      accept = config.accept !== 'check' && LAW.ACCEPT_REQUIRED
     let v
     try {
       const got = await git.collect(t)
@@ -304,22 +441,34 @@ export function createLoop(
         v = {
           event: 'passed',
           text: 'answered',
-          patch: { evidence: { report: say } },
+          patch: {
+            head: got.head,
+            evidence: sealed({ head: got.head, report: say, ran: ranBy(t) }),
+          },
         }
       else {
-        const r = await git.land(t, got.head, runChecks(t.checks))
+        const r = await git.land(
+          t,
+          got.head,
+          runChecks(t.checks, got.files),
+          accept
+        )
         if (r.verdict === 'passed')
           v = {
             event: 'passed',
-            text: `merged into ${LAW.INTEGRATION}: ${got.files.length} files`,
+            text: accept
+              ? `green, waits for a reader: ${got.files.length} files`
+              : `merged into ${LAW.INTEGRATION}: ${got.files.length} files`,
             patch: {
               head: got.head,
               note: say,
-              evidence: {
+              evidence: sealed({
                 commit: r.commit,
+                head: got.head,
                 files: got.files,
                 checks: r.checks,
-              },
+                ran: ranBy(t),
+              }),
             },
           }
         else if (r.verdict === 'conflict') {
@@ -342,6 +491,7 @@ export function createLoop(
         }
       }
     } catch (e) {
+      if (e instanceof Halted) return
       v = {
         event: 'red',
         text: `the desk could not check it: ${e.message}`,
@@ -366,15 +516,19 @@ export function createLoop(
       const cmd = config.agents[config.planner].cmd,
         text = planPrompt(g.text, config, files),
         inline = cmd.some(x => x.includes('{prompt}'))
-      const r = await program(
+      const b = inBox(
         cmd.map(x => x.replaceAll('{prompt}', () => text)),
-        {
-          cwd: tree,
-          input: inline ? '' : text,
-          env: agentEnv(config.agents[config.planner].env),
-          ms: agentMs,
-        }
+        config.planner,
+        tree,
+        agentEnv(config.agents[config.planner].env),
+        true
       )
+      const r = await program(b.cmd, {
+        cwd: tree,
+        input: inline ? '' : text,
+        env: b.env,
+        ms: agentMs,
+      })
       const list = r.code === 0 && findPlan(r.out)
       if (!list) throw new Error(r.why || 'no list of tasks in the answer')
       store.addPlan(g.id, list, config.planner)
@@ -415,9 +569,26 @@ export function createLoop(
   /** One turn. Returns true while there is something going on. */
   async function step() {
     if (!store.lock(me)) return false
+    if (store.halted()) {
+      for (const kill of kids) kill('the crew was stopped')
+      return jobs.size > 0
+    }
     for (const t of store.sweep()) learn('silent', t.title)
     if (!judging) {
-      const t = store.tasks().find(x => x.state === 'checking')
+      const id = store.nextAgain()
+      const t = store
+        .tasks()
+        .find(x => x.state === 'checking' || x.state === 'landing')
+      if (!t && id) {
+        judging = true
+        start('judge', async () => {
+          try {
+            await again(id)
+          } finally {
+            judging = false
+          }
+        })
+      }
       if (t) {
         judging = true
         start('judge', async () => {
@@ -461,6 +632,25 @@ export function createLoop(
         'no checks in crew.json: no task that writes can be given',
         'name a check'
       )
+    if (config.box && !canBox())
+      add(
+        'bad',
+        'no box on this system: no agent and no check runs',
+        'run the desk on a Mac'
+      )
+    if (store.halted())
+      add(
+        'bad',
+        `the crew was stopped: ${store.halted().why}`,
+        'tri crew resume'
+      )
+    for (const [n, a] of runs)
+      if (LAW.FREE_ONLY && a.cost !== 'free')
+        add(
+          'note',
+          `agent ${n} costs money and gets no task`,
+          'say "cost": "free" if it is free'
+        )
     if (!Object.keys(config.agents).length)
       add('bad', 'no agents in crew.json', 'name an agent')
     for (const [n, a] of runs)
@@ -535,7 +725,11 @@ export function createLoop(
         while (
           (await step()) ||
           jobs.size ||
-          store.tasks().some(t => t.state === 'checking')
+          (!store.halted() &&
+            (store.nextAgain() ||
+              store
+                .tasks()
+                .some(t => t.state === 'checking' || t.state === 'landing')))
         )
           await new Promise(r => setTimeout(r, pause))
       } finally {

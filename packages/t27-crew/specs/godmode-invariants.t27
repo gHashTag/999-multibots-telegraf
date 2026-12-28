@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/godmode-invariants.t27 -- what stays true while the crew works without the owner.
+// Host: t27-crew. test/godmode.test.mjs holds one test for each name below; a name without a test is red.
+// Trace: owner 2026-12-28 (translated): "you only put tasks by MCP and control the acceptance"; "I want full autonomy";
+// "write it into the rules of GODMODE and fasten the invariants with tests".
+// Full autonomy is a border drawn before the work, not the absence of one: LEVELS says what needs nobody and what needs
+// the owner each time.
+// Claim status: the constants are read by src/spec.mjs, the invariants are proven by the tests of the host.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::godmode_invariants {
+    pub const KIND : str = "automation";
+    pub const ID : str = "godmode-invariants";
+    pub const VERSION : u8 = 1;
+
+    pub const COUNT : u32 = 11;
+    pub const INV : [11]str = ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07", "INV-08", "INV-09", "INV-10", "INV-11"];
+    pub const SAYS : [11]str = [
+        "nobody accepts his own work",
+        "every change of a state carries the trace of its task",
+        "a gated action starts only after the answer of the owner",
+        "a key is in no event, note, evidence or commit",
+        "an agent that costs money gets no task",
+        "at most three agents work at once and one loop hands out",
+        "the crew has no way to deploy, push or reach the network of git",
+        "the conductor has no tool that writes, runs or approves",
+        "accepted work that fails later is taken back",
+        "one command ends every agent and only the owner starts them again",
+        "a result without evidence is not accepted"
+    ];
+
+    // Who decides, from the widest to the narrowest.
+    pub const LEVELS : [3]str = ["alone", "conductor", "owner"];
+    pub const ALONE : [5]str = ["read", "write in an own worktree", "run the checks", "try again", "write down a lesson"];
+    pub const CONDUCTOR : [4]str = ["give a task", "accept or reject", "ask for a second check", "stop the crew"];
+    pub const OWNER : [9]str = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production", "merge into main", "start the crew after a stop", "make a rule"];
+
+    test "every invariant says something" {
+        assert(INV.len == COUNT);
+        assert(SAYS.len == COUNT);
+    }
+    test "three levels and the owner keeps the most" {
+        assert(LEVELS.len == 3);
+        assert(OWNER.len > CONDUCTOR.len);
+        assert(LEVELS[2] == "owner");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

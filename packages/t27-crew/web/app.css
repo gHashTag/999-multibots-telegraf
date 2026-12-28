@@ -263,7 +263,8 @@ pre {
 }
 .state.done::before,
 .state.working::before,
-.state.checking::before {
+.state.checking::before,
+.state.landing::before {
   background: var(--kit-metal);
   border-color: var(--kit-metal);
 }

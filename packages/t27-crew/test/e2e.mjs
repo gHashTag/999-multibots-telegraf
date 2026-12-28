@@ -38,11 +38,13 @@ writeFileSync(
   join(r.repo, 'crew.json'),
   JSON.stringify({
     agents: {
-      ada: { cmd: ['node', AGENT] },
-      bob: { cmd: ['node', AGENT] },
-      boss: { cmd: ['node', AGENT, 'plan'] },
-      eve: {},
+      ada: { cmd: ['node', AGENT], cost: 'free' },
+      bob: { cmd: ['node', AGENT], cost: 'free' },
+      boss: { cmd: ['node', AGENT, 'plan'], cost: 'free' },
+      eve: { cost: 'free' },
     },
+    accept: 'check',
+    box: false,
     checks: { ok: CHECK },
     planner: 'boss',
     github: { clientId: 'Iv1.test', web: hub.url, api: hub.url, remote: bare },

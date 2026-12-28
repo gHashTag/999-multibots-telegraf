@@ -13,7 +13,23 @@ The conductor finds it in `.mcp.json` as `t27-crew`. An agent that takes work by
 
 Cron: `tri crew cron` prints the line, you install it.
 
+## Acceptance
+
+Green checks are not the end. A task goes to `review`; the conductor reads `desk_diff` and the evidence and names its `proof` in `desk_accept`, or sends it back with words. Then the checks run once more on what is merged by now, and only then the branch moves. `desk_recheck` tries finished work again; when it is red, the task goes back to work.
+
+`"accept": "check"` in crew.json leaves the word to the checks alone.
+
+## The box
+
+Every agent and every check runs in `sandbox-exec` with an empty home of its own: it cannot read the folder of the owner, write outside of its own folder, start programs outside of the box, or reach git. A check has no network either. `reads` names folders both may read, `path` where their programs are. There is a box for macOS only; elsewhere nothing runs unless crew.json says `"box": false`.
+
+What it does not stop: an agent has the network, because its model is there, so whatever it can read may leave. Give it nothing private.
+
+`examples/t27.json` is the desk of the public repository t27 with four free models and `checks/t27-spec.mjs`: each changed spec compiles, all its tests are green, no test and no assert went away.
+
 ## crew.json
+
+`agents.<name>.cost` must be `"free"`, or the agent gets no task. For OpenCode the model in the command must be named as a free one.
 
 `agents.<name>.cmd` is a program that takes the task on stdin (or in `{prompt}`); `env` names variables it may see. `agents.<name>.socket` is the door of `crew-gate.py` (Hermes, DSH; `name` when it is called otherwise there) and gets reading tasks only, because those agents write into a folder of their own. An agent with `{}` comes by MCP. `checks` are commands that judge. `share` are folders linked into each worktree, such as `node_modules`. `planner` is the agent that splits goals from the browser.
 

@@ -1,0 +1,62 @@
+{
+  "agents": {
+    "deepseek": {
+      "cost": "free",
+      "cmd": [
+        "opencode",
+        "run",
+        "--standalone",
+        "--auto",
+        "-m",
+        "opencode/deepseek-v4.1-flash-free",
+        "{prompt}"
+      ]
+    },
+    "hy4": {
+      "cost": "free",
+      "cmd": [
+        "opencode",
+        "run",
+        "--standalone",
+        "--auto",
+        "-m",
+        "opencode/hy4-flash-free",
+        "{prompt}"
+      ]
+    },
+    "mimo": {
+      "cost": "free",
+      "cmd": [
+        "opencode",
+        "run",
+        "--standalone",
+        "--auto",
+        "-m",
+        "opencode/mimo-v2.6-flash-free",
+        "{prompt}"
+      ]
+    },
+    "pickle": {
+      "cost": "free",
+      "cmd": [
+        "opencode",
+        "run",
+        "--standalone",
+        "--auto",
+        "-m",
+        "opencode/big-pickle",
+        "{prompt}"
+      ]
+    }
+  },
+  "checks": {
+    "spec": ["node", "<this package>/checks/t27-spec.mjs"]
+  },
+  "path": ["~/.t27-crew/tools", "~/.t27-crew/tools/zig", "~/.opencode/bin"],
+  "reads": [
+    "~/.t27-crew/tools",
+    "~/.opencode/bin",
+    "~/.nvm/versions",
+    "<this package>/checks"
+  ]
+}

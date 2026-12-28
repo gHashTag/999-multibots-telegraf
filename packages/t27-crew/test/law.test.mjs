@@ -17,8 +17,12 @@ import { findPlan } from '../src/loop.mjs'
 const desk = now =>
   openStore(mkdtempSync(join(tmpdir(), 'law-')), {
     config: {
-      agents: { ada: { cmd: ['x'] }, dsh: { socket: '/x' } },
+      agents: {
+        ada: { cmd: ['x'], cost: 'free' },
+        dsh: { socket: '/x', cost: 'free' },
+      },
       checks: { ok: ['x'] },
+      accept: 'check',
     },
     now,
   })
@@ -31,7 +35,7 @@ const T = (p, more = {}) => ({
 })
 
 test('the asserts of both specs hold', () => {
-  for (const s of ['crew-desk', 'kit-controls']) {
+  for (const s of ['crew-desk', 'godmode-invariants', 'kit-controls']) {
     const r = runSpecTests(specPath(s))
     assert.ok(r.length >= 5)
     assert.deepEqual(
@@ -55,7 +59,7 @@ test('the table: every row names known states, every living state is reachable a
   assert.deepEqual([...seen].sort(), [...LAW.STATES].sort())
   for (const s of LAW.STATES)
     for (const e of new Set(LAW.EVENT))
-      if (terminal(s))
+      if (terminal(s) && !(s === 'done' && e === 'withdrawn'))
         assert.equal(
           nextState(s, e, { may_retry: true, free_paths: true }),
           null
@@ -99,10 +103,14 @@ test('two tasks with common paths never run together, others do, up to the limit
     g = s.addGoal('g').id
   for (const p of ['src', 'src/a', 'docs', 'lib', 'bin']) s.addTask(g, T(p))
   const got = ['w1', 'w2', 'w3', 'w4'].map(
-    worker => s.claim({ worker })?.paths[0]
+    worker => s.claim({ worker, agent: 'ada' })?.paths[0]
   )
   assert.deepEqual(got, ['src', 'docs', 'lib', undefined])
-  assert.equal(s.claim({ worker: 'w1' }), null, 'one agent, one task')
+  assert.equal(
+    s.claim({ worker: 'w1', agent: 'ada' }),
+    null,
+    'one agent, one task'
+  )
   s.close()
 })
 test('order: a task waits for the ones before it; a plan is written whole or not at all', () => {
@@ -118,11 +126,11 @@ test('order: a task waits for the ones before it; a plan is written whole or not
     /not an earlier/
   )
   s.addPlan(g, [T('a'), T('b', { after: [1] })])
-  const a = s.claim({ worker: 'w' })
-  assert.equal(s.claim({ worker: 'v' }), null)
+  const a = s.claim({ worker: 'w', agent: 'ada' })
+  assert.equal(s.claim({ worker: 'v', agent: 'ada' }), null)
   s.submit(a.id, a.lease)
   s.judge(a.id, 'passed', 'ok')
-  assert.equal(s.claim({ worker: 'v' }).title, 'b')
+  assert.equal(s.claim({ worker: 'v', agent: 'ada' }).title, 'b')
   s.close()
 })
 test('what may not be given', () => {
@@ -158,16 +166,16 @@ test('a gated task is born waiting and only an answer lets it go', () => {
   const s = desk(),
     t = s.addTask(s.addGoal('g').id, T('a', { gate: 'delete' }))
   assert.equal(t.state, 'waiting')
-  assert.equal(s.claim({ worker: 'w' }), null)
+  assert.equal(s.claim({ worker: 'w', agent: 'ada' }), null)
   s.reply(t.id, '')
-  assert.equal(s.claim({ worker: 'w' }).id, t.id)
+  assert.equal(s.claim({ worker: 'w', agent: 'ada' }).id, t.id)
   s.close()
 })
 test('silence: the task is taken back, the old lease is dead, the fourth loss goes to the owner', () => {
   let clock = 1000
   const s = desk(() => clock),
     t = s.addTask(s.addGoal('g').id, T('a'))
-  const a = s.claim({ worker: 'w', ttl: 60 })
+  const a = s.claim({ worker: 'w', agent: 'ada', ttl: 60 })
   clock += 59000
   assert.equal(s.sweep().length, 0)
   s.beat(t.id, a.lease, 60)
@@ -175,7 +183,7 @@ test('silence: the task is taken back, the old lease is dead, the fourth loss go
   assert.equal(s.sweep().length, 0)
   clock += 2000
   assert.equal(s.sweep()[0].state, 'queued')
-  const b = s.claim({ worker: 'v', ttl: 60 })
+  const b = s.claim({ worker: 'v', agent: 'ada', ttl: 60 })
   for (const f of [
     () => s.submit(t.id, a.lease),
     () => s.beat(t.id, a.lease),
@@ -187,7 +195,7 @@ test('silence: the task is taken back, the old lease is dead, the fourth loss go
   assert.notEqual(a.lease, b.lease)
   clock += 61000
   s.sweep()
-  s.claim({ worker: 'w', ttl: 60 })
+  s.claim({ worker: 'w', agent: 'ada', ttl: 60 })
   clock += 61000
   assert.equal(s.sweep()[0].state, 'waiting')
   assert.equal(s.reply(t.id, 'again').tries, 0)
@@ -257,7 +265,9 @@ test('code is English: no Cyrillic outside of the words', () => {
     'src/desk.mjs',
     'web/app.js',
     'web/dust.js',
+    'src/box.mjs',
     'specs/crew-desk.t27',
+    'specs/godmode-invariants.t27',
   ])
     assert.doesNotMatch(
       readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'),

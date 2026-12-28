@@ -405,6 +405,36 @@ owner's answer. The agents have a shell on the server and the gates are asked of
 them in words, not enforced by a sandbox: give it goals you would give a person
 with root.
 
+### GODMODE outside of the app: one gives and accepts, the crew works
+
+Owner, 2026-12-28 (translated): "you only put tasks by MCP and control the
+acceptance". The desk is `packages/t27-crew` (`tri crew`), the law is
+`specs/crew-desk.t27`, the invariants are `specs/godmode-invariants.t27`.
+
+`desk_goal -> desk_plan -> desk_wait -> desk_diff -> desk_accept | desk_reject`
+
+| Level     | Without asking anybody                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| agent     | read, write in an own folder, run the checks, try again (3 times)                                                                           |
+| conductor | give a task, accept or reject, ask for a second check, stop the crew                                                                        |
+| owner     | publish, messages, money, delete, access and keys, deploy, merge into `main`, start the crew after a stop, make a rule: each time, no grant |
+
+**Eleven invariants, one test each** (`test/godmode.test.mjs`; a name without a
+test is red): INV-01 nobody accepts his own work; 02 every change carries a
+trace; 03 a gated action waits for the owner; 04 a key is written nowhere; 05 a
+paid agent gets no task; 06 three at once, one loop; 07 no way to deploy or
+push; 08 the conductor cannot write or run; 09 accepted work that fails later is
+taken back; 10 one command stops all, the owner starts again; 11 no evidence, no
+acceptance.
+
+- **Free models see public code only.** Their makers may keep what they are
+  sent. This repository is private: its tasks do not go to them. t27 is public.
+- Agents and checks run in a box (`src/box.mjs`): no home, no keys, no git.
+- No key is needed: the desk speaks over stdio on this machine. A key of
+  `/agents/connect` opens the whole account of a person; never use it for this.
+- A conductor who cannot write by settings, not by words:
+  `claude --settings packages/t27-crew/conductor.settings.json`.
+
 ### Rules paid for on 2026-12-27
 
 | Trigger                                   | Do                                                                                                   | Seen                                 |
