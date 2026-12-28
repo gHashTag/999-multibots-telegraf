@@ -144,6 +144,10 @@ export function t27bRunArgs(input: StartInput): string[] {
     '--shm-size=1g',
     '--cap-drop=ALL',
     '--security-opt=no-new-privileges',
+    /* A page of moving stars took 2.2 of the server's 4 cores (2026-12-28). */
+    '--cpus=1.5',
+    '--memory=2g',
+    '--pids-limit=600',
     '-e',
     `T27B_VIEW_TOKEN=${input.viewToken}`,
     '-e',
@@ -184,6 +188,8 @@ export function dockerDriver(opts: {
   reachHost?: string
   /** Opens the agent's way into a pod and answers its address. */
   relay?: (podId: string) => Promise<string>
+  /** Asks a T27B pod whether its window answers. */
+  answers?: (endpoint: string) => Promise<boolean>
   random?: () => number
 }): PodDriver {
   const image = opts.image || (opts.own ? T27B_IMAGE : DEFAULT_POD_IMAGE)
@@ -193,6 +199,13 @@ export function dockerDriver(opts: {
   /* T27B has no bridge of its own at all: the relay is the only way in. */
   const relayed = Boolean(reachHost || opts.own)
   const relay = opts.relay ?? openRelay
+  const answers =
+    opts.answers ??
+    (at =>
+      fetch(`http://${at}/health`, { signal: AbortSignal.timeout(2000) }).then(
+        r => r.ok,
+        () => false
+      ))
   const nameOf = (sessionId: string) => `browser-${sessionId}`
   /* A pod outlives the broker; its relay does not, and its address is kept. */
   const restored = relayed
@@ -293,13 +306,22 @@ export function dockerDriver(opts: {
         await opts.exec('docker', ['rm', '-f', podId]).catch(() => undefined)
         throw new Error(`pod ${podId} started but published no port`)
       }
-      return {
-        podId,
-        endpoint: reachHost
-          ? `${reachHost}:${endpoint.split(':').pop()}`
-          : endpoint,
-        cdpEndpoint,
+      const window = reachHost
+        ? `${reachHost}:${endpoint.split(':').pop()}`
+        : endpoint
+      /*
+       * It answers once its Chromium has opened a page. Handed out earlier,
+       * the person met "browser pod is not reachable" (measured 2026-12-28).
+       */
+      const until = Date.now() + 45_000
+      while (opts.own && !(await answers(window))) {
+        if (Date.now() > until) {
+          await this.stop(podId).catch(() => undefined)
+          throw new Error('the browser did not start')
+        }
+        await new Promise(r => setTimeout(r, 250))
       }
+      return { podId, endpoint: window, cdpEndpoint }
     },
 
     async stop(podId) {

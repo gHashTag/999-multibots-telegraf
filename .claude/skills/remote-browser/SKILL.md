@@ -813,3 +813,21 @@ notification on an hourly path, multiply by 24.
 - **Стенд:** `player/harness/browser.html` — вся страница целиком.
 - **Ловушка:** `names.map(openRelay)` передаёт номер строки вторым
   аргументом, и вместо `docker exec` запускается ничто. Нашёл tsc, не тест.
+
+## T27B live: three traps of the first day (2026-12-28)
+
+- **A profile from another engine hangs the first start.** Chromium answers
+  CDP, `/json/list` shows the address, but `location.href` is `about:blank`
+  and no frame ever comes. The second start works. T27B now counts a start
+  only when a page has opened and tries once more (`start_again` in its spec).
+  Test on a COPY of a real profile; an empty one never shows this.
+- **SIGTERM loses the newest logins.** The headful Chromium leaves in half a
+  second without writing cookies younger than ~30 s. The headless one writes
+  them, so a headless test is green. Close with CDP `Browser.close`; T27B's CI
+  checks it inside the container (`kept.mjs`).
+- **Hand the pod out only when `/health` answers** (`answers` in
+  `pod-driver.ts`), or the person sees "browser pod is not reachable".
+
+Rollback on the server: `BROWSER_POD_ENGINE`/`BROWSER_POD_IMAGE` in the unit
+and its drop-in, copies in `/root/t27-release-3633fe1/before`, render image
+`t27ai-render:before-3633fe1`.

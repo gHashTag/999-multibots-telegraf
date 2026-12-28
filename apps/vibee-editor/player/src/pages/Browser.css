@@ -349,7 +349,8 @@
    */
   top: 0;
   right: 0;
-  bottom: 0;
+  /* The menu stays: it is the way out, and the island stands above it. */
+  bottom: var(--app-tabbar-total, 0px);
   left: 0;
   z-index: calc(var(--z-tabbar, 900) + 10);
   display: flex;
@@ -371,9 +372,7 @@
 
 /* It ends above the island: nothing of the page is under it. */
 .remote-browser--minimal .remote-browser__stage {
-  margin-bottom: calc(
-    var(--sheet-peek, 60px) + 16px + var(--app-safe-bottom, 0px)
-  );
+  margin-bottom: calc(var(--sheet-peek, 60px) + 16px);
 }
 
 .remote-browser--full .remote-browser__frame {
@@ -589,6 +588,7 @@
 
 /* The island is the same black as the window: one thin line, no glass. */
 .remote-browser--minimal .detent-sheet--glass {
+  bottom: calc(8px + var(--app-tabbar-total, var(--app-safe-bottom, 0px)));
   background: #000;
   box-shadow: none;
   backdrop-filter: none;
