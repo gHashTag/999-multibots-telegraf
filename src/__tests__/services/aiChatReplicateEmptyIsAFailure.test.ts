@@ -23,6 +23,14 @@ import { chatWithAI } from '@/services/aiChatService'
 
 const saved = process.env.REPLICATE_API_TOKEN
 
+// Any of these goes before Replicate, so a developer's own key must not answer here.
+const OTHER_KEYS = [
+  'GLM_API_KEY',
+  'DEEPSEEK_API_KEY',
+  'OPENAI_API_KEY',
+  'OPENROUTER_API_KEY',
+]
+
 function replicate(output: unknown) {
   vi.stubGlobal(
     'fetch',
@@ -36,8 +44,12 @@ function replicate(output: unknown) {
 
 beforeEach(() => {
   process.env.REPLICATE_API_TOKEN = 'replicate-token-for-tests' // secret-guard-ok: test placeholder
+  // Replicate is off unless switched on (#3979); this file is about that path.
+  vi.stubEnv('REPLICATE_LIVE', '1')
+  for (const other of OTHER_KEYS) vi.stubEnv(other, '')
 })
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   if (saved === undefined) delete process.env.REPLICATE_API_TOKEN
   else process.env.REPLICATE_API_TOKEN = saved
