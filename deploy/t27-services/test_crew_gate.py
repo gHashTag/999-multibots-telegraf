@@ -150,5 +150,53 @@ class Workshop(unittest.TestCase):
         self.assertTrue(os.path.isdir(outside))
 
 
+TOKEN = "ghp_" + "A1b2" * 9
+HARNESS = [
+    {"type": "session", "sessionId": "s"},
+    {"type": "tool_call", "callId": "1", "tool": "bash", "input": {"command": f"echo {TOKEN}"}},
+    {"type": "tool_result", "callId": "1", "status": "completed", "result": "\n".join(f"line {i}" for i in range(40)) + f"\nAPI_KEY={'z' * 20}\n[exit code: 3]"},
+    {"type": "tool_call", "callId": "2", "tool": "read", "input": {"file_path": "t27/README.md"}},
+    {"type": "tool_result", "callId": "2", "status": "completed", "result": "x" * 9000, "truncated": True},
+    {"type": "crew_workshop", "repo": "t27", "base": "0" * 40, "commit": "1" * 40, "branch": "crew/r", "more": 0,
+     "files": [{"path": "a.t27", "plus": 2, "minus": 1, "patch": f"+token {TOKEN}\n" + "+y\n" * 5000}]},
+    {"type": "final", "text": f"done, the key is {TOKEN}", "reason": {"type": "completed"}},
+]
+
+
+class Seen(unittest.TestCase):
+    def ask(self, run="c" * 18):
+        g = gate()
+        out = "".join(json.dumps(x) + "\n" for x in HARNESS)
+        g.boxed = lambda *a: [sys.executable, "-c", f"import sys; sys.stdin.read(); sys.stdout.write({out!r})"]
+        g.sweep = lambda **k: None
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        g.HOME = folder.name
+        os.makedirs(f"{folder.name}/work")
+        seen = []
+        return g.ask("dsh", "do it", 30, run, seen.append), seen
+
+    def test_every_step_is_told_as_it_happens_without_secrets(self):
+        answer, seen = self.ask()
+        self.assertEqual([e["ev"] for e in seen], ["tool", "done", "tool", "done", "diff"])
+        self.assertNotIn(TOKEN, json.dumps([answer, seen]))
+        self.assertNotIn("z" * 20, json.dumps([answer, seen]))
+        command, result, read, long, diff = seen
+        self.assertEqual((command["kind"], command["what"]), ("command", "echo [secret cut]"))
+        self.assertEqual((result["ok"], result["exit"], len(result["tail"].split("\n")), result["cut"]), (False, 3, 12, 29))
+        self.assertEqual((read["kind"], read["what"]), ("read", "t27/README.md"))
+        self.assertIsNone(long["exit"])
+        self.assertTrue(diff["files"][0]["cut"])
+        self.assertLessEqual(len(diff["files"][0]["patch"]), 6000)
+        self.assertEqual(answer["trace"], "c" * 18)
+        self.assertIn("$ echo [secret cut] -> exit 3", answer["text"])
+        self.assertIn("commit " + "1" * 12, answer["text"])
+
+    def test_without_a_trace_id_nothing_starts(self):
+        for run in ("", "x", "../../etc/passwd"):
+            answer, seen = self.ask(run)
+            self.assertEqual((answer["ok"], answer["error"], seen), (False, "no trace", []))
+
+
 if __name__ == "__main__":
     unittest.main()

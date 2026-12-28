@@ -13,8 +13,10 @@ import { randomBytes } from 'node:crypto'
 import {
   RUN_INITIAL,
   runEnded,
+  keptWork,
   runNext,
   traced,
+  type CrewEvent,
   type RunEvent,
   type RunState,
 } from '../../../packages/vibee-atoms/src/agent-run'
@@ -36,7 +38,7 @@ import {
   WORKPLACE,
 } from '../../../packages/vibee-atoms/src/spec/agent-run.gen'
 import { EVIDENCE_WORD } from '../spec/browser-errand.gen'
-import type { CrewAnswer } from './routes'
+import type { CrewAnswer, CrewDoor } from './routes'
 
 export interface RunStep {
   who: string
@@ -58,6 +60,8 @@ export interface Run {
   model: string
   state: RunState
   steps: RunStep[]
+  /** What the boxed hands did, as it happened. */
+  work?: CrewEvent[]
   /** Who takes the next step, and with what. */
   next: Task
   /** The other tasks of this round, side by side with it. */
@@ -80,7 +84,7 @@ interface Db {
 }
 export interface RunDeps {
   db: Db
-  door: (line: object) => Promise<CrewAnswer>
+  door: CrewDoor
   now?: () => number
   pause?: (ms: number) => Promise<unknown>
 }
@@ -282,7 +286,7 @@ async function drive(deps: RunDeps, run: Run): Promise<void> {
       if (still('acting')) {
         const round = [run.next, ...(run.also ?? [])]
         const got = await Promise.all(
-          round.map(task =>
+          round.map((task, i) =>
             deps.door(
               task.who === 'tri' || isHead(task.who)
                 ? { do: 'think', text: stepAsk(run, task), model: run.model }
@@ -293,7 +297,18 @@ async function drive(deps: RunDeps, run: Run): Promise<void> {
                     wait: STEP_WAIT_S,
                     run: run.id,
                     owner: run.owner,
-                  }
+                    stream: true,
+                  },
+              // The same call id comes back in another step: the step is part of it.
+              event => {
+                run.work = keptWork(run.work, {
+                  ...event,
+                  ...('id' in event
+                    ? { id: `${run.steps.length}.${i}.${event.id}` }
+                    : {}),
+                  who: task.who,
+                })
+              }
             )
           )
         )
@@ -420,6 +435,7 @@ export const shown = (run: Run) => ({
   kept: run.kept === true,
   mended: run.mended ?? [],
   steps: run.steps,
+  work: run.work ?? [],
   note: run.note,
 })
 

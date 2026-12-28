@@ -1,6 +1,13 @@
+import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createServer as createSocket, type AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  foldWork,
+  type CrewEvent,
+} from '../../../packages/vibee-atoms/src/agent-run'
 import { handleCrew } from './routes'
 
 describe('the door to Hermes and DSH', () => {
@@ -75,5 +82,69 @@ describe('the door to Hermes and DSH', () => {
   it('knows only the agents of the spec, and TRI is not behind it', async () => {
     for (const agent of ['tri', 'bash', undefined])
       expect((await post('1', { agent, text: 'hi' })).status).toBe(400)
+  })
+})
+
+describe('what an agent does is seen as it happens', () => {
+  const events: CrewEvent[] = [
+    { ev: 'tool', id: '1', tool: 'bash', kind: 'command', what: 'git log' },
+    { ev: 'done', id: '1', ok: false, exit: 2, tail: 'no', cut: 0 },
+  ]
+
+  it('reads the lines of the gate one by one, the answer last', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'crew-'))
+    const path = join(dir, 's')
+    const gate = createSocket(socket => {
+      socket.once('data', () => {
+        const all = [...events, { ok: true, text: 'done' }]
+          .map(x => `${JSON.stringify(x)}\n`)
+          .join('')
+        socket.write(all.slice(0, 30))
+        setTimeout(() => socket.end(all.slice(30)), 10)
+      })
+    })
+    await new Promise<void>(done => gate.listen(path, done))
+    vi.stubEnv('CREW_SOCKET', path)
+    vi.resetModules()
+    const { crewDoor } = await import('./routes')
+    const seen: CrewEvent[] = []
+    const answer = await crewDoor({ do: 'ask' }, e => seen.push(e))
+    vi.unstubAllEnvs()
+    gate.close()
+    rmSync(dir, { recursive: true })
+    expect(seen).toEqual(events)
+    expect(answer).toEqual({ ok: true, text: 'done' })
+  })
+
+  it('tells them on to the chat, one line each', async () => {
+    const server = createServer((req, res) => {
+      void handleCrew(req, res, {
+        who: () => '1',
+        isAdmin: async () => true,
+        door: async (line, tell) => {
+          expect(line).toMatchObject({ do: 'ask', stream: true })
+          expect((line as any).run).toMatch(/^[A-Za-z0-9_-]{8,}$/)
+          events.forEach(e => tell?.(e))
+          return { ok: true, text: 'done' }
+        },
+      })
+    })
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+    const r = await fetch(
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/crew`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ agent: 'dsh', text: 'go', stream: true }),
+      }
+    )
+    const lines = (await r.text())
+      .trim()
+      .split('\n')
+      .map(x => JSON.parse(x))
+    server.close()
+    expect(lines).toEqual([...events, { ok: true, text: 'done' }])
+    const { steps } = foldWork(lines.slice(0, -1))
+    expect(steps).toHaveLength(1)
+    expect(steps[0].done?.exit).toBe(2)
   })
 })

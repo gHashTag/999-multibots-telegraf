@@ -17,11 +17,15 @@ import {
 import { ChatAssets } from '@/components/Chat/ChatAssets'
 import { CREW_LIST } from '../../../../packages/vibee-atoms/src/chat-studio'
 import {
+  foldWork,
   runEnded,
+  type CrewEvent,
   type RunState,
+  type WorkStep,
 } from '../../../../packages/vibee-atoms/src/agent-run'
+import { PR_PREFIX } from '../../../../packages/vibee-atoms/src/spec/crew-workshop.gen'
 import { BROWSER_HAND } from '../../../../packages/vibee-atoms/src/spec/agent-run.gen'
-import { askRun, seeRun, type RunView } from '@/lib/crew'
+import { askRun, openPr, seeRun, type RunView } from '@/lib/crew'
 import type { Lang, StudioItem } from '@/lib/studio'
 import { studioCopy } from './copy'
 
@@ -44,6 +48,142 @@ const DOT: Record<RunState, AgState> = {
   stopped: 'idle',
 }
 const works = (s: RunState) => s === 'acting' || s === 'checking'
+
+const stepDot = (s: WorkStep): AgState =>
+  !s.done ? 'ongoing' : s.done.ok ? 'done' : 'error'
+
+function DiffCard({
+  diff,
+  lang,
+}: {
+  diff: ReturnType<typeof foldWork>['diffs'][number]
+  lang: Lang
+}) {
+  const c = studioCopy(lang).run.work
+  const [pr, setPr] = useState<{ url?: string; error?: string } | 'busy'>()
+  const sum = (key: 'plus' | 'minus') =>
+    diff.files.reduce((n, f) => n + f[key], 0)
+  const done = pr === 'busy' ? undefined : pr
+  return (
+    <KitCard className="work-diff" data-testid="work-diff">
+      <header>
+        <b>{diff.repo}</b>
+        <span>{c.files(diff.files.length + diff.more)}</span>
+        <em className="work-plus">+{sum('plus')}</em>
+        <em className="work-minus">−{sum('minus')}</em>
+      </header>
+      <p className="studio-note">
+        {diff.branch} · {diff.commit.slice(0, 12)}
+      </p>
+      <ul className="run-steps">
+        {diff.files.map(f => (
+          <li key={f.path}>
+            <details>
+              <summary>
+                <span>{f.path}</span>
+                <em className="work-plus">+{f.plus}</em>
+                <em className="work-minus">−{f.minus}</em>
+              </summary>
+              <pre>
+                {f.patch}
+                {f.cut ? `\n${c.clipped}` : ''}
+              </pre>
+            </details>
+          </li>
+        ))}
+      </ul>
+      {diff.more ? <p className="studio-note">{c.more(diff.more)}</p> : null}
+      {done?.url ? (
+        <a href={done.url} target="_blank" rel="noreferrer">
+          {c.prOpen}
+        </a>
+      ) : (
+        <KitButton
+          disabled={pr === 'busy'}
+          onClick={() => {
+            setPr('busy')
+            void openPr(diff.branch.slice(PR_PREFIX.length)).then(setPr)
+          }}
+        >
+          {c.pr}
+        </KitButton>
+      )}
+      {done?.error ? (
+        <p className="studio-note" role="status">
+          {done.error === 'not connected'
+            ? c.prOff
+            : `${c.prFailed}: ${done.error}`}
+        </p>
+      ) : null}
+    </KitCard>
+  )
+}
+
+/**
+ * WHAT THE AGENT DOES, AS IT DOES IT: one line that changes in place, every
+ * step behind a press, and what was changed in the repository as a card.
+ */
+export function WorkLog({
+  events,
+  lang,
+  running,
+}: {
+  events?: CrewEvent[]
+  lang: Lang
+  running: boolean
+}) {
+  const c = studioCopy(lang).run.work
+  const { steps, diffs } = foldWork(events)
+  const last = steps[steps.length - 1]
+  if (!last && !diffs.length) return null
+  const result = (s: WorkStep) =>
+    s.done && s.kind === 'command'
+      ? s.done.exit === null
+        ? c.unknown
+        : c.exit(s.done.exit)
+      : ''
+  return (
+    <>
+      {last ? (
+        <details className="work-log" data-testid="work-log">
+          <summary>
+            <i>
+              <AgStateDot state={running ? 'ongoing' : stepDot(last)} />
+            </i>
+            <b>{running ? c.kinds[last.kind] : c.title}</b>
+            <span role="status">{last.what}</span>
+            <em>{running ? result(last) : c.steps(steps.length)}</em>
+          </summary>
+          <ol className="run-steps">
+            {steps.map(s => (
+              <li key={s.id}>
+                <details>
+                  <summary>
+                    <i>
+                      <AgStateDot state={stepDot(s)} />
+                    </i>
+                    <b>{c.kinds[s.kind]}</b>
+                    <span>{s.what}</span>
+                    <em>{result(s)}</em>
+                  </summary>
+                  <pre>
+                    {s.what}
+                    {s.done?.cut ? `\n\n${c.earlier(s.done.cut)}` : '\n'}
+                    {s.done ? `\n${s.done.tail}` : ''}
+                    {s.done?.clipped ? `\n${c.clipped}` : ''}
+                  </pre>
+                </details>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      {diffs.map(d => (
+        <DiffCard key={`${d.repo} ${d.branch}`} diff={d} lang={lang} />
+      ))}
+    </>
+  )
+}
 
 export function RunCard({
   item,
@@ -167,6 +307,11 @@ export function RunCard({
             )
           )
         : null}
+      <WorkLog
+        events={seen?.work}
+        lang={lang}
+        running={Boolean(seen && works(seen.state))}
+      />
       {seen?.mended?.slice(-MENDED_SEEN).map((x, i) => (
         <p className="studio-note" key={i} title={x.why}>
           {c.mended(nameOf(x.from), nameOf(x.to))}

@@ -57,8 +57,10 @@ module automation::crew_workshop {
     pub const FILES_MAX : u32 = 30;
     pub const PATCH_CHARS : u32 = 6000;
     pub const EVENTS_MAX : u32 = 240;
+    // A talk kept in the app holds the last events only.
+    pub const TALK_EVENTS : u32 = 40;
     pub const SECRET_CUT : str = "[secret cut]";
-    pub const SECRETS : [11]str = ["gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|SERVICE_KEY)[A-Z0-9_]*[=:] *[^ ]{8,}", "://[^/@ ]+:[^/@ ]+@"];
+    pub const SECRETS : [11]str = ["gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|SERVICE_KEY)[A-Z0-9_]*[=:] *.?[A-Za-z0-9+/._~-]{8,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"];
 
     // A pull request: a draft, from a branch of its own, never a default branch, never a merge.
     pub const PR_PREFIX : str = "crew/";

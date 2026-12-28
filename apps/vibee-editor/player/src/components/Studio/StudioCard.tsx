@@ -19,6 +19,7 @@ import { SIZES } from '@/vendor/t27-chat/lib/homeChat.gen'
 import { zip } from '@/vendor/t27-chat/lib/zip'
 import { studioCopy } from './copy'
 import { VoiceOver } from './VoiceOver'
+import { WorkLog } from './RunCard'
 
 type Size = (typeof SIZES)[number]
 const plain = (s: string) =>
@@ -142,6 +143,11 @@ export function StudioCard({
           <CrewIcon id={item.crew ?? 'hermes'} size={16} />
           {CREW_LIST.find(m => m.id === item.crew)?.name}
         </span>
+        <WorkLog
+          events={item.work}
+          lang={lang}
+          running={item.step !== undefined}
+        />
         {item.text ? (
           <KitCard className="message-content">
             <ChatAssets text={item.text} />

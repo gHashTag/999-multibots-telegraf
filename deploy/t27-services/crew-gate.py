@@ -7,7 +7,8 @@ the agent's own command, without a shell, and its answer comes back. DSH thinks 
 (127.0.0.1:3131), Hermes with the model of its own profile. One request and one answer, as JSON lines:
 
     {"do": "status"}  ("wake": true wakes at once)   -> {"ok": true, "crew": {"hermes": {"awake": true}, ...}}
-    {"do": "ask", "agent": "hermes", "text": "..."}  -> {"ok": true, "text": "..."}
+    {"do": "ask", "agent": "hermes", "text": "...", "run": "trace id"}  -> {"ok": true, "text": "...", "trace": "..."}
+    {"do": "ask", ..., "stream": true}                before the answer, one line per step of DSH: {"ev": "tool" | "done" | "diff"}
     {"do": "ask", ..., "wait": 900, "run": "id"}     a step of a run (GODMODE): more time, and it can be stopped
     {"do": "stop", "agent": "hermes", "run": "id"}   ends the program of that run and no other
     {"do": "file", "path": "...", "most": 20}        a finished file out of the work folder, and from nowhere else
@@ -74,7 +75,7 @@ DSH_PATCH = f"""- id: llm-pi-ai
 RUN = {
     # "-z" is its one-shot door; "chat --query-file" answered invalid_params with the same profile.
     "hermes": [f"{HERMES}/hermes-agent/.hermes/bin/hermes", "-z", "{text}"],
-    "dsh": ["/usr/bin/node", "/root/deepseek-harness/apps/cli/lib/bin.js", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
+    "dsh": ["/usr/bin/node", "/root/deepseek-harness/apps/cli/lib/bin.js", "headless", "--patch", f"{HOME}/dsh.yml", "--json", "-"],
 }
 ENV = {"HOME": f"{HOME}/home", "HERMES_HOME": PROFILE, "PATH": "/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
 HERMES_CONFIG = f"""model:
@@ -377,6 +378,115 @@ def clean(text):
     return "\n".join(keep).strip()
 
 
+SECRET = [re.compile(x) for x in SPEC.SECRETS]
+
+
+def redact(text):
+    for one in SECRET:
+        text = one.sub(SPEC.SECRET_CUT, text)
+    return text
+
+
+def short(text, most):
+    return text if len(text) <= most else text[: most - 1] + "\u2026"
+
+
+class Seeing:
+    """The harness's event stream, told on as the chat shows it. Secrets are cut before anything is shortened."""
+
+    def __init__(self, emit):
+        self.emit, self.steps, self.log, self.trees, self.final, self.plain = emit, {}, [], [], None, []
+
+    def line(self, raw):
+        try:
+            e = json.loads(raw)
+            kind = e["type"]
+        except (ValueError, KeyError, TypeError):
+            self.plain.append(raw)  # not the harness's stream: Hermes answers in plain words
+            return
+        if kind == "tool_call":
+            self.call(e)
+        elif kind == "tool_result":
+            self.result(e)
+        elif kind == "crew_workshop":
+            self.diff(e)
+        elif kind == "final":
+            self.final = str(e.get("text") or "")
+
+    def call(self, e):
+        tool, given = str(e.get("tool")), e.get("input") if isinstance(e.get("input"), dict) else {}
+        kind = ("command" if tool in SPEC.COMMAND_TOOLS else "read" if tool in SPEC.READ_TOOLS
+                else "write" if tool in SPEC.WRITE_TOOLS else "other")
+        what = str(next((given[k] for k in ("command", "file_path", "path", "pattern", "url") if given.get(k)), ""))
+        step = {"ev": "tool", "id": str(e.get("callId")), "tool": tool, "kind": kind, "what": short(redact(what), SPEC.WHAT_CHARS)}
+        self.steps[step["id"]] = step
+        self.tell(step)
+
+    def result(self, e):
+        lines = redact(str(e.get("result") or "")).rstrip("\n").split("\n")
+        step = self.steps.get(str(e.get("callId")), {})
+        ok, code = e.get("status") == "completed", None
+        if step.get("kind") == "command":
+            mark = re.search(r"\[exit code: (\d+)\]$", lines[-1])
+            stopped = re.search(r"\[(killed by signal|timed out|stopped)[^\]]*\]$", lines[-1])
+            if mark:
+                code, lines = int(mark.group(1)), lines[:-1]
+            elif not stopped and not e.get("truncated"):  # a cut result has lost its end, where the code stands
+                code = 0 if ok else None
+            ok = ok and code == 0
+        kept = [short(x, SPEC.LINE_CHARS) for x in lines[-SPEC.TAIL_LINES:]]
+        done = {"ev": "done", "id": str(e.get("callId")), "ok": ok, "exit": code, "tail": "\n".join(kept),
+                "cut": max(0, len(lines) - len(kept)), "clipped": bool(e.get("truncated"))}
+        if step.get("kind") == "command":
+            self.log.append((step["what"], done))
+        self.tell(done)
+
+    def diff(self, e):
+        files = []
+        for f in (e.get("files") or [])[: SPEC.FILES_MAX]:
+            patch = redact(str(f.get("patch") or ""))
+            files.append({"path": str(f.get("path")), "plus": int(f.get("plus") or 0), "minus": int(f.get("minus") or 0),
+                          "patch": patch[: SPEC.PATCH_CHARS], "cut": len(patch) > SPEC.PATCH_CHARS})
+        tree = {"ev": "diff", "repo": str(e.get("repo")), "commit": str(e.get("commit")), "branch": str(e.get("branch")),
+                "more": int(e.get("more") or 0), "files": files}
+        self.trees.append(tree)
+        self.tell(tree)
+
+    def tell(self, event):
+        if self.emit:
+            self.emit(event)
+
+    def evidence(self):
+        """What really happened, under the agent's own words: the judge and the person read this, not a claim."""
+        out = []
+        for what, done in self.log[-SPEC.TAIL_LINES:]:
+            out.append(f"$ {what} -> exit {'unknown' if done['exit'] is None else done['exit']}")
+            out += [f"    {x}" for x in done["tail"].split("\n")[-3:] if x]
+        for t in self.trees:
+            plus, minus = sum(f["plus"] for f in t["files"]), sum(f["minus"] for f in t["files"])
+            out.append(f"{t['repo']}: commit {t['commit'][:12]} on {t['branch']}, {len(t['files']) + t['more']} files, +{plus} -{minus}: "
+                       + ", ".join(f["path"] for f in t["files"]))
+        return "\n\nAs run in the box:\n" + "\n".join(out) if out else ""
+
+
+def converse(program, said, wait, on_line):
+    """Hands the line in and reads the answer as it comes, within the time of the step."""
+    errors = []
+    readers = [threading.Thread(target=lambda: errors.append(program.stderr.read()), daemon=True),
+               threading.Thread(target=lambda: [on_line(x) for x in program.stdout], daemon=True)]
+    for one in readers:
+        one.start()
+    try:
+        program.stdin.write(said)
+        program.stdin.close()
+    except OSError:
+        pass
+    program.wait(timeout=wait)
+    for one in readers:
+        one.join(timeout=10)
+    return "".join(errors)
+
+
 def end(program, unit):
     # The program of the box is a child of systemd, not ours: the unit is stopped, then the one who waits for it.
     subprocess.run(["systemctl", "stop", f"{unit}.service"], capture_output=True, timeout=60, check=False)
@@ -420,7 +530,10 @@ def think(text, model):
         return {"ok": False, "error": type(e).__name__}
 
 
-def ask(name, text, wait=WAIT_S, run=""):
+def ask(name, text, wait=WAIT_S, run="", emit=None):
+    if not re.match(SPEC.TRACE, run):
+        return {"ok": False, "error": "no trace"}  # INV-02: nothing starts that cannot be found again
+    seen = Seeing(emit)
     if not turn[name].acquire(timeout=5):
         return {"ok": False, "error": "busy"}
     try:
@@ -428,20 +541,19 @@ def ask(name, text, wait=WAIT_S, run=""):
         line = [text if x == "{text}" else x for x in (RUN[name] if name in BOXED else FREE)]
         unit = f"t27-box-{name}-{secrets.token_hex(4)}"
         inside = name in BOXED
-        run_dir = run if re.match(SPEC.TRACE, run) else secrets.token_hex(9)
         if inside:
-            sweep(busy={run_dir, *(x[0] for x in list(running.values()))})
-        r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait), run_dir) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                             start_new_session=True, cwd=f"{HOME}/work", env=None if inside else env_for(name, False, run_dir))
+            sweep(busy={run, *(x[0] for x in list(running.values()))})
+        r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait), run) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True, cwd=f"{HOME}/work", env=None if inside else env_for(name, False, run))
         running[name] = (run, r, unit)
-        out, err = r.communicate("" if text in line else text, timeout=max(1, min(WAIT_MAX, wait)))
-        said = clean(out)
+        err = converse(r, "" if text in line else text, max(1, min(WAIT_MAX, wait)), seen.line)
+        said = redact(clean(seen.final if seen.final is not None else "".join(seen.plain)))
         good = r.returncode == 0 and bool(said)
         why = "" if good else (clean(err) or said or f"exit {r.returncode}")[-300:]
     except subprocess.TimeoutExpired:
         end(r, unit)
         try:
-            r.communicate(timeout=10)
+            r.wait(timeout=10)
         except subprocess.TimeoutExpired:
             os.killpg(r.pid, signal.SIGKILL)
         good, said, why = False, "", "too slow"
@@ -452,7 +564,9 @@ def ask(name, text, wait=WAIT_S, run=""):
         turn[name].release()
     state[name] = {"awake": good or why == "too slow", "at": time.time(), "why": why}
     print(json.dumps({"agent": name, "ok": good, "why": why[:160]}), flush=True)
-    return {"ok": True, "text": said} if good else {"ok": False, "error": why}
+    if good:
+        return {"ok": True, "text": said + seen.evidence(), "trace": run}
+    return {"ok": False, "error": redact(why), "trace": run}
 
 
 def keep_mirrors():
@@ -462,10 +576,17 @@ def keep_mirrors():
 
 
 def wake(name):
-    threading.Thread(target=ask, args=(name, "Answer with one word: pong"), daemon=True).start()
+    threading.Thread(target=ask, args=(name, "Answer with one word: pong", WAIT_S, "wake-pong"), daemon=True).start()
 
 
 class Door(socketserver.StreamRequestHandler):
+    def say(self, line):
+        try:
+            self.wfile.write(json.dumps(line).encode() + b"\n")
+            self.wfile.flush()
+        except (OSError, ValueError):
+            pass  # who listened has gone; the run goes on
+
     def handle(self):
         try:
             q = json.loads(self.rfile.readline(200000))
@@ -476,7 +597,7 @@ class Door(socketserver.StreamRequestHandler):
                         wake(n)
                 out = {"ok": True, "crew": {n: {"awake": s["awake"]} for n, s in state.items()}}
             elif q.get("do") == "ask" and name in RUN and str(q.get("text", "")).strip():
-                out = ask(name, str(q["text"]), int(q.get("wait") or WAIT_S), str(q.get("run") or ""))
+                out = ask(name, str(q["text"]), int(q.get("wait") or WAIT_S), str(q.get("run") or ""), self.say if q.get("stream") else None)
             elif q.get("do") == "stop" and name in RUN:
                 out = stop(name, str(q.get("run") or ""))
             elif q.get("do") == "file":
@@ -487,10 +608,7 @@ class Door(socketserver.StreamRequestHandler):
                 out = {"ok": False, "error": "bad request"}
         except (ValueError, AttributeError):
             out = {"ok": False, "error": "bad request"}
-        try:
-            self.wfile.write(json.dumps(out).encode() + b"\n")
-        except OSError:
-            pass
+        self.say(out)
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -501,7 +619,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--ask"]:  # by hand: crew-gate.py --ask < line.json
         furnish()
         wall()
-        print(json.dumps(ask(**json.load(sys.stdin)), ensure_ascii=False))
+        print(json.dumps(ask(**{"run": f"hand-{secrets.token_hex(6)}", **json.load(sys.stdin)}), ensure_ascii=False))
         sys.exit()
     furnish()
     wall()

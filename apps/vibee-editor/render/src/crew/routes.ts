@@ -2,7 +2,9 @@
  *   GET  /api/crew   who of Hermes and DSH answers right now
  *   POST /api/crew   {agent, text}   one line to one of them, and its answer
  *
+ *        {agent, text, stream: true}   the same, one JSON line per step of the box, the answer last
  *        {do: "start" | "stop" | "reply", ...}   a run to the end (runs.ts)
+ *        {do: "pr", id}                          a draft pull request of what a run committed
  *   GET  /api/crew?run=<id>   where that run is
  *
  * Admins only: the two agents work on the server itself, with its files and its
@@ -12,6 +14,8 @@
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { connect } from 'node:net'
+import type { CrewEvent } from '../../../packages/vibee-atoms/src/agent-run'
+import { traced } from '../../../packages/vibee-atoms/src/agent-run'
 import { CREW } from '../../../packages/vibee-atoms/src/spec/chat-studio.gen'
 import {
   findRun,
@@ -28,22 +32,28 @@ export interface CrewDeps {
   isAdmin: (id: string) => Promise<boolean>
   /** Where runs are written down; without it there are no runs. */
   db?: RunDeps['db']
-  door?: (line: object) => Promise<CrewAnswer>
+  door?: CrewDoor
 }
+export type CrewDoor = (
+  line: object,
+  onEvent?: (event: CrewEvent) => void
+) => Promise<CrewAnswer>
 export interface CrewAnswer {
   ok: boolean
   text?: string
   error?: string
   model?: string
   crew?: Record<string, { awake: boolean }>
+  trace?: string
+  url?: string
 }
 
 const SOCKET = process.env.CREW_SOCKET || '/run/t27-crew/crew.sock'
 const WAIT_MS = 920_000 // t27-plumbing: a network timeout, a little over the gate's own
 const MAX_BODY = 40_000 // t27-plumbing: a transport bound on a text body
 
-/** One line to the gate, one line back; a gate that is not there is an answer too. */
-export const crewDoor = (line: object): Promise<CrewAnswer> =>
+/** One line to the gate; its events as they come, then its answer. A gate that is not there is an answer too. */
+export const crewDoor: CrewDoor = (line, onEvent) =>
   new Promise(done => {
     let got = ''
     const socket = connect(SOCKET)
@@ -53,8 +63,18 @@ export const crewDoor = (line: object): Promise<CrewAnswer> =>
     }
     socket.setTimeout(WAIT_MS, () => end({ ok: false, error: 'too slow' }))
     socket.on('connect', () => socket.write(`${JSON.stringify(line)}\n`))
+    socket.setEncoding('utf8') // a letter cut between two parts stays whole
     socket.on('data', part => {
-      got += part.toString('utf8')
+      const lines = (got + part).split('\n')
+      got = lines.pop() ?? ''
+      for (const one of lines)
+        try {
+          const said = JSON.parse(one)
+          if (said.ev) onEvent?.(said as CrewEvent)
+          else return end(said as CrewAnswer)
+        } catch {
+          return end({ ok: false, error: 'no answer' })
+        }
     })
     socket.on('error', () => end({ ok: false, error: 'no gate' }))
     socket.on('end', () => {
@@ -65,6 +85,16 @@ export const crewDoor = (line: object): Promise<CrewAnswer> =>
       }
     })
   })
+
+/**
+ * One line to one agent with every step of it told on: what a chat or a team
+ * room needs. Show the events with `foldWork`; `stop` with the same run id.
+ */
+export const askCrewLive = (
+  door: CrewDoor,
+  ask: { agent: string; text: string; run: string; owner: string },
+  onEvent: (event: CrewEvent) => void
+) => door({ do: 'ask', ...ask, stream: true }, onEvent)
 
 /** The agents behind the gate; TRI is the app's own and is not one of them. */
 export const crewName = (raw: unknown): string | null =>
@@ -138,6 +168,12 @@ export async function handleCrew(
     else return json(400, { ok: false, error: 'start, stop or reply' })
     return json(200, { ok: true, run: shown(run) })
   }
+  if (body.do === 'pr') {
+    const id = typeof body.id === 'string' ? body.id : ''
+    return traced(id)
+      ? json(200, await door({ do: 'pr', run: id }))
+      : json(400, { ok: false, error: 'no trace' })
+  }
   const agent = crewName(body.agent)
   const text = typeof body.text === 'string' ? body.text.trim() : ''
   if (!agent || !text) return json(400, { ok: false, error: 'agent and text' })
@@ -149,6 +185,19 @@ export async function handleCrew(
     gone = true
     void door({ do: 'stop', agent, run })
   })
-  const said = await door({ do: 'ask', agent, text, run, owner: who })
-  return gone || json(200, said)
+  if (body.stream !== true) {
+    const said = await door({ do: 'ask', agent, text, run, owner: who })
+    return gone || json(200, said)
+  }
+  res.writeHead(200, {
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Accel-Buffering': 'no',
+  })
+  const tell = (line: object) => {
+    if (!gone) res.write(`${JSON.stringify(line)}\n`)
+  }
+  tell(await askCrewLive(door, { agent, text, run, owner: who }, tell))
+  res.end()
+  return true
 }
