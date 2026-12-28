@@ -8,6 +8,8 @@ import {
   foldWork,
   type CrewEvent,
 } from '../../../packages/vibee-atoms/src/agent-run'
+import { withBrowser } from './browser-hand'
+import { withShelf } from './hand-over'
 import { handleCrew } from './routes'
 
 describe('the door to Hermes and DSH', () => {
@@ -114,6 +116,22 @@ describe('what an agent does is seen as it happens', () => {
     rmSync(dir, { recursive: true })
     expect(seen).toEqual(events)
     expect(answer).toEqual({ ok: true, text: 'done' })
+  })
+
+  it('passes them through both wrappers the server puts on the door', async () => {
+    const door = withShelf(
+      withBrowser(
+        async (_line, tell) => {
+          events.forEach(e => tell?.(e))
+          return { ok: true, text: 'done' }
+        },
+        { upstream: '', key: '' }
+      ),
+      async () => ''
+    )
+    const seen: CrewEvent[] = []
+    await door({ do: 'ask', agent: 'dsh', owner: '1' }, e => seen.push(e))
+    expect(seen).toEqual(events)
   })
 
   it('tells them on to the chat, one line each', async () => {

@@ -11,9 +11,11 @@ import {
   WORKPLACE,
 } from '../../../packages/vibee-atoms/src/spec/agent-run.gen'
 import { TYPES } from '../../../packages/vibee-atoms/src/spec/file-shelf.gen'
-import type { CrewAnswer } from './routes'
+import type { CrewAnswer, CrewDoor } from './routes'
 
-type Door = (line: object) => Promise<CrewAnswer & { data?: string }>
+type Door = (
+  ...args: Parameters<CrewDoor>
+) => Promise<CrewAnswer & { data?: string }>
 type Keep = (owner: string, name: string, body: Buffer) => Promise<string>
 
 /** The files an answer names, the last ones first: what was made at the end is the result. */
@@ -29,8 +31,8 @@ export const filesNamed = (text: string): string[] => {
 }
 
 export function withShelf(door: Door, keep: Keep): Door {
-  return async raw => {
-    const said = await door(raw)
+  return async (raw, onEvent) => {
+    const said = await door(raw, onEvent)
     const line = raw as { do?: string; owner?: string }
     if (line.do !== 'ask' || !line.owner || !said.ok || !said.text) return said
     const links: string[] = []
