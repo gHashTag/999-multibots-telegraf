@@ -19,6 +19,7 @@
  */
 import type { Queryable } from './sessions'
 import { MAIN_LANE } from './front-page'
+import { HINT_MARK } from './press-list'
 
 export const KEEP_STEPS = 200
 export const READ_STEPS = 50
@@ -123,7 +124,9 @@ export function stepOf(
   if (outcome.error !== undefined) {
     detail.error = String(
       outcome.error instanceof Error ? outcome.error.message : outcome.error
-    ).slice(0, 200)
+    )
+      .split(HINT_MARK)[0]
+      .slice(0, 200)
   }
   return { tool, ok: outcome.error === undefined, ms: Math.round(ms), detail }
 }

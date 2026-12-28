@@ -95,6 +95,7 @@ import {
 import type { CdpTarget } from './cdp'
 import { overBudget } from './tab-budget'
 import { noteErrandTab } from './errand'
+import { PRESS_PROBE, hintOf, pressListOf } from './press-list'
 import { goesBack } from '../spec/browser-errand.logic'
 import { NOT_PAINTED_NOTE, PAINT_PROBE, waitForPaint } from './paint-wait'
 import { shapeOfTabs } from './tab-shape'
@@ -1496,7 +1497,7 @@ const TOOLS_UNJOURNALED: AgentTool[] = [
     name: 'browser_read',
     description:
       'Прочитать видимый текст страницы, на которой сейчас браузер. ' + // cyrillic-ok
-      'Это то же, что видит человек.', // cyrillic-ok
+      'links, buttons, fields — что нажать.', // cyrillic-ok
     parameters: {
       type: 'object',
       properties: {
@@ -1508,16 +1509,20 @@ const TOOLS_UNJOURNALED: AgentTool[] = [
       const { cdp, targetId } = await podOf(ctx)
       await mustNotBeBlocked(ctx, await urlOfTab(cdp, targetId))
       const limit = Math.min(Number(args.maxChars) || 8000, 40_000)
-      const text = await evaluateOn(
+      /* One look for both, so the list is of the very page the text is of. */
+      const seen = await evaluateOn(
         cdp,
         targetId,
         `(() => {
            const main = document.querySelector('main, article') || document.body
            return { title: document.title, url: location.href,
-                    text: (main.innerText || '').slice(0, ${limit}) }
+                    text: (main.innerText || '').slice(0, ${limit}),
+                    press: (() => { try { return ${PRESS_PROBE} } catch { return null } })() }
          })()`
       )
-      return text
+      if (!seen || typeof seen !== 'object') return seen
+      const { press, ...page } = seen as Record<string, unknown>
+      return { ...page, ...pressListOf(press) }
     },
   },
   {
@@ -1620,12 +1625,18 @@ const TOOLS_UNJOURNALED: AgentTool[] = [
             )
         }
         if (!found) {
+          const there = hintOf(
+            pressListOf(
+              await evaluateOn(cdp, targetId, PRESS_PROBE).catch(() => null)
+            )
+          )
           throw new Error(
             `nothing visible on the page says "${a.text.trim().slice(0, 60)}"` +
               (learned
                 ? ` (nor "${learned.slice(0, 40)}", which worked here before)`
                 : '') +
-              '. Take browser_screenshot and click by x,y, or ask the person (browser_ask_input kind=action).'
+              // The words of the page stand last: the journal is cut before them.
+              `. Take browser_screenshot and click by x,y, or ask the person (browser_ask_input kind=action).${there}`
           )
         }
         await mustBeAllowedInFrame(ctx, cdp, targetId, {
