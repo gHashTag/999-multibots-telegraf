@@ -3,7 +3,7 @@
 // The spec's own fn bodies, compiled: t27c gen (Zig) -> zig 0.16.0 (wasm32).
 // Change the spec in gHashTag/t27, vendor it, regenerate. A rule written
 // by hand beside this file is the thing this file exists to end.
-// spec-sha256: 2b2b421d6e5864eaec8f4b87ad661333b8a918eb2c96e43733484681ec89f67c
+// spec-sha256: b7820916a92d4c4d5c426e5f92f804787575c70b802d863999977721cbf2fa3c
 /* eslint-disable */
 
 const WASM =

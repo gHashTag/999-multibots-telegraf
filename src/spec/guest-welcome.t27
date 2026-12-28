@@ -79,7 +79,7 @@ module automation::guest_welcome {
     test "every law says who holds it, and the debts are counted" {
         assert(LAWS.len == LAW_COUNT);
         assert(HELD_BY.len == LAW_COUNT);
-        assert(NOT_BOUND_YET.len == 3);
+        assert(NOT_BOUND_YET == 3);
     }
 }
 
