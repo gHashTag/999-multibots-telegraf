@@ -142,9 +142,9 @@ export function createMcp({ config, store, git }, role = 'conductor') {
       a => store.halt(a.why, 'conductor'),
     ],
     desk_goal: [
-      'Put a goal on the desk. Split it with desk_plan.',
-      shape({ text: S }, ['text']),
-      a => store.addGoal(a.text, { by: 'conductor' }),
+      'Put a goal on the desk, inside its GitHub milestone (https://github.com/OWNER/REPO/milestone/N). Split it with desk_plan.',
+      shape({ text: S, milestone: S }, ['text', 'milestone']),
+      a => store.putGoal(a.text, a.milestone, { by: 'conductor' }),
     ],
     desk_plan: [
       'Give the tasks of a goal, all or none. "after" holds numbers of earlier tasks of this list, from 1. Agents start by themselves.',

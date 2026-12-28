@@ -89,9 +89,12 @@ export function createWeb(desk, { github }) {
     github: github.status(),
   })
   const press = {
-    goal: b => store.addGoal(b.text, { plan: Boolean(config.planner) }),
+    goal: b =>
+      store.putGoal(b.text, b.milestone || config.milestone, {
+        plan: Boolean(config.planner),
+      }),
     task: b => {
-      const g = store.addGoal(b.brief)
+      const g = store.putGoal(b.brief, b.milestone || config.milestone)
       return store.addTask(
         g.id,
         {

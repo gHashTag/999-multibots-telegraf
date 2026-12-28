@@ -1,3 +1,4 @@
+import { writeLogs } from './logs.mjs'
 import { existsSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { openDesk } from './desk.mjs'
@@ -13,7 +14,8 @@ const HELP = `tri crew <command>
   cron              print the line for crontab (it is not installed by itself)
   mcp [--worker]    MCP over stdio: for the conductor, or for an agent that takes work
   board             what is in work and what is done
-  goal <text>       put a goal
+  goal <text> --milestone <url>   put a goal into its GitHub milestone (crew.json may name one for all)
+  milestone <goal> <url>          move a goal to another milestone
   add <title> --brief <text> --paths a,b --checks test [--agent x] [--after 1,2] [--gate deploy...]
   yes <id> [text]   the owner's answer to a waiting task
   stop <id>
@@ -21,6 +23,7 @@ const HELP = `tri crew <command>
   accept <id> <why> accept a task in review; reject <id> <why> sends it back
   recheck <id>      run the checks of finished work again
   trace <id>        everything that happened to a task
+  logs --to DIR [--t27l FILE[,FILE]]  the records for the page T27L LOGS of T27 OS
   halt [why]        end every agent at once; resume starts the crew again
   rules [on|off id] lessons, and which of them are rules
   learn             write the rules into .claude/skills/t27-crew/RULES.md
@@ -116,11 +119,18 @@ export async function main(
         return 0
       case 'goal':
         out(
-          `goal ${store.addGoal(rest.join(' '), { plan: Boolean(desk.config.planner) }).id}`
+          `goal ${store.putGoal(rest[0], flag('milestone') ?? desk.config.milestone, { plan: Boolean(desk.config.planner) }).id}`
         )
         return 0
+      case 'milestone':
+        store.setMilestone(Number(rest[0]), rest[1])
+        out(`goal ${rest[0]}: ${rest[1]}`)
+        return 0
       case 'add': {
-        const g = store.addGoal(flag('brief') ?? rest[0])
+        const g = store.putGoal(
+          flag('brief') ?? rest[0],
+          flag('milestone') ?? desk.config.milestone
+        )
         out(
           show(
             store.addTask(
@@ -181,6 +191,16 @@ export async function main(
                   `${new Date(e.at).toISOString()}  ${e.by.padEnd(10)} ${e.kind.padEnd(9)} ${e.text.split('\n')[0].slice(0, 160)}`
               ),
           ].join('\n')
+        )
+        return 0
+      }
+      case 'logs': {
+        if (!flag('to')) throw new Error('logs --to DIR')
+        const r = writeLogs(desk, flag('to'), list('t27l') ?? [])
+        out(
+          `${r.rows} records, ${r.events} events in ${flag('to')}` +
+            (r.cut ? `; ${r.cut} older lines had no room` : '') +
+            (r.empty.length ? `; nothing in: ${r.empty.join(', ')}` : '')
         )
         return 0
       }

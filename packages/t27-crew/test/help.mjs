@@ -35,6 +35,7 @@ export function newRepo(more = {}) {
       },
       checks: { ok: CHECK, red: ['node', '-e', 'process.exit(1)'] },
       github: { clientId: 'Iv1.test' },
+      milestone: 'https://github.com/o/r/milestone/1',
       // Most tests look at the desk alone; the reader and the box have their own in godmode.test.mjs.
       accept: 'check',
       box: false,

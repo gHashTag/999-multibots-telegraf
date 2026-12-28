@@ -78,6 +78,15 @@ module automation::crew_desk {
     pub const MASK : [9]str = ["ghp_", "gho_", "ghu_", "github_pat_", "sk-ant-", "sk-", "AKIA", "tri_", "Bearer "];
     pub const MASK_FROM : u32 = 16;
 
+    // T27L LOGS, the page of the letter L in T27 OS, reads two files (t27 specs/t27os/logs_page.t27 has the same three numbers).
+    pub const LOG_FIELDS : u32 = 14;
+    pub const LOG_ROWS_MAX : u32 = 16384;
+    pub const LOG_TRACE_MAX : u32 = 24576;
+    // Every goal, and so every task, stands in a milestone of GitHub (owner 2026-12-28). A link of a record leads to this host only.
+    pub const GOAL_NEEDS_MILESTONE : bool = true;
+    pub const LINK_HOST : str = "https://github.com/";
+    pub const LOG_NOT_MEASURED : str = "n/m";
+
     // An agent never changes who works, what is checked and what a commit starts, whatever paths he was given.
     pub const PROTECTED : [6]str = ["crew.json", "lefthook.yml", ".husky", ".githooks", ".gitattributes", "opencode.json"];
 

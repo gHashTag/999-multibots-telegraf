@@ -380,7 +380,10 @@ test('MCP: the conductor hands out and cannot work or approve; a worker works; b
       },
       { method: 'notifications/initialized' },
       { id: 2, method: 'tools/list' },
-      call(3, 'desk_goal', { text: 'G' }),
+      call(3, 'desk_goal', {
+        text: 'G',
+        milestone: 'https://github.com/o/r/milestone/1',
+      }),
       call(4, 'desk_plan', {
         goal: 1,
         tasks: [
@@ -394,7 +397,7 @@ test('MCP: the conductor hands out and cannot work or approve; a worker works; b
         ],
       }),
       call(5, 'work_claim', { worker: 'me' }),
-      call(6, 'desk_goal', {}),
+      call(6, 'desk_goal', { text: 'no milestone' }),
       call(7, 'desk_goal', { text: 1 }),
       'not json',
       { id: 8, method: 'nope' },

@@ -27,6 +27,7 @@ export function readConfig(file) {
     box: c.box ?? LAW.BOX_REQUIRED,
     reads: c.reads ?? [],
     path: c.path ?? [],
+    milestone: c.milestone ?? '',
   }
   const words = v =>
     Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'string')

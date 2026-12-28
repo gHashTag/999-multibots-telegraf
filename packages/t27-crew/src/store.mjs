@@ -44,6 +44,17 @@ export const inside = (file, scope) =>
 export const overlap = (a, b) =>
   a.some(x => b.some(y => inside(x, y) || inside(y, x)))
 
+/** A milestone is named by its address on GitHub, nothing else counts. */
+export function milestoneOf(url) {
+  const m = /^([\w.-]+)\/([\w.-]+)\/milestone\/(\d+)$/.exec(
+    String(url ?? '').startsWith(LAW.LINK_HOST)
+      ? String(url).slice(LAW.LINK_HOST.length)
+      : ''
+  )
+  if (!m) no(`milestone "${url}": https://github.com/OWNER/REPO/milestone/N`)
+  return { url: String(url), repo: `${m[1]}/${m[2]}`, number: Number(m[3]) }
+}
+
 export const terminal = state => LAW.STATES.indexOf(state) >= LAW.TERMINAL_FROM
 
 const HIDE = new RegExp(
@@ -103,6 +114,17 @@ export function openStore(
       } catch (e) {
         if (!/duplicate column/.test(e.message)) throw e
       }
+  if (
+    !db
+      .prepare('pragma table_info(goals)')
+      .all()
+      .some(c => c.name === 'milestone')
+  )
+    try {
+      db.exec("alter table goals add column milestone text not null default ''")
+    } catch (e) {
+      if (!/duplicate column/.test(e.message)) throw e
+    }
   chmodSync(file, 0o600)
   const one = (sql, ...a) => db.prepare(sql).get(...a)
   const all = (sql, ...a) => db.prepare(sql).all(...a)
@@ -305,18 +327,33 @@ export function openStore(
     say,
     close: () => db.close(),
 
-    addGoal: (text, { by = 'owner', plan = false } = {}) =>
+    /** The door for people and conductors: a goal without a milestone is not taken. */
+    putGoal(text, milestone, opts) {
+      if (LAW.GOAL_NEEDS_MILESTONE && !milestone)
+        no(
+          'a goal needs its milestone: https://github.com/OWNER/REPO/milestone/N'
+        )
+      return this.addGoal(text, { ...opts, milestone })
+    },
+    setMilestone: (id, milestone) =>
+      run(
+        'update goals set milestone=? where id=?',
+        milestoneOf(milestone).url,
+        id
+      ),
+    addGoal: (text, { by = 'owner', plan = false, milestone = '' } = {}) =>
       tx(() => {
         text = String(text ?? '').trim()
         if (!text || text.length > LAW.GOAL_MAX)
           no(`goal: 1 to ${LAW.GOAL_MAX} letters`)
         const id = Number(
           run(
-            'insert into goals(text,state,by,at) values(?,?,?,?)',
+            'insert into goals(text,state,by,at,milestone) values(?,?,?,?,?)',
             text,
             plan ? 'planning' : 'open',
             by,
-            now()
+            now(),
+            milestone ? milestoneOf(milestone).url : ''
           ).lastInsertRowid
         )
         say('goal', text, { goal: id, by })
