@@ -103,10 +103,154 @@ FREE_ENV = {**{k: v for k, v in os.environ.items() if k != SPEC.SHELL_VAR}, "HOM
 # /var/lib is empty inside the box but for what is named here: the one folder to write in, the rest to read.
 SEES = {"hermes": [f"BindReadOnlyPaths={HERMES}/hermes-agent {HERMES}/tools", f"BindPaths={HOME}/hermes:{PROFILE}", f"BindPaths={HOME}/installs:{HERMES}/installs",
                    f"BindPaths={HOME}/work {HOME}/home"],
-        "dsh": ["BindReadOnlyPaths=/root/deepseek-harness", f"BindPaths={HOME}/work", f"BindReadOnlyPaths={HOME}/dsh.yml -{HOME}/AGENTS.md"]}
+        "dsh": ["BindReadOnlyPaths=/root/deepseek-harness", f"BindPaths={HOME}/work", f"BindReadOnlyPaths={HOME}/dsh.yml -{HOME}/AGENTS.md {HOME}/bin -{HOME}/mirrors"]}
 # Inside the box, as the user of the box: the folder of the run is made, the law is put in it, the program is run.
 # Root never writes into a folder the agent can write into.
-PRELUDE = 'mkdir -p -- "$1/.home" || exit 70; cp -f -- "$2" "$1/AGENTS.md" 2>/dev/null; cd -- "$1" || exit 70; shift 2; exec "$@"'
+PRELUDE = ('mkdir -p -- "$1/.home" || exit 70; cp -f -- "$2" "$1/AGENTS.md" 2>/dev/null; cd -- "$1" || exit 70; shift 2; '
+           '"$@"; s=$?; [ -n "$CREW_RUN_DIR" ] && workshop report; exit $s')
+# The workshop, as the box runs it: a tree of a public repository for one run, and at the end what the run changed.
+# The mirror is root's and read only, so the tree is a clone that borrows its objects (--shared): a `git worktree`
+# would have to write into the mirror, one mirror for all runs. It runs as the user of the box, never as root.
+WORKSHOP = """#!/usr/bin/python3 -I
+import json, os, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+C = json.load(open(HERE + "/workshop.json"))
+RUN_DIR = os.environ.get("CREW_RUN_DIR", "")
+RUN = os.path.basename(RUN_DIR)
+
+
+def git(tree, *args):
+    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false", "-C", tree, *args], capture_output=True)
+    if r.returncode:
+        sys.exit("git " + args[0] + ": " + r.stderr.decode("utf-8", "replace")[-300:])
+    return r.stdout.decode("utf-8", "replace")
+
+
+def open_tree(name):
+    repo = C["repos"].get(name)
+    mirror = C["mirrors"] + "/" + name + ".git"
+    if not repo or not os.path.isdir(mirror):
+        sys.exit("not available. Public repositories of this run: " + (", ".join(n for n in C["repos"] if os.path.isdir(C["mirrors"] + "/" + n + ".git")) or "none"))
+    tree = RUN_DIR + "/" + name
+    if not os.path.isdir(tree + "/.git"):
+        if shutil.disk_usage(RUN_DIR).free < C["free_min"]:
+            sys.exit("the disk of the server is too full to open a repository")
+        git(RUN_DIR, "clone", "--quiet", "--shared", "--no-checkout", mirror, tree)
+        for key, value in (("remote.origin.url", repo["url"]), ("core.repositoryformatversion", "1"), ("extensions.partialclone", "origin"),
+                           ("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none")):
+            git(tree, "config", key, value)
+        git(tree, "checkout", "-q", "-B", C["prefix"] + RUN, "origin/" + repo["branch"])
+        with open(tree + ".base", "w") as f:
+            f.write(git(tree, "rev-parse", "HEAD").strip())
+    print(tree)
+
+
+def report():
+    for name in C["repos"]:
+        tree = RUN_DIR + "/" + name
+        if not os.path.isdir(tree + "/.git") or not os.path.isfile(tree + ".base"):
+            continue
+        base = open(tree + ".base").read().strip()
+        git(tree, "add", "-A")
+        if git(tree, "status", "--porcelain").strip():
+            git(tree, "commit", "-q", "--no-verify", "-m", "crew run " + RUN + ": what the run left")
+        head = git(tree, "rev-parse", "HEAD").strip()
+        if head == base:
+            continue
+        rows = [x.split("\\t", 2) for x in git(tree, "diff", "--no-renames", "--numstat", base, head).splitlines()]
+        files = [{"path": p, "plus": int(a) if a.isdigit() else 0, "minus": int(d) if d.isdigit() else 0,
+                  "patch": git(tree, "diff", "--no-renames", "--no-ext-diff", base, head, "--", p)[:C["patch_chars"] * 4]}
+                 for a, d, p in rows[: C["files_max"]]]
+        with open(tree + ".patch", "w") as f:
+            f.write(git(tree, "format-patch", "--stdout", base + ".." + head))
+        print(json.dumps({"type": "crew_workshop", "repo": name, "base": base, "commit": head, "branch": C["prefix"] + RUN,
+                          "more": max(0, len(rows) - C["files_max"]), "files": files}), flush=True)
+
+
+if not RUN_DIR:
+    sys.exit("no run")
+report() if sys.argv[1:] == ["report"] else open_tree(sys.argv[1] if sys.argv[1:] else "")
+"""
+
+
+def repo_url(i):
+    return f"{SPEC.REPO_HOST}{SPEC.REPO_SLUGS[i]}"
+
+
+def mirrors():
+    """One mirror of each public repository, root's, by partial clone. Fetched when older than the rule says."""
+    os.makedirs(f"{HOME}/mirrors", exist_ok=True)
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    for i, name in enumerate(SPEC.REPO_NAMES):
+        at = f"{HOME}/mirrors/{name}.git"
+        try:
+            if not os.path.isdir(at):
+                shutil.rmtree(f"{at}.tmp", ignore_errors=True)
+                subprocess.run(["git", "clone", "--quiet", "--mirror", "--filter=blob:none", repo_url(i), f"{at}.tmp"], env=env, check=True, capture_output=True, timeout=900)
+                subprocess.run(["git", "-C", f"{at}.tmp", "config", "gc.auto", "0"], check=True)  # runs borrow these objects
+                os.rename(f"{at}.tmp", at)
+            elif time.time() - os.path.getmtime(at) > SPEC.MIRROR_FRESH_MIN * 60:
+                subprocess.run(["git", "-C", at, "fetch", "--quiet", "--prune", "--filter=blob:none"], env=env, check=True, capture_output=True, timeout=300)
+                os.utime(at)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(json.dumps({"mirror": name, "ok": False, "why": type(e).__name__}), flush=True)
+
+
+def open_repos():
+    """The repositories a run can really open now."""
+    try:
+        if shutil.disk_usage(HOME).free < SPEC.FREE_MIN_GB * 2**30:
+            return []
+    except OSError:
+        return []
+    return [n for n in SPEC.REPO_NAMES if os.path.isdir(f"{HOME}/mirrors/{n}.git")]
+
+
+def size(path):
+    total = 0
+    for folder, _, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(f"{folder}/{f}").st_blocks * 512
+            except OSError:
+                pass
+    return total
+
+
+def sweep(busy=()):
+    """The work of old runs goes away: too old, too many, or too large together. Only folders named like a run."""
+    try:
+        found = [x for x in os.scandir(f"{HOME}/work") if x.is_dir(follow_symlinks=False) and re.match(SPEC.TRACE, x.name)]
+    except OSError:
+        return
+    found.sort(key=lambda x: x.stat(follow_symlinks=False).st_mtime, reverse=True)
+    kept, total = 0, 0
+    for x in found:
+        if x.name in busy:
+            continue
+        old = time.time() - x.stat(follow_symlinks=False).st_mtime > SPEC.KEEP_HOURS * 3600
+        total += size(x.path)
+        if old or kept >= SPEC.RUNS_KEEP or total > SPEC.DISK_MB * 1048576:
+            shutil.rmtree(x.path, ignore_errors=True)  # never follows a link out
+        else:
+            kept += 1
+
+
+def furnish_workshop():
+    os.makedirs(f"{HOME}/bin", exist_ok=True)
+    conf = {"mirrors": f"{HOME}/mirrors", "prefix": SPEC.PR_PREFIX, "files_max": SPEC.FILES_MAX, "patch_chars": SPEC.PATCH_CHARS,
+            "free_min": SPEC.FREE_MIN_GB * 2**30,
+            "repos": {n: {"url": repo_url(i), "branch": SPEC.REPO_BRANCHES[i]} for i, n in enumerate(SPEC.REPO_NAMES)}}
+    for name, text, mode in (("workshop", WORKSHOP, 0o750), ("workshop.json", json.dumps(conf), 0o640)):
+        write_own(f"{HOME}/bin/{name}", text, mode)
+
+
+def box_env(run):
+    """What git and the workshop need inside the box. The mirrors are root's, so git must be told they are meant."""
+    who = {"GIT_AUTHOR_NAME": "t27 crew", "GIT_AUTHOR_EMAIL": "crew@t27.ai", "GIT_COMMITTER_NAME": "t27 crew", "GIT_COMMITTER_EMAIL": "crew@t27.ai"}
+    return {**who, "PATH": f"{HOME}/bin:{ENV['PATH']}", "CREW_RUN_DIR": f"{HOME}/work/{run}",
+            "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*", "GIT_TERMINAL_PROMPT": "0"}
 WALLED = False
 
 
@@ -145,6 +289,7 @@ def env_for(name, inside, run):
     env = dict(ENV)
     if name == "dsh":
         env["HOME"] = f"{HOME}/work/{run}/.home"  # a home per run: what one run leaves there orders no other
+        env.update(box_env(run))
     if shell_open(name, inside):
         env[SPEC.SHELL_VAR] = SPEC.SHELL_MODE
     return env
@@ -165,6 +310,7 @@ def furnish():
         os.makedirs(f"{HOME}/{x}", exist_ok=True)
         os.chown(f"{HOME}/{x}", pwd.getpwnam(USER).pw_uid, pwd.getpwnam(USER).pw_gid)
     write_own(f"{HOME}/dsh.yml", DSH_PATCH)
+    furnish_workshop()
     law = f"{HERE}/AGENTS.md"
     if os.path.exists(law):
         with open(law, encoding="utf-8") as f:
@@ -190,12 +336,13 @@ def furnish():
     subprocess.run(["chown", "-R", "-P", f"{USER}:{USER}", f"{HOME}/home", f"{HOME}/hermes", f"{HOME}/installs"], check=True)
 
 
-def write_own(path, text):
+def write_own(path, text, mode=0o640):
     """A file of root in the folder of root: the agent reads it and cannot change it."""
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
-    os.chown(path, 0, pwd.getpwnam(USER).pw_gid)
-    os.chmod(path, 0o640)
+    if os.geteuid() == 0:
+        os.chown(path, 0, pwd.getpwnam(USER).pw_gid)
+    os.chmod(path, mode)
 
 
 def write_new(path, data, replace=False):
@@ -282,6 +429,8 @@ def ask(name, text, wait=WAIT_S, run=""):
         unit = f"t27-box-{name}-{secrets.token_hex(4)}"
         inside = name in BOXED
         run_dir = run if re.match(SPEC.TRACE, run) else secrets.token_hex(9)
+        if inside:
+            sweep(busy={run_dir, *(x[0] for x in list(running.values()))})
         r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait), run_dir) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              start_new_session=True, cwd=f"{HOME}/work", env=None if inside else env_for(name, False, run_dir))
         running[name] = (run, r, unit)
@@ -304,6 +453,12 @@ def ask(name, text, wait=WAIT_S, run=""):
     state[name] = {"awake": good or why == "too slow", "at": time.time(), "why": why}
     print(json.dumps({"agent": name, "ok": good, "why": why[:160]}), flush=True)
     return {"ok": True, "text": said} if good else {"ok": False, "error": why}
+
+
+def keep_mirrors():
+    while True:
+        mirrors()
+        time.sleep(SPEC.MIRROR_FRESH_MIN * 60)
 
 
 def wake(name):
@@ -350,6 +505,7 @@ if __name__ == "__main__":
         sys.exit()
     furnish()
     wall()
+    threading.Thread(target=keep_mirrors, daemon=True).start()
     folder = os.path.dirname(SOCKET)
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(SOCKET):

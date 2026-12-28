@@ -1,6 +1,11 @@
 """The door of the crew: who gets a shell, and what the box lets it see. Run: python3 -m unittest -v test_crew_gate"""
 import importlib.util
+import json
 import os
+import subprocess
+import sys
+import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -58,6 +63,91 @@ class Box(unittest.TestCase):
         self.assertIn("fib daddr type local reject", rules)
         self.assertIn("192.168.0.0/16", rules)
         self.assertLess(rules.index("tcp dport { 53, 3131 }"), rules.index("fib daddr type local reject"))
+
+
+def git(*args, cwd=None):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+ME = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+
+
+class Workshop(unittest.TestCase):
+    """A real mirror by partial clone of a local repository, and the script the box runs."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = os.path.realpath(tmp.name)
+        src = f"{self.tmp}/hosts/o/r"
+        os.makedirs(src)
+        env = {**os.environ, **ME}
+        for line in (["init", "-q", "-b", "main"], ["config", "uploadpack.allowFilter", "true"]):
+            git(*line, cwd=src)
+        with open(f"{src}/a.txt", "w") as f:
+            f.write("one\ntwo\n")
+        git("add", "-A", cwd=src)
+        subprocess.run(["git", "commit", "-qm", "first"], cwd=src, env=env, check=True)
+        self.g = gate()
+        self.g.HOME = f"{self.tmp}/home"
+        os.makedirs(f"{self.g.HOME}/work")
+        self.g.SPEC.REPO_HOST = f"file://{self.tmp}/hosts/"
+        self.g.SPEC.REPO_NAMES, self.g.SPEC.REPO_SLUGS, self.g.SPEC.REPO_BRANCHES = ["r"], ["o/r"], ["main"]
+        self.g.SPEC.FREE_MIN_GB = 0
+
+    def box(self, run, *args):
+        d = f"{self.g.HOME}/work/{run}"
+        os.makedirs(d, exist_ok=True)
+        env = {**os.environ, **self.g.box_env(run), "CREW_RUN_DIR": d}
+        return subprocess.run([sys.executable, "-I", f"{self.g.HOME}/bin/workshop", *args], env=env, capture_output=True, text=True)
+
+    def test_a_run_gets_its_own_tree_and_brings_diff_and_commit(self):
+        self.g.mirrors()
+        self.assertEqual(self.g.open_repos(), ["r"])
+        self.g.furnish_workshop()
+        run = "a" * 18
+        r = self.box(run, "r")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        tree = r.stdout.strip()
+        self.assertEqual(git("branch", "--show-current", cwd=tree), f"crew/{run}")
+        with open(f"{tree}/a.txt", "a") as f:
+            f.write("three\n")
+        said = json.loads(self.box(run, "report").stdout)
+        self.assertEqual(said["type"], "crew_workshop")
+        self.assertEqual([(x["path"], x["plus"], x["minus"]) for x in said["files"]], [("a.txt", 1, 0)])
+        self.assertIn("+three", said["files"][0]["patch"])
+        self.assertEqual(said["commit"], git("rev-parse", "HEAD", cwd=tree))
+        self.assertTrue(os.path.getsize(f"{self.g.HOME}/work/{run}/r.patch"))
+        # the mirror was not written to
+        self.assertNotIn("crew/", git("for-each-ref", cwd=f"{self.g.HOME}/mirrors/r.git"))
+
+    def test_a_repository_that_is_not_listed_is_refused(self):
+        self.g.mirrors()
+        self.g.furnish_workshop()
+        r = self.box("b" * 18, "999-multibots-telegraf")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_old_runs_go_away_by_the_rule(self):
+        work = f"{self.g.HOME}/work"
+        now = time.time()
+        names = [f"run{i:08d}" for i in range(12)]
+        for i, n in enumerate(names):
+            os.makedirs(f"{work}/{n}")
+            os.utime(f"{work}/{n}", (now - 60 * i, now - 60 * i))
+        os.utime(f"{work}/{names[1]}", (now - 49 * 3600,) * 2)
+        outside = f"{self.tmp}/precious"
+        os.makedirs(outside)
+        os.symlink(outside, f"{work}/link-to-outside")
+        with open(f"{work}/AGENTS.md", "w") as f:
+            f.write("law")
+        self.g.sweep(busy={names[11]})
+        left = set(os.listdir(work))
+        self.assertIn(names[0], left)
+        self.assertNotIn(names[1], left)  # too old
+        self.assertNotIn(names[10], left)  # beyond the number
+        self.assertIn(names[11], left)  # running now
+        self.assertIn("AGENTS.md", left)
+        self.assertTrue(os.path.isdir(outside))
 
 
 if __name__ == "__main__":
