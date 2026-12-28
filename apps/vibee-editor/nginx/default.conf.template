@@ -357,6 +357,8 @@ server {
         try_files $uri =404;
     }
 
+    location = /welcome/givel { expires epoch; try_files /generated/welcome-givel.html =404; }
+
     # SPA fallback. Load-bearing for a Mini App: Telegram's WebView reloads the
     # app on resume from background on some Android builds, and a 404 on a deep
     # route is a blank WebView with no way back.

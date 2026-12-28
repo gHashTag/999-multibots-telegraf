@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: Apache-2.0
+// The first page of the broker's entrance, /welcome/givel, built by the apps factory (t27-apps-factory,
+// node factory/build.mjs). The door's words are welcome-doors.t27, the price and the working agents are the
+// catalogue's: this file names where they stand and repeats none of them. Edit here, build again; the built
+// page is never edited by hand.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module welcome_givel {
+    pub const KIND : str = "welcome";
+    pub const ID : str = "welcome-givel";
+    pub const NAME : str = "T27";
+    pub const DOOR : str = "givel";
+    pub const ASSETS : str = "/generated/_/";
+    pub const DOOR_KEY : str = "welcome:door";
+    pub const DOOR_FROM : str = "../../packages/vibee-atoms/src/welcome-doors.ts";
+    pub const PRICE_FROM : str = "../../packages/vibee-atoms/src/agent-packages.ts";
+    pub const START_FROM : str = "../src/components/Welcome/stageWords.ts";
+    pub const AGENTS_FROM : str = "../../packages/vibee-atoms/src/agent-marketplace.ts";
+    pub const KEYS_FROM : str = "../../packages/vibee-atoms/src/keys.ts";
+    pub const API_FROM : str = "../../packages/vibee-atoms/src/defaults.ts";
+    pub const STEPS_FROM : str = "../../packages/vibee-atoms/src/welcome-steps.ts";
+    pub const START_TO : str = "/profile";
+    pub const SKIP_TO : str = "/feed";
+    pub const SKIP : str = "Skip";
+    pub const SKIP_SAID : str = "Skip the introduction and open the feed";
+    pub const BLOCK_IDS : [29]str = [
+        "b0",
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7",
+        "b8",
+        "b9",
+        "b10",
+        "b11",
+        "b12",
+        "b13",
+        "b14",
+        "b15",
+        "b16",
+        "b17",
+        "b18",
+        "b19",
+        "b20",
+        "b21",
+        "b22",
+        "b23",
+        "b24",
+        "b25",
+        "b26",
+        "b27",
+        "b28"
+    ];
+    pub const BLOCK_KINDS : [29]str = [
+        "section",
+        "text",
+        "text",
+        "point",
+        "point",
+        "point",
+        "section",
+        "text",
+        "text",
+        "link",
+        "section",
+        "agents",
+        "section",
+        "point",
+        "point",
+        "point",
+        "section",
+        "price",
+        "text",
+        "point",
+        "point",
+        "point",
+        "link",
+        "link",
+        "link",
+        "text",
+        "link",
+        "link",
+        "link"
+    ];
+    pub const BLOCK_WORDS : [29]str = [
+        "All agents for one price.",
+        "{price} {star} a month for all agents.",
+        "The agents work for you around the clock.",
+        "Its own bot",
+        "Your face and voice",
+        "Work with receipts",
+        "Start here, free",
+        "A presentation of a property",
+        "Name a subject. The agent writes the slides and draws a picture for each one. Take it away as a PDF, pictures or a video, sized for any social network.",
+        "Make a presentation",
+        "Working now",
+        "What proves the job",
+        "What happens next",
+        "You sign in and pay in Stars",
+        "Your SOUL.md is written ahead",
+        "The agents start working",
+        "One price for all agents",
+        "{price} {star} a month",
+        "One Telegram Stars subscription, cancel any time",
+        "Manager",
+        "Blogger",
+        "Developer",
+        "Open for {price} {star} a month",
+        "Try it first",
+        "Ask the team",
+        "Free, with a Telegram sign-in",
+        "Make a presentation, free",
+        "All agents, {price} {star} a month",
+        "All agents"
+    ];
+    pub const BLOCK_MORE : [29]str = [
+        "",
+        "",
+        "",
+        "On request the team sets up a separate Telegram bot in your name.",
+        "Reels with a clone of your own face and voice, not a stock avatar.",
+        "Each live agent's card below says what proves its work; a job without live receipts is not done.",
+        "",
+        "",
+        "",
+        "main",
+        "",
+        "Details|Talk to the agent|Free, with a Telegram sign-in",
+        "",
+        "One subscription for a month opens all the agents.",
+        "The draft comes from your own profile and channel; you check it.",
+        "A message to a person leaves only after you confirm it.",
+        "",
+        "",
+        "",
+        "answers clients in your tone and keeps the leads in the CRM",
+        "reels with your face and voice, a content plan and posts",
+        "skills and tools for your own tasks",
+        "main",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+    ];
+    pub const BLOCK_TO : [29]str = [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "https://t27.ai/",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "/profile",
+        "/agents/blogger/work",
+        "https://t.me/t27ai_bot?start=pkg_blogger",
+        "",
+        "https://t27.ai/",
+        "/profile",
+        "/agents"
+    ];
+    pub const BLOCK_STEPS : [29]str = [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "gift",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "package_buy",
+        "package_try",
+        "package_order",
+        "",
+        "pinned_gift",
+        "pinned_order",
+        "market"
+    ];
+    pub const BLOCK_PINNED : [29]str = [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "gift",
+        "order",
+        "all"
+    ];
+    pub const NEVER : [4]str = [
+        "exchange",
+        "6,250",
+        "12,500",
+        "guarantee"
+    ];
+
+    test "the door and the two ways off the first screen" {
+        assert(DOOR == "givel");
+        assert(SKIP_TO == "/feed");
+        assert(START_TO == "/profile");
+    }
+    test "the price stands after what happens next" {
+        assert(BLOCK_KINDS[17] == "price");
+    }
+    test "the market is always one press away" {
+        assert(BLOCK_TO[28] == "/agents");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
