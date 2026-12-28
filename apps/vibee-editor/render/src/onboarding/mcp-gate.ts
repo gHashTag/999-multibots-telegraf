@@ -335,8 +335,11 @@ export async function handleMcp(
   }
   const body = Buffer.concat(chunks)
   // /mcp is the whole list; /mcp/<group> is a narrower view of the same door.
-  const url = new URL(req.url ?? '/mcp', 'http://x')
-  const asked = url.pathname.startsWith('/mcp/') ? url.pathname.slice(5) : null
+  // Judged by the parsed path, "." and ".." resolved; the raw one goes nowhere.
+  const raw = req.url ?? ''
+  const url = raw.startsWith('/') ? new URL('http://x' + raw) : null
+  const group = TOOL_GROUPS.find(g => url?.pathname === `/mcp/${g.id}`)
+  const asked = group?.id ?? null
   const answerJson = (status: number, value: object) => {
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
@@ -344,7 +347,7 @@ export async function handleMcp(
     })
     res.end(JSON.stringify(value))
   }
-  if (asked !== null && !TOOL_GROUPS.some(g => g.id === asked))
+  if (!url || (!group && url.pathname !== '/mcp'))
     return answerJson(404, {
       error: 'unknown_group',
       all: GROUPS.MCP_BASE,
@@ -416,9 +419,8 @@ export async function handleMcp(
   for (const [k, v] of Object.entries(req.headers))
     if (v !== undefined && !DROP.has(k))
       headers.set(k, Array.isArray(v) ? v.join(', ') : v)
-  // The render server knows one address only.
-  const target = asked === null ? (req.url ?? '/mcp') : '/mcp' + url.search
-  const answer = await fetch(deps.upstream + target, {
+  // The render server knows one address only, and only that one is asked for.
+  const answer = await fetch(`${deps.upstream}/mcp${url.search}`, {
     method: req.method,
     headers,
     ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body }),

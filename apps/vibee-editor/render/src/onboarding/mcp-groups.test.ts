@@ -1,6 +1,6 @@
-import { createServer, type Server } from 'node:http'
+import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
 import { toMcpTools } from '../agent/tools'
 import { GATE_TOOL_ROWS, GATE_TOOLS, handleMcp } from './mcp-gate'
@@ -11,6 +11,60 @@ const groups = SPEC.GROUP_ID.map((id, i) => ({
   tools: (SPEC.GROUP_TOOLS[i] as string).split(' '),
 }))
 const live = [...toMcpTools(), ...GATE_TOOL_ROWS]
+
+// passport-server.ts is started below as it is; only its database is a double.
+vi.mock('pg', () => ({
+  Pool: class {
+    on() {}
+    query = async () => ({ rows: [], rowCount: 0 })
+    connect = async () => ({ query: this.query, release() {} })
+  },
+}))
+
+/** Paths that must not reach the render server, sent byte for byte. */
+const ESCAPES = [
+  '/mcp/../api/agent/keys',
+  '/mcp/%2e%2e/api/agent/keys',
+  '/mcp/%2E%2E/api/agent/keys',
+  '/mcp/.%2e/api/agent/keys',
+  '/mcp/mail/../../api/agent/keys',
+  '/mcp/..\\api/agent/keys',
+  '/mcp\\..\\api/agent/keys',
+  '/mcp/..%2fapi%2fagent%2fkeys',
+  '/mcp%2f..%2fapi/agent/keys',
+  '/mcp//api/agent/keys',
+  '//mcp/../api/agent/keys',
+  '//mcp',
+  'http://evil.example/mcp/../api/agent/keys',
+  'http://evil.example/mcp',
+]
+
+/** fetch would tidy the path before sending it; this does not. */
+const rawStatus = (base: string, method: string, path: string) =>
+  new Promise<number>((done, fail) => {
+    const { hostname, port } = new URL(base)
+    const sent = request(
+      { hostname, port, method, path, headers: { 'X-Agent-Key': 'test' } },
+      res => {
+        res.resume()
+        res.on('end', () => done(res.statusCode!))
+      }
+    )
+    sent.on('error', fail)
+    sent.end(
+      method === 'POST'
+        ? '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+        : undefined
+    )
+  })
+
+const freePort = async () => {
+  const probe = createServer()
+  await new Promise<void>(r => probe.listen(0, r))
+  const { port } = probe.address() as AddressInfo
+  await new Promise(r => probe.close(r))
+  return port
+}
 
 describe('tool-groups.t27 over the live registry', () => {
   const placed = groups.flatMap(g => g.tools)
@@ -32,6 +86,8 @@ describe('/mcp/<group> at the gate', () => {
   let server: Server
   let base = ''
   let isAdmin = false
+  let broken = false
+  let passport = ''
   const reply = (rpc: any) =>
     rpc.method === 'initialize'
       ? { serverInfo: { name: 'trinity-s3ai-reels', version: '1.0.0' } }
@@ -44,11 +100,17 @@ describe('/mcp/<group> at the gate', () => {
       let body = ''
       req.on('data', c => (body += c))
       req.on('end', () => {
-        const rpc = JSON.parse(body)
+        const rpc = body ? JSON.parse(body) : {}
         seen.push({ url: req.url!, method: rpc.method })
         res.setHeader('Content-Type', 'application/json')
         res.end(
-          JSON.stringify({ jsonrpc: '2.0', id: rpc.id, result: reply(rpc) })
+          broken
+            ? '<html>not a list</html>'
+            : JSON.stringify({
+                jsonrpc: '2.0',
+                id: rpc.id,
+                result: reply(rpc),
+              })
         )
       })
     })
@@ -59,13 +121,23 @@ describe('/mcp/<group> at the gate', () => {
         upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
         who: () => null,
         isAdmin: async () => isAdmin,
-      }).catch(e =>
-        console.log('GATE', req.url, String(e?.stack).slice(0, 600))
-      )
+      }).catch(() => res.writeHead(500).end())
     })
     await new Promise<void>(r => server.listen(0, r))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  })
+
+    const port = await freePort()
+    vi.stubEnv('PASSPORT_PORT', String(port))
+    vi.stubEnv('DATABASE_URL', 'postgres://double')
+    vi.stubEnv('SESSION_SIGNING_KEY', 'x'.repeat(64))
+    vi.stubEnv(
+      'RENDER_UPSTREAM',
+      `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`
+    )
+    await import('../../passport-server')
+    passport = `http://127.0.0.1:${port}`
+    await vi.waitFor(() => fetch(`${passport}/health`))
+  }, 30_000)
   afterAll(() => {
     server.close()
     upstream.close()
@@ -158,5 +230,49 @@ describe('/mcp/<group> at the gate', () => {
     isAdmin = true
     expect(await ids()).toEqual(groups.map(g => g.id))
     isAdmin = false
+  })
+
+  it('lets no path out of /mcp, by any spelling or method', async () => {
+    for (const [door, at] of [
+      ['gate', base],
+      ['passport', passport],
+    ]) {
+      seen.length = 0
+      const answered: string[] = []
+      for (const method of ['POST', 'GET', 'DELETE'])
+        for (const path of ESCAPES) {
+          const status = await rawStatus(at, method, path)
+          if (status !== 404) answered.push(`${method} ${path} ${status}`)
+        }
+      expect({ door, answered, seen }).toEqual({
+        door,
+        answered: [],
+        seen: [],
+      })
+    }
+  })
+
+  it('sends upstream an address it built itself, never the raw one', async () => {
+    seen.length = 0
+    await rawStatus(base, 'POST', '/mcp/x/%2e%2e/mail?telegram_id=1')
+    await rawStatus(base, 'POST', '/api/../mcp')
+    expect(seen.map(s => s.url)).toEqual(['/mcp?telegram_id=1', '/mcp'])
+  })
+
+  it('is reached at /mcp/<group> through passport-server', async () => {
+    seen.length = 0
+    expect(await rawStatus(passport, 'POST', '/mcp/mail')).toBe(200)
+    expect(seen.map(s => s.url)).toEqual(['/mcp'])
+  })
+
+  it('answers 502 when the list to narrow cannot be read', async () => {
+    broken = true
+    const r = await fetch(`${base}/mcp/mail`, {
+      method: 'POST',
+      body: JSON.stringify(rpc('tools/list')),
+    })
+    broken = false
+    expect(r.status).toBe(502)
+    expect(await r.json()).toEqual({ error: 'bad_upstream_list' })
   })
 })
