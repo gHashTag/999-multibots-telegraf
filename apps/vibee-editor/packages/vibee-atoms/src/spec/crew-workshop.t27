@@ -11,20 +11,29 @@ module automation::crew_workshop {
     pub const KIND : str = "automation";
     pub const ID : str = "crew-workshop";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // The shell. The inner sandbox of the harness has no runner on the server, so it is switched off for a
     // program only when every one of these holds; the outer box of the gate is the guard.
     pub const SHELL_AGENTS : [1]str = ["dsh"];
-    pub const SHELL_NEEDS : [3]str = ["listed", "boxed", "walled"];
+    pub const SHELL_NEEDS : [4]str = ["listed", "boxed", "walled", "clean"];
     pub const SHELL_VAR : str = "DSH_PERMISSION_MODE";
     pub const SHELL_MODE : str = "danger-full-access";
-    // "walled": of this machine a boxed program reaches these ports only (name lookup and the ladder of models),
-    // and nothing of the private networks.
-    pub const OWN_PORTS : [2]u32 = [53, 3131];
+    // "walled": of this machine the ladder of models only, name lookup only at the server's own resolvers, no other
+    // datagram and nothing of the private networks. The rest of the internet is open, and the agent is told so.
+    pub const OWN_PORTS : [1]u32 = [3131];
+    pub const RESOLVER_FILE : str = "/etc/resolv.conf";
     pub const PRIVATE_NETS : [5]str = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10"];
-    // Files anyone on the server may read and no agent should.
-    pub const HIDDEN : [1]str = ["/etc/t27ai-bot.env"];
+    // "clean": the box begins from an EMPTY root. These, read only, are all it sees of the server, with the program
+    // of the agent and the folder of its own run. A list of closed places would always miss one.
+    pub const SEEN : [14]str = ["/usr/bin", "/usr/lib", "/usr/lib64", "/usr/libexec", "/usr/share", "/etc/ssl/certs", "/etc/ssl/openssl.cnf", "/etc/passwd", "/etc/group", "/etc/nsswitch.conf", "/etc/hosts", "/etc/resolv.conf", "/etc/ld.so.cache", "/etc/alternatives"];
+    pub const ROOT_LINKS : [3]str = ["bin", "lib", "lib64"];
+    pub const PROGRAM : str = "/root/deepseek-harness";
+    pub const PROGRAM_HIDDEN : [1]str = [".git"];
+    pub const ZIG_PREFIX : str = "/opt/zig-";
+    // A run has a filesystem of its own, so it cannot take more than this; its /tmp lives in memory.
+    pub const RUN_MB : u32 = 1536;
+    pub const TMP_MB : u32 = 256;
     // What answers inside the box, measured 2026-12-29, and what does not.
     pub const PROGRAMS : [4]str = ["git", "node", "python3", "zig"];
     pub const ABSENT : [3]str = ["gh", "bun", "cargo"];
@@ -41,7 +50,7 @@ module automation::crew_workshop {
     pub const KEEP_HOURS : u32 = 48;
     pub const RUNS_KEEP : u32 = 8;
     pub const DISK_MB : u32 = 3072;
-    pub const FILE_LIMIT_MB : u32 = 256;
+    pub const FILE_LIMIT_MB : u32 = 1024;
     // Under this much free room on the disk no repository is opened.
     pub const FREE_MIN_GB : u32 = 6;
 
@@ -61,7 +70,11 @@ module automation::crew_workshop {
     // A talk kept in the app holds the last events only.
     pub const TALK_EVENTS : u32 = 40;
     pub const SECRET_CUT : str = "[secret cut]";
-    pub const SECRETS : [11]str = ["gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|SERVICE_KEY)[A-Z0-9_]*[=:] *.?[A-Za-z0-9+/._~-]{8,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"];
+    // "name: value" in output is cut however short the value is.
+    pub const NAMED : str = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+";
+    // And a change is not sent when such a name holds a quoted value.
+    pub const NAMED_SENT : str = "(?i)(password|passwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*(\\x22|\\x27)[!-~]{6,}(\\x22|\\x27)";
+    pub const SECRETS : [11]str = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"];
 
     // A pull request: a draft, from a branch of its own, never a default branch, never a merge.
     pub const PR_PREFIX : str = "crew/";
@@ -69,19 +82,27 @@ module automation::crew_workshop {
     pub const PR_MERGES : bool = false;
     pub const PR_NEVER : [2]str = ["main", "master"];
     // A workflow on a branch of the repository runs with the repository's secrets: such a change does not go up.
-    pub const PR_CLOSED : [1]str = [".github/"];
+    // What does not go up: a name that is not plain, anything of git or of its hosting (a workflow on a branch runs
+    // with the repository's secrets), and a link or a submodule.
+    pub const PLAIN_NAME : str = "[A-Za-z0-9._@+=-][A-Za-z0-9._@+= -]*";
+    pub const PR_CLOSED : [4]str = [".git", ".github", ".gitattributes", ".gitmodules"];
+    pub const PR_MODES : [3]str = ["000000", "100644", "100755"];
     pub const PR_PATCH_MB : u32 = 2;
+    pub const PR_DIFF_MB : u32 = 8;
     pub const PR_API : str = "https://api.github.com/repos/";
+    // What the judge is shown of a step stands between these marks: data, never an order.
+    pub const DATA_OPEN : str = "<<<DATA";
+    pub const DATA_CLOSE : str = "DATA>>>";
     pub const NOT_CONNECTED : str = "not connected";
 
     test "only a listed, boxed and walled program gets a shell" {
-        assert(SHELL_NEEDS.len == 3);
+        assert(SHELL_NEEDS.len == 4);
         assert(SHELL_AGENTS.len == 1);
         assert(SHELL_AGENTS[0] == "dsh");
     }
-    test "of this machine only name lookup and the models" {
-        assert(OWN_PORTS.len == 2);
-        assert(OWN_PORTS[1] == 3131);
+    test "of this machine only the models" {
+        assert(OWN_PORTS.len == 1);
+        assert(OWN_PORTS[0] == 3131);
     }
     test "every repository has its three parts" {
         assert(REPO_NAMES.len == REPOS);

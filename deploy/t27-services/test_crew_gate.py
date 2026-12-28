@@ -19,10 +19,17 @@ def gate():
     return module
 
 
+def open_box(g):
+    """Everything the shell needs, as if the server had passed its checks; no disk is really mounted."""
+    g.WALLED = g.CLEAN = True
+    g.walled_now = lambda: True
+    g.disk = lambda run: os.makedirs(f"{g.HOME}/work/{run}", exist_ok=True) or True
+
+
 class Shell(unittest.TestCase):
     def test_a_listed_boxed_walled_program_gets_its_shell(self):
         g = gate()
-        g.WALLED = True
+        open_box(g)
         self.assertEqual(g.env_for("dsh", True, "a" * 18)["DSH_PERMISSION_MODE"], "danger-full-access")
 
     def test_unboxed_and_open_is_impossible(self):
@@ -40,29 +47,122 @@ class Shell(unittest.TestCase):
 
     def test_an_unlisted_program_gets_no_shell_even_boxed(self):
         g = gate()
-        g.WALLED = True
+        open_box(g)
         self.assertNotIn("DSH_PERMISSION_MODE", g.env_for("hermes", True, "a" * 18))
 
 
 class Box(unittest.TestCase):
-    def test_the_box_grows_no_writable_path(self):
+    def test_the_box_begins_from_an_empty_root_and_sees_a_short_list(self):
         g = gate()
-        box = [*g.BOX, *g.SEES["dsh"]]
-        writable = [x.split("=", 1)[1] for x in box if x.startswith(("BindPaths=", "ReadWritePaths="))]
-        self.assertEqual(writable, [f"{g.HOME}/work"])
-        self.assertTrue(any(x.startswith("TemporaryFileSystem=") and "/var/lib:" in x for x in box))
-        self.assertIn("NoNewPrivileges=yes", box)
-        self.assertIn("CapabilityBoundingSet=", box)
-        self.assertIn("-/etc/t27ai-bot.env", " ".join(box))
+        props = [*g.BOX, *g.seen("dsh", "r" * 12)]
+        self.assertIn(f"RootDirectory={g.HOME}/root", props)
+        self.assertIn("MountAPIVFS=yes", props)
+        shown = [x for p in props if p.startswith(("BindReadOnlyPaths=", "BindPaths=")) for x in p.split("=", 1)[1].split()]
+        allowed = {*g.SPEC.SEEN, g.SPEC.PROGRAM, f"{g.HOME}/bin", f"{g.HOME}/dsh.yml", f"{g.HOME}/AGENTS.md", f"{g.HOME}/mirrors", f"{g.HOME}/work/{'r' * 12}"}
+        self.assertEqual({x.lstrip("-") for x in shown if not x.lstrip("-").startswith(g.SPEC.ZIG_PREFIX)} - allowed, set())
+        for never in ("/", "/etc", "/var", "/var/lib", "/home", "/Users", "/data", "/opt", "/root", "/usr", "/usr/local", g.HOME, f"{g.HOME}/work", f"{g.HOME}/store"):
+            self.assertNotIn(never, [x.lstrip("-") for x in shown])
+        writable = [p.split("=", 1)[1] for p in props if p.startswith(("BindPaths=", "ReadWritePaths="))]
+        self.assertEqual(writable, [f"{g.HOME}/work/{'r' * 12}"])  # its own run and no other
+        self.assertIn("NoNewPrivileges=yes", props)
+        self.assertNotIn("PrivateTmp=yes", props)
+        self.assertTrue(any(p.startswith("TemporaryFileSystem=/tmp:") and f"size={g.SPEC.TMP_MB}M" in p for p in props))
 
-    def test_the_wall_leaves_only_names_and_the_ladder(self):
+    def test_the_walk_finds_whatever_is_readable_outside_the_list(self):
         g = gate()
-        rules = g.wall_rules(997)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        top = os.path.realpath(tmp.name)
+        for path in ("usr/bin/git", "data/clients.db", "Users/someone/code.py", "etc/t27ai-bot.env"):
+            os.makedirs(os.path.dirname(f"{top}/{path}"), exist_ok=True)
+            with open(f"{top}/{path}", "w") as f:
+                f.write("x")
+        r = subprocess.run([sys.executable, "-I", "-c", g.PROBE, json.dumps([f"{top}/usr/bin"]), top], capture_output=True, text=True)
+        self.assertEqual(sorted(json.loads(r.stdout)), [f"{top}/Users/someone/code.py", f"{top}/data/clients.db", f"{top}/etc/t27ai-bot.env"])
+
+    def test_no_clean_box_or_no_wall_no_start(self):
+        for broken in ("CLEAN", "walled_now"):
+            g = gate()
+            open_box(g)
+            setattr(g, broken, False if broken == "CLEAN" else lambda: False)
+            g.wall = lambda: False
+            g.boxed = lambda *a: self.fail("it started")
+            answer = g.ask("dsh", "do it", 30, "d" * 18)
+            self.assertEqual(answer["ok"], False, broken)
+            self.assertIn(answer["error"], ("box not clean", "no wall"))
+
+    def test_the_wall_is_looked_at_and_a_flushed_one_is_seen(self):
+        g = gate()
+        table = ["table inet t27crew { chain out { reject } }"]
+        g.system = lambda *a, **k: subprocess.CompletedProcess(a, 0, table[0], "")
+        g.pwd.getpwnam = lambda name: mock.Mock(pw_uid=997)
+        g.resolvers = lambda: ["185.18.52.124"]
+        self.assertTrue(g.wall())
+        self.assertTrue(g.walled_now())
+        table[0] = "table inet t27crew { chain out { } }"
+        self.assertFalse(g.walled_now())
+        g.system = lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "no table")
+        self.assertFalse(g.walled_now())
+        self.assertFalse(g.wall())
+
+    def test_the_wall_leaves_the_models_and_the_servers_own_resolvers(self):
+        g = gate()
+        rules = g.wall_rules(997, ["185.18.52.124", "2001:db8::53"])
         self.assertIn("meta skuid != 997 accept", rules)
-        self.assertIn("tcp dport { 53, 3131 }", rules)
+        self.assertIn("ip daddr 185.18.52.124 udp dport 53 accept", rules)
+        self.assertIn("ip6 daddr 2001:db8::53 udp dport 53 accept", rules)
+        self.assertNotIn("        udp dport 53 accept", rules)
+        self.assertIn("meta l4proto udp reject", rules)
+        self.assertIn("tcp dport 53 reject", rules)
+        self.assertIn("tcp dport { 3131 } accept", rules)
         self.assertIn("fib daddr type local reject", rules)
-        self.assertIn("192.168.0.0/16", rules)
-        self.assertLess(rules.index("tcp dport { 53, 3131 }"), rules.index("fib daddr type local reject"))
+        self.assertLess(rules.index("tcp dport { 3131 }"), rules.index("fib daddr type local reject"))
+        self.assertLess(rules.index("ip daddr 185.18.52.124 udp"), rules.index("meta l4proto udp reject"))
+
+
+class Probe(unittest.TestCase):
+    def check(self, out, code=0):
+        g = gate()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        g.HOME = tmp.name
+        self.owned = []
+        g.pwd.getpwnam = lambda name: mock.Mock(pw_uid=os.getuid(), pw_gid=os.getgid())
+        g.os.chown = lambda path, uid, gid: self.owned.append(path)
+        self.addCleanup(setattr, g.os, "chown", os.__dict__["chown"])
+        g.system = lambda line, **k: subprocess.CompletedProcess(line, code, out, "")
+        return g.check_box(), g
+
+    def test_only_a_clean_walk_opens_the_box(self):
+        self.assertTrue(self.check("[]\n")[0])
+        self.assertTrue(self.owned and self.owned[0].endswith("probe-the-box"))  # the box's user can write its probe folder
+        for out, code in (('["/data/x"]\n', 0), ("", 0), ("[]\n", 1), ("nonsense", 0)):
+            self.assertFalse(self.check(out, code)[0], (out, code))
+
+
+class Disk(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.g = gate()
+        self.g.HOME = os.path.realpath(tmp.name)
+        os.makedirs(f"{self.g.HOME}/work")
+        self.ran = []
+        self.g.system = lambda *a, **k: self.ran.append(a[0]) or subprocess.CompletedProcess(a, 0, "", "")
+        self.g.pwd.getpwnam = lambda name: mock.Mock(pw_uid=os.getuid(), pw_gid=os.getgid())
+
+    def test_a_run_has_a_filesystem_of_its_own(self):
+        self.assertTrue(self.g.disk("a" * 18))
+        image = f"{self.g.HOME}/disks/{'a' * 18}.img"
+        self.assertEqual(os.path.getsize(image), self.g.SPEC.RUN_MB * 1048576)
+        self.assertEqual([c[0] for c in self.ran], ["mkfs.ext4", "mount"])
+        self.assertIn("loop,nosuid,nodev", self.ran[1])
+        self.assertEqual(self.ran[1][-2:], [image, f"{self.g.HOME}/work/{'a' * 18}"])
+
+    def test_no_filesystem_no_run(self):
+        self.g.system = lambda *a, **k: subprocess.CompletedProcess(a, 32, "", "mount failed")
+        self.assertFalse(self.g.disk("a" * 18))
+        self.assertFalse(os.path.exists(f"{self.g.HOME}/disks/{'a' * 18}.img"))
 
 
 def git(*args, cwd=None):
@@ -101,73 +201,135 @@ class Workshop(unittest.TestCase):
         env = {**os.environ, **self.g.box_env(run), "CREW_RUN_DIR": d}
         return subprocess.run([sys.executable, "-I", f"{self.g.HOME}/bin/workshop", *args], env=env, capture_output=True, text=True)
 
-    def test_a_run_gets_its_own_tree_and_brings_diff_and_commit(self):
+    def tree(self, run):
         self.g.mirrors()
-        self.assertEqual(self.g.open_repos(), ["r"])
         self.g.furnish_workshop()
-        run = "a" * 18
         r = self.box(run, "r")
         self.assertEqual(r.returncode, 0, r.stderr)
-        tree = r.stdout.strip()
+        return r.stdout.strip()
+
+    def test_a_run_gets_its_own_tree_and_brings_diff_and_commit(self):
+        run = "a" * 18
+        tree = self.tree(run)
+        self.assertEqual(self.g.open_repos(), ["r"])
         self.assertEqual(git("branch", "--show-current", cwd=tree), f"crew/{run}")
         with open(f"{tree}/a.txt", "a") as f:
             f.write("three\n")
-        said = json.loads(self.box(run, "report").stdout)
-        self.assertEqual(said["type"], "crew_workshop")
-        self.assertEqual([(x["path"], x["plus"], x["minus"]) for x in said["files"]], [("a.txt", 1, 0)])
+        self.assertEqual(self.box(run, "report").returncode, 0)
+        said = self.g.collect(run, "r")
+        self.assertEqual([(x["path"], x["plus"], x["minus"], x["cut"]) for x in said["files"]], [("a.txt", 1, 0, False)])
         self.assertIn("+three", said["files"][0]["patch"])
-        self.assertEqual(said["commit"], git("rev-parse", "HEAD", cwd=tree))
-        self.assertTrue(os.path.getsize(f"{self.g.HOME}/work/{run}/r.patch"))
-        # the mirror was not written to
+        self.assertEqual((said["blocked"], said["cut"], said["branch"]), ("", 0, f"crew/{run}"))
+        # the commit is the gate's own, kept where the box cannot write, and the same while nothing changed
+        kept = f"{self.g.HOME}/store/{run}/r.git"
+        self.assertEqual(git("rev-parse", "refs/crew/keep", cwd=kept), said["commit"])
+        self.assertEqual(self.g.collect(run, "r")["commit"], said["commit"])
         self.assertNotIn("crew/", git("for-each-ref", cwd=f"{self.g.HOME}/mirrors/r.git"))
 
-    def committed(self, path="a.txt", line="three\n"):
-        self.g.mirrors()
-        self.g.furnish_workshop()
-        run = "e" * 18
-        tree = self.box(run, "r").stdout.strip()
+    def test_every_file_is_named_and_what_is_cut_is_told(self):
+        run = "b" * 18
+        tree = self.tree(run)
+        for i in range(self.g.SPEC.FILES_MAX + 2):
+            with open(f"{tree}/f{i:03}", "w") as f:
+                f.write("x\n")
+        self.box(run, "report")
+        said = self.g.collect(run, "r")
+        self.assertEqual((len(said["files"]), said["cut"]), (self.g.SPEC.FILES_MAX + 2, 2))
+        self.assertTrue(said["files"][-1]["cut"] and not said["files"][-1]["patch"])
+
+    def test_the_agents_config_runs_nothing_outside_the_box(self):
+        run = "c" * 18
+        tree = self.tree(run)
+        ran = f"{self.tmp}/ran"
+        for key in ("diff.external", "diff.x.textconv", "core.fsmonitor", "core.hooksPath"):
+            git("config", key, f"touch {ran}", cwd=tree)
+        with open(f"{tree}/.gitattributes", "w") as f:
+            f.write("* diff=x\n")
+        with open(f"{tree}/a.txt", "a") as f:
+            f.write("three\n")
+        self.box(run, "report")
+        if os.path.exists(ran):
+            os.unlink(ran)  # the box's own git may run it; that is inside
+        with mock.patch.dict(os.environ, {"GIT_EXTERNAL_DIFF": f"touch {ran}", "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "diff.external", "GIT_CONFIG_VALUE_0": f"touch {ran}"}):
+            said = self.g.collect(run, "r")
+        self.assertFalse(os.path.exists(ran))
+        self.assertIn("+three", [x for x in said["files"] if x["path"] == "a.txt"][0]["patch"])
+
+    def committed(self, path="a.txt", line="three\n", run="e" * 18):
+        tree = self.tree(run)
         os.makedirs(os.path.dirname(f"{tree}/{path}"), exist_ok=True)
         with open(f"{tree}/{path}", "a") as f:
             f.write(line)
         self.box(run, "report")
         self.asked = []
         self.g.github = lambda url, key, body: self.asked.append((url, body)) or {"html_url": "https://x/pull/1"}
-        return run
+        return run, self.g.collect(run, "r")
 
     def key(self, mode=0o600):
         path = f"{self.tmp}/key"
         with open(path, "w") as f:
             f.write("not-a-real-key")
         os.chmod(path, mode)
-        return mock.patch.dict(os.environ, {"CREW_PR_KEY_FILE": path, **ME})
+        return mock.patch.dict(os.environ, {"CREW_PR_KEY_FILE": path})
 
     def test_without_the_owners_key_it_says_so(self):
-        run = self.committed()
+        run, said = self.committed()
         with mock.patch.dict(os.environ, {"CREW_PR_KEY_FILE": ""}):
-            self.assertEqual(self.g.open_pr(run, "r"), {"ok": False, "error": "not connected"})
+            self.assertEqual(self.g.open_pr(run, "r", said["commit"]), {"ok": False, "error": "not connected"})
         with self.key(0o644):
-            self.assertEqual(self.g.open_pr(run, "r"), {"ok": False, "error": "not connected"})
+            self.assertEqual(self.g.open_pr(run, "r", said["commit"]), {"ok": False, "error": "not connected"})
         self.assertEqual(self.asked, [])
 
-    def test_a_draft_from_a_branch_of_its_own_and_main_stays(self):
-        run = self.committed()
+    def test_what_is_pushed_is_exactly_what_was_shown(self):
+        run, said = self.committed()
         src = f"{self.tmp}/hosts/o/r"
         before = git("rev-parse", "main", cwd=src)
+        # the box writes on after the card was drawn: a new bundle, a new patch, a moved branch
+        tree = f"{self.g.HOME}/work/{run}/r"
+        with open(f"{tree}/a.txt", "a") as f:
+            f.write("never shown\n")
+        self.box(run, "report")
         with self.key():
-            self.assertEqual(self.g.open_pr(run, "r"), {"ok": True, "url": "https://x/pull/1"})
+            self.assertEqual(self.g.open_pr(run, "r", said["commit"]), {"ok": True, "url": "https://x/pull/1"})
+        self.assertEqual(git("rev-parse", f"crew/{run}", cwd=src), said["commit"])
+        self.assertNotIn("never shown", git("show", f"crew/{run}", cwd=src))
         url, body = self.asked[0]
         self.assertEqual(url, "https://api.github.com/repos/o/r/pulls")
         self.assertEqual((body["draft"], body["head"], body["base"]), (True, f"crew/{run}", "main"))
-        self.assertIn("+three", git("show", f"crew/{run}", cwd=src))
         self.assertEqual(git("rev-parse", "main", cwd=src), before)
 
-    def test_workflows_and_secrets_do_not_go_up(self):
-        for path, line in ((".github/workflows/x.yml", "on: push\n"), ("a.txt", "ghp_" + "A1b2" * 9 + "\n")):
+    def test_one_press_belongs_to_one_commit(self):
+        run, first = self.committed()
+        with open(f"{self.g.HOME}/work/{run}/r/a.txt", "a") as f:
+            f.write("later\n")
+        self.box(run, "report")
+        second = self.g.collect(run, "r")
+        self.assertNotEqual(first["commit"], second["commit"])
+        with self.key():
+            for commit in (first["commit"], "", "0" * 40):
+                self.assertEqual(self.g.open_pr(run, "r", commit), {"ok": False, "error": "changed since it was shown"}, commit)
+        self.assertEqual(self.asked, [])
+
+    def test_what_does_not_go_up(self):
+        secret = "ghp_" + "A1b2" * 9
+        cases = [(".github/workflows/x.yml", "on: push\n", "path"), (".GitHub/x", "x\n", "path"), ("sub/.gitattributes", "* x\n", "path"),
+                 ("caf\u00e9.md", "x\n", "path"), ("a\nb", "x\n", "path"), ('q"uote', "x\n", "path"), ("-dir/back\\slash", "x\n", "path"),
+                 ("a.txt", secret + "\n", "secret"), ("a.txt", 'password = "hunter2x"\n', "secret"), ("b.bin", "\0" + secret, "secret")]
+        for path, line, why in cases:
             self.setUp()
-            run = self.committed(path, line)
+            run, said = self.committed(path, line)
+            self.assertEqual(said["blocked"], why, path)
+            self.assertNotIn(secret, json.dumps(said))
             with self.key():
-                self.assertFalse(self.g.open_pr(run, "r")["ok"], path)
+                self.assertEqual(self.g.open_pr(run, "r", said["commit"]), {"ok": False, "error": why}, path)
             self.assertEqual(self.asked, [])
+
+    def test_a_link_does_not_go_up(self):
+        run = "f" * 18
+        tree = self.tree(run)
+        os.symlink("/etc/passwd", f"{tree}/way-out")
+        self.box(run, "report")
+        self.assertEqual(self.g.collect(run, "r")["blocked"], "mode")
 
     def test_a_mirror_is_made_with_no_stored_login(self):
         """A private repository must fail to mirror even when the server's root could read it."""
@@ -184,8 +346,9 @@ class Workshop(unittest.TestCase):
         r = self.box("b" * 18, "999-multibots-telegraf")
         self.assertNotEqual(r.returncode, 0)
 
-    def test_old_runs_go_away_by_the_rule(self):
+    def test_everything_that_is_not_a_live_run_is_swept(self):
         work = f"{self.g.HOME}/work"
+        self.g.system = lambda *a, **k: subprocess.CompletedProcess(a, 0, "", "")
         now = time.time()
         names = [f"run{i:08d}" for i in range(12)]
         for i, n in enumerate(names):
@@ -195,15 +358,23 @@ class Workshop(unittest.TestCase):
         outside = f"{self.tmp}/precious"
         os.makedirs(outside)
         os.symlink(outside, f"{work}/link-to-outside")
-        with open(f"{work}/AGENTS.md", "w") as f:
-            f.write("law")
+        for stray in ("work/AGENTS.md", "work/ok", "disks/gone000000.img", "store/gone000000/r.git/HEAD"):
+            os.makedirs(os.path.dirname(f"{self.g.HOME}/{stray}"), exist_ok=True)
+            with open(f"{self.g.HOME}/{stray}", "w") as f:
+                f.write("x")
+        os.utime(f"{self.g.HOME}/disks/gone000000.img", (now - 49 * 3600,) * 2)
+        os.utime(f"{self.g.HOME}/store/gone000000", (now - 49 * 3600,) * 2)
+        os.makedirs(f"{work}/x/y")  # not named like a run
         self.g.sweep(busy={names[11]})
         left = set(os.listdir(work))
         self.assertIn(names[0], left)
         self.assertNotIn(names[1], left)  # too old
         self.assertNotIn(names[10], left)  # beyond the number
         self.assertIn(names[11], left)  # running now
-        self.assertIn("AGENTS.md", left)
+        for stray in ("AGENTS.md", "ok", "x", "link-to-outside"):
+            self.assertNotIn(stray, left)
+        self.assertEqual(os.listdir(f"{self.g.HOME}/disks"), [])
+        self.assertEqual(os.listdir(f"{self.g.HOME}/store"), [])
         self.assertTrue(os.path.isdir(outside))
 
 
@@ -214,8 +385,7 @@ HARNESS = [
     {"type": "tool_result", "callId": "1", "status": "completed", "result": "\n".join(f"line {i}" for i in range(40)) + f"\nAPI_KEY={'z' * 20}\n[exit code: 3]"},
     {"type": "tool_call", "callId": "2", "tool": "read", "input": {"file_path": "t27/README.md"}},
     {"type": "tool_result", "callId": "2", "status": "completed", "result": "x" * 9000, "truncated": True},
-    {"type": "crew_workshop", "repo": "t27", "base": "0" * 40, "commit": "1" * 40, "branch": "crew/r", "more": 0,
-     "files": [{"path": "a.t27", "plus": 2, "minus": 1, "patch": f"+token {TOKEN}\n" + "+y\n" * 5000}]},
+    {"type": "crew_workshop", "repo": "t27", "commit": "9" * 40, "branch": "main", "files": []},  # the box cannot draw a card
     {"type": "final", "text": f"done, the key is {TOKEN}", "reason": {"type": "completed"}},
 ]
 
@@ -224,6 +394,10 @@ class Seen(unittest.TestCase):
     def ask(self, run="c" * 18):
         g = gate()
         out = "".join(json.dumps(x) + "\n" for x in HARNESS)
+        open_box(g)
+        g.open_repos = lambda: ["t27"]
+        g.collect = lambda run, name: {"ev": "diff", "repo": name, "commit": "1" * 40, "branch": f"crew/{run}", "blocked": "", "cut": 0,
+                                       "files": [{"path": "a.t27", "plus": 2, "minus": 1, "patch": "+y", "cut": False}]}
         g.boxed = lambda *a: [sys.executable, "-c", f"import sys; sys.stdin.read(); sys.stdout.write({out!r})"]
         g.sweep = lambda **k: None
         folder = tempfile.TemporaryDirectory()
@@ -243,14 +417,13 @@ class Seen(unittest.TestCase):
         self.assertEqual((result["ok"], result["exit"], len(result["tail"].split("\n")), result["cut"]), (False, 3, 12, 29))
         self.assertEqual((read["kind"], read["what"]), ("read", "t27/README.md"))
         self.assertIsNone(long["exit"])
-        self.assertTrue(diff["files"][0]["cut"])
-        self.assertLessEqual(len(diff["files"][0]["patch"]), 6000)
+        self.assertEqual(diff["commit"], "1" * 40)
         self.assertEqual(answer["trace"], "c" * 18)
         self.assertIn("$ echo [secret cut] -> exit 3", answer["text"])
         self.assertIn("commit " + "1" * 12, answer["text"])
 
     def test_without_a_trace_id_nothing_starts(self):
-        for run in ("", "x", "../../etc/passwd"):
+        for run in ("", "x", "../../etc/passwd", "abcdefgh\n"):
             answer, seen = self.ask(run)
             self.assertEqual((answer["ok"], answer["error"], seen), (False, "no trace", []))
 
@@ -266,32 +439,34 @@ class Truth(unittest.TestCase):
         self.g.SPEC.FREE_MIN_GB = 0
 
     def test_nothing_on_nothing_named(self):
-        self.g.WALLED = False
+        self.g.WALLED = self.g.CLEAN = False
         said = self.g.rights("dsh", True)
         for word in ("`workshop", "git", "node", "zig", *self.g.SPEC.REPO_NAMES):
             self.assertNotIn(word, said.replace("GitHub", ""), word)
         self.assertIn("no commands", said)
 
     def test_commands_without_a_mirror_name_no_repository(self):
-        self.g.WALLED = True
+        open_box(self.g)
         said = self.g.rights("dsh", True)
         self.assertIn("git, node, python3, zig", said)
+        self.assertIn("internet is open", said)
+        self.assertIn("can leave this server", said)
         self.assertNotIn("`workshop", said)
         self.assertIn("No repository", said)
 
     def test_only_the_mirrors_that_are_there_are_named(self):
-        self.g.WALLED = True
+        open_box(self.g)
         os.makedirs(f"{self.g.HOME}/mirrors/t27.git")
         said = self.g.rights("dsh", True)
         self.assertIn("`workshop <name>`", said)
         self.assertTrue("t27" in said and "trinity" not in said)
 
     def test_the_unboxed_one_is_told_nothing(self):
-        self.g.WALLED = True
+        open_box(self.g)
         self.assertEqual(self.g.rights("hermes", False), "")
 
     def test_the_words_go_in_front_of_the_line(self):
-        self.g.WALLED = False
+        open_box(self.g)
         got = f"{self.g.HOME}/got"
         self.g.sweep = lambda **k: None
         os.makedirs(f"{self.g.HOME}/work")
@@ -300,6 +475,15 @@ class Truth(unittest.TestCase):
         with open(got) as f:
             line = f.read()
         self.assertTrue(line.startswith(self.g.rights("dsh", True)) and line.endswith("do it"))
+
+
+class Secrets(unittest.TestCase):
+    def test_what_is_cut(self):
+        g = gate()
+        for said in ("password: x", "Password = y9", '"api_key": "abc123"', "api-key='q'", "AIza" + "Sy0" * 11, "DB_SECRET=zz", "token: 1"):
+            self.assertIn("[secret cut]", g.redact(said), said)
+        for said in ("the password was not asked", "zig build test"):
+            self.assertEqual(g.redact(said), said)
 
 
 if __name__ == "__main__":

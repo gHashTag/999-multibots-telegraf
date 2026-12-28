@@ -3,11 +3,11 @@ import * as SPEC from './crew-workshop.gen'
 
 describe('crew-workshop.t27, its own tests', () => {
   it('only a listed, boxed and walled program gets a shell', () => {
-    expect(SPEC.SHELL_NEEDS).toHaveLength(3)
+    expect(SPEC.SHELL_NEEDS).toHaveLength(4)
     expect(SPEC.SHELL_AGENTS).toEqual(['dsh'])
   })
-  it('of this machine only name lookup and the models', () => {
-    expect(SPEC.OWN_PORTS).toEqual([53, 3131])
+  it('of this machine only the models', () => {
+    expect(SPEC.OWN_PORTS).toEqual([3131])
   })
   it('every repository has its three parts', () => {
     for (const part of [SPEC.REPO_NAMES, SPEC.REPO_SLUGS, SPEC.REPO_BRANCHES])

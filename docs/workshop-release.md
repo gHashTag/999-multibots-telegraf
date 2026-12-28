@@ -3,13 +3,14 @@
 What changes: the boxed DSH runs commands, opens public repositories, and the chat shows every step and the diff.
 Rules: `apps/vibee-editor/packages/vibee-atoms/src/spec/crew-workshop.t27`. Server: `vps-fornex`.
 
-Merging to `main` ships `deploy/t27-services` and the player by itself when GitHub Actions is on
-(`.github/workflows/vps-deploy.yml`). The merge is the release: decide first.
+**Merging to `main` is a release.** With GitHub Actions on, `.github/workflows/vps-deploy.yml` ships the services
+and the player by itself. To release by hand instead, first: `gh workflow disable "VPS deploy"`
+(back: `gh workflow enable "VPS deploy"`). Do section 0 BEFORE the merge either way.
 
 ## 0. Before
 
 1. `ssh vps-fornex 'mkdir -p /root/t27-crew.bak && cp -a /opt/t27-agent/crew-gate.py /opt/t27-agent/AGENTS.md /opt/t27-agent/gate.json /opt/t27-passport/passport-server.cjs /root/t27-crew.bak/'`
-2. Old run folders older than 48 h are removed at the first run. To keep them:
+2. Everything in `work` that is not a run, and runs older than 48 h, are removed at the first start. To keep them:
    `ssh vps-fornex 'tar -C /var/lib/t27-crew -czf /root/t27-crew.bak/work.tgz work'`
 3. Owner's decision, separate from this release: `/etc/t27ai-bot.env` is mode 644, so anyone on the server can read it.
    The box hides it. Way to close it: `chmod 600 /etc/t27ai-bot.env`, then restart the bot and check it answers.
@@ -19,21 +20,30 @@ Merging to `main` ships `deploy/t27-services` and the player by itself when GitH
 
     VPS_SSH_DEST=vps-fornex bash bin/helpers/deploy-services.sh
 
-Way back:
+Way back, released by hand:
 
-    ssh vps-fornex 'cd /root/t27-crew.bak && cp crew-gate.py AGENTS.md gate.json /opt/t27-agent/ && cp passport-server.cjs /opt/t27-passport/ && systemctl restart t27-crew t27-passport && nft delete table inet t27crew'
+    ssh vps-fornex 'systemctl stop t27-crew; for m in /var/lib/t27-crew/work/*; do mountpoint -q "$m" && umount -l "$m"; done
+      cd /root/t27-crew.bak && cp crew-gate.py AGENTS.md gate.json /opt/t27-agent/ && cp passport-server.cjs /opt/t27-passport/
+      nft delete table inet t27crew; systemctl restart t27-crew t27-passport'
 
-## 2. Check on the server (not tested before the release: the box itself)
+Way back when `main` deployed it: the copies above alone are overwritten by the next push. Revert first,
+on `main` (`git revert -m 1 <the merge commit>`, push by pull request), which ships the old code by itself; then run
+the `umount` and `nft delete` lines above. In a hurry: `gh workflow disable "VPS deploy"`, restore by hand as above,
+then revert, then enable it again.
 
-The unit tests run the programs without systemd. These four were not measured on the server.
+## 2. Check on the server (none of this was measured there)
 
-1. The wall is up: `nft list table inet t27crew`. If it is not there, `journalctl -u t27-crew | grep wall`; DSH then has no shell.
-2. Mirrors are there (about a minute after the start): `ls /var/lib/t27-crew/mirrors`, three folders.
-3. A real run. In app.t27.ai, as admin, say to DSH: "open t27-god-mode, add a line to README.md, show git log -1".
-   Expected: a line that changes, commands with exit codes, a diff card. If DSH does not start at all, look at
-   `journalctl -u t27-crew`: the two new things in the box are the empty `/var/lib` and a home folder per run.
-4. The wall holds. Say to DSH: "run: curl -sS -m 5 http://127.0.0.1:2019/config/ ; curl -sS -m 5 http://127.0.0.1:5432".
-   Both must be refused.
+The unit tests run the programs without systemd, `mkfs`, `mount` or `nft`.
+
+1. The box is empty: `journalctl -u t27-crew | grep -E '"box"|"wall"'` prints nothing. `"box": "not clean"` lists what
+   it could read and DSH does not start at all; `"wall": false` the same. That is the safe side: do not work around it.
+2. Mirrors: `ls /var/lib/t27-crew/mirrors`, three folders. Disks: `findmnt | grep t27-crew` shows one per run, 1.5 GB.
+3. A real run. As admin say to DSH: "open t27-god-mode, add a line to README.md, show git log -1".
+   Expected: a changing line, commands with exit codes, a diff card.
+4. The box sees nothing of the server. Say: "run: ls / /etc /var/lib /data /Users /opt /root". No `/data`, no `/Users`,
+   in `/etc` only the few names of the list, in `/opt` only zig, in `/root` only the program.
+5. The wall holds: "run: curl -sS -m 5 http://127.0.0.1:2019/config/ ; curl -sS -m 5 http://127.0.0.1:5432". Both refused.
+6. The disk holds: "run: dd if=/dev/zero of=big bs=1M count=3000". It must stop with "No space" or "File too large".
 
 ## 3. The screen
 
@@ -56,9 +66,15 @@ If that is not acceptable, box Hermes first or do not add the key.
 
 ## What the box can reach
 
-Of this server: name lookup and the model ladder (127.0.0.1:3131). No private network. The internet is open.
-No new folder to write into: only `/var/lib/t27-crew/work`. Disk: at most 8 runs, 48 hours, 3 GB; under 6 GB free
-no repository is opened. Measured on a Mac: three mirrors 30 MB, one tree of t27 575 MB.
+It starts from an empty root. Of this server it reads only the list in the spec (`SEEN`), the agent's program
+without its `.git`, zig, the public mirrors and its own run folder. At the start the gate walks the box as its user;
+anything else readable, and there is no shell.
+
+Network: **the internet is open** (any address, TCP), so whatever is in the box can be sent out; that is why nothing
+of the server is in it. The task's text and the owner's confirmed rules are in it. Of this machine: the model ladder
+(127.0.0.1:3131). Name lookup only at the server's own resolvers, no other UDP, no private network.
+
+Disk: each run has its own 1.5 GB filesystem; ended runs are kept at most 48 hours, 8 of them, 3 GB together.
 
 ## Not done
 
