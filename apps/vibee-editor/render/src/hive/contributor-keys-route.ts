@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import { authenticate, verifiedTelegramId } from '../../auth'
 import * as SPEC from '../spec/hive-contributor-keys.gen'
+import { mayCall, replyStatus } from '../spec/hive-contributor-keys.logic'
 
 type Json = Record<string, unknown>
 type Reply = { status: number; body: Json }
@@ -346,14 +347,12 @@ export async function handleContributorKeys(
     return fail(405, 'method_not_allowed')
   const proxyToken =
     deps.proxyToken ?? process.env.QUEEN_CONTRIBUTOR_PROXY_TOKEN
-  const baseUrl =
-    deps.baseUrl ??
-    process.env.QUEEN_BASE_URL ??
-    'https://trios-agent-server-production.up.railway.app'
-  if (!proxyToken) return fail(503, 'not_configured')
+  const baseUrl = deps.baseUrl ?? process.env.QUEEN_BASE_URL
+  if (!mayCall(Boolean(proxyToken), Boolean(baseUrl)))
+    return fail(503, 'not_configured')
   let url: URL
   try {
-    url = new URL(baseUrl)
+    url = new URL(baseUrl as string)
     if (
       url.protocol !== 'https:' ||
       url.username ||
@@ -437,6 +436,7 @@ export async function handleContributorKeys(
         )
       }
       // Provider and database error bodies can contain secrets. Do not echo them.
+      const status = replyStatus(response.status, base)
       const errors: Record<number, string> = {
         400: 'invalid_body',
         404: 'not_found',
@@ -444,11 +444,7 @@ export async function handleContributorKeys(
         429: 'rate_limited',
         503: 'not_configured',
       }
-      const error = errors[response.status]
-      return fail(
-        error ? response.status : 502,
-        error || 'upstream_unavailable'
-      )
+      return fail(status, errors[status] ?? 'upstream_unavailable')
     }
     const json: unknown = await response.json()
     const safe = catalog

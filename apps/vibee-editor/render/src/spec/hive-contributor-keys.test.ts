@@ -7,6 +7,7 @@ import {
   safeModelBody,
 } from '../hive/contributor-keys-route'
 import * as SPEC from './hive-contributor-keys.gen'
+import { mayCall, replyStatus } from './hive-contributor-keys.logic'
 
 // Each spec test below exercises the actual render boundary. Provider and route
 // I/O, ownership isolation and response redaction are exercised by the adapter's
@@ -251,6 +252,23 @@ describe('hive contributor key spec binds to the render boundary', () => {
   })
 
   it("VERSION says what the header's last note says", () => {
-    expect(SPEC.VERSION).toBe(2)
+    expect(SPEC.VERSION).toBe(3)
+  })
+
+  it('the key server is called only with a credential and a named address', () => {
+    expect(mayCall(true, true)).toBe(true)
+    expect(mayCall(false, true)).toBe(false)
+    expect(mayCall(true, false)).toBe(false)
+  })
+
+  it('a missing key server reads as not connected, a missing key as missing', () => {
+    expect(replyStatus(404, true)).toBe(SPEC.NOT_CONNECTED_STATUS)
+    expect(replyStatus(404, false)).toBe(404)
+    for (const status of [400, 409, 429, 503]) {
+      expect(replyStatus(status, true)).toBe(status)
+    }
+    for (const status of [401, 403, 500]) {
+      expect(replyStatus(status, false)).toBe(SPEC.UPSTREAM_FAULT_STATUS)
+    }
   })
 })

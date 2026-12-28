@@ -445,3 +445,80 @@ describe('one model for all keys of a provider', () => {
       expect(safeModelCatalog(value)).toBeNull()
   })
 })
+
+describe('adding a provider key when the key server is not there', () => {
+  // A made-up key: the canary that must appear in no log, error or answer.
+  const canary = 'nvapi-CANARY-made-up-0000000000' // secret-guard-ok: synthetic unit-test fixture
+  const gone = () =>
+    new Response(
+      JSON.stringify({ message: 'Application not found', echoed: canary }),
+      { status: 404 }
+    )
+  const add = (fetchImpl: typeof fetch, over: Record<string, unknown> = {}) =>
+    handleContributorKeys(request('/api/hive/keys', 'POST'), {
+      ...config,
+      ...over,
+      fetchImpl,
+      readBody: async () =>
+        JSON.stringify({ provider: 'nvidia', apiKey: canary }),
+    })
+
+  it('says the server is not connected, for the list and for the add', async () => {
+    const fetchImpl = vi.fn(async () => gone()) as unknown as typeof fetch
+    const notConnected = { status: 503, body: { error: 'not_configured' } }
+    expect(await add(fetchImpl)).toEqual(notConnected)
+    expect(
+      await handleContributorKeys(request(), { ...config, fetchImpl })
+    ).toEqual(notConnected)
+    // A missing key is still a missing key.
+    expect(
+      await handleContributorKeys(request('/api/hive/keys/7/probe', 'POST'), {
+        ...config,
+        fetchImpl,
+        readBody: async () => '{}',
+      })
+    ).toEqual({ status: 404, body: { error: 'not_found' } })
+  })
+
+  it('has no built-in address: the old hosted Queen is gone', async () => {
+    vi.stubEnv('QUEEN_BASE_URL', undefined as unknown as string)
+    const fetchImpl = vi.fn(async () => gone())
+    expect(
+      await add(fetchImpl as unknown as typeof fetch, { baseUrl: undefined })
+    ).toEqual({ status: 503, body: { error: 'not_configured' } })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('keeps a made-up key out of every log line, error and answer', async () => {
+    const lines: unknown[][] = []
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+      level =>
+        vi
+          .spyOn(console, level)
+          .mockImplementation((...args) => void lines.push(args))
+    )
+    const answers: unknown[] = []
+    for (const upstream of [400, 404, 409, 429, 500, 503])
+      answers.push(
+        await add(
+          async () =>
+            new Response(JSON.stringify({ error: canary }), {
+              status: upstream,
+            })
+        )
+      )
+    answers.push(
+      await add(async () => {
+        throw new Error(canary)
+      }),
+      await add(
+        async () =>
+          new Response(
+            JSON.stringify({ key: { ...key, apiKey: canary }, debug: canary })
+          )
+      )
+    )
+    spies.forEach(spy => spy.mockRestore())
+    expect(JSON.stringify([answers, lines])).not.toContain('CANARY')
+  })
+})
