@@ -44,12 +44,12 @@ const connection = (id: string, rights: Record<string, boolean>) => ({
   is_enabled: true,
   rights,
 })
-const dm = (connId: string, chatId: number) => ({
+const dm = (connId: string, chatId: number, text = 'Добрый день') => ({
   message_id: 7,
   date: 1,
   chat: { id: chatId, first_name: 'Customer', type: 'private' },
   from: { id: chatId, first_name: 'Customer' },
-  text: 'Хочу нейрофото',
+  text,
   business_connection_id: connId,
 })
 
@@ -125,10 +125,8 @@ describe('business DM through registerCommands', () => {
       chat_id: 555,
       text: 'ok reply',
     })
-    // Owner, 2026-12-05: the button row stands under an answer that names a
-    // place to go. "ok reply" names none, so the keyboard is absent entirely
-    // (matching the customer's question, as the old catch-all did, is
-    // exactly the row the owner rejected). The row itself is proven below.
+    // Owner, 2026-12-28: a link stands only where the guest asked for it
+    // (guest-welcome.t27). A greeting asks for none. The row is proven below.
     expect(viaConnection[0].payload.reply_markup).toBeUndefined()
     const ownerDm = sink.filter(
       s => s.method === 'sendMessage' && !s.payload.business_connection_id
@@ -150,7 +148,7 @@ describe('business DM through registerCommands', () => {
     expect(unexpected).toEqual([])
   }, 60_000)
 
-  it('the answer that names its own service gets the deep-link row through the real chain', async () => {
+  it('a guest who asks for a service gets the deep-link row through the real chain', async () => {
     sink = []
     chatWithAI.mockClear()
     chatWithAI.mockResolvedValueOnce(
@@ -159,7 +157,7 @@ describe('business DM through registerCommands', () => {
     const bot = productionBot()
     await bot.handleUpdate({
       update_id: 3,
-      business_message: dm('conn-ok', 557),
+      business_message: dm('conn-ok', 557, 'Хочу нейрофото'),
     } as any)
     expect((await agentLanes.drain(20_000)).unfinished).toEqual([])
 

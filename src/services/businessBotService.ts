@@ -7,6 +7,7 @@
  * via the business connection so the message appears FROM the owner.
  */
 
+import { mayOfferLink } from '@/spec/guest-welcome.logic'
 import { Telegraf } from 'telegraf'
 import { dmLeadMenu, takeoverMenu } from '@/navigation/helpers/crmMenu'
 import { clientStopMenu } from '@/navigation/helpers/clientStopMenu'
@@ -494,29 +495,57 @@ export function escapeHtml(text: string): string {
  * - the answer links a screen of this bot's app (`?start=app_<route>` or
  *   `?startapp=<route>`, already rewritten by rewriteAppUrls) -- the button
  *   opens exactly that screen;
- * - otherwise the answer is about one of the services (the same stem
- *   matcher the inline query uses) -- the button opens that service scene.
- *   The conversational chat card is skipped: in a business DM the person is
- *   already in a chat, and words like "вопрос" travel in nearly every
- *   answer.
+ * - otherwise the GUEST'S OWN words are about one of the services (the same
+ *   stem matcher the inline query uses) -- the button opens that scene.
  *
- * The client's incoming question is NOT searched on purpose: the button
- * stands under the answer and must speak for the answer, not re-match the
- * request. No destination -- no row; the caller then sends no keyboard at
- * all (an empty inline keyboard is not allowed).
+ * Until 2026-12-28 the matcher read the ANSWER, and ordinary words like
+ * "text" and "photo" put a button under 27 answers of 56, seven times the very
+ * same one twice running. Who may get a link and how often is a rule of
+ * automation/guest-welcome.t27; this only finds the link.
  */
 export function replyButton(
   botUsername: string,
-  reply: string
+  reply: string,
+  asked = '',
+  hoursSince: (url: string) => number | null = () => null
 ): { text: string; url: string } | null {
   const appLink = reply.match(
     new RegExp(
       `https://t\\.me/${botUsername}\\?(?:start=app_[A-Za-z0-9_-]+|startapp=[A-Za-z0-9_-]+)`
     )
+  )?.[0]
+  // The matcher answers "every card" when a message has no word to search by
+  // ("ok", "yes", a smile): that names nothing.
+  const named = matchCards(asked)
+  const [card] =
+    named.length === matchCards('').length
+      ? []
+      : named.filter(c => c.key !== 'chat')
+  const url = appLink ?? (card ? deepLink(botUsername, card) : null)
+  if (!url) return null
+  const hours = hoursSince(url)
+  return mayOfferLink(
+    Boolean(card),
+    Boolean(appLink),
+    hours === null,
+    hours ?? 0
   )
-  if (appLink) return { text: OPEN_IN_BOT, url: appLink[0] }
-  const [card] = matchCards(reply).filter(c => c.key !== 'chat')
-  return card ? { text: OPEN_IN_BOT, url: deepLink(botUsername, card) } : null
+    ? { text: OPEN_IN_BOT, url }
+    : null
+}
+
+/** chat + link -> when it last stood under an answer. A restart forgets, and then a link may be offered once more. */
+const linkOfferedAt = new Map<string, number>()
+const LINKS_KEPT = 5000 // t27-plumbing: the size of a cache in memory
+function rememberLink(chat: string, url: string): void {
+  linkOfferedAt.delete(`${chat} ${url}`)
+  linkOfferedAt.set(`${chat} ${url}`, Date.now())
+  if (linkOfferedAt.size > LINKS_KEPT)
+    linkOfferedAt.delete(linkOfferedAt.keys().next().value as string)
+}
+function hoursSinceLink(chat: string, url: string): number | null {
+  const at = linkOfferedAt.get(`${chat} ${url}`)
+  return at === undefined ? null : Math.floor((Date.now() - at) / 3_600_000)
 }
 
 export function buildLeadNotification(
@@ -605,15 +634,15 @@ const SALES_PROMPT = [
   '- У этих услуг тарифов и подписок НЕТ. Оплата — токенами за звёзды Telegram, счёт приходит',
   '  прямо в этот чат. НЕ ПРЕДЛАГАЙ ОПЛАТУ ПЕРВЫМ — клиент должен захотеть сам.',
   '  Не называй сумм по памяти: только если человек САМ хочет оплатить или',
-  '  спрашивает цену — скажи, что счёт придёт следующим сообщением, и предложи',
-  '  открыть бота (кнопка ниже).',
+  '  спрашивает цену — скажи, что счёт придёт следующим сообщением.',
   '- Про другой продукт владельца (игра, приложение, бот по ссылке) цен не называй',
   '  и пакеты токенов к нему не прикладывай: скажи, что уточнишь у владельца.',
   '',
   'Правила:',
   '- Будь дружелюбным и кратким (2-4 предложения).',
   '- Отвечай на языке клиента.',
-  '- Если спрашивают о функции — предложи попробовать в боте.',
+  '- Если спрашивают о функции — ответь по существу здесь, в чате. Бота и ссылку сам',
+  '  не предлагай и не повторяй: кнопку ставит система, когда человек об этом просит.',
   '- Если не знаешь ответ — скажи что передашь вопрос владельцу.',
   '- Не выдумывай цены и функции которых нет в списке.',
 ].join('\n')
@@ -1907,7 +1936,11 @@ async function runBusinessBatch(
      * No rows at all -- no keyboard at all: Telegram must not receive an
      * empty inline keyboard.
      */
-    const openRow = looks.length ? null : replyButton(botUsername, reply)
+    const openRow = looks.length
+      ? null
+      : replyButton(botUsername, reply, text, url =>
+          hoursSinceLink(chatKey, url)
+        )
     const rows = [
       ...(pay ? [[pay]] : []),
       ...looks.map(l => [
@@ -1957,6 +1990,7 @@ async function runBusinessBatch(
       // Row first (business-self-echo.t27): remember THIS send by its own
       // message id, so Telegram's replay of it classifies as 'echo' and
       // never re-arms the takeover.
+      if (lastPart && openRow) rememberLink(chatKey, openRow.url)
       if (sentAsOwner?.message_id != null) {
         recordBusinessAgentSend(conn.userId, chatId, sentAsOwner.message_id)
       }

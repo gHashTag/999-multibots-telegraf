@@ -154,12 +154,25 @@ describe('a row only when the answer earns one', () => {
     expect((asOwner(bot)[2] as any).reply_markup).toBeUndefined()
   })
 
-  it('an answer about a service opens exactly that service', async () => {
+  it('an answer that merely mentions a service carries no row', async () => {
     agentSays = 'Могу сделать видео по вашему описанию — напишите сценарий.'
     const svc = await import('@/services/businessBotService')
     svc.handleBusinessConnection(connection() as any)
     const bot = fakeBot()
     await svc.handleBusinessMessage(dm('привет') as any, bot as any, BOT)
+    expect((asOwner(bot)[2] as any).reply_markup).toBeUndefined()
+  })
+
+  it('a guest who asks for a service gets exactly that service', async () => {
+    agentSays = 'Да, пришлите описание.'
+    const svc = await import('@/services/businessBotService')
+    svc.handleBusinessConnection(connection() as any)
+    const bot = fakeBot()
+    await svc.handleBusinessMessage(
+      dm('сделай видео по описанию') as any,
+      bot as any,
+      BOT
+    )
     const rows = (asOwner(bot)[2] as any).reply_markup.inline_keyboard
     expect(rows).toHaveLength(1)
     expect(rows[0][0]).toEqual({
