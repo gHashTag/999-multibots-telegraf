@@ -94,6 +94,8 @@ import {
 } from './cdp'
 import type { CdpTarget } from './cdp'
 import { overBudget } from './tab-budget'
+import { noteErrandTab } from './errand'
+import { goesBack } from '../spec/browser-errand.logic'
 import { NOT_PAINTED_NOTE, PAINT_PROBE, waitForPaint } from './paint-wait'
 import { shapeOfTabs } from './tab-shape'
 import {
@@ -549,6 +551,33 @@ export function forgetOpenedTabs(): void {
 export interface TabIo {
   list: (cdp: string) => Promise<{ id: string; url?: string; type?: string }[]>
   close: (cdp: string, id: string) => Promise<void>
+  activate?: (cdp: string, id: string) => Promise<void>
+}
+
+/**
+ * A page the agent has open already, at this very address: it goes back to it
+ * as it stands (browser-errand.t27). Never a tab of the person.
+ */
+async function openAlready(
+  telegramId: string,
+  cdp: string,
+  url: string,
+  io: TabIo
+): Promise<{ id: string; url?: string } | null> {
+  const ours = new Set(openedByUs.get(telegramId) ?? [])
+  if (!ours.size || !URL.canParse(url)) return null
+  const address = new URL(url).href
+  try {
+    const tab = (await io.list(cdp)).find(t =>
+      goesBack(ours.has(t.id), t.url === address)
+    )
+    if (!tab) return null
+    await io.activate?.(cdp, tab.id)
+    return tab
+  } catch {
+    /* A pod that cannot be asked still gets the open it was asked for. */
+    return null
+  }
 }
 
 /**
@@ -617,8 +646,13 @@ export async function openAndChoose(
     c,
     u
   ) => newPage(c, u),
-  io: TabIo = { list: listTargets, close: closePage }
-): Promise<{ id: string; url?: string }> {
+  io: TabIo = { list: listTargets, close: closePage, activate: activatePage }
+): Promise<{ id: string; url?: string; back?: boolean }> {
+  const already = await openAlready(telegramId, cdp, url, io)
+  if (already) {
+    rememberFront(telegramId, already.id)
+    return { id: already.id, url: already.url, back: true }
+  }
   await makeRoom(telegramId, cdp, io, url)
   const page = await open(cdp, url)
   rememberFront(telegramId, page.id)
@@ -1424,7 +1458,7 @@ const TOOLS_UNJOURNALED: AgentTool[] = [
       }
       /* Main opens a tab, as ever; any other lane walks its own window. */
       const lane = laneOf(ctx)
-      const page =
+      const page: { id: string; url?: string; back?: boolean } =
         lane === MAIN_LANE
           ? await openAndChoose(
               ctx.telegramId,
@@ -1438,13 +1472,24 @@ const TOOLS_UNJOURNALED: AgentTool[] = [
               String(args.url),
               endpoint => laneWindowDeps(ctx.telegramId, endpoint)
             )
+      if (ctx.errand) noteErrandTab(ctx.errand, session.cdpEndpoint, page.id)
       const landed = await mustNotHaveLandedBlocked(
         ctx,
         session.cdpEndpoint,
         page.id,
         String(args.url)
       )
-      return { opened: landed || page.url || String(args.url), id: page.id }
+      return {
+        opened: landed || page.url || String(args.url),
+        id: page.id,
+        ...(page.back
+          ? {
+              note:
+                'this page was open already: you are back in its tab, as it ' +
+                'was left. For a fresh copy run location.reload() there.',
+            }
+          : {}),
+      }
     },
   },
   {

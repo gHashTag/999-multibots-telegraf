@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/browser-errand.t27 -- one errand of an agent in the owner's browser: no page opened twice, no tabs left behind, an answer that shows what was seen.
+// Host: 999-multibots-telegraf apps/vibee-editor/render: src/browser/errand.ts keeps the tabs, src/browser/agent-tools.ts opens them, src/crew/browser-hand.ts reads the answer.
+// Trace: owner 2026-12-28 (translated): "teach the agent: remove the extra tabs and the repeats". Measured the evening before:
+// "open example.com, press the link, name the page" took two steps. The first pressed blindly at 300,300 and 250,250 and ended
+// in one sentence of intent without an answer; the second opened example.com again beside the first and then the address of the
+// link it had just pressed. Three tabs of its own stayed open.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored here until it is merged into gHashTag/t27.
+// Claim status: the rules are tested; what a model does with a second question is not promised.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::browser_errand {
+    pub const KIND : str = "automation";
+    pub const ID : str = "browser-errand";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // When a step of an errand ends, this many of the tabs the errand opened stay: the page the answer is about.
+    pub const TABS_LEFT : u32 = 1;
+    // An answer without its evidence is asked for once more, by the hand itself, before the judge spends a step on it.
+    pub const ASKS_MAX : u32 = 1;
+    // The words an answer carries: what was seen, or what only the owner may allow.
+    pub const EVIDENCE_WORD : str = "EVIDENCE";
+    pub const APPROVAL_WORD : str = "NEED_APPROVAL";
+    // The pages listed under an answer come from the tools, not from the words of the agent.
+    pub const PAGES_SHOWN : u32 = 8;
+    // How many errands the server remembers the tabs of.
+    pub const ERRANDS_KEPT : u32 = 40;
+
+    // A page that is open already is gone back to, as it stands. Only a tab the agent opened: a tab of the person is not taken.
+    fn goes_back(ours: bool, same_address: bool) -> bool {
+        return ours && same_address;
+    }
+
+    // The newest tab has age 0. While the owner is asked for a yes nothing closes: a prepared form may stand in any of them.
+    // A tab somebody chose is not closed either, nor any tab of a step that broke off.
+    fn tab_closes(age: u32, chosen: bool, waits_for_yes: bool, broke_off: bool) -> bool {
+        return age >= TABS_LEFT && !chosen && !waits_for_yes && !broke_off;
+    }
+
+    // The hand looked and did not show what it saw: it is asked for the answer again, a bounded number of times.
+    fn asks_again(looked: bool, has_evidence: bool, waits_for_yes: bool, asked: u32) -> bool {
+        return looked && !has_evidence && !waits_for_yes && asked < ASKS_MAX;
+    }
+
+    test "a page of ours that is open is not opened again" {
+        assert(goes_back(true, true));
+        assert(!goes_back(true, false));
+        assert(!goes_back(false, true));
+    }
+    test "one tab stays when a step ends" {
+        assert(!tab_closes(0, false, false, false));
+        assert(tab_closes(1, false, false, false));
+        assert(tab_closes(5, false, false, false));
+    }
+    test "a chosen tab, a waiting form and a broken step keep their tabs" {
+        assert(!tab_closes(1, true, false, false));
+        assert(!tab_closes(1, false, true, false));
+        assert(!tab_closes(1, false, false, true));
+    }
+    test "an answer without evidence is asked for once" {
+        assert(asks_again(true, false, false, 0));
+        assert(!asks_again(true, false, false, 1));
+        assert(!asks_again(true, true, false, 0));
+        assert(!asks_again(true, false, true, 0));
+        assert(!asks_again(false, false, false, 0));
+    }
+    test "the counts are small and the words are apart" {
+        assert(TABS_LEFT == 1);
+        assert(ASKS_MAX == 1);
+        assert(PAGES_SHOWN <= 8);
+        assert(ERRANDS_KEPT >= 1);
+        assert(EVIDENCE_WORD != APPROVAL_WORD);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

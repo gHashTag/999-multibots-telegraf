@@ -220,6 +220,11 @@ export interface ToolContext {
    */
   lane?: string
   /**
+   * The errand this turn is a step of (browser/errand.ts): the tabs it opens
+   * are its own and the spare ones close when the step ends. Set only by code.
+   */
+  errand?: string
+  /**
    * The caller will charge somebody ELSE for this work at a later, confirmed
    * moment (a service delivered in a DM: the recipient pays at the owner's
    * press). spendTokens then leaves the caller's wallet alone. Set only by

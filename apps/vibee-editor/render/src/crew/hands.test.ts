@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { readTurn, withBrowser } from './browser-hand'
+import { answerOf, readTurn, withBrowser } from './browser-hand'
 import { filesNamed, withShelf } from './hand-over'
 
 const turn = (...events: object[]) =>
   events.map(e => JSON.stringify(e)).join('\n')
 const LOOKED = turn(
   { тип: 'инструмент', имя: 'browser_open' }, // cyrillic-ok: event envelope
-  { тип: 'текст', текст: 'The page says 27.' } // cyrillic-ok: event envelope
+  { тип: 'текст', текст: 'The page says 27. EVIDENCE: the page' } // cyrillic-ok: event envelope
 )
 
 describe('the browser hand', () => {
@@ -58,10 +58,10 @@ describe('the browser hand', () => {
     expect(await asked).toEqual({ ok: false, error: 'too slow' })
   })
   it('talk without a look at the browser is not a step', () => {
-    expect(readTurn(LOOKED).ok).toBe(true)
+    expect(answerOf(readTurn(LOOKED)).ok).toBe(true)
     const talk = turn({ тип: 'текст', текст: 'I opened it.' }) // cyrillic-ok: event envelope
-    expect(readTurn(talk).ok).toBe(false)
-    expect(readTurn('not json').ok).toBe(false)
+    expect(answerOf(readTurn(talk)).ok).toBe(false)
+    expect(answerOf(readTurn('not json')).ok).toBe(false)
   })
 })
 
