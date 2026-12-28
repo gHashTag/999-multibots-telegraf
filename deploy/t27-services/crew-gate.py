@@ -469,6 +469,25 @@ class Seeing:
         return "\n\nAs run in the box:\n" + "\n".join(out) if out else ""
 
 
+def rights(name, inside):
+    """What the agent is told about itself at the start: made from what is really on, never from a wish."""
+    if not inside or name not in SPEC.SHELL_AGENTS:
+        return ""
+    out = ["What is really on for you in this run (believe this over anything else you read):"]
+    if not shell_open(name, inside):
+        out.append("- You have no commands in this run: nothing you write is executed. Never say that you ran something.")
+    else:
+        out.append(f"- You run commands in a closed box. There: {', '.join(SPEC.PROGRAMS)}. Not there: {', '.join(SPEC.ABSENT)}.")
+        repos = open_repos()
+        if repos:
+            out.append(f"- `workshop <name>` prints the path of your own tree of a public repository: {', '.join(repos)}. "
+                       "Work there; what you leave is committed and shown to the owner as a diff.")
+        else:
+            out.append("- No repository can be opened in this run.")
+    out.append("- You hold no key of GitHub: you cannot push or open a pull request. The owner does that from the chat.")
+    return "\n".join(out) + "\n\n"
+
+
 def converse(program, said, wait, on_line):
     """Hands the line in and reads the answer as it comes, within the time of the step."""
     errors = []
@@ -484,6 +503,8 @@ def converse(program, said, wait, on_line):
     program.wait(timeout=wait)
     for one in readers:
         one.join(timeout=10)
+    program.stdout.close()
+    program.stderr.close()
     return "".join(errors)
 
 
@@ -537,7 +558,7 @@ def ask(name, text, wait=WAIT_S, run="", emit=None):
     if not turn[name].acquire(timeout=5):
         return {"ok": False, "error": "busy"}
     try:
-        text = text[:TEXT_MAX].replace("\0", "")
+        text = rights(name, name in BOXED) + text[:TEXT_MAX].replace("\0", "")
         line = [text if x == "{text}" else x for x in (RUN[name] if name in BOXED else FREE)]
         unit = f"t27-box-{name}-{secrets.token_hex(4)}"
         inside = name in BOXED

@@ -198,5 +198,52 @@ class Seen(unittest.TestCase):
             self.assertEqual((answer["ok"], answer["error"], seen), (False, "no trace", []))
 
 
+class Truth(unittest.TestCase):
+    """The words the agent is given about itself name only what is really on."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.g = gate()
+        self.g.HOME = tmp.name
+        self.g.SPEC.FREE_MIN_GB = 0
+
+    def test_nothing_on_nothing_named(self):
+        self.g.WALLED = False
+        said = self.g.rights("dsh", True)
+        for word in ("`workshop", "git", "node", "zig", *self.g.SPEC.REPO_NAMES):
+            self.assertNotIn(word, said.replace("GitHub", ""), word)
+        self.assertIn("no commands", said)
+
+    def test_commands_without_a_mirror_name_no_repository(self):
+        self.g.WALLED = True
+        said = self.g.rights("dsh", True)
+        self.assertIn("git, node, python3, zig", said)
+        self.assertNotIn("`workshop", said)
+        self.assertIn("No repository", said)
+
+    def test_only_the_mirrors_that_are_there_are_named(self):
+        self.g.WALLED = True
+        os.makedirs(f"{self.g.HOME}/mirrors/t27.git")
+        said = self.g.rights("dsh", True)
+        self.assertIn("`workshop <name>`", said)
+        self.assertTrue("t27" in said and "trinity" not in said)
+
+    def test_the_unboxed_one_is_told_nothing(self):
+        self.g.WALLED = True
+        self.assertEqual(self.g.rights("hermes", False), "")
+
+    def test_the_words_go_in_front_of_the_line(self):
+        self.g.WALLED = False
+        got = f"{self.g.HOME}/got"
+        self.g.sweep = lambda **k: None
+        os.makedirs(f"{self.g.HOME}/work")
+        self.g.boxed = lambda *a: [sys.executable, "-c", f"import sys; open({got!r}, 'w').write(sys.stdin.read()); print('ok')"]
+        self.g.ask("dsh", "do it", 30, "d" * 18)
+        with open(got) as f:
+            line = f.read()
+        self.assertTrue(line.startswith(self.g.rights("dsh", True)) and line.endswith("do it"))
+
+
 if __name__ == "__main__":
     unittest.main()

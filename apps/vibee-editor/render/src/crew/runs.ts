@@ -129,7 +129,7 @@ const save = async (db: Db, run: Run) => {
 const LAW = `Laws of this run:
 - Do the work yourself with your tools; do not describe what could be done and do not ask what you can find out.
 - Never do these by yourself: ${GATED.join('; ')}. When the goal needs one, prepare everything up to it, stop, and end with a line "NEED_APPROVAL: <exactly what and why>".
-- Work in a folder of your own: ${WORKPLACE}/<the id of the run>/<your name>. For a repository make a git worktree there. Never write into another agent's folder.
+- Work in the folder of this run: ${WORKPLACE}/<the id of the run>. A repository is opened the way your own box tells you, if it tells you. Never write into another agent's folder.
 - A file for the owner stays in that folder, and its whole path stands in your answer: the owner gets it by that path.
 - Never print keys, tokens or passwords.
 - End with EVIDENCE: the command and its real output, the path of the file, or the address, that shows the step is done. If something failed, say so.`
@@ -169,7 +169,7 @@ const isHead = (who: string): who is (typeof HEADS)[number] =>
 /** One task, handed over whole: nobody is there to be asked. */
 const stepAsk = (run: Run, task: Task) => {
   if (task.who === 'tri')
-    return `You are TRI, the conductor. Your hands: hermes (search, memory, errands, files, a scientific PDF) and dsh (code, shell, repositories) on a server, browser (the owner's own browser: pages, forms, sites the owner is signed in to). Your heads without tools: ${HEADS.join(', ')}. The goal of the owner:\n${run.goal}\n${known(run)}\nWrite a short plan in the language of the goal: at most 5 steps, each with who takes it and the evidence that will show it is done. Say which can go side by side. If the goal is only a text, write the finished text instead of a plan.`
+    return `You are TRI, the conductor. Your hands: hermes (search, memory, errands, files, a scientific PDF) and dsh (code, on a server; what it may do there it is told itself), browser (the owner's own browser: pages, forms, sites the owner is signed in to). Your heads without tools: ${HEADS.join(', ')}. The goal of the owner:\n${run.goal}\n${known(run)}\nWrite a short plan in the language of the goal: at most 5 steps, each with who takes it and the evidence that will show it is done. Say which can go side by side. If the goal is only a text, write the finished text instead of a plan.`
   const about = `The goal: ${run.goal}\n${known(run)}\nDone so far:\n${history(run)}\n\nYour task now: ${task.what || 'the first useful step towards the goal; do as much as you can'}${run.cut ? `\n\nThis step was begun before and broke off (${run.cut}). First look at what is already done, and do not do it twice.` : ''}`
   if (task.who === BROWSER_HAND)
     return `${about}\n\n${PAGES}\nAnswer in the language of the goal.`
