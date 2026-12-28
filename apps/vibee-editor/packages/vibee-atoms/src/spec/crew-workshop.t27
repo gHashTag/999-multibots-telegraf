@@ -30,10 +30,11 @@ module automation::crew_workshop {
     pub const ABSENT : [3]str = ["gh", "bun", "cargo"];
 
     // The workshop: public repositories only. The box has an open network, so nothing private is ever listed.
-    pub const REPOS : u32 = 4;
-    pub const REPO_NAMES : [4]str = ["t27", "t27-god-mode", "t27-apps-factory", "trinity"];
-    pub const REPO_SLUGS : [4]str = ["Trinity-S-AI-DNA/t27", "Trinity-S-AI-DNA/t27-god-mode", "Trinity-S-AI-DNA/t27-apps-factory", "Trinity-S-AI-DNA/trinity"];
-    pub const REPO_BRANCHES : [4]str = ["master", "main", "main", "main"];
+    // Checked 2026-12-29: t27-apps-factory is private, so it is not here.
+    pub const REPOS : u32 = 3;
+    pub const REPO_NAMES : [3]str = ["t27", "t27-god-mode", "trinity"];
+    pub const REPO_SLUGS : [3]str = ["Trinity-S-AI-DNA/t27", "Trinity-S-AI-DNA/t27-god-mode", "Trinity-S-AI-DNA/trinity"];
+    pub const REPO_BRANCHES : [3]str = ["master", "main", "main"];
     pub const REPO_HOST : str = "https://github.com/";
     pub const MIRROR_FRESH_MIN : u32 = 30;
     // The rule by which the work of old runs goes away: too old, too many, or too large together (oldest first).

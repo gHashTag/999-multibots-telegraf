@@ -184,17 +184,18 @@ def repo_url(i):
 def mirrors():
     """One mirror of each public repository, root's, by partial clone. Fetched when older than the rule says."""
     os.makedirs(f"{HOME}/mirrors", exist_ok=True)
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    # No login of anyone: what cannot be read by everyone cannot be mirrored, whatever the list says.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "HOME": "/nonexistent", "GIT_ASKPASS": "/bin/false"}
     for i, name in enumerate(SPEC.REPO_NAMES):
         at = f"{HOME}/mirrors/{name}.git"
         try:
             if not os.path.isdir(at):
                 shutil.rmtree(f"{at}.tmp", ignore_errors=True)
-                subprocess.run(["git", "clone", "--quiet", "--mirror", "--filter=blob:none", repo_url(i), f"{at}.tmp"], env=env, check=True, capture_output=True, timeout=900)
+                subprocess.run(["git", "clone", "--quiet", "--bare", "--single-branch", "--branch", SPEC.REPO_BRANCHES[i], "--filter=blob:none", repo_url(i), f"{at}.tmp"], env=env, check=True, capture_output=True, timeout=900)
                 subprocess.run(["git", "-C", f"{at}.tmp", "config", "gc.auto", "0"], check=True)  # runs borrow these objects
                 os.rename(f"{at}.tmp", at)
             elif time.time() - os.path.getmtime(at) > SPEC.MIRROR_FRESH_MIN * 60:
-                subprocess.run(["git", "-C", at, "fetch", "--quiet", "--prune", "--filter=blob:none"], env=env, check=True, capture_output=True, timeout=300)
+                subprocess.run(["git", "-C", at, "fetch", "--quiet", "--filter=blob:none", "origin", f"+refs/heads/{SPEC.REPO_BRANCHES[i]}:refs/heads/{SPEC.REPO_BRANCHES[i]}"], env=env, check=True, capture_output=True, timeout=300)
                 os.utime(at)
         except (OSError, subprocess.SubprocessError) as e:
             print(json.dumps({"mirror": name, "ok": False, "why": type(e).__name__}), flush=True)

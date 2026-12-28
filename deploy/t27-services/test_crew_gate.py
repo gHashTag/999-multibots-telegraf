@@ -169,6 +169,15 @@ class Workshop(unittest.TestCase):
                 self.assertFalse(self.g.open_pr(run, "r")["ok"], path)
             self.assertEqual(self.asked, [])
 
+    def test_a_mirror_is_made_with_no_stored_login(self):
+        """A private repository must fail to mirror even when the server's root could read it."""
+        seen = []
+        real = subprocess.run
+        with mock.patch.object(self.g.subprocess, "run", lambda *a, **k: seen.append(k.get("env")) or real(*a, **k)):
+            self.g.mirrors()
+        env = next(e for e in seen if e)
+        self.assertEqual((env["GIT_CONFIG_GLOBAL"], env["GIT_CONFIG_NOSYSTEM"], env["GIT_TERMINAL_PROMPT"]), ("/dev/null", "1", "0"))
+
     def test_a_repository_that_is_not_listed_is_refused(self):
         self.g.mirrors()
         self.g.furnish_workshop()
