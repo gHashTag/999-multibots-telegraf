@@ -850,3 +850,11 @@ page") took two steps and left spare tabs. Read from `browser_journal` and
   the TOOLS saw (title + address without query) under the answer.
 - **Not covered:** a tab a link opens by itself (`target=_blank`) is not one
   the errand opened, so it stays for `tab-sweep.ts`.
+
+**It could not see the links (same day, `browser-press-list.t27`).** With the
+rules above the errand still took two steps: `browser_read` gave plain text,
+the agent read "Learn more" and answered "there are no links here". Now the
+same look also names `links`, `buttons`, `fields` by the very words
+`browser_click` finds them by, on-screen first, and a press that found nothing
+says what is there. What a person wrote into a field is never read. Not
+listed: a picture-link without words, and the inside of another site's frame.

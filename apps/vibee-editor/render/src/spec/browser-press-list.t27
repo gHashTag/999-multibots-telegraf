@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/browser-press-list.t27 -- with the text of a page the agent is told what on it can be pressed: links, buttons and fields by their words.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/browser/press-list.ts; browser_read and a missed browser_click in src/browser/agent-tools.ts carry the list.
+// Trace: owner 2026-12-28 (translated): "show the links to the agent". Measured the same morning: on example.com the agent read
+// the text, saw the words "Learn more" and answered "there are no links on this page", because plain text does not say what is a
+// link. The judge sent it back and the errand took two steps.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored here until it is merged into gHashTag/t27.
+// Claim status: a link without words of its own (a bare picture) and the inside of a frame of another site are not listed.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::browser_press_list {
+    pub const KIND : str = "automation";
+    pub const ID : str = "browser-press-list";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // What can be pressed, and how many of each are named. The window of a small model is the reason for the numbers.
+    pub const KINDS : [3]str = ["links", "buttons", "fields"];
+    pub const LINKS_SHOWN : u32 = 40;
+    pub const BUTTONS_SHOWN : u32 = 20;
+    pub const FIELDS_SHOWN : u32 = 12;
+    // A longer name is cut, without a sign of it: browser_click finds an element by any part of its words.
+    pub const LABEL_CHARS : u32 = 60;
+    // The page itself hands over no more than this many, so a page of thousands of links stays a quick look.
+    pub const LOOKED_AT : u32 = 600;
+    // A press that found nothing answers with so many words that are there.
+    pub const HINTS_SHOWN : u32 = 12;
+    // What a person wrote into a field never leaves the page: a field is named by its label only.
+    pub const FIELD_VALUE_SHOWN : bool = false;
+
+    // Named once, with words, while there is room. What is on the screen now is offered before what is below it.
+    fn is_listed(has_words: bool, named_before: bool, listed: u32, most: u32) -> bool {
+        return has_words && !named_before && listed < most;
+    }
+
+    test "a name is listed once and only with words" {
+        assert(is_listed(true, false, 0, LINKS_SHOWN));
+        assert(!is_listed(false, false, 0, LINKS_SHOWN));
+        assert(!is_listed(true, true, 0, LINKS_SHOWN));
+    }
+    test "the list ends where its room ends" {
+        assert(is_listed(true, false, LINKS_SHOWN - 1, LINKS_SHOWN));
+        assert(!is_listed(true, false, LINKS_SHOWN, LINKS_SHOWN));
+    }
+    test "what is written in a field stays in the page" {
+        assert(!FIELD_VALUE_SHOWN);
+    }
+    test "the page hands over more than is shown and the hint is shorter" {
+        assert(LOOKED_AT > LINKS_SHOWN + BUTTONS_SHOWN + FIELDS_SHOWN);
+        assert(HINTS_SHOWN < LINKS_SHOWN);
+        assert(KINDS.len == 3);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
