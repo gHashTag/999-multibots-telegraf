@@ -343,7 +343,7 @@ export async function handleCardWork(
   const task = parseTask(url.searchParams.get(SPEC.FIELD))
   if (!task) return send(400, { error: 'bad_task' })
   const token = (opts.env ?? process.env)[SPEC.BEE_TOKEN_ENV]
-  if (!token) return send(503, { configured: false })
+  if (!token || !QUEEN_BASE) return send(503, { configured: false })
 
   let boardRepo = ''
   try {

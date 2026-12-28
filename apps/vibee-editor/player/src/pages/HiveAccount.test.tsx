@@ -6,15 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HiveKey, HiveKeyAccount } from '@/lib/hiveKeys'
 
 const api = vi.hoisted(() => vi.fn())
-// Provider catalogs load on their own once the account is shown; they answer
-// here so the account calls keep their order in `api`.
-const catalogApi = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/apiFetch', () => ({
-  apiFetch: (url: string, init?: RequestInit) =>
-    url.includes('/api/hive/keys/models/')
-      ? catalogApi(url, init)
-      : api(url, init),
-}))
+vi.mock('@/lib/apiFetch', () => ({ apiFetch: api }))
 // The passport is closed here: its door is told apart in its own test below.
 const passport = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/passport', () => ({ loadPassport: passport }))
@@ -49,47 +41,34 @@ import { TelegramTabBar } from '@/components/Navigation/TelegramTabBar'
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
 
-const contribution = { xp: 412, accepted: 2, specs: 1, finished: 5, hours: 1.2 }
+const SECRET = 'fixture-made-up-key-never-real-WXYZ' // secret-guard-ok: made-up test fixture
 const makeKey = (
-  id: number,
-  status: HiveKey['lastProbe']['status'] = 'not_checked'
+  provider: HiveKey['provider'],
+  more: Partial<HiveKey> = {}
 ): HiveKey => ({
-  id,
-  provider: id > 0 ? 'nvidia' : 'zai',
-  label: `Key ${id}`,
-  fingerprint: 'aa11bb22cc33',
-  model: 'test-model',
+  provider,
+  mask: 'a1b2',
+  state: 'ok',
   enabled: true,
-  source: id > 0 ? 'environment' : 'managed',
-  createdAt: null,
-  lastProbe: {
-    status,
-    checkedAt: status === 'not_checked' ? null : '2026-10-01T13:00:00Z',
-    latencyMs: null,
-  },
-  contribution,
+  createdAt: '2026-12-28T10:00:00Z',
+  checkedAt: '2026-12-28T10:00:00Z',
+  ...more,
 })
-const makeAccount = (): HiveKeyAccount => ({
-  keys: [makeKey(4), makeKey(-7)],
+const makeAccount = (
+  keys: HiveKey[] = [makeKey('nvidia')]
+): HiveKeyAccount => ({
+  keys,
   providers: [
-    { id: 'nvidia', label: 'NVIDIA', model: 'test-model' },
-    { id: 'zai', label: 'Z.AI', model: 'test-model' },
+    { id: 'nvidia', label: 'NVIDIA' },
+    { id: 'zai', label: 'Z.ai (GLM)' },
+    { id: 'kie', label: 'Kie' },
   ],
-  attribution: { subject: 'telegram:41', github: 'dmitrii-f-t27' },
-  contribution,
-  scoring: { acceptedXp: 100, specXp: 200, hourXp: 10 },
 })
 let container: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
   api.mockReset()
-  catalogApi.mockReset()
-  catalogApi.mockImplementation(async (url: string) => ({
-    provider: url.endsWith('/zai') ? 'zai' : 'nvidia',
-    model: 'test-model',
-    models: ['test-model', 'z-ai/glm-5.3'],
-  }))
   getDefaultStore().set(userAtom, { id: 41 } as never)
   container = document.createElement('div')
   document.body.append(container)
@@ -107,144 +86,117 @@ const mount = () =>
       </MemoryRouter>
     )
   )
-const button = (name: string) =>
-  [...container.querySelectorAll('button')].find(
+const row = (provider: string) =>
+  container.querySelector(`[data-provider="${provider}"]`)!
+const button = (name: string, within: Element = container) =>
+  [...within.querySelectorAll('button')].find(
     node => node.textContent === name
   )!
+const submit = () =>
+  act(async () =>
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  )
+const fill = (provider: string, secret: string) => {
+  const form = container.querySelector('form')!
+  ;(form.elements.namedItem('provider') as HTMLSelectElement).value = provider
+  const input = form.elements.namedItem('apiKey') as HTMLInputElement
+  input.value = secret
+  return input
+}
 
-describe('personal contribution account', () => {
-  it('shows verified attribution and server work totals without computing wallet tokens', async () => {
-    api.mockResolvedValue(makeAccount())
-    await mount()
-    expect(container.textContent).toContain('@dmitrii-f-t27')
-    expect(container.textContent).toContain('412')
-    expect(container.textContent).toContain(
-      'Это игровые очки, а не платёжный баланс'
+describe('my provider keys', () => {
+  it('shows provider, mask, state and what the keys are used for', async () => {
+    api.mockResolvedValue(
+      makeAccount([makeKey('nvidia'), makeKey('zai', { state: 'refused' })])
     )
-    expect(container.querySelectorAll('[data-key-id]')).toHaveLength(2)
-    expect(container.querySelector('input[name="github"]')).toBeNull()
-    expect(container.querySelector('input[name="owner"]')).toBeNull()
+    await mount()
+    expect(row('nvidia').textContent).toContain('NVIDIA')
+    expect(row('nvidia').textContent).toContain('••••a1b2')
+    expect(row('nvidia').textContent).toContain('Работает')
+    expect(row('zai').textContent).toContain('Провайдер не принял ключ')
+    expect(container.textContent).toContain('только для чата')
     expect(api).toHaveBeenCalledWith(
       'https://render.example.test/api/hive/keys',
-      expect.objectContaining({
-        cache: 'no-store',
-        credentials: 'omit',
-        signal: expect.any(AbortSignal),
-      })
+      expect.objectContaining({ cache: 'no-store', credentials: 'omit' })
     )
   })
 
-  it('submits only the selected provider, label and secret, then clears the password field', async () => {
+  it('sends a key once, keeps it nowhere and cannot be autofilled', async () => {
     api
-      .mockResolvedValueOnce(makeAccount())
-      .mockResolvedValueOnce({ key: makeKey(-8) })
+      .mockResolvedValueOnce(makeAccount([]))
+      .mockResolvedValueOnce({ key: makeKey('zai', { mask: 'WXYZ' }) })
     await mount()
-    const form = container.querySelector('form')!
-    const secret = form.elements.namedItem('apiKey') as HTMLInputElement
-    const label = form.elements.namedItem('label') as HTMLInputElement
-    const provider = form.elements.namedItem('provider') as HTMLSelectElement
-    secret.value = 'fixture-provider-secret-never-real'
-    label.value = 'My second lane'
-    provider.value = 'zai'
-    const localBefore = JSON.stringify(localStorage)
-    const sessionBefore = JSON.stringify(sessionStorage)
-    await act(async () =>
-      form.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true })
-      )
-    )
+    const input = fill('zai', SECRET)
+    expect(input.type).toBe('password')
+    expect(input.autocomplete).toBe('new-password')
+    const before = JSON.stringify([localStorage, sessionStorage])
+    await submit()
     expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({
       provider: 'zai',
-      label: 'My second lane',
-      apiKey: 'fixture-provider-secret-never-real',
+      apiKey: SECRET,
     })
-    expect(secret.value).toBe('')
-    expect(container.innerHTML).not.toContain(
-      'fixture-provider-secret-never-real'
-    )
-    expect(JSON.stringify(localStorage)).toBe(localBefore)
-    expect(JSON.stringify(sessionStorage)).toBe(sessionBefore)
-    expect(container.querySelectorAll('[data-key-id]')).toHaveLength(3)
+    expect(input.value).toBe('')
+    expect(container.innerHTML).not.toContain(SECRET)
+    expect(JSON.stringify([localStorage, sessionStorage])).toBe(before)
+    expect(row('zai').textContent).toContain('••••WXYZ')
   })
 
-  it('checks every key including managed negative IDs and renders mixed provider results', async () => {
+  it('clears a key the server rejected and shows only its own words', async () => {
+    api
+      .mockResolvedValueOnce(makeAccount([]))
+      .mockRejectedValueOnce({ status: 400, message: SECRET, detail: SECRET })
+    await mount()
+    const input = fill('nvidia', SECRET)
+    await submit()
+    expect(input.value).toBe('')
+    expect(container.innerHTML).not.toContain(SECRET)
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Ключ не сохранён'
+    )
+  })
+
+  it('checks, turns off and, after a second tap, deletes', async () => {
     api
       .mockResolvedValueOnce(makeAccount())
-      .mockResolvedValueOnce({ key: makeKey(4, 'ok') })
-      .mockResolvedValueOnce({ key: makeKey(-7, 'rate_limited') })
+      .mockResolvedValueOnce({
+        key: makeKey('nvidia', { state: 'unreachable' }),
+      })
+      .mockResolvedValueOnce({ key: makeKey('nvidia', { enabled: false }) })
+      .mockResolvedValueOnce({ deleted: 'nvidia' })
     await mount()
-    await act(async () => button('Проверить все ключи').click())
-    expect(api.mock.calls.slice(1).map(call => call[0])).toEqual([
-      'https://render.example.test/api/hive/keys/4/probe',
-      'https://render.example.test/api/hive/keys/-7/probe',
+    await act(async () => button('Проверить', row('nvidia')).click())
+    expect(row('nvidia').textContent).toContain('Провайдер не ответил')
+    await act(async () => button('Отключить', row('nvidia')).click())
+    expect(button('Включить', row('nvidia'))).toBeTruthy()
+    await act(async () => button('Удалить', row('nvidia')).click())
+    expect(api).toHaveBeenCalledTimes(3)
+    await act(async () => button('Удалить навсегда', row('nvidia')).click())
+    expect(api.mock.calls.slice(1).map(c => [c[0], c[1].method])).toEqual([
+      ['https://render.example.test/api/hive/keys/nvidia/check', 'POST'],
+      ['https://render.example.test/api/hive/keys/nvidia/disable', 'POST'],
+      ['https://render.example.test/api/hive/keys/nvidia', 'DELETE'],
     ])
-    expect(container.querySelector('[data-key-id="4"]')?.textContent).toContain(
-      'Модель ответила'
-    )
-    expect(
-      container.querySelector('[data-key-id="-7"]')?.textContent
-    ).toContain('Лимит запросов или квоты')
+    expect(container.querySelector('[data-provider]')).toBeNull()
   })
 
-  it('disables the chosen key and offers enable only after the server confirms', async () => {
-    api
-      .mockResolvedValueOnce(makeAccount())
-      .mockResolvedValueOnce({ key: { ...makeKey(-7), enabled: false } })
-    await mount()
-    await act(async () =>
-      container
-        .querySelector<HTMLButtonElement>('[aria-label="Отключить: Key -7"]')!
-        .click()
-    )
-    expect(api.mock.calls[1][0]).toBe(
-      'https://render.example.test/api/hive/keys/-7/disable'
-    )
-    expect(
-      container.querySelector('[aria-label="Включить: Key -7"]')
-    ).not.toBeNull()
-    expect(
-      container.querySelector('[aria-label="Отключить: Key 4"]')
-    ).not.toBeNull()
-  })
-
-  it('shows setup failures with a recovery action and never reflects upstream secrets', async () => {
+  it('says the store is not set up and never reflects the server words', async () => {
     api.mockRejectedValue({
       status: 503,
       message: 'fixture-leaked-secret',
-      detail: 'fixture-leaked-secret',
       code: 'fixture-leaked-secret',
     })
     await mount()
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'Оператору нужно настроить связь с Королевой'
+      'Хранилище ключей на сервере не настроено'
     )
     expect(container.textContent).not.toContain('fixture-leaked-secret')
     expect(container.querySelector('form')).toBeNull()
     expect(button('Повторить')).toBeTruthy()
   })
 
-  it('clears a submitted secret on rejection and only shows a local error', async () => {
-    api.mockResolvedValueOnce(makeAccount()).mockRejectedValueOnce({
-      status: 400,
-      message: 'fixture-provider-secret-never-real',
-    })
-    await mount()
-    const form = container.querySelector('form')!
-    const secret = form.elements.namedItem('apiKey') as HTMLInputElement
-    secret.value = 'fixture-provider-secret-never-real'
-    await act(async () =>
-      form.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true })
-      )
-    )
-    expect(secret.value).toBe('')
-    expect(container.textContent).toContain('Ключ не удалось сохранить')
-    expect(container.textContent).not.toContain(
-      'fixture-provider-secret-never-real'
-    )
-  })
-
-  it('hides the previous owner on a session change and ignores a late reply', async () => {
+  it('hides the previous person on a session change and ignores a late reply', async () => {
     let finishOld!: (value: { key: HiveKey }) => void
     api
       .mockResolvedValueOnce(makeAccount())
@@ -256,168 +208,11 @@ describe('personal contribution account', () => {
       )
       .mockRejectedValueOnce({ status: 401 })
     await mount()
-    await act(async () =>
-      container
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Проверить API: Key 4"]'
-        )!
-        .click()
-    )
+    await act(async () => button('Проверить', row('nvidia')).click())
     await act(async () => getDefaultStore().set(userAtom, null))
-    await act(async () => finishOld({ key: makeKey(4, 'ok') }))
-    expect(container.textContent).not.toContain('@dmitrii-f-t27')
-    expect(container.querySelectorAll('[data-key-id]')).toHaveLength(0)
+    await act(async () => finishOld({ key: makeKey('nvidia') }))
+    expect(container.querySelector('[data-provider]')).toBeNull()
     expect(button('Войти')).toBeTruthy()
-  })
-
-  it('offers the provider catalog in a dropdown at the top and switches every key through the server check', async () => {
-    const switched = makeAccount()
-    switched.keys = [{ ...makeKey(4), model: 'z-ai/glm-5.3' }, makeKey(-7)]
-    switched.providers[0] = {
-      ...switched.providers[0],
-      model: 'z-ai/glm-5.3',
-      defaultModel: 'test-model',
-    }
-    api.mockResolvedValueOnce(makeAccount()).mockResolvedValueOnce(switched)
-    await mount()
-    expect(catalogApi.mock.calls.map(call => call[0])).toEqual([
-      'https://render.example.test/api/hive/keys/models/nvidia',
-      'https://render.example.test/api/hive/keys/models/zai',
-    ])
-    const sections = [...container.querySelectorAll('main > section')]
-    expect(sections[0].className).toBe('hive-account__models')
-    const row = container.querySelector('[data-provider="nvidia"]')!
-    const select = row.querySelector('select')!
-    const apply = row.querySelector('button')!
-    expect([...select.options].map(option => option.value)).toEqual([
-      'test-model',
-      'z-ai/glm-5.3',
-    ])
-    expect(select.value).toBe('test-model')
-    expect(apply.disabled).toBe(true)
-    await act(async () => {
-      select.value = 'z-ai/glm-5.3'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    expect(apply.disabled).toBe(false)
-    await act(async () => apply.click())
-    expect(api.mock.calls[1][0]).toBe(
-      'https://render.example.test/api/hive/keys/model'
-    )
-    expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({
-      provider: 'nvidia',
-      model: 'z-ai/glm-5.3',
-    })
-    expect(container.querySelector('[data-key-id="4"]')?.textContent).toContain(
-      'z-ai/glm-5.3'
-    )
-    expect(container.textContent).toContain(
-      'Теперь z-ai/glm-5.3 работает на всех ключах этого провайдера (1)'
-    )
-    expect(
-      container.querySelector('[data-provider="nvidia"]')?.textContent
-    ).toContain('По умолчанию: test-model')
-  })
-
-  it('keeps the current model selectable when the catalog does not load', async () => {
-    catalogApi.mockRejectedValue({ status: 502 })
-    api.mockResolvedValueOnce(makeAccount())
-    await mount()
-    const row = container.querySelector('[data-provider="zai"]')!
-    expect(
-      [...row.querySelectorAll('option')].map(option => option.value)
-    ).toEqual(['test-model'])
-    expect(row.textContent).toContain('Список моделей провайдера не загрузился')
-  })
-
-  it('offers the switch when only some keys of a provider run another model', async () => {
-    const mixed = makeAccount()
-    mixed.keys = [makeKey(4), { ...makeKey(5), model: 'older-model' }]
-    api.mockResolvedValueOnce(mixed)
-    await mount()
-    const row = container.querySelector('[data-provider="nvidia"]')!
-    expect(row.querySelector('select')!.value).toBe('test-model')
-    expect(row.querySelector('button')!.disabled).toBe(false)
-    expect(row.textContent).toContain('Применить ко всем (2)')
-    api.mockResolvedValueOnce(makeAccount())
-    await act(async () => row.querySelector('button')!.click())
-    expect(api.mock.calls[1][0]).toBe(
-      'https://render.example.test/api/hive/keys/model'
-    )
-    expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({
-      provider: 'nvidia',
-      model: 'test-model',
-    })
-  })
-
-  it('lists keys by provider and number, wherever the server keeps them', async () => {
-    const account = makeAccount()
-    const named = (
-      id: number,
-      label: string,
-      provider: HiveKey['provider']
-    ) => ({
-      ...makeKey(id),
-      label,
-      provider,
-    })
-    account.keys = [
-      named(-2, 'nvidia #25', 'nvidia'),
-      named(-3, 'Laptop', 'nvidia'),
-      named(10001, 'zai #2', 'zai'),
-      named(0, 'nvidia #1', 'nvidia'),
-      named(10000, 'zai #1', 'zai'),
-      named(23, 'nvidia #24', 'nvidia'),
-      named(-4, 'nvidia #26', 'nvidia'),
-    ]
-    api.mockResolvedValueOnce(account)
-    await mount()
-    expect(
-      [...container.querySelectorAll('.hive-account__key-name strong')].map(
-        node => node.textContent
-      )
-    ).toEqual([
-      'nvidia #1',
-      'nvidia #24',
-      'nvidia #25',
-      'nvidia #26',
-      'Laptop',
-      'zai #1',
-      'zai #2',
-    ])
-  })
-
-  it('names a failed model check and changes nothing', async () => {
-    api
-      .mockResolvedValueOnce(makeAccount())
-      .mockRejectedValueOnce({ status: 422, code: 'model_without_tools' })
-    await mount()
-    const row = container.querySelector('[data-provider="zai"]')!
-    const select = row.querySelector('select')!
-    await act(async () => {
-      select.value = 'z-ai/glm-5.3'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    await act(async () => row.querySelector('button')!.click())
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'не вызвала инструмент'
-    )
-    expect(
-      container.querySelector('[data-key-id="-7"]')?.textContent
-    ).toContain('test-model')
-  })
-
-  it('keeps checking the other keys when one cannot be checked now', async () => {
-    api
-      .mockResolvedValueOnce(makeAccount())
-      .mockRejectedValueOnce({ status: 429 })
-      .mockResolvedValueOnce({ key: makeKey(-7, 'ok') })
-    await mount()
-    await act(async () => button('Проверить все ключи').click())
-    expect(
-      container.querySelector('[data-key-id="-7"]')?.textContent
-    ).toContain('Модель ответила')
-    expect(container.textContent).toContain('Проверено 1 из 2. 1 сейчас')
   })
 
   it('shows the way to the passport to whom the server opens it', async () => {
@@ -464,7 +259,7 @@ describe('personal contribution account', () => {
     )
     expect(
       container.querySelector('nav a[href="/game/account"]')?.textContent
-    ).toContain('Ключи и XP')
+    ).toContain('Мои ключи')
     expect(
       container
         .querySelector('a[href="/game/account"]')

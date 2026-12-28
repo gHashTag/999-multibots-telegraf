@@ -1,18 +1,39 @@
 import type { IncomingMessage } from 'node:http'
 import { authenticate, verifiedTelegramId } from '../../auth'
+import { canSeal, seal, unseal } from '../agent/meta-connect'
+import {
+  personalKeyCheck,
+  personalLabel,
+  personalProvider,
+  vendorCode,
+  type Provider,
+} from '../agent/provider'
 import * as SPEC from '../spec/hive-contributor-keys.gen'
-import { mayCall, replyStatus } from '../spec/hive-contributor-keys.logic'
+import * as RULES from '../spec/hive-contributor-keys.logic'
 
+/**
+ * A person's own model provider keys: one sealed row per person and provider,
+ * the door that manages them, and the door the person's own turn reads them
+ * through. Every rule is hive-contributor-keys.t27's and runs from its compiled
+ * body; this file is the I/O around it.
+ */
 type Json = Record<string, unknown>
 type Reply = { status: number; body: Json }
 type Auth = { via: string; allowed: boolean; telegramId: string | null }
+type Env = Record<string, string | undefined>
+export interface KeyDb {
+  query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>
+}
 export interface ContributorKeyDeps {
   identity?: (req: IncomingMessage) => Auth
   readBody?: (req: IncomingMessage) => Promise<string>
   fetchImpl?: typeof fetch
-  baseUrl?: string
-  proxyToken?: string
+  db?: () => Promise<KeyDb | null>
+  env?: Env
 }
+
+const PROVIDERS = SPEC.PROVIDERS.split(',')
+const ACTIONS = SPEC.ACTIONS.split(',')
 
 export function contributorRequestIdentity(req: IncomingMessage): Auth {
   const auth = authenticate(req)
@@ -34,111 +55,52 @@ export function isContributorIdentity(
   allowed: boolean,
   telegramId: string | null
 ): string | null {
-  if (!allowed || (via !== 'session' && via !== 'telegram')) return null
-  if (
-    !telegramId ||
-    telegramId.length > SPEC.MAX_SUBJECT_DIGITS ||
-    !/^[1-9][0-9]*$/.test(telegramId) ||
-    /[^0-9]/.test(telegramId)
+  const id = telegramId ?? ''
+  const signed = RULES.subjectFits(
+    id.length,
+    !/[^0-9]/.test(id),
+    /^[1-9]/.test(id)
   )
-    return null
-  return `telegram:${telegramId}`
+  return RULES.mayManage(
+    allowed,
+    via === 'session' || via === 'telegram',
+    signed
+  )
+    ? `telegram:${id}`
+    : null
 }
 
 export function isContributorKeyPath(path: string): boolean {
   return path === '/api/hive/keys' || path.startsWith('/api/hive/keys/')
 }
 
-/** Build the upstream path from a closed grammar, never from an arbitrary URL. */
-export function contributorKeyPath(path: string): string | null {
-  if (path === '/api/hive/keys') return '/queen/contributor-keys'
-  if (path === '/api/hive/keys/model') return '/queen/contributor-keys/model'
-  const catalog = /^\/api\/hive\/keys\/models\/(nvidia|zai)$/.exec(path)
-  if (catalog && catalog[0] === path)
-    return `/queen/contributor-keys/models/${catalog[1]}`
-  const match =
-    /^\/api\/hive\/keys\/(-?(?:0|[1-9][0-9]*))\/(probe|enable|disable)$/.exec(
-      path
-    )
-  if (
-    !match ||
-    match[0] !== path ||
-    !Number.isSafeInteger(Number(match[1])) ||
-    match[1] === '-0'
-  )
-    return null
-  return `/queen/contributor-keys/${match[1]}/${match[2]}`
-}
-
 function record(value: unknown): value is Json {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-export function safeContributionBody(raw: string): Json | null {
-  if (Buffer.byteLength(raw) > SPEC.BODY_MAX_BYTES) return null
+export function safeContributionBody(
+  raw: string
+): { provider: string; apiKey: string } | null {
+  if (!RULES.bodyFits(Buffer.byteLength(raw))) return null
+  let value: unknown
   try {
-    const value: unknown = JSON.parse(raw)
-    if (
-      !record(value) ||
-      Object.keys(value).some(k => !['provider', 'apiKey', 'label'].includes(k))
-    )
-      return null
-    if (value.provider !== 'nvidia' && value.provider !== 'zai') return null
-    if (
-      typeof value.apiKey !== 'string' ||
-      value.apiKey.length === 0 ||
-      /[^\x21-\x7e]/.test(value.apiKey) ||
-      value.apiKey.length > SPEC.MAX_SECRET_CHARS
-    )
-      return null
-    if (
-      value.label !== undefined &&
-      (typeof value.label !== 'string' ||
-        value.label.length > SPEC.MAX_LABEL_CHARS ||
-        /[\r\n\x00]/.test(value.label))
-    )
-      return null
-    return {
-      provider: value.provider,
-      apiKey: value.apiKey,
-      ...(value.label === undefined
-        ? {}
-        : { label: (value.label as string).trim() }),
-    }
+    value = JSON.parse(raw)
   } catch {
     return null
   }
-}
-
-/** Provider catalog ids such as `z-ai/glm-5.3` and `glm-4.5-flash`. */
-export function isModelName(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= SPEC.MAX_MODEL_CHARS &&
-    /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(value)
+  if (!record(value)) return null
+  const { provider, apiKey } = value
+  if (
+    !RULES.bodyAllowed(
+      true,
+      typeof provider === 'string' && PROVIDERS.includes(provider),
+      Object.keys(value).every(k => k === 'provider' || k === 'apiKey')
+    ) ||
+    typeof apiKey !== 'string' ||
+    !RULES.secretFits(apiKey.length, !/[^\x21-\x7e]/.test(apiKey))
   )
-}
-
-/** A model switch names a provider and a model; nothing chooses an owner. */
-export function safeModelBody(raw: string): Json | null {
-  const bytes = Buffer.byteLength(raw)
-  if (bytes > SPEC.BODY_MAX_BYTES) return null
-  try {
-    const value: unknown = JSON.parse(raw)
-    if (
-      !record(value) ||
-      Object.keys(value).some(
-        field => field !== 'provider' && field !== 'model'
-      )
-    )
-      return null
-    if (value.provider !== 'nvidia' && value.provider !== 'zai') return null
-    if (!isModelName(value.model)) return null
-    return { provider: value.provider, model: value.model }
-  } catch {
     return null
-  }
+  return { provider: provider as string, apiKey }
 }
 
 /** Bounded streaming read; oversized input is drained without keeping the secret. */
@@ -149,7 +111,7 @@ export function readContributorBody(req: IncomingMessage): Promise<string> {
     const data = (chunk: Buffer | string) => {
       const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
       bytes += part.length
-      if (bytes > SPEC.BODY_MAX_BYTES) {
+      if (!RULES.bodyFits(bytes)) {
         parts.length = 0
         req.off('data', data)
         req.off('end', end)
@@ -165,162 +127,173 @@ export function readContributorBody(req: IncomingMessage): Promise<string> {
   })
 }
 
-function number(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-}
-function contribution(value: unknown): Json | null {
-  if (!record(value)) return null
-  const fields = ['xp', 'accepted', 'specs', 'finished', 'hours']
-  if (!fields.every(k => number(value[k]))) return null
-  return Object.fromEntries(fields.map(k => [k, value[k]]))
+/* ---------------------------------------------------------------------------
+ * The table. Every statement but its creation names the person first.
+ * ------------------------------------------------------------------------- */
+
+const ready = new WeakSet<object>()
+async function ensureTable(db: KeyDb): Promise<void> {
+  if (ready.has(db)) return
+  await db.query(`CREATE TABLE IF NOT EXISTS person_provider_keys (
+    person text NOT NULL,
+    provider text NOT NULL,
+    sealed text NOT NULL,
+    mask text NOT NULL,
+    enabled boolean NOT NULL DEFAULT true,
+    state text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    checked_at timestamptz,
+    PRIMARY KEY (person, provider)
+  )`)
+  ready.add(db)
 }
 
-function keyMetadata(value: unknown): Json | null {
-  if (!record(value) || !Number.isSafeInteger(value.id)) return null
-  if (value.provider !== 'nvidia' && value.provider !== 'zai') return null
-  if (
-    typeof value.label !== 'string' ||
-    value.label.length > SPEC.MAX_LABEL_CHARS ||
-    typeof value.model !== 'string'
+type Row = {
+  provider: string
+  sealed: string
+  mask: string
+  enabled: boolean
+  state: string
+  created_at: Date | string
+  checked_at: Date | string | null
+}
+const COLUMNS = 'provider, sealed, mask, enabled, state, created_at, checked_at'
+
+async function rowsOf(db: KeyDb, person: string): Promise<Row[]> {
+  await ensureTable(db)
+  const out = await db.query(
+    `SELECT ${COLUMNS} FROM person_provider_keys WHERE person = $1`,
+    [person]
   )
-    return null
-  if (
-    typeof value.fingerprint !== 'string' ||
-    !/^[a-f0-9]{8,64}$/.test(value.fingerprint) ||
-    /[^a-f0-9]/.test(value.fingerprint)
-  )
-    return null
-  if (
-    typeof value.enabled !== 'boolean' ||
-    (value.createdAt !== null && typeof value.createdAt !== 'string')
-  )
-    return null
-  if (
-    value.source !== undefined &&
-    value.source !== 'managed' &&
-    value.source !== 'environment'
-  )
-    return null
-  const probe = value.lastProbe
-  if (
-    !record(probe) ||
-    !['ok', 'invalid', 'rate_limited', 'unavailable', 'not_checked'].includes(
-      String(probe.status)
+  return (out.rows as Row[])
+    .filter(r => PROVIDERS.includes(r.provider))
+    .sort(
+      (a, b) => PROVIDERS.indexOf(a.provider) - PROVIDERS.indexOf(b.provider)
     )
-  )
+}
+
+const time = (v: Date | string | null) => (v ? new Date(v).toISOString() : null)
+
+/** What leaves the store: never the sealed value, never the key. */
+const shown = (r: Row): Json => ({
+  provider: r.provider,
+  mask: r.mask,
+  state: r.state,
+  enabled: r.enabled,
+  createdAt: time(r.created_at),
+  checkedAt: time(r.checked_at),
+})
+
+/**
+ * The key is sealed together with whose it is and which provider it is for, so
+ * a sealed value moved to another row opens to the wrong names and is refused.
+ */
+function open(row: Row, person: string, env: Env): string | null {
+  try {
+    const held = JSON.parse(unseal(row.sealed, env))
+    return held.person === person && held.provider === row.provider
+      ? String(held.key)
+      : null
+  } catch {
     return null
-  if (probe.checkedAt !== null && typeof probe.checkedAt !== 'string')
-    return null
-  if (probe.latencyMs !== null && !number(probe.latencyMs)) return null
-  const work = contribution(value.contribution)
-  if (!work) return null
-  // Project fields explicitly. An upstream debug field must never leak a key.
-  return {
-    id: value.id,
-    provider: value.provider,
-    label: value.label,
-    fingerprint: value.fingerprint,
-    model: value.model,
-    enabled: value.enabled,
-    createdAt: value.createdAt,
-    ...(value.source === undefined ? {} : { source: value.source }),
-    lastProbe: {
-      status: probe.status,
-      checkedAt: probe.checkedAt,
-      latencyMs: probe.latencyMs,
-    },
-    contribution: work,
   }
 }
 
-export function safeContributorResponse(
-  value: unknown,
-  subject: string
-): Json | null {
-  if (!record(value)) return null
-  if ('key' in value) {
-    const key = keyMetadata(value.key)
-    return key ? { key } : null
-  }
-  if (
-    !Array.isArray(value.keys) ||
-    !Array.isArray(value.providers) ||
-    !record(value.attribution) ||
-    value.attribution.subject !== subject
+async function setState(
+  db: KeyDb,
+  person: string,
+  row: Row,
+  state: string
+): Promise<Row | null> {
+  // Only the value that was asked about: a key replaced meanwhile keeps its own.
+  const out = await db.query(
+    `UPDATE person_provider_keys SET state = $3, checked_at = now()
+      WHERE person = $1 AND provider = $2 AND sealed = $4 RETURNING ${COLUMNS}`,
+    [person, row.provider, state, row.sealed]
   )
-    return null
-  const keys = value.keys.map(keyMetadata)
-  const work = contribution(value.contribution)
-  const scoring = value.scoring
-  if (
-    keys.some(k => !k) ||
-    !work ||
-    !record(scoring) ||
-    !['acceptedXp', 'specXp', 'hourXp'].every(k => number(scoring[k]))
-  )
-    return null
-  const providers: Json[] = []
-  for (const p of value.providers) {
-    if (
-      !record(p) ||
-      !['nvidia', 'zai'].includes(String(p.id)) ||
-      typeof p.label !== 'string' ||
-      typeof p.model !== 'string'
-    )
-      return null
-    if (p.defaultModel !== undefined && typeof p.defaultModel !== 'string')
-      return null
-    providers.push({
-      id: p.id,
-      label: p.label,
-      model: p.model,
-      ...(p.defaultModel === undefined ? {} : { defaultModel: p.defaultModel }),
+  return (out.rows[0] as Row) ?? null
+}
+
+/** A provider's words are read for Kie's embedded code only, then dropped. */
+async function check(
+  provider: string,
+  key: string,
+  ask: typeof fetch
+): Promise<string> {
+  const { url, init, emptyRequest } = personalKeyCheck(provider, key)
+  let status = 0
+  try {
+    const res = await ask(url, {
+      ...init,
+      redirect: 'error',
+      signal: AbortSignal.timeout(SPEC.CHECK_TIMEOUT_MS),
     })
+    status = res.status
+    const text = await res.text().catch(() => '')
+    if (provider === 'kie' && res.ok)
+      status = Number(vendorCode(text)) || status
+  } catch {
+    /* No answer. The error's words stay here. */
   }
-  const github = value.attribution.github
+  return RULES.checkState(status, emptyRequest)
+}
+
+/* ---------------------------------------------------------------------------
+ * The turn's door.
+ * ------------------------------------------------------------------------- */
+
+export interface OwnKeys {
+  providers: Provider[]
+  /** The provider would not take this key: the page says so. */
+  refused(provider: Provider): Promise<void>
+}
+
+export async function ownKeys(
+  db: KeyDb,
+  telegramId: string,
+  env: Env = process.env
+): Promise<OwnKeys> {
+  const none: OwnKeys = { providers: [], refused: async () => {} }
   if (
-    github !== undefined &&
-    (typeof github !== 'string' ||
-      !/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(github) ||
-      /[^a-z0-9-]/i.test(github))
+    !RULES.mayStore(canSeal(env), Boolean(db)) ||
+    !isContributorIdentity('session', true, telegramId)
   )
-    return null
+    return none
+  const held = new Map<string, Row>()
+  const providers: Provider[] = []
+  try {
+    for (const row of await rowsOf(db, telegramId)) {
+      const key = open(row, telegramId, env)
+      if (
+        !RULES.turnMayUse(
+          row.enabled,
+          row.state === SPEC.STATE_REFUSED,
+          key !== null
+        )
+      )
+        continue
+      held.set(row.provider, row)
+      providers.push(personalProvider(row.provider, key as string))
+    }
+  } catch {
+    console.warn('[own-keys] the store did not answer')
+    return none
+  }
   return {
-    keys,
     providers,
-    contribution: work,
-    attribution: { subject, ...(github === undefined ? {} : { github }) },
-    scoring: {
-      acceptedXp: scoring.acceptedXp,
-      specXp: scoring.specXp,
-      hourXp: scoring.hourXp,
+    async refused(p) {
+      const row = held.get(p.own ?? '')
+      if (!row) return
+      await setState(db, telegramId, row, SPEC.STATE_REFUSED).catch(() =>
+        console.warn('[own-keys] a refusal was not recorded')
+      )
     },
   }
 }
 
-/** The provider catalog: the owner's current model and well-formed ids only. */
-export function safeModelCatalog(value: unknown): Json | null {
-  if (
-    !record(value) ||
-    (value.provider !== 'nvidia' && value.provider !== 'zai') ||
-    !isModelName(value.model) ||
-    !Array.isArray(value.models) ||
-    value.models.length > 1000
-  )
-    return null
-  return {
-    provider: value.provider,
-    model: value.model,
-    models: value.models.filter(isModelName),
-  }
-}
-
-/** Closed model-check outcomes the Queen names; any other body stays unread. */
-const MODEL_ERRORS = new Set([
-  'model_unavailable',
-  'model_without_tools',
-  'model_check_failed',
-])
+/* ---------------------------------------------------------------------------
+ * The person's door.
+ * ------------------------------------------------------------------------- */
 
 export async function handleContributorKeys(
   req: IncomingMessage,
@@ -333,129 +306,109 @@ export async function handleContributorKeys(
   const auth = (deps.identity ?? contributorRequestIdentity)(req)
   const subject = isContributorIdentity(auth.via, auth.allowed, auth.telegramId)
   if (!subject) return fail(401, 'authentication_required')
+  const person = subject.slice('telegram:'.length)
+
   const path = (req.url || '').split('?')[0]
-  const upstreamPath = contributorKeyPath(path)
-  if (!upstreamPath) return fail(404, 'not_found')
-  const base = path === '/api/hive/keys'
-  const choosing = path === '/api/hive/keys/model'
-  const catalog = upstreamPath.startsWith('/queen/contributor-keys/models/')
-  if (
-    catalog
-      ? req.method !== 'GET'
-      : req.method !== 'POST' && !(base && req.method === 'GET')
-  )
+  const route = /^\/api\/hive\/keys(?:\/([a-z]+)(?:\/([a-z]+))?)?$/.exec(path)
+  if (!route || route[0] !== path) return fail(404, 'not_found')
+  const [, provider, action] = route
+  const method = req.method ?? ''
+  if (provider) {
+    if (
+      !RULES.routeAllowed(
+        true,
+        PROVIDERS.includes(provider),
+        action ? ACTIONS.includes(action) : method === 'DELETE'
+      )
+    )
+      return fail(404, 'not_found')
+    if (method !== (action ? 'POST' : 'DELETE'))
+      return fail(405, 'method_not_allowed')
+  } else if (method !== 'GET' && method !== 'POST')
     return fail(405, 'method_not_allowed')
-  const proxyToken =
-    deps.proxyToken ?? process.env.QUEEN_CONTRIBUTOR_PROXY_TOKEN
-  const baseUrl = deps.baseUrl ?? process.env.QUEEN_BASE_URL
-  if (!mayCall(Boolean(proxyToken), Boolean(baseUrl)))
-    return fail(503, 'not_configured')
-  let url: URL
+
+  const env = deps.env ?? process.env
+  const ask = deps.fetchImpl ?? fetch
   try {
-    url = new URL(baseUrl as string)
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.pathname !== '/' ||
-      url.search ||
-      url.hash
-    )
-      return fail(503, 'not_configured')
-  } catch {
-    return fail(503, 'not_configured')
-  }
-  let body: string | undefined
-  if (req.method === 'POST') {
-    if (
-      !String(req.headers['content-type'] || '')
-        .toLowerCase()
-        .startsWith('application/json')
-    )
-      return fail(415, 'json_required')
-    let raw: string
-    try {
-      raw = await (deps.readBody ?? readContributorBody)(req)
-    } catch {
-      return fail(400, 'invalid_body')
-    }
-    if (base) {
-      const parsed = safeContributionBody(raw)
-      if (!parsed) return fail(400, 'invalid_body')
-      body = JSON.stringify(parsed)
-    } else if (choosing) {
-      const parsed = safeModelBody(raw)
-      if (!parsed) return fail(400, 'invalid_body')
-      body = JSON.stringify(parsed)
-    } else {
-      // A mutation of an existing key has no client-selected identity or secret.
+    const db = (await deps.db?.()) ?? null
+    if (!RULES.mayStore(canSeal(env), db !== null) || !db)
+      return fail(SPEC.STORE_OFF_STATUS, 'not_configured')
+
+    if (!provider && method === 'GET')
+      return {
+        status: 200,
+        body: {
+          keys: (await rowsOf(db, person)).map(shown),
+          providers: PROVIDERS.map(id => ({ id, label: personalLabel(id) })),
+        },
+      }
+
+    if (!provider) {
+      if (
+        !String(req.headers['content-type'] || '')
+          .toLowerCase()
+          .startsWith('application/json')
+      )
+        return fail(415, 'json_required')
+      let raw: string
       try {
-        const parsed: unknown = JSON.parse(raw || '{}')
-        if (
-          Buffer.byteLength(raw) > SPEC.BODY_MAX_BYTES ||
-          !record(parsed) ||
-          Object.keys(parsed).length
-        )
-          return fail(400, 'invalid_body')
+        raw = await (deps.readBody ?? readContributorBody)(req)
       } catch {
         return fail(400, 'invalid_body')
       }
-      body = '{}'
+      const sent = safeContributionBody(raw)
+      if (!sent) return fail(400, 'invalid_body')
+      await ensureTable(db)
+      const sealed = seal(
+        JSON.stringify({ person, provider: sent.provider, key: sent.apiKey }),
+        env
+      )
+      const state = await check(sent.provider, sent.apiKey, ask)
+      const out = await db.query(
+        `INSERT INTO person_provider_keys (person, provider, sealed, mask, state, checked_at)
+         VALUES ($1, $2, $3, $4, $5, now())
+         ON CONFLICT (person, provider) DO UPDATE SET sealed = $3, mask = $4,
+           state = $5, enabled = true, checked_at = now()
+         RETURNING ${COLUMNS}`,
+        [
+          person,
+          sent.provider,
+          sealed,
+          sent.apiKey.slice(-SPEC.MASK_CHARS),
+          state,
+        ]
+      )
+      return { status: 200, body: { key: shown(out.rows[0] as Row) } }
     }
-  }
-  const stop = new AbortController()
-  const timer = setTimeout(() => stop.abort(), SPEC.PROXY_TIMEOUT_MS)
-  try {
-    const response = await (deps.fetchImpl ?? fetch)(
-      new URL(upstreamPath, url),
-      {
-        method: req.method,
-        headers: {
-          Authorization: `Bearer ${proxyToken}`,
-          'X-Queen-Contributor-Id': subject,
-          'Content-Type': 'application/json',
-        },
-        body,
-        signal: stop.signal,
-        redirect: 'error',
-      }
-    )
-    if (!response.ok) {
-      if (choosing && (response.status === 422 || response.status === 504)) {
-        // The Queen's own closed code says which check failed; only a known
-        // code is passed on, never the body itself.
-        const code = await response
-          .json()
-          .then(value => (record(value) ? value.error : undefined))
-          .catch(() => undefined)
-        return fail(
-          response.status,
-          typeof code === 'string' && MODEL_ERRORS.has(code)
-            ? code
-            : 'model_check_failed'
-        )
-      }
-      // Provider and database error bodies can contain secrets. Do not echo them.
-      const status = replyStatus(response.status, base)
-      const errors: Record<number, string> = {
-        400: 'invalid_body',
-        404: 'not_found',
-        409: 'duplicate_key',
-        429: 'rate_limited',
-        503: 'not_configured',
-      }
-      return fail(status, errors[status] ?? 'upstream_unavailable')
+
+    const row = (await rowsOf(db, person)).find(r => r.provider === provider)
+    if (!row) return fail(404, 'not_found')
+    let next: Row | null
+    if (!action) {
+      await db.query(
+        `DELETE FROM person_provider_keys WHERE person = $1 AND provider = $2 RETURNING provider`,
+        [person, provider]
+      )
+      return { status: 200, body: { deleted: provider } }
+    } else if (action === 'check') {
+      const key = open(row, person, env)
+      // A row that does not open was sealed for another secret or another row.
+      if (key === null) return fail(409, 'key_unreadable')
+      next = await setState(db, person, row, await check(provider, key, ask))
+    } else {
+      const out = await db.query(
+        `UPDATE person_provider_keys SET enabled = $3
+          WHERE person = $1 AND provider = $2 RETURNING ${COLUMNS}`,
+        [person, provider, action === 'enable']
+      )
+      next = (out.rows[0] as Row) ?? null
     }
-    const json: unknown = await response.json()
-    const safe = catalog
-      ? safeModelCatalog(json)
-      : safeContributorResponse(json, subject)
-    return safe
-      ? { status: response.status, body: safe }
-      : fail(502, 'invalid_upstream_response')
+    return next
+      ? { status: 200, body: { key: shown(next) } }
+      : fail(404, 'not_found')
   } catch {
-    return fail(502, 'upstream_unavailable')
-  } finally {
-    clearTimeout(timer)
+    // A database or cipher error may quote what it was handed. It stays here.
+    console.error('[own-keys] the store failed')
+    return fail(SPEC.STORE_OFF_STATUS, 'store_unavailable')
   }
 }

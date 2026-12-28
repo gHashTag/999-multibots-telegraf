@@ -5,11 +5,6 @@
     "to": "return allowed || (person && signed_subject);"
   },
   {
-    "name": "delegated identities may manage keys",
-    "from": "return allowed && person && signed_subject;",
-    "to": "return allowed && (person || signed_subject);"
-  },
-  {
     "name": "subject length excludes its accepted boundary",
     "from": "digits <= MAX_SUBJECT_DIGITS",
     "to": "digits < MAX_SUBJECT_DIGITS"
@@ -20,19 +15,9 @@
     "to": "bytes <= BODY_MAX_BYTES + 1"
   },
   {
-    "name": "empty secret is accepted",
-    "from": "chars > 0 && chars <= MAX_SECRET_CHARS",
-    "to": "chars <= MAX_SECRET_CHARS"
-  },
-  {
-    "name": "secret length excludes its accepted boundary",
-    "from": "chars <= MAX_SECRET_CHARS",
-    "to": "chars < MAX_SECRET_CHARS"
-  },
-  {
-    "name": "label limit admits one extra character",
-    "from": "chars <= MAX_LABEL_CHARS",
-    "to": "chars <= MAX_LABEL_CHARS + 1"
+    "name": "a short secret is accepted",
+    "from": "chars >= MIN_SECRET_CHARS && ",
+    "to": ""
   },
   {
     "name": "client-selected owner is allowed",
@@ -40,13 +25,33 @@
     "to": "return plain_object && (known_provider || known_fields);"
   },
   {
-    "name": "unknown actions can be forwarded",
-    "from": "return exact_prefix && safe_integer && exact_action;",
-    "to": "return exact_prefix && (safe_integer || exact_action);"
+    "name": "any action is routed",
+    "from": "return exact_prefix && known_provider && known_action;",
+    "to": "return exact_prefix && known_provider;"
   },
   {
-    "name": "VERSION disagrees with its header",
-    "from": "pub const VERSION : u8 = 1;",
-    "to": "pub const VERSION : u8 = 2;"
+    "name": "saving without the secret",
+    "from": "return has_seal_secret && has_database;",
+    "to": "return has_database;"
+  },
+  {
+    "name": "a rejected shape reads as accepted without an empty request",
+    "from": "empty_request && (status == 400 || status == 422)",
+    "to": "(status == 400 || status == 422)"
+  },
+  {
+    "name": "a rate limit marks a key refused",
+    "from": "return status == 401 || status == 403;\n    }\n\n    fn turn_may_use",
+    "to": "return status == 401 || status == 403 || status == 429;\n    }\n\n    fn turn_may_use"
+  },
+  {
+    "name": "a refused key is used",
+    "from": "return enabled && !refused && opens;",
+    "to": "return enabled && opens;"
+  },
+  {
+    "name": "a sweep spends a personal key",
+    "from": "return !business && !unattended;",
+    "to": "return !business;"
   }
 ]

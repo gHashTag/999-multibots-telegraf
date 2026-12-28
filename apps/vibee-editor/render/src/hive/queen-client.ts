@@ -44,9 +44,12 @@
  * break can forge a whole message.
  */
 
-export const QUEEN_BASE =
-  process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
+/**
+ * No default: the hosted Queen is gone, and a token must never travel to an
+ * address nobody of us holds. Unset means not configured, and nothing is sent.
+ */
+export const QUEEN_BASE = process.env.QUEEN_BASE_URL || ''
+const NOT_CONFIGURED = 'the Queen is not configured'
 
 /**
  * How long to wait for her.
@@ -58,6 +61,7 @@ export const QUEEN_BASE =
 const TIMEOUT_MS = 6000
 
 async function ask<T>(path: string): Promise<T> {
+  if (!QUEEN_BASE) throw new Error(NOT_CONFIGURED)
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
   try {
@@ -343,6 +347,7 @@ export async function queenMove(
   token: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<QueenMoveAnswer> {
+  if (!QUEEN_BASE) throw new Error(NOT_CONFIGURED)
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
   try {

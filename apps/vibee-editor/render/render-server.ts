@@ -8928,10 +8928,12 @@ const server = createServer(async (req, res) => {
     return
   }
 
-  // Personal credentials use a full app session or signed Telegram identity.
-  // Game and delegated agent tokens never cross this server-to-server door.
+  // A person's own provider keys use a full app session or a signed Telegram
+  // identity. Game and delegated agent tokens never open this door.
   if (isContributorKeyPath(req.url?.split('?')[0] || '')) {
-    const out = await handleContributorKeys(req, {})
+    const out = await handleContributorKeys(req, {
+      db: async () => (await getPool()) as any,
+    })
     res.writeHead(out.status, {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
