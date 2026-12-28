@@ -54,7 +54,7 @@ describe('what the agent did, in the talk', () => {
     expect(card.textContent).toContain('Output was cut')
     await act(async () => card.querySelector('button')!.click())
     expect(card.textContent).toContain('GitHub is not connected')
-    expect(open).toHaveBeenCalledWith('0123456789ab')
+    expect(open).toHaveBeenCalledWith('0123456789ab', 't27')
   })
 
   it('is nothing when there was nothing', () => {

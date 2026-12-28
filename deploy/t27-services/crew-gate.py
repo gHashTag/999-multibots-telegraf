@@ -10,6 +10,7 @@ the agent's own command, without a shell, and its answer comes back. DSH thinks 
     {"do": "ask", "agent": "hermes", "text": "...", "run": "trace id"}  -> {"ok": true, "text": "...", "trace": "..."}
     {"do": "ask", ..., "stream": true}                before the answer, one line per step of DSH: {"ev": "tool" | "done" | "diff"}
     {"do": "ask", ..., "wait": 900, "run": "id"}     a step of a run (GODMODE): more time, and it can be stopped
+    {"do": "pr", "run": "id", "repo": "t27"}          a DRAFT pull request of what that run committed, outside the box
     {"do": "stop", "agent": "hermes", "run": "id"}   ends the program of that run and no other
     {"do": "file", "path": "...", "most": 20}        a finished file out of the work folder, and from nowhere else
     {"do": "think", "text": "...", "model": "auto"}  -> a model of the ladder, through the agent gate beside
@@ -34,6 +35,7 @@ import socketserver
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -100,7 +102,7 @@ BOX = [f"User={USER}", f"Group={USER}", "NoNewPrivileges=yes", "CapabilityBoundi
        f"LimitFSIZE={SPEC.FILE_LIMIT_MB}M"]
 BOXED = set(os.environ.get("CREW_BOXED", "dsh").split())
 FREE = ["hermes", "-p", "t27coder", "-z", "{text}"]
-FREE_ENV = {**{k: v for k, v in os.environ.items() if k != SPEC.SHELL_VAR}, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
+FREE_ENV = {**{k: v for k, v in os.environ.items() if k not in (SPEC.SHELL_VAR, "CREW_PR_KEY_FILE")}, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
 # /var/lib is empty inside the box but for what is named here: the one folder to write in, the rest to read.
 SEES = {"hermes": [f"BindReadOnlyPaths={HERMES}/hermes-agent {HERMES}/tools", f"BindPaths={HOME}/hermes:{PROFILE}", f"BindPaths={HOME}/installs:{HERMES}/installs",
                    f"BindPaths={HOME}/work {HOME}/home"],
@@ -525,6 +527,85 @@ def stop(name, run):
     return {"ok": False, "error": "not running"}
 
 
+def pr_key():
+    """The owner's key: a file of his own that only its owner reads. Nobody here makes or looks for one."""
+    path = os.environ.get("CREW_PR_KEY_FILE") or ""
+    try:
+        if not path or os.stat(path).st_mode & 0o077:
+            return ""
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def change_of(run, name):
+    """The patch a run left, read as a file of its folder and of nowhere else."""
+    try:
+        fd = os.open(f"{HOME}/work/{run}/{name}.patch", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return ""
+    with os.fdopen(fd, "rb") as f:
+        s = os.fstat(f.fileno())
+        at = os.path.realpath(f"{HOME}/work/{run}")
+        if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or at != f"{os.path.realpath(HOME)}/work/{run}" or s.st_size > SPEC.PR_PATCH_MB * 1048576:
+            return ""
+        return f.read().decode("utf-8", "surrogateescape")
+
+
+def github(url, key, body):
+    head = {"Authorization": f"Bearer {key}", "Accept": "application/vnd.github+json", "User-Agent": "t27-crew"}
+    with urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), head), timeout=60) as r:
+        return json.loads(r.read(400000))
+
+
+def open_pr(run, name):
+    """Outside the box: the run's commits on a tree of root's own, one branch crew/<run>, a draft. Nothing is merged."""
+    if not re.match(SPEC.TRACE, run) or name not in SPEC.REPO_NAMES:
+        return {"ok": False, "error": "no such run"}
+    key = pr_key()
+    if not key:
+        return {"ok": False, "error": SPEC.NOT_CONNECTED}
+    i = SPEC.REPO_NAMES.index(name)
+    base, branch = SPEC.REPO_BRANCHES[i], f"{SPEC.PR_PREFIX}{run}"
+    patch = change_of(run, name)
+    if not patch or name not in open_repos():
+        return {"ok": False, "error": "nothing to send"}
+    if branch in SPEC.PR_NEVER or branch == base:
+        return {"ok": False, "error": "closed branch"}
+    if redact(patch) != patch:
+        return {"ok": False, "error": "a secret in the change"}
+    signed = base64.b64encode(f"x-access-token:{key}".encode()).decode()
+    # The key goes to git through the environment of one program, never its arguments and never the box.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_COMMITTER_NAME": "t27 crew", "GIT_COMMITTER_EMAIL": "crew@t27.ai"}
+    with tempfile.TemporaryDirectory() as tmp:
+        def git(*args, extra=None):
+            return subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false", "-C", f"{tmp}/t", *args],
+                                  env={**env, **(extra or {})}, input=None, check=True, capture_output=True, text=True, timeout=300).stdout
+        try:
+            subprocess.run(["git", "clone", "--quiet", "--shared", "--no-checkout", f"{HOME}/mirrors/{name}.git", f"{tmp}/t"], env=env, check=True, capture_output=True, timeout=300)
+            for k, v in (("remote.origin.url", repo_url(i)), ("core.repositoryformatversion", "1"), ("extensions.partialclone", "origin"),
+                         ("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none")):
+                git("config", k, v)
+            git("checkout", "-q", "-B", branch, f"origin/{base}")
+            with open(f"{tmp}/change", "w", encoding="utf-8", errors="surrogateescape") as f:
+                f.write(patch)
+            git("am", "--quiet", f"{tmp}/change")
+            touched = git("diff", "--no-renames", "--name-only", f"origin/{base}", "HEAD").splitlines()
+            if any(x.startswith(tuple(SPEC.PR_CLOSED)) for x in touched):
+                return {"ok": False, "error": "a workflow in the change"}
+            git("push", "--quiet", "origin", f"HEAD:refs/heads/{branch}",
+                extra={"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraheader", "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {signed}"})
+            title = git("log", "-1", "--format=%s").strip()[:200]
+            said = github(f"{SPEC.PR_API}{SPEC.REPO_SLUGS[i]}/pulls", key,
+                          {"title": title, "head": branch, "base": base, "draft": SPEC.PR_DRAFT,
+                           "body": f"Run {run} of the crew of app.t27.ai. A draft: nothing here was reviewed."})
+            return {"ok": True, "url": str(said["html_url"])}
+        except (OSError, KeyError, ValueError, subprocess.SubprocessError) as e:
+            print(json.dumps({"pr": run, "ok": False, "why": type(e).__name__}), flush=True)
+            return {"ok": False, "error": "git or GitHub refused"}
+
+
 def hand_over(path, most):
     """One plain file of the work folder. The opened file is looked at, not its name: a link leads nowhere."""
     try:
@@ -621,6 +702,8 @@ class Door(socketserver.StreamRequestHandler):
                 out = ask(name, str(q["text"]), int(q.get("wait") or WAIT_S), str(q.get("run") or ""), self.say if q.get("stream") else None)
             elif q.get("do") == "stop" and name in RUN:
                 out = stop(name, str(q.get("run") or ""))
+            elif q.get("do") == "pr":
+                out = open_pr(str(q.get("run") or ""), str(q.get("repo") or ""))
             elif q.get("do") == "file":
                 out = hand_over(str(q.get("path") or ""), int(q.get("most") or FILE_MAX_MB))
             elif q.get("do") == "think" and str(q.get("text", "")).strip():

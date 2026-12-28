@@ -44,6 +44,9 @@ export const PR_PREFIX = "crew/" satisfies string;
 export const PR_DRAFT = true satisfies boolean;
 export const PR_MERGES = false satisfies boolean;
 export const PR_NEVER = ["main", "master"] as const satisfies readonly [string, string];
+export const PR_CLOSED = [".github/"] as const satisfies readonly [string];
+export const PR_PATCH_MB = 2 satisfies number;
+export const PR_API = "https://api.github.com/repos/" satisfies string;
 export const NOT_CONNECTED = "not connected" satisfies string;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -53,7 +56,7 @@ export const NOT_CONNECTED = "not connected" satisfies string;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "PRIVATE_NETS", "HIDDEN", "PROGRAMS", "ABSENT", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "NOT_CONNECTED"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "PRIVATE_NETS", "HIDDEN", "PROGRAMS", "ABSENT", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PR_CLOSED", "PR_PATCH_MB", "PR_API", "NOT_CONNECTED"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

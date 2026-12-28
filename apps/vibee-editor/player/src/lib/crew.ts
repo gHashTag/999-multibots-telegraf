@@ -70,11 +70,14 @@ export const seeRun = (id: string): Promise<RunAnswer> =>
     .catch(() => ({ error: 'network' }))
 
 /** The owner's press: what a run committed goes up as a draft pull request. */
-export const openPr = (id: string): Promise<{ url?: string; error?: string }> =>
+export const openPr = (
+  id: string,
+  repo: string
+): Promise<{ url?: string; error?: string }> =>
   fetch(`${API_BASE}/api/crew`, {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ do: 'pr', id }),
+    body: JSON.stringify({ do: 'pr', id, repo }),
   })
     .then(async r => {
       const a = (await r.json()) as { url?: string; error?: string }

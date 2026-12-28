@@ -121,6 +121,54 @@ class Workshop(unittest.TestCase):
         # the mirror was not written to
         self.assertNotIn("crew/", git("for-each-ref", cwd=f"{self.g.HOME}/mirrors/r.git"))
 
+    def committed(self, path="a.txt", line="three\n"):
+        self.g.mirrors()
+        self.g.furnish_workshop()
+        run = "e" * 18
+        tree = self.box(run, "r").stdout.strip()
+        os.makedirs(os.path.dirname(f"{tree}/{path}"), exist_ok=True)
+        with open(f"{tree}/{path}", "a") as f:
+            f.write(line)
+        self.box(run, "report")
+        self.asked = []
+        self.g.github = lambda url, key, body: self.asked.append((url, body)) or {"html_url": "https://x/pull/1"}
+        return run
+
+    def key(self, mode=0o600):
+        path = f"{self.tmp}/key"
+        with open(path, "w") as f:
+            f.write("not-a-real-key")
+        os.chmod(path, mode)
+        return mock.patch.dict(os.environ, {"CREW_PR_KEY_FILE": path, **ME})
+
+    def test_without_the_owners_key_it_says_so(self):
+        run = self.committed()
+        with mock.patch.dict(os.environ, {"CREW_PR_KEY_FILE": ""}):
+            self.assertEqual(self.g.open_pr(run, "r"), {"ok": False, "error": "not connected"})
+        with self.key(0o644):
+            self.assertEqual(self.g.open_pr(run, "r"), {"ok": False, "error": "not connected"})
+        self.assertEqual(self.asked, [])
+
+    def test_a_draft_from_a_branch_of_its_own_and_main_stays(self):
+        run = self.committed()
+        src = f"{self.tmp}/hosts/o/r"
+        before = git("rev-parse", "main", cwd=src)
+        with self.key():
+            self.assertEqual(self.g.open_pr(run, "r"), {"ok": True, "url": "https://x/pull/1"})
+        url, body = self.asked[0]
+        self.assertEqual(url, "https://api.github.com/repos/o/r/pulls")
+        self.assertEqual((body["draft"], body["head"], body["base"]), (True, f"crew/{run}", "main"))
+        self.assertIn("+three", git("show", f"crew/{run}", cwd=src))
+        self.assertEqual(git("rev-parse", "main", cwd=src), before)
+
+    def test_workflows_and_secrets_do_not_go_up(self):
+        for path, line in ((".github/workflows/x.yml", "on: push\n"), ("a.txt", "ghp_" + "A1b2" * 9 + "\n")):
+            self.setUp()
+            run = self.committed(path, line)
+            with self.key():
+                self.assertFalse(self.g.open_pr(run, "r")["ok"], path)
+            self.assertEqual(self.asked, [])
+
     def test_a_repository_that_is_not_listed_is_refused(self):
         self.g.mirrors()
         self.g.furnish_workshop()

@@ -67,6 +67,10 @@ module automation::crew_workshop {
     pub const PR_DRAFT : bool = true;
     pub const PR_MERGES : bool = false;
     pub const PR_NEVER : [2]str = ["main", "master"];
+    // A workflow on a branch of the repository runs with the repository's secrets: such a change does not go up.
+    pub const PR_CLOSED : [1]str = [".github/"];
+    pub const PR_PATCH_MB : u32 = 2;
+    pub const PR_API : str = "https://api.github.com/repos/";
     pub const NOT_CONNECTED : str = "not connected";
 
     test "only a listed, boxed and walled program gets a shell" {

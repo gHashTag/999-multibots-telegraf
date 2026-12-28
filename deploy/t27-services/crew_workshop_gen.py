@@ -48,6 +48,9 @@ PR_PREFIX = "crew/"
 PR_DRAFT = True
 PR_MERGES = False
 PR_NEVER = ["main", "master"]
+PR_CLOSED = [".github/"]
+PR_PATCH_MB = 2
+PR_API = "https://api.github.com/repos/"
 NOT_CONNECTED = "not connected"
 # t27c gen-python: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 # t27c gen-python: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -57,7 +60,7 @@ NOT_CONNECTED = "not connected"
 
 # Declaration order, which the spec's own laws depend on.
 __STRUCT_ORDER__ = []
-__DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "PRIVATE_NETS", "HIDDEN", "PROGRAMS", "ABSENT", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "NOT_CONNECTED"]
+__DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "PRIVATE_NETS", "HIDDEN", "PROGRAMS", "ABSENT", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PR_CLOSED", "PR_PATCH_MB", "PR_API", "NOT_CONNECTED"]
 
 # What this spec holds and this backend did not print. Empty is the whole
 # story most of the time; an entry here is a promise the artifact does not

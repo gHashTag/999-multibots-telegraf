@@ -102,7 +102,9 @@ function DiffCard({
           disabled={pr === 'busy'}
           onClick={() => {
             setPr('busy')
-            void openPr(diff.branch.slice(PR_PREFIX.length)).then(setPr)
+            void openPr(diff.branch.slice(PR_PREFIX.length), diff.repo).then(
+              setPr
+            )
           }}
         >
           {c.pr}
