@@ -831,3 +831,22 @@ notification on an hourly path, multiply by 24.
 Rollback on the server: `BROWSER_POD_ENGINE`/`BROWSER_POD_IMAGE` in the unit
 and its drop-in, copies in `/root/t27-release-3633fe1/before`, render image
 `t27ai-render:before-3633fe1`.
+
+## One errand, one tab, one answer (2026-12-28, `browser-errand.t27`)
+
+The first live task of a run ("open example.com, press the link, name the
+page") took two steps and left spare tabs. Read from `browser_journal` and
+`agent_runs`, not guessed:
+
+- **Repeats.** Step 2 opened a page step 1 had left open, then the address of
+  the link it had just pressed. Now `openAndChoose` goes back to OUR tab at
+  that exact address (`back: true`, never a tab of the person).
+- **Spare tabs.** `errand: true` on `/api/agent/chat` (only the crew's browser
+  hand sends it) names an errand by person + conversation; `endErrandStep`
+  leaves the newest tab. Nothing closes after `NEED_APPROVAL`, after a broken
+  step, or when somebody chose the tab.
+- **No proof.** Step 1 ended with "I'll help you open..." and the judge was
+  right to refuse it. The hand now asks once more itself, and lists the pages
+  the TOOLS saw (title + address without query) under the answer.
+- **Not covered:** a tab a link opens by itself (`target=_blank`) is not one
+  the errand opened, so it stays for `tab-sweep.ts`.

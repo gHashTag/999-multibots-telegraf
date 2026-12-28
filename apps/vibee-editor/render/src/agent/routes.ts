@@ -1248,6 +1248,12 @@ export async function handleAgentChat(
     const события: Array<{ тип?: string; текст?: string }> = []
     // The work report covers the journal steps from here on (browser/report.ts).
     const turnStartedAt = Date.now()
+    // A step of a run (crew/browser-hand.ts): its spare tabs close at its end.
+    const errands = await import('../browser/errand')
+    const errand =
+      body.errand === true && gate.conversation
+        ? errands.errandOf(String(telegramId), gate.conversation)
+        : ''
     const { announcingWork } = await import('./thread-bus')
     // A card's open sheet sees the agent at work (spec v6, S19): names only.
     for await (const ev of announcingWork(
@@ -1266,6 +1272,7 @@ export async function handleAgentChat(
           heard: heardFrom(history),
           // A lane other than main works in its own browser window (lanes.ts).
           ...(lane !== lanes.MAIN_LANE ? { lane } : {}),
+          ...(errand ? { errand } : {}),
           // Where a picture that finishes after the answer is posted
           // (agent-claims-honest.t27 v2, late_file_posted).
           thread,
@@ -1390,6 +1397,16 @@ export async function handleAgentChat(
       )
     }
     const ответ = собратьОтвет(события)
+    if (errand)
+      await errands
+        .endErrandStep(String(telegramId), errand, {
+          answer: ответ || '', // cyrillic-ok: pre-existing local
+          brokeOff:
+            gone.signal.aborted || done.some(ev => ev['тип'] === 'ошибка'), // cyrillic-ok: event envelope
+        })
+        .catch(e =>
+          console.warn('[agent] spare tabs stay:', String(e).slice(0, 200))
+        )
     if (ответ && !ephemeral) {
       await записатьРеплику(
         pool,
