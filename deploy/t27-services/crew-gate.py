@@ -15,6 +15,8 @@ the agent's own command, without a shell, and its answer comes back. DSH thinks 
 
 DSH works in a box (issue 4222): a user of its own without any right to become root, one folder to write in, and
 nothing of this server to read: no keys, no other service, no docker, no files of people. It is never run outside of it.
+In the box, and behind the wall of its network, DSH has its shell (crew-workshop.t27): the harness's own inner
+sandbox has no runner on this server (no bwrap, no built landlock-run), so every command of it was refused.
 Hermes is NOT in the box yet: in it, on 2026-12-27, it answered "Gateway inaccessible: service_manager_unavailable".
 Until that is solved it runs as before, as root, and its rights must not be widened. CREW_BOXED names who is boxed.
 """
@@ -38,6 +40,10 @@ import urllib.request
 SOCKET = os.environ.get("CREW_SOCKET", "/run/t27-crew/crew.sock")
 HOME = os.environ.get("CREW_HOME", "/var/lib/t27-crew")
 USER = "t27crew"
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import crew_workshop_gen as SPEC  # noqa: E402  the tables of automation/crew-workshop.t27
+
 HERMES, PROFILE = "/root/.hermes", "/root/.hermes/profiles/box"
 LADDER = "http://127.0.0.1:3131/v1"
 MODEL = "glm-5.3-flash"
@@ -84,16 +90,64 @@ platforms:
 """
 CLOSED = ["/opt", "/etc/caddy", "/var/lib/docker", "/run/docker.sock", "/run/containerd", "/run/t27-crew", "/var/lib/t27-files", "/var/log",
           "/var/backups", "/etc/systemd/system", "/etc/letsencrypt"]
+CLOSED += SPEC.HIDDEN
 BOX = [f"User={USER}", f"Group={USER}", "NoNewPrivileges=yes", "CapabilityBoundingSet=", "AmbientCapabilities=", "ProtectSystem=strict",
-       f"ReadWritePaths={HOME}", "PrivateTmp=yes", "PrivateDevices=yes", "ProtectKernelTunables=yes", "ProtectKernelModules=yes",
+       "PrivateTmp=yes", "PrivateDevices=yes", "ProtectKernelTunables=yes", "ProtectKernelModules=yes",
        "ProtectControlGroups=yes", "ProtectProc=invisible", "RestrictSUIDSGID=yes", "LockPersonality=yes",
-       "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX", "TemporaryFileSystem=/root:mode=0755 /home /srv /mnt",
-       "InaccessiblePaths=" + " ".join(f"-{x}" for x in CLOSED), "MemoryMax=1500M", "TasksMax=256", "CPUQuota=150%"]
+       "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX", "TemporaryFileSystem=/root:mode=0755 /var/lib:mode=0755 /home /srv /mnt",
+       "InaccessiblePaths=" + " ".join(f"-{x}" for x in CLOSED), "MemoryMax=1500M", "TasksMax=256", "CPUQuota=150%",
+       f"LimitFSIZE={SPEC.FILE_LIMIT_MB}M"]
 BOXED = set(os.environ.get("CREW_BOXED", "dsh").split())
 FREE = ["hermes", "-p", "t27coder", "-z", "{text}"]
-FREE_ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
-SEES = {"hermes": [f"BindReadOnlyPaths={HERMES}/hermes-agent {HERMES}/tools", f"BindPaths={HOME}/hermes:{PROFILE}", f"BindPaths={HOME}/installs:{HERMES}/installs"],
-        "dsh": ["BindReadOnlyPaths=/root/deepseek-harness"]}
+FREE_ENV = {**{k: v for k, v in os.environ.items() if k != SPEC.SHELL_VAR}, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
+# /var/lib is empty inside the box but for what is named here: the one folder to write in, the rest to read.
+SEES = {"hermes": [f"BindReadOnlyPaths={HERMES}/hermes-agent {HERMES}/tools", f"BindPaths={HOME}/hermes:{PROFILE}", f"BindPaths={HOME}/installs:{HERMES}/installs",
+                   f"BindPaths={HOME}/work {HOME}/home"],
+        "dsh": ["BindReadOnlyPaths=/root/deepseek-harness", f"BindPaths={HOME}/work", f"BindReadOnlyPaths={HOME}/dsh.yml -{HOME}/AGENTS.md"]}
+# Inside the box, as the user of the box: the folder of the run is made, the law is put in it, the program is run.
+# Root never writes into a folder the agent can write into.
+PRELUDE = 'mkdir -p -- "$1/.home" || exit 70; cp -f -- "$2" "$1/AGENTS.md" 2>/dev/null; cd -- "$1" || exit 70; shift 2; exec "$@"'
+WALLED = False
+
+
+def wall_rules(uid):
+    """The network of the box's user: of this machine only name lookup and the models, and no private network."""
+    ports = ", ".join(str(x) for x in SPEC.OWN_PORTS)
+    lines = [f"meta skuid != {uid} accept", "udp dport 53 accept", f"fib daddr type local tcp dport {{ {ports} }} accept",
+             "fib daddr type local reject", f"ip daddr {{ {', '.join(SPEC.PRIVATE_NETS)} }} reject", "ip6 daddr { fc00::/7, fe80::/10 } reject"]
+    body = "\n".join(f"        {x}" for x in lines)
+    return ("add table inet t27crew\ndelete table inet t27crew\ntable inet t27crew {\n    chain out {\n"
+            f"        type filter hook output priority 0; policy accept;\n{body}\n    }}\n}}\n")
+
+
+def wall():
+    """Puts the wall up. Without it there is no shell: the services of this machine listen without a password."""
+    global WALLED
+    try:
+        r = subprocess.run(["nft", "-f", "-"], input=wall_rules(pwd.getpwnam(USER).pw_uid), capture_output=True, text=True, timeout=30, check=False)
+        WALLED = r.returncode == 0
+    except (OSError, KeyError, subprocess.SubprocessError):
+        WALLED = False
+    if not WALLED:
+        print(json.dumps({"wall": False, "why": "nft refused: no shell for anyone"}), flush=True)
+    return WALLED
+
+
+def shell_open(name, inside):
+    have = {"listed": name in SPEC.SHELL_AGENTS, "boxed": inside, "walled": WALLED}
+    return all(have[x] for x in SPEC.SHELL_NEEDS)
+
+
+def env_for(name, inside, run):
+    """The environment of one run. The open mode of the harness is set here and nowhere else."""
+    if not inside:
+        return dict(FREE_ENV)
+    env = dict(ENV)
+    if name == "dsh":
+        env["HOME"] = f"{HOME}/work/{run}/.home"  # a home per run: what one run leaves there orders no other
+    if shell_open(name, inside):
+        env[SPEC.SHELL_VAR] = SPEC.SHELL_MODE
+    return env
 
 
 def furnish():
@@ -102,38 +156,67 @@ def furnish():
         pwd.getpwnam(USER)
     except KeyError:
         subprocess.run(["useradd", "--system", "--home-dir", HOME, "--shell", "/usr/sbin/nologin", USER], check=True)
+    os.makedirs(HOME, exist_ok=True)
+    os.chown(HOME, 0, pwd.getpwnam(USER).pw_gid)  # the folder of folders is root's: nothing in it can be swapped for a link
+    os.chmod(HOME, 0o750)
     for x in ("work", "home", "hermes", "installs"):
+        if os.path.islink(f"{HOME}/{x}"):
+            os.unlink(f"{HOME}/{x}")
         os.makedirs(f"{HOME}/{x}", exist_ok=True)
-    with open(f"{HOME}/dsh.yml", "w", encoding="utf-8") as f:
-        f.write(DSH_PATCH)
-    if not os.path.exists(f"{HOME}/hermes/config.yaml"):
-        with open(f"{HOME}/hermes/config.yaml", "w", encoding="utf-8") as f:
-            f.write(HERMES_CONFIG)
+        os.chown(f"{HOME}/{x}", pwd.getpwnam(USER).pw_uid, pwd.getpwnam(USER).pw_gid)
+    write_own(f"{HOME}/dsh.yml", DSH_PATCH)
+    law = f"{HERE}/AGENTS.md"
+    if os.path.exists(law):
+        with open(law, encoding="utf-8") as f:
+            text = f.read()
+        write_own(f"{HOME}/AGENTS.md", text)
+        for x in ("home", "hermes"):
+            write_new(f"{HOME}/{x}/AGENTS.md", text, replace=True)
+    write_new(f"{HOME}/hermes/config.yaml", HERMES_CONFIG)
     for one in glob.glob(f"{HERMES}/installs/*/"):
         mine = f"{HOME}/installs/{os.path.basename(one[:-1])}"
+        if os.path.islink(mine):
+            os.unlink(mine)
         os.makedirs(mine, exist_ok=True)
         for x in os.scandir(one):
             if x.is_dir(follow_symlinks=False):
-                os.makedirs(f"{mine}/{x.name}", exist_ok=True)
+                if not os.path.islink(f"{mine}/{x.name}"):
+                    os.makedirs(f"{mine}/{x.name}", exist_ok=True)
                 if x.name in ("environments", "pm-runtime"):
                     SEES["hermes"].append(f"BindReadOnlyPaths={x.path}")
-            elif x.is_file() and not os.path.exists(f"{mine}/{x.name}"):
-                shutil.copyfile(x.path, f"{mine}/{x.name}")
-    law = f"{os.path.dirname(os.path.abspath(__file__))}/AGENTS.md"
-    if os.path.exists(law):
-        for x in ("work", "home", "hermes"):
-            shutil.copyfile(law, f"{HOME}/{x}/AGENTS.md")
-    subprocess.run(["chown", "-R", f"{USER}:{USER}", HOME], check=True)
-    os.chmod(HOME, 0o750)
+            elif x.is_file():
+                with open(x.path, "rb") as f:
+                    write_new(f"{mine}/{x.name}", f.read())
+    subprocess.run(["chown", "-R", "-P", f"{USER}:{USER}", f"{HOME}/home", f"{HOME}/hermes", f"{HOME}/installs"], check=True)
 
 
-def boxed(name, unit, line, wait):
+def write_own(path, text):
+    """A file of root in the folder of root: the agent reads it and cannot change it."""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chown(path, 0, pwd.getpwnam(USER).pw_gid)
+    os.chmod(path, 0o640)
+
+
+def write_new(path, data, replace=False):
+    """A file in a folder the agent can write into: never through a link it may have left there."""
+    if replace and os.path.lexists(path):
+        os.unlink(path)
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    except FileExistsError:
+        return
+    with os.fdopen(fd, "wb") as f:
+        f.write(data.encode() if isinstance(data, str) else data)
+
+
+def boxed(name, unit, line, wait, run):
     out = ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit={unit}", f"--working-directory={HOME}/work"]
     for x in [*BOX, *SEES[name], f"RuntimeMaxSec={int(wait) + 30}"]:
         out += ["-p", x]
-    for k, v in ENV.items():
+    for k, v in env_for(name, True, run).items():
         out += ["-E", f"{k}={v}"]
-    return out + ["--", *line]
+    return out + ["--", "/bin/sh", "-c", PRELUDE, "crew", f"{HOME}/work/{run}", f"{HOME}/AGENTS.md", *line]
 
 
 state = {name: {"awake": False, "at": 0.0, "why": "not asked yet"} for name in RUN}
@@ -198,8 +281,9 @@ def ask(name, text, wait=WAIT_S, run=""):
         line = [text if x == "{text}" else x for x in (RUN[name] if name in BOXED else FREE)]
         unit = f"t27-box-{name}-{secrets.token_hex(4)}"
         inside = name in BOXED
-        r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait)) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                             start_new_session=True, cwd=f"{HOME}/work", env=None if inside else FREE_ENV)
+        run_dir = run if re.match(SPEC.TRACE, run) else secrets.token_hex(9)
+        r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait), run_dir) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True, cwd=f"{HOME}/work", env=None if inside else env_for(name, False, run_dir))
         running[name] = (run, r, unit)
         out, err = r.communicate("" if text in line else text, timeout=max(1, min(WAIT_MAX, wait)))
         said = clean(out)
@@ -261,9 +345,11 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--ask"]:  # by hand: crew-gate.py --ask < line.json
         furnish()
+        wall()
         print(json.dumps(ask(**json.load(sys.stdin)), ensure_ascii=False))
         sys.exit()
     furnish()
+    wall()
     folder = os.path.dirname(SOCKET)
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(SOCKET):

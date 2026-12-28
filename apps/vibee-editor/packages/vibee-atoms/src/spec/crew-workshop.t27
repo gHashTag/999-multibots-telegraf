@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crew-workshop.t27 -- what a boxed agent of the chat may do, and what the chat shows of it.
+// Host: 999-multibots-telegraf: deploy/t27-services/crew-gate.py reads the generated crew_workshop_gen.py;
+// apps/vibee-editor (render crew routes and runs, the player's cards) reads crew-workshop.gen.ts.
+// Trace: owner 2026-12-29 (translated): "the agents in the chat can do nothing; fix it so that the whole
+// development is seen in the chats".
+// phi^2 + 1/phi^2 = 3 | TRINITY
+// Every rule here is a table: the gate is Python, and `t27c gen-python` lowers declarations, not bodies.
+
+module automation::crew_workshop {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crew-workshop";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The shell. The inner sandbox of the harness has no runner on the server, so it is switched off for a
+    // program only when every one of these holds; the outer box of the gate is the guard.
+    pub const SHELL_AGENTS : [1]str = ["dsh"];
+    pub const SHELL_NEEDS : [3]str = ["listed", "boxed", "walled"];
+    pub const SHELL_VAR : str = "DSH_PERMISSION_MODE";
+    pub const SHELL_MODE : str = "danger-full-access";
+    // "walled": of this machine a boxed program reaches these ports only (name lookup and the ladder of models),
+    // and nothing of the private networks.
+    pub const OWN_PORTS : [2]u32 = [53, 3131];
+    pub const PRIVATE_NETS : [5]str = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10"];
+    // Files anyone on the server may read and no agent should.
+    pub const HIDDEN : [1]str = ["/etc/t27ai-bot.env"];
+    // What answers inside the box, measured 2026-12-29, and what does not.
+    pub const PROGRAMS : [4]str = ["git", "node", "python3", "zig"];
+    pub const ABSENT : [3]str = ["gh", "bun", "cargo"];
+
+    // The workshop: public repositories only. The box has an open network, so nothing private is ever listed.
+    pub const REPOS : u32 = 4;
+    pub const REPO_NAMES : [4]str = ["t27", "t27-god-mode", "t27-apps-factory", "trinity"];
+    pub const REPO_SLUGS : [4]str = ["Trinity-S-AI-DNA/t27", "Trinity-S-AI-DNA/t27-god-mode", "Trinity-S-AI-DNA/t27-apps-factory", "Trinity-S-AI-DNA/trinity"];
+    pub const REPO_BRANCHES : [4]str = ["master", "main", "main", "main"];
+    pub const REPO_HOST : str = "https://github.com/";
+    pub const MIRROR_FRESH_MIN : u32 = 30;
+    // The rule by which the work of old runs goes away: too old, too many, or too large together (oldest first).
+    pub const KEEP_HOURS : u32 = 48;
+    pub const RUNS_KEEP : u32 = 8;
+    pub const DISK_MB : u32 = 3072;
+    pub const FILE_LIMIT_MB : u32 = 256;
+    // Under this much free room on the disk no repository is opened.
+    pub const FREE_MIN_GB : u32 = 6;
+
+    // INV-02: without a trace id nothing starts.
+    pub const TRACE : str = "^[A-Za-z0-9_-]{8,64}$";
+
+    // What the chat is shown of a run.
+    pub const COMMAND_TOOLS : [1]str = ["bash"];
+    pub const READ_TOOLS : [3]str = ["read", "grep", "glob"];
+    pub const WRITE_TOOLS : [2]str = ["write", "edit"];
+    pub const WHAT_CHARS : u32 = 300;
+    pub const TAIL_LINES : u32 = 12;
+    pub const LINE_CHARS : u32 = 240;
+    pub const FILES_MAX : u32 = 30;
+    pub const PATCH_CHARS : u32 = 6000;
+    pub const EVENTS_MAX : u32 = 240;
+    pub const SECRET_CUT : str = "[secret cut]";
+    pub const SECRETS : [11]str = ["gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|SERVICE_KEY)[A-Z0-9_]*[=:] *[^ ]{8,}", "://[^/@ ]+:[^/@ ]+@"];
+
+    // A pull request: a draft, from a branch of its own, never a default branch, never a merge.
+    pub const PR_PREFIX : str = "crew/";
+    pub const PR_DRAFT : bool = true;
+    pub const PR_MERGES : bool = false;
+    pub const PR_NEVER : [2]str = ["main", "master"];
+    pub const NOT_CONNECTED : str = "not connected";
+
+    test "only a listed, boxed and walled program gets a shell" {
+        assert(SHELL_NEEDS.len == 3);
+        assert(SHELL_AGENTS.len == 1);
+        assert(SHELL_AGENTS[0] == "dsh");
+    }
+    test "of this machine only name lookup and the models" {
+        assert(OWN_PORTS.len == 2);
+        assert(OWN_PORTS[1] == 3131);
+    }
+    test "every repository has its three parts" {
+        assert(REPO_NAMES.len == REPOS);
+        assert(REPO_SLUGS.len == REPOS);
+        assert(REPO_BRANCHES.len == REPOS);
+    }
+    test "old work goes away" {
+        assert(RUNS_KEEP >= 1);
+        assert(KEEP_HOURS >= 1);
+        assert(DISK_MB <= 4096);
+    }
+    test "a pull request is a draft and nothing is merged" {
+        assert(PR_DRAFT);
+        assert(PR_MERGES == false);
+        assert(PR_PREFIX == "crew/");
+    }
+}
+// phi^2 + 1/phi^2 = 3 | TRINITY

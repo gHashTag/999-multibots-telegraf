@@ -1,4 +1,5 @@
 /** The thin host of agent-run.t27: it walks the table and adds no rule. */
+import { TRACE } from './spec/crew-workshop.gen'
 import {
   EVENT,
   FROM,
@@ -38,3 +39,6 @@ export function runNext(
   })
   return row < 0 ? state : TO[row]
 }
+
+/** INV-02: the trace id a run must have before anything starts. */
+export const traced = (id: string) => new RegExp(TRACE).test(id) // t27-plumbing: applies the spec's own pattern

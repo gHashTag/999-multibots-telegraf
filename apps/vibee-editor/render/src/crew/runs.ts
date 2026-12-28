@@ -14,6 +14,7 @@ import {
   RUN_INITIAL,
   runEnded,
   runNext,
+  traced,
   type RunEvent,
   type RunState,
 } from '../../../packages/vibee-atoms/src/agent-run'
@@ -455,6 +456,8 @@ export async function startRun(
     note: '',
     since: (deps.now ?? Date.now)(),
   }
+  // INV-02: without a trace id nothing starts.
+  if (!traced(run.id)) throw new Error('a run without a trace')
   await save(deps.db, run)
   void drive(deps, run)
   return run
