@@ -171,7 +171,15 @@ export async function handleCrew(
   if (body.do === 'pr') {
     const id = typeof body.id === 'string' ? body.id : ''
     return traced(id)
-      ? json(200, await door({ do: 'pr', run: id, repo: String(body.repo) }))
+      ? json(
+          200,
+          await door({
+            do: 'pr',
+            run: id,
+            repo: String(body.repo),
+            commit: String(body.commit),
+          })
+        )
       : json(400, { ok: false, error: 'no trace' })
   }
   const agent = crewName(body.agent)

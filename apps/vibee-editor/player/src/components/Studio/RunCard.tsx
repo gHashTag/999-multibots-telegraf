@@ -68,7 +68,7 @@ function DiffCard({
     <KitCard className="work-diff" data-testid="work-diff">
       <header>
         <b>{diff.repo}</b>
-        <span>{c.files(diff.files.length + diff.more)}</span>
+        <span>{c.files(diff.files.length)}</span>
         <em className="work-plus">+{sum('plus')}</em>
         <em className="work-minus">−{sum('minus')}</em>
       </header>
@@ -92,8 +92,12 @@ function DiffCard({
           </li>
         ))}
       </ul>
-      {diff.more ? <p className="studio-note">{c.more(diff.more)}</p> : null}
-      {done?.url ? (
+      {diff.cut ? <p className="studio-note">{c.notWhole(diff.cut)}</p> : null}
+      {diff.blocked ? (
+        <p className="studio-note" role="status">
+          {c.blocked[diff.blocked] ?? diff.blocked}
+        </p>
+      ) : done?.url ? (
         <a href={done.url} target="_blank" rel="noreferrer">
           {c.prOpen}
         </a>
@@ -102,9 +106,11 @@ function DiffCard({
           disabled={pr === 'busy'}
           onClick={() => {
             setPr('busy')
-            void openPr(diff.branch.slice(PR_PREFIX.length), diff.repo).then(
-              setPr
-            )
+            void openPr(
+              diff.branch.slice(PR_PREFIX.length),
+              diff.repo,
+              diff.commit
+            ).then(setPr)
           }}
         >
           {c.pr}
@@ -114,7 +120,7 @@ function DiffCard({
         <p className="studio-note" role="status">
           {done.error === 'not connected'
             ? c.prOff
-            : `${c.prFailed}: ${done.error}`}
+            : (c.blocked[done.error] ?? `${c.prFailed}: ${done.error}`)}
         </p>
       ) : null}
     </KitCard>
@@ -181,7 +187,8 @@ export function WorkLog({
         </details>
       ) : null}
       {diffs.map(d => (
-        <DiffCard key={`${d.repo} ${d.branch}`} diff={d} lang={lang} />
+        // One press belongs to one commit: a new commit is a new card.
+        <DiffCard key={`${d.repo} ${d.commit}`} diff={d} lang={lang} />
       ))}
     </>
   )

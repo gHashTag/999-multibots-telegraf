@@ -27,8 +27,12 @@ const events: CrewEvent[] = [
     repo: 't27',
     commit: 'a'.repeat(40),
     branch: 'crew/0123456789ab',
-    more: 0,
-    files: [{ path: 'a.t27', plus: 3, minus: 1, patch: '+x', cut: true }],
+    blocked: '',
+    cut: 1,
+    files: [
+      { path: 'a.t27', plus: 3, minus: 1, patch: '+x', cut: false },
+      { path: 'big.bin', plus: 0, minus: 0, patch: '', cut: true },
+    ],
   },
 ]
 
@@ -51,10 +55,40 @@ describe('what the agent did, in the talk', () => {
     render(<WorkLog events={events} lang="en" running={false} />)
     const card = at('work-diff')
     expect(card.textContent).toContain('a.t27+3−1')
-    expect(card.textContent).toContain('Output was cut')
+    expect(card.textContent).toContain('big.bin')
+    expect(card.textContent).toContain('1 files are not shown whole')
     await act(async () => card.querySelector('button')!.click())
     expect(card.textContent).toContain('GitHub is not connected')
-    expect(open).toHaveBeenCalledWith('0123456789ab', 't27')
+    expect(open).toHaveBeenCalledWith('0123456789ab', 't27', 'a'.repeat(40))
+  })
+
+  it('gives a new commit a new press, and no press to what cannot be sent', async () => {
+    const open = vi
+      .spyOn(crew, 'openPr')
+      .mockResolvedValue({ url: 'https://x' })
+    open.mockClear()
+    const [diff] = events.slice(-1) as Extract<CrewEvent, { ev: 'diff' }>[]
+    render(<WorkLog events={[diff]} lang="en" running={false} />)
+    await act(async () => at('work-diff').querySelector('button')!.click())
+    expect(at('work-diff').querySelector('a')).toBeTruthy()
+    render(
+      <WorkLog
+        events={[{ ...diff, commit: 'b'.repeat(40) }]}
+        lang="en"
+        running={false}
+      />
+    )
+    expect(at('work-diff').querySelector('a')).toBeNull()
+    expect(at('work-diff').querySelector('button')).toBeTruthy()
+    render(
+      <WorkLog
+        events={[{ ...diff, blocked: 'secret' }]}
+        lang="en"
+        running={false}
+      />
+    )
+    expect(at('work-diff').querySelector('button')).toBeNull()
+    expect(at('work-diff').textContent).toContain('holds a secret')
   })
 
   it('is nothing when there was nothing', () => {

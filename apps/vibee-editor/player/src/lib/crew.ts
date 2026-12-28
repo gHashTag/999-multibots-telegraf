@@ -72,12 +72,13 @@ export const seeRun = (id: string): Promise<RunAnswer> =>
 /** The owner's press: what a run committed goes up as a draft pull request. */
 export const openPr = (
   id: string,
-  repo: string
+  repo: string,
+  commit: string
 ): Promise<{ url?: string; error?: string }> =>
   fetch(`${API_BASE}/api/crew`, {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ do: 'pr', id, repo }),
+    body: JSON.stringify({ do: 'pr', id, repo, commit }),
   })
     .then(async r => {
       const a = (await r.json()) as { url?: string; error?: string }

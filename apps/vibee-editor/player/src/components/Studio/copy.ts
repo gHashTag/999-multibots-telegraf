@@ -31,7 +31,8 @@ export interface WorkCopy {
   earlier: (n: number) => string
   clipped: string
   files: (n: number) => string
-  more: (n: number) => string
+  notWhole: (n: number) => string
+  blocked: Record<string, string>
   pr: string
   prOpen: string
   prOff: string
@@ -151,7 +152,15 @@ const RU: StudioCopy = {
       earlier: n => `Ещё ${n} строк выше не показаны`, // cyrillic-ok
       clipped: 'Вывод обрезан', // cyrillic-ok
       files: n => `Файлов: ${n}`, // cyrillic-ok
-      more: n => `И ещё файлов: ${n}`, // cyrillic-ok
+      notWhole: n => `Не целиком показаны файлы: ${n}`, // cyrillic-ok
+      blocked: {
+        path: 'Нельзя отправить: в изменении есть необычное имя файла или файлы git и GitHub.', // cyrillic-ok
+        mode: 'Нельзя отправить: в изменении есть ссылка или подмодуль.', // cyrillic-ok
+        secret: 'Нельзя отправить: в изменении есть секрет.', // cyrillic-ok
+        'too large': 'Нельзя отправить: изменение слишком большое.', // cyrillic-ok
+        'changed since it was shown':
+          'Изменение уже другое: смотри новую карточку.', // cyrillic-ok
+      },
       pr: 'Открыть черновик PR', // cyrillic-ok
       prOpen: 'Черновик PR открыт', // cyrillic-ok
       prOff: 'GitHub не подключён: нужен ключ владельца на сервере.', // cyrillic-ok
@@ -387,7 +396,15 @@ const EN: StudioCopy = {
       earlier: n => `${n} earlier lines not shown`,
       clipped: 'Output was cut',
       files: n => `${n} files`,
-      more: n => `${n} more files`,
+      notWhole: n => `${n} files are not shown whole`,
+      blocked: {
+        path: 'Cannot be sent: the change holds an unusual file name, or files of git or GitHub.',
+        mode: 'Cannot be sent: the change holds a link or a submodule.',
+        secret: 'Cannot be sent: the change holds a secret.',
+        'too large': 'Cannot be sent: the change is too large.',
+        'changed since it was shown':
+          'The change is a different one now: see the new card.',
+      },
       pr: 'Open a draft pull request',
       prOpen: 'The draft pull request is open',
       prOff: "GitHub is not connected: the server needs the owner's key.",

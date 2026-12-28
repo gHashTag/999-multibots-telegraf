@@ -66,7 +66,10 @@ export type CrewEvent = { who?: string } & (
       repo: string
       commit: string
       branch: string
-      more: number
+      /** Why it cannot go up as a pull request; empty when it can. */
+      blocked: string
+      /** How many files are not shown whole. */
+      cut: number
       files: {
         path: string
         plus: number
