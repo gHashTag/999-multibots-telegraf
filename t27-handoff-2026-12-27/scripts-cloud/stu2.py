@@ -1,0 +1,16 @@
+exec(open('/tmp/kit/stu.py').read())
+with sync_playwright() as p:
+    br=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    for w in (1440,360):
+        c,pg,e=ctx(br,w)
+        pg.goto('https://app.t27.ai/agents?user=1&bar=1');pg.wait_for_timeout(900);rep(pg,'sagents',w,e)
+        b=pg.locator('a[aria-label^=TRI]').bounding_box();pg.mouse.click(b['x']+b['width']/2,b['y']+25);pg.wait_for_timeout(700);print(pg.url, pg.locator('[aria-pressed=true]').all_inner_texts())
+        rep(pg,'schat',w,e)
+        pg.fill('.chat-input--area','Кофейня у дома, 7 слайдов');pg.click('.send-btn');pg.wait_for_timeout(9000);rep(pg,'sdeck',w,e)
+        pg.click('.studio-bar .kit-pick button');pg.wait_for_timeout(400);rep(pg,'spick',w,e)
+        c.close()
+    c,pg,e=ctx(br,1440);pg.goto('https://app.t27.ai/chat?user=1&bar=1');pg.wait_for_timeout(900);pg.click('.studio-holidays button >> nth=0');pg.wait_for_timeout(9000);rep(pg,'sgift',1440,e)
+    c.close();c,pg,e=ctx(br,360);pg.goto('https://app.t27.ai/chat?user=1&bar=1');pg.wait_for_timeout(900);pg.click('.studio-holidays button >> nth=0');pg.wait_for_timeout(9000);rep(pg,'sgift',360,e)
+    code=pg.evaluate("JSON.parse(localStorage.getItem('t27-studio:self')||Object.entries(localStorage).find(x=>x[0].startsWith('t27-studio'))[1])[0].code");print(len(code))
+    pg.goto('https://app.t27.ai/gift.html?size=1080x1920#'+code);pg.wait_for_timeout(9000);rep(pg,'slink',360,e)
+    br.close()

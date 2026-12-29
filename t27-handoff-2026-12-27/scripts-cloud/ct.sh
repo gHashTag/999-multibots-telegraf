@@ -1,0 +1,2 @@
+. /tmp/env.sh; cd /home/claude/vt/apps/vibee-editor/player; N=c$(date +%s); psql "postgresql://postgres@127.0.0.1:5544/postgres" -qc "CREATE DATABASE $N"
+for f in "$@"; do (unset NODE_PATH; CHATS_DB="postgresql://postgres@127.0.0.1:5544/$N" FILES_DB="postgresql://postgres@127.0.0.1:5544/$N" PROMO_DB="postgresql://postgres@127.0.0.1:5544/$N" ROOMS_DB="postgresql://postgres@127.0.0.1:5544/$N" node /home/claude/vt-run.cjs $PWD $f 2>&1 | tail -40); done

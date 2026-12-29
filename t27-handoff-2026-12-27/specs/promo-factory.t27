@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/promo-factory.t27 -- the factory of promotion: what goes out, how often, on whose behalf, and how it is counted.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/promo/ keeps the plan and sends, the player films the star
+// particles (components/Promo/) and shows the plan in the chat of the Telegram member.
+// Trace: owner 2026-12-27 (translated): "let the agent offer promotion in Telegram by itself, in our visual style, from the
+// factory of star particles; stories and posts to the Trinity group, promoting our bots, Leela, GIVEL and Good Time";
+// "posting that is regular and frequent, contracts in T27; the main thing promoted is the language T27, our site and the
+// agent"; "Instagram the same way, posts and stories; conversion through UTM tags"; "managers of every bot earn the same
+// way, each with a userbot of their own".
+// Reused, not repeated: the UTM tags are those of render/src/agent/utm.ts, the arrivals those of agent/traffic.ts, the
+// connection of Instagram is meta-connect.t27, the session is the person's own (tg_sessions), the drawings and the
+// facts of the lessons are those of t27.ai (specs/chat/home-chat.t27).
+// Read before writing, core.telegram.org 2026-12-27: a user posts a story by stories.sendStory, with a link area on it; a
+// bot posts one only for a business account that connected it; an affiliate program (payments.connectStarRefBot) gives a
+// person a link of their own, and Telegram itself pays the share in Stars. Instagram takes 100 posts a day through its API.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: the plan and the counting are tested on a real Postgres; what was sent is told by Telegram's own answer.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::promo_factory {
+    pub const KIND : str = "automation";
+    pub const ID : str = "promo-factory";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- what is promoted: the language first, then the site and the agent, then the bots
+    pub const TOPICS : [6]str = ["t27", "site", "agent", "leela", "givel", "goodtime"];
+    // The turn of the topics, one step a day part; it begins again after the last.
+    pub const TURN : [10]str = ["t27", "agent", "t27", "leela", "t27", "site", "t27", "givel", "t27", "goodtime"];
+    pub const TURN_T27 : u32 = 5;
+
+    // ---- when: minutes of the day in UTC; Moscow is three hours ahead
+    pub const POST_AT : [3]u32 = [420, 720, 1020];
+    pub const STORY_AT : [2]u32 = [540, 900];
+    pub const PLAN_DAYS : u32 = 7;
+    // The same subject does not come back sooner.
+    pub const REPEAT_DAYS : u32 = 21;
+    // What missed its hour is skipped, never sent in a heap.
+    pub const LATE_MAX_MIN : u32 = 90;
+    pub const TICK_S : u32 = 60;
+    pub const DAY_MS : u32 = 86400000;
+    // Instagram: under its own ceiling of 100 a day by far.
+    pub const INSTAGRAM_A_DAY_MAX : u32 = 10;
+
+    // ---- whose word lets it go
+    // Nothing leaves before its owner has seen the plan and pressed start; after that it goes by itself until paused.
+    pub const STARTS_BY_PRESS : bool = true;
+    // Only places where the person is an admin with the right to post. Nobody is written to in private.
+    pub const ONLY_OWN_PLACES : bool = true;
+    pub const PLACES_MAX : u32 = 10;
+    // A message whose fate is not known is not sent again.
+    pub const NEVER_TWICE : bool = true;
+    pub const STATES : [6]str = ["planned", "sending", "sent", "failed", "skipped", "unknown"];
+
+    // ---- what it looks like: star particles, three slides
+    pub const SLIDES : u32 = 3;
+    pub const POST_SIZE : str = "1080x1350";
+    pub const STORY_SIZE : str = "720x1280";
+    // Raised when the drawings change: pictures of an older look are taken again.
+    pub const LOOK : u32 = 1;
+    pub const MEDIA_MAX : u32 = 29000000;
+
+    // ---- how it is counted and who earns
+    pub const UTM_SOURCES : [2]str = ["telegram", "instagram"];
+    pub const UTM_MEDIUMS : [2]str = ["post", "story"];
+    // A manager posts from an account of their own, to places of their own, with links of their own.
+    pub const MANAGER_HAS_OWN_ACCOUNT : bool = true;
+    // The share is paid by Telegram's own affiliate program; its size is the word of the owner of the bot.
+    pub const SHARE_SET_BY_OWNER : bool = true;
+
+    test "the language is spoken of most" {
+        assert(TURN[0] == "t27");
+        assert(TURN_T27 * 2 >= 10);
+    }
+    test "posts and stories do not meet" {
+        assert(POST_AT[0] < STORY_AT[0]);
+        assert(STORY_AT[0] < POST_AT[1]);
+        assert(POST_AT[1] < STORY_AT[1]);
+        assert(STORY_AT[1] < POST_AT[2]);
+    }
+    test "nothing goes out without a press, nor twice" {
+        assert(STARTS_BY_PRESS);
+        assert(NEVER_TWICE);
+        assert(ONLY_OWN_PLACES);
+    }
+    test "a story is under the thirty megabytes of Telegram" {
+        assert(MEDIA_MAX < 30000000);
+    }
+    test "the plan is shorter than the memory of what was said" {
+        assert(PLAN_DAYS < REPEAT_DAYS);
+        assert(INSTAGRAM_A_DAY_MAX <= 100);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -1,0 +1,232 @@
+From 3e397761c2fa1bb7cb01e4a7c2d47a50bed8d32e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 03:07:09 +0000
+Subject: [PATCH 2/9] feat(files): a shelf of files on our own server, by MCP,
+ by a link and from the chat; the way to the passport is open
+
+---
+ .../player/src/pages/HiveAccount.test.tsx     |  16 +++
+ deploy/t27-services/voice-gate.py             | 130 ++++++++++++++++++
+ deploy/t27-services/voice-install.sh          |  38 +++++
+ 3 files changed, 184 insertions(+)
+ create mode 100644 deploy/t27-services/voice-gate.py
+ create mode 100644 deploy/t27-services/voice-install.sh
+
+diff --git a/apps/vibee-editor/player/src/pages/HiveAccount.test.tsx b/apps/vibee-editor/player/src/pages/HiveAccount.test.tsx
+index 327a7c1..e1926ae 100644
+--- a/apps/vibee-editor/player/src/pages/HiveAccount.test.tsx
++++ b/apps/vibee-editor/player/src/pages/HiveAccount.test.tsx
+@@ -15,6 +15,9 @@ vi.mock('@/lib/apiFetch', () => ({
+       ? catalogApi(url, init)
+       : api(url, init),
+ }))
++// The passport is closed here: its door is told apart in its own test below.
++const passport = vi.hoisted(() => vi.fn())
++vi.mock('@/lib/passport', () => ({ loadPassport: passport }))
+ vi.mock('@/config', () => ({ API_BASE: 'https://render.example.test' }))
+ vi.mock('@/atoms', async () => {
+   const { atom } = await import('jotai')
+@@ -417,7 +420,20 @@ describe('personal contribution account', () => {
+     expect(container.textContent).toContain('Проверено 1 из 2. 1 сейчас')
+   })
+ 
++  it('shows the way to the passport to whom the server opens it', async () => {
++    passport.mockResolvedValueOnce({})
++    await act(async () =>
++      root.render(
++        <MemoryRouter>
++          <HiveAccountLink isOwn />
++        </MemoryRouter>
++      )
++    )
++    expect(container.querySelector('a')?.getAttribute('href')).toBe('/passport')
++  })
++
+   it('offers the profile entry only on the own profile without requiring club state', async () => {
++    passport.mockRejectedValueOnce(new Error('closed'))
+     await act(async () =>
+       root.render(
+         <MemoryRouter>
+diff --git a/deploy/t27-services/voice-gate.py b/deploy/t27-services/voice-gate.py
+new file mode 100644
+index 0000000..365114b
+--- /dev/null
++++ b/deploy/t27-services/voice-gate.py
+@@ -0,0 +1,130 @@
++#!/usr/bin/env python3
++"""The door to our own voice service (deployment/voice-clone, Qwen3-TTS) on this server.
++
++The model takes three gigabytes, so its container sleeps: a line wakes it, and ten minutes without lines put it to
++sleep again. The passport process stands in front (src/voice/voice.ts): it reads the sample from the person's own
++passport and asks for the consent; here nobody is known by name and no sample is kept. One JSON line in, one out:
++
++    {"text": "...", "lang": "ru", "ref": "<base64 of the sample>"} -> {"ok": true, "wav": "<base64>", "seconds": 7.4}
++"""
++import base64
++import hashlib
++import json
++import os
++import socketserver
++import subprocess
++import tempfile
++import threading
++import time
++import urllib.error
++import urllib.request
++
++SOCKET = os.environ.get("VOICE_SOCKET", "/run/t27-crew/voice.sock")
++HOME = os.environ.get("VOICE_HOME", "/opt/t27-voice")
++BASE = os.environ.get("VOICE_BASE", "http://127.0.0.1:8098")
++NAME, GROUP = "t27-voice", 65534
++WAKE_S, SPEAK_S, IDLE_S, SAMPLE_S, TEXT_MAX = 240, 900, 600, 12, 600
++KEY = open(f"{HOME}/key", encoding="ascii").read().strip()
++turn = threading.Lock()
++last = [0.0]
++
++
++def up():
++    try:
++        with urllib.request.urlopen(f"{BASE}/health", timeout=3) as r:
++            return json.loads(r.read())["ok"] is True
++    except (OSError, ValueError, KeyError):
++        return False
++
++
++def wake():
++    if up():
++        return True
++    subprocess.run(["docker", "start", NAME], capture_output=True, timeout=60, check=False)
++    end = time.time() + WAKE_S
++    while time.time() < end:
++        if up():
++            return True
++        time.sleep(2)
++    return False
++
++
++def sleeper():
++    while True:
++        time.sleep(60)
++        if last[0] and time.time() - last[0] > IDLE_S and turn.acquire(blocking=False):
++            try:
++                subprocess.run(["docker", "stop", "-t", "5", NAME], capture_output=True, timeout=60, check=False)
++                last[0] = 0.0
++            finally:
++                turn.release()
++
++
++def sample(raw):
++    """Twelve seconds of clean speech and the words in them: the model clones best when it knows the words."""
++    with tempfile.TemporaryDirectory() as d:
++        open(f"{d}/in", "wb").write(raw)
++        cut = ["ffmpeg", "-y", "-loglevel", "error", "-i", f"{d}/in", "-af", "silenceremove=start_periods=1:start_threshold=-40dB", "-t", str(SAMPLE_S), "-ac", "1", "-ar", "24000", f"{d}/ref.wav"]
++        subprocess.run(cut, check=True, timeout=60)
++        wav = open(f"{d}/ref.wav", "rb").read()
++        # Only the words are remembered, under the digest of the sound they belong to, for root alone.
++        at = f"{HOME}/words/{hashlib.sha256(wav).hexdigest()}"
++        if not os.path.exists(at):
++            subprocess.run(["whisper", f"{d}/ref.wav", "--model", "small", "--fp16", "False", "--output_format", "txt", "--output_dir", d], check=True, timeout=600, capture_output=True)
++            open(at, "w", encoding="utf-8").write(open(f"{d}/ref.txt", encoding="utf-8").read().replace("\n", " ").strip())
++        return wav, open(at, encoding="utf-8").read()
++
++
++def speak(q):
++    text = str(q.get("text", "")).strip()[:TEXT_MAX]
++    if not text or not q.get("ref"):
++        return {"ok": False, "error": "text and ref"}
++    if not turn.acquire(timeout=1):
++        return {"ok": False, "error": "busy"}
++    try:
++        last[0] = time.time()
++        wav, words = sample(base64.b64decode(q["ref"]))
++        if not wake():
++            return {"ok": False, "error": "the voice did not wake"}
++        body = json.dumps({"input": text, "lang": str(q.get("lang") or "ru")[:3], "ref_b64": base64.b64encode(wav).decode(), **({"ref_text": words} if words else {})}).encode()
++        ask = urllib.request.Request(f"{BASE}/speak", body, {"Content-Type": "application/json", "Authorization": f"Bearer {KEY}"})
++        with urllib.request.urlopen(ask, timeout=SPEAK_S) as r:
++            said = r.read(60_000_000)
++            print(json.dumps({"ok": True, "seconds": r.headers.get("X-Seconds"), "took": r.headers.get("X-Took"), "mode": r.headers.get("X-Clone-Mode")}), flush=True)
++            return {"ok": True, "wav": base64.b64encode(said).decode(), "seconds": float(r.headers.get("X-Seconds") or 0)}
++    except urllib.error.HTTPError as e:
++        return {"ok": False, "error": f"voice {e.code}"}
++    except (OSError, ValueError, subprocess.SubprocessError) as e:
++        return {"ok": False, "error": type(e).__name__}
++    finally:
++        last[0] = time.time()
++        turn.release()
++
++
++class Door(socketserver.StreamRequestHandler):
++    def handle(self):
++        try:
++            out = speak(json.loads(self.rfile.readline(30_000_000)))
++        except (ValueError, AttributeError):
++            out = {"ok": False, "error": "bad request"}
++        if not out["ok"]:
++            print(json.dumps(out), flush=True)
++        try:
++            self.wfile.write(json.dumps(out).encode() + b"\n")
++        except OSError:
++            pass
++
++
++class Server(socketserver.ThreadingUnixStreamServer):
++    daemon_threads = True
++
++
++if __name__ == "__main__":
++    os.makedirs(f"{HOME}/words", mode=0o700, exist_ok=True)
++    if os.path.exists(SOCKET):
++        os.unlink(SOCKET)
++    with Server(SOCKET, Door) as s:
++        os.chown(SOCKET, 0, GROUP)
++        os.chmod(SOCKET, 0o660)
++        threading.Thread(target=sleeper, daemon=True).start()
++        s.serve_forever()
+diff --git a/deploy/t27-services/voice-install.sh b/deploy/t27-services/voice-install.sh
+new file mode 100644
+index 0000000..5c9787b
+--- /dev/null
++++ b/deploy/t27-services/voice-install.sh
+@@ -0,0 +1,38 @@
++#!/bin/bash
++# Our own voice service on this server: builds the image once, makes a sleeping container and its door.
++# Undo: systemctl disable --now t27-voice; docker rm -f t27-voice; docker rmi t27-voice:local
++set -uo pipefail
++HERE="$(cd "$(dirname "$0")" && pwd)"; V=/opt/t27-voice
++stop() { echo "NOT DONE: $*"; exit 1; }
++free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
++if ! docker image inspect t27-voice:local >/dev/null 2>&1; then
++  [ "$free" -ge 14 ] || stop "only ${free}G of free room, the image needs about 6 and the database its own"
++  mkdir -p "$V/src" && install -m 644 "$HERE/voice-clone/server.py" "$HERE/voice-clone/Dockerfile" "$V/src/" || stop "files"
++  echo "building, free ${free}G"
++  nice -n 15 docker build -q --build-arg VOICE_CLONE_MODEL=0.6B -t t27-voice:local "$V/src" > "$V/build.log" 2>&1 || { tail -15 "$V/build.log"; stop "the image did not build"; }
++fi
++[ -s "$V/key" ] || { umask 077; head -c 32 /dev/urandom | base64 | tr -dc A-Za-z0-9 > "$V/key"; umask 022; }
++chmod 600 "$V/key"; install -m 644 "$HERE/voice-gate.py" "$V/" || stop "the gate"
++umask 077; printf 'VOICE_CLONE_KEY=%s\n' "$(cat "$V/key")" > "$V/env"; umask 022
++docker rm -f t27-voice >/dev/null 2>&1
++docker create --name t27-voice --memory 4500m --cpus 3 --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
++  --env-file "$V/env" -e VOICE_CLONE_MODEL=0.6B -e VOICE_CLONE_THREADS=3 -p 127.0.0.1:8098:8080 t27-voice:local >/dev/null || stop "the container"
++command -v whisper >/dev/null || echo "note: no whisper here, the clone will not know the words of the sample"
++cat > /etc/systemd/system/t27-voice.service <<UNIT
++[Unit]
++Description=The door to our own voice service (a unix socket for the passport's container)
++After=docker.service t27-crew.service
++
++[Service]
++ExecStart=/usr/bin/python3 $V/voice-gate.py
++Restart=always
++RestartSec=10
++Environment=PATH=/usr/local/bin:/usr/bin:/bin:/root/.local/bin
++
++[Install]
++WantedBy=multi-user.target
++UNIT
++systemctl daemon-reload; systemctl enable -q t27-voice; systemctl restart t27-voice; sleep 2
++systemctl is-active -q t27-voice || { journalctl -u t27-voice -n 15 --no-pager -o cat; stop "the door"; }
++df -h / | tail -1
++echo "VOICE READY"
+-- 
+2.34.1
+

@@ -1,0 +1,26 @@
+From 1d0192c3644abc9ce9814a3b51ffdbf21686bba8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 03:35:19 +0000
+Subject: [PATCH 7/9] fix(voice): the door comes back together with the folder
+ of its socket
+
+---
+ deploy/t27-services/voice-install.sh | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/deploy/t27-services/voice-install.sh b/deploy/t27-services/voice-install.sh
+index cf9a2e0..1c5451f 100644
+--- a/deploy/t27-services/voice-install.sh
++++ b/deploy/t27-services/voice-install.sh
+@@ -22,6 +22,8 @@ cat > /etc/systemd/system/t27-voice.service <<UNIT
+ [Unit]
+ Description=The door to our own voice service (a unix socket for the passport's container)
+ After=docker.service t27-crew.service
++# The socket lives in the folder of the crew, which is made anew at its every start.
++PartOf=t27-crew.service
+ 
+ [Service]
+ ExecStart=/usr/bin/python3 $V/voice-gate.py
+-- 
+2.34.1
+

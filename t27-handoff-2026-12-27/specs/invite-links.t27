@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/invite-links.t27 -- who brought whom, counted to the end: the link, the visit, the person, the payment.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/invite/invite.ts keeps the count and answers /i/<code>,
+// the player shows it at /invite and draws the picture for a story (lib/inviteStory.ts).
+// Trace: owner 2026-12-27 (translated): "the referral system should also work and keep the count" and "a QR to
+// download, to put into stories, 9:16".
+// Measured before: the bot wrote users.inviter by its own link and the app wrote nothing; the reward of the bot has
+// two numbers, both 0, and never paid once (docs/audit/referral-economics.md). Money here is token_ledger, purchases only.
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: tested on a real Postgres; the picture is read back by a QR reader.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::invite_links {
+    pub const KIND : str = "automation";
+    pub const ID : str = "invite-links";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The address on the picture is short: fewer squares, easier for a camera.
+    pub const LINK : str = "https://app.t27.ai/i/";
+    pub const START_PREFIX : str = "ref_";
+    pub const CODE_LEN : u8 = 8;
+    // No letters that look alike.
+    pub const CODE_FROM : str = "abcdefghjkmnpqrstuvwxyz23456789";
+
+    // One person is brought once and by one. Whoever was here before is nobody's.
+    pub const NEW_WITHIN_H : u32 = 24;
+    pub const KEEP_DAYS : u32 = 30;
+    pub const LAST_SHOWN : u32 = 50;
+    // What is paid for a person is the owner's word and he has not said it: 0 means it is only counted.
+    pub const REWARD_PC : u8 = 0;
+
+    // The picture for a story, and the zones the apps cover with their own buttons.
+    pub const STORY_W : u32 = 1080;
+    pub const STORY_H : u32 = 1920;
+    pub const SAFE_TOP : u32 = 250;
+    pub const SAFE_BOTTOM : u32 = 340;
+    pub const QR_SIDE : u32 = 640;
+    pub const QR_ALONE : u32 = 1080;
+    pub const DUST : u32 = 900;
+
+    test "one person is brought once" {
+        assert(NEW_WITHIN_H == 24);
+        assert(KEEP_DAYS == 30);
+    }
+    test "the picture is nine by sixteen and the code stands clear of the buttons" {
+        assert(STORY_W * 16 == STORY_H * 9);
+        assert(QR_SIDE < STORY_W);
+        assert(SAFE_TOP + QR_SIDE + SAFE_BOTTOM < STORY_H);
+    }
+    test "nothing is promised before the owner names the reward" {
+        assert(REWARD_PC == 0);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

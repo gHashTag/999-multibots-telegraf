@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/chat-studio.t27 -- the chat that makes things: whom a line is for, what comes out of it, the holidays.
+// Host: 999-multibots-telegraf apps/vibee-editor: packages/vibee-atoms/src/chat-studio.ts lifts these numbers, the
+// player's Kit/CrewOrbit.tsx draws the three agents and components/Studio/ makes the presentations and the reels.
+// The words, the sizes, the models and the prompts of the slides are the laws of gHashTag/t27-chat
+// (specs/chat/home-chat.t27, home-agent.t27), carried byte for byte in player/src/vendor/t27-chat.
+// Trace: owner 2026-12-26 (translated): "replace the old chat with the new one, with presentations of star particles";
+// "three agents flew in circles, Hermes, DSH and TRI: bring them back, a press on TRI opens the chat"; "in the chat a
+// choice to write straight to Hermes or DSH, like the choice of a model"; "video reels in the chat too"; "snow, and a
+// reel or a presentation for the holidays, as a lead magnet".
+// Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
+// Claim status: the holiday drawings are our own; nothing here says that an agent answers, the server says it.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::chat_studio {
+    pub const KIND : str = "automation";
+    pub const ID : str = "chat-studio";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 2;
+
+    // Whom a line is for. TRI is the first and the one that is always there.
+    pub const CREW : [3]str = ["tri", "hermes", "dsh"];
+    pub const CREW_NAMES : [3]str = ["TRI", "Hermes", "DSH"];
+    // Members of the team with a chat of their own; the chat is the member's tab in the bot (bot-agent-team.t27).
+    pub const MEMBERS : [2]str = ["builder", "telegram"];
+    pub const MEMBER_NAMES : [2]str = ["Builder", "Telegram"];
+    pub const MEMBER_CHATS : [2]str = ["tabmybot", "tabtelegram"];
+    // The faces of clients stand over this member's chat, over a client's own and nowhere else (owner, 2026-12-27).
+    pub const FACES_IN : str = "telegram";
+    // Their circles: the radius in percent of the half, the turn in seconds, the start in degrees.
+    // One turn for all and a third of a circle between them: they never fly over one another.
+    pub const ORBIT_RADIUS_PC : [3]u32 = [46, 64, 82];
+    pub const ORBIT_TURN_S : [3]u32 = [64, 64, 64];
+    pub const ORBIT_START_DEG : [3]u32 = [300, 180, 60];
+    pub const BODY_PX : u32 = 60;
+
+    // What comes out: the agent's answer, a goal carried to its end (GODMODE, agent-run.t27), a presentation, a reel of star particles, a reel with the person's own face.
+    pub const MODES : [5]str = ["auto", "god", "deck", "reel", "face"];
+    // Hermes and DSH answer or carry a goal; presentations and reels are the craft of TRI.
+    pub const MODES_OF_ALL : u32 = 2;
+    // Free for everybody; the rest is for people who paid (owner, 2026-12-27: "only the presentation is free").
+    pub const FREE_MODES : [1]str = ["deck"];
+    pub const DECK_SIZE : str = "16:9";
+    pub const REEL_SIZE : str = "9:16";
+    // A reel is watched to the end when it is short: a cover and four thoughts.
+    pub const REEL_SLIDES : u32 = 5;
+    pub const KEEP : u32 = 12;
+
+    // It snows from the tenth of December to the fourteenth of January: the month and the day as one number, MMDD.
+    // The season goes over the new year, so a day is in it from SNOW_FROM on or up to SNOW_TO.
+    pub const SNOW_FROM : u32 = 1210;
+    pub const SNOW_TO : u32 = 114;
+    // Strokes in a box of 120 by 80; a star before a stroke means it is filled.
+    pub const HOLIDAY_NAMES : [6]str = ["snowflake", "tree", "gift", "bell", "star", "glasses"];
+    pub const HOLIDAY_STROKES : [6]str = [
+        "M60 40L60 6|M66.9 20L60 24L53.1 20|M66.9 11L60 15L53.1 11|M60 40L89.4 23|M80.8 36L73.9 32L73.9 24|M88.6 31.5L81.7 27.5L81.7 19.5|M60 40L89.4 57|M73.9 56L73.9 48L80.8 44|M81.7 60.5L81.7 52.5L88.6 48.5|M60 40L60 74|M53.1 60L60 56L66.9 60|M53.1 69L60 65L66.9 69|M60 40L30.6 57|M39.2 44L46.1 48L46.1 56|M31.4 48.5L38.3 52.5L38.3 60.5|M60 40L30.6 23|M46.1 24L46.1 32L39.2 36|M38.3 19.5L38.3 27.5L31.4 31.5",
+        "M60 4L43 26H52L35 47H46L28 68H92L74 47H85L68 26H77Z|M55 68V77H65V68|*M60 34a2 2 0 1 0 .1 0Z|*M52 56a2 2 0 1 0 .1 0Z|*M69 55a2 2 0 1 0 .1 0Z",
+        "M32 34H88V75H32Z|M26 22H94V34H26Z|M56 22V75M64 22V75|M60 21C52 2 32 6 38 16C42 22 52 22 60 21Z|M60 21C68 2 88 6 82 16C78 22 68 22 60 21Z",
+        "M36 62C44 55 43 46 43 36C43 22 50 14 60 14C70 14 77 22 77 36C77 46 76 55 84 62Z|M53 67A7 7 0 0 0 67 67|M60 14V7|M28 26A20 20 0 0 0 28 46|M92 26A20 20 0 0 1 92 46",
+        "M60 8L68.2 30.7L92.3 31.5L73.3 46.3L80 69.5L60 56L40 69.5L46.7 46.3L27.7 31.5L51.8 30.7Z|M20 12v8M16 16h8|M100 14v8M96 18h8|M104 60v6M101 63h6",
+        "M26 12H52L48 34A9 9 0 0 1 30 34Z|M39 44V70M28 72H50|M68 12H94L90 34A9 9 0 0 1 72 34Z|M81 44V70M70 72H92|M29 24H49M71 24H91|M60 4V12M54 8L56 14M66 8L64 14"
+    ];
+
+    test "it snows at christmas and not in spring" {
+        assert(1225 >= SNOW_FROM);
+        assert(107 <= SNOW_TO);
+        assert(401 < SNOW_FROM);
+        assert(401 > SNOW_TO);
+        assert(SNOW_FROM > SNOW_TO);
+    }
+    test "a line is for TRI unless another is chosen" {
+        assert(CREW[0] == "tri");
+        assert(MODES[0] == "auto");
+        assert(MODES[MODES_OF_ALL - 1] == "god");
+    }
+    test "every member has a chat and the faces have one home" {
+        assert(MEMBER_CHATS[0] != MEMBER_CHATS[1]);
+        assert(MEMBERS[1] == FACES_IN);
+    }
+    test "only the presentation is free" {
+        assert(FREE_MODES[0] == "deck");
+    }
+    test "no two agents share a circle" {
+        assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);
+        assert(ORBIT_RADIUS_PC[1] < ORBIT_RADIUS_PC[2]);
+        assert(ORBIT_RADIUS_PC[2] <= 100);
+        assert(ORBIT_TURN_S[0] == ORBIT_TURN_S[1]);
+        assert(ORBIT_TURN_S[1] == ORBIT_TURN_S[2]);
+        assert(ORBIT_START_DEG[0] - ORBIT_START_DEG[1] == 120);
+        assert(ORBIT_START_DEG[1] - ORBIT_START_DEG[2] == 120);
+    }
+    test "a finger catches a flying agent" {
+        assert(BODY_PX >= 44);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

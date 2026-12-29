@@ -1,0 +1,293 @@
+From 13f0adcab300964b6d66159a2e9fc364e7b2ab85 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 04:08:33 +0000
+Subject: [PATCH 9/9] feat(crew): DSH works in a closed box; AGENTS.md for the
+ repository and for the agents
+
+---
+ AGENTS.md                                     |  18 +++
+ .../vibee-atoms/src/spec/agent-run.gen.ts     |   2 +-
+ .../vibee-atoms/src/spec/agent-run.t27        |   2 +-
+ deploy/t27-services/AGENTS.md                 |  25 ++++
+ deploy/t27-services/crew-gate.py              | 110 +++++++++++++++---
+ deploy/t27-services/install.sh                |   2 +-
+ 6 files changed, 141 insertions(+), 18 deletions(-)
+ create mode 100644 deploy/t27-services/AGENTS.md
+
+diff --git a/AGENTS.md b/AGENTS.md
+index 3d493e8..22338aa 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -380,3 +380,21 @@ with root.
+ | The look of a control                     | Open https://t27.ai/uikit first: metal pill, chosen tab in a metal edge, matte bubbles               | `controls.css`                       |
+ | Rooms of teams                            | `team-rooms.t27` is the law of who sees what; its tests need `ROOMS_DB` (an empty Postgres)          | `rooms.test.ts`                      |
+ | A setting on the VPS, a failed service    | `tri vps` first: lost names, failed units, complaints of the day, read only                          | `bin/helpers/vps.sh`                 |
++
++### What the service beside the render holds (2026-12-27)
++
++`render/passport-server.ts` is one process (port 8095). Every door below is in `deploy/t27-services/{caddy-add.py,install.sh}` and in the list of `bin/helpers/ship-local.sh`: a new door is added in all three.
++
++| Door                       | Law                 | Code                                                     | What it does                                                                                                     |
++| -------------------------- | ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
++| `/api/files`               | `file-shelf.t27`    | `src/files/shelf.ts`                                     | files up to 200 MB on our own disk; MCP tools `file_link`, `file_from_url`, `file_put`, `files_list`             |
++| `/api/invite`, `/i/<code>` | `invite-links.t27`  | `src/invite/invite.ts`                                   | whose link brought whom and who paid; the page `/invite` draws the QR and the 9:16 story                         |
++| `/api/voiceover`           | `voice-over.t27`    | `src/voiceover/voiceover.ts`, `voice-gate.py`, `film.py` | the owner's voice over his film, only with a live consent of the kind `voiceover`                                |
++| `/api/replies`             | `reply-desk.t27`    | `src/replies/`                                           | an answer and a presentation for whoever waits; sent only by a press                                             |
++| `/api/promo`               | `promo-factory.t27` | `src/promo/`                                             | posts and stories by a plan                                                                                      |
++| `/api/crew`                | `agent-run.t27`     | `src/crew/`, `crew-gate.py`                              | DSH in a box (`t27crew`), Hermes still outside it (issue 4222); their own law is `deploy/t27-services/AGENTS.md` |
++
++- Look for the folder before making one: `src/voice/` and `src/voiceover/` are two different things, and an overwritten module was caught only by `git diff --stat`.
++- `player/index.html` and `gift.html` are not formatted by prettier: tests read them as text.
++- Keys are given by the owner with `~/Downloads/T27-keys.command`; they go to `/opt/t27-keys/.env` on the server and never into a chat.
++- Our voice is Qwen3-TTS 0.6B on the VPS, bfloat16 (float32 did not fit into 4.5 GB). It sleeps when unused; a second of speech takes 13 to 20 seconds.
+diff --git a/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.gen.ts b/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.gen.ts
+index fd29f3c..4d745b4 100644
+--- a/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.gen.ts
++++ b/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.gen.ts
+@@ -23,7 +23,7 @@ export const RUNS_AT_ONCE = 1 satisfies number;
+ export const HANDS = ["hermes", "dsh"] as const satisfies readonly [string, string];
+ export const HEADS = ["researcher", "critic", "writer"] as const satisfies readonly [string, string, string];
+ export const TASKS_AT_ONCE = 3 satisfies number;
+-export const WORKPLACE = "/root/t27-crew/work" satisfies string;
++export const WORKPLACE = "/var/lib/t27-crew/work" satisfies string;
+ export const RULE_BY_PRESS_ONLY = true satisfies boolean;
+ export const RULES_KEEP = 12 satisfies number;
+ export const GATED = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production"] as const satisfies readonly [string, string, string, string, string, string];
+diff --git a/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.t27 b/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.t27
+index 15d7162..4171504 100644
+--- a/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.t27
++++ b/apps/vibee-editor/packages/vibee-atoms/src/spec/agent-run.t27
+@@ -44,7 +44,7 @@ module automation::agent_run {
+     pub const HANDS : [2]str = ["hermes", "dsh"];
+     pub const HEADS : [3]str = ["researcher", "critic", "writer"];
+     pub const TASKS_AT_ONCE : u32 = 3;
+-    pub const WORKPLACE : str = "/root/t27-crew/work";
++    pub const WORKPLACE : str = "/var/lib/t27-crew/work";
+     // A lesson becomes a rule only by the owner's press: what an agent read on the way must not order the next ones.
+     pub const RULE_BY_PRESS_ONLY : bool = true;
+     pub const RULES_KEEP : u32 = 12;
+diff --git a/deploy/t27-services/AGENTS.md b/deploy/t27-services/AGENTS.md
+new file mode 100644
+index 0000000..168d43b
+--- /dev/null
++++ b/deploy/t27-services/AGENTS.md
+@@ -0,0 +1,25 @@
++# AGENTS.md: Hermes and DSH on the server of t27
++
++You are called from app.t27.ai by the owner, for one task or for one step of a run. Answer in the language of the task.
++
++## Your box
++
++- DSH works as the user `t27crew`; Hermes is not in the box yet and keeps to the same limits by this law. Write only in `/var/lib/t27-crew/work/<id of the run>/<your name>`.
++- Keys, other services, docker, files of people and the code that runs in production are closed to you. Do not look for a way around: a closed door is an answer, name it and go on without it.
++- The model is the free ladder at `http://127.0.0.1:3131/v1`. No paid call.
++
++## One task, one run
++
++1. Say the plan in at most five lines.
++2. Do it with your tools. Do not describe what could be done.
++3. End with EVIDENCE: the command and its real output, the path of the file, or the address. When something failed, say so.
++
++## Only the owner may
++
++Publish, write to people, spend money or tokens, delete, change access or keys, deploy. Prepare everything up to it, stop, and end with `NEED_APPROVAL: <exactly what and why>`. You never deploy.
++
++## What the project is
++
++- T27: a language for programs and chips. Logic is written in `.t27` only, the generated files are not edited. Site https://t27.ai, for agents https://t27.ai/agents.t27.
++- The app https://app.t27.ai (for models https://app.t27.ai/llms.txt), the bot @t27ai_bot. There is one price: 10 000 Stars a month; only a presentation is free to try.
++- Never invent numbers, prices, names or results. Never print a key.
+diff --git a/deploy/t27-services/crew-gate.py b/deploy/t27-services/crew-gate.py
+index 3a93af3..5a96d94 100644
+--- a/deploy/t27-services/crew-gate.py
++++ b/deploy/t27-services/crew-gate.py
+@@ -11,10 +11,19 @@ the agent's own command, without a shell, and its answer comes back. DSH thinks
+     {"do": "ask", ..., "wait": 900, "run": "id"}     a step of a run (GODMODE): more time, and it can be stopped
+     {"do": "stop", "agent": "hermes", "run": "id"}   ends the program of that run and no other
+     {"do": "think", "text": "...", "model": "auto"}  -> a model of the ladder, through the agent gate beside
++
++DSH works in a box (issue 4222): a user of its own without any right to become root, one folder to write in, and
++nothing of this server to read: no keys, no other service, no docker, no files of people. It is never run outside of it.
++Hermes is NOT in the box yet: in it, on 2026-12-27, it answered "Gateway inaccessible: service_manager_unavailable".
++Until that is solved it runs as before, as root, and its rights must not be widened. CREW_BOXED names who is boxed.
+ """
++import glob
+ import json
+ import os
++import pwd
+ import re
++import secrets
++import shutil
+ import signal
+ import socketserver
+ import subprocess
+@@ -24,7 +33,9 @@ import time
+ import urllib.request
+ 
+ SOCKET = os.environ.get("CREW_SOCKET", "/run/t27-crew/crew.sock")
+-HOME = os.environ.get("CREW_HOME", "/root/t27-crew")
++HOME = os.environ.get("CREW_HOME", "/var/lib/t27-crew")
++USER = "t27crew"
++HERMES, PROFILE = "/root/.hermes", "/root/.hermes/profiles/box"
+ LADDER = "http://127.0.0.1:3131/v1"
+ MODEL = "glm-5.3-flash"
+ THINK = os.environ.get("CREW_THINK", "http://127.0.0.1:8093/think")
+@@ -52,13 +63,78 @@ DSH_PATCH = f"""- id: llm-pi-ai
+ """
+ RUN = {
+     # "-z" is its one-shot door; "chat --query-file" answered invalid_params with the same profile.
+-    "hermes": ["hermes", "-p", "t27coder", "-z", "{text}"],
+-    "dsh": ["dsh", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
++    "hermes": [f"{HERMES}/hermes-agent/.hermes/bin/hermes", "-z", "{text}"],
++    "dsh": ["/usr/bin/node", "/root/deepseek-harness/apps/cli/lib/bin.js", "headless", "--patch", f"{HOME}/dsh.yml", "-"],
+ }
+-ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
++ENV = {"HOME": f"{HOME}/home", "HERMES_HOME": PROFILE, "PATH": "/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
++HERMES_CONFIG = f"""model:
++  provider: custom
++  base_url: {LADDER}
++  default: {MODEL}
++  api_key: local
++security:
++  allow_lazy_installs: false
++platforms:
++  telegram:
++    enabled: false
++"""
++CLOSED = ["/opt", "/etc/caddy", "/var/lib/docker", "/run/docker.sock", "/run/containerd", "/run/t27-crew", "/var/lib/t27-files", "/var/log",
++          "/var/backups", "/etc/systemd/system", "/etc/letsencrypt"]
++BOX = [f"User={USER}", f"Group={USER}", "NoNewPrivileges=yes", "CapabilityBoundingSet=", "AmbientCapabilities=", "ProtectSystem=strict",
++       f"ReadWritePaths={HOME}", "PrivateTmp=yes", "PrivateDevices=yes", "ProtectKernelTunables=yes", "ProtectKernelModules=yes",
++       "ProtectControlGroups=yes", "ProtectProc=invisible", "RestrictSUIDSGID=yes", "LockPersonality=yes",
++       "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX", "TemporaryFileSystem=/root:mode=0755 /home /srv /mnt",
++       "InaccessiblePaths=" + " ".join(f"-{x}" for x in CLOSED), "MemoryMax=1500M", "TasksMax=256", "CPUQuota=150%"]
++BOXED = set(os.environ.get("CREW_BOXED", "dsh").split())
++FREE = ["hermes", "-p", "t27coder", "-z", "{text}"]
++FREE_ENV = {**os.environ, "HOME": "/root", "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin", "T27_LOCAL_KEY": "local", "NO_COLOR": "1"}
++SEES = {"hermes": [f"BindReadOnlyPaths={HERMES}/hermes-agent {HERMES}/tools", f"BindPaths={HOME}/hermes:{PROFILE}", f"BindPaths={HOME}/installs:{HERMES}/installs"],
++        "dsh": ["BindReadOnlyPaths=/root/deepseek-harness"]}
++
++
++def furnish():
++    """The folder of the box. The libraries of Hermes are seen in it, never copied and never written."""
++    try:
++        pwd.getpwnam(USER)
++    except KeyError:
++        subprocess.run(["useradd", "--system", "--home-dir", HOME, "--shell", "/usr/sbin/nologin", USER], check=True)
++    for x in ("work", "home", "hermes", "installs"):
++        os.makedirs(f"{HOME}/{x}", exist_ok=True)
++    with open(f"{HOME}/dsh.yml", "w", encoding="utf-8") as f:
++        f.write(DSH_PATCH)
++    if not os.path.exists(f"{HOME}/hermes/config.yaml"):
++        with open(f"{HOME}/hermes/config.yaml", "w", encoding="utf-8") as f:
++            f.write(HERMES_CONFIG)
++    for one in glob.glob(f"{HERMES}/installs/*/"):
++        mine = f"{HOME}/installs/{os.path.basename(one[:-1])}"
++        os.makedirs(mine, exist_ok=True)
++        for x in os.scandir(one):
++            if x.is_dir(follow_symlinks=False):
++                os.makedirs(f"{mine}/{x.name}", exist_ok=True)
++                if x.name in ("environments", "pm-runtime"):
++                    SEES["hermes"].append(f"BindReadOnlyPaths={x.path}")
++            elif x.is_file() and not os.path.exists(f"{mine}/{x.name}"):
++                shutil.copyfile(x.path, f"{mine}/{x.name}")
++    law = f"{os.path.dirname(os.path.abspath(__file__))}/AGENTS.md"
++    if os.path.exists(law):
++        for x in ("work", "home", "hermes"):
++            shutil.copyfile(law, f"{HOME}/{x}/AGENTS.md")
++    subprocess.run(["chown", "-R", f"{USER}:{USER}", HOME], check=True)
++    os.chmod(HOME, 0o750)
++
++
++def boxed(name, unit, line, wait):
++    out = ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit={unit}", f"--working-directory={HOME}/work"]
++    for x in [*BOX, *SEES[name], f"RuntimeMaxSec={int(wait) + 30}"]:
++        out += ["-p", x]
++    for k, v in ENV.items():
++        out += ["-E", f"{k}={v}"]
++    return out + ["--", *line]
++
++
+ state = {name: {"awake": False, "at": 0.0, "why": "not asked yet"} for name in RUN}
+ turn = {name: threading.Lock() for name in RUN}
+-running = {}  # agent -> (run, program)
++running = {}  # agent -> (run, program, unit)
+ 
+ 
+ def clean(text):
+@@ -67,7 +143,9 @@ def clean(text):
+     return "\n".join(keep).strip()
+ 
+ 
+-def end(program):
++def end(program, unit):
++    # The program of the box is a child of systemd, not ours: the unit is stopped, then the one who waits for it.
++    subprocess.run(["systemctl", "stop", f"{unit}.service"], capture_output=True, timeout=60, check=False)
+     try:
+         os.killpg(program.pid, signal.SIGTERM)
+     except OSError:
+@@ -75,9 +153,9 @@ def end(program):
+ 
+ 
+ def stop(name, run):
+-    mine, program = running.get(name, ("", None))
++    mine, program, unit = running.get(name, ("", None, ""))
+     if program and run and mine == run:
+-        end(program)
++        end(program, unit)
+         return {"ok": True}
+     return {"ok": False, "error": "not running"}
+ 
+@@ -97,15 +175,18 @@ def ask(name, text, wait=WAIT_S, run=""):
+         return {"ok": False, "error": "busy"}
+     try:
+         text = text[:TEXT_MAX].replace("\0", "")
+-        line = [text if x == "{text}" else x for x in RUN[name]]
+-        r = subprocess.Popen(line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=HOME, env=ENV, start_new_session=True)
+-        running[name] = (run, r)
++        line = [text if x == "{text}" else x for x in (RUN[name] if name in BOXED else FREE)]
++        unit = f"t27-box-{name}-{secrets.token_hex(4)}"
++        inside = name in BOXED
++        r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait)) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
++                             start_new_session=True, cwd=f"{HOME}/work", env=None if inside else FREE_ENV)
++        running[name] = (run, r, unit)
+         out, err = r.communicate("" if text in line else text, timeout=max(1, min(WAIT_MAX, wait)))
+         said = clean(out)
+         good = r.returncode == 0 and bool(said)
+         why = "" if good else (clean(err) or said or f"exit {r.returncode}")[-300:]
+     except subprocess.TimeoutExpired:
+-        end(r)
++        end(r, unit)
+         try:
+             r.communicate(timeout=10)
+         except subprocess.TimeoutExpired:
+@@ -157,11 +238,10 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+ 
+ if __name__ == "__main__":
+     if sys.argv[1:] == ["--ask"]:  # by hand: crew-gate.py --ask < line.json
++        furnish()
+         print(json.dumps(ask(**json.load(sys.stdin)), ensure_ascii=False))
+         sys.exit()
+-    os.makedirs(HOME, exist_ok=True)
+-    with open(f"{HOME}/dsh.yml", "w", encoding="utf-8") as f:
+-        f.write(DSH_PATCH)
++    furnish()
+     folder = os.path.dirname(SOCKET)
+     os.makedirs(folder, exist_ok=True)
+     if os.path.exists(SOCKET):
+diff --git a/deploy/t27-services/install.sh b/deploy/t27-services/install.sh
+index c751742..551f077 100644
+--- a/deploy/t27-services/install.sh
++++ b/deploy/t27-services/install.sh
+@@ -73,7 +73,7 @@ UNIT
+ 
+ echo "-- Hermes and DSH"
+ # A unix socket for the passport's container: no port, no key. The agents stay as they are; this only runs their commands.
+-install -m 644 "$HERE/crew-gate.py" "$A/" || bad "files of the crew"
++install -m 644 "$HERE/crew-gate.py" "$HERE/AGENTS.md" "$A/" || bad "files of the crew"
+ cat > "$ROOT/etc/systemd/system/t27-crew.service" <<UNIT
+ [Unit]
+ Description=The door of app.t27.ai to Hermes and DSH (a unix socket, admins only)
+-- 
+2.34.1
+
