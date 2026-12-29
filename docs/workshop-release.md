@@ -9,12 +9,21 @@ and the player by itself. To release by hand instead, first: `gh workflow disabl
 
 ## 0. Before
 
-1. `ssh vps-fornex 'mkdir -p /root/t27-crew.bak && cp -a /opt/t27-agent/crew-gate.py /opt/t27-agent/AGENTS.md /opt/t27-agent/gate.json /opt/t27-passport/passport-server.cjs /root/t27-crew.bak/'`
-2. Everything in `work` that is not a run, and runs older than 48 h, are removed at the first start. To keep them:
-   `ssh vps-fornex 'tar -C /var/lib/t27-crew -czf /root/t27-crew.bak/work.tgz work'`
-3. Owner's decision, separate from this release: `/etc/t27ai-bot.env` is mode 644, so anyone on the server can read it.
-   The box hides it. Way to close it: `chmod 600 /etc/t27ai-bot.env`, then restart the bot and check it answers.
-   Way back: `chmod 644`.
+Trial beside the running gate first: `docs/workshop-trial.md`.
+
+1.  The way back is the file that runs TODAY: `/opt/t27-agent/crew-gate.py` with `/data`, `/Users` and
+    `/etc/t27ai-bot.env` closed (added on the server by the owner's yes). NOT `crew-gate.py.before-20261229`, which is
+    the file without that line. Keep today's:
+
+        ssh vps-fornex 'mkdir -p /root/t27-crew.bak && cp -a /opt/t27-agent/crew-gate.py /opt/t27-agent/AGENTS.md /opt/t27-agent/gate.json /opt/t27-passport/passport-server.cjs /root/t27-crew.bak/ && grep -c t27ai-bot.env /root/t27-crew.bak/crew-gate.py'
+
+    The last number must not be 0.
+
+2.  Nothing in `work` is removed by the new gate unless it wrote the run down itself (`/var/lib/t27-crew/register`).
+    Folders of earlier runs, and files Hermes left there, stay; the journal names them (`"sweep": "not made by the gate"`).
+3.  Owner's decision, separate from this release: `/etc/t27ai-bot.env` is mode 644, so anyone on the server can read it.
+    The box hides it. Way to close it: `chmod 600 /etc/t27ai-bot.env`, then restart the bot and check it answers.
+    Way back: `chmod 644`.
 
 ## 1. The services (gate and passport)
 
@@ -22,7 +31,7 @@ and the player by itself. To release by hand instead, first: `gh workflow disabl
 
 Way back, released by hand:
 
-    ssh vps-fornex 'systemctl stop t27-crew; for m in /var/lib/t27-crew/work/*; do mountpoint -q "$m" && umount -l "$m"; done
+    ssh vps-fornex 'systemctl stop t27-crew; for m in /var/lib/t27-crew/work/*/*; do mountpoint -q "$m" && umount -l "$m"; done
       cd /root/t27-crew.bak && cp crew-gate.py AGENTS.md gate.json /opt/t27-agent/ && cp passport-server.cjs /opt/t27-passport/
       nft delete table inet t27crew; systemctl restart t27-crew t27-passport'
 
@@ -31,13 +40,19 @@ on `main` (`git revert -m 1 <the merge commit>`, push by pull request), which sh
 the `umount` and `nft delete` lines above. In a hurry: `gh workflow disable "VPS deploy"`, restore by hand as above,
 then revert, then enable it again.
 
+A revert gives the file of `main` before this merge. It has the closed line only if branch `fix/crew-box-closed` was
+merged before. If it was not, merge it first, or copy today's file back by hand and keep the workflow off.
+
+Merge conflict to expect with that branch: one line in `deploy/t27-services/crew-gate.py`, the list `CLOSED`. Keep this
+branch's version: there is no `CLOSED` list any more, the box starts from an empty root and never had those paths.
+
 ## 2. Check on the server (none of this was measured there)
 
 The unit tests run the programs without systemd, `mkfs`, `mount` or `nft`.
 
 1. The box is empty: `journalctl -u t27-crew | grep -E '"box"|"wall"'` prints nothing. `"box": "not clean"` lists what
    it could read and DSH does not start at all; `"wall": false` the same. That is the safe side: do not work around it.
-2. Mirrors: `ls /var/lib/t27-crew/mirrors`, three folders. Disks: `findmnt | grep t27-crew` shows one per run, 1.5 GB.
+2. Mirrors: `ls /var/lib/t27-crew/mirrors`, three folders. Disks: `findmnt | grep t27-crew` shows one per run and agent, 1.5 GB.
 3. A real run. As admin say to DSH: "open t27-god-mode, add a line to README.md, show git log -1".
    Expected: a changing line, commands with exit codes, a diff card.
 4. The box sees nothing of the server. Say: "run: ls / /etc /var/lib /data /Users /opt /root". No `/data`, no `/Users`,
@@ -75,6 +90,10 @@ of the server is in it. The task's text and the owner's confirmed rules are in i
 (127.0.0.1:3131). Name lookup only at the server's own resolvers, no other UDP, no private network.
 
 Disk: each run has its own 1.5 GB filesystem; ended runs are kept at most 48 hours, 8 of them, 3 GB together.
+
+A pull request: whatever the card does not show whole cannot be sent (a secret cut out, a binary file, hidden
+characters, a patch over 40 000 characters or 120 000 together). So code that says `token = ...` or `password: ...`
+cannot be sent from the chat either.
 
 ## Not done
 
