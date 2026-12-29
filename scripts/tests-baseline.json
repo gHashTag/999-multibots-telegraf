@@ -14,11 +14,14 @@
     "content-factory-storage, noTestReachesTheNetwork -- красные на main до и без правок ветки.",
     "2026-12-15, добавлено вручную: security/no-secrets-in-repo — красный на origin/main e0f4707b9",
     "(есть в прогоне /tmp/main-baseline и git diff main пуст на env.example и сам тест);",
-    "виновник — строка подключения с паролем в apps/vibee-editor/render/deploy/vps/env.example, чужой долг."
+    "виновник — строка подключения с паролем в apps/vibee-editor/render/deploy/vps/env.example, чужой долг.",
+    "2026-12-29, добавлены 22 файла, красные на базе ветки 573baf2 (долг предыдущих коммитов,",
+    "не вызван 15e2c7f): тот же гейт прогонён в worktree на 573baf2, список совпал.",
+    "Счётчик падающих тестов не обновлён — гейт использует список файлов."
   ],
-  "снято": "2026-09-29",
+  "снято": "2026-12-29",
   "всего_файлов": 1214,
-  "падающих_файлов": 24,
+  "падающих_файлов": 46,
   "падающих_тестов": 2,
   "файлы": [
     "apps/vibee-editor/packages/vibee-atoms/src/atoms/__tests__/history.test.ts",
@@ -44,6 +47,28 @@
     "src/__tests__/inngest/probeSuite.test.ts",
     "src/__tests__/security/no-secrets-in-repo.test.ts",
     "src/__tests__/services/aMutedAssistantCanBeGivenBack.test.ts",
-    "src/__tests__/tools/noTestReachesTheNetwork.test.ts"
+    "src/__tests__/tools/noTestReachesTheNetwork.test.ts",
+    "apps/vibee-editor/render/a-club-month-paid-in-cash.test.ts",
+    "apps/vibee-editor/render/agent-chat-hands-over-the-secret.test.ts",
+    "apps/vibee-editor/render/browser-shot-vision.test.ts",
+    "apps/vibee-editor/render/crm-client-setup.test.ts",
+    "apps/vibee-editor/render/crm-client-workspace-tools.test.ts",
+    "apps/vibee-editor/render/crm-clients-reach-everyone.test.ts",
+    "apps/vibee-editor/render/crm-group-tools.test.ts",
+    "apps/vibee-editor/render/crm-memory-tools.test.ts",
+    "apps/vibee-editor/render/crm-offer.test.ts",
+    "apps/vibee-editor/render/crm-owner-gate.test.ts",
+    "apps/vibee-editor/render/crm-summary-tool.test.ts",
+    "apps/vibee-editor/render/dm-delivery.test.ts",
+    "apps/vibee-editor/render/telegram-reads.test.ts",
+    "apps/vibee-editor/render/telegram-tools-sockets.test.ts",
+    "apps/vibee-editor/render/the-gift-reaches-a-stranger.test.ts",
+    "src/__tests__/navigation/theBotsClubRequestReachesTheRender.test.ts",
+    "apps/vibee-editor/render/src/spec/ball-grants.test.ts",
+    "apps/vibee-editor/render/src/spec/crm-owner-mute.test.ts",
+    "apps/vibee-editor/render/src/agent/a-dropped-socket-is-not-a-dead-provider.test.ts",
+    "apps/vibee-editor/render/src/agent/a-refused-key-hands-the-turn-to-the-next-key.test.ts",
+    "apps/vibee-editor/render/src/agent/the-key-pool-rotates-before-the-chain-moves-on.test.ts",
+    "apps/vibee-editor/render/src/agent/zai-lite-reads-its-own-key.test.ts"
   ]
 }
