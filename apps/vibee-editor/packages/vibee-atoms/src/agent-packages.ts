@@ -1,5 +1,6 @@
 import type { LocalizedText } from './agent-marketplace'
 import { MARKETPLACE_ECONOMY, marketplaceAgentById } from './agent-marketplace'
+import * as GROUPS from './spec/tool-groups.gen'
 
 const CREATOR_SHARE = `${MARKETPLACE_ECONOMY.creatorBps / 100}%`
 
@@ -224,3 +225,12 @@ export function parseAgentPackagePayload(payload: unknown): {
     ? { pkg, charge: m[2] as AgentPackageCharge, telegramId: m[3] }
     : null
 }
+
+/** The rows of tool-groups.t27: what one address /mcp/<id> offers. The gate and the connect page read it. */
+export const TOOL_GROUPS = GROUPS.GROUP_ID.map((id, i) => ({
+  id: id as string,
+  title: GROUPS.GROUP_TITLE[i] as string,
+  about: GROUPS.GROUP_ABOUT[i] as string,
+  admin: GROUPS.GROUP_ADMIN[i] as boolean,
+  tools: (GROUPS.GROUP_TOOLS[i] as string).split(' '),
+}))
