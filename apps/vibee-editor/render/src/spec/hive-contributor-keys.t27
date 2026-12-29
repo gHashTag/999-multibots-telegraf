@@ -9,13 +9,15 @@
 // v1 (2026-10-01): bounded credentials, trusted identity, exact action routes.
 // v2 (2026-10-02): one model for all keys of a provider; the proxy waits out the
 // Queen's two-key model check (2 x 90 s) instead of cutting it at 45 s.
+// v3 (2026-12-28): a key server that is not there reads as "not connected", not as a
+// missing key or a silent network fault; no address is assumed (the hosted Queen is gone).
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::hive_contributor_keys {
     pub const KIND : str = "automation";
     pub const ID : str = "hive-contributor-keys";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 2;
+    pub const VERSION : u8 = 3;
 
     pub const PROXY_TIMEOUT_MS : u32 = 200000;
     pub const BODY_MAX_BYTES : u32 = 8192;
@@ -24,6 +26,8 @@ module automation::hive_contributor_keys {
     pub const MAX_SUBJECT_DIGITS : u32 = 20;
     pub const MAX_MODEL_CHARS : u32 = 128;
     pub const QUEEN_MODEL_CHECK_MS : u32 = 180000;
+    pub const NOT_CONNECTED_STATUS : u32 = 503;
+    pub const UPSTREAM_FAULT_STATUS : u32 = 502;
 
     fn may_manage(allowed: bool, person: bool, signed_subject: bool) -> bool {
         return allowed && person && signed_subject;
@@ -59,6 +63,38 @@ module automation::hive_contributor_keys {
 
     fn model_body_allowed(plain_object: bool, known_provider: bool, only_provider_and_model: bool) -> bool {
         return plain_object && known_provider && only_provider_and_model;
+    }
+
+    fn may_call(has_token: bool, has_address: bool) -> bool {
+        return has_token && has_address;
+    }
+
+    // The account path holds no key id, so a 404 there means the address holds no key server.
+    fn reply_status(upstream: u32, account_path: bool) -> u32 {
+        if (account_path && upstream == 404) {
+            return NOT_CONNECTED_STATUS;
+        }
+        if (upstream == 400 || upstream == 404 || upstream == 409 || upstream == 429 || upstream == NOT_CONNECTED_STATUS) {
+            return upstream;
+        }
+        return UPSTREAM_FAULT_STATUS;
+    }
+
+    test "the key server is called only with a credential and a named address" {
+        assert(may_call(true, true));
+        assert(!may_call(false, true));
+        assert(!may_call(true, false));
+    }
+
+    test "a missing key server reads as not connected, a missing key as missing" {
+        assert(reply_status(404, true) == 503);
+        assert(reply_status(404, false) == 404);
+        assert(reply_status(400, true) == 400);
+        assert(reply_status(409, true) == 409);
+        assert(reply_status(429, false) == 429);
+        assert(reply_status(503, true) == 503);
+        assert(reply_status(500, true) == 502);
+        assert(reply_status(401, false) == 502);
     }
 
     test "only an allowed person session with a verified subject can manage keys" {
@@ -131,7 +167,7 @@ module automation::hive_contributor_keys {
     }
 
     test "VERSION says what the header's last note says" {
-        assert(VERSION == 2);
+        assert(VERSION == 3);
     }
 }
 

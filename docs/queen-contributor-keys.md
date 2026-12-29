@@ -53,7 +53,7 @@ The following variables are server-only; never use `VITE_` for them:
 | Queen            | `QUEEN_CONTRIBUTOR_ENCRYPTION_KEY` | Exactly 32 random bytes encoded in canonical base64; preserve securely across deployments    |
 | Queen            | `QUEEN_CONTRIBUTOR_IDENTITIES`     | Operator-verified JSON mapping from app subjects to GitHub logins                            |
 | Queen            | `TRIOS_KEY_OWNERS`                 | Existing environment-lane ownership; reconcile from verified fingerprints and owner evidence |
-| Render           | `QUEEN_BASE_URL`                   | Optional HTTPS origin; default is the existing production Queen origin                       |
+| Render           | `QUEEN_BASE_URL`                   | Required HTTPS origin; there is no default, unset answers 503 `not_configured`               |
 
 The companion backend keeps positive legacy lane indices and negative managed
 indices. Disabling a legacy credential records an override after the existing
