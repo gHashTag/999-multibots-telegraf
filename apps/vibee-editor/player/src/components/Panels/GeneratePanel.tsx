@@ -7,7 +7,6 @@ import {
   мераЦены,
   priceUnitLabel,
   тысячиЗнаковКОплате,
-  полеДоходит,
   type Баланс,
 } from '@/lib/balance'
 import { useAudioRecorder } from '@/hooks/useAudioRecorder'
@@ -83,6 +82,10 @@ import {
   nextBrollPromptIndex,
 } from '@/lib/brollPromptQueue'
 import { generationRefusalText } from '@/lib/generationRefusal'
+import {
+  STAGE_FIELD_CONFIG,
+  type GenerateFieldType,
+} from './generateFieldConfig'
 import './GeneratePanel.css'
 
 // Re-export GenerateTab type for use in Editor.tsx
@@ -918,6 +921,545 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
     }
   }
 
+  // ============================================================================
+  // Field render from config: the stage field is set by STAGE_FIELD_CONFIG,
+  // extra fields are removed via config (from the stage's list), not by
+  // editing JSX. Each field type draws its own block: label -> input ->
+  // chips -> hint.
+  // ============================================================================
+  const renderField = (
+    field: (typeof STAGE_FIELD_CONFIG)[GenerateTab][number]
+  ) => {
+    const label = t(field.labelKey)
+
+    switch (field.type) {
+      case 'model': {
+        if (activeTab === 'image') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <div className="model-buttons">
+                {IMAGE_MODELS.map(model => (
+                  <button
+                    key={model.id}
+                    className={`model-btn model-btn-image ${imageModel === model.id ? 'active' : ''}`}
+                    onClick={() => setImageModel(model.id)}
+                  >
+                    <span className="model-name">{model.name}</span>
+                    <span className="model-desc">{model.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        if (activeTab === 'video') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <div className="model-buttons">
+                {VIDEO_MODELS.map(model => (
+                  <button
+                    key={model.id}
+                    className={`model-btn model-btn-video ${videoModel === model.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setVideoModel(model.id)
+                      if (
+                        model.id.startsWith('kie/') &&
+                        videoDuration === '5s'
+                      ) {
+                        setVideoDuration('6s')
+                      } else if (
+                        !model.id.startsWith('kie/') &&
+                        videoDuration === '6s'
+                      ) {
+                        setVideoDuration('5s')
+                      }
+                    }}
+                  >
+                    <span className="model-name">{model.name}</span>
+                    <span className="model-desc">{model.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        if (activeTab === 'audio') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <div className="model-buttons">
+                <button
+                  className={`model-btn model-btn-audio ${audioModel === 'direct/elevenlabs' ? 'active' : ''}`}
+                  onClick={() => setAudioModel('direct/elevenlabs')}
+                  type="button"
+                >
+                  <span className="model-name">ElevenLabs · Direct</span>
+                  <span className="model-desc">
+                    {'Точный тайминг титров из той же озвучки'}
+                  </span>
+                </button>
+                {KIE_WEB_MODELS.audio.map(model => (
+                  <button
+                    key={model.id}
+                    className={`model-btn model-btn-audio ${audioModel === model.id ? 'active' : ''}`}
+                    onClick={() => setAudioModel(model.id)}
+                    type="button"
+                  >
+                    <span className="model-name">{model.name}</span>
+                    <span className="model-desc">{model.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        if (activeTab === 'lipsync') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <div className="model-buttons">
+                {KIE_WEB_MODELS.lipsync.map(model => (
+                  <button
+                    key={model.id}
+                    type="button"
+                    className={`model-btn ${lipsyncModel === model.id ? 'active' : ''}`}
+                    onClick={() => setLipsyncModel(model.id)}
+                  >
+                    <span className="model-name">{model.name}</span>
+                    <span className="model-desc">{model.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        return null
+      }
+
+      case 'text': {
+        if (activeTab === 'image') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <textarea
+                value={imagePrompt}
+                onChange={e => setImagePrompt(e.target.value)}
+                placeholder={t('generate.promptPlaceholder')}
+                className="form-textarea"
+                rows={4}
+              />
+            </div>
+          )
+        }
+        if (activeTab === 'video') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <textarea
+                value={videoPrompt}
+                onChange={e => setVideoPrompt(e.target.value)}
+                placeholder={t('generate.videoPromptPlaceholder')}
+                className="form-textarea"
+                rows={4}
+              />
+            </div>
+          )
+        }
+        if (activeTab === 'audio') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <textarea
+                value={audioText}
+                onChange={e => setAudioText(e.target.value)}
+                placeholder={t('generate.textPlaceholder')}
+                className="form-textarea"
+                rows={4}
+              />
+            </div>
+          )
+        }
+        return null
+      }
+
+      case 'voice': {
+        if (activeTab !== 'audio') return null
+        return (
+          <div className="form-group" key={field.id}>
+            <label className="voice-label">
+              {label}
+              {isLoadingVoices && (
+                <Loader2 size={12} className="spin voice-loading" />
+              )}
+            </label>
+            {voicesError && (
+              <div className="voices-error">
+                <AlertCircle size={12} />
+                <span>{voicesError}</span>
+              </div>
+            )}
+            <div className="model-buttons voices-grid">
+              {voices.map(voice => (
+                <button
+                  key={voice.id}
+                  className={`model-btn model-btn-audio ${audioVoice === voice.id ? 'active' : ''}`}
+                  onClick={() => setAudioVoice(voice.id)}
+                  title={
+                    voice.category === 'cloned'
+                      ? 'Свой клонированный голос'
+                      : voiceProvider
+                        ? `Голос ${voiceProvider}`
+                        : 'Голос провайдера'
+                  }
+                >
+                  <span className="model-name">
+                    {voice.name}
+                    {voice.category === 'cloned' && (
+                      <span className="voice-badge">CLONE</span>
+                    )}
+                  </span>
+                  <span className="model-desc">
+                    {voice.labels?.accent ||
+                      voice.labels?.gender ||
+                      voice.category}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      case 'speed': {
+        if (activeTab !== 'audio') return null
+        return (
+          <div className="form-group" key={field.id}>
+            <label>
+              {label}: {audioSpeed.toFixed(1)}x
+            </label>
+            <input
+              type="range"
+              min="0.5"
+              max="2.0"
+              step="0.1"
+              value={audioSpeed}
+              onChange={e => setAudioSpeed(parseFloat(e.target.value))}
+              className="form-range"
+            />
+          </div>
+        )
+      }
+
+      case 'aspect': {
+        if (activeTab === 'image') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <div className="form-chips">
+                {ASPECT_RATIOS.map(ratio => (
+                  <button
+                    key={ratio}
+                    className={`form-chip ${imageAspect === ratio ? 'active' : ''}`}
+                    onClick={() => setImageAspect(ratio)}
+                  >
+                    {ratio}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        if (activeTab === 'video') {
+          return (
+            <div className="form-group" key={field.id}>
+              <label>{label}</label>
+              <div className="form-chips">
+                {ASPECT_RATIOS.slice(0, 3).map(ratio => (
+                  <button
+                    key={ratio}
+                    className={`form-chip ${videoAspect === ratio ? 'active' : ''}`}
+                    onClick={() => setVideoAspect(ratio)}
+                  >
+                    {ratio}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        return null
+      }
+
+      case 'duration': {
+        if (activeTab !== 'video') return null
+        return (
+          <div className="form-group" key={field.id}>
+            <label>{label}</label>
+            <div className="form-chips">
+              {(videoModel.startsWith('kie/')
+                ? KIE_VIDEO_DURATIONS
+                : DURATIONS
+              ).map(dur => (
+                <button
+                  key={dur}
+                  className={`form-chip ${videoDuration === dur ? 'active' : ''}`}
+                  onClick={() => setVideoDuration(dur)}
+                >
+                  {dur}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      case 'audioSource': {
+        if (activeTab !== 'lipsync') return null
+        return (
+          <div className="form-group" key={field.id}>
+            <label>{label}</label>
+            <input
+              ref={audioInputRef}
+              type="file"
+              accept="audio/*"
+              onChange={e => handleAudioUpload(e.target.files)}
+              style={{ display: 'none' }}
+            />
+            <div className="audio-source-buttons">
+              <button
+                className="audio-source-btn"
+                onClick={() => audioInputRef.current?.click()}
+                disabled={isUploadingAudio || isRecording}
+              >
+                {isUploadingAudio ? (
+                  <Loader2 size={14} className="spin" />
+                ) : (
+                  <Upload size={14} />
+                )}
+                <span>{t('generate.uploadAudio')}</span>
+              </button>
+              <button
+                className={`audio-source-btn ${isRecording ? 'recording' : ''}`}
+                onClick={isRecording ? stopRecording : startRecording}
+                disabled={isUploadingAudio}
+              >
+                {isRecording ? <Square size={14} /> : <Mic size={14} />}
+                <span>
+                  {isRecording
+                    ? `${Math.floor(recordingDuration)}s`
+                    : t('generate.recordAudio')}
+                </span>
+              </button>
+            </div>
+            {isUploadingAudio && (
+              <div className="recording-preview">
+                <div className="upload-progress">
+                  <Loader2 size={18} className="spin" />
+                  <span>{t('generate.uploading') || 'Uploading...'}</span>
+                </div>
+              </div>
+            )}
+            {recordingError && (
+              <div className="generate-error">
+                <AlertCircle size={14} />
+                <span>{recordingError}</span>
+              </div>
+            )}
+            {lipsyncAudioUrl && (
+              <div className="current-audio">
+                <audio
+                  src={toAbsoluteUrl(lipsyncAudioUrl)}
+                  controls
+                  className="audio-preview"
+                />
+                <button
+                  className="clear-audio-btn"
+                  onClick={() => setLipsyncAudioUrl('')}
+                  title="Clear"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            )}
+          </div>
+        )
+      }
+
+      case 'imageSource': {
+        if (activeTab !== 'lipsync') return null
+        return (
+          <div className="form-group" key={field.id}>
+            <label>{label}</label>
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              onChange={e => handleImageUpload(e.target.files)}
+              style={{ display: 'none' }}
+            />
+            <button
+              className="audio-source-btn"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={isUploadingImage}
+              style={{ marginBottom: '8px' }}
+            >
+              {isUploadingImage ? (
+                <Loader2 size={14} className="spin" />
+              ) : (
+                <Upload size={14} />
+              )}
+              <span>{t('generate.uploadImage')}</span>
+            </button>
+            {lipsyncImageUrl && (
+              <div className="current-image">
+                <img
+                  src={toAbsoluteUrl(lipsyncImageUrl)}
+                  alt="Avatar"
+                  className="image-preview"
+                  onError={e => {
+                    ;(e.currentTarget as HTMLImageElement).style.display =
+                      'none'
+                  }}
+                />
+                <button
+                  className="clear-audio-btn"
+                  onClick={() => {
+                    setLipsyncImageUrl('')
+                    setAvatarPhotoSaved(false)
+                  }}
+                  title="Clear"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            )}
+            {lipsyncImageUrl && (
+              <button
+                className="audio-source-btn"
+                onClick={handleSaveAvatarPhoto}
+                disabled={isSavingAvatarPhoto}
+                style={{ marginBottom: '8px' }}
+              >
+                {isSavingAvatarPhoto ? (
+                  <Loader2 size={14} className="spin" />
+                ) : (
+                  <Plus size={14} />
+                )}
+                <span>
+                  {avatarPhotoSaved
+                    ? t('generate.savedToAvatar')
+                    : t('generate.saveToAvatar')}
+                </span>
+              </button>
+            )}
+          </div>
+        )
+      }
+
+      case 'myPhotos': {
+        if (activeTab !== 'lipsync') return null
+        return (
+          <div className="form-group" key={field.id}>
+            <label>{label}</label>
+            {avatarPhotosError && (
+              <div className="generate-error">
+                <AlertCircle size={14} />
+                <span>{avatarPhotosError}</span>
+              </div>
+            )}
+            {avatarPhotosLoading ? (
+              <div className="avatar-photos-grid">
+                <div className="avatar-photo-tile avatar-photo-tile--loading">
+                  <Loader2 size={16} className="spin" />
+                </div>
+              </div>
+            ) : avatarPhotos.length === 0 ? (
+              <p className="avatar-photos-empty">
+                {t('generate.myPhotosEmpty')}
+              </p>
+            ) : (
+              <div className="avatar-photos-grid">
+                {avatarPhotos.map(p => (
+                  <div
+                    key={p.id}
+                    className={`avatar-photo-tile ${lipsyncImageUrl === p.url ? 'active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="avatar-photo-select"
+                      onClick={() => {
+                        setLipsyncImageUrl(p.url)
+                        setAvatarPhotoSaved(true)
+                      }}
+                      title={p.createdAt}
+                    >
+                      <img
+                        src={toAbsoluteUrl(p.url)}
+                        alt=""
+                        loading="lazy"
+                        onError={e => {
+                          ;(e.currentTarget as HTMLImageElement).style.display =
+                            'none'
+                        }}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      className="avatar-photo-remove"
+                      onClick={() => void deleteAvatarPhoto(p.id)}
+                      title={t('generate.remove')}
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      }
+
+      case 'broll': {
+        if (activeTab !== 'video') return null
+        return (
+          <section className="broll-prompt-queue" aria-label="Кадры сценария">
+            <div className="broll-prompt-queue__header">
+              <span>{lang === 'ru' ? 'Кадры сценария' : 'Script shots'}</span>
+              <span>{brollPromptQueue.length}</span>
+            </div>
+            <div className="broll-prompt-queue__items">
+              {brollPromptQueue.map((shot, index) => (
+                <button
+                  key={`${shot.index}:${shot.prompt}`}
+                  type="button"
+                  className={`broll-prompt-queue__item${index === activeBrollPromptIndex ? ' is-active' : ''}${completedBrollPrompts.has(index) ? ' is-complete' : ''}`}
+                  onClick={() => selectBrollPrompt(index)}
+                  title={shot.prompt}
+                  aria-pressed={index === activeBrollPromptIndex}
+                >
+                  <span>{shot.label}</span>
+                  {completedBrollPrompts.has(index) && (
+                    <span aria-label="Готово">✓</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <p className="broll-prompt-queue__hint">
+              {lang === 'ru'
+                ? 'Выберите кадр, проверьте промпт и запускайте каждый отдельно. Следующий кадр подставится сам, но генерация не начнётся без нажатия.'
+                : 'Choose a shot, review its prompt, and run each one separately. The next shot is prefilled, but generation never starts without a click.'}
+            </p>
+          </section>
+        )
+      }
+
+      default:
+        return null
+    }
+  }
+
   const tabs = useMemo(
     () => [
       { id: 'image' as const, label: t('generate.image') },
@@ -961,61 +1503,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
         {/* Image Tab */}
         {activeTab === 'image' && (
           <div className="generate-form">
-            <div className="form-group">
-              <label>{t('generate.model')}</label>
-              <div className="model-buttons">
-                {IMAGE_MODELS.map(model => (
-                  <button
-                    key={model.id}
-                    className={`model-btn model-btn-image ${imageModel === model.id ? 'active' : ''}`}
-                    onClick={() => setImageModel(model.id)}
-                  >
-                    <span className="model-name">{model.name}</span>
-                    <span className="model-desc">{model.description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label>{t('generate.prompt')}</label>
-              <textarea
-                value={imagePrompt}
-                onChange={e => setImagePrompt(e.target.value)}
-                placeholder={t('generate.promptPlaceholder')}
-                className="form-textarea"
-                rows={4}
-              />
-            </div>
-
-            {/*
-              ТОТ ЖЕ ЗАПРЕТ, ЧТО И НА ВИДЕО, — и его тут не было.
-
-              Правку «чип только под доезжающее поле» я сделал на вкладке
-              видео и не сделал здесь, хотя блок отдельный и такой же.
-              Нашлось обходом экранов: у `kie/google/nano-banana` контракт —
-              один `prompt`, соотношение до провайдера не доходит, а чипы
-              стояли.
-
-              «Пока только для одной вкладки» — это половина правки, и правило
-              об этом записано давно.
-            */}
-            {полеДоходит(баланс, 'aspect_ratio', imageModel) && (
-              <div className="form-group">
-                <label>{t('generate.aspectRatio')}</label>
-                <div className="form-chips">
-                  {ASPECT_RATIOS.map(ratio => (
-                    <button
-                      key={ratio}
-                      className={`form-chip ${imageAspect === ratio ? 'active' : ''}`}
-                      onClick={() => setImageAspect(ratio)}
-                    >
-                      {ratio}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {STAGE_FIELD_CONFIG.image.map(field => renderField(field))}
 
             <button
               className="generate-btn"
@@ -1121,34 +1609,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
         {/* Video Tab */}
         {activeTab === 'video' && (
           <div className="generate-form">
-            <div className="form-group">
-              <label>{t('generate.model')}</label>
-              <div className="model-buttons">
-                {VIDEO_MODELS.map(model => (
-                  <button
-                    key={model.id}
-                    className={`model-btn model-btn-video ${videoModel === model.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setVideoModel(model.id)
-                      if (
-                        model.id.startsWith('kie/') &&
-                        videoDuration === '5s'
-                      ) {
-                        setVideoDuration('6s')
-                      } else if (
-                        !model.id.startsWith('kie/') &&
-                        videoDuration === '6s'
-                      ) {
-                        setVideoDuration('5s')
-                      }
-                    }}
-                  >
-                    <span className="model-name">{model.name}</span>
-                    <span className="model-desc">{model.description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {STAGE_FIELD_CONFIG.video.map(field => renderField(field))}
 
             {brollPromptQueue.length > 0 && (
               <section
@@ -1185,66 +1646,6 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
                 </p>
               </section>
             )}
-
-            <div className="form-group">
-              <label>{t('generate.prompt')}</label>
-              <textarea
-                value={videoPrompt}
-                onChange={e => setVideoPrompt(e.target.value)}
-                placeholder={t('generate.videoPromptPlaceholder')}
-                className="form-textarea"
-                rows={4}
-              />
-            </div>
-
-            {/*
-              ЧИП — ТОЛЬКО ПОД ПОЛЕ, КОТОРОЕ ДОЕДЕТ ДО ПРОВАЙДЕРА.
-
-              У десяти видеомоделей из двенадцати контракт — один `prompt`, и
-              сборщик входа срезает `duration` и `aspect_ratio` молча. Человек
-              выбирал 9:16 для рилса и получал то, что модель решила сама.
-
-              Список полей приходит с сервера — оттуда же, где живёт сборщик.
-              Модели не из Kie (veo3) в списке отсутствуют и чипы сохраняют.
-            */}
-            <div className="form-row">
-              {полеДоходит(баланс, 'duration', videoModel) && (
-                <div className="form-group">
-                  <label>{t('generate.duration')}</label>
-                  <div className="form-chips">
-                    {(videoModel.startsWith('kie/')
-                      ? KIE_VIDEO_DURATIONS
-                      : DURATIONS
-                    ).map(dur => (
-                      <button
-                        key={dur}
-                        className={`form-chip ${videoDuration === dur ? 'active' : ''}`}
-                        onClick={() => setVideoDuration(dur)}
-                      >
-                        {dur}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {полеДоходит(баланс, 'aspect_ratio', videoModel) && (
-                <div className="form-group">
-                  <label>{t('generate.aspectRatio')}</label>
-                  <div className="form-chips">
-                    {ASPECT_RATIOS.slice(0, 3).map(ratio => (
-                      <button
-                        key={ratio}
-                        className={`form-chip ${videoAspect === ratio ? 'active' : ''}`}
-                        onClick={() => setVideoAspect(ratio)}
-                      >
-                        {ratio}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
 
             <button
               className="generate-btn"
@@ -1363,107 +1764,7 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
         {/* Audio Tab */}
         {activeTab === 'audio' && (
           <div className="generate-form">
-            <div className="form-group">
-              <label>{t('generate.model')}</label>
-              <div className="model-buttons">
-                <button
-                  className={`model-btn model-btn-audio ${audioModel === 'direct/elevenlabs' ? 'active' : ''}`}
-                  onClick={() => setAudioModel('direct/elevenlabs')}
-                  type="button"
-                >
-                  <span className="model-name">ElevenLabs · Direct</span>
-                  <span className="model-desc">
-                    {'Точный тайминг титров из той же озвучки'}
-                  </span>
-                </button>
-                {KIE_WEB_MODELS.audio.map(model => (
-                  <button
-                    key={model.id}
-                    className={`model-btn model-btn-audio ${audioModel === model.id ? 'active' : ''}`}
-                    onClick={() => setAudioModel(model.id)}
-                    type="button"
-                  >
-                    <span className="model-name">{model.name}</span>
-                    <span className="model-desc">{model.description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="voice-label">
-                {t('generate.voice')}
-                {isLoadingVoices && (
-                  <Loader2 size={12} className="spin voice-loading" />
-                )}
-              </label>
-              {voicesError && (
-                <div className="voices-error">
-                  <AlertCircle size={12} />
-                  <span>{voicesError}</span>
-                </div>
-              )}
-              <div className="model-buttons voices-grid">
-                {voices.map(voice => (
-                  <button
-                    key={voice.id}
-                    className={`model-btn model-btn-audio ${audioVoice === voice.id ? 'active' : ''}`}
-                    onClick={() => setAudioVoice(voice.id)}
-                    /*
-                     * Чей голос — С СЕРВЕРА. Здесь стояло «ElevenLabs voice»
-                     * для всего, что не клон, и это подписывало голоса
-                     * MiniMax чужим именем: ElevenLabs недоступен, читает
-                     * другой провайдер, и он же называет себя в ответе.
-                     */
-                    title={
-                      voice.category === 'cloned'
-                        ? 'Свой клонированный голос'
-                        : voiceProvider
-                          ? `Голос ${voiceProvider}`
-                          : 'Голос провайдера'
-                    }
-                  >
-                    <span className="model-name">
-                      {voice.name}
-                      {voice.category === 'cloned' && (
-                        <span className="voice-badge">CLONE</span>
-                      )}
-                    </span>
-                    <span className="model-desc">
-                      {voice.labels?.accent ||
-                        voice.labels?.gender ||
-                        voice.category}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label>{t('generate.text')}</label>
-              <textarea
-                value={audioText}
-                onChange={e => setAudioText(e.target.value)}
-                placeholder={t('generate.textPlaceholder')}
-                className="form-textarea"
-                rows={4}
-              />
-            </div>
-
-            <div className="form-group">
-              <label>
-                {t('generate.speed')}: {audioSpeed.toFixed(1)}x
-              </label>
-              <input
-                type="range"
-                min="0.5"
-                max="2.0"
-                step="0.1"
-                value={audioSpeed}
-                onChange={e => setAudioSpeed(parseFloat(e.target.value))}
-                className="form-range"
-              />
-            </div>
+            {STAGE_FIELD_CONFIG.audio.map(field => renderField(field))}
 
             <button
               className="generate-btn"
@@ -1571,262 +1872,30 @@ export function GeneratePanel({ activeTab: externalTab }: GeneratePanelProps) {
         {/* Lipsync Tab */}
         {activeTab === 'lipsync' && (
           <div className="generate-form">
-            {/* Audio Source Section */}
-            <div className="form-group">
-              <label>{t('generate.audioSource')}</label>
+            {STAGE_FIELD_CONFIG.lipsync.map(field => renderField(field))}
 
-              {/* Hidden file input */}
-              <input
-                ref={audioInputRef}
-                type="file"
-                accept="audio/*"
-                onChange={e => handleAudioUpload(e.target.files)}
-                style={{ display: 'none' }}
-              />
+            {/*
+              TWO CHOICES REMOVED BECAUSE NEITHER OF THEM WORKED.
 
-              {/* Upload and Record buttons */}
-              <div className="audio-source-buttons">
-                <button
-                  className="audio-source-btn"
-                  onClick={() => audioInputRef.current?.click()}
-                  disabled={isUploadingAudio || isRecording}
-                >
-                  {isUploadingAudio ? (
-                    <Loader2 size={14} className="spin" />
-                  ) : (
-                    <Upload size={14} />
-                  )}
-                  <span>{t('generate.uploadAudio')}</span>
-                </button>
+              "Aspect ratio" was not read by the server at all: the lipsync
+              handler parses `{ audio_url, image_url, resolution, model }`,
+              and `aspect_ratio` never occurs in it. Even if it reached —
+              the InfiniTalk contract asks for a single `image_url`, and the
+              input assembler leaves only contract fields, so the chip would
+              never reach the provider.
 
-                <button
-                  className={`audio-source-btn ${isRecording ? 'recording' : ''}`}
-                  onClick={isRecording ? stopRecording : startRecording}
-                  disabled={isUploadingAudio}
-                >
-                  {isRecording ? <Square size={14} /> : <Mic size={14} />}
-                  <span>
-                    {isRecording
-                      ? `${Math.floor(recordingDuration)}s`
-                      : t('generate.recordAudio')}
-                  </span>
-                </button>
-              </div>
+              "Resolution" worked WORSE than not working at all: 720p costs
+              us four times as much as 480p ($0.06 vs $0.015 per second per
+              the live KieAI price list), the catalog price was taken from
+              the cheap line, and the web sent 720p by default. We paid four
+              times and received as if it were 480p. Resolution is now set
+              by the server — where the price is assigned (`RESOLUTION_FOR
+              LIPSYNC`), just as it has long been done for video.
 
-              {/* Recording upload progress */}
-              {isUploadingAudio && (
-                <div className="recording-preview">
-                  <div className="upload-progress">
-                    <Loader2 size={18} className="spin" />
-                    <span>{t('generate.uploading') || 'Uploading...'}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Recording error */}
-              {recordingError && (
-                <div className="generate-error">
-                  <AlertCircle size={14} />
-                  <span>{recordingError}</span>
-                </div>
-              )}
-
-              {/* Current audio URL preview */}
-              {lipsyncAudioUrl && (
-                <div className="current-audio">
-                  <audio
-                    src={toAbsoluteUrl(lipsyncAudioUrl)}
-                    controls
-                    className="audio-preview"
-                  />
-                  <button
-                    className="clear-audio-btn"
-                    onClick={() => setLipsyncAudioUrl('')}
-                    title="Clear"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label>{t('generate.imageSource')}</label>
-
-              {/* Hidden file input */}
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={e => handleImageUpload(e.target.files)}
-                style={{ display: 'none' }}
-              />
-
-              {/* Upload button */}
-              <button
-                className="audio-source-btn"
-                onClick={() => imageInputRef.current?.click()}
-                disabled={isUploadingImage}
-                style={{ marginBottom: '8px' }}
-              >
-                {isUploadingImage ? (
-                  <Loader2 size={14} className="spin" />
-                ) : (
-                  <Upload size={14} />
-                )}
-                <span>{t('generate.uploadImage')}</span>
-              </button>
-
-              {/* Image preview */}
-              {lipsyncImageUrl && (
-                <div className="current-image">
-                  <img
-                    src={toAbsoluteUrl(lipsyncImageUrl)}
-                    alt="Avatar"
-                    className="image-preview"
-                    onError={e => {
-                      ;(e.currentTarget as HTMLImageElement).style.display =
-                        'none'
-                    }}
-                  />
-                  <button
-                    className="clear-audio-btn"
-                    onClick={() => {
-                      setLipsyncImageUrl('')
-                      setAvatarPhotoSaved(false)
-                    }}
-                    title="Clear"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              )}
-
-              {/* Сохранить текущее фото в профиль аватара */}
-              {lipsyncImageUrl && (
-                <button
-                  className="audio-source-btn"
-                  onClick={handleSaveAvatarPhoto}
-                  disabled={isSavingAvatarPhoto}
-                  style={{ marginBottom: '8px' }}
-                >
-                  {isSavingAvatarPhoto ? (
-                    <Loader2 size={14} className="spin" />
-                  ) : (
-                    <Plus size={14} />
-                  )}
-                  <span>
-                    {avatarPhotoSaved
-                      ? t('generate.savedToAvatar')
-                      : t('generate.saveToAvatar')}
-                  </span>
-                </button>
-              )}
-            </div>
-
-            {/* Профиль аватара: сохранённые фото. Лицо — не разовая загрузка:
-                сохранил один раз, дальше весь контент берёт его отсюда. */}
-            <div className="form-group">
-              <label>{t('generate.myPhotos')}</label>
-
-              {avatarPhotosError && (
-                <div className="generate-error">
-                  <AlertCircle size={14} />
-                  <span>{avatarPhotosError}</span>
-                </div>
-              )}
-
-              {avatarPhotosLoading ? (
-                <div className="avatar-photos-grid">
-                  <div className="avatar-photo-tile avatar-photo-tile--loading">
-                    <Loader2 size={16} className="spin" />
-                  </div>
-                </div>
-              ) : avatarPhotos.length === 0 ? (
-                <p className="avatar-photos-empty">
-                  {t('generate.myPhotosEmpty')}
-                </p>
-              ) : (
-                <div className="avatar-photos-grid">
-                  {avatarPhotos.map(p => (
-                    <div
-                      key={p.id}
-                      className={`avatar-photo-tile ${lipsyncImageUrl === p.url ? 'active' : ''}`}
-                    >
-                      <button
-                        type="button"
-                        className="avatar-photo-select"
-                        onClick={() => {
-                          setLipsyncImageUrl(p.url)
-                          setAvatarPhotoSaved(true)
-                        }}
-                        title={p.createdAt}
-                      >
-                        <img
-                          src={toAbsoluteUrl(p.url)}
-                          alt=""
-                          loading="lazy"
-                          onError={e => {
-                            ;(
-                              e.currentTarget as HTMLImageElement
-                            ).style.display = 'none'
-                          }}
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        className="avatar-photo-remove"
-                        onClick={() => void deleteAvatarPhoto(p.id)}
-                        title={t('generate.remove')}
-                      >
-                        <Trash2 size={11} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="form-row">
-              <div className="form-group">
-                <label>{t('generate.model')}</label>
-                <div className="model-buttons">
-                  {KIE_WEB_MODELS.lipsync.map(model => (
-                    <button
-                      key={model.id}
-                      type="button"
-                      className={`model-btn ${lipsyncModel === model.id ? 'active' : ''}`}
-                      onClick={() => setLipsyncModel(model.id)}
-                    >
-                      <span className="model-name">{model.name}</span>
-                      <span className="model-desc">{model.description}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/*
-                ДВА ВЫБОРА УБРАНЫ, ПОТОМУ ЧТО НИ ОДИН ИЗ НИХ НЕ ДЕЙСТВОВАЛ.
-
-                «Соотношение» сервер не читал вовсе: обработчик липсинка
-                разбирает `{ audio_url, image_url, resolution, model }`, и
-                `aspect_ratio` в нём не встречается ни разу. Даже дойди оно —
-                контракт InfiniTalk просит один `image_url`, а сборщик входа
-                оставляет только поля контракта, так что до провайдера чип не
-                добрался бы никогда.
-
-                «Разрешение» действовало ХУЖЕ, чем не действовало: 720p стоит
-                нам вчетверо дороже 480p ($0.06 против $0.015 в секунду по
-                живому прайсу KieAI), цена в каталоге взята с дешёвой строки,
-                а веб слал 720p по умолчанию. Мы платили вчетверо и брали как
-                за 480p. Разрешение теперь задаёт сервер — там же, где
-                назначается цена (`РАЗРЕШЕНИЕ_ЛИПСИНКА`), ровно как это давно
-                сделано для видео.
-
-                Продавать 720p — решение владельца, и у него должна быть своя
-                цена. Возвращать чип раньше цены значит вернуть убыток.
-              */}
-            </div>
+              Selling 720p is the owner's decision, and it must have its own
+              price. Returning the chip before the price means returning the
+              loss.
+            */}
 
             <button
               className="generate-btn"
