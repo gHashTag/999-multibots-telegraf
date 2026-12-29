@@ -469,3 +469,10 @@ apps/vibee-editor/render/node_modules
 tools/tts/.venv/
 tools/tts/*.wav
 apps/vibee-editor/render/out/
+
+# TinyASR external models and binaries — downloaded at deploy, not committed
+src/services/audioTranscription/tinyasr_models/*.tzf
+src/services/audioTranscription/tinyasr_models/*.onnx
+src/services/audioTranscription/tinyasr_models/*.raw
+src/services/audioTranscription/bin/
+src/services/audioTranscription/tinyasr/target/

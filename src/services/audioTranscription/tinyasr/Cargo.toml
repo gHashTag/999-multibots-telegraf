@@ -1,0 +1,12 @@
+[package]
+name = "tinyasr-cli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tinyasr = "0.1"
+serde_json = "1"
+
+[[bin]]
+name = "tinyasr"
+path = "src/main.rs"
