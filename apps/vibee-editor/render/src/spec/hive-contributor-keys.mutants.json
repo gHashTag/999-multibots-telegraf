@@ -1,74 +1,62 @@
 [
   {
-    "name": "denied app session is accepted",
-    "file": "src/hive/contributor-keys-route.ts",
-    "from": "!allowed || (via !== 'session' && via !== 'telegram')",
-    "to": "via !== 'session' && via !== 'telegram'"
-  },
-  {
     "name": "game token may manage keys",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "via !== 'session' && via !== 'telegram'",
-    "to": "via !== 'session' && via !== 'telegram' && via !== 'game'"
+    "from": "via === 'session' || via === 'telegram',",
+    "to": "via === 'session' || via === 'telegram' || via === 'game',"
   },
   {
-    "name": "maximum subject is rejected",
+    "name": "client field crosses the boundary",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "telegramId.length > SPEC.MAX_SUBJECT_DIGITS",
-    "to": "telegramId.length >= SPEC.MAX_SUBJECT_DIGITS"
+    "from": "k === 'provider' || k === 'apiKey')",
+    "to": "k === 'provider' || k === 'apiKey' || k === 'owner')"
   },
   {
-    "name": "UTF8 byte bound becomes a code unit bound",
+    "name": "a row opens for another person",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "if (Buffer.byteLength(raw) > SPEC.BODY_MAX_BYTES) return null",
-    "to": "if (raw.length > SPEC.BODY_MAX_BYTES) return null"
+    "from": "held.person === person && held.provider === row.provider",
+    "to": "held.provider === row.provider"
   },
   {
-    "name": "maximum secret is rejected",
+    "name": "a row opens for another provider",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "value.apiKey.length > SPEC.MAX_SECRET_CHARS",
-    "to": "value.apiKey.length >= SPEC.MAX_SECRET_CHARS"
+    "from": "held.person === person && held.provider === row.provider",
+    "to": "held.person === person"
   },
   {
-    "name": "maximum label is rejected",
+    "name": "the plain key is stored",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "value.label.length > SPEC.MAX_LABEL_CHARS ||\n        /[\\r\\n\\x00]/.test(value.label)",
-    "to": "value.label.length >= SPEC.MAX_LABEL_CHARS ||\n        /[\\r\\n\\x00]/.test(value.label)"
+    "from": "const sealed = seal(",
+    "to": "const sealed = String("
   },
   {
-    "name": "client owner field is accepted",
+    "name": "a redirect is followed",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "['provider', 'apiKey', 'label'].includes(k)",
-    "to": "['provider', 'apiKey', 'label', 'owner'].includes(k)"
+    "from": "redirect: 'error',",
+    "to": "redirect: 'follow',"
   },
   {
-    "name": "unsafe integer key ID is accepted",
+    "name": "a disabled key is used",
     "file": "src/hive/contributor-keys-route.ts",
-    "from": "!Number.isSafeInteger(Number(match[1]))",
-    "to": "!Number.isInteger(Number(match[1]))"
+    "from": "row.enabled,\n          row.state",
+    "to": "true,\n          row.state"
   },
   {
-    "name": "maximum model name is rejected",
-    "file": "src/hive/contributor-keys-route.ts",
-    "from": "value.length <= SPEC.MAX_MODEL_CHARS &&",
-    "to": "value.length < SPEC.MAX_MODEL_CHARS &&"
+    "name": "a personal key opens the common breaker",
+    "file": "src/agent/chat.ts",
+    "from": "if (!p.own) recordFailure(",
+    "to": "recordFailure("
   },
   {
-    "name": "client owner field crosses the model boundary",
-    "file": "src/hive/contributor-keys-route.ts",
-    "from": "field !== 'provider' && field !== 'model'",
-    "to": "field !== 'provider' && field !== 'model' && field !== 'owner'"
+    "name": "a personal refusal is not recorded",
+    "file": "src/agent/chat.ts",
+    "from": "if (refusesKey(r.status)) await opts.own?.refused(p)",
+    "to": ""
   },
   {
-    "name": "any provider catalog is proxied",
-    "file": "src/hive/contributor-keys-route.ts",
-    "from": "keys\\/models\\/(nvidia|zai)$/",
-    "to": "keys\\/models\\/([a-z]+)$/"
-  },
-  {
-    "name": "model switch body loses its byte bound",
-    "file": "src/hive/contributor-keys-route.ts",
-    "from": "if (bytes > SPEC.BODY_MAX_BYTES) return null",
-    "to": "if (bytes > SPEC.BODY_MAX_BYTES * 2) return null"
+    "name": "every turn may spend a personal key",
+    "file": "src/agent/chat.ts",
+    "from": "opts?.ownKey &&\n    ownKeyTurn(",
+    "to": "(opts?.ownKey || true) &&\n    ownKeyTurn("
   }
 ]

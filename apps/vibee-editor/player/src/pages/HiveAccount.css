@@ -95,25 +95,6 @@
 .hive-account__message p {
   margin: 0 0 12px;
 }
-.hive-account__totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 44px;
-  margin: 24px 0;
-  font-variant-numeric: tabular-nums;
-}
-.hive-account__totals dt {
-  color: var(--account-muted);
-  font-size: 13px;
-}
-.hive-account__totals dd {
-  margin: 4px 0 0;
-  font-size: 22px;
-  font-weight: 600;
-}
-.hive-account__section-heading h2 {
-  margin: 0;
-}
 .hive-account__list {
   list-style: none;
   padding: 0;
@@ -121,17 +102,14 @@
 }
 .hive-account__key {
   display: grid;
-  grid-template-columns:
-    minmax(180px, 1.5fr) minmax(160px, 1fr) minmax(90px, 0.6fr)
-    auto;
+  grid-template-columns: minmax(160px, 1fr) minmax(180px, 1fr) auto;
   align-items: center;
   gap: 20px;
   padding: 20px 0;
   border-top: 1px solid var(--account-line);
 }
 .hive-account__key-name,
-.hive-account__health,
-.hive-account__key-work {
+.hive-account__health {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -140,30 +118,21 @@
 .hive-account__key-name {
   overflow-wrap: anywhere;
 }
-.hive-account__key-name span,
 .hive-account__key-name code,
 .hive-account__health > span:not(:first-child),
-.hive-account__health time,
-.hive-account__key-work span {
+.hive-account__health time {
   color: var(--account-muted);
   font-size: 12px;
 }
-.hive-account__key-name code,
-.hive-account__key-work {
+.hive-account__key-name code {
   font-variant-numeric: tabular-nums;
 }
-.hive-account__probe {
+.hive-account__state {
   font-size: 13px;
   font-weight: 600;
 }
-.hive-account__probe.is-ok {
+.hive-account__state.is-ok {
   color: #ffffff;
-}
-.hive-account__probe:is(.is-invalid, .is-unavailable) {
-  color: #e6e6e6;
-}
-.hive-account__probe.is-rate_limited {
-  color: #e6e6e6;
 }
 .hive-account__actions {
   display: flex;
@@ -176,39 +145,10 @@
 .hive-account__empty {
   padding: 24px 0;
 }
-.hive-account__add h2,
-.hive-account__models h2 {
+.hive-account__add h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.hive-account__model-list {
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  margin: 16px 0 0;
-  list-style: none;
-}
-.hive-account__model {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
-  align-items: end;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--account-line);
-  border-radius: 12px;
-}
-.hive-account__model-name {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  align-self: center;
-}
-.hive-account__model-name span {
-  color: var(--account-muted);
-  font-size: 13px;
-  overflow-wrap: anywhere;
 }
 .hive-account fieldset {
   display: grid;
@@ -234,7 +174,7 @@
   background: var(--vibee-bg-elevated, #1d1d1d);
   border: 1px solid var(--account-line);
 }
-.hive-account__secret {
+.hive-account fieldset > button {
   grid-column: 1 / -1;
 }
 .hive-account button.hive-account__primary {
@@ -263,15 +203,8 @@
   .hive-account__key {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .hive-account__model {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-  }
-  .hive-account__model button.hive-account__primary {
-    justify-self: start;
-  }
   .hive-account__actions {
-    justify-content: flex-end;
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 480px) {
@@ -284,22 +217,7 @@
   .hive-account__heading > button {
     margin-bottom: 12px;
   }
-  .hive-account__section-heading {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .hive-account__key {
-    gap: 16px 12px;
-  }
-  .hive-account__actions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
   .hive-account fieldset {
-    grid-template-columns: 1fr;
-  }
-  .hive-account__totals {
-    gap: 20px 30px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

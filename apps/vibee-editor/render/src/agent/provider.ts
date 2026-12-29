@@ -20,6 +20,7 @@
 import { chosenProvider } from './provider-choice'
 import * as SPEC from '../spec/agent-provider-chain.gen'
 import * as RULES from '../spec/agent-provider-chain.logic'
+import * as KEYS from '../spec/hive-contributor-keys.gen'
 
 export type ProviderId =
   | 'zai'
@@ -110,6 +111,11 @@ export interface Provider {
    * rest of the turn (isKeyWideLimit). Never the key itself.
    */
   keyGroup?: ProviderId
+  /**
+   * Set on a route that runs on the person's own key (personalProvider): the
+   * name their key store uses. Such a route keeps no common state.
+   */
+  own?: string
 }
 
 /**
@@ -657,6 +663,51 @@ function build(id: ProviderId, key: string): Provider {
     audio: c.audio,
     context: c.context,
     compact: c.context < COMPACT_BELOW,
+  }
+}
+
+/** The names of the key store (hive-contributor-keys.t27 PROVIDERS). */
+const PERSONAL: Record<string, { id: ProviderId; label: string }> = {
+  nvidia: { id: 'nemotron', label: 'NVIDIA' },
+  zai: { id: 'zai', label: 'Z.ai (GLM)' },
+  kie: { id: 'kie', label: 'Kie' },
+}
+
+export function personalLabel(name: string): string {
+  return PERSONAL[name]?.label ?? name
+}
+
+/** The route a person's own key runs on: the same model, their key alone. */
+export function personalProvider(name: string, key: string): Provider {
+  return { ...build(PERSONAL[name].id, key), key, keys: [key], own: name }
+}
+
+/**
+ * The request that tells whether a key is taken, and generates nothing. The
+ * address is the catalogue's; NVIDIA's model list answers without a key, so it
+ * is asked an empty chat request instead.
+ */
+export function personalKeyCheck(
+  name: string,
+  key: string
+): { url: string; init: RequestInit; emptyRequest: boolean } {
+  const c = CATALOG[PERSONAL[name].id]
+  const headers: Record<string, string> = { Authorization: `Bearer ${key}` }
+  if (name === 'nvidia')
+    return {
+      url: `${c.base}${KEYS.CHECK_PATH_NVIDIA}`,
+      init: {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: c.model, messages: [] }),
+      },
+      emptyRequest: true,
+    }
+  return {
+    url:
+      name === 'zai' ? `${c.base}${KEYS.CHECK_PATH_ZAI}` : KEYS.CHECK_URL_KIE,
+    init: { method: 'GET', headers },
+    emptyRequest: false,
   }
 }
 

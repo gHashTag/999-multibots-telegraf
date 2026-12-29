@@ -3,11 +3,11 @@
 // The spec's own fn bodies, compiled: t27c gen (Zig) -> zig 0.16.0 (wasm32).
 // Change the spec in gHashTag/t27, vendor it, regenerate. A rule written
 // by hand beside this file is the thing this file exists to end.
-// spec-sha256: af1c5ecbaa3759c1953d3e5ccba730da2777163ae2511b57b1dc3980bb88f07b
+// spec-sha256: f0f25078feabe25e4992781d571be82ddd50a9dab83010ff083bace357b3c87c
 /* eslint-disable */
 
 const WASM =
-  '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'
+  'AGFzbQEAAAABNghgBH9/f38Bf2ACf38Bf2ADf39/AX9gAX8Bf2ACf38AYAABf2AFf39/f38AYAZ/f39/f38BfwMSEQECAwQBAgEDAgUEBgMAAwcHBAUBcAEFBQUDAQARBgkBfwFBgIDAAAsH+AEPBm1lbW9yeQIAEHQyN19vd25fa2V5X3R1cm4AABB0MjdfdHVybl9tYXlfdXNlAAEPdDI3X3JlZnVzZXNfa2V5AAIPdDI3X2NoZWNrX3N0YXRlAAMNdDI3X21heV9zdG9yZQAEEXQyN19yb3V0ZV9hbGxvd2VkAAUQdDI3X2JvZHlfYWxsb3dlZAAFD3QyN19zZWNyZXRfZml0cwAGDXQyN19ib2R5X2ZpdHMABxB0Mjdfc3ViamVjdF9maXRzAAgOdDI3X21heV9tYW5hZ2UABQt0MjdfX3JldF9hdAAJCXQyN19fZnJlZQAKCnQyN19fYWxsb2MADAkKAQBBAQsEDRAPCwq8CREKACAAIAFyQQFzCw0AIAAgAUEBc3EgAnELCwAgAEF9cUGRA0YLfwECf0EHIQJBj4DAgAAhAwJAAkAgAEHvfGoOAwEAAQALAkAgAEG4fmpB5ABPDQBBAiECQYCAwIAAIQMMAQtBAkELIAEgAEGQA0YgAEGmA0ZycSIAGyECQYCAwIAAQYOAwIAAIAAbIQMLQQAgAzYCsIDAgABBACACNgK0gMCAAAsHACAAIAFxCwoAIAAgAXEgAnELDgAgAEFwakHxH0kgAXELCQAgAEGBwABJCxAAIABBf2pBFEkgAXEgAnELCABBsIDAgAALGgAgASAAIAFBASABQQFLG0EAIAEQi4CAgAAL0AEBAn8jgICAgABBEGsiBSSAgICAACAFIANBH3E6AA8CQAJAQSAgAkEEaiICQQEgA3QiAyACIANLGyIDQX9qZ2siAkH//wNxQX1qIgZBDU8NACABQgEgAqyGp2pBfGogBkECdCIDKALsgMCAADYCACADIAE2AuyAwIAADAELIAFCAUEgIANBg4AEakEQdkF/amdrIgOtQv//A4OGp0EQdGpBfGogA0H//wNxQQJ0IgMoAqCBwIAANgIAIAMgATYCoIHAgAALIAVBEGokgICAgAALZwICfwF+I4CAgIAAQRBrIgEkgICAgABBACECIAFBADoADAJAQQFFDQBBACkDmIDAgAAiA6cgAEEBIABBAUsbQQBBACADQiCIpygCABGAgICAAICAgIAAIQILIAFBEGokgICAgAAgAguVAgEEfyOAgICAAEEQayIEJICAgIAAIAQgAkEfcToAD0EAIQUCQEF/IAFBBGoiBiAGIAFJGyIBQQEgAnQiAiABIAJLGyIBQX9qZyICRQ0AAkACQEEgIAJrIgJB//8DcUF9aiIGQQ1PDQBCASACrUL//wODhqchByAGQQJ0IgIoAuyAwIAAIgFFDQEgAkHsgMCAAGogByABakF8aigCADYCACABIQUMAgsgAUGDgARqQRB2EI6AgIAAIQUMAQsgAkG4gMCAAGohAQJAIAIoAriAwIAAIgJB//8DcQ0AQQEQjoCAgAAiAkUNASABIAIgB2o2AgAgAiEFDAELIAEgAiAHajYCACACIQULIARBEGokgICAgAAgBQtkAQJ/QgFBICAAQX9qZ2siAK1C//8Dg4anIQECQCAAQf//A3FBAnQiAigCoIHAgAAiAEUNACACQaCBwIAAaiABQRB0IABqQXxqKAIANgIAIAAPC0EAIAFAACIAQRB0IABBf0YbCxwAIAFBACAEIAQgAiADIAQgBBCQgICAAEEBcRsL4AEBAn8jgICAgABBEGsiBiSAgICAACAGIANBH3E6AA9BfyAEQQRqIgcgByAESRsiBEEBIAN0IgMgBCADSxshBAJAAkACQCACQQRqIgIgAyACIANLGyIDQX9qZyICQW9qQQxLDQAgBEF/amciAw0BQQAhAwwCC0IBQSAgA0GDgARqQRB2QX9qZ2utQv//A4OGp0IBQSAgBEGDgARqQRB2QX9qZ2utQv//A4OGp0YhAwwBC0IBQSAgAmutQv//A4OGp0IBQSAgA2utQv//A4OGp0YhAwsgBkEQaiSAgICAACADCws5AQBBgIDAAAswb2sAdW5yZWFjaGFibGUAcmVmdXNlZAAAAAAAACAAEAABAAAAAgAAAAMAAAAEAAAA'
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -18,6 +18,48 @@ function int(v: number, lo: number, hi: number, at: string): number {
   if (!Number.isInteger(v) || v < lo || v > hi)
     throw new RangeError(`${at}: ${v} is outside ${lo}..${hi}`)
   return v
+}
+
+const MEM = W.memory as WebAssembly.Memory
+const UTF8_IN = new TextEncoder()
+const UTF8_OUT = new TextDecoder()
+
+/**
+ * A spec str crosses into wasm as UTF-8 bytes at (ptr, len) in the module's
+ * memory, allocated for one call and freed by strCall after it. Anything
+ * but a string is a thrown error, never a coerced value.
+ */
+function str(v: string, held: number[], at: string): [number, number] {
+  if (typeof v !== 'string')
+    throw new TypeError(`${at}: ${typeof v} is not a str`)
+  const bytes = UTF8_IN.encode(v)
+  const ptr = (W.t27__alloc as (n: number) => number)(bytes.length) >>> 0
+  if (ptr === 0)
+    throw new RangeError(`${at}: no wasm memory for ${bytes.length} bytes`)
+  held.push(ptr, bytes.length)
+  // Read MEM.buffer after the allocation: growing memory replaces it.
+  new Uint8Array(MEM.buffer, ptr, bytes.length).set(bytes)
+  return [ptr, bytes.length]
+}
+
+/** One call; the str arguments it allocated are freed after it, thrown or not. */
+function strCall<T>(call: (held: number[]) => T): T {
+  const held: number[] = []
+  try {
+    return call(held)
+  } finally {
+    for (let i = 0; i < held.length; i += 2)
+      (W.t27__free as (p: number, n: number) => void)(held[i], held[i + 1])
+  }
+}
+
+/** The str a call returned, as (ptr, len) in the slot t27__ret_at points to. */
+function strOut(): string {
+  const at = (W.t27__ret_at as () => number)() >>> 0
+  const slot = new DataView(MEM.buffer)
+  const ptr = slot.getUint32(at, true)
+  const len = slot.getUint32(at + 4, true)
+  return UTF8_OUT.decode(new Uint8Array(MEM.buffer, ptr, len))
 }
 
 /** spec fn may_manage */
@@ -80,17 +122,6 @@ export function secretFits(
   )
 }
 
-/** spec fn label_fits */
-export function labelFits(chars: number): boolean {
-  return (
-    ((W.t27_label_fits as (...a: number[]) => number)(
-      int(chars, 0, 4294967295, 'label_fits.chars')
-    ) &
-      1) !==
-    0
-  )
-}
-
 /** spec fn body_allowed */
 export function bodyAllowed(
   plainObject: boolean,
@@ -111,68 +142,81 @@ export function bodyAllowed(
 /** spec fn route_allowed */
 export function routeAllowed(
   exactPrefix: boolean,
-  safeInteger: boolean,
-  exactAction: boolean
+  knownProvider: boolean,
+  knownAction: boolean
 ): boolean {
   return (
     ((W.t27_route_allowed as (...a: number[]) => number)(
       exactPrefix ? 1 : 0,
-      safeInteger ? 1 : 0,
-      exactAction ? 1 : 0
+      knownProvider ? 1 : 0,
+      knownAction ? 1 : 0
     ) &
       1) !==
     0
   )
 }
 
-/** spec fn model_fits */
-export function modelFits(chars: number, catalogChars: boolean): boolean {
-  return (
-    ((W.t27_model_fits as (...a: number[]) => number)(
-      int(chars, 0, 4294967295, 'model_fits.chars'),
-      catalogChars ? 1 : 0
-    ) &
-      1) !==
-    0
-  )
-}
-
-/** spec fn model_body_allowed */
-export function modelBodyAllowed(
-  plainObject: boolean,
-  knownProvider: boolean,
-  onlyProviderAndModel: boolean
+/** spec fn may_store */
+export function mayStore(
+  hasSealSecret: boolean,
+  hasDatabase: boolean
 ): boolean {
   return (
-    ((W.t27_model_body_allowed as (...a: number[]) => number)(
-      plainObject ? 1 : 0,
-      knownProvider ? 1 : 0,
-      onlyProviderAndModel ? 1 : 0
+    ((W.t27_may_store as (...a: number[]) => number)(
+      hasSealSecret ? 1 : 0,
+      hasDatabase ? 1 : 0
     ) &
       1) !==
     0
   )
 }
 
-/** spec fn may_call */
-export function mayCall(hasToken: boolean, hasAddress: boolean): boolean {
+/** spec fn check_state */
+export function checkState(status: number, emptyRequest: boolean): string {
+  ;(W.t27_check_state as (...a: number[]) => void)(
+    int(status, 0, 4294967295, 'check_state.status'),
+    emptyRequest ? 1 : 0
+  )
+  return strOut()
+}
+
+/** spec fn refuses_key */
+export function refusesKey(status: number): boolean {
   return (
-    ((W.t27_may_call as (...a: number[]) => number)(
-      hasToken ? 1 : 0,
-      hasAddress ? 1 : 0
+    ((W.t27_refuses_key as (...a: number[]) => number)(
+      int(status, 0, 4294967295, 'refuses_key.status')
     ) &
       1) !==
     0
   )
 }
 
-/** spec fn reply_status */
-export function replyStatus(upstream: number, accountPath: boolean): number {
+/** spec fn turn_may_use */
+export function turnMayUse(
+  enabled: boolean,
+  refused: boolean,
+  opens: boolean
+): boolean {
   return (
-    (W.t27_reply_status as (...a: number[]) => number)(
-      int(upstream, 0, 4294967295, 'reply_status.upstream'),
-      accountPath ? 1 : 0
-    ) >>> 0
+    ((W.t27_turn_may_use as (...a: number[]) => number)(
+      enabled ? 1 : 0,
+      refused ? 1 : 0,
+      opens ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
+}
+
+/** spec fn own_key_turn */
+export function ownKeyTurn(business: boolean, unattended: boolean): boolean {
+  return (
+    ((W.t27_own_key_turn as (...a: number[]) => number)(
+      business ? 1 : 0,
+      unattended ? 1 : 0
+    ) &
+      1) !==
+    0
   )
 }
 

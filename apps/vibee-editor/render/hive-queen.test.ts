@@ -2,6 +2,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { HIVE_TOOLS } from './src/agent/hive-tools'
 import { safeTitle } from './src/hive/queen-client'
 
+// The Queen has no default address; this one is never reached (fetch is a double).
+vi.hoisted(() => {
+  process.env.QUEEN_BASE_URL = 'https://queen.example.test'
+})
+
 /**
  * THE QUEEN AT t27.ai -- WHO MAY LOOK, AND WHAT HAPPENS WHEN SHE IS SILENT.
  *

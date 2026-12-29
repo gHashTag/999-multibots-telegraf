@@ -53,6 +53,8 @@ import {
   vendorCode,
   type ProviderId,
 } from './provider'
+import { ownKeyTurn, refusesKey } from '../spec/hive-contributor-keys.logic'
+import type { OwnKeys } from '../hive/contributor-keys-route'
 import {
   claimProbe,
   fastestFirst,
@@ -1944,6 +1946,11 @@ function callIdentity(name: string, raw: string | undefined): string {
   return JSON.stringify([name, canonical(args)])
 }
 
+/** A route's name inside one turn: her own key is not the common route. */
+function routeLabel(p: { id: string; own?: string }): string {
+  return p.own ? `own:${p.id}` : p.id
+}
+
 export async function* streamModel(
   messages: ChatMessage[],
   opts: {
@@ -1958,6 +1965,11 @@ export async function* streamModel(
     prefer?: string
     /** Providers that already gave this turn an empty answer twice. */
     exclude?: ReadonlySet<string>
+    /**
+     * The routes on the person's own keys, asked before the common order
+     * (hive/contributor-keys-route.ts ownKeys). They keep no common state.
+     */
+    own?: OwnKeys
   } = {}
 ): AsyncGenerator<
   | { kind: 'provider'; id: string; model: string }
@@ -2008,7 +2020,11 @@ export async function* streamModel(
    * `tools`). With no tool-capable provider configured the turn fails loudly
    * below, which is the truth the log needs.
    */
-  const configured = allProviders().filter(p => !opts.toolsOnly || p.tools)
+  // Personal routes exist only for a person's own turn, never an unattended one.
+  const configured = [
+    ...(opts.own?.providers ?? []),
+    ...allProviders().filter(p => !opts.toolsOnly || p.tools),
+  ]
   const capable = configured.filter(
     p => (!kinds.has('image') || p.vision) && (!kinds.has('audio') || p.audio)
   )
@@ -2056,7 +2072,7 @@ export async function* streamModel(
    * to name: it knows which providers were empty and after which tools.
    */
   const remaining = opts.exclude?.size
-    ? providers.filter(p => !opts.exclude?.has(p.id))
+    ? providers.filter(p => !opts.exclude?.has(routeLabel(p)))
     : providers
   if (!remaining.length) {
     throw new Error(NO_PROVIDER_LEFT)
@@ -2068,9 +2084,11 @@ export async function* streamModel(
    * previous one just hit. The follow-up to an empty answer goes back to the
    * provider that gave it, whatever the breaker says -- it just answered.
    */
-  const { ordered } = orderByBreaker(remaining)
+  // The person's own routes stand in front; the breaker knows only the common.
+  const mine = remaining.filter(p => p.own)
+  const { ordered } = orderByBreaker(remaining.filter(p => !p.own))
   const preferred = opts.prefer
-    ? ordered.find(p => p.id === opts.prefer)
+    ? [...mine, ...ordered].find(p => routeLabel(p) === opts.prefer)
     : undefined
   /*
    * THE HEAD NEVER MOVES: chain[0] is the owner's pick or the configured
@@ -2081,12 +2099,14 @@ export async function* streamModel(
    * the breaker and fastestFirst keeps that (health order applies inside the
    * rest it is given).
    */
+  const common = ordered.length
+    ? [ordered[0], ...fastestFirst(ordered.slice(1))]
+    : ordered
   const chain = preferred
-    ? [preferred, ...ordered.filter(p => p !== preferred)]
-    : ordered.length
-      ? [ordered[0], ...fastestFirst(ordered.slice(1))]
-      : ordered
-  const headId = chain[0]?.id
+    ? [preferred, ...[...mine, ...ordered].filter(p => p !== preferred)]
+    : [...mine, ...common]
+  // The common head keeps its whole silence window behind the person's routes.
+  const head = preferred ?? ordered[0]
 
   // Перебираем настроенных провайдеров: заданный ключ ещё не значит рабочий.
   // Собираем ПРИЧИНЫ отказа по каждому — иначе владелец увидит «не отвечает»
@@ -2139,12 +2159,19 @@ export async function* streamModel(
      * turn has not decided yet -- nothing, in which case a claimed probe is
      * handed back so the next turn can probe instead.
      */
-    const probe = claimProbe(p.id)
+    const probe = p.own ? false : claimProbe(p.id)
     let settled = false
     const fail = (kind: 'timeout' | 'error', why: string) => {
       settled = true
-      recordFailure(p.id, kind, why, Date.now(), probe)
+      if (!p.own) recordFailure(p.id, kind, why, Date.now(), probe)
     }
+    /*
+     * WHAT IS SAID ABOUT A PERSON'S OWN KEY: a status and nothing else. A
+     * provider may quote the key in its error body, and a thrown error may
+     * quote the request; neither is read into a log, an event or the answer.
+     */
+    const ownWhy = (status: number) =>
+      `${routeLabel(p)}: ${status ? `ответил ${status}` : 'не ответил'}` // cyrillic-ok: reason text
     /*
      * THE POOL BEFORE THE CHAIN (provider.ts, the key-rotation block). p.keys is the
      * route's whole pool, rotated so that p.key -- its head -- is the key
@@ -2165,7 +2192,7 @@ export async function* streamModel(
      */
     const silenceMs = CHAIN_RULES.silenceBudget(
       PROVIDER_SILENCE_MS,
-      p.id === headId
+      Boolean(p.own) || p === head
     )
     /*
      * The next pool index that is not already key-wide-refused this turn.
@@ -2234,6 +2261,12 @@ export async function* streamModel(
 
           if (!r.ok || !r.body) {
             const t = await r.text().catch(() => '')
+            if (p.own) {
+              if (refusesKey(r.status)) await opts.own?.refused(p)
+              skipped(ownWhy(r.status))
+              причины.push(ownWhy(r.status)) // cyrillic-ok: pre-existing identifier
+              continue providerLoop
+            }
             const почему = diagnose(p.id, r.status, t) // cyrillic-ok: pre-existing identifier
             if (isKeyWideLimit(r.status, t)) {
               keyWideRefused.add(keys[keyAt])
@@ -2314,7 +2347,9 @@ export async function* streamModel(
               // бросаем — runAgent поймает и покажет человеку 'ошибка'.
               if (j.error) {
                 throw new Error(
-                  `${p.id} прислал ошибку в потоке: ${JSON.stringify(j.error).slice(0, 150)}`
+                  p.own
+                    ? ownWhy(r.status)
+                    : `${p.id} прислал ошибку в потоке: ${JSON.stringify(j.error).slice(0, 150)}`
                 )
               }
               const d = j.choices?.[0]?.delta
@@ -2348,6 +2383,14 @@ export async function* streamModel(
           if (!sawData && whole.trim()) {
             const m = plainCompletion(whole)
             if (!m) {
+              if (p.own) {
+                // A refusal inside a 200 carries its real status in the body.
+                const code = Number(vendorCode(whole)) || r.status
+                if (refusesKey(code)) await opts.own?.refused(p)
+                skipped(ownWhy(code))
+                причины.push(ownWhy(code)) // cyrillic-ok: pre-existing identifier
+                continue providerLoop
+              }
               const почему = notAStream(p.id, r.status, whole) // cyrillic-ok: pre-existing identifier
               // Kie answers its own refusals inside a 200; a key-class code
               // there rotates the pool the same way a status would.
@@ -2391,18 +2434,20 @@ export async function* streamModel(
            */
           if (String(acc.content || '').trim() || acc.tool_calls?.length) {
             settled = true
-            recordSuccess(p.id)
             // This key answered: the next turn of every consumer starts
             // from it (provider.ts keyCursor). Its first byte feeds the
             // rolling average the health order reads (spec v5, ema_next).
-            if (firstByteAt) recordFirstByte(p.id, firstByteAt - startedAt)
-            rememberKey(p.id, keys[keyAt], true)
+            if (!p.own) {
+              recordSuccess(p.id)
+              if (firstByteAt) recordFirstByte(p.id, firstByteAt - startedAt)
+              rememberKey(p.id, keys[keyAt], true)
+            }
           }
           const endedAt = Date.now()
           yield {
             kind: 'done',
             message: acc,
-            provider: p.id,
+            provider: routeLabel(p),
             firstByteMs: (firstByteAt || endedAt) - startedAt,
             ms: endedAt - startedAt,
           }
@@ -2411,11 +2456,13 @@ export async function* streamModel(
           // The person left. Nothing below is worth doing for them.
           if (opts.signal?.aborted) throw new Error(ABORTED_BY_CALLER)
           const timedOut = ac.signal.aborted
-          const почему = !timedOut
-            ? `${p.id}: ${String(e).slice(0, 140)}`
-            : deadline === 'silence'
-              ? `${p.id}: молчал ${silenceMs / 1000}с (таймаут)` // cyrillic-ok: reason text
-              : `${p.id}: не ответил за ${PROVIDER_CEILING_MS / 1000}с (таймаут)` // cyrillic-ok: reason text
+          const почему = p.own
+            ? ownWhy(0)
+            : !timedOut
+              ? `${p.id}: ${String(e).slice(0, 140)}`
+              : deadline === 'silence'
+                ? `${p.id}: молчал ${silenceMs / 1000}с (таймаут)` // cyrillic-ok: reason text
+                : `${p.id}: не ответил за ${PROVIDER_CEILING_MS / 1000}с (таймаут)` // cyrillic-ok: reason text
           // Уже отдали текст — молчаливый перевод на другого провайдера склеил
           // бы два ответа. Бросаем: пусть runAgent покажет, что ответ оборван.
           if (ужеОтдалиТекст) {
@@ -2697,6 +2744,12 @@ async function* runAgentTurn(
      * agent reads. Absent means absent -- never the platform owner.
      */
     seller?: string
+    /**
+     * This turn is the person's own (routes.ts): their stored provider key is
+     * asked first. Only the chat route sets it; every other caller of the
+     * agent runs on the common keys.
+     */
+    ownKey?: boolean
   },
   /** Filled here, read by withTurnEnd: whether the end line was written. */
   end: TurnEnd = { logged: false }
@@ -3013,6 +3066,18 @@ async function* runAgentTurn(
     )
   })()
 
+  const own =
+    opts?.ownKey &&
+    ownKeyTurn(
+      opts.surface === 'business' || Boolean(opts.seller),
+      opts.toolsOnly === true
+    )
+      ? await (async () => {
+          const { ownKeys } = await import('../hive/contributor-keys-route')
+          return ownKeys(ctx.pool as never, String(ctx.telegramId ?? ''))
+        })()
+      : undefined
+
   let messages: ChatMessage[] = [
     {
       role: 'system',
@@ -3295,6 +3360,7 @@ async function* runAgentTurn(
         signal: opts?.signal,
         prefer,
         exclude: excluded,
+        own,
       })) {
         if (ev.kind === 'provider')
           yield { тип: 'провайдер', id: ev.id, model: ev.model } // cyrillic-ok: pre-existing event envelope
@@ -3430,7 +3496,9 @@ async function* runAgentTurn(
             (tools.length ? ` после ${tools.slice(0, 6).join(', ')}` : '') + // cyrillic-ok: reason text
             ' и повторной просьбы' // cyrillic-ok: reason text
           emptyFrom.push(reason)
-          recordFailure(who, 'empty', reason)
+          // Her own route's empty answer is no verdict on the common one.
+          if (!own?.providers.some(p => routeLabel(p) === who))
+            recordFailure(who, 'empty', reason)
           logEmpty('next provider', who)
         }
         /*
