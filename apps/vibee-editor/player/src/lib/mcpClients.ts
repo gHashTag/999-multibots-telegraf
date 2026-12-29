@@ -92,7 +92,8 @@ export const MCP_CLIENTS: readonly McpClient[] = [
     id: 'any',
     name: 'HTTP',
     where: 'terminal',
-    snippet: (url, key, name = 't27') =>
+    // no server name in a bare tools/list curl: the snippet takes only url and key
+    snippet: (url, key) =>
       `curl -s ${url} \\\n  -H '${MCP_KEY_HEADER}: ${key}' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },
 ]

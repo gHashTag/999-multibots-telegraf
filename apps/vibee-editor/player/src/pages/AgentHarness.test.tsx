@@ -7,7 +7,12 @@ import * as SPEC from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
 import { MCP_CLIENTS, snippetFor } from '@/lib/mcpClients'
 import { ToolGroups } from './AgentHarness'
 
-const copied = vi.fn(async (_text: string) => 'copied' as const)
+// the call is recorded for the assertions below; the implementation reads the
+// text only so the rules see the parameter used
+const copied = vi.fn(async (text: string) => {
+  void text
+  return 'copied' as const
+})
 vi.mock('@/lib/copyText', () => ({ copyText: (t: string) => copied(t) }))
 vi.mock('@/components/Header', () => ({ Header: () => null }))
 let root: Root | null = null
