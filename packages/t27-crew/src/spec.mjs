@@ -11,15 +11,52 @@ export const specPath = name =>
     new URL(`${HOMES[name] ?? '../specs/'}${name}.t27`, import.meta.url)
   )
 
+// A constant can be a table spread over lines (`[3][3]str`), and the old
+// pattern only read a single line, so every two-dimensional constant vanished
+// from the spec and the runner then evaluated an assert against a name it did
+// not have ("LOOK_PRIMARY is not defined"). The header is matched; the value
+// is scanned, tracking bracket depth and quotes, so it may run to its own `;`.
+const HEADER =
+  /^\s*pub const (\w+)\s*:\s*(\[(?:\d+\])(?:\[\d+\])*)?\w+\s*=\s*/gm
+
+const valueAt = (text, start) => {
+  let depth = 0
+  let quote = null
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]
+    if (quote) {
+      if (c === '\\') i++
+      else if (c === quote) quote = null
+      continue
+    }
+    if (c === '"' || c === "'") quote = c
+    else if (c === '[' || c === '{' || c === '(') depth++
+    else if (c === ']' || c === '}' || c === ')') depth--
+    else if (c === ';' && depth === 0) return text.slice(start, i)
+  }
+  throw new Error('unclosed constant value')
+}
+
+const fits = (value, dims) => {
+  if (dims.length === 0) return true
+  if (!Array.isArray(value) || value.length !== dims[0]) return false
+  return dims.length === 1 || value.every(v => fits(v, dims.slice(1)))
+}
+
 export function readSpec(path) {
   const text = readFileSync(path, 'utf8')
   const out = {}
-  for (const m of text.matchAll(
-    /^\s*pub const (\w+)\s*:\s*(\[(\d+)\])?\w+\s*=\s*(.+);\s*$/gm
-  )) {
-    const value = JSON.parse(m[4])
-    if (m[3] && value.length !== Number(m[3]))
-      throw new Error(`${m[1]}: declared ${m[3]}, holds ${value.length}`)
+  for (const m of text.matchAll(HEADER)) {
+    const value = JSON.parse(valueAt(text, m.index + m[0].length))
+    const dims = m[2]
+      ? [...m[2].matchAll(/\[(\d+)\]/g)].map(d => Number(d[1]))
+      : []
+    if (dims.length && !fits(value, dims))
+      throw new Error(
+        `${m[1]}: declared ${dims.join('×')}, holds ${
+          dims.length === 1 ? value.length : `${value.length} rows`
+        }`
+      )
     out[m[1]] = value
   }
   if (!Object.keys(out).length) throw new Error(`no constants in ${path}`)

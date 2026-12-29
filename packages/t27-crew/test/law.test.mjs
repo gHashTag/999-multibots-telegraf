@@ -47,6 +47,29 @@ test('a spec that lies about its length, or holds nothing, is refused', () => {
   writeFileSync(f, 'nothing\n')
   assert.throws(() => readSpec(f), /no constants/)
 })
+test('readSpec reads a constant of more than one dimension and refuses a short row', () => {
+  const spec = readSpec(specPath('kit-controls'))
+  assert.equal(spec.LOOK_PRIMARY.length, 3)
+  assert.deepEqual(
+    spec.LOOK_PRIMARY.map(row => row.length),
+    [3, 3, 3],
+    'LOOK_PRIMARY is a [3][3] table and must not vanish from the spec'
+  )
+  assert.equal(spec.VARS.length, 12)
+  assert.ok(spec.VARS.every(row => row.length === 2))
+
+  const f = join(mkdtempSync(join(tmpdir(), 'spec-')), 'x.t27')
+  writeFileSync(f, 'pub const A : [2][2]str = [["a", "b"]];\n')
+  assert.throws(() => readSpec(f), /declared 2×2/)
+
+  // The assert that used to throw: the look rule must be evaluable at all.
+  const r = runSpecTests(specPath('kit-controls'))
+  assert.ok(r.some(x => x.assert.includes('LOOK_PRIMARY')))
+  assert.deepEqual(
+    r.filter(x => !x.ok),
+    []
+  )
+})
 test('the table: every row names known states, every living state is reachable and has a way out', () => {
   for (const s of [...LAW.FROM, ...LAW.TO]) assert.ok(LAW.STATES.includes(s))
   const seen = new Set([LAW.INITIAL])
