@@ -114,6 +114,24 @@ export function openStore(
       } catch (e) {
         if (!/duplicate column/.test(e.message)) throw e
       }
+  for (const [c, how] of [
+    [
+      'prio',
+      `integer not null default ${LAW.PRIORITIES.indexOf(LAW.PRIORITY)}`,
+    ],
+    ['must', "text not null default '[]'"],
+  ])
+    if (
+      !db
+        .prepare('pragma table_info(tasks)')
+        .all()
+        .some(x => x.name === c)
+    )
+      try {
+        db.exec(`alter table tasks add column ${c} ${how}`)
+      } catch (e) {
+        if (!/duplicate column/.test(e.message)) throw e
+      }
   if (
     !db
       .prepare('pragma table_info(goals)')
@@ -146,6 +164,7 @@ export function openStore(
       paths: JSON.parse(t.paths),
       after: JSON.parse(t.after),
       checks: JSON.parse(t.checks),
+      must: JSON.parse(t.must),
       evidence: t.evidence ? JSON.parse(t.evidence) : null,
     }
   const task = id =>
@@ -181,11 +200,12 @@ export function openStore(
     const to = nextState(t.state, event, {
       may_retry: t.tries < LAW.RETRY_MAX,
       free_paths: patch.free === true,
-      needs_accept: accepting,
+      needs_accept: patch.reader ?? accepting,
     })
     if (!to) no(`task ${t.id} is ${t.state}: "${event}" has no rule there`)
     const set = { ...patch, state: to, moved: now() }
     delete set.free
+    delete set.reader
     if (to !== 'working')
       Object.assign(set, {
         until: null,
@@ -282,6 +302,9 @@ export function openStore(
     for (const a of after)
       if (task(a).state === 'stopped')
         no(`task ${a} was stopped: nothing can come after it`)
+    const must = list(x.must, 'must').map(String)
+    const prio = LAW.PRIORITIES.indexOf(x.priority ?? LAW.PRIORITY)
+    if (prio < 0) no(`priority: one of ${LAW.PRIORITIES.join(', ')}`)
     const gate = x.gate ?? ''
     if (gate && !LAW.GATED.includes(gate))
       no(`gate: one of ${LAW.GATED.join(', ')}`)
@@ -291,7 +314,7 @@ export function openStore(
     )
       no(`a goal holds at most ${LAW.GOAL_TASKS_MAX} tasks`)
     const { lastInsertRowid } = run(
-      'insert into tasks(goal,title,brief,kind,agent,paths,after,checks,gate,state,at,moved,trace) values(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      'insert into tasks(goal,title,brief,kind,agent,paths,after,checks,gate,state,at,moved,trace,prio,must) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       g.id,
       title,
       brief,
@@ -304,16 +327,51 @@ export function openStore(
       LAW.INITIAL,
       now(),
       now(),
-      `t27-${randomUUID()}`
+      `t27-${randomUUID()}`,
+      prio,
+      JSON.stringify(must)
     )
     const t = task(Number(lastInsertRowid))
     say('added', title, { goal: g.id, task: t.id, by })
     return gate ? move(t, 'gate', `NEED_APPROVAL: ${gate}`, {}, by) : t
   }
 
+  const get = k => {
+    const r = one('select v from kv where k=?', k)
+    return r ? JSON.parse(r.v) : null
+  }
+  const set = (k, v) =>
+    run(
+      'insert into kv values(?,?) on conflict(k) do update set v=excluded.v',
+      k,
+      JSON.stringify(v)
+    )
+  const resting = name => (get(`rest:${name}`)?.until ?? 0) > now()
+  /** Each refusal in a row doubles the rest, up to a limit. */
+  const rest = name => {
+    const min = Math.min(
+      (get(`rest:${name}`)?.min ?? LAW.REST_MIN / 2) * 2,
+      LAW.REST_MAX_MIN
+    )
+    set(`rest:${name}`, { min, until: now() + min * 60000 })
+    return min
+  }
+  const today = () => {
+    const n = kind =>
+      one(
+        'select count(*) n from events where kind=? and at>?',
+        kind,
+        now() - 86400000
+      ).n
+    return n('claim') - n('limited')
+  }
+
   return {
     dir,
     db,
+    resting,
+    rest: name => tx(() => rest(name)),
+    today,
     config,
     task,
     tasks: () => all('select * from tasks order by id').map(row),
@@ -386,24 +444,21 @@ export function openStore(
       agent = 'any',
       ttl = LAW.LEASE_S,
       kinds = LAW.TASK_KINDS,
+      less = 0,
     }) =>
       tx(() => {
         if (LAW.NOT_A_WORKER.includes(worker)) no(`${worker} does not work`)
-        if (halted() || !free(agent)) return null
-        const day = one(
-          "select count(*) n from events where kind='claim' and at>?",
-          now() - 86400000
-        ).n
-        if (day >= LAW.DAY_ATTEMPTS) return null
+        if (halted() || !free(agent) || resting(agent)) return null
+        if (today() >= LAW.DAY_ATTEMPTS) return null
         const busy = held()
         if (
           busy.filter(t => LAW.BUSY.includes(t.state)).length >=
-            LAW.TASKS_AT_ONCE ||
+            LAW.TASKS_AT_ONCE - less ||
           busy.some(t => t.worker === worker)
         )
           return null
         for (const t of all(
-          "select * from tasks where state='queued' order by id"
+          "select * from tasks where state='queued' order by prio, id"
         ).map(row)) {
           if (
             (t.agent !== 'any' && t.agent !== agent) ||
@@ -476,6 +531,84 @@ export function openStore(
           { note: String(why).slice(0, 8000) },
           t.worker
         )
+      }),
+
+    /** The model has no quota: the task goes back as it was, the agent rests, nobody pays. */
+    limited: (id, lease, why) =>
+      tx(() => {
+        const t = mine(id, lease),
+          min = rest(t.worker)
+        return move(
+          t,
+          'limited',
+          `WAITING_RATE_LIMIT ${t.worker}, ${min} min: ${why}`,
+          { tries: t.tries - 1 },
+          t.worker
+        )
+      }),
+    /** Tasks that used up their tries and that nobody has taken apart yet. A question of an agent is not one. */
+    exhausted: () =>
+      all("select * from tasks where state='waiting' order by prio, id")
+        .map(row)
+        .filter(
+          t =>
+            !get(`split:${t.id}`) &&
+            t.tries >= LAW.RETRY_MAX &&
+            ['failed', 'lost', 'red', 'conflict', 'reject'].includes(
+              one(
+                'select kind from events where task=? order by id desc limit 1',
+                t.id
+              )?.kind
+            )
+        ),
+    /** Smaller tasks in place of one that failed, never wider than it was. */
+    split: (id, cause, list, by) =>
+      tx(() => {
+        const t = task(id)
+        if (t.state !== 'waiting') no(`task ${id} is ${t.state}`)
+        if (
+          !Array.isArray(list) ||
+          !list.length ||
+          list.length > LAW.SPLIT_TASKS_MAX
+        )
+          no(`1 to ${LAW.SPLIT_TASKS_MAX} smaller tasks`)
+        const ids = []
+        for (const x of list) {
+          const paths = t.kind === 'read' ? [] : (x.paths ?? t.paths)
+          if (!paths.every(p => t.paths.some(o => inside(cleanPath(p), o))))
+            no('a smaller task may not go outside of the old paths')
+          ids.push(
+            addTask(
+              t.goal,
+              {
+                title: String(x.title ?? '').slice(0, 160),
+                brief: x.brief,
+                kind: t.kind,
+                paths,
+                checks: t.checks,
+                // What the whole must hold is asked of the last part.
+                must: ids.length === list.length - 1 ? t.must : [],
+                after: [...t.after, ...ids.slice(-1)],
+                gate: t.gate,
+                priority: 'failed',
+              },
+              by
+            ).id
+          )
+          set(`split:${ids.at(-1)}`, { of: t.id })
+        }
+        set(`split:${id}`, { cause, into: ids })
+        for (const o of all("select * from tasks where state='queued'").map(
+          row
+        ))
+          if (o.after.includes(t.id))
+            run(
+              'update tasks set after=? where id=?',
+              JSON.stringify([...o.after.filter(a => a !== t.id), ids.at(-1)]),
+              o.id
+            )
+        move(t, 'stop', `split into ${ids.join(', ')}: ${cause}`, {}, by)
+        return ids
       }),
 
     /** The verdict of the checks. A conflict drops the old commit: the next attempt starts from what is merged now. */
@@ -606,16 +739,8 @@ export function openStore(
       }),
     setIssue: (id, n) => run('update tasks set issue=? where id=?', n, id),
 
-    get: k => {
-      const r = one('select v from kv where k=?', k)
-      return r ? JSON.parse(r.v) : null
-    },
-    set: (k, v) =>
-      run(
-        'insert into kv values(?,?) on conflict(k) do update set v=excluded.v',
-        k,
-        JSON.stringify(v)
-      ),
+    get,
+    set,
     del: k => run('delete from kv where k=?', k),
     /** One loop at a time: a second cron sees the first and leaves. */
     lock: (who, ttl = LAW.BEAT_S) =>

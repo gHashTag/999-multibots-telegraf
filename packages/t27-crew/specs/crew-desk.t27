@@ -9,24 +9,27 @@
 // v2 (2026-12-28): green checks are not the end any more. The one who gave the task reads the evidence and accepts it,
 // the checks run again on the merged result, and accepted work that fails later is taken back. The invariants of this
 // mode stand in godmode-invariants.t27.
+// v3 (2026-12-28, owner: "QUEEN hands out, accepts and returns by herself, I look at the results"): a script accepts what
+// it can decide, a limit of a free model is waited out, what failed three times is taken apart once and then waits for a
+// person, and closed data is out of reach by the box and by the name of the repository, not by a sentence in a prompt.
 // Claim status: executed by a small reader (src/spec.mjs) that takes constants and asserts; t27c was not at hand.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::crew_desk {
     pub const KIND : str = "automation";
     pub const ID : str = "crew-desk";
-    pub const VERSION : u8 = 2;
+    pub const VERSION : u8 = 3;
 
     pub const STATES : [8]str = ["queued", "working", "checking", "waiting", "review", "landing", "done", "stopped"];
     pub const INITIAL : str = "queued";
     // From this index on nobody works on a task any more. Only "withdrawn" leads out of "done", nothing out of "stopped".
     pub const TERMINAL_FROM : u32 = 6;
 
-    pub const RULES : u32 = 30;
-    pub const FROM : [30]str = ["queued", "queued", "queued", "working", "working", "working", "working", "working", "working", "working", "checking", "checking", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "review", "review", "review", "review", "landing", "landing", "landing", "landing", "landing", "landing", "done"];
-    pub const EVENT : [30]str = ["claim", "gate", "stop", "submit", "failed", "failed", "lost", "lost", "ask", "stop", "passed", "passed", "red", "red", "conflict", "conflict", "stop", "reply", "stop", "accept", "reject", "reject", "stop", "passed", "red", "red", "conflict", "conflict", "stop", "withdrawn"];
-    pub const GUARD : [30]str = ["free_paths", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "needs_accept", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else", "else", "may_retry", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else"];
-    pub const TO : [30]str = ["working", "waiting", "stopped", "checking", "queued", "waiting", "queued", "waiting", "waiting", "stopped", "review", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued", "stopped", "landing", "queued", "waiting", "stopped", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued"];
+    pub const RULES : u32 = 31;
+    pub const FROM : [31]str = ["queued", "queued", "queued", "working", "working", "working", "working", "working", "working", "working", "working", "checking", "checking", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "review", "review", "review", "review", "landing", "landing", "landing", "landing", "landing", "landing", "done"];
+    pub const EVENT : [31]str = ["claim", "gate", "stop", "submit", "failed", "failed", "lost", "lost", "limited", "ask", "stop", "passed", "passed", "red", "red", "conflict", "conflict", "stop", "reply", "stop", "accept", "reject", "reject", "stop", "passed", "red", "red", "conflict", "conflict", "stop", "withdrawn"];
+    pub const GUARD : [31]str = ["free_paths", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else", "needs_accept", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else", "else", "may_retry", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else"];
+    pub const TO : [31]str = ["working", "waiting", "stopped", "checking", "queued", "waiting", "queued", "waiting", "queued", "waiting", "stopped", "review", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued", "stopped", "landing", "queued", "waiting", "stopped", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued"];
 
     // While a task is in one of these states nobody else may take its paths.
     pub const HOLDS_PATHS : [4]str = ["working", "checking", "review", "landing"];
@@ -35,7 +38,7 @@ module automation::crew_desk {
 
     pub const TASKS_AT_ONCE : u32 = 3;
     pub const RETRY_MAX : u32 = 3;
-    pub const GOAL_TASKS_MAX : u32 = 12;
+    pub const GOAL_TASKS_MAX : u32 = 24;
     pub const GOAL_MAX : u32 = 6000;
     pub const PATHS_MAX : u32 = 24;
     // Minutes of one attempt of an agent, and of one check.
@@ -64,6 +67,27 @@ module automation::crew_desk {
 
     // An agent and a check run in a box: no home of the owner, no keys, no door to other programs.
     pub const BOX_REQUIRED : bool = true;
+
+    // A free model that says "no more today" rests, and the try is not counted. There is no paid way around.
+    pub const LIMIT_MARKS : [5]str = ["usage limit reached", "rate limit", "too many requests", "quota exceeded", "insufficient_quota"];
+    pub const REST_MIN : u32 = 30;
+    pub const REST_MAX_MIN : u32 = 240;
+    // What failed RETRY_MAX times is read by another agent and given again smaller. Its children are not split again.
+    pub const SPLIT_ONCE : bool = true;
+    pub const SPLIT_TASKS_MAX : u32 = 4;
+    // The queue goes by this order first and by age second.
+    pub const PRIORITIES : [5]str = ["unblock", "save", "small", "failed", "quality"];
+    pub const PRIORITY : str = "small";
+
+    // Models of others see open code only: the box works for these repositories and for no other one.
+    pub const OPEN_REPOS : [2]str = ["gHashTag/t27", "Trinity-S-AI-DNA/t27"];
+    pub const CANARY_EVERY_MIN : u32 = 60;
+
+    // The desk keeps itself: a page for the owner, a copy of what is not on GitHub yet.
+    pub const REPORT_EVERY_H : u32 = 3;
+    pub const BACKUP_EVERY_H : u32 = 6;
+    pub const BACKUPS_KEEP : u32 = 4;
+    pub const AWAKE_STATES : [4]str = ["queued", "working", "checking", "landing"];
 
     // The same six as in agent-run.t27. Such a task is born waiting and only the owner lets it go.
     pub const GATED : [6]str = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production"];
@@ -116,6 +140,9 @@ module automation::crew_desk {
         assert(BEAT_S < LEASE_S);
         assert(DAY_ATTEMPTS >= GOAL_TASKS_MAX * RETRY_MAX);
         assert(FREE_ONLY);
+        assert(REST_MIN < REST_MAX_MIN);
+        assert(SPLIT_ONCE);
+        assert(PRIORITIES[2] == PRIORITY);
     }
     test "a check decides and a rule needs a press" {
         assert(CHECK_REQUIRED);

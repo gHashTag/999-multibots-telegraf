@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/guest-welcome.t27 -- how a guest is received, the same at every bot of every client: one house, many doors.
+// Host: 999-multibots-telegraf src/services/businessBotService.ts (the button under an answer in a private chat).
+// The bots of other clients that have their own code (GIVEL, Good Time Agency, Leela) are not hosts yet: named in
+// NOT_BOUND_YET, so nobody reads this file as if they already obeyed it.
+// Trace: owner 2026-12-28 (translated): "the bot keeps pushing its link and even repeats it when nobody asks, it looks
+// stupid; put the reception of guests in order; make invariants of the entrance for all clients through different bots".
+// Measured the same day on the live chat: 27 of 56 answers carried the button "Open in the bot", 7 times the very same
+// button as under the answer before. The button looked at the words of the ANSWER ("text", "photo"), never at the wish
+// of the guest, and kept no memory of what it had already offered.
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored spec, constants and compiled logic in src/spec/.
+// Claim status: the rule of the link is executed by the bot; the rest are laws with the place that holds each one.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::guest_welcome {
+    pub const KIND : str = "automation";
+    pub const ID : str = "guest-welcome";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The laws of the entrance, each with the one who holds it today: a "rule" is executed from here, a "test" is an
+    // older test of the host, "nobody" is a debt said aloud.
+    pub const LAW_COUNT : u32 = 10;
+    pub const LAWS : [10]str = [
+        "a link goes out when the guest wants the thing behind it",
+        "the same link is not offered twice",
+        "a guest is greeted once",
+        "a question is answered before anything is offered",
+        "one message asks one question",
+        "payment is named only after the guest asks",
+        "whose door the guest came through is kept",
+        "who invited the guest is counted once",
+        "words of one guest never reach another",
+        "a guest who says stop is left alone"
+    ];
+    pub const HELD_BY : [10]str = ["rule", "rule", "rule", "nobody", "nobody", "test", "test", "test", "test", "test"];
+    pub const NOT_BOUND_YET : [3]str = ["GIVEL", "Good Time Agency", "Leela"];
+
+    // Hours a link stays "already offered" in one chat. A guest who asks for it gets it at once.
+    pub const SAME_LINK_QUIET_H : u32 = 72;
+
+    // asked: the guest's own words are about the thing. linked: the answer itself sends the guest to a screen.
+    // hours_since: since this very link was last under an answer in this chat; never: it was not there.
+    fn may_offer_link(asked: bool, linked: bool, never: bool, hours_since: u32) -> bool {
+        if (asked) { return true; }
+        if (!linked) { return false; }
+        return never or hours_since >= SAME_LINK_QUIET_H;
+    }
+
+    fn may_greet(spoke_before: bool) -> bool {
+        return !spoke_before;
+    }
+
+    test "words of the answer alone bring no link" {
+        assert(!may_offer_link(false, false, true, 0));
+        assert(!may_offer_link(false, false, false, 1000));
+    }
+    test "a guest who wants it gets it, even twice" {
+        assert(may_offer_link(true, false, true, 0));
+        assert(may_offer_link(true, false, false, 0));
+        assert(may_offer_link(true, true, false, 1));
+    }
+    test "a screen the answer names is offered once, then it is quiet" {
+        assert(may_offer_link(false, true, true, 0));
+        assert(!may_offer_link(false, true, false, 0));
+        assert(!may_offer_link(false, true, false, 71));
+        assert(may_offer_link(false, true, false, 72));
+    }
+    test "a guest is greeted once" {
+        assert(may_greet(false));
+        assert(!may_greet(true));
+    }
+    test "every law says who holds it, and the debts are counted" {
+        assert(LAWS.len == LAW_COUNT);
+        assert(HELD_BY.len == LAW_COUNT);
+        assert(NOT_BOUND_YET.len == 3);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

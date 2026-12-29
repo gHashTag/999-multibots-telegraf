@@ -1,4 +1,12 @@
 import { writeLogs } from './logs.mjs'
+import {
+  backup,
+  createKeeper,
+  report,
+  service,
+  servicePath,
+  writeReport,
+} from './keep.mjs'
 import { existsSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { openDesk } from './desk.mjs'
@@ -27,6 +35,9 @@ const HELP = `tri crew <command>
   halt [why]        end every agent at once; resume starts the crew again
   rules [on|off id] lessons, and which of them are rules
   learn             write the rules into .claude/skills/t27-crew/RULES.md
+  canary            prove that the box holds: a word outside of it stays unread
+  report            the page for the owner; backup copies commits that GitHub lacks
+  service           write the file that starts the desk at login (launchd)
   doctor            look for anomalies and take away what is left over
   github <connect|repo name|issues|pull|merge|off>`
 
@@ -69,6 +80,7 @@ export async function main(
       }
       case 'up': {
         const loop = createLoop(desk),
+          keep = createKeeper(desk),
           web = createWeb(desk, { github: createGithub(desk) })
         const at = await web.listen(Number(flag('port') ?? desk.config.port))
         out(
@@ -88,6 +100,7 @@ export async function main(
           } catch (e) {
             console.error(e.message)
           }
+          await keep()
           await new Promise(r => {
             wake = r
             setTimeout(r, 500)
@@ -239,6 +252,29 @@ export async function main(
         out(f)
         return 0
       }
+      case 'canary': {
+        const bad = await createLoop(desk).canary()
+        out(bad.join('\n') || 'nothing outside of the box was read')
+        return bad.length ? 1 : 0
+      }
+      case 'report':
+        if (desk.config.report) writeReport(desk, desk.config.report)
+        out(report(desk))
+        return 0
+      case 'backup':
+        for (const b of await backup(desk))
+          out(`${b.repo}: ${b.commits ?? 'NOT DONE'} commits  ${b.file ?? ''}`)
+        return 0
+      case 'service':
+        mkdirSync(dirname(servicePath()), { recursive: true })
+        writeFileSync(
+          servicePath(),
+          service(desk, process.argv[1], flag('port') ?? desk.config.port)
+        )
+        out(
+          `written: ${servicePath()}\nstart: launchctl bootstrap gui/$(id -u) ${servicePath()}`
+        )
+        return 0
       case 'doctor': {
         const r = await createLoop(desk).doctor()
         out(

@@ -28,6 +28,10 @@ export function readConfig(file) {
     reads: c.reads ?? [],
     path: c.path ?? [],
     milestone: c.milestone ?? '',
+    never: c.never ?? [],
+    backup: c.backup ?? [],
+    report: c.report ?? '',
+    logs: c.logs ?? null,
   }
   const words = v =>
     Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'string')
@@ -46,8 +50,8 @@ export function readConfig(file) {
         `crew.json: agents.${n} says "free" and names no free model`
       )
   }
-  if (!['conductor', 'check'].includes(out.accept))
-    throw new Error('crew.json: accept is "conductor" or "check"')
+  if (!['conductor', 'script', 'check'].includes(out.accept))
+    throw new Error('crew.json: accept is "conductor", "script" or "check"')
   for (const [n, a] of Object.entries(out.checks))
     if (!words(a)) throw new Error(`crew.json: checks.${n} is a list of words`)
   if (out.planner && !out.agents[out.planner]?.cmd)
@@ -98,10 +102,15 @@ export async function openDesk(
       .map(d => join(d, 'crew.json'))
       .find(f => existsSync(f)) ?? join(repo, 'crew.json')
   const config = readConfig(file)
+  const url = (
+    await exec('git', ['remote', 'get-url', 'origin'], { cwd: repo })
+  ).out.trim()
+  const name = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(url)?.[1]
   return {
     repo,
     dir,
     config,
+    open: LAW.OPEN_REPOS.includes(name),
     store: openStore(dir, { config, now }),
     git: openGit(repo, dir, config.share),
   }

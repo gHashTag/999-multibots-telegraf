@@ -66,6 +66,13 @@ export function createMcp({ config, store, git }, role = 'conductor') {
     },
     after: { type: 'array', items: N },
     gate: { ...S, enum: ['', ...LAW.GATED] },
+    priority: { ...S, enum: LAW.PRIORITIES },
+    must: {
+      type: 'array',
+      items: S,
+      description:
+        'Texts that have to stand in the changed files, such as the name of a test. The desk looks for them itself',
+    },
   }
   const conductor = {
     desk_board: [
@@ -80,6 +87,7 @@ export function createMcp({ config, store, git }, role = 'conductor') {
         agents: Object.keys(config.agents),
         checks: config.checks,
         stopped: store.halted() ?? undefined,
+        waiting_rate_limit: Object.keys(config.agents).filter(store.resting),
         goals: store.goals().filter(g => !a.goal || g.id === a.goal),
         tasks: store
           .tasks()

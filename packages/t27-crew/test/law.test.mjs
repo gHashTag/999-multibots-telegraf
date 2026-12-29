@@ -158,8 +158,8 @@ test('what may not be given', () => {
   const t = s.addTask(g, T('a'))
   s.stop(t.id)
   bad(T('b', { after: [t.id] }), /was stopped/)
-  for (let i = 0; i < 11; i++) s.addTask(g, T(`q${i}`))
-  bad(T('z'), /at most 12/)
+  for (let i = 0; i < 23; i++) s.addTask(g, T(`q${i}`))
+  bad(T('z'), /at most 24/)
   s.close()
 })
 test('a gated task is born waiting and only an answer lets it go', () => {

@@ -13,7 +13,16 @@ export const code = text =>
   text.replace(/^\s*(\/\/|;).*$/gm, '').replace(/\s\/\/.*$/gm, '')
 const tests = text =>
   [...code(text).matchAll(/^\s*test\s+("[^"]+"|\w+)/gm)].map(m => m[1])
-const asserts = text => (code(text).match(/\bassert\w*\s*\(/g) ?? []).length
+const funs = text =>
+  [...code(text).matchAll(/^\s*(?:pub\s+)?fn\s+(\w+)/gm)].map(m => m[1])
+// An assert that compares nothing proves nothing.
+const empty = text =>
+  (
+    code(text).match(
+      /\bassert\w*\s*\(?\s*(?:true|1\s*==\s*1|(\w+)\s*==\s*\1)\s*\)?\s*;/g
+    ) ?? []
+  ).length
+const asserts = text => (code(text).match(/\bassert\w*[\s(]/g) ?? []).length
 let bad = 0
 const say = (ok, file, what) => {
   if (!ok) bad++
@@ -35,6 +44,9 @@ for (const f of files) {
         : ''
   const gone = tests(old).filter(t => !tests(now).includes(t))
   if (gone.length) say(false, f, `tests went away: ${gone.join(', ')}`)
+  const lost = funs(old).filter(n => !funs(now).includes(n))
+  if (lost.length) say(false, f, `functions went away: ${lost.join(', ')}`)
+  if (empty(now) > empty(old)) say(false, f, 'an assert that is always true')
   if (asserts(now) < asserts(old))
     say(false, f, `${asserts(old)} asserts before, ${asserts(now)} now`)
   const r = spawnSync('t27c', ['test-report', '--verbose', f], {
