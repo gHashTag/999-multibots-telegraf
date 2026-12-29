@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "deck-ask" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
+export const VERSION = 2 satisfies number;
 export const SAID_MIN = 1 satisfies number;
 export const SAID_MAX = 50 satisfies number;
 export const BATCH = 11 satisfies number;
@@ -15,6 +15,14 @@ export const SPARE_ASKS = 2 satisfies number;
 export const WORDS_BETWEEN = 2 satisfies number;
 export const CYRILLIC_WEIGHT = 3 satisfies number;
 export const LATIN_WORDS_MIN = 3 satisfies number;
+export const LANG_NONE = 0 satisfies number;
+export const LANG_RU = 1 satisfies number;
+export const LANG_EN = 2 satisfies number;
+// t27c gen-ts: fn written_in was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: fn changed_in was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -22,7 +30,7 @@ export const LATIN_WORDS_MIN = 3 satisfies number;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SAID_MIN", "SAID_MAX", "BATCH", "GATE_MAX", "SPARE_ASKS", "WORDS_BETWEEN", "CYRILLIC_WEIGHT", "LATIN_WORDS_MIN"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SAID_MIN", "SAID_MAX", "BATCH", "GATE_MAX", "SPARE_ASKS", "WORDS_BETWEEN", "CYRILLIC_WEIGHT", "LATIN_WORDS_MIN", "LANG_NONE", "LANG_RU", "LANG_EN"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
