@@ -35,8 +35,12 @@ module welcome {
     pub const LOADING : str = "Loading the latest check";
     pub const NO_ANSWER : str = "The latest check could not be loaded";
     pub const NOT_CHECKED : str = "No check to show yet";
-    pub const PAGES : [1]str = [
-        "givel"
+    // "" is the bare address, /welcome: our own door, which gives way to a door kept before.
+    pub const PAGES : [4]str = [
+        "",
+        "t27",
+        "givel",
+        "goodtime"
     ];
     pub const BLOCK_IDS : [21]str = [
         "b0",

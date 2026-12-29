@@ -7,7 +7,10 @@ import {
   agentPackageOrderUrl,
 } from '../../../packages/vibee-atoms/src/agent-packages'
 import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-marketplace'
-import { doorOf } from '../../../packages/vibee-atoms/src/welcome-doors'
+import {
+  DOOR_IDS,
+  doorOf,
+} from '../../../packages/vibee-atoms/src/welcome-doors'
 import { WELCOME_STEPS } from '../../../packages/vibee-atoms/src/welcome-steps'
 
 /*
@@ -74,11 +77,61 @@ describe('the generated welcome page of a door', () => {
           .slice(0, 10)
       ).toBe(hash)
   })
+})
 
-  it('is what both servers answer at the door address', () => {
-    for (const conf of ['../nginx.conf', '../../nginx/default.conf.template'])
+/* What the React page's own tests held, now held of every address. */
+describe('every entrance', () => {
+  const pages = ['', ...DOOR_IDS]
+  const of = (id: string) =>
+    new DOMParser().parseFromString(
+      read(`generated/welcome${id ? `-${id}` : ''}.html`),
+      'text/html'
+    )
+
+  it.each(pages)('"%s" has its words, its ways and its claims', id => {
+    const doc = of(id)
+    const door = doorOf((id || 't27') as (typeof DOOR_IDS)[number])
+    const at = [...doc.querySelectorAll('a')].map(a => a.getAttribute('href'))
+    const seen = [...doc.querySelectorAll('.bar, main, .pins')]
+      .map(el => el.textContent)
+      .join(' ')
+    expect(doc.querySelector('h1')?.textContent).toBe(door.title.en)
+    expect(doc.querySelector('.bar b')?.textContent).toBe(
+      door.id === 't27' ? 'T27' : `T27 \u00b7 ${door.name}`
+    )
+    expect(seen).toContain(door.gift.en)
+    expect(seen).not.toMatch(/exchange|portrait|\u0431\u0438\u0440\u0436/i)
+    for (const to of ['/feed', '/profile', '/agents', 'https://t27.ai/'])
+      expect(at).toContain(to)
+    // A way out from the first screen, not only from the bottom.
+    expect(doc.querySelector('.bar a[href="/feed"]')).not.toBeNull()
+    expect(doc.querySelectorAll('section.part').length).toBeGreaterThan(0)
+    for (const part of doc.querySelectorAll('section.part'))
+      expect(
+        doc.getElementById(part.getAttribute('aria-labelledby') as string)
+      ).not.toBeNull()
+    // The free step comes before the price, what happens next between them.
+    const order = [...doc.querySelectorAll('section.part h2')].map(
+      h => h.textContent
+    )
+    expect(order.indexOf('Start here, free')).toBeLessThan(
+      order.indexOf('What happens next')
+    )
+    expect(order.indexOf('What happens next')).toBeLessThan(
+      order.indexOf('One price for all agents')
+    )
+    // The proof stands outside the link, so the link's name stays short.
+    expect(doc.querySelector('a.who ul')).toBeNull()
+  })
+
+  it('is answered by both servers', () => {
+    for (const conf of ['../nginx.conf', '../../nginx/default.conf.template']) {
       expect(read(conf)).toContain(
-        'location = /welcome/givel { expires epoch; try_files /generated/welcome-givel.html =404; }'
+        'location = /welcome { expires epoch; try_files /generated/welcome.html =404; }'
       )
+      expect(read(conf)).toContain(
+        'location ~ ^/welcome/(t27|givel|goodtime)$ { expires epoch; try_files /generated/welcome-$1.html =404; }'
+      )
+    }
   })
 })
