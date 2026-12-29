@@ -158,6 +158,9 @@ const RU: StudioCopy = {
         mode: 'Нельзя отправить: в изменении есть ссылка или подмодуль.', // cyrillic-ok
         secret: 'Нельзя отправить: в изменении есть секрет.', // cyrillic-ok
         'too large': 'Нельзя отправить: изменение слишком большое.', // cyrillic-ok
+        'not shown': 'Нельзя отправить: часть изменения здесь не показана.', // cyrillic-ok
+        'hidden characters':
+          'Нельзя отправить: в изменении есть невидимые символы.', // cyrillic-ok
         'changed since it was shown':
           'Изменение уже другое: смотри новую карточку.', // cyrillic-ok
       },
@@ -402,6 +405,9 @@ const EN: StudioCopy = {
         mode: 'Cannot be sent: the change holds a link or a submodule.',
         secret: 'Cannot be sent: the change holds a secret.',
         'too large': 'Cannot be sent: the change is too large.',
+        'not shown': 'Cannot be sent: part of the change is not shown here.',
+        'hidden characters':
+          'Cannot be sent: the change holds characters a screen does not show.',
         'changed since it was shown':
           'The change is a different one now: see the new card.',
       },

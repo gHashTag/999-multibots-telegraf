@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "crew-workshop" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 2 satisfies number;
+export const VERSION = 3 satisfies number;
 export const SHELL_AGENTS = ["dsh"] as const satisfies readonly [string];
 export const SHELL_NEEDS = ["listed", "boxed", "walled", "clean"] as const satisfies readonly [string, string, string, string];
 export const SHELL_VAR = "DSH_PERMISSION_MODE" satisfies string;
@@ -21,8 +21,7 @@ export const PROGRAM_HIDDEN = [".git"] as const satisfies readonly [string];
 export const ZIG_PREFIX = "/opt/zig-" satisfies string;
 export const RUN_MB = 1536 satisfies number;
 export const TMP_MB = 256 satisfies number;
-export const PROGRAMS = ["git", "node", "python3", "zig"] as const satisfies readonly [string, string, string, string];
-export const ABSENT = ["gh", "bun", "cargo"] as const satisfies readonly [string, string, string];
+export const ASKED = ["git", "node", "python3", "zig", "gh", "bun", "cargo"] as const satisfies readonly [string, string, string, string, string, string, string];
 export const REPOS = 3 satisfies number;
 export const REPO_NAMES = ["t27", "t27-god-mode", "trinity"] as const satisfies readonly [string, string, string];
 export const REPO_SLUGS = ["Trinity-S-AI-DNA/t27", "Trinity-S-AI-DNA/t27-god-mode", "Trinity-S-AI-DNA/trinity"] as const satisfies readonly [string, string, string];
@@ -42,12 +41,12 @@ export const WHAT_CHARS = 300 satisfies number;
 export const TAIL_LINES = 12 satisfies number;
 export const LINE_CHARS = 240 satisfies number;
 export const FILES_MAX = 30 satisfies number;
-export const PATCH_CHARS = 6000 satisfies number;
+export const PATCH_CHARS = 40000 satisfies number;
+export const CARD_CHARS = 120000 satisfies number;
 export const EVENTS_MAX = 240 satisfies number;
 export const TALK_EVENTS = 40 satisfies number;
 export const SECRET_CUT = "[secret cut]" satisfies string;
 export const NAMED = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+" satisfies string;
-export const NAMED_SENT = "(?i)(password|passwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*(\\x22|\\x27)[!-~]{6,}(\\x22|\\x27)" satisfies string;
 export const SECRETS = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string, string];
 export const PR_PREFIX = "crew/" satisfies string;
 export const PR_DRAFT = true satisfies boolean;
@@ -58,9 +57,13 @@ export const PR_CLOSED = [".git", ".github", ".gitattributes", ".gitmodules"] as
 export const PR_MODES = ["000000", "100644", "100755"] as const satisfies readonly [string, string, string];
 export const PR_PATCH_MB = 2 satisfies number;
 export const PR_DIFF_MB = 8 satisfies number;
+export const PR_OBJECTS = 2000 satisfies number;
+export const PR_UNPACKED_MB = 32 satisfies number;
+export const PR_ENTRIES = 500 satisfies number;
+export const PR_DEPTH = 16 satisfies number;
+export const PR_BYTES_MB = 8 satisfies number;
+export const PR_SECONDS = 60 satisfies number;
 export const PR_API = "https://api.github.com/repos/" satisfies string;
-export const DATA_OPEN = "<<<DATA" satisfies string;
-export const DATA_CLOSE = "DATA>>>" satisfies string;
 export const NOT_CONNECTED = "not connected" satisfies string;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -70,7 +73,7 @@ export const NOT_CONNECTED = "not connected" satisfies string;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "RESOLVER_FILE", "PRIVATE_NETS", "SEEN", "ROOT_LINKS", "PROGRAM", "PROGRAM_HIDDEN", "ZIG_PREFIX", "RUN_MB", "TMP_MB", "PROGRAMS", "ABSENT", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "NAMED", "NAMED_SENT", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PLAIN_NAME", "PR_CLOSED", "PR_MODES", "PR_PATCH_MB", "PR_DIFF_MB", "PR_API", "DATA_OPEN", "DATA_CLOSE", "NOT_CONNECTED"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "RESOLVER_FILE", "PRIVATE_NETS", "SEEN", "ROOT_LINKS", "PROGRAM", "PROGRAM_HIDDEN", "ZIG_PREFIX", "RUN_MB", "TMP_MB", "ASKED", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "CARD_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "NAMED", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PLAIN_NAME", "PR_CLOSED", "PR_MODES", "PR_PATCH_MB", "PR_DIFF_MB", "PR_OBJECTS", "PR_UNPACKED_MB", "PR_ENTRIES", "PR_DEPTH", "PR_BYTES_MB", "PR_SECONDS", "PR_API", "NOT_CONNECTED"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

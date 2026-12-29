@@ -10,7 +10,7 @@
 KIND = "automation"
 ID = "crew-workshop"
 REPO = "999-multibots-telegraf"
-VERSION = 2
+VERSION = 3
 SHELL_AGENTS = ["dsh"]
 SHELL_NEEDS = ["listed", "boxed", "walled", "clean"]
 SHELL_VAR = "DSH_PERMISSION_MODE"
@@ -25,8 +25,7 @@ PROGRAM_HIDDEN = [".git"]
 ZIG_PREFIX = "/opt/zig-"
 RUN_MB = 1536
 TMP_MB = 256
-PROGRAMS = ["git", "node", "python3", "zig"]
-ABSENT = ["gh", "bun", "cargo"]
+ASKED = ["git", "node", "python3", "zig", "gh", "bun", "cargo"]
 REPOS = 3
 REPO_NAMES = ["t27", "t27-god-mode", "trinity"]
 REPO_SLUGS = ["Trinity-S-AI-DNA/t27", "Trinity-S-AI-DNA/t27-god-mode", "Trinity-S-AI-DNA/trinity"]
@@ -46,12 +45,12 @@ WHAT_CHARS = 300
 TAIL_LINES = 12
 LINE_CHARS = 240
 FILES_MAX = 30
-PATCH_CHARS = 6000
+PATCH_CHARS = 40000
+CARD_CHARS = 120000
 EVENTS_MAX = 240
 TALK_EVENTS = 40
 SECRET_CUT = "[secret cut]"
 NAMED = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+"
-NAMED_SENT = "(?i)(password|passwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*(\\x22|\\x27)[!-~]{6,}(\\x22|\\x27)"
 SECRETS = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"]
 PR_PREFIX = "crew/"
 PR_DRAFT = True
@@ -62,9 +61,13 @@ PR_CLOSED = [".git", ".github", ".gitattributes", ".gitmodules"]
 PR_MODES = ["000000", "100644", "100755"]
 PR_PATCH_MB = 2
 PR_DIFF_MB = 8
+PR_OBJECTS = 2000
+PR_UNPACKED_MB = 32
+PR_ENTRIES = 500
+PR_DEPTH = 16
+PR_BYTES_MB = 8
+PR_SECONDS = 60
 PR_API = "https://api.github.com/repos/"
-DATA_OPEN = "<<<DATA"
-DATA_CLOSE = "DATA>>>"
 NOT_CONNECTED = "not connected"
 # t27c gen-python: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 # t27c gen-python: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -74,7 +77,7 @@ NOT_CONNECTED = "not connected"
 
 # Declaration order, which the spec's own laws depend on.
 __STRUCT_ORDER__ = []
-__DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "RESOLVER_FILE", "PRIVATE_NETS", "SEEN", "ROOT_LINKS", "PROGRAM", "PROGRAM_HIDDEN", "ZIG_PREFIX", "RUN_MB", "TMP_MB", "PROGRAMS", "ABSENT", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "NAMED", "NAMED_SENT", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PLAIN_NAME", "PR_CLOSED", "PR_MODES", "PR_PATCH_MB", "PR_DIFF_MB", "PR_API", "DATA_OPEN", "DATA_CLOSE", "NOT_CONNECTED"]
+__DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "RESOLVER_FILE", "PRIVATE_NETS", "SEEN", "ROOT_LINKS", "PROGRAM", "PROGRAM_HIDDEN", "ZIG_PREFIX", "RUN_MB", "TMP_MB", "ASKED", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "CARD_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "NAMED", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PLAIN_NAME", "PR_CLOSED", "PR_MODES", "PR_PATCH_MB", "PR_DIFF_MB", "PR_OBJECTS", "PR_UNPACKED_MB", "PR_ENTRIES", "PR_DEPTH", "PR_BYTES_MB", "PR_SECONDS", "PR_API", "NOT_CONNECTED"]
 
 # What this spec holds and this backend did not print. Empty is the whole
 # story most of the time; an entry here is a promise the artifact does not

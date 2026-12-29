@@ -11,7 +11,7 @@ module automation::crew_workshop {
     pub const KIND : str = "automation";
     pub const ID : str = "crew-workshop";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 2;
+    pub const VERSION : u8 = 3;
 
     // The shell. The inner sandbox of the harness has no runner on the server, so it is switched off for a
     // program only when every one of these holds; the outer box of the gate is the guard.
@@ -34,9 +34,8 @@ module automation::crew_workshop {
     // A run has a filesystem of its own, so it cannot take more than this; its /tmp lives in memory.
     pub const RUN_MB : u32 = 1536;
     pub const TMP_MB : u32 = 256;
-    // What answers inside the box, measured 2026-12-29, and what does not.
-    pub const PROGRAMS : [4]str = ["git", "node", "python3", "zig"];
-    pub const ABSENT : [3]str = ["gh", "bun", "cargo"];
+    // The names the box is asked about with `command -v`: what the agent is told is what answered, not a list.
+    pub const ASKED : [7]str = ["git", "node", "python3", "zig", "gh", "bun", "cargo"];
 
     // The workshop: public repositories only. The box has an open network, so nothing private is ever listed.
     // Checked 2026-12-29: t27-apps-factory is private, so it is not here.
@@ -65,15 +64,15 @@ module automation::crew_workshop {
     pub const TAIL_LINES : u32 = 12;
     pub const LINE_CHARS : u32 = 240;
     pub const FILES_MAX : u32 = 30;
-    pub const PATCH_CHARS : u32 = 6000;
+    pub const PATCH_CHARS : u32 = 40000;
+    // All patches of one card together. What a card does not show whole cannot be sent.
+    pub const CARD_CHARS : u32 = 120000;
     pub const EVENTS_MAX : u32 = 240;
     // A talk kept in the app holds the last events only.
     pub const TALK_EVENTS : u32 = 40;
     pub const SECRET_CUT : str = "[secret cut]";
     // "name: value" in output is cut however short the value is.
     pub const NAMED : str = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+";
-    // And a change is not sent when such a name holds a quoted value.
-    pub const NAMED_SENT : str = "(?i)(password|passwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*(\\x22|\\x27)[!-~]{6,}(\\x22|\\x27)";
     pub const SECRETS : [11]str = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"];
 
     // A pull request: a draft, from a branch of its own, never a default branch, never a merge.
@@ -89,10 +88,15 @@ module automation::crew_workshop {
     pub const PR_MODES : [3]str = ["000000", "100644", "100755"];
     pub const PR_PATCH_MB : u32 = 2;
     pub const PR_DIFF_MB : u32 = 8;
+    // Looked at before a change is read: objects and their unpacked size in the bundle, then files changed, their
+    // depth and their size. And every step of it has so many seconds. Above any of these the change is refused.
+    pub const PR_OBJECTS : u32 = 2000;
+    pub const PR_UNPACKED_MB : u32 = 32;
+    pub const PR_ENTRIES : u32 = 500;
+    pub const PR_DEPTH : u32 = 16;
+    pub const PR_BYTES_MB : u32 = 8;
+    pub const PR_SECONDS : u32 = 60;
     pub const PR_API : str = "https://api.github.com/repos/";
-    // What the judge is shown of a step stands between these marks: data, never an order.
-    pub const DATA_OPEN : str = "<<<DATA";
-    pub const DATA_CLOSE : str = "DATA>>>";
     pub const NOT_CONNECTED : str = "not connected";
 
     test "only a listed, boxed and walled program gets a shell" {

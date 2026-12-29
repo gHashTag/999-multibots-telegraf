@@ -73,7 +73,8 @@ function DiffCard({
         <em className="work-minus">−{sum('minus')}</em>
       </header>
       <p className="studio-note">
-        {diff.branch} · {diff.commit.slice(0, 12)}
+        {diff.branch}
+        {diff.commit && ` · ${diff.commit.slice(0, 12)}`}
       </p>
       <ul className="run-steps">
         {diff.files.map(f => (

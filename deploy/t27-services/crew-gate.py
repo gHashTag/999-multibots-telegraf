@@ -40,7 +40,9 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 import urllib.request
+import zlib
 
 SOCKET = os.environ.get("CREW_SOCKET", "/run/t27-crew/crew.sock")
 HOME = os.environ.get("CREW_HOME", "/var/lib/t27-crew")
@@ -112,13 +114,13 @@ def zig_home():
     return [at] if at.startswith(SPEC.ZIG_PREFIX) else []
 
 
-def shown(run):
+def shown(run, name="dsh"):
     """Everything of this server the box of a run sees, read only but for the run's own folder."""
-    return [*SPEC.SEEN, *zig_home(), SPEC.PROGRAM, f"{HOME}/bin", f"{HOME}/dsh.yml", f"{HOME}/AGENTS.md", f"{HOME}/mirrors"], f"{HOME}/work/{run}"
+    return [*SPEC.SEEN, *zig_home(), SPEC.PROGRAM, f"{HOME}/bin", f"{HOME}/dsh.yml", f"{HOME}/AGENTS.md", f"{HOME}/mirrors"], f"{HOME}/work/{run}/{name}"
 
 
 def seen(name, run):
-    read, own = shown(run)
+    read, own = shown(run, name)
     return ["BindReadOnlyPaths=" + " ".join(f"-{x}" for x in read), f"BindPaths={own}",
             "InaccessiblePaths=" + " ".join(f"-{SPEC.PROGRAM}/{x}" for x in SPEC.PROGRAM_HIDDEN), *ALSO[name]]
 
@@ -137,7 +139,8 @@ for folder, dirs, files in os.walk(top):
             bad.append(p)
 print(json.dumps(sorted(bad)[:50]))
 """
-CLEAN = False
+CLEAN, FOUND = False, []
+ASK = 'for p in "$@"; do command -v "$p" >/dev/null 2>&1 && echo "$p"; done; true'
 # Inside the box, as the user of the box: the folder of the run is made, the law is put in it, the program is run.
 # Root never writes into a folder the agent can write into.
 PRELUDE = ('mkdir -p -- "$1/.home" || exit 70; cp -f -- "$2" "$1/AGENTS.md" 2>/dev/null; cd -- "$1" || exit 70; shift 2; '
@@ -151,7 +154,7 @@ import json, os, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 C = json.load(open(HERE + "/workshop.json"))
 RUN_DIR = os.environ.get("CREW_RUN_DIR", "")
-RUN = os.path.basename(RUN_DIR)
+RUN = os.path.basename(os.path.dirname(RUN_DIR))
 
 
 def git(tree, *args):
@@ -250,15 +253,27 @@ def size(path):
 LIVE, SWEEPING = set(), threading.Lock()
 
 
-def disk(run):
-    """The filesystem of one run, of the size the rule says: what it writes cannot grow past it."""
-    at, image = f"{HOME}/work/{run}", f"{HOME}/disks/{run}.img"
+def register(run):
+    """The gate's own list of what it made. Only what stands here is ever swept."""
+    os.makedirs(f"{HOME}/register", exist_ok=True)
+    with open(f"{HOME}/register/{run}", "a", encoding="utf-8"):
+        pass
+    os.utime(f"{HOME}/register/{run}")
+
+
+def disk(run, name):
+    """The filesystem of one agent in one run, of the size the rule says: what it writes cannot grow past it."""
+    at, image = f"{HOME}/work/{run}/{name}", f"{HOME}/disks/{run}.{name}.img"
+    register(run)
     if os.path.ismount(at):
         return True
     fresh = not os.path.exists(image)
     try:
         os.makedirs(f"{HOME}/disks", exist_ok=True)
+        if os.path.islink(f"{HOME}/work/{run}") or os.path.islink(at):
+            raise OSError("a link stands where the run goes")
         os.makedirs(at, exist_ok=True)
+        os.chmod(f"{HOME}/work/{run}", 0o755)  # root's, and the box's user can pass through to its own folder
         if fresh:
             with open(image, "xb") as f:
                 f.truncate(SPEC.RUN_MB * 1048576)  # sparse: the server's disk is used only as the run writes
@@ -278,46 +293,59 @@ def disk(run):
         return False
 
 
-def remove(path):
-    if os.path.islink(path) or os.path.isfile(path):
-        os.unlink(path)
-    else:
-        shutil.rmtree(path, ignore_errors=True)  # never follows a link out
+def images(run):
+    return glob.glob(f"{HOME}/disks/{run}.*.img")
+
+
+def rmdir_empty(path):
+    try:
+        os.rmdir(path)
+    except OSError:
+        pass  # not empty: someone else's files are in it
+
+
+def drop(run):
+    """Takes away what the gate made for a run: its disks, its kept change. Never a file another left in work."""
+    for image in images(run):
+        at = f"{HOME}/work/{run}/{os.path.basename(image)[len(run) + 1:-4]}"
+        if os.path.ismount(at) and system(["umount", "-l", at]).returncode:
+            return  # still ours: tried again next time
+        rmdir_empty(at)
+        os.unlink(image)
+    rmdir_empty(f"{HOME}/work/{run}")
+    shutil.rmtree(f"{HOME}/store/{run}", ignore_errors=True)
+    shutil.rmtree(f"{HOME}/root{HOME}/work/{run}", ignore_errors=True)  # the empty mount point of the box
+    os.unlink(f"{HOME}/register/{run}")
+
+
+LEFT = [None]
 
 
 def sweep(busy=()):
-    """Everything that is not a live run is judged: what is not a run goes at once, an ended run when it is too old,
-    one too many, or too large with the newer ones."""
+    """Ended runs of the register go when too old, one too many, or too large with the newer ones. Anything the gate
+    did not write down is named in the journal and left where it is."""
     with SWEEPING:
-        live, found = {*busy, *LIVE}, {}
+        try:
+            ours = os.listdir(f"{HOME}/register")
+        except OSError:
+            ours = []
+        when = {run: os.stat(f"{HOME}/register/{run}").st_mtime for run in ours}
+        kept, total = 0, 0
+        for run in sorted(set(ours) - {*busy, *LIVE}, key=when.get, reverse=True):
+            total += sum(size(x) for x in [*images(run), f"{HOME}/store/{run}"])
+            if time.time() - when[run] <= SPEC.KEEP_HOURS * 3600 and kept < SPEC.RUNS_KEEP and total <= SPEC.DISK_MB * 1048576:
+                kept += 1
+            else:
+                drop(run)
+        left = []
         for folder in ("work", "disks", "store"):
             try:
-                entries = list(os.scandir(f"{HOME}/{folder}"))
+                left += [f"{folder}/{x}" for x in os.listdir(f"{HOME}/{folder}") if x.split(".")[0] not in ours]
             except OSError:
-                continue
-            for x in entries:
-                run = x.name[:-4] if folder == "disks" and x.name.endswith(".img") else x.name
-                if run in live:
-                    continue
-                as_it_should = x.is_file(follow_symlinks=False) if folder == "disks" else x.is_dir(follow_symlinks=False)
-                if not as_it_should or not re.fullmatch(SPEC.TRACE, run):
-                    remove(x.path)
-                else:
-                    at = found.setdefault(run, [0, []])
-                    at[0] = max(at[0], x.stat(follow_symlinks=False).st_mtime)
-                    at[1].append(x.path)
-        kept, total = 0, 0
-        for run, (when, paths) in sorted(found.items(), key=lambda x: x[1][0], reverse=True):
-            mounted = os.path.ismount(f"{HOME}/work/{run}")
-            total += sum(size(x) for x in paths if not (mounted and x == f"{HOME}/work/{run}"))
-            if time.time() - when <= SPEC.KEEP_HOURS * 3600 and kept < SPEC.RUNS_KEEP and total <= SPEC.DISK_MB * 1048576:
-                kept += 1
-                continue
-            if mounted and system(["umount", "-l", f"{HOME}/work/{run}"]).returncode:
-                continue
-            for x in paths:
-                remove(x)
-            shutil.rmtree(f"{HOME}/root{HOME}/work/{run}", ignore_errors=True)  # the empty mount point of the box
+                pass
+        if left and sorted(left) != LEFT[0]:
+            LEFT[0] = sorted(left)
+            print(json.dumps({"sweep": "not made by the gate, left alone", "found": LEFT[0][:30]}), flush=True)
 
 
 def furnish_workshop():
@@ -332,7 +360,7 @@ def furnish_workshop():
 def box_env(run):
     """What git and the workshop need inside the box. The mirrors are root's, so git must be told they are meant."""
     who = {"GIT_AUTHOR_NAME": "t27 crew", "GIT_AUTHOR_EMAIL": "crew@t27.ai", "GIT_COMMITTER_NAME": "t27 crew", "GIT_COMMITTER_EMAIL": "crew@t27.ai"}
-    return {**who, "PATH": f"{HOME}/bin:{ENV['PATH']}", "CREW_RUN_DIR": f"{HOME}/work/{run}",
+    return {**who, "PATH": ":".join([f"{HOME}/bin", *zig_home(), ENV["PATH"]]), "CREW_RUN_DIR": f"{HOME}/work/{run}/dsh",
             "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*", "GIT_TERMINAL_PROMPT": "0"}
 WALLED, WALL_SEEN = False, ""
 
@@ -402,7 +430,7 @@ def env_for(name, inside, run):
         return dict(FREE_ENV)
     env = dict(ENV)
     if name == "dsh":
-        env["HOME"] = f"{HOME}/work/{run}/.home"  # a home per run: what one run leaves there orders no other
+        env["HOME"] = f"{HOME}/work/{run}/{name}/.home"  # a home per run: what one run leaves there orders no other
         env.update(box_env(run))
     if shell_open(name, inside):
         env[SPEC.SHELL_VAR] = SPEC.SHELL_MODE
@@ -418,10 +446,10 @@ def furnish():
     os.makedirs(HOME, exist_ok=True)
     os.chown(HOME, 0, pwd.getpwnam(USER).pw_gid)  # the folder of folders is root's: nothing in it can be swapped for a link
     os.chmod(HOME, 0o750)
-    for x in ("work", "disks", "store", "root", "mirrors"):  # root's: a run gets its own folder under work, and only that
+    for x in ("work", "disks", "store", "register", "root", "mirrors"):  # root's: a run gets its own folder under work, and only that
         os.makedirs(f"{HOME}/{x}", exist_ok=True)
-        os.chown(f"{HOME}/{x}", 0, 0 if x == "store" else pwd.getpwnam(USER).pw_gid)
-        os.chmod(f"{HOME}/{x}", 0o700 if x == "store" else 0o750 if x in ("work", "disks") else 0o755)
+        os.chown(f"{HOME}/{x}", 0, 0 if x in ("store", "register") else pwd.getpwnam(USER).pw_gid)
+        os.chmod(f"{HOME}/{x}", 0o700 if x in ("store", "register") else 0o750 if x in ("work", "disks") else 0o755)
     for x in SPEC.ROOT_LINKS:
         if not os.path.islink(f"{HOME}/root/{x}"):
             os.symlink(f"usr/{x}", f"{HOME}/root/{x}")
@@ -480,12 +508,12 @@ def write_new(path, data, replace=False):
 
 
 def boxed(name, unit, line, wait, run):
-    out = ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit={unit}", f"--working-directory={HOME}/work/{run}"]
+    out = ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit={unit}", f"--working-directory={HOME}/work/{run}/{name}"]
     for x in [*BOX, *seen(name, run), f"RuntimeMaxSec={int(wait) + 30}"]:
         out += ["-p", x]
     for k, v in env_for(name, True, run).items():
         out += ["-E", f"{k}={v}"]
-    return out + ["--", "/bin/sh", "-c", PRELUDE, "crew", f"{HOME}/work/{run}", f"{HOME}/AGENTS.md", *line]
+    return out + ["--", "/bin/sh", "-c", PRELUDE, "crew", f"{HOME}/work/{run}/{name}", f"{HOME}/AGENTS.md", *line]
 
 
 state = {name: {"awake": False, "at": 0.0, "why": "not asked yet"} for name in RUN}
@@ -589,7 +617,8 @@ def rights(name, inside):
     if not shell_open(name, inside):
         out.append("- You have no commands in this run: nothing you write is executed. Never say that you ran something.")
     else:
-        out.append(f"- You run commands in a closed box. There: {', '.join(SPEC.PROGRAMS)}. Not there: {', '.join(SPEC.ABSENT)}.")
+        there, not_there = [x for x in SPEC.ASKED if x in FOUND], [x for x in SPEC.ASKED if x not in FOUND]
+        out.append("- You run commands in a closed box." + (f" There: {', '.join(there)}." if there else "") + (f" Not there: {', '.join(not_there)}." if not_there else ""))
         out.append("- The internet is open from here: what you send can leave this server. Send nothing of the task or the owner anywhere the task does not name.")
         repos = open_repos()
         if repos:
@@ -651,15 +680,17 @@ def pr_key():
 
 
 def read_of_run(run, leaf, most):
-    """One plain file a run left, read through nothing it could have swapped."""
+    """One plain file the box left, read through nothing it could have swapped. None: it is too large."""
     try:
-        fd = os.open(f"{HOME}/work/{run}/{leaf}", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = os.open(f"{HOME}/work/{run}/{SPEC.SHELL_AGENTS[0]}/{leaf}", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
         return b""
     with os.fdopen(fd, "rb") as f:
         s = os.fstat(f.fileno())
-        if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_size > most:
+        if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1:
             return b""
+        if s.st_size > most:
+            return None
         return f.read()
 
 
@@ -670,13 +701,24 @@ def git_env():
             "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ATTR_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "/bin/false"}
 
 
-def git_of(store, *args, extra=None, most=None):
+def bounds(most):
+    def set_them():
+        if sys.platform == "linux":
+            resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+        resource.setrlimit(resource.RLIMIT_CPU, (SPEC.PR_SECONDS, SPEC.PR_SECONDS))
+        if most is not None:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (most + 1, most + 1))
+    return set_them
+
+
+def git_of(store, *args, extra=None, most=None, said=None):
     """One git command on a repository of root's own. More output than `most` is None."""
     line = ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.attributesFile=/dev/null", "-c", "core.fsmonitor=false",
             *(["--git-dir", store] if store else []), *args]
     with tempfile.TemporaryFile() as out:
-        r = subprocess.run(line, env={**git_env(), **(extra or {})}, stdout=out, stderr=subprocess.PIPE, timeout=300, check=False,
-                           preexec_fn=None if most is None else lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (most + 1, most + 1)))
+        slow = args[0] in ("clone", "push")  # these wait for the network
+        r = subprocess.run(line, env={**git_env(), **(extra or {})}, stdout=out, stderr=subprocess.PIPE, check=False, input=None if said is None else said.encode(),
+                           timeout=300 if slow else SPEC.PR_SECONDS, preexec_fn=None if slow else bounds(most))
         big = most is not None and out.tell() > most
         if r.returncode and not big:
             raise OSError(f"git {args[0]}: {r.stderr.decode('utf-8', 'replace')[-200:]}")
@@ -710,8 +752,121 @@ def plain(path):
     return all(re.fullmatch(SPEC.PLAIN_NAME, x) and x not in (".", "..") and x.lower() not in SPEC.PR_CLOSED for x in parts)
 
 
-def strong(text):
-    return any(x.search(text) for x in (*SECRET[:-1], re.compile(SPEC.NAMED_SENT)))
+class Large(Exception):
+    """A change above one of the limits of the rule: refused before it is read."""
+
+
+def weigh(bundle):
+    """The objects of a bundle and their size unpacked, counted from the pack itself, before git is given it."""
+    at = bundle.find(b"\n\n") + 2
+    if at < 2 or bundle[at:at + 4] != b"PACK":
+        raise ValueError("not a bundle")
+    count = int.from_bytes(bundle[at + 8:at + 12], "big")
+    if count > SPEC.PR_OBJECTS:
+        raise Large("objects")
+    view, pos, total, most = memoryview(bundle), at + 12, 0, SPEC.PR_UNPACKED_MB * 1048576
+    for _ in range(count):
+        byte = bundle[pos]
+        kind = (byte >> 4) & 7
+        pos += 1
+        while byte & 0x80:
+            byte, pos = bundle[pos], pos + 1
+        if kind == 6:  # a delta names its base by how far back it stands
+            byte, pos = bundle[pos], pos + 1
+            while byte & 0x80:
+                byte, pos = bundle[pos], pos + 1
+        elif kind == 7:
+            pos += 20
+        unpack, head, fed = zlib.decompressobj(), b"", b""
+        while not unpack.eof:
+            if not fed:
+                fed, pos = view[pos:pos + 4096], pos + min(4096, len(bundle) - pos)
+                if not fed:
+                    raise ValueError("cut short")
+            got = unpack.decompress(fed, 65536)
+            fed = unpack.unconsumed_tail
+            head = head or got[:32]
+            total += len(got)
+            if total > most:
+                raise Large("unpacked")
+        pos -= len(unpack.unused_data)
+        if kind in (6, 7):  # what the delta builds is unpacked too: its second number
+            numbers, value, shift = [], 0, 0
+            for byte in head:
+                value, shift = value | (byte & 0x7F) << shift, shift + 7
+                if not byte & 0x80:
+                    numbers.append(value)
+                    value, shift = 0, 0
+                    if len(numbers) == 2:
+                        break
+            total += numbers[1]
+            if total > most:
+                raise Large("unpacked")
+
+
+def changed(store, base, commit):
+    """The files a commit changes, read no further than the limits: (modes, path) of each."""
+    line = ["git", "-c", "core.fsmonitor=false", "--git-dir", store, "diff-tree", "-r", "-z", "--no-renames", base, commit]
+    program = subprocess.Popen(line, env=git_env(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, preexec_fn=bounds(None))
+    clock = threading.Timer(SPEC.PR_SECONDS, program.kill)
+    clock.start()
+    got = b""
+    try:
+        for chunk in iter(lambda: program.stdout.read1(65536), b""):
+            got += chunk
+            if got.count(b"\0") > 2 * SPEC.PR_ENTRIES or len(got) > SPEC.PR_ENTRIES * 1024:
+                raise Large("files")
+        if program.wait() != 0:
+            raise Large("time")
+    finally:
+        clock.cancel()
+        program.kill()
+        program.wait()
+        program.stdout.close()
+    parts = got.decode("utf-8", "surrogateescape").split("\0")[:-1]
+    rows = [(head.lstrip(":").split(), path) for head, path in zip(parts[::2], parts[1::2])]
+    if any(path.count("/") >= SPEC.PR_DEPTH for _, path in rows):
+        raise Large("depth")
+    new = [head[3] for head, _ in rows if head[1] != "160000" and set(head[3]) != {"0"}]
+    sizes = git_of(store, "cat-file", "--batch-check=%(objectsize)", said="".join(f"{x}\n" for x in new)).split()
+    if sum(int(x) for x in sizes if x.isdigit()) > SPEC.PR_BYTES_MB * 1048576:
+        raise Large("bytes")
+    return [(head[:2], path) for head, path in rows]
+
+
+def unseen(text):
+    """Characters a screen does not show, or shows as something else."""
+    return any(c not in "\n\t " and unicodedata.category(c)[0] in "CZ" for c in text.replace("\r\n", "\n"))
+
+
+def card(store, base, commit):
+    """THE ONE READING of a commit, for the card and for the door, so the two cannot differ: what the card shows,
+    and why the commit cannot be sent. Whatever the card cuts, hides or cannot show is such a reason."""
+    modes = changed(store, base, commit)
+    two = ["--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", base, commit]
+    files, left, why = [], SPEC.CARD_CHARS, set()
+    if not all(x in SPEC.PR_MODES for pair, _ in modes for x in pair):
+        why.add("mode")
+    for n, row in enumerate(x for x in git_of(store, "diff", "--numstat", "-z", *two).split("\0") if x):
+        plus, minus, path = row.split("\t", 2)
+        patch = git_of(store, "diff", "--patch", *two, "--", f":(literal){path}", most=SPEC.PR_DIFF_MB * 1048576) if n < SPEC.FILES_MAX else None
+        shown, name = redact(patch or ""), redact(path)
+        room = max(0, min(SPEC.PATCH_CHARS, left))
+        lost = set()
+        if shown != (patch or "") or name != path:
+            lost.add("secret")
+        if patch is None or plus == "-" or len(shown) > room:
+            lost.add("not shown")
+        if unseen(patch or ""):
+            lost.add("hidden characters")
+        if not plain(path):
+            why.add("path")
+        shown = shown[:room].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+        left -= len(shown)
+        why |= lost
+        files.append({"path": name.encode("utf-8", "surrogateescape").decode("utf-8", "replace"), "plus": int(plus) if plus.isdigit() else 0,
+                      "minus": int(minus) if minus.isdigit() else 0, "patch": shown, "cut": bool(lost)})
+    return files, next((x for x in ("secret", "path", "mode", "hidden characters", "not shown") if x in why), "")
 
 
 def collect(run, name):
@@ -719,12 +874,16 @@ def collect(run, name):
     agent left on top of what is public. The card is drawn from that commit, and only that commit can be pushed."""
     i = SPEC.REPO_NAMES.index(name)
     note = f"{HOME}/store/{run}/{name}.json"
+    drawn = {"ev": "diff", "repo": name, "branch": f"{SPEC.PR_PREFIX}{run}"}
     try:
         bundle = read_of_run(run, f"{name}.bundle", SPEC.PR_PATCH_MB * 1048576)
+        if bundle is None:
+            raise Large("bundle")
         if not bundle:
             if os.path.exists(note):
                 os.unlink(note)
             return None
+        weigh(bundle)
         store = store_of(run, i)
         with open(f"{store}.bundle", "wb") as f:
             f.write(bundle)
@@ -739,32 +898,20 @@ def collect(run, name):
                 os.unlink(note)
             return None
         before = kept(run, name)
-        commit = before.get("commit") if (before.get("base"), before.get("tree")) == (base, tree) else \
-            git_of(store, "commit-tree", tree, "-p", base, "-m", f"crew run {run}").strip()
+        commit = before.get("commit") if (before.get("base"), before.get("tree")) == (base, tree) else None
+        commit = commit or git_of(store, "commit-tree", tree, "-p", base, "-m", f"crew run {run}").strip()
         git_of(store, "update-ref", "refs/crew/keep", commit)
-        two = ["--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", base, commit]
-        modes, why = [], ""
-        raw = git_of(store, "diff", "--raw", "-z", "--no-renames", base, commit).split("\0")
-        for head_line, path in zip(raw[::2], raw[1::2]):
-            modes += head_line.lstrip(":").split()[:2]
-        files, shut = [], 0
-        for n, row in enumerate(x for x in git_of(store, "diff", "--numstat", "-z", *two).split("\0") if x):
-            plus, minus, path = row.split("\t", 2)
-            why = why or ("" if plain(path) else "path")
-            patch = git_of(store, "diff", "--patch", *two, "--", f":(literal){path}", most=SPEC.PR_DIFF_MB * 1048576) if n < SPEC.FILES_MAX else ""
-            patch = None if patch is None else redact(patch)
-            lost = not patch or len(patch) > SPEC.PATCH_CHARS
-            shut += lost
-            files.append({"path": redact(path.encode("utf-8", "surrogateescape").decode("utf-8", "replace")),
-                          "plus": int(plus) if plus.isdigit() else 0, "minus": int(minus) if minus.isdigit() else 0,
-                          "patch": (patch or "")[: SPEC.PATCH_CHARS], "cut": lost})
-        why = why or ("" if all(x in SPEC.PR_MODES for x in modes) else "mode")
-        whole = git_of(store, "diff", "--patch", "--text", *two, most=SPEC.PR_DIFF_MB * 1048576)
-        why = why or ("too large" if whole is None else "secret" if strong(whole) or any(strong(f["path"]) for f in files) else "")
+        files, why = card(store, base, commit)
         with open(note, "w", encoding="utf-8") as f:
             json.dump({"commit": commit, "base": base, "tree": tree, "blocked": why, "files": len(files)}, f)
-        return {"ev": "diff", "repo": name, "commit": commit, "branch": f"{SPEC.PR_PREFIX}{run}", "blocked": why, "cut": shut, "files": files}
-    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return {**drawn, "commit": commit, "blocked": why, "cut": sum(x["cut"] for x in files), "files": files}
+    except (Large, subprocess.TimeoutExpired) as e:
+        print(json.dumps({"collect": run, "repo": name, "refused": str(e)[:80]}), flush=True)
+        os.makedirs(os.path.dirname(note), exist_ok=True)
+        with open(note, "w", encoding="utf-8") as f:
+            json.dump({"commit": "", "blocked": "too large", "files": 0}, f)
+        return {**drawn, "commit": "", "blocked": "too large", "cut": 0, "files": []}
+    except (OSError, ValueError, IndexError, zlib.error, subprocess.SubprocessError) as e:
         print(json.dumps({"collect": run, "repo": name, "ok": False, "why": str(e)[:160]}), flush=True)
         return None
 
@@ -793,6 +940,14 @@ def open_pr(run, name, commit):
         return {"ok": False, "error": note["blocked"]}
     if branch in SPEC.PR_NEVER or branch == base:
         return {"ok": False, "error": "closed branch"}
+    try:
+        why = card(f"{HOME}/store/{run}/{name}.git", note["base"], commit)[1]
+    except (Large, subprocess.TimeoutExpired):
+        why = "too large"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        why = "nothing to send"
+    if why:
+        return {"ok": False, "error": why}
     signed = base64.b64encode(f"x-access-token:{key}".encode()).decode()
     try:
         # The key goes to git through the environment of one program, never its arguments and never the box.
@@ -853,9 +1008,8 @@ def ask(name, text, wait=WAIT_S, run="", emit=None):
         if inside:
             LIVE.add(run)
             sweep()
-            if not disk(run):
+            if not disk(run, name):
                 return {"ok": False, "error": "no disk for the run", "trace": run}
-            os.utime(f"{HOME}/work/{run}")
         r = subprocess.Popen(boxed(name, unit, line, min(WAIT_MAX, wait), run) if inside else line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              start_new_session=True, cwd=f"{HOME}/work", env=None if inside else env_for(name, False, run))
         running[name] = (run, r, unit)
@@ -893,17 +1047,22 @@ def check_box():
     global CLEAN
     CLEAN = False
     run = "probe-the-box"
+    folder = f"{HOME}/work/{run}/dsh"
     try:
-        os.makedirs(f"{HOME}/work/{run}", exist_ok=True)
+        os.makedirs(folder, exist_ok=True)
         me = pwd.getpwnam(USER)
-        os.chown(f"{HOME}/work/{run}", me.pw_uid, me.pw_gid)
+        os.chown(folder, me.pw_uid, me.pw_gid)
         read, own = shown(run)
         allowed = [*read, own, "/tmp", "/var/tmp"]
         r = system(boxed("dsh", f"t27-probe-{secrets.token_hex(4)}", ["/usr/bin/python3", "-I", "-c", PROBE, json.dumps(allowed)], 60, run), input="", timeout=180)
         bad = json.loads(r.stdout.strip().splitlines()[-1])
         CLEAN = r.returncode == 0 and bad == []
+        # What the agent will be told is there: asked of the box's own shell, on the box's own path.
+        r = system(boxed("dsh", f"t27-probe-{secrets.token_hex(4)}", ["/bin/sh", "-c", ASK, "sh", *SPEC.ASKED], 60, run), input="", timeout=180)
+        FOUND[:] = [x for x in r.stdout.split() if x in SPEC.ASKED]
     except (OSError, KeyError, ValueError, IndexError, subprocess.SubprocessError) as e:
         bad = [type(e).__name__]
+    shutil.rmtree(f"{HOME}/work/{run}", ignore_errors=True)  # the gate's own probe folder
     if not CLEAN:
         print(json.dumps({"box": "not clean", "readable": bad[:20]}), flush=True)
     return CLEAN
