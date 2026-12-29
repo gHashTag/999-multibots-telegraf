@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/mcp.t27 -- the MCP door of the crew: what a conductor sees, what a worker sees,
+// and what neither may do. Host: t27-crew. src/mcp.mjs serves this surface over JSON-RPC
+// 2.0 (stdio and HTTP). Claim status: a table; test/mcp-spec.test.mjs checks the live server
+// against the committed surface and the target. Trace: owner 2026-12-28:
+// "you only put tasks by MCP and control the acceptance".
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::mcp_crew {
+    pub const KIND : str = "automation";
+    pub const ID : str = "mcp";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The three protocol versions the server accepts; an initialize with one of them
+    // answers with that version, anything else falls back to the first.
+    pub const PROTOCOL_VERSIONS : [3]str = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+    // Committed surface at 5a8bbb1: six conductor tools (board, goal, plan, task, stop,
+    // lessons) and four worker tools (claim, beat, submit, ask). No accept, no diff, no
+    // wait, no recheck, no halt.
+    pub const CURRENT_CONDUCTOR_TOOLS : [6]str = [
+        "desk_board",
+        "desk_goal",
+        "desk_plan",
+        "desk_task",
+        "desk_stop",
+        "desk_lessons",
+    ];
+    pub const CURRENT_WORKER_TOOLS : [4]str = ["work_claim", "work_beat", "work_submit", "work_ask"];
+    pub const CURRENT_TOOLS : [10]str = [
+        "desk_board",
+        "desk_goal",
+        "desk_plan",
+        "desk_task",
+        "desk_stop",
+        "desk_lessons",
+        "work_claim",
+        "work_beat",
+        "work_submit",
+        "work_ask",
+    ];
+
+    // Target surface after lane A's mcp.mjs: six more conductor tools (wait, diff,
+    // accept, reject, recheck, halt). The worker list does not change.
+    pub const TARGET_CONDUCTOR_TOOLS : [12]str = [
+        "desk_board",
+        "desk_wait",
+        "desk_diff",
+        "desk_accept",
+        "desk_reject",
+        "desk_recheck",
+        "desk_halt",
+        "desk_goal",
+        "desk_plan",
+        "desk_task",
+        "desk_stop",
+        "desk_lessons",
+    ];
+    pub const TARGET_WORKER_TOOLS : [4]str = ["work_claim", "work_beat", "work_submit", "work_ask"];
+    pub const TARGET_TOOLS : [16]str = [
+        "desk_board",
+        "desk_wait",
+        "desk_diff",
+        "desk_accept",
+        "desk_reject",
+        "desk_recheck",
+        "desk_halt",
+        "desk_goal",
+        "desk_plan",
+        "desk_task",
+        "desk_stop",
+        "desk_lessons",
+        "work_claim",
+        "work_beat",
+        "work_submit",
+        "work_ask",
+    ];
+
+    pub const ADDED_CONDUCTOR_TOOLS : [6]str = [
+        "desk_wait",
+        "desk_diff",
+        "desk_accept",
+        "desk_reject",
+        "desk_recheck",
+        "desk_halt",
+    ];
+
+    pub const CURRENT_CONDUCTOR_COUNT : u32 = 6;
+    pub const CURRENT_WORKER_COUNT : u32 = 4;
+    pub const CURRENT_COUNT : u32 = 10;
+    pub const TARGET_CONDUCTOR_COUNT : u32 = 12;
+    pub const TARGET_WORKER_COUNT : u32 = 4;
+    pub const TARGET_COUNT : u32 = 16;
+    pub const ADDED_CONDUCTOR_COUNT : u32 = 6;
+
+    // The owner's actions. They are not tools: no MCP call can publish, message, spend,
+    // delete, change keys, deploy, merge, or restart the crew after a stop.
+    pub const OWNER_ONLY : [8]str = [
+        "publish",
+        "message other people",
+        "spend money or tokens",
+        "delete",
+        "change access or keys",
+        "deploy to production",
+        "merge into main",
+        "start the crew after a stop",
+    ];
+
+    // What a conductor must say to accept: the proof from the evidence, and what he looked at.
+    pub const ACCEPT_REQUIRES : [2]str = ["proof", "why"];
+
+    // JSON-RPC errors the door returns. A refused call is a tool result with isError,
+    // not a dropped connection.
+    pub const REFUSED : [4]str = ["arguments", "no such tool", "no such task", "no commit"];
+
+    test "the committed door has ten tools, six for a conductor and four for a worker" {
+        assert(CURRENT_CONDUCTOR_TOOLS.len == CURRENT_CONDUCTOR_COUNT);
+        assert(CURRENT_WORKER_TOOLS.len == CURRENT_WORKER_COUNT);
+        assert(CURRENT_CONDUCTOR_COUNT + CURRENT_WORKER_COUNT == CURRENT_COUNT);
+        assert(PROTOCOL_VERSIONS.len == 3);
+        assert(ACCEPT_REQUIRES.len == 2);
+        assert(OWNER_ONLY.len == 8);
+        assert(REFUSED.len == 4);
+    }
+
+    test "the target door has sixteen tools, twelve for a conductor and four for a worker" {
+        assert(TARGET_CONDUCTOR_TOOLS.len == TARGET_CONDUCTOR_COUNT);
+        assert(TARGET_WORKER_TOOLS.len == TARGET_WORKER_COUNT);
+        assert(TARGET_CONDUCTOR_COUNT + TARGET_WORKER_COUNT == TARGET_COUNT);
+        assert(ADDED_CONDUCTOR_TOOLS.len == ADDED_CONDUCTOR_COUNT);
+    }
+
+    test "the target adds exactly the six conductor tools and no worker tool" {
+        var missing : u32 = 0;
+        var i : u32 = 0;
+        while (i < ADDED_CONDUCTOR_TOOLS.len) {
+            var found : bool = false;
+            var j : u32 = 0;
+            while (j < CURRENT_CONDUCTOR_TOOLS.len) {
+                if (std.mem.eql(u8, ADDED_CONDUCTOR_TOOLS[i], CURRENT_CONDUCTOR_TOOLS[j])) { found = true; }
+                j = j + 1;
+            }
+            if (!found) { missing = missing + 1; }
+            i = i + 1;
+        }
+        assert(missing == ADDED_CONDUCTOR_COUNT);
+
+        var stale : u32 = 0;
+        i = 0;
+        while (i < CURRENT_CONDUCTOR_TOOLS.len) {
+            var found : bool = false;
+            var j : u32 = 0;
+            while (j < TARGET_CONDUCTOR_TOOLS.len) {
+                if (std.mem.eql(u8, CURRENT_CONDUCTOR_TOOLS[i], TARGET_CONDUCTOR_TOOLS[j])) { found = true; }
+                j = j + 1;
+            }
+            if (!found) { stale = stale + 1; }
+            i = i + 1;
+        }
+        assert(stale == 0);
+    }
+
+    test "the current and target role tables have no tool in common" {
+        var n : u32 = 0;
+        var i : u32 = 0;
+        while (i < CURRENT_CONDUCTOR_TOOLS.len) {
+            var j : u32 = 0;
+            while (j < CURRENT_WORKER_TOOLS.len) {
+                if (std.mem.eql(u8, CURRENT_CONDUCTOR_TOOLS[i], CURRENT_WORKER_TOOLS[j])) { n = n + 1; }
+                j = j + 1;
+            }
+            i = i + 1;
+        }
+        assert(n == 0);
+
+        n = 0;
+        i = 0;
+        while (i < TARGET_CONDUCTOR_TOOLS.len) {
+            var j2 : u32 = 0;
+            while (j2 < TARGET_WORKER_TOOLS.len) {
+                if (std.mem.eql(u8, TARGET_CONDUCTOR_TOOLS[i], TARGET_WORKER_TOOLS[j2])) { n = n + 1; }
+                j2 = j2 + 1;
+            }
+            i = i + 1;
+        }
+        assert(n == 0);
+    }
+
+    test "every tool name is unique across the target" {
+        var n : u32 = 0;
+        var i : u32 = 0;
+        while (i < TARGET_TOOLS.len) {
+            var j : u32 = 0;
+            while (j < TARGET_TOOLS.len) {
+                if (i != j and std.mem.eql(u8, TARGET_TOOLS[i], TARGET_TOOLS[j])) { n = n + 1; }
+                j = j + 1;
+            }
+            i = i + 1;
+        }
+        assert(n == 0);
+    }
+
+    test "no tool name is an owner-only action" {
+        var n : u32 = 0;
+        var i : u32 = 0;
+        while (i < TARGET_TOOLS.len) {
+            var j : u32 = 0;
+            while (j < OWNER_ONLY.len) {
+                if (std.mem.eql(u8, TARGET_TOOLS[i], OWNER_ONLY[j])) { n = n + 1; }
+                j = j + 1;
+            }
+            i = i + 1;
+        }
+        assert(n == 0);
+    }
+
+    test "no tool name carries a gated action word" {
+        var n : u32 = 0;
+        var i : u32 = 0;
+        while (i < TARGET_TOOLS.len) {
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "deploy") != null) { n = n + 1; }
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "merge") != null) { n = n + 1; }
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "publish") != null) { n = n + 1; }
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "delete") != null) { n = n + 1; }
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "key") != null) { n = n + 1; }
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "owner") != null) { n = n + 1; }
+            if (std.mem.indexOf(u8, TARGET_TOOLS[i], "spend") != null) { n = n + 1; }
+            i = i + 1;
+        }
+        assert(n == 0);
+    }
+
+    test "acceptance needs a proof and a why, and the roles are separated" {
+        assert(std.mem.indexOf(u8, ACCEPT_REQUIRES[0], "proof") != null);
+        assert(std.mem.indexOf(u8, ACCEPT_REQUIRES[1], "why") != null);
+        assert(std.mem.indexOf(u8, CURRENT_CONDUCTOR_TOOLS[0], "desk_board") != null);
+        assert(std.mem.indexOf(u8, TARGET_CONDUCTOR_TOOLS[3], "desk_accept") != null);
+        assert(std.mem.indexOf(u8, CURRENT_WORKER_TOOLS[0], "work_claim") != null);
+    }
+}
