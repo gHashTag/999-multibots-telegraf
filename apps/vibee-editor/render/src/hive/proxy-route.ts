@@ -27,7 +27,6 @@ export interface HiveProxyDeps {
   ) => ReturnType<typeof contributorRequestIdentity>
   fetchImpl?: typeof fetch
   baseUrl?: string
-  proxyToken?: string
   flag?: string
   now?: () => number
 }
@@ -110,7 +109,7 @@ export function createHiveProxy(deps: HiveProxyDeps = {}) {
       subject !== null
     )
     if (!subject || !spends) return fail(res, 401, SPEC.CODE_AUTH)
-    const token = deps.proxyToken ?? process.env.QUEEN_CONTRIBUTOR_PROXY_TOKEN
+    const token = process.env.QUEEN_CONTRIBUTOR_PROXY_TOKEN
     let base: URL
     try {
       base = new URL(deps.baseUrl ?? QUEEN_BASE)
@@ -212,7 +211,7 @@ export function createHiveProxy(deps: HiveProxyDeps = {}) {
       const marker = answer.headers.get(SPEC.UPSTREAM_HEADER) ?? ''
       const upstream = /^[0-9]{3}$/.test(marker) ? Number(marker) : 0
       console.log(
-        `[hive-proxy] key=${key.id} upstream=${upstream || 'none'} ms=${Date.now() - started}`
+        `[hive-proxy] key=* upstream=${upstream || 'none'} ms=${Date.now() - started}`
       )
       if (upstream === 0) {
         await answer.body?.cancel().catch(() => {})
