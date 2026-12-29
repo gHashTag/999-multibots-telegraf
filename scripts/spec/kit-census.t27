@@ -23,7 +23,7 @@ module automation::kit_census {
     pub const ENTRANCES : [2]str = ["main.tsx", "harness/"];
 
     // Places the kit's controls and still draws some by hand.
-    pub const DOGFOOD : [35]str = [
+    pub const DOGFOOD : [34]str = [
         "components/Auth/LoginModal.tsx",
         "components/Auth/TelegramLoginButton.tsx",
         "components/Browser/BrowserKeys.tsx",
@@ -57,8 +57,7 @@ module automation::kit_census {
         "components/landing/Header.tsx",
         "pages/AgentDashboard.tsx",
         "pages/Chat.tsx",
-        "pages/Script.tsx",
-        "pages/Welcome.tsx"
+        "pages/Script.tsx"
     ];
     // Draws controls by hand and places none of the kit's.
     pub const REFACTOR : [37]str = [

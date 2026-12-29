@@ -197,7 +197,11 @@ describe('Telegram', () => {
 describe('the address inside the app', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('loads the generated page, keeping the query and the launch data', async () => {
+  it.each([
+    ['/welcome/givel', '/welcome/givel'],
+    ['/welcome', '/welcome'],
+    ['/welcome/nobody', '/welcome'],
+  ])('%s loads %s, keeping the query and the launch data', async (from, to) => {
     const replace = vi.fn()
     vi.stubGlobal(
       'fetch',
@@ -213,14 +217,34 @@ describe('the address inside the app', () => {
     const root = createRoot(host)
     await act(async () => {
       root.render(
-        <MemoryRouter initialEntries={['/welcome/givel']}>
+        <MemoryRouter initialEntries={[from]}>
           <Suspense>
             <AppRoutes />
           </Suspense>
         </MemoryRouter>
       )
     })
-    expect(replace).toHaveBeenCalledWith('/welcome/givel?a=1#tgWebAppData=x')
+    expect(replace).toHaveBeenCalledWith(`${to}?a=1#tgWebAppData=x`)
     act(() => root.unmount())
+  })
+})
+
+describe('the bare address', () => {
+  it('gives way to the door kept before, and keeps none itself', async () => {
+    const bare = readFileSync(
+      join(__dirname, '../../public/generated/welcome.html'),
+      'utf8'
+    )
+    const dom = new JSDOM(bare, {
+      url: 'https://app.t27.ai/welcome',
+      runScripts: 'outside-only',
+    })
+    const win = dom.window as unknown as Record<string, any>
+    win.matchMedia = () => ({ matches: true })
+    win.fetch = async () => ({ ok: true, json: async () => ({}) })
+    for (const script of dom.window.document.querySelectorAll('script'))
+      if (!script.src) win.eval(script.textContent)
+    expect(win.localStorage.getItem('welcome:door')).toBeNull()
+    expect(win.localStorage.getItem('vibee-welcome-seen')).toBe('1')
   })
 })
