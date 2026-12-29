@@ -12,7 +12,7 @@ module automation::deck_ask {
     pub const KIND : str = "automation";
     pub const ID : str = "deck-ask";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // The number named in the message is the whole deck, the cover included.
     pub const SAID_MIN : u32 = 1;
@@ -31,6 +31,28 @@ module automation::deck_ask {
     // One or two Latin words are a name, not a language: the language of the buttons is kept.
     pub const LATIN_WORDS_MIN : u32 = 3;
 
+    // Which language wins: the one named in words, else the one the message is written in, else the buttons'.
+    // The buttons on the slides follow the deck.
+    pub const LANG_NONE : u8 = 0;
+    pub const LANG_RU : u8 = 1;
+    pub const LANG_EN : u8 = 2;
+
+    pub fn written_in(named: u8, cyrillic: u32, latin_letters: u32, latin_words: u32, buttons: u8) -> u8 {
+        if (named != LANG_NONE) { return named; }
+        if (cyrillic > 0) {
+            if (cyrillic * CYRILLIC_WEIGHT >= latin_letters) { return LANG_RU; }
+            return LANG_EN;
+        }
+        if (latin_words < LATIN_WORDS_MIN) { return buttons; }
+        return LANG_EN;
+    }
+
+    // A change to a deck that is there is written in the deck's own language, unless the words name another.
+    pub fn changed_in(named: u8, deck: u8) -> u8 {
+        if (named != LANG_NONE) { return named; }
+        return deck;
+    }
+
     test "a part fits one question to the agent" {
         assert(BATCH < GATE_MAX);
     }
@@ -45,6 +67,21 @@ module automation::deck_ask {
         assert(CYRILLIC_WEIGHT * 10 > 20);
         assert(WORDS_BETWEEN >= 1);
         assert(LATIN_WORDS_MIN > 1);
+    }
+    test "a language named wins over the letters and the buttons" {
+        assert(written_in(LANG_EN, 40, 0, 0, LANG_RU) == LANG_EN);
+        assert(written_in(LANG_RU, 0, 40, 8, LANG_EN) == LANG_RU);
+    }
+    test "the letters of the message win over the buttons" {
+        assert(written_in(LANG_NONE, 40, 0, 0, LANG_EN) == LANG_RU);
+        assert(written_in(LANG_NONE, 0, 40, 8, LANG_RU) == LANG_EN);
+        assert(written_in(LANG_NONE, 0, 4, 1, LANG_RU) == LANG_RU);
+        assert(written_in(LANG_NONE, 7, 20, 3, LANG_EN) == LANG_RU);
+        assert(written_in(LANG_NONE, 6, 20, 3, LANG_RU) == LANG_EN);
+    }
+    test "a change keeps the language of the deck unless one is named" {
+        assert(changed_in(LANG_NONE, LANG_RU) == LANG_RU);
+        assert(changed_in(LANG_EN, LANG_RU) == LANG_EN);
     }
 }
 
