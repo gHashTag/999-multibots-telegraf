@@ -1,4 +1,5 @@
 import { Scenes, Markup } from 'telegraf'
+import path from 'path'
 import { MyContext } from '@/interfaces'
 import { ModeEnum } from '@/interfaces/modes'
 import { createVoiceAvatar } from '@/services/plan_b/createVoiceAvatar'
@@ -15,6 +16,7 @@ import { logger } from '@/utils/logger'
 import { calculateModeCost } from '@/price/helpers/modelsCost'
 import { PaymentType } from '@/interfaces/payments.interface'
 import { telegramFileLink } from '@/services/telegramFiles'
+import { transcribeAudio } from '@/services/audioTranscription/transcriptionService'
 
 export const voiceAvatarWizard = new Scenes.WizardScene<MyContext>(
   'voice',
@@ -112,6 +114,37 @@ export const voiceAvatarWizard = new Scenes.WizardScene<MyContext>(
         }
 
         const fileUrl = await telegramFileLink(ctx.telegram.token, file)
+
+        // Transcribe audio before voice cloning: TinyASR for Russian first,
+        // Whisper fallback for non-Russian languages.
+        const transcriptionResult = await transcribeAudio(fileUrl, {
+          language: isRu ? 'ru' : 'auto',
+          tinyASRModelDir: path.join(
+            process.cwd(),
+            'src/services/audioTranscription/tinyasr_models'
+          ),
+        })
+
+        ctx.session.voiceTranscription = transcriptionResult.text || ''
+        ctx.session.voiceTranscriptionLanguage = transcriptionResult.language
+
+        if (!transcriptionResult.success || !transcriptionResult.text) {
+          logger.warn('[VoiceAvatarWizard] Transcription returned no text', {
+            error: transcriptionResult.error,
+            language: transcriptionResult.language,
+          })
+          await ctx.reply(
+            isRu
+              ? '❌ Не удалось распознать речь в голосовом сообщении. Пожалуйста, отправьте четкую речь без шумов.'
+              : '❌ Could not recognize speech in the voice message. Please send clear speech without background noise.'
+          )
+          return
+        }
+
+        logger.info('[VoiceAvatarWizard] Transcription successful', {
+          textLength: transcriptionResult.text?.length || 0,
+          language: transcriptionResult.language,
+        })
 
         // Получаем текст сообщения безопасно
         const messageText =
