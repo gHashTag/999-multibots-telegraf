@@ -81,7 +81,7 @@
 #### 1. ai-reels-callback (Callback)
 
 **Файл:** `ai-reels-callback.ts`
-**Описание:** Обработка callback'а от render-сервера на VPS (`t27ai-render`)
+**Описание:** Обработка callback'а от render-сервера на VPS (`<render-container>`)
 **Событие:** `ai-reels-callback`
 **Статус:** ✅ Перенесено и работает
 

@@ -26,7 +26,7 @@ host from the token it holds, and a bot not listed stays on the cloud.
 
 ## The ports, and why "private network" is not the boundary
 
-Container **`t27ai-bot`** on VPS host **`app.t27.ai`** (`130.17.9.230`) exposes
+Container **`<container>`** on VPS host **`<vps-host>`** exposes
 **port 8081** (proxy), **8082** (files), and **8083** (Telegram API server).
 The server itself listens on `127.0.0.1:8083` only, forced in `start.mjs`.
 Each port carries its own rule — there is no public TCP proxy:
@@ -206,7 +206,7 @@ Check:
 - the bot answers `/start`;
 - a 40 MB video sent to it in the agent chat arrives as an attachment line
   with a shelf URL instead of the 20 MB refusal;
-- `docker logs t27ai-bot` shows no errors.
+- `docker logs <container>` shows no errors.
 
 Leave it a day. Then the next bot: append its entry with a comma, and the same
 four steps.
@@ -218,7 +218,7 @@ naming 100 MB. And the limits on what our code SENDS (50 MB per upload in
 
 ### 4b. Move ONE bot without a shell in this container
 
-`ssh root@130.17.9.230` plus `docker exec -it t27ai-bot ...` is how an operator
+`ssh <user>@<vps-host>` plus `docker exec -it <container> ...` is how an operator
 does the move without a deployment host; the property is the same — no process points the
 bot at the cloud when it logs out, and this server never holds the bot while
 the cloud does.
@@ -235,8 +235,8 @@ the cloud does.
     variables (the only service holding the farm's tokens and both bots that
     never move):
 
-    docker exec -it t27ai-render node scripts/bot-api-move.cjs <username>=<id> # dry run
-    docker exec -it t27ai-render node scripts/bot-api-move.cjs <username>=<id> --cloud-logout --pointed
+    docker exec -it <render-container> node scripts/bot-api-move.cjs <username>=<id> # dry run
+    docker exec -it <render-container> node scripts/bot-api-move.cjs <username>=<id> --cloud-logout --pointed
 
     The dry run says whether the real run would be refused, and why.
     `--pointed` is your statement that you saw both boot lines of step 1. The
@@ -253,7 +253,7 @@ the cloud does.
 
 3.  Let it through here. `--set` replaces the whole value, so read it first:
 
-    infisical secrets set BOT_API_ALLOWED_IDS=<current>,<username>=<id>
+    ssh <user>@<vps-host> "docker exec <container> env BOT_API_ALLOWED_IDS=<current>,<username>=<id>"
 
     The redeploy restarts this server — seconds in which bots already here are
     unreachable; the bot service retries them. The boot line lists the ids it
