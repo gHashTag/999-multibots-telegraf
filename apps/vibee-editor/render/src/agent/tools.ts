@@ -4199,7 +4199,8 @@ export const TOOLS: AgentTool[] = [
     name: 'provider_setup',
     description:
       'СПРАВОЧНИК ВЛАДЕЛЬЦА по провайдерам (replicate/fal/elevenlabs/glm/openai/' +
-      'pollinations): что даёт, статус (работает/нужна оплата/нужен ключ), какая ' +
+      'kie/pollinations/nvidia/zai): что даёт, статус (работает/нужна оплата/' +
+      'нужен ключ), какая ' +
       'переменная, где взять ключ, сколько стоит. Ключи держим МЫ — гостю свой ' +
       'провайдер не нужен и подключать его не предлагай: он платит токенами. ' +
       'Зови, чтобы узнать, ЧТО именно сломано, и назвать рабочую замену. ' +
@@ -4210,7 +4211,8 @@ export const TOOLS: AgentTool[] = [
         provider: {
           type: 'string',
           description:
-            'имя провайдера (fal, elevenlabs, replicate, glm, openai, pollinations); пусто — все',
+            'имя провайдера (fal, elevenlabs, replicate, glm, zai, nvidia, openai, ' +
+            'kie, pollinations); пусто — все',
         },
       },
       additionalProperties: false,

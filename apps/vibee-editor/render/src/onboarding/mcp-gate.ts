@@ -9,13 +9,20 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { TOOL_GROUPS } from '../../../packages/vibee-atoms/src/agent-packages'
-import * as GROUPS from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
 import {
-  answersHere,
-  groupShown,
-} from '../../../packages/vibee-atoms/src/spec/tool-groups.logic'
+  GROUP_ID,
+  GROUP_TOOLS,
+} from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
+import * as GROUPS from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
+import { answersHere } from '../../../packages/vibee-atoms/src/spec/tool-groups.logic'
 import { DOOR_IDS } from '../../../packages/vibee-atoms/src/welcome-doors'
 import { keyHash } from '../agent/agent-keys'
+import {
+  groupAllowed,
+  isAgentRole,
+  isAdminRole,
+  type AgentRole,
+} from '../agent/agent-roles'
 import { crewDoor, crewName, type CrewAnswer } from '../crew/routes'
 import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
 import { stepsOf, walkBot } from './bot-walk'
@@ -38,6 +45,8 @@ export interface GateDeps {
   upstream: string
   who: (req: IncomingMessage) => string | null
   isAdmin: (id: string) => Promise<boolean>
+  /** Session role; agent keys carry their role in the database. Defaults to builder. */
+  roleOf?: (subject: string) => string | null | Promise<string | null>
   telegram?: typeof withTelegram
   crew?: (line: object) => Promise<CrewAnswer>
   /** The factory of promotion; without it its tool says nothing. */
@@ -191,11 +200,23 @@ export const GATE_TOOL_ROWS: readonly { name: string }[] = TOOLS
 export const GATE_TOOLS: readonly string[] = TOOLS.map(t => t.name)
 
 /** The group a tool lives in; '' for a name the spec does not know. */
-const homeOf = (tool: string): string =>
-  TOOL_GROUPS.find(g => g.tools.includes(tool))?.id ?? ''
+export const homeOf = (tool: string): string => {
+  const index = GROUP_TOOLS.findIndex(tools => tools.split(' ').includes(tool))
+  return index >= 0 ? (GROUP_ID[index] ?? '') : ''
+}
 
-const groupList = (isAdmin: boolean) =>
-  TOOL_GROUPS.filter(g => groupShown(g.admin, isAdmin)).map(g => ({
+/** The caller behind a key or a session. The role is the least privilege. */
+interface Caller {
+  subject: string
+  role: AgentRole
+}
+
+function roleOrBuilder(value: unknown): AgentRole {
+  return isAgentRole(value) ? value : 'builder'
+}
+
+const groupList = (role: AgentRole) =>
+  TOOL_GROUPS.filter(g => groupAllowed(role, g.id)).map(g => ({
     id: g.id,
     title: g.title,
     about: g.about,
@@ -218,44 +239,44 @@ const botName = (raw: unknown): string => {
 async function run(
   name: string,
   args: Record<string, any>,
-  who: string,
+  caller: Caller,
   deps: GateDeps
 ): Promise<unknown> {
   const telegram = deps.telegram ?? withTelegram
   if (name === 'groups')
-    return { all: GROUPS.MCP_BASE, groups: groupList(await deps.isAdmin(who)) }
+    return { all: GROUPS.MCP_BASE, groups: groupList(caller.role) }
   if (name === 'bot_walk') {
     const bot = botName(args.bot)
     const steps = stepsOf(args.steps)
-    return telegram(deps.db, who, (c, Api) =>
+    return telegram(deps.db, caller.subject, (c, Api) =>
       walkBot(walkClient(c, Api), bot, steps)
     )
   }
   if (name === 'bot_read') {
     const bot = botName(args.bot)
-    return telegram(deps.db, who, async (c, Api) => {
+    return telegram(deps.db, caller.subject, async (c, Api) => {
       const w = walkClient(c, Api)
       if (!(await w.isBot(bot))) throw new Error(`${bot} is not a bot`)
       return { bot, messages: await w.read(bot) }
     })
   }
   if (name === 'tg_api')
-    return telegram(deps.db, who, (c, Api) =>
+    return telegram(deps.db, caller.subject, (c, Api) =>
       callRead(c, Api, String(args.method ?? ''), args.args ?? {})
     )
   if (deps.files)
     switch (name) {
       case 'file_link':
-        return oneTimeLink(deps.files, who)
+        return oneTimeLink(deps.files, caller.subject)
       case 'file_from_url':
         return putFromUrl(
           deps.files,
-          who,
+          caller.subject,
           String(args.url ?? ''),
           args.name ? String(args.name) : undefined
         )
       case 'file_put':
-        return putPart(deps.files, who, {
+        return putPart(deps.files, caller.subject, {
           upload: args.upload ? String(args.upload) : undefined,
           name: args.name ? String(args.name) : undefined,
           n: Number(args.n),
@@ -263,11 +284,12 @@ async function run(
           last: args.last === true,
         })
       case 'files_list':
-        return { files: await listFiles(deps.files, who) }
+        return { files: await listFiles(deps.files, caller.subject) }
     }
-  if (name === 'invite_status') return inviteView(deps.db, who)
-  if (name === 'promo_status' && deps.promo) return promoStatus(deps.promo, who)
-  if (!(await deps.isAdmin(who))) throw new Error('admins only')
+  if (name === 'invite_status') return inviteView(deps.db, caller.subject)
+  if (name === 'promo_status' && deps.promo)
+    return promoStatus(deps.promo, caller.subject)
+  if (!isAdminRole(caller.role)) throw new Error('admins only')
   if (name === 'crew_ask') {
     const door = deps.crew ?? crewDoor
     const text = String(args.text ?? '').trim()
@@ -290,18 +312,28 @@ async function run(
 async function callerOf(
   req: IncomingMessage,
   deps: GateDeps
-): Promise<string | null> {
+): Promise<Caller | null> {
   const key = String(req.headers['x-agent-key'] ?? '')
-  if (!key) return deps.who(req)
-  try {
-    const { rows } = await deps.db.query(
-      'SELECT telegram_id FROM agent_keys WHERE key_hash = $1 AND revoked = FALSE LIMIT 1',
-      [keyHash(key)]
-    )
-    return rows[0]?.telegram_id ? String(rows[0].telegram_id) : null
-  } catch {
-    return null
+  if (key) {
+    try {
+      const { rows } = await deps.db.query(
+        'SELECT telegram_id, role FROM agent_keys WHERE key_hash = $1 AND revoked = FALSE LIMIT 1',
+        [keyHash(key)]
+      )
+      const telegramId = rows[0]?.telegram_id
+      if (!telegramId) return null
+      return {
+        subject: String(telegramId),
+        role: roleOrBuilder(rows[0]?.role),
+      }
+    } catch {
+      return null
+    }
   }
+  const subject = deps.who(req)
+  if (!subject) return null
+  const role = deps.roleOf ? await deps.roleOf(subject) : 'builder'
+  return { subject, role: roleOrBuilder(role) }
 }
 
 /** Hop-by-hop headers, and those that stop being true once the body is read. */
@@ -347,18 +379,19 @@ export async function handleMcp(
     })
     res.end(JSON.stringify(value))
   }
-  if (!url || (!group && url.pathname !== '/mcp'))
-    return answerJson(404, {
-      error: 'unknown_group',
-      all: GROUPS.MCP_BASE,
-      groups: groupList(false),
-    })
   let rpc: any = null
   try {
     rpc = JSON.parse(body.toString('utf8'))
   } catch {
     // Not ours to judge: the render server answers it in its own words.
   }
+  const caller = await callerOf(req, deps)
+  if (!url || (!group && url.pathname !== '/mcp'))
+    return answerJson(404, {
+      error: 'unknown_group',
+      all: GROUPS.MCP_BASE,
+      groups: groupList(caller?.role ?? 'builder'),
+    })
 
   if (asked !== null && req.method === 'POST') {
     // A group lets through only what it has read itself: no batch, no unread body.
@@ -368,6 +401,8 @@ export async function handleMcp(
         id: null,
         error: { code: -32600, message: 'Invalid JSON-RPC request' },
       })
+    if (caller && !groupAllowed(caller.role, asked))
+      return answerJson(403, { error: 'role_forbidden', group: asked })
     const name = String(rpc.params?.name)
     const home = homeOf(name)
     if (rpc.method === 'tools/call' && !answersHere(asked, home))
@@ -382,9 +417,9 @@ export async function handleMcp(
       })
   }
 
-  if (rpc?.method === 'tools/call' && GATE_TOOLS.includes(rpc.params?.name)) {
-    const who = await callerOf(req, deps)
-    if (who) {
+  const gateName = rpc?.method === 'tools/call' ? String(rpc.params?.name) : ''
+  if (rpc?.method === 'tools/call' && GATE_TOOLS.includes(gateName) && caller) {
+    if (gateName === 'groups' || groupAllowed(caller.role, homeOf(gateName))) {
       const say = (part: object) => {
         res.writeHead(200, {
           'Content-Type': 'application/json; charset=utf-8',
@@ -394,9 +429,9 @@ export async function handleMcp(
       }
       try {
         const value = await run(
-          rpc.params.name,
+          gateName,
           rpc.params.arguments ?? {},
-          who,
+          caller,
           deps
         )
         say({
@@ -413,6 +448,26 @@ export async function handleMcp(
       }
       return
     }
+    return answerJson(403, {
+      error: 'role_forbidden',
+      group: homeOf(gateName),
+      tool: gateName,
+    })
+  }
+
+  if (
+    rpc?.method === 'tools/call' &&
+    asked === null &&
+    caller &&
+    rpc.params?.name !== 'groups'
+  ) {
+    const home = homeOf(String(rpc.params?.name))
+    if (home !== '' && !groupAllowed(caller.role, home))
+      return answerJson(403, {
+        error: 'role_forbidden',
+        group: home,
+        tool: String(rpc.params?.name),
+      })
   }
 
   const headers = new Headers()
@@ -429,26 +484,25 @@ export async function handleMcp(
   if (rpc?.method === 'tools/list' && answer.ok) {
     try {
       const listed = JSON.parse(out.toString('utf8'))
-      // A scoped or game credential sees a short list; ours are not on it.
-      const names: string[] = listed.result.tools.map((t: any) => t.name)
-      if (names.includes('tg_dialogs')) {
-        listed.result.tools.push(...TOOLS.filter(t => !names.includes(t.name)))
-        out = Buffer.from(JSON.stringify(listed))
+      const upstreamTools: any[] = Array.isArray(listed.result?.tools)
+        ? listed.result.tools.filter((t: any) => typeof t?.name === 'string')
+        : []
+      const visible = (name: string) => {
+        if (asked !== null) return answersHere(asked, homeOf(name))
+        if (!caller) return true
+        return name === 'groups' || groupAllowed(caller.role, homeOf(name))
       }
-    } catch {
-      // An answer of another shape goes through as it is.
-    }
-  }
-  if (asked !== null && answer.ok && rpc?.method === 'tools/list') {
-    try {
-      const listed = JSON.parse(out.toString('utf8'))
-      listed.result.tools = listed.result.tools.filter((t: any) =>
-        answersHere(asked, homeOf(t.name))
+      let tools = upstreamTools.filter((t: any) => visible(t.name))
+      const gateObjects = TOOLS.filter(t => visible(t.name))
+      const appended = gateObjects.filter(
+        t => !tools.some(u => u.name === t.name)
       )
+      tools = [...tools, ...appended]
+      listed.result.tools = tools
       out = Buffer.from(JSON.stringify(listed))
     } catch {
       // A list that cannot be narrowed is not handed out under a group.
-      return answerJson(502, { error: 'bad_upstream_list' })
+      if (asked !== null) return answerJson(502, { error: 'bad_upstream_list' })
     }
   }
   if (asked !== null && answer.ok && rpc?.method === 'initialize') {

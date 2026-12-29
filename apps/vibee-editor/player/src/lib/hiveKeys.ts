@@ -9,9 +9,11 @@ export interface HiveContribution {
   hours: number
 }
 
+export type HiveProvider = 'nvidia' | 'zai' | 'kie'
+
 export interface HiveKey {
   id: number
-  provider: 'nvidia' | 'zai'
+  provider: HiveProvider
   label: string
   fingerprint: string
   model: string

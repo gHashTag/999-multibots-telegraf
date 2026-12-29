@@ -1,9 +1,19 @@
 import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
+import { answersHere } from '../../../packages/vibee-atoms/src/spec/tool-groups.logic'
+import { groupsForRole } from '../agent/agent-roles'
 import { toMcpTools } from '../agent/tools'
-import { GATE_TOOL_ROWS, GATE_TOOLS, handleMcp } from './mcp-gate'
+import { GATE_TOOL_ROWS, GATE_TOOLS, handleMcp, homeOf } from './mcp-gate'
 
 const groups = SPEC.GROUP_ID.map((id, i) => ({
   id: id as string,
@@ -86,6 +96,7 @@ describe('/mcp/<group> at the gate', () => {
   let server: Server
   let base = ''
   let isAdmin = false
+  let role = 'owner'
   let broken = false
   let passport = ''
   const reply = (rpc: any) =>
@@ -117,7 +128,10 @@ describe('/mcp/<group> at the gate', () => {
     await new Promise<void>(r => upstream.listen(0, r))
     server = createServer((req, res) => {
       void handleMcp(req, res, {
-        db: { query: async () => ({ rows: [{ telegram_id: '7' }] }) } as any,
+        db: {
+          query: async () => ({ rows: [{ telegram_id: '7', role }] }),
+        } as any,
+        roleOf: async () => role,
         upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
         who: () => null,
         isAdmin: async () => isAdmin,
@@ -138,6 +152,10 @@ describe('/mcp/<group> at the gate', () => {
     passport = `http://127.0.0.1:${port}`
     await vi.waitFor(() => fetch(`${passport}/health`))
   }, 30_000)
+  beforeEach(() => {
+    role = 'owner'
+    isAdmin = false
+  })
   afterAll(() => {
     server.close()
     upstream.close()
@@ -168,7 +186,12 @@ describe('/mcp/<group> at the gate', () => {
     let sum = 0
     for (const g of groups) {
       const tools = await listOf(`/mcp/${g.id}`)
-      expect(tools.map((t: any) => t.name).sort()).toEqual([...g.tools].sort())
+      const expected = [
+        ...g.tools,
+        ...GATE_TOOLS.filter(name => answersHere(g.id, homeOf(name))),
+      ]
+      const uniq = [...new Set(expected)]
+      expect(tools.map((t: any) => t.name).sort()).toEqual([...uniq].sort())
       sum += tools.length
       table.push(`${g.id} ${tools.length} ${bytes(tools)}`)
     }
@@ -212,24 +235,57 @@ describe('/mcp/<group> at the gate', () => {
   })
 
   it('answers 404 with the list for an unknown group', async () => {
+    role = 'builder'
+    const allowed = groups
+      .filter(g => groupsForRole('builder').includes(g.id))
+      .map(g => g.id)
     for (const path of ['/mcp/nope', '/mcp/', '/mcp/mail/x']) {
       const { status, body } = await post(path, rpc('tools/list'))
       expect(status).toBe(404)
-      expect(body.groups.map((g: any) => g.id)).toEqual(
-        groups.filter(g => !g.admin).map(g => g.id)
-      )
+      expect(body.groups.map((g: any) => g.id)).toEqual(allowed)
     }
   })
 
-  it('tells the groups on /mcp, the admin ones to admins only', async () => {
+  it('tells the groups on /mcp by role, not by a global admin flag', async () => {
     const ids = async () =>
       (
         await post('/mcp', rpc('tools/call', { name: 'groups' }))
       ).body.result.structuredContent.groups.map((g: any) => g.id)
+    role = 'builder'
     expect(await ids()).not.toContain('ops')
-    isAdmin = true
+    role = 'ops'
     expect(await ids()).toEqual(groups.map(g => g.id))
-    isAdmin = false
+    role = 'builder'
+    expect(await ids()).toEqual(
+      groups.filter(g => groupsForRole('builder').includes(g.id)).map(g => g.id)
+    )
+    expect(await ids()).not.toContain('money')
+    expect(await ids()).not.toContain('account')
+    role = 'owner'
+    expect(await ids()).toEqual(groups.map(g => g.id))
+  })
+
+  it('builder sees only its groups at /mcp and is refused outside them', async () => {
+    role = 'builder'
+    const names = (await listOf('/mcp')).map((t: any) => t.name)
+    expect(names).toContain('templates_list') // content
+    expect(names).toContain('file_from_url') // files gate tool
+    expect(names).toContain('groups')
+    expect(names).not.toContain('providers_status') // money
+    expect(names).not.toContain('tg_send') // telegram
+    expect(names).not.toContain('passport_get') // account
+    expect(names).not.toContain('crew_ask') // ops
+
+    const call = await post(
+      '/mcp',
+      rpc('tools/call', { name: 'providers_status' })
+    )
+    expect(call.status).toBe(403)
+    expect(call.body.error).toBe('role_forbidden')
+
+    const group = await post('/mcp/money', rpc('tools/list'))
+    expect(group.status).toBe(403)
+    expect(group.body.error).toBe('role_forbidden')
   })
 
   it('lets no path out of /mcp, by any spelling or method', async () => {

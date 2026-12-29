@@ -52,7 +52,7 @@ export function isContributorKeyPath(path: string): boolean {
 export function contributorKeyPath(path: string): string | null {
   if (path === '/api/hive/keys') return '/queen/contributor-keys'
   if (path === '/api/hive/keys/model') return '/queen/contributor-keys/model'
-  const catalog = /^\/api\/hive\/keys\/models\/(nvidia|zai)$/.exec(path)
+  const catalog = /^\/api\/hive\/keys\/models\/(nvidia|zai|kie)$/.exec(path)
   if (catalog && catalog[0] === path)
     return `/queen/contributor-keys/models/${catalog[1]}`
   const match =
@@ -73,6 +73,11 @@ function record(value: unknown): value is Json {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+const HIVE_PROVIDERS = new Set(['nvidia', 'zai', 'kie'])
+function isHiveProvider(value: unknown): value is 'nvidia' | 'zai' | 'kie' {
+  return typeof value === 'string' && HIVE_PROVIDERS.has(value)
+}
+
 export function safeContributionBody(raw: string): Json | null {
   if (Buffer.byteLength(raw) > SPEC.BODY_MAX_BYTES) return null
   try {
@@ -82,7 +87,7 @@ export function safeContributionBody(raw: string): Json | null {
       Object.keys(value).some(k => !['provider', 'apiKey', 'label'].includes(k))
     )
       return null
-    if (value.provider !== 'nvidia' && value.provider !== 'zai') return null
+    if (!isHiveProvider(value.provider)) return null
     if (
       typeof value.apiKey !== 'string' ||
       value.apiKey.length === 0 ||
@@ -132,7 +137,7 @@ export function safeModelBody(raw: string): Json | null {
       )
     )
       return null
-    if (value.provider !== 'nvidia' && value.provider !== 'zai') return null
+    if (!isHiveProvider(value.provider)) return null
     if (!isModelName(value.model)) return null
     return { provider: value.provider, model: value.model }
   } catch {
@@ -176,7 +181,7 @@ function contribution(value: unknown): Json | null {
 
 function keyMetadata(value: unknown): Json | null {
   if (!record(value) || !Number.isSafeInteger(value.id)) return null
-  if (value.provider !== 'nvidia' && value.provider !== 'zai') return null
+  if (!isHiveProvider(value.provider)) return null
   if (
     typeof value.label !== 'string' ||
     value.label.length > SPEC.MAX_LABEL_CHARS ||
@@ -262,7 +267,7 @@ export function safeContributorResponse(
   for (const p of value.providers) {
     if (
       !record(p) ||
-      !['nvidia', 'zai'].includes(String(p.id)) ||
+      !isHiveProvider(p.id) ||
       typeof p.label !== 'string' ||
       typeof p.model !== 'string'
     )
@@ -301,7 +306,7 @@ export function safeContributorResponse(
 export function safeModelCatalog(value: unknown): Json | null {
   if (
     !record(value) ||
-    (value.provider !== 'nvidia' && value.provider !== 'zai') ||
+    !isHiveProvider(value.provider) ||
     !isModelName(value.model) ||
     !Array.isArray(value.models) ||
     value.models.length > 1000

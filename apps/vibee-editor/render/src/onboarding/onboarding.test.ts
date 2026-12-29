@@ -285,6 +285,7 @@ describe('tg_api', () => {
 describe('the doors', () => {
   const log: any[] = []
   const store: EventRow[] = []
+  let keyRole = 'owner'
   const db = {
     query: async (sql: string, p: any[] = []) => {
       if (sql.startsWith('INSERT')) {
@@ -298,7 +299,7 @@ describe('the doors', () => {
         })
       }
       if (sql.includes('FROM agent_keys'))
-        return { rows: [{ telegram_id: '1' }] }
+        return { rows: [{ telegram_id: '1', role: keyRole }] }
       if (sql.includes('FROM user_events'))
         return {
           rows: p[2] ? store.filter(r => r.telegram_id === p[2]) : store,
@@ -428,6 +429,7 @@ describe('the doors', () => {
     expect(log).toEqual([['22222', 'soul']])
   })
   it('the gate adds our tools and passes everything else through', async () => {
+    keyRole = 'owner'
     const rpc = (method: string, params?: unknown) => ({
       jsonrpc: '2.0',
       id: 7,
@@ -467,5 +469,32 @@ describe('the doors', () => {
       )
     ).json()
     expect(map.result.structuredContent.steps).toHaveLength(8)
+  })
+
+  it('a builder key sees only its groups and is refused the rest', async () => {
+    keyRole = 'builder'
+    const rpc = (method: string, params?: unknown) => ({
+      jsonrpc: '2.0',
+      id: 8,
+      method,
+      params,
+    })
+    const key = { 'x-agent-key': 'k' }
+    const list = await (await post('/mcp', rpc('tools/list'), key)).json()
+    const names = list.result.tools.map((t: any) => t.name)
+    expect(names).toContain('file_from_url') // files
+    expect(names).toContain('file_put') // files
+    expect(names).not.toContain('tg_send') // telegram
+    expect(names).not.toContain('providers_status') // money
+    expect(names).not.toContain('passport_get') // account
+
+    const forbidden = await post(
+      '/mcp',
+      rpc('tools/call', { name: 'bot_walk' }),
+      key
+    )
+    expect(forbidden.status).toBe(403)
+    expect((await forbidden.json()).error).toBe('role_forbidden')
+    keyRole = 'owner'
   })
 })

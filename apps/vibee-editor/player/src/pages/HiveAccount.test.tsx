@@ -167,6 +167,47 @@ describe('personal contribution account', () => {
     expect(container.querySelectorAll('[data-key-id]')).toHaveLength(3)
   })
 
+  it('offers Kie in the provider picker and submits it like any other provider', async () => {
+    const account = makeAccount()
+    const kieKey: HiveKey = {
+      ...makeKey(9),
+      provider: 'kie',
+      label: 'Kie lane',
+    }
+    account.keys = [...account.keys, kieKey]
+    account.providers = [
+      ...account.providers,
+      { id: 'kie', label: 'Kie', model: 'test-model' },
+    ]
+    api.mockResolvedValueOnce(account).mockResolvedValueOnce({
+      key: { ...kieKey, enabled: true },
+    })
+    await mount()
+    const form = container.querySelector('form')!
+    const secret = form.elements.namedItem('apiKey') as HTMLInputElement
+    const label = form.elements.namedItem('label') as HTMLInputElement
+    const provider = form.elements.namedItem('provider') as HTMLSelectElement
+    expect([...provider.options].map(option => option.value)).toEqual([
+      'nvidia',
+      'zai',
+      'kie',
+    ])
+    secret.value = 'kie-test-credential'
+    label.value = 'Kie lane'
+    provider.value = 'kie'
+    await act(async () =>
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      )
+    )
+    expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({
+      provider: 'kie',
+      label: 'Kie lane',
+      apiKey: 'kie-test-credential',
+    })
+    expect(container.querySelectorAll('[data-key-id]')).toHaveLength(3)
+  })
+
   it('checks every key including managed negative IDs and renders mixed provider results', async () => {
     api
       .mockResolvedValueOnce(makeAccount())

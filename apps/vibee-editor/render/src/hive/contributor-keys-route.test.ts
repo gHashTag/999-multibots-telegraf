@@ -231,6 +231,9 @@ describe('credential transport stays narrow', () => {
     expect(contributorKeyPath('/api/hive/keys/-1/disable')).toBe(
       '/queen/contributor-keys/-1/disable'
     )
+    expect(contributorKeyPath('/api/hive/keys/models/kie')).toBe(
+      '/queen/contributor-keys/models/kie'
+    )
     for (const path of [
       '/api/hive/keys/../status',
       '/api/hive/keys/01/probe',
@@ -296,6 +299,115 @@ describe('credential transport stays narrow', () => {
       },
     }) as IncomingMessage
     await expect(readContributorBody(aborted)).rejects.toThrow('invalid_body')
+  })
+})
+
+describe('Kie is a first-class provider', () => {
+  const kieKey = { ...key, id: -2, provider: 'kie', label: 'Kie lane' }
+  const kieListing = {
+    ...listing,
+    keys: [kieKey],
+    providers: [{ id: 'kie', label: 'Kie', model: 'test-model' }],
+  }
+
+  it('forwards a Kie credential and returns only projected metadata', async () => {
+    const secret = 'kie-test-credential' // secret-guard-ok: synthetic unit-test fixture
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            key: { ...kieKey, apiKey: secret, ciphertext: 'encrypted-secret' },
+          }),
+          { status: 201 }
+        )
+    )
+    const out = await handleContributorKeys(request('/api/hive/keys', 'POST'), {
+      ...config,
+      fetchImpl,
+      readBody: async () =>
+        JSON.stringify({
+          provider: 'kie',
+          apiKey: secret,
+          label: ' Kie lane ',
+        }),
+    })
+    expect(out).toEqual({ status: 201, body: { key: kieKey } })
+    expect(JSON.stringify(out)).not.toContain(secret)
+    expect(
+      (fetchImpl.mock.calls[0] as unknown as [URL, RequestInit])[1].body
+    ).toBe(
+      JSON.stringify({ provider: 'kie', apiKey: secret, label: 'Kie lane' })
+    )
+  })
+
+  it('accepts a Kie model switch and catalog, and refuses other providers', async () => {
+    const fetchImpl = vi.fn(
+      async (input: RequestInfo | URL) =>
+        new Response(
+          JSON.stringify(
+            String(input).includes('/models/kie')
+              ? { provider: 'kie', model: 'kie-model', models: ['kie-model'] }
+              : {
+                  ...kieListing,
+                  providers: [
+                    {
+                      id: 'kie',
+                      label: 'Kie',
+                      model: 'kie-model',
+                      defaultModel: 'test-model',
+                    },
+                  ],
+                }
+          ),
+          { status: 200 }
+        )
+    )
+    const out = await handleContributorKeys(
+      request('/api/hive/keys/model', 'POST'),
+      {
+        ...config,
+        fetchImpl,
+        readBody: async () =>
+          JSON.stringify({ provider: 'kie', model: 'kie-model' }),
+      }
+    )
+    expect(out.status).toBe(200)
+    expect((out.body as typeof kieListing).providers).toEqual([
+      {
+        id: 'kie',
+        label: 'Kie',
+        model: 'kie-model',
+        defaultModel: 'test-model',
+      },
+    ])
+    expect(
+      (fetchImpl.mock.calls[0] as unknown as [URL, RequestInit])[1].body
+    ).toBe(JSON.stringify({ provider: 'kie', model: 'kie-model' }))
+
+    const catalog = await handleContributorKeys(
+      request('/api/hive/keys/models/kie'),
+      { ...config, fetchImpl }
+    )
+    expect(catalog.status).toBe(200)
+    expect(catalog.body).toEqual({
+      provider: 'kie',
+      model: 'kie-model',
+      models: ['kie-model'],
+    })
+
+    for (const body of [
+      JSON.stringify({ provider: 'openai', model: 'gpt' }),
+      JSON.stringify({ provider: 'nvidia', model: 'bad model' }),
+    ])
+      expect(
+        (
+          await handleContributorKeys(request('/api/hive/keys/model', 'POST'), {
+            ...config,
+            fetchImpl,
+            readBody: async () => body,
+          })
+        ).status
+      ).toBe(400)
   })
 })
 

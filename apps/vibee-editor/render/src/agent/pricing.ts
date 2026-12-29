@@ -230,6 +230,26 @@ export const PROVIDERS: Record<
     заметка:
       'НЕ использовать cogview-3-flash — «Unknown Model». Текст уже работает.',
   },
+  zai: {
+    // cyrillic-ok: this reference map has Russian field names throughout
+    даёт: 'Z.ai / GLM (тот же базовый URL, что glm): агент/текст, картинки и видео при пакете',
+    статус: 'нужна оплата',
+    env: 'GLM_API_KEY',
+    как: 'Докупить resource package на аккаунте z.ai; ключ — z.ai/plan/api-key',
+    стоимость: 'флэт-рейт (текст) + пакет на картинки/видео',
+    заметка:
+      'Алиас glm: переменная одна. Текст уже работает; НЕ использовать cogview-3-flash — «Unknown Model».',
+  },
+  nvidia: {
+    даёт: 'Nemotron-модели (визуальные/аудио/текст) через NVIDIA NIM — опционально',
+    статус: 'нужен ключ',
+    env: 'NVIDIA_API_KEY',
+    как: 'Ключ в build.nvidia.com/account/api-keys; пополнение — NVIDIA billing',
+    стоимость: 'pay-as-you-go',
+    заметка:
+      'Сейчас в переменной может быть ключ или пусто; проверьте реальным вызовом. ' +
+      'Агент по умолчанию идёт на z.ai/Kie, NVIDIA — только если он нужен.',
+  },
   openai: {
     даёт: 'расшифровка (Whisper), зрение (GPT-4V), улучшение промпта — опционально',
     статус: 'нужен ключ',

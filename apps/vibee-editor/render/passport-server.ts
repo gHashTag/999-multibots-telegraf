@@ -177,9 +177,14 @@ const server = createServer((req, res) => {
   const route = isKeysPath(path)
     ? keysRoute(req, res)
     : path === '/mcp' || path.startsWith('/mcp/')
-      ? handleMcp(req, res, { ...road, upstream, promo, files }).then(
-          () => true
-        )
+      ? handleMcp(req, res, {
+          ...road,
+          upstream,
+          promo,
+          files,
+          roleOf: async subject =>
+            (await deps.isAdmin(subject)) ? 'owner' : 'builder',
+        }).then(() => true)
       : path.startsWith('/api/onboarding/')
         ? handleRoad(req, res, road)
         : path === '/api/rooms' || path.startsWith('/api/rooms/')
