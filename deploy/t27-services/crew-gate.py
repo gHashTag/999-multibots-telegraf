@@ -83,7 +83,7 @@ platforms:
     enabled: false
 """
 CLOSED = ["/opt", "/etc/caddy", "/var/lib/docker", "/run/docker.sock", "/run/containerd", "/run/t27-crew", "/var/lib/t27-files", "/var/log",
-          "/var/backups", "/etc/systemd/system", "/etc/letsencrypt"]
+          "/var/backups", "/etc/systemd/system", "/etc/letsencrypt", "/data", "/Users", "/etc/t27ai-bot.env"]
 BOX = [f"User={USER}", f"Group={USER}", "NoNewPrivileges=yes", "CapabilityBoundingSet=", "AmbientCapabilities=", "ProtectSystem=strict",
        f"ReadWritePaths={HOME}", "PrivateTmp=yes", "PrivateDevices=yes", "ProtectKernelTunables=yes", "ProtectKernelModules=yes",
        "ProtectControlGroups=yes", "ProtectProc=invisible", "RestrictSUIDSGID=yes", "LockPersonality=yes",
