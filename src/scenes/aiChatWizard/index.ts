@@ -27,6 +27,7 @@ import { sendGenericErrorMessage } from '@/navigation'
 import { logger } from '@/utils/logger'
 import { isUserBotOwner } from '@/core/supabase/getOwnedBots'
 import { fetchClubStatus } from '@/services/clubMembership'
+import { withTimeout } from '@/core/bot/launchWhenItAnswers'
 
 /** Resolve bot_name for memory scoping. */
 function botName(ctx: MyContext): string {
@@ -253,17 +254,23 @@ Object.entries(CHAT_MODES).forEach(([key, mode]) => {
 
     // FPGA mode requires club membership or bot ownership — server-side guard,
     // cannot be bypassed by forging callback data. Fail closed.
+    // Each check is bounded by a 5 s timeout so a hung Supabase or render
+    // cannot stall the wizard indefinitely.
     if (mode.id === 'fpga') {
       let allowed = false
       try {
-        allowed = await isUserBotOwner(tid)
+        allowed = await withTimeout(isUserBotOwner(tid), 5_000).catch(
+          () => false
+        )
       } catch {
         allowed = false
       }
       if (!allowed) {
         let clubActive = false
         try {
-          const status = await fetchClubStatus(tid)
+          const status = await withTimeout(fetchClubStatus(tid), 5_000).catch(
+            () => null
+          )
           clubActive = !!status?.active
         } catch {
           clubActive = false
