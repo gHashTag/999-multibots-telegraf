@@ -7,6 +7,7 @@ import {
   Navigate,
   Link,
   useLocation,
+  useParams,
 } from 'react-router-dom'
 import { useAtomValue } from 'jotai'
 import { LanguageProvider, useLanguage } from '@/hooks/useLanguage'
@@ -45,6 +46,9 @@ const EditorPage = lazy(() => import('@/pages/Editor'))
 const ChatPage = lazy(() => import('@/pages/Chat'))
 const AgentsPage = lazy(() => import('@/pages/Agents'))
 const WelcomePage = lazy(() => import('@/pages/Welcome'))
+
+/** The doors whose first page is built from welcome.t27 (public/generated). */
+const BUILT_DOORS = ['givel']
 const RoadMapPage = lazy(() => import('@/pages/RoadMap'))
 const AgentHarnessPage = lazy(() => import('@/pages/AgentHarness'))
 const AgentDashboardPage = lazy(() => import('@/pages/AgentDashboard'))
@@ -219,6 +223,26 @@ function ProfileNeedsSignIn() {
 }
 
 /**
+ * THE FIRST PAGE IS A DOCUMENT OF ITS OWN, so the app leaves for it, keeping
+ * the query and Telegram's launch data. Without a server that answers the
+ * address (vite dev) the app is loaded there again, and then the built file is
+ * asked for by name instead of going round in a circle.
+ */
+function ToWelcome() {
+  const { door = '' } = useParams()
+  const built = BUILT_DOORS.includes(door)
+  useEffect(() => {
+    if (!built) return
+    const [entry] = performance.getEntriesByType?.('navigation') ?? []
+    const address = `/welcome/${door}`
+    const again = entry && new URL(entry.name).pathname === address
+    const to = again ? `/generated/welcome-${door}.html` : address
+    window.location.replace(to + window.location.search + window.location.hash)
+  }, [built, door])
+  return built ? <PageLoader /> : <WelcomePage />
+}
+
+/**
  * THE ROUTE TABLE, ON ITS OWN.
  *
  * Exported so a test can mount it inside a MemoryRouter and ask "where does
@@ -356,7 +380,7 @@ function RouteTable() {
       <Route path="/templates" element={<TemplatesPage />} />
       <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/welcome/map" element={<RoadMapPage />} />
-      <Route path="/welcome/:door" element={<WelcomePage />} />
+      <Route path="/welcome/:door" element={<ToWelcome />} />
       <Route path="/agents" element={<AgentsPage />} />
       <Route path="/agents/connect" element={<AgentHarnessPage />} />
       <Route path="/agents/:agentId/work" element={<ChatPage />} />

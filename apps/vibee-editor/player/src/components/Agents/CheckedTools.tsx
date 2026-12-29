@@ -1,7 +1,7 @@
 import type { AcceptanceVerdict } from '@/hooks/useAgentAcceptance'
 import { checkedTools, failReasons } from './checkWords'
 
-const COPY = {
+export const COPY = {
   en: {
     called: (n: number) => `What the check called (${n})`,
     why: 'Why it failed',

@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import {
+  agentPackageById,
+  agentPackageOrderUrl,
+} from '../../../packages/vibee-atoms/src/agent-packages'
 import { MARKETPLACE_AGENTS } from '../../../packages/vibee-atoms/src/agent-marketplace'
 import { doorOf } from '../../../packages/vibee-atoms/src/welcome-doors'
 import { WELCOME_STEPS } from '../../../packages/vibee-atoms/src/welcome-steps'
@@ -31,7 +35,7 @@ describe('the generated welcome page of a door', () => {
       expect(hrefs).toContain(`/agents/${agent.id}/work`)
     }
     expect(hrefs).toContain('https://t27.ai/')
-    expect(hrefs).toContain('https://t.me/t27ai_bot?start=pkg_blogger')
+    expect(hrefs).toContain(agentPackageOrderUrl(agentPackageById('blogger')!))
     expect(page.querySelector('[data-lang]')).not.toBeNull()
   })
 
@@ -39,7 +43,7 @@ describe('the generated welcome page of a door', () => {
     const door = doorOf('givel')
     expect(page.querySelector('h1')?.textContent).toBe(door.title.en)
     for (const line of door.lines) expect(text).toContain(line.en)
-    expect(text).toContain('10,000 \u2605 a month')
+    expect(text).toContain('10,000 \u2605')
     expect(text).not.toMatch(/exchange|6,250|12,500/i)
   })
 

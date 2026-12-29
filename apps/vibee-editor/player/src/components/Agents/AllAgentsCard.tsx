@@ -21,7 +21,7 @@ import { KitLink } from '../Kit/controls'
  * third step is the club subscription. That step reads the price and the tokens
  * from the server, so nothing is charged from here.
  */
-const copy = {
+export const copy = {
   en: {
     name: 'All agents',
     month: 'a month',

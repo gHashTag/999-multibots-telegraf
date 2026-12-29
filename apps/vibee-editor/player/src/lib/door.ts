@@ -10,7 +10,7 @@ import {
  * and the road speak to a broker as a broker. The doors are the spec's
  * (automation/welcome-doors.t27); this only remembers one of its names.
  */
-const KEY = 'welcome:door'
+export const KEY = 'welcome:door'
 
 export function rememberDoor(id: DoorId): void {
   try {

@@ -14,6 +14,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WELCOME_STEPS } from '../../../packages/vibee-atoms/src/welcome-steps'
 
 const sent = vi.hoisted(() => [] as Array<[string, string]>)
+const watchers = vi.hoisted(() => [] as Array<(there: boolean) => void>)
+vi.stubGlobal(
+  'IntersectionObserver',
+  class {
+    constructor(private seen: (e: unknown[]) => void) {}
+    observe() {
+      watchers.push(there =>
+        this.seen([{ isIntersecting: there, boundingClientRect: { top: 900 } }])
+      )
+    }
+    disconnect() {}
+  }
+)
 
 vi.mock('@/lib/traffic', () => ({
   reportWelcomeStep: async (step: string, item = '') => {
@@ -37,6 +50,7 @@ vi.mock('@/hooks/useLanguage', () => ({
 }))
 
 import { WelcomePage } from '@/pages/Welcome'
+import { byName, EVENTS } from './welcomeEvents'
 ;(
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -104,5 +118,17 @@ describe('the welcome heatmap', () => {
       act(() => el.click())
     for (const [step] of sent)
       expect(WELCOME_STEPS as readonly string[]).toContain(step)
+  })
+
+  it('reports the whole table, fields included', () => {
+    const all = (q: string) => [...host.querySelectorAll<HTMLElement>(q)]
+    const press = (q: string) => all(q).forEach(el => act(() => el.click()))
+    press('a, button')
+    act(() => watchers.forEach(w => w(true)))
+    press('a, button')
+    const events = [...new Set(sent.map(([s, i]) => JSON.stringify([s, i])))]
+      .map(e => JSON.parse(e) as [string, string])
+      .map(([step, item]) => (item ? { step, item } : { step }))
+    expect(byName(events)).toEqual(byName(EVENTS))
   })
 })

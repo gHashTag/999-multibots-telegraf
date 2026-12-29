@@ -1,19 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
-// The first page of the broker's entrance, /welcome/givel, built by the apps factory (t27-apps-factory,
-// node factory/build.mjs). The door's words are welcome-doors.t27, the price and the working agents are the
-// catalogue's: this file names where they stand and repeats none of them. Edit here, build again; the built
-// page is never edited by hand.
+// The first page of every entrance, /welcome and /welcome/<door>, built by the apps factory
+// (t27-apps-factory, node factory/build.mjs). The doors' words are welcome-doors.t27; the price, the card of
+// the one price, the working agents and the reading of their checks are the app's: this file names where they
+// stand and repeats none of them. Edit here, build again; a built page is never edited by hand.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
-module welcome_givel {
+module welcome {
     pub const KIND : str = "welcome";
-    pub const ID : str = "welcome-givel";
+    pub const ID : str = "welcome";
     pub const NAME : str = "T27";
-    pub const DOOR : str = "givel";
+    pub const OWN_DOOR : str = "t27";
+    pub const PACKAGE : str = "blogger";
     pub const ASSETS : str = "/generated/_/";
-    pub const DOOR_KEY : str = "welcome:door";
+    pub const APP_SRC : str = "../src";
+    pub const ATOMS_SRC : str = "../../packages/vibee-atoms/src";
     pub const DOOR_FROM : str = "../../packages/vibee-atoms/src/welcome-doors.ts";
+    pub const DOOR_KEY_FROM : str = "../src/lib/door.ts";
     pub const PRICE_FROM : str = "../../packages/vibee-atoms/src/agent-packages.ts";
+    pub const PACKAGE_FROM : str = "../../packages/vibee-atoms/src/agent-packages.ts";
+    pub const CARD_FROM : str = "../src/components/Agents/AllAgentsCard.tsx";
+    pub const CHECK_FROM : str = "../src/hooks/useAgentAcceptance.ts";
+    pub const CHECKED_FROM : str = "../src/components/Agents/CheckedTools.tsx";
+    pub const TOOLS_FROM : str = "../src/components/Agents/checkWords.ts";
+    pub const FREE_FROM : str = "../src/components/Agents/tryFree.ts";
     pub const START_FROM : str = "../src/components/Welcome/stageWords.ts";
     pub const AGENTS_FROM : str = "../../packages/vibee-atoms/src/agent-marketplace.ts";
     pub const KEYS_FROM : str = "../../packages/vibee-atoms/src/keys.ts";
@@ -23,7 +32,13 @@ module welcome_givel {
     pub const SKIP_TO : str = "/feed";
     pub const SKIP : str = "Skip";
     pub const SKIP_SAID : str = "Skip the introduction and open the feed";
-    pub const BLOCK_IDS : [29]str = [
+    pub const LOADING : str = "Loading the latest check";
+    pub const NO_ANSWER : str = "The latest check could not be loaded";
+    pub const NOT_CHECKED : str = "No check to show yet";
+    pub const PAGES : [1]str = [
+        "givel"
+    ];
+    pub const BLOCK_IDS : [21]str = [
         "b0",
         "b1",
         "b2",
@@ -44,17 +59,9 @@ module welcome_givel {
         "b17",
         "b18",
         "b19",
-        "b20",
-        "b21",
-        "b22",
-        "b23",
-        "b24",
-        "b25",
-        "b26",
-        "b27",
-        "b28"
+        "b20"
     ];
-    pub const BLOCK_KINDS : [29]str = [
+    pub const BLOCK_KINDS : [21]str = [
         "section",
         "text",
         "text",
@@ -72,20 +79,12 @@ module welcome_givel {
         "point",
         "point",
         "section",
-        "price",
-        "text",
-        "point",
-        "point",
-        "point",
-        "link",
-        "link",
-        "link",
-        "text",
+        "package",
         "link",
         "link",
         "link"
     ];
-    pub const BLOCK_WORDS : [29]str = [
+    pub const BLOCK_WORDS : [21]str = [
         "All agents for one price.",
         "{price} {star} a month for all agents.",
         "The agents work for you around the clock.",
@@ -93,7 +92,7 @@ module welcome_givel {
         "Your face and voice",
         "Work with receipts",
         "Start here, free",
-        "A presentation of a property",
+        "{gift}",
         "Name a subject. The agent writes the slides and draws a picture for each one. Take it away as a PDF, pictures or a video, sized for any social network.",
         "Make a presentation",
         "Working now",
@@ -103,20 +102,12 @@ module welcome_givel {
         "Your SOUL.md is written ahead",
         "The agents start working",
         "One price for all agents",
-        "{price} {star} a month",
-        "One Telegram Stars subscription, cancel any time",
-        "Manager",
-        "Blogger",
-        "Developer",
-        "Open for {price} {star} a month",
-        "Try it first",
-        "Ask the team",
-        "Free, with a Telegram sign-in",
+        "",
         "Make a presentation, free",
         "All agents, {price} {star} a month",
         "All agents"
     ];
-    pub const BLOCK_MORE : [29]str = [
+    pub const BLOCK_MORE : [21]str = [
         "",
         "",
         "",
@@ -128,7 +119,7 @@ module welcome_givel {
         "",
         "main",
         "",
-        "Details|Talk to the agent|Free, with a Telegram sign-in",
+        "Details|Talk to the agent",
         "",
         "One subscription for a month opens all the agents.",
         "The draft comes from your own profile and channel; you check it.",
@@ -136,18 +127,10 @@ module welcome_givel {
         "",
         "",
         "",
-        "answers clients in your tone and keeps the leads in the CRM",
-        "reels with your face and voice, a content plan and posts",
-        "skills and tools for your own tasks",
-        "main",
-        "",
-        "",
-        "",
-        "",
         "",
         ""
     ];
-    pub const BLOCK_TO : [29]str = [
+    pub const BLOCK_TO : [21]str = [
         "",
         "",
         "",
@@ -165,20 +148,12 @@ module welcome_givel {
         "",
         "",
         "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "/profile",
-        "/agents/blogger/work",
-        "https://t.me/t27ai_bot?start=pkg_blogger",
         "",
         "https://t27.ai/",
         "/profile",
         "/agents"
     ];
-    pub const BLOCK_STEPS : [29]str = [
+    pub const BLOCK_STEPS : [21]str = [
         "",
         "",
         "",
@@ -197,19 +172,11 @@ module welcome_givel {
         "",
         "",
         "",
-        "",
-        "",
-        "",
-        "",
-        "package_buy",
-        "package_try",
-        "package_order",
-        "",
         "pinned_gift",
         "pinned_order",
         "market"
     ];
-    pub const BLOCK_PINNED : [29]str = [
+    pub const BLOCK_ITEMS : [21]str = [
         "",
         "",
         "",
@@ -218,6 +185,21 @@ module welcome_givel {
         "",
         "",
         "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "blogger",
+        ""
+    ];
+    pub const BLOCK_PINNED : [21]str = [
         "",
         "",
         "",
@@ -247,16 +229,18 @@ module welcome_givel {
         "guarantee"
     ];
 
-    test "the door and the two ways off the first screen" {
-        assert(DOOR == "givel");
+    test "our own door stands for the bare address" {
+        assert(OWN_DOOR == "t27");
+    }
+    test "the two ways off the first screen" {
         assert(SKIP_TO == "/feed");
         assert(START_TO == "/profile");
     }
-    test "the price stands after what happens next" {
-        assert(BLOCK_KINDS[17] == "price");
+    test "the one price is a block of the page" {
+        assert(BLOCK_KINDS[17] == "package");
     }
     test "the market is always one press away" {
-        assert(BLOCK_TO[28] == "/agents");
+        assert(BLOCK_TO[20] == "/agents");
     }
 }
 
