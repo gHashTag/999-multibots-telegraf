@@ -91,9 +91,10 @@ of the server is in it. The task's text and the owner's confirmed rules are in i
 
 Disk: each run has its own 1.5 GB filesystem; ended runs are kept at most 48 hours, 8 of them, 3 GB together.
 
-A pull request: whatever the card does not show whole cannot be sent (a secret cut out, a binary file, hidden
-characters, a patch over 40 000 characters or 120 000 together). So code that says `token = ...` or `password: ...`
-cannot be sent from the chat either.
+A pull request: whatever the card does not show whole cannot be sent (a binary file, hidden characters, a patch over
+40 000 characters or 120 000 together). Nor can an added line that holds a secret: a token of a known shape (test and
+placeholder ones too), or a literal value after a name like `password`. The card names the file and the line; the value
+is taken out, the agent reports again, and the new card can go up.
 
 ## Not done
 

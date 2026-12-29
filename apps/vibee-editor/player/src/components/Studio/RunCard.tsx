@@ -97,6 +97,7 @@ function DiffCard({
       {diff.blocked ? (
         <p className="studio-note" role="status">
           {c.blocked[diff.blocked] ?? diff.blocked}
+          {diff.at ? ` (${diff.at})` : ''}
         </p>
       ) : done?.url ? (
         <a href={done.url} target="_blank" rel="noreferrer">

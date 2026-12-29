@@ -51,6 +51,10 @@ EVENTS_MAX = 240
 TALK_EVENTS = 40
 SECRET_CUT = "[secret cut]"
 NAMED = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+"
+HELD = ["(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]{0,40}[\"'`]?(?:[ ]*:[ ]*[A-Za-z_][A-Za-z0-9_<>]*)?[ ]*(?:==|=>|:=|[=:])[ ]*[\"'`](?=[^\"'` ]*[0-9])[^\"'` $<{#][^\"'` ]{5,}[\"'`]", "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]{0,40}[\"'`]?[ ]*[=:][ ]*(?=[A-Za-z0-9_!@#%^&*+=/~-]*[0-9])(?=[A-Za-z0-9_!@#%^&*+=/~-]*(?-i:[a-z]))[A-Za-z0-9_!@#%^&*+=/~-]{12,}[;,]?(?:[ ]+#.*)?[ ]*$"]
+UNSEEN_FROM = [173, 847, 1564, 4447, 6068, 6155, 8203, 8234, 8288, 10240, 12644, 65024, 65279, 65440, 65520, 113824, 119129, 119155, 917504]
+UNSEEN_TO = [173, 847, 1564, 4448, 6069, 6159, 8207, 8238, 8303, 10240, 12644, 65039, 65279, 65440, 65528, 113827, 119129, 119162, 921599]
+SELECTORS = [65038, 65039]
 SECRETS = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"]
 PR_PREFIX = "crew/"
 PR_DRAFT = True
@@ -77,7 +81,7 @@ NOT_CONNECTED = "not connected"
 
 # Declaration order, which the spec's own laws depend on.
 __STRUCT_ORDER__ = []
-__DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "RESOLVER_FILE", "PRIVATE_NETS", "SEEN", "ROOT_LINKS", "PROGRAM", "PROGRAM_HIDDEN", "ZIG_PREFIX", "RUN_MB", "TMP_MB", "ASKED", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "CARD_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "NAMED", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PLAIN_NAME", "PR_CLOSED", "PR_MODES", "PR_PATCH_MB", "PR_DIFF_MB", "PR_OBJECTS", "PR_UNPACKED_MB", "PR_ENTRIES", "PR_DEPTH", "PR_BYTES_MB", "PR_SECONDS", "PR_API", "NOT_CONNECTED"]
+__DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SHELL_AGENTS", "SHELL_NEEDS", "SHELL_VAR", "SHELL_MODE", "OWN_PORTS", "RESOLVER_FILE", "PRIVATE_NETS", "SEEN", "ROOT_LINKS", "PROGRAM", "PROGRAM_HIDDEN", "ZIG_PREFIX", "RUN_MB", "TMP_MB", "ASKED", "REPOS", "REPO_NAMES", "REPO_SLUGS", "REPO_BRANCHES", "REPO_HOST", "MIRROR_FRESH_MIN", "KEEP_HOURS", "RUNS_KEEP", "DISK_MB", "FILE_LIMIT_MB", "FREE_MIN_GB", "TRACE", "COMMAND_TOOLS", "READ_TOOLS", "WRITE_TOOLS", "WHAT_CHARS", "TAIL_LINES", "LINE_CHARS", "FILES_MAX", "PATCH_CHARS", "CARD_CHARS", "EVENTS_MAX", "TALK_EVENTS", "SECRET_CUT", "NAMED", "HELD", "UNSEEN_FROM", "UNSEEN_TO", "SELECTORS", "SECRETS", "PR_PREFIX", "PR_DRAFT", "PR_MERGES", "PR_NEVER", "PLAIN_NAME", "PR_CLOSED", "PR_MODES", "PR_PATCH_MB", "PR_DIFF_MB", "PR_OBJECTS", "PR_UNPACKED_MB", "PR_ENTRIES", "PR_DEPTH", "PR_BYTES_MB", "PR_SECONDS", "PR_API", "NOT_CONNECTED"]
 
 # What this spec holds and this backend did not print. Empty is the whole
 # story most of the time; an entry here is a promise the artifact does not

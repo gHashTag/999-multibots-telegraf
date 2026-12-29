@@ -156,7 +156,8 @@ const RU: StudioCopy = {
       blocked: {
         path: 'Нельзя отправить: в изменении есть необычное имя файла или файлы git и GitHub.', // cyrillic-ok
         mode: 'Нельзя отправить: в изменении есть ссылка или подмодуль.', // cyrillic-ok
-        secret: 'Нельзя отправить: в изменении есть секрет.', // cyrillic-ok
+        secret:
+          'Нельзя отправить: в добавленной строке секрет. Убери значение (пусть берётся из окружения) и попроси агента сдать работу ещё раз.', // cyrillic-ok
         'too large': 'Нельзя отправить: изменение слишком большое.', // cyrillic-ok
         'not shown': 'Нельзя отправить: часть изменения здесь не показана.', // cyrillic-ok
         'hidden characters':
@@ -403,7 +404,8 @@ const EN: StudioCopy = {
       blocked: {
         path: 'Cannot be sent: the change holds an unusual file name, or files of git or GitHub.',
         mode: 'Cannot be sent: the change holds a link or a submodule.',
-        secret: 'Cannot be sent: the change holds a secret.',
+        secret:
+          'Cannot be sent: an added line holds a secret. Take the value out (read it from the environment) and ask the agent to report again.',
         'too large': 'Cannot be sent: the change is too large.',
         'not shown': 'Cannot be sent: part of the change is not shown here.',
         'hidden characters':

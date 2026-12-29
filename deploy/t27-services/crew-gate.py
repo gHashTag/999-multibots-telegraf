@@ -834,9 +834,61 @@ def changed(store, base, commit):
     return [(head[:2], path) for head, path in rows]
 
 
+IGNORABLE = re.compile("[" + "".join(f"\\U{a:08x}-\\U{b:08x}" for a, b in zip(SPEC.UNSEEN_FROM, SPEC.UNSEEN_TO)) + "]")
+
+
 def unseen(text):
     """Characters a screen does not show, or shows as something else."""
-    return any(c not in "\n\t " and unicodedata.category(c)[0] in "CZ" for c in text.replace("\r\n", "\n"))
+    for m in IGNORABLE.finditer(text):
+        before = text[m.start() - 1] if m.start() else " "
+        if not (ord(m.group()) in SPEC.SELECTORS and unicodedata.category(before) == "So"):
+            return True
+    return any(c not in "\n\t " and unicodedata.category(c)[0] in "CZ" for c in set(text) - set(IGNORABLE.findall(text)))
+
+
+HELD = [re.compile(x, re.MULTILINE) for x in (*SPEC.SECRETS, *SPEC.HELD)]
+
+
+def cut_held(block):
+    """A run of added lines with its secrets cut out, and the number of the first line that held one (or None).
+    The lines stay as many as they were."""
+    first = None
+    for one in HELD:
+        found = one.search(block)
+        if found:
+            line = block.count("\n", 0, found.start())
+            first = line if first is None else min(first, line)
+            block = one.sub(lambda m: SPEC.SECRET_CUT + "\n" * m.group().count("\n"), block)
+    return block, first
+
+
+def added(patch):
+    """The one look at what a patch of one file ADDS: the patch as it may be shown, the new number of the first line
+    that holds a secret (or None), and whether an added line holds characters a screen does not show."""
+    lines, out, at, hidden, number, i = patch.split("\n"), [], None, False, 0, 0
+    while i < len(lines):
+        head = re.match(r"@@ -\S+ \+(\d+)", lines[i])
+        if head:
+            number = int(head.group(1))
+        if not (number and lines[i].startswith("+")):
+            out.append(cut_held(lines[i])[0] if not number else lines[i])
+            number += 1 if number and lines[i].startswith(" ") else 0
+            i += 1
+            continue
+        end = i
+        while end < len(lines) and lines[end].startswith("+"):
+            end += 1
+        block = "\n".join(x[1:].removesuffix("\r") for x in lines[i:end])
+        hidden = hidden or unseen(block)
+        shown, line = cut_held(block)
+        if line is None:
+            out += lines[i:end]
+        else:
+            at = number + line if at is None else at
+            out += ["+" + x for x in shown.split("\n")]
+        number += end - i
+        i = end
+    return "\n".join(out), at, hidden
 
 
 def card(store, base, commit):
@@ -844,20 +896,21 @@ def card(store, base, commit):
     and why the commit cannot be sent. Whatever the card cuts, hides or cannot show is such a reason."""
     modes = changed(store, base, commit)
     two = ["--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", base, commit]
-    files, left, why = [], SPEC.CARD_CHARS, set()
+    files, left, why, where = [], SPEC.CARD_CHARS, set(), ""
     if not all(x in SPEC.PR_MODES for pair, _ in modes for x in pair):
         why.add("mode")
     for n, row in enumerate(x for x in git_of(store, "diff", "--numstat", "-z", *two).split("\0") if x):
         plus, minus, path = row.split("\t", 2)
         patch = git_of(store, "diff", "--patch", *two, "--", f":(literal){path}", most=SPEC.PR_DIFF_MB * 1048576) if n < SPEC.FILES_MAX else None
-        shown, name = redact(patch or ""), redact(path)
+        (shown, line, hidden), name = added(patch or ""), cut_held(path)[0]
         room = max(0, min(SPEC.PATCH_CHARS, left))
         lost = set()
-        if shown != (patch or "") or name != path:
+        if line is not None or name != path:
             lost.add("secret")
+            where = where or name.encode("utf-8", "surrogateescape").decode("utf-8", "replace") + (f":{line}" if line is not None else "")
         if patch is None or plus == "-" or len(shown) > room:
             lost.add("not shown")
-        if unseen(patch or ""):
+        if hidden:
             lost.add("hidden characters")
         if not plain(path):
             why.add("path")
@@ -866,7 +919,7 @@ def card(store, base, commit):
         why |= lost
         files.append({"path": name.encode("utf-8", "surrogateescape").decode("utf-8", "replace"), "plus": int(plus) if plus.isdigit() else 0,
                       "minus": int(minus) if minus.isdigit() else 0, "patch": shown, "cut": bool(lost)})
-    return files, next((x for x in ("secret", "path", "mode", "hidden characters", "not shown") if x in why), "")
+    return files, next((x for x in ("secret", "path", "mode", "hidden characters", "not shown") if x in why), ""), where
 
 
 def collect(run, name):
@@ -901,10 +954,11 @@ def collect(run, name):
         commit = before.get("commit") if (before.get("base"), before.get("tree")) == (base, tree) else None
         commit = commit or git_of(store, "commit-tree", tree, "-p", base, "-m", f"crew run {run}").strip()
         git_of(store, "update-ref", "refs/crew/keep", commit)
-        files, why = card(store, base, commit)
+        files, why, at = card(store, base, commit)
         with open(note, "w", encoding="utf-8") as f:
-            json.dump({"commit": commit, "base": base, "tree": tree, "blocked": why, "files": len(files)}, f)
-        return {**drawn, "commit": commit, "blocked": why, "cut": sum(x["cut"] for x in files), "files": files}
+            json.dump({"commit": commit, "base": base, "tree": tree, "blocked": why, "at": at, "files": len(files)}, f)
+        return {**drawn, "commit": commit, "blocked": why, "at": at if why == "secret" else "",
+                "cut": sum(x["cut"] for x in files), "files": files}
     except (Large, subprocess.TimeoutExpired) as e:
         print(json.dumps({"collect": run, "repo": name, "refused": str(e)[:80]}), flush=True)
         os.makedirs(os.path.dirname(note), exist_ok=True)
@@ -937,17 +991,17 @@ def open_pr(run, name, commit):
     if commit != note["commit"]:
         return {"ok": False, "error": "changed since it was shown"}
     if note["blocked"]:
-        return {"ok": False, "error": note["blocked"]}
+        return {"ok": False, "error": note["blocked"], **({"at": note["at"]} if note["blocked"] == "secret" else {})}
     if branch in SPEC.PR_NEVER or branch == base:
         return {"ok": False, "error": "closed branch"}
     try:
-        why = card(f"{HOME}/store/{run}/{name}.git", note["base"], commit)[1]
+        _, why, at = card(f"{HOME}/store/{run}/{name}.git", note["base"], commit)
     except (Large, subprocess.TimeoutExpired):
-        why = "too large"
+        why, at = "too large", ""
     except (OSError, ValueError, subprocess.SubprocessError):
-        why = "nothing to send"
+        why, at = "nothing to send", ""
     if why:
-        return {"ok": False, "error": why}
+        return {"ok": False, "error": why, **({"at": at} if why == "secret" else {})}
     signed = base64.b64encode(f"x-access-token:{key}".encode()).decode()
     try:
         # The key goes to git through the environment of one program, never its arguments and never the box.

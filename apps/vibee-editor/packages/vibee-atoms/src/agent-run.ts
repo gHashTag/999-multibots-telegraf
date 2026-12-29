@@ -68,6 +68,8 @@ export type CrewEvent = { who?: string } & (
       branch: string
       /** Why it cannot go up as a pull request; empty when it can. */
       blocked: string
+      /** `file:line` of what keeps it back, when that is a secret. */
+      at?: string
       /** How many files are not shown whole. */
       cut: number
       files: {

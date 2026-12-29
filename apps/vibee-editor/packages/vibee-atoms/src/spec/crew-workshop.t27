@@ -73,6 +73,16 @@ module automation::crew_workshop {
     pub const SECRET_CUT : str = "[secret cut]";
     // "name: value" in output is cut however short the value is.
     pub const NAMED : str = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+";
+    // What keeps a commit back. Looked for in ADDED lines only: a token of a known shape (SECRETS), or after a secret's
+    // name a value that is a literal of a secret's shape: a quoted word of 6 or more with a digit, or a bare one of 12
+    // or more with letters and digits that ends the line. A call, a name and a type are not one.
+    pub const HELD : [2]str = ["(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]{0,40}[\"'`]?(?:[ ]*:[ ]*[A-Za-z_][A-Za-z0-9_<>]*)?[ ]*(?:==|=>|:=|[=:])[ ]*[\"'`](?=[^\"'` ]*[0-9])[^\"'` $<{#][^\"'` ]{5,}[\"'`]", "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]{0,40}[\"'`]?[ ]*[=:][ ]*(?=[A-Za-z0-9_!@#%^&*+=/~-]*[0-9])(?=[A-Za-z0-9_!@#%^&*+=/~-]*(?-i:[a-z]))[A-Za-z0-9_!@#%^&*+=/~-]{12,}[;,]?(?:[ ]+#.*)?[ ]*$"];
+    // Characters a screen does not show, beyond control, format and space ones: Unicode 17.0, the property
+    // Default_Ignorable_Code_Point (DerivedCoreProperties.txt, as Node's regular expressions know it), with the two
+    // blank signs U+2800 and U+1D159. Pairs of first and last. SELECTORS pass only right after a symbol they draw.
+    pub const UNSEEN_FROM : [19]u32 = [173, 847, 1564, 4447, 6068, 6155, 8203, 8234, 8288, 10240, 12644, 65024, 65279, 65440, 65520, 113824, 119129, 119155, 917504];
+    pub const UNSEEN_TO : [19]u32 = [173, 847, 1564, 4448, 6069, 6159, 8207, 8238, 8303, 10240, 12644, 65039, 65279, 65440, 65528, 113827, 119129, 119162, 921599];
+    pub const SELECTORS : [2]u32 = [65038, 65039];
     pub const SECRETS : [11]str = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"];
 
     // A pull request: a draft, from a branch of its own, never a default branch, never a merge.
