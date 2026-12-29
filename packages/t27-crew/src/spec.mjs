@@ -43,11 +43,108 @@ const fits = (value, dims) => {
   return dims.length === 1 || value.every(v => fits(v, dims.slice(1)))
 }
 
+// T27 is JSON with looser brackets: trailing commas before ] or }, // and
+// /* */ comments anywhere whitespace may be, single-quoted scalars, and whole
+// lines starting with `;` that are prose. JSON.parse is strict about all of
+// them, so the text is normalized first — outside strings, so a comma, quote
+// or apostrophe inside a value is never touched — and the error names the
+// constant that failed. A `;` line is masked to spaces (length and newlines
+// kept) because an apostrophe in that prose must not start a string.
+const maskSemicolonLines = text =>
+  text
+    .split('\n')
+    .map(line => {
+      const lead = line.length - line.trimStart().length
+      if (line[lead] !== ';') return line
+      return line.slice(0, lead + 1) + ' '.repeat(line.length - lead - 1)
+    })
+    .join('\n')
+
+const normalizeT27 = text => {
+  let out = ''
+  let i = 0
+  let before = ''
+  while (i < text.length) {
+    const c = text[i]
+    if (c === '"') {
+      // a JSON string: copy it verbatim, escapes included
+      let j = i + 1
+      while (j < text.length) {
+        if (text[j] === '\\') j += 2
+        else if (text[j] === '"') break
+        else j++
+      }
+      out += text.slice(i, j + 1)
+      before = '"'
+      i = j + 1
+      continue
+    }
+    if (c === "'" && (before === '' || /[=\[{,(:]/.test(before))) {
+      // T27 writes scalars with single quotes; JSON needs double ones. An
+      // apostrophe in prose (bot's) is not a quote and stays as it is.
+      let j = i + 1
+      let body = ''
+      while (j < text.length && text[j] !== "'") {
+        if (text[j] === '\\') {
+          const next = text[j + 1]
+          if (next === '"') body += '\\"'
+          else if (next === "'") body += "'"
+          else body += text.slice(j, j + 2)
+          j += 2
+          continue
+        }
+        body += text[j] === '"' ? '\\"' : text[j]
+        j++
+      }
+      out += `"${body}"`
+      before = '"'
+      i = j + 1
+      continue
+    }
+    if (c === '/' && text[i + 1] === '/') {
+      // a line comment: drop it, keep the newline that ends it; comments are
+      // whitespace, so the last real token before them stays in force
+      const saved = before
+      const nl = text.indexOf('\n', i)
+      i = nl < 0 ? text.length : nl
+      before = saved
+      continue
+    }
+    if (c === '/' && text[i + 1] === '*') {
+      // a block comment: drop it, keep a separator so tokens do not join
+      const saved = before
+      const end = text.indexOf('*/', i + 2)
+      out += ' '
+      before = saved
+      i = end < 0 ? text.length : end + 2
+      continue
+    }
+    if (c === ',') {
+      // a trailing comma before ] or }: drop it
+      let j = i + 1
+      while (j < text.length && /\s/.test(text[j])) j++
+      if (text[j] === ']' || text[j] === '}') {
+        i++
+        continue
+      }
+    }
+    out += c
+    if (!/\s/.test(c)) before = c
+    i++
+  }
+  return out
+}
+
 export function readSpec(path) {
-  const text = readFileSync(path, 'utf8')
+  const text = normalizeT27(readFileSync(path, 'utf8'))
   const out = {}
   for (const m of text.matchAll(HEADER)) {
-    const value = JSON.parse(valueAt(text, m.index + m[0].length))
+    let value
+    try {
+      value = JSON.parse(valueAt(text, m.index + m[0].length))
+    } catch (e) {
+      throw new Error(`${m[1]}: not a T27 constant JSON value (${e.message})`)
+    }
     const dims = m[2]
       ? [...m[2].matchAll(/\[(\d+)\]/g)].map(d => Number(d[1]))
       : []

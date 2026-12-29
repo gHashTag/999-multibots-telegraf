@@ -3,25 +3,19 @@
 // do an owner-only action. Run: node --test test/mcp-spec.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { createMcp } from '../src/mcp.mjs'
+import { readSpec } from '../src/spec.mjs'
 
-const spec = readFileSync(new URL('../specs/mcp.t27', import.meta.url), 'utf8')
+// The tables come from the same reader the crew itself uses, so a spec the
+// reader cannot parse fails here instead of hiding behind a copy of the parser.
+const spec = readSpec(new URL('../specs/mcp.t27', import.meta.url))
 
-function constArray(name) {
-  const at = spec.indexOf(`pub const ${name} : [`)
-  if (at < 0) throw new Error(`spec has no ${name}`)
-  const open = spec.indexOf('[', at)
-  const close = spec.indexOf('];', open)
-  return [...spec.slice(open + 1, close).matchAll(/"([^"]+)"/g)].map(m => m[1])
-}
-
-const CURRENT_CONN = constArray('CURRENT_CONDUCTOR_TOOLS')
-const CURRENT_WORKER = constArray('CURRENT_WORKER_TOOLS')
-const TARGET_CONN = constArray('TARGET_CONDUCTOR_TOOLS')
-const TARGET_WORKER = constArray('TARGET_WORKER_TOOLS')
-const TARGET_ALL = constArray('TARGET_TOOLS')
-const ADDED = constArray('ADDED_CONDUCTOR_TOOLS')
+const CURRENT_CONN = spec.CURRENT_CONDUCTOR_TOOLS
+const CURRENT_WORKER = spec.CURRENT_WORKER_TOOLS
+const TARGET_CONN = spec.TARGET_CONDUCTOR_TOOLS
+const TARGET_WORKER = spec.TARGET_WORKER_TOOLS
+const TARGET_ALL = spec.TARGET_TOOLS
+const ADDED = spec.ADDED_CONDUCTOR_TOOLS
 
 const config = { agents: { agent: {} }, checks: { types: {}, crew: {} } }
 const store = {

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { LAW, readSpec, runSpecTests, specPath } from '../src/spec.mjs'
@@ -40,6 +40,82 @@ test('the asserts of both specs hold', () => {
     )
   }
 })
+test('readSpec reads every spec of the package, mcp.t27 trailing commas and all', () => {
+  const dir = new URL('../specs/', import.meta.url)
+  const files = readdirSync(dir)
+    .filter(f => f.endsWith('.t27'))
+    .sort()
+  assert.ok(files.includes('mcp.t27'), 'mcp.t27 is a spec the crew ships')
+  const specs = {}
+  for (const f of files) {
+    const at = new URL(f, dir)
+    const spec = readSpec(at)
+    specs[f] = spec
+    const declared = [
+      ...readFileSync(at, 'utf8').matchAll(/^\s*pub const (\w+)\s*:/gm),
+    ].map(m => m[1])
+    assert.deepEqual(
+      Object.keys(spec).sort(),
+      [...declared].sort(),
+      `${f}: readSpec lost or invented a constant`
+    )
+  }
+  const mcp = specs['mcp.t27']
+  assert.equal(Object.keys(mcp).length, 22, 'mcp.t27 declares 22 constants')
+  assert.equal(mcp.CURRENT_CONDUCTOR_TOOLS.length, 6)
+  assert.equal(mcp.CURRENT_WORKER_TOOLS.length, 4)
+  assert.equal(mcp.ADDED_CONDUCTOR_TOOLS.length, 6)
+  assert.equal(mcp.TARGET_TOOLS.length, 16)
+  assert.deepEqual(
+    [...mcp.TARGET_TOOLS].sort(),
+    [
+      ...mcp.CURRENT_CONDUCTOR_TOOLS,
+      ...mcp.CURRENT_WORKER_TOOLS,
+      ...mcp.ADDED_CONDUCTOR_TOOLS,
+    ].sort(),
+    'TARGET_TOOLS is the current door plus the six added tools'
+  )
+  // the file that used to throw really has trailing commas
+  assert.match(readFileSync(new URL('mcp.t27', dir), 'utf8'), /,\s*\]/)
+})
+
+test('readSpec accepts the T27 sugar JSON.parse rejects: trailing commas, comments, single quotes', () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'spec-')), 'sugar.t27')
+  writeFileSync(
+    f,
+    [
+      'module automation::sugar {',
+      "  ; the bot's own entry point never starts it",
+      '  pub const A : [2]str = [',
+      '      "a", // first',
+      '      "b" /* last */,',
+      '  ];',
+      "  pub const B : str = 'x y';",
+      '  pub const C : [2][2]str = [',
+      '      ["1", "2"],',
+      '      ["3", "4"],',
+      '  ];',
+      '}',
+    ].join('\n')
+  )
+  const spec = readSpec(f)
+  assert.deepEqual(spec.A, ['a', 'b'])
+  assert.equal(spec.B, 'x y')
+  assert.deepEqual(spec.C, [
+    ['1', '2'],
+    ['3', '4'],
+  ])
+})
+
+test('readSpec names the constant when a value cannot be read, instead of the file', () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'spec-')), 'broken.t27')
+  writeFileSync(
+    f,
+    'pub const A : [1]str = ["a"];\npub const B : [2]str = ["b"\n'
+  )
+  assert.throws(() => readSpec(f), /B: not a T27 constant JSON value/)
+})
+
 test('a spec that lies about its length, or holds nothing, is refused', () => {
   const f = join(mkdtempSync(join(tmpdir(), 'spec-')), 'x.t27')
   writeFileSync(f, 'pub const A : [3]str = ["a", "b"];\n')
