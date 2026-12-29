@@ -116,7 +116,11 @@
 }
 
 .tg-code__cell.is-filled {
-  border-color: rgba(0, 255, 136, 0.5);
+  border-color: color-mix(
+    in srgb,
+    var(--vibee-green, #00ff88) 50%,
+    transparent
+  );
 }
 
 /*
@@ -128,12 +132,17 @@
  * keyboard does not reliably open on its own.
  */
 .tg-code__cell.is-next {
-  border-color: rgba(0, 255, 136, 0.55);
+  border-color: color-mix(
+    in srgb,
+    var(--vibee-green, #00ff88) 55%,
+    transparent
+  );
 }
 
 .tg-code__field.is-focused .tg-code__cell.is-next {
   border-color: var(--vibee-green, #00ff88);
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.18);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--vibee-green, #00ff88) 18%, transparent);
 }
 
 .tg-code__input {
@@ -179,7 +188,7 @@
 /* Dimmed, not erased: at low opacity on black the button vanished, and "you
    have not typed enough yet" looked identical to "this screen is broken". */
 .tg-code__go:disabled {
-  background: rgba(0, 255, 136, 0.28);
+  background: color-mix(in srgb, var(--vibee-green, #00ff88) 28%, transparent);
   color: rgba(0, 0, 0, 0.55);
   cursor: not-allowed;
 }
@@ -223,8 +232,9 @@
   font-size: 15px;
   line-height: 1.45;
   color: var(--vibee-gold, #ffd700);
-  background: rgba(255, 215, 0, 0.08);
-  border: 1px solid rgba(255, 215, 0, 0.35);
+  background: color-mix(in srgb, var(--vibee-gold, #ffd700) 8%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--vibee-gold, #ffd700) 35%, transparent);
   border-radius: 12px;
   /* Telegram errors arrive as one long unbroken token (PHONE_CODE_INVALID…).
      Without this they push the panel sideways. */

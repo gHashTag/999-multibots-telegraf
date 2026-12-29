@@ -1,13 +1,10 @@
 .welcome-page {
   min-height: var(--app-vh-stable, 100dvh);
-  background:
-    radial-gradient(
-      ellipse 80% 40% at 50% 0%,
-      rgba(0, 255, 136, 0.12),
-      transparent 70%
-    ),
-    #000;
-  color: #f5f2e8;
+  /* UI Kit (kitTokens.ts): black, metal white, hairlines. No green, no gold. */
+  --vibee-green: #f8f8f8;
+  --vibee-gold: #f8f8f8;
+  background: #000;
+  color: #f8f8f8;
   font-family: 'Outfit', system-ui, sans-serif;
 }
 
@@ -27,7 +24,7 @@
 
 .welcome-eyebrow {
   margin: 0;
-  color: #00ff88;
+  color: #f8f8f8;
   font:
     700 11px/1.2 ui-monospace,
     SFMono-Regular,
@@ -62,13 +59,10 @@
 .welcome-hero h1 {
   margin: 22px 0 14px;
   font-size: clamp(36px, 7vw, 72px);
-  font-weight: 540;
+  font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.035em;
-  background: linear-gradient(180deg, #ffffff 30%, #9dffcf);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #fff;
 }
 
 .welcome-lead {
@@ -85,19 +79,19 @@
   margin: 26px 0 0;
   padding: 0;
   list-style: none;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid #333;
 }
 .welcome-points li {
   display: grid;
   gap: 4px;
   padding: 16px 18px;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  border-right: 1px solid #333;
 }
 .welcome-points li:last-child {
   border-right: 0;
 }
 .welcome-points strong {
-  color: #ffd700;
+  color: #f8f8f8;
   font-size: 15px;
   font-weight: 620;
 }
@@ -109,7 +103,7 @@
 
 .welcome-section-title {
   margin: 0 0 12px;
-  color: #777;
+  color: #a6a6a6;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -126,8 +120,8 @@
   gap: 14px;
   min-height: 44px;
   padding: 14px 16px;
-  border: 1px solid rgba(0, 255, 136, 0.34);
-  background: rgba(0, 255, 136, 0.04);
+  border: 1px solid #333;
+  background: #0a0a0a;
   color: inherit;
   text-decoration: none;
 }
@@ -136,7 +130,7 @@
 }
 .welcome-agent__proof {
   padding: 10px 16px 14px;
-  border: 1px solid rgba(0, 255, 136, 0.34);
+  border: 1px solid #333;
   border-top: 0;
 }
 .welcome-agent__calls {
@@ -148,7 +142,7 @@
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: #00ff88;
+  color: #f8f8f8;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -180,7 +174,7 @@
 }
 .welcome-agent__try {
   padding: 12px 16px 14px;
-  border: 1px solid rgba(0, 255, 136, 0.34);
+  border: 1px solid #333;
   border-top: 0;
 }
 .welcome-agent__talk {
@@ -189,9 +183,9 @@
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  border: 1px solid #00ff88;
-  background: rgba(0, 255, 136, 0.12);
-  color: #00ff88;
+  border: 1px solid #f8f8f8;
+  background: transparent;
+  color: #f8f8f8;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -205,7 +199,7 @@
 }
 .welcome-agent__checked {
   margin: 0 0 10px;
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 13px;
   font-weight: 600;
 }
@@ -241,7 +235,7 @@
   content: '✓';
   position: absolute;
   left: 0;
-  color: #00ff88;
+  color: #f8f8f8;
 }
 .welcome-agent__face {
   display: grid;
@@ -251,7 +245,7 @@
   height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffd700;
+  color: #f8f8f8;
   font-size: 22px;
   object-fit: cover;
 }
@@ -269,7 +263,7 @@
   font-size: 13px;
 }
 .welcome-agent__open {
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -302,8 +296,8 @@
   font-size: 14px;
 }
 .welcome-exit--primary {
-  border-color: #00ff88;
-  color: #00ff88;
+  border-color: #f8f8f8;
+  color: #f8f8f8;
 }
 
 /* What happens after "Order": the three steps, numbered by the list itself. */
@@ -323,7 +317,7 @@
   display: grid;
   gap: 4px;
   padding: 12px 16px 12px 52px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid #333;
   counter-increment: welcome-step;
 }
 .welcome-steps li::before {
@@ -333,8 +327,8 @@
   left: 16px;
   width: 24px;
   height: 24px;
-  border: 1px solid rgba(255, 215, 0, 0.5);
-  color: #ffd700;
+  border: 1px solid #555;
+  color: #f8f8f8;
   font-size: 12px;
   font-weight: 600;
   line-height: 24px;
@@ -357,7 +351,7 @@
   }
   .welcome-points li {
     border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid #333;
   }
   .welcome-points li:last-child {
     border-bottom: 0;
@@ -367,14 +361,14 @@
 /* A ring the eye can find on the black page; the browser default is faint. */
 .welcome-page a:focus-visible,
 .welcome-page button:focus-visible {
-  outline: 2px solid #00ff88;
+  outline: 2px solid #f8f8f8;
   outline-offset: 2px;
 }
 
 /* The promise in one line: what the featured month buys. */
 .welcome-outcome {
   margin: -4px 0 14px;
-  color: #ffd700;
+  color: #f8f8f8;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.4;
@@ -384,12 +378,12 @@
 .welcome-gift {
   margin-top: 34px;
   padding: 18px 16px;
-  border: 1px solid rgba(255, 215, 0, 0.45);
-  background: rgba(255, 215, 0, 0.05);
+  border: 1px solid #333;
+  background: #0a0a0a;
 }
 .welcome-gift__title {
   margin: 0 0 6px;
-  color: #ffd700;
+  color: #f8f8f8;
   font-size: 20px;
   font-weight: 620;
 }
@@ -405,9 +399,9 @@
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  border: 1px solid #ffd700;
-  background: rgba(255, 215, 0, 0.12);
-  color: #ffd700;
+  border: 1px solid #f8f8f8;
+  background: transparent;
+  color: #f8f8f8;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -417,7 +411,7 @@
 .welcome-wallet {
   margin: 0 0 18px;
   padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid #333;
 }
 .welcome-wallet h3 {
   margin: 0 0 8px;
@@ -445,7 +439,7 @@
 }
 .welcome-wallet__prices {
   margin: 10px 0 0;
-  color: #00ff88;
+  color: #f8f8f8;
   font-size: 13px;
 }
 
@@ -455,12 +449,12 @@
 }
 /* Opaque: the bar's gradient is clear at its top, where this button sits. */
 .welcome-exit--primary[data-stage='gift'] {
-  border-color: #ffd700;
-  background: #1a1600;
-  color: #ffd700;
+  background: #f8f8f8;
+  color: #000;
+  font-weight: 600;
 }
 .welcome-exit--primary[data-stage='order'] {
-  background: #00ff88;
+  background: #f8f8f8;
   color: #000;
   font-weight: 600;
 }
@@ -469,4 +463,82 @@
   border: 0;
   color: #8f8f8f;
   font-size: 13px;
+}
+
+/* ---- the kit's shapes ---------------------------------------------------- */
+
+.welcome-eyebrow,
+.welcome-section-title,
+.welcome-wallet h3,
+.welcome-agent__proof h3 {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+.welcome-points,
+.welcome-gift,
+.welcome-wallet,
+.welcome-steps li {
+  border-radius: 12px;
+}
+.welcome-agent-card {
+  overflow: hidden;
+  border: 1px solid #333;
+  border-radius: 12px;
+}
+.welcome-agent,
+.welcome-agent__proof,
+.welcome-agent__try {
+  border: 0;
+}
+.welcome-agent__proof,
+.welcome-agent__try {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.welcome-steps li::before {
+  border-radius: 6px;
+}
+.welcome-lang,
+.welcome-agent__talk,
+.welcome-gift__cta,
+.welcome-exit {
+  border-radius: 999px;
+}
+.welcome-gift__cta,
+.welcome-agent__talk:hover {
+  background: #f8f8f8;
+  color: #000;
+}
+
+/* The package cards are shared with /agents: recoloured here only. */
+.welcome-page .package-card {
+  border-color: #333;
+  border-radius: 12px;
+  background: #0a0a0a;
+  color: #f8f8f8;
+}
+.welcome-page .package-card--popular {
+  border-color: #f8f8f8;
+  box-shadow: none;
+}
+.welcome-page .package-card__badge {
+  border-radius: 999px;
+  background: #f8f8f8;
+}
+.welcome-page .package-card__icon,
+.welcome-page .package-card__price strong,
+.welcome-page .package-card__tokens,
+.welcome-page .package-card__includes li::before {
+  color: #f8f8f8;
+}
+.welcome-page .package-card__buy,
+.welcome-page .package-card__order,
+.welcome-page .package-card__try {
+  border-radius: 999px;
+}
+.welcome-page .package-card__buy {
+  border-color: #f8f8f8;
+  color: #f8f8f8;
+}
+.welcome-page .package-card--popular .package-card__buy {
+  background: #f8f8f8;
+  color: #000;
 }

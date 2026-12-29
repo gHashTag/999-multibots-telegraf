@@ -52,6 +52,7 @@ import { clubGuests, guestPassFor } from './club-guests'
 import { noteCashierFailure, noteInvoiceMinted } from './payment-alarms'
 import { telegramApiFor } from '../telegram-api'
 import { PLATFORM_OWNER_FALLBACK } from '../platform-owner'
+import { владелец as isAdminId } from './billing-shared' // cyrillic-ok: existing export name
 
 type Queryable = {
   query: (sql: string, params?: unknown[]) => Promise<any>
@@ -1227,7 +1228,13 @@ export async function handleClub(
   if (path === '/api/club/status' && req.method === 'GET') {
     return {
       status: 200,
-      body: { ok: true, ...(await clubStatus(pool, who, now, access)) },
+      body: {
+        ok: true,
+        ...(await clubStatus(pool, who, now, access)),
+        // ADMIN_IDS on this host, checked against the VERIFIED caller. The
+        // screen uses it only to draw the admin's skip button.
+        admin: isAdminId(who),
+      },
     }
   }
 
