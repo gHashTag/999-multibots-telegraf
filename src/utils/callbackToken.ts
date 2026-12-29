@@ -2,6 +2,16 @@ import crypto from 'crypto'
 import { SECRET_API_KEY } from '@/config'
 
 /**
+ * src/index.ts runs initInfisical() after this module is imported, so the
+ * config const can be undefined/old. The runtime env is filled by the init;
+ * prefer it so the callback URL and the route verify with the same current
+ * secret regardless of entrypoint import order.
+ */
+function getCallbackSecret(): string | undefined {
+  return process.env.SECRET_API_KEY || SECRET_API_KEY
+}
+
+/**
  * Метка, которой мы подписываем СОБСТВЕННЫЙ адрес обратного вызова.
  *
  * ЗАЧЕМ. Обработчик `/api/video-callback/:telegramId` в режиме прямой отправки
@@ -20,9 +30,10 @@ import { SECRET_API_KEY } from '@/config'
  * что-то другому человеку.
  */
 export function buildCallbackToken(telegramId: string | number): string | null {
-  if (!SECRET_API_KEY) return null
+  const secret = getCallbackSecret() // secret-guard-ok: token variable, not a secret value
+  if (!secret) return null
   return crypto
-    .createHmac('sha256', SECRET_API_KEY)
+    .createHmac('sha256', secret)
     .update(`video-callback:${telegramId}`)
     .digest('hex')
     .slice(0, 16)
