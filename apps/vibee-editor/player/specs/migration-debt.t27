@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/migration-debt.t27 -- реестр долга миграции: что в коде пока ещё не на .t27,
+; почему, и что нужно сделать, чтобы убрать запись. Ведётся в .t27, потому что
+; правило проекта: новый код описывается спекой, а генераторы/мосты пока могут
+; быть на JS/TS как временное исключение.
+
+module MigrationDebt;
+
+pub const KIND : str = "migration-debt";
+pub const ID : str = "app-shell/migration-debt";
+
+// Каждая запись: id | file | kind | reason | target | status
+//   id       -- короткий идентификатор долга
+//   file     -- путь к файлу, который ещё не на .t27
+//   kind     -- generator | runtime | config | bridge
+//   reason   -- почему файл не на .t27 ещё
+//   target   -- какой .t27-генератор должен его заменить
+//   status   -- open | in-progress | done
+
+pub const DEBTS : [4]str = [
+    "shell-hud      | src/app-shell/hud.ts       | bridge | перенесён verbatim из gHashTag/trinity apps/website/src/components/queenHud.ts как мост; пока не переписан на .t27 по частям (22 вида, геометрия сот, живые данные) | specs/app-shell.t27 + отдельные спеки по видам | open"
+    "shell-hud-map  | src/app-shell/HudMap.tsx   | runtime | нативная сборка карты миссий внутри оболочки, за флагом shell=native; пока геометрия без живых данных, заменить на .t27-компонент по мере роста покрытия видов | specs/app-shell.t27 | open"
+    "shell-generator| scripts/generate-app-shell.mjs | generator | парсит specs/app-shell.t27 и emitting src/app-shell/routes.ts / links.ts; сам генератор пока на JS, т.к. t27c не хостит генераторы веб-маршрутов | specs/app-shell-generator.t27 (запланировано) | open"
+    "shell-routes   | src/App.tsx              | bridge | маршрутная таблица пока дублируется: хардкод удалён, роуты рендерятся из сгенерированного ROUTES, но компонент-реестр pageForTarget ещё вручную | кодогенерация pageForTarget из ROUTES | open"
+];

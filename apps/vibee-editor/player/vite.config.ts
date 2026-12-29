@@ -298,6 +298,11 @@ export default defineConfig({
          */
         manualChunks(id: string) {
           if (id.includes('node_modules/lucide-react')) return 'icons'
+          // Sentry and Tamagui are loaded on every cold start, but not every
+          // route needs them equally: move them out of the entry chunk into
+          // their own so they load in parallel and do not bloat index.
+          if (id.includes('node_modules/@sentry')) return 'sentry'
+          if (id.includes('node_modules/@tamagui')) return 'tamagui'
           return undefined
         },
       },

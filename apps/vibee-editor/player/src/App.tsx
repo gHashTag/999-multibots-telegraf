@@ -17,13 +17,11 @@ import { authHeaders } from '@/lib/apiFetch'
 import { TamaguiProvider } from '@/providers/TamaguiProvider'
 import { ToastContainer } from '@/components/Toast/Toast'
 import { AiFillLayer } from '@/components/AiFill/AiFillLayer'
+import { ROUTES } from '@/app-shell/routes'
 import { PageTransition } from '@/components/PageTransition'
 import { TelegramProvider } from '@/components/Telegram/TelegramProvider'
 import { TelegramTabBar } from '@/components/Navigation/TelegramTabBar'
-import {
-  RouteMemory,
-  LaunchRedirect,
-} from '@/components/Navigation/RouteMemory'
+import { RouteMemory } from '@/components/Navigation/RouteMemory'
 import { EmbedBridge } from '@/components/Navigation/EmbedBridge'
 import { ReturnToGame } from '@/components/Navigation/ReturnToGame'
 import { LoginModal } from '@/components/Auth/LoginModal'
@@ -44,7 +42,6 @@ const BlogPage = lazy(() => import('@/pages/Blog'))
 const GeneratePage = lazy(() => import('@/pages/Generate'))
 const HivePage = lazy(() => import('@/pages/Hive'))
 const HiveAccount = lazy(() => import('@/pages/HiveAccount'))
-import { GAME_PATH, gamePathFor } from '@/lib/hive'
 const BrowserPage = lazy(() => import('@/pages/Browser'))
 const StoryPage = lazy(() => import('@/pages/Story'))
 import { useBrowserWatch } from '@/hooks/useBrowserWatch'
@@ -290,16 +287,6 @@ export function AppRoutes() {
 }
 
 /**
- * The board's former addresses -- /queen and /hive -- open it at /game, on the
- * view their hash named: /queen#/queen?tab=kanban is /game/kanban. A hash
- * that names no view of hers opens the board's front page.
- */
-function ToGame() {
-  const { hash } = useLocation()
-  return <Navigate to={gamePathFor(hash) ?? GAME_PATH} replace />
-}
-
-/**
  * The Browser tab, kept alive and hidden for a while after the person leaves
  * it, so coming back is instant instead of a full reconnect. The rule is in
  * lib/keptBrowser.ts; this only applies it.
@@ -340,93 +327,63 @@ function KeptBrowser() {
   )
 }
 
+/** Registry of lazy page components keyed by the generated route target. */
+const pageForTarget: Record<string, React.ComponentType> = {
+  HomePage,
+  EditorPage,
+  ChatPage,
+  AgentsPage,
+  WelcomePage,
+  AgentHarnessPage,
+  AgentDashboardPage,
+  ProfilePage,
+  FeedPage,
+  BlogPage,
+  GeneratePage,
+  HivePage,
+  HiveAccount,
+  BrowserPage,
+  StoryPage,
+  CrmPage,
+  CrmClientPage,
+  CrmGroupPage,
+  ScriptPage,
+  TemplatesPage,
+  InstagramCallbackPage,
+  PrivacyPolicyPage,
+  TermsServicePage,
+  LearnPage,
+  PassportPage,
+  PublicPassportPage,
+  PairPage,
+  TriBindPage,
+}
+
 function RouteTable() {
   return (
     <Routes>
-      {/* The root opens where the person was interrupted, or on the feed
-          when nothing is remembered. A redirect rather than rendering
-          FeedPage at "/" keeps the feed on one canonical URL -- the tab
-          highlight depends on it. */}
-      <Route path="/" element={<LaunchRedirect />} />
-      {/* The marketing landing moved here so it would not be lost. */}
-      <Route path="/home" element={<HomePage />} />
-      <Route path="/feed" element={<FeedPage />} />
-      {/* The t27.ai blog through the RSS proxy -- same design canon. */}
-      <Route path="/blog" element={<BlogPage />} />
-      {/*
-        THE LEADS SCREEN BECAME SECTIONS OF THE CRM (owner, 2026-09-23).
-        Its five tabs sat at the bottom, under the app's own bar, and the
-        address matched none of the bar's six destinations. Old links keep
-        working: they land on the section they meant.
-      */}
-      <Route
-        path="/search"
-        element={<Navigate to="/crm?tab=leads" replace />}
-      />
-      <Route
-        path="/editor"
-        element={<Navigate to="/generate/editor" replace />}
-      />
-      <Route
-        path="/generate"
-        element={<Navigate to="/generate/script" replace />}
-      />
-      <Route path="/generate/script" element={<ScriptPage />} />
-      <Route path="/generate/editor" element={<EditorPage />} />
-      <Route path="/generate/:tab" element={<GeneratePage />} />
-      {/* The Queen's board inside the app: /game, and /game/<view> for each
-          of her views (owner, 2026-10-01). One route, so moving between views
-          never remounts the frame. nginx sends a top-level /queen/ here. */}
-      <Route path="/game/account" element={<HiveAccount />} />
-      <Route path="/game/*" element={<HivePage />} />
-      {/* Its former addresses, with the view their hash named. */}
-      <Route path="/queen" element={<ToGame />} />
-      <Route path="/hive" element={<ToGame />} />
-      <Route path="/hive/*" element={<Navigate to="/game" replace />} />
-      {/* The person's own remote browser: one pod, one profile, started on
-          demand. See docs/architecture/remote-browser-per-user.md. */}
-      {/* Rendered by KeptBrowser below, which outlives a visit to another
-          tab; the route stays so nothing else claims the address. */}
-      <Route path="/browser" element={null} />
-      {/* The person's own story reels: her face, her voice, any topic, one
-          press. Her bot opens it with ?start=app_story. */}
-      <Route path="/story" element={<StoryPage />} />
-      <Route path="/crm" element={<CrmPage />} />
-      {/* One client's workspace and the thread about them. Declared before
-          `/:username`, and tested to resolve here rather than to a profile
-          named "123". */}
-      <Route path="/crm/:clientId" element={<CrmClientPage />} />
-      <Route path="/crm/:clientId/chat" element={<ChatPage />} />
-      {/* One group, read-only: what was said and who said it (#2950). */}
-      <Route path="/crm/g/:chatId/chat" element={<CrmGroupPage />} />
-      <Route path="/templates" element={<TemplatesPage />} />
-      <Route path="/welcome" element={<WelcomePage />} />
-      <Route path="/agents" element={<AgentsPage />} />
-      <Route path="/agents/connect" element={<AgentHarnessPage />} />
-      <Route path="/agents/:agentId/work" element={<ChatPage />} />
-      {/* Every agent's own dashboard (owner, 2026-09-26). */}
-      <Route path="/agents/:agentId" element={<AgentDashboardPage />} />
-      <Route path="/chat" element={<ChatPage />} />
-      <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
-      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-      <Route path="/terms-service" element={<TermsServicePage />} />
-      <Route path="/terms-of-service" element={<TermsServicePage />} />
-      <Route path="/learn" element={<LearnPage />} />
-      <Route path="/profile" element={<ProfileRedirect />} />
-      {/* The app sign-in code. Its own address because the profile is behind
-          the welcome road, and the road's third card is the club price -- so
-          the one screen the bot advertises as "a window with your code" was
-          answering with a bill. Declared before `/:username`, like /crm above,
-          or a profile named "pair" would swallow it. */}
-      <Route path="/pair" element={<PairPage />} />
-      {/* The digital passport: the owner's page, and what a stranger with the
-          link sees. Before `/:username`, or a profile would swallow it. */}
-      <Route path="/passport" element={<PassportPage />} />
-      <Route path="/passport/p/:token" element={<PublicPassportPage />} />
-      {/* The TRI wallet from a wallet app's own browser: no person needed,
-          it only proposes (pages/TriBind.tsx). */}
-      <Route path="/tri/bind" element={<TriBindPage />} />
-      <Route path="/:username" element={<ProfilePage />} />
+      {ROUTES.map(route => {
+        if (route.kind === 'redirect') {
+          return (
+            <Route
+              key={route.path}
+              path={route.path}
+              element={<Navigate to={route.target} replace />}
+            />
+          )
+        }
+        const Page = pageForTarget[route.target]
+        if (!Page) {
+          return (
+            <Route
+              key={route.path}
+              path={route.path}
+              element={<div>Route not implemented: {route.target}</div>}
+            />
+          )
+        }
+        return <Route key={route.path} path={route.path} element={<Page />} />
+      })}
     </Routes>
   )
 }
