@@ -67,9 +67,9 @@ export async function startApiServer(bot?: Telegraf): Promise<void> {
 
   // ... (app setup)
 
-  // Middleware для парсинга JSON с установленным лимитом в 10MB
-  app.use(express.json({ limit: '10mb' }) as any)
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }) as any)
+  // Middleware для парсинга JSON с установленным лимитом в 1MB
+  app.use(express.json({ limit: '1mb' }) as any)
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }) as any)
 
   // Раздача статических файлов из temp/ директории для морфинга
   app.use('/temp', express.static('temp') as any)

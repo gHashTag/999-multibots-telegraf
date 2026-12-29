@@ -2,6 +2,7 @@ import { botInTab } from '@/navigation/topics/eventTabs'
 import express from 'express'
 import { createVideoDeliveryClaimer } from '@/helpers/videoDeliveryIdempotency'
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import { logger } from '@/utils/logger'
 import { videoTaskStore } from '@/services/video-task-store'
 import { Telegraf, Input } from 'telegraf'
@@ -499,244 +500,343 @@ async function sendVideoDirectly(
 // - 'kie-veed' (Veed Fabric)
 // - 'render-server', 'replicate', 'unknown'
 
+// t27-plumbing: body size cap is transport plumbing, not a business rule
+const CALLBACK_MAX_BYTES = 1024 * 1024
+
+const callbackRateLimit = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req: any, res: any) =>
+    res.status(429).json({ error: 'too many requests' }),
+})
+
+const callbackSizeLimit = (req: any, res: any, next: any) => {
+  const length = Number(req.headers['content-length'] || 0)
+  if (length > CALLBACK_MAX_BYTES) {
+    return res.status(413).json({ error: 'payload too large' })
+  }
+  next()
+}
+
+function extractCallbackTaskId(payload: any): string | undefined {
+  return (
+    payload?.taskId ||
+    payload?.data?.taskId ||
+    payload?.job_id ||
+    payload?.renderTaskId ||
+    undefined
+  )
+}
+
+/**
+ * Separate path for checks: it bypasses callback processing and does not
+ * write the "Error processing webhook" line. Checks (startup health check,
+ * external smoke) POST here; normal callbacks go through /video-callback...
+ */
+router.post('/video-callback/health', (_req: any, res: any) => {
+  res.status(202).json({ ok: true, timestamp: new Date().toISOString() })
+})
+
 // ✅ NEW: Callback с telegramId в URL - /api/video-callback/:telegramId
 // Два роута: с и без telegramId
-router.post('/video-callback/:telegramId', async (req: any, res: any) => {
-  const startTime = Date.now()
+router.post(
+  '/video-callback/:telegramId',
+  callbackRateLimit,
+  callbackSizeLimit,
+  async (req: any, res: any) => {
+    const startTime = Date.now()
 
-  try {
-    console.log(
-      '🔴🔴🔴 [VIDEO CALLBACK WITH TELEGRAM ID] Route handler called!'
-    )
-
-    // ✅ Быстро отвечаем 202 Accepted согласно best practices
-    res.status(202).json({
-      message: 'Video webhook received and will be processed asynchronously',
-      timestamp: new Date().toISOString(),
-    })
-
-    const telegramIdFromUrl = req.params.telegramId
-    // Метка, которую мы сами положили в адрес обратного вызова.
-    const callbackToken = req.query.cb
-    const payload = req.body
-
-    // ✅ FIX: Игнорируем тестовые запросы от startup health check
-    if (payload?.test === true && payload?.source === 'startup-health-check') {
-      logger.info(
-        '🏥 [UNIVERSAL VIDEO WEBHOOK] Health check ping received - OK'
+    try {
+      console.log(
+        '🔴🔴🔴 [VIDEO CALLBACK WITH TELEGRAM ID] Route handler called!'
       )
-      return
-    }
 
-    console.log('🔴 telegramIdFromUrl:', telegramIdFromUrl)
-    console.log('🔴 req.body:', req.body)
+      const telegramIdFromUrl = req.params.telegramId
+      // Метка, которую мы сами положили в адрес обратного вызова.
+      const callbackToken = req.query.cb
+      const payload = req.body
 
-    logger.info('🎬 [UNIVERSAL VIDEO WEBHOOK] Received callback', {
-      body: req.body,
-      telegramIdFromUrl,
-      headers: {
-        'content-type': req.headers['content-type'],
-        'user-agent': req.headers['user-agent'],
-        'x-forwarded-for': req.headers['x-forwarded-for'],
-      },
-      responseTime: Date.now() - startTime,
-    })
-
-    // ✅ FIX: Use detailed detectVideoProvider instead of simplified detectVideoWebhookProvider
-    // This properly distinguishes between kie-sora, kie-wan (Veo 3), and kie-veed
-    const detectedProvider = detectVideoProvider(payload)
-    logger.info('🔍 [UNIVERSAL VIDEO WEBHOOK] Provider detected', {
-      provider: detectedProvider,
-      payloadKeys: Object.keys(payload),
-    })
-
-    // The callback token is verified HERE, before the switch, so no provider
-    // branch can route around it. It used to be checked in exactly one place —
-    // inside processGenericVideoWebhook — while the kie-sora / kie-wan / kie-veed
-    // branches called processSoraWebhookAsync / processKieAiWebhookAsync with the
-    // url's telegramId and no token. A forged callback with a made-up taskId
-    // misses videoTaskStore and falls into those handlers' direct-send branch,
-    // delivering an attacker-chosen video (or, on the fail path, an
-    // attacker-chosen error message) from the bot to any telegram_id.
-    //
-    // Legit provider callbacks DO carry the signature: getAvailableCallbackUrl
-    // (utils/webhookHealthCheck.ts) and render-server-client both sign the url
-    // with buildCallbackToken. verifyCallbackToken is fail-closed and timing-safe.
-    //
-    // When the token does not verify we withhold the url's telegramId from the
-    // direct-send-capable branches: a task genuinely matched in videoTaskStore
-    // still delivers (that path uses the STORED recipient, not this param), but a
-    // caller can no longer direct-send to a recipient it named itself.
-    const signatureOk = telegramIdFromUrl
-      ? verifyCallbackToken(telegramIdFromUrl, callbackToken)
-      : false
-    const trustedTelegramId = signatureOk ? telegramIdFromUrl : undefined
-
-    // Route to appropriate handler based on detected provider
-    switch (detectedProvider) {
-      case 'kie-sora':
-        logger.info('🎬 [UNIVERSAL VIDEO WEBHOOK] Kie.ai Sora webhook detected')
-        await processSoraWebhookAsync(
-          normalizeKieSoraPayload(payload),
-          trustedTelegramId
-        )
-        break
-
-      case 'kie-wan':
-      case 'kie-veed':
+      // ✅ FIX: Игнорируем тестовые запросы от startup health check
+      if (
+        payload?.test === true &&
+        payload?.source === 'startup-health-check'
+      ) {
         logger.info(
-          '🎬 [UNIVERSAL VIDEO WEBHOOK] Kie.ai WAN/Veo webhook detected',
-          {
-            provider: detectedProvider,
-          }
+          '🏥 [UNIVERSAL VIDEO WEBHOOK] Health check ping received - OK'
         )
-        await processKieAiWebhookAsync(
-          normalizeKiePayload(payload),
-          trustedTelegramId
-        )
-        break
+        return res.status(202).json({ ok: true })
+      }
 
-      case 'render-server':
-        logger.info(
-          '🎬 [UNIVERSAL VIDEO WEBHOOK] Render Server webhook detected'
-        )
-        await processGenericVideoWebhook(
-          payload,
-          telegramIdFromUrl,
-          callbackToken
-        )
-        break
+      // Authentication: a request without a valid HMAC token is rejected, not
+      // accepted with 202. The check runs before any processing branch.
+      if (!verifyCallbackToken(telegramIdFromUrl, callbackToken)) {
+        logger.warn('⛔ [VIDEO WEBHOOK] Rejected unsigned/invalid callback', {
+          telegramId: telegramIdFromUrl,
+          hasToken: Boolean(callbackToken),
+          hasTaskId: Boolean(extractCallbackTaskId(payload)),
+        })
+        return res.status(401).json({ error: 'invalid callback token' })
+      }
 
-      case 'replicate':
-        logger.info('🔄 [UNIVERSAL VIDEO WEBHOOK] Replicate webhook detected')
-        // TODO: Implement replicate handler if needed
-        await processGenericVideoWebhook(
-          payload,
-          telegramIdFromUrl,
-          callbackToken
-        )
-        break
-
-      case 'unknown':
-      default:
+      // Verify task_id against real created jobs. If task_id is present, it must
+      // exist in the store and belong to the same recipient.
+      const taskId = extractCallbackTaskId(payload)
+      const task = taskId ? videoTaskStore.getTask(taskId) : undefined
+      if (taskId && !task) {
+        logger.warn('⚠️ [VIDEO WEBHOOK] Rejected callback with unknown task', {
+          taskId,
+          telegramId: telegramIdFromUrl,
+        })
+        return res.status(404).json({ error: 'unknown task' })
+      }
+      if (task && String(task.telegramId) !== String(telegramIdFromUrl)) {
         logger.warn(
-          '⚠️ [UNIVERSAL VIDEO WEBHOOK] Unknown provider, processing as generic',
+          '⚠️ [VIDEO WEBHOOK] Rejected callback for another recipient',
           {
-            payload,
+            taskId,
           }
         )
-        await processGenericVideoWebhook(
-          payload,
-          telegramIdFromUrl,
-          callbackToken
-        )
-        break
+        return res.status(403).json({ error: 'task recipient mismatch' })
+      }
+
+      // Respond 202 only after authentication and task verification.
+      res.status(202).json({
+        message: 'Video webhook received and will be processed asynchronously',
+        timestamp: new Date().toISOString(),
+      })
+
+      console.log('🔴 telegramIdFromUrl:', telegramIdFromUrl)
+      console.log('🔴 req.body:', req.body)
+
+      logger.info('🎬 [UNIVERSAL VIDEO WEBHOOK] Received callback', {
+        body: req.body,
+        telegramIdFromUrl,
+        headers: {
+          'content-type': req.headers['content-type'],
+          'user-agent': req.headers['user-agent'],
+          'x-forwarded-for': req.headers['x-forwarded-for'],
+        },
+        responseTime: Date.now() - startTime,
+      })
+
+      // ✅ FIX: Use detailed detectVideoProvider instead of simplified detectVideoWebhookProvider
+      // This properly distinguishes between kie-sora, kie-wan (Veo 3), and kie-veed
+      const detectedProvider = detectVideoProvider(payload)
+      logger.info('🔍 [UNIVERSAL VIDEO WEBHOOK] Provider detected', {
+        provider: detectedProvider,
+        payloadKeys: Object.keys(payload),
+      })
+
+      // The callback token is verified HERE, before the switch, so no provider
+      // branch can route around it. A request without a valid HMAC is rejected
+      // with 401; a taskId, when present, must exist in videoTaskStore and
+      // belong to the same recipient (404/403 otherwise).
+      //
+      // Legit provider callbacks DO carry the signature: getAvailableCallbackUrl
+      // (utils/webhookHealthCheck.ts) and render-server-client both sign the url
+      // with buildCallbackToken. verifyCallbackToken is fail-closed and timing-safe.
+      const trustedTelegramId = telegramIdFromUrl
+
+      // Route to appropriate handler based on detected provider
+      switch (detectedProvider) {
+        case 'kie-sora':
+          logger.info(
+            '🎬 [UNIVERSAL VIDEO WEBHOOK] Kie.ai Sora webhook detected'
+          )
+          await processSoraWebhookAsync(
+            normalizeKieSoraPayload(payload),
+            trustedTelegramId
+          )
+          break
+
+        case 'kie-wan':
+        case 'kie-veed':
+          logger.info(
+            '🎬 [UNIVERSAL VIDEO WEBHOOK] Kie.ai WAN/Veo webhook detected',
+            {
+              provider: detectedProvider,
+            }
+          )
+          await processKieAiWebhookAsync(
+            normalizeKiePayload(payload),
+            trustedTelegramId
+          )
+          break
+
+        case 'render-server':
+          logger.info(
+            '🎬 [UNIVERSAL VIDEO WEBHOOK] Render Server webhook detected'
+          )
+          await processGenericVideoWebhook(
+            payload,
+            trustedTelegramId,
+            callbackToken
+          )
+          break
+
+        case 'replicate':
+          logger.info('🔄 [UNIVERSAL VIDEO WEBHOOK] Replicate webhook detected')
+          // TODO: Implement replicate handler if needed
+          await processGenericVideoWebhook(
+            payload,
+            trustedTelegramId,
+            callbackToken
+          )
+          break
+
+        case 'unknown':
+        default:
+          logger.warn(
+            '⚠️ [UNIVERSAL VIDEO WEBHOOK] Unknown provider, processing as generic',
+            {
+              payload,
+            }
+          )
+          await processGenericVideoWebhook(
+            payload,
+            trustedTelegramId,
+            callbackToken
+          )
+          break
+      }
+    } catch (error) {
+      logger.error('❌ [UNIVERSAL VIDEO WEBHOOK] Error processing webhook', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      })
     }
-  } catch (error) {
-    logger.error('❌ [UNIVERSAL VIDEO WEBHOOK] Error processing webhook', {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    })
   }
-})
+)
 
 // Fallback route без telegramId (для обратной совместимости)
-router.post('/video-callback', async (req: any, res: any) => {
-  const startTime = Date.now()
+router.post(
+  '/video-callback',
+  callbackRateLimit,
+  callbackSizeLimit,
+  async (req: any, res: any) => {
+    const startTime = Date.now()
 
-  try {
-    // ✅ Быстро отвечаем 202 Accepted согласно best practices
-    res.status(202).json({
-      message: 'Video webhook received and will be processed asynchronously',
-      timestamp: new Date().toISOString(),
-    })
+    try {
+      const botNameFromQuery = req.query.bot_name
+      // Метка, которую мы сами положили в адрес обратного вызова.
+      const callbackToken = req.query.cb
 
-    const telegramIdFromUrl = req.params.telegramId
-    const botNameFromQuery = req.query.bot_name
-    // Метка, которую мы сами положили в адрес обратного вызова.
-    const callbackToken = req.query.cb
-
-    // ✅ FIX: Игнорируем тестовые запросы от startup health check (не логируем как ошибку)
-    const payload = req.body
-    if (payload?.test === true && payload?.source === 'startup-health-check') {
-      logger.info(
-        '🏥 [UNIVERSAL VIDEO WEBHOOK] Health check ping received - OK'
-      )
-      return // Не обрабатываем дальше, просто возвращаем 202
-    }
-
-    logger.info('🎬 [UNIVERSAL VIDEO WEBHOOK] Received callback', {
-      body: req.body,
-      telegramIdFromUrl,
-      botNameFromQuery,
-      queryParams: req.query,
-      headers: {
-        'content-type': req.headers['content-type'],
-        'user-agent': req.headers['user-agent'],
-        'x-forwarded-for': req.headers['x-forwarded-for'],
-      },
-      responseTime: Date.now() - startTime,
-    })
-
-    // ✅ Автоопределение провайдера по структуре payload
-    const provider = detectVideoProvider(payload as KieAiWebhookPayload)
-
-    logger.info('🔍 [UNIVERSAL VIDEO WEBHOOK] Provider detected', { provider })
-
-    // Маршрутизируем на соответствующий обработчик
-    switch (provider) {
-      case 'kie-sora':
-        await processSoraWebhookAsync(
-          normalizeKieSoraPayload(payload),
-          telegramIdFromUrl,
-          botNameFromQuery
-        )
-        break
-      case 'kie-wan':
-      case 'kie-veed':
-        await processKieAiWebhookAsync(
-          normalizeKiePayload(payload),
-          telegramIdFromUrl,
-          botNameFromQuery
-        )
-        break
-      case 'replicate':
+      // ✅ FIX: Игнорируем тестовые запросы от startup health check (не логируем как ошибку)
+      const payload = req.body
+      if (
+        payload?.test === true &&
+        payload?.source === 'startup-health-check'
+      ) {
         logger.info(
-          '🔄 [UNIVERSAL VIDEO WEBHOOK] Replicate webhook - forwarding to replicate handler'
+          '🏥 [UNIVERSAL VIDEO WEBHOOK] Health check ping received - OK'
         )
-        // TODO: Implement replicate handler
-        break
-      case 'render-server':
-        logger.info(
-          '🎬 [UNIVERSAL VIDEO WEBHOOK] Render Server webhook detected'
-        )
-        await processGenericVideoWebhook(
-          payload,
-          telegramIdFromUrl,
-          callbackToken
-        )
-        break
-      default:
+        return res.status(202).json({ ok: true })
+      }
+
+      // Fallback without telegramId in URL: the recipient comes from the stored
+      // task. Without a known task the request is rejected; the token is
+      // checked for that recipient, not an arbitrary ID in the body.
+      const taskId = extractCallbackTaskId(payload)
+      const task = taskId ? videoTaskStore.getTask(taskId) : undefined
+      if (!task) {
         logger.warn(
-          '⚠️ [UNIVERSAL VIDEO WEBHOOK] Unknown provider, attempting generic processing',
-          { payload }
+          '⚠️ [VIDEO WEBHOOK] Rejected fallback callback without a known task',
+          { hasTaskId: Boolean(taskId) }
         )
-        await processGenericVideoWebhook(
-          payload,
-          telegramIdFromUrl,
-          callbackToken
+        return res.status(400).json({ error: 'unknown or missing task' })
+      }
+      const trustedTelegramId = String(task.telegramId)
+      if (!verifyCallbackToken(trustedTelegramId, callbackToken)) {
+        logger.warn(
+          '⛔ [VIDEO WEBHOOK] Rejected fallback callback with invalid token',
+          { taskId }
         )
-        break
+        return res.status(401).json({ error: 'invalid callback token' })
+      }
+
+      // Respond 202 only after authentication and task verification.
+      res.status(202).json({
+        message: 'Video webhook received and will be processed asynchronously',
+        timestamp: new Date().toISOString(),
+      })
+
+      logger.info('🎬 [UNIVERSAL VIDEO WEBHOOK] Received callback', {
+        body: req.body,
+        telegramId: trustedTelegramId,
+        botNameFromQuery,
+        queryParams: req.query,
+        headers: {
+          'content-type': req.headers['content-type'],
+          'user-agent': req.headers['user-agent'],
+          'x-forwarded-for': req.headers['x-forwarded-for'],
+        },
+        responseTime: Date.now() - startTime,
+      })
+
+      // ✅ Автоопределение провайдера по структуре payload
+      const provider = detectVideoProvider(payload as KieAiWebhookPayload)
+
+      logger.info('🔍 [UNIVERSAL VIDEO WEBHOOK] Provider detected', {
+        provider,
+      })
+
+      // Маршрутизируем на соответствующий обработчик
+      switch (provider) {
+        case 'kie-sora':
+          await processSoraWebhookAsync(
+            normalizeKieSoraPayload(payload),
+            trustedTelegramId,
+            botNameFromQuery
+          )
+          break
+        case 'kie-wan':
+        case 'kie-veed':
+          await processKieAiWebhookAsync(
+            normalizeKiePayload(payload),
+            trustedTelegramId,
+            botNameFromQuery
+          )
+          break
+        case 'replicate':
+          logger.info(
+            '🔄 [UNIVERSAL VIDEO WEBHOOK] Replicate webhook - forwarding to replicate handler'
+          )
+          // TODO: Implement replicate handler
+          break
+        case 'render-server':
+          logger.info(
+            '🎬 [UNIVERSAL VIDEO WEBHOOK] Render Server webhook detected'
+          )
+          await processGenericVideoWebhook(
+            payload,
+            trustedTelegramId,
+            callbackToken
+          )
+          break
+        default:
+          logger.warn(
+            '⚠️ [UNIVERSAL VIDEO WEBHOOK] Unknown provider, attempting generic processing',
+            { payload }
+          )
+          await processGenericVideoWebhook(
+            payload,
+            trustedTelegramId,
+            callbackToken
+          )
+          break
+      }
+    } catch (error) {
+      logger.error('❌ [UNIVERSAL VIDEO WEBHOOK] Error processing webhook', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        body: req.body,
+        processingTime: Date.now() - startTime,
+      })
     }
-  } catch (error) {
-    logger.error('❌ [UNIVERSAL VIDEO WEBHOOK] Error processing webhook', {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-      body: req.body,
-      processingTime: Date.now() - startTime,
-    })
   }
-})
+)
 
 /**
  * Автоопределение провайдера видео по структуре payload

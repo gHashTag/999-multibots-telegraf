@@ -187,7 +187,7 @@ export async function testAllWebhookUrls(): Promise<{
     error?: string
   }
 }> {
-  const endpoint = '/api/video-callback'
+  const endpoint = '/api/video-callback/health'
 
   const planA = process.env.BASE_WEBHOOK_URL
     ? `${process.env.BASE_WEBHOOK_URL}${endpoint}`

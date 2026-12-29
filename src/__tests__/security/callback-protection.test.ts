@@ -102,7 +102,9 @@ describe('обратные вызовы закрыты меткой', () => {
     // block and compare verifyCallbackToken's position to switch (detectedProvider).
     const file = 'src/api_server/routes/kie-ai-webhook.routes.ts'
     const full = strip(fs.readFileSync(file, 'utf8'))
-    const start = full.indexOf("router.post('/video-callback/:telegramId'")
+    const start = full.search(
+      /router\.post\(\s*'\/video-callback\/:telegramId'/
+    )
     expect(start, ':telegramId handler not found').toBeGreaterThan(-1)
     const after = full.indexOf('router.post(', start + 1)
     const block = after === -1 ? full.slice(start) : full.slice(start, after)
