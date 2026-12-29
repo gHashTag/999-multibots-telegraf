@@ -25,6 +25,8 @@ import {
 } from '@/services/chatMemoryService'
 import { sendGenericErrorMessage } from '@/navigation'
 import { logger } from '@/utils/logger'
+import { isUserBotOwner } from '@/core/supabase/getOwnedBots'
+import { fetchClubStatus } from '@/services/clubMembership'
 
 /** Resolve bot_name for memory scoping. */
 function botName(ctx: MyContext): string {
@@ -248,6 +250,46 @@ Object.entries(CHAT_MODES).forEach(([key, mode]) => {
 
     const isRu = isRussianFromState(ctx)
     const tid = String(ctx.from?.id ?? '')
+
+    // FPGA mode requires club membership or bot ownership — server-side guard,
+    // cannot be bypassed by forging callback data. Fail closed.
+    if (mode.id === 'fpga') {
+      let allowed = false
+      try {
+        allowed = await isUserBotOwner(tid)
+      } catch {
+        allowed = false
+      }
+      if (!allowed) {
+        let clubActive = false
+        try {
+          const status = await fetchClubStatus(tid)
+          clubActive = !!status?.active
+        } catch {
+          clubActive = false
+        }
+        allowed = clubActive
+      }
+      if (!allowed) {
+        await ctx.reply(
+          isRu
+            ? '🔒 **FPGA-режим доступен только участникам Клуба**\n\n' +
+                'FPGA-режим даёт доступ к инструментам тернарного квантования моделей для Artix-7.\n\n' +
+                'Для доступа нужно:\n' +
+                '• Членство в Клубе (10 000 звёзд за 30 дней)\n' +
+                '• Или владение хотя бы одним ботом на платформе\n\n' +
+                'Подробнее о Клубе: /club'
+            : '🔒 **FPGA mode is for Club members only**\n\n' +
+                'FPGA mode gives access to ternary quantization tools for Artix-7.\n\n' +
+                'Access requires:\n' +
+                '• Club membership (10,000 stars for 30 days)\n' +
+                '• Or owning at least one bot on the platform\n\n' +
+                'Learn about the Club: /club'
+        )
+        return
+      }
+    }
+
     const wizardData = ctx.session.wizardData || {}
     wizardData.selectedMode = mode.id
 
