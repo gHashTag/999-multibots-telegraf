@@ -31,7 +31,7 @@ import { logger } from '@/utils/logger'
  * scanner as SSRF, and there is one render.
  */
 const RENDER = 'https://vibee-render-production.up.railway.app'
-const TIMEOUT_MS = 12_000
+const TIMEOUT_MS = 5_000
 
 /** Why a club call could not be answered -- never confused with "not a member". */
 export class ClubUnavailableError extends Error {
