@@ -25,6 +25,8 @@ interface VideoTaskContext {
   // by overwriting the entry, and a cancelled one deletes it).
   paidCancelUntil?: number
   costStars?: number // debited amount, so a lost-window refund knows the size
+  deliveryClaimed?: boolean // set before the first async delivery; duplicate callbacks
+  deliveryClaimAt?: number // reject a second callback for the same task
 }
 
 class VideoTaskStore {
@@ -121,6 +123,20 @@ class VideoTaskStore {
    */
   getTask(taskId: string): VideoTaskContext | undefined {
     return this.tasks.get(taskId)
+  }
+
+  /**
+   * Atomically claim a task for the first delivery. Returns false if the task
+   * is unknown or already claimed, so a duplicate/concurrent callback is
+   * rejected before any async processing starts.
+   */
+  claimTask(taskId: string): boolean {
+    const task = this.tasks.get(taskId)
+    if (!task || task.deliveryClaimed) return false
+    task.deliveryClaimed = true
+    task.deliveryClaimAt = Date.now()
+    this.saveToDisk()
+    return true
   }
 
   /**

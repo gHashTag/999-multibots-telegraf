@@ -503,7 +503,11 @@ async function sendVideoDirectly(
 // t27-plumbing: body size cap is transport plumbing, not a business rule
 const CALLBACK_MAX_BYTES = 1024 * 1024
 
-const callbackRateLimit = rateLimit({
+// Two buckets: authenticated callbacks get the real 120/5min budget;
+// unauthenticated probes get a separate small budget so junk cannot consume
+// the bucket a real provider callback needs. The key is req.ip with the app's
+// trust-proxy setting (Caddy's X-Forwarded-For), not the Caddy loopback.
+const authenticatedRateLimit = rateLimit({
   windowMs: 5 * 60 * 1000,
   limit: 120,
   standardHeaders: 'draft-7',
@@ -511,6 +515,22 @@ const callbackRateLimit = rateLimit({
   handler: (_req: any, res: any) =>
     res.status(429).json({ error: 'too many requests' }),
 })
+
+const rejectedRateLimit = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req: any, res: any) =>
+    res.status(429).json({ error: 'too many requests' }),
+})
+
+const callbackRateLimit = (req: any, res: any, next: any) => {
+  const token = req.query.cb
+  const id = req.params?.telegramId
+  const valid = id ? verifyCallbackToken(id, token) : false
+  return (valid ? authenticatedRateLimit : rejectedRateLimit)(req, res, next)
+}
 
 const callbackSizeLimit = (req: any, res: any, next: any) => {
   const length = Number(req.headers['content-length'] || 0)
@@ -599,6 +619,26 @@ router.post(
           }
         )
         return res.status(403).json({ error: 'task recipient mismatch' })
+      }
+
+      // Idempotency: claim the task before the first async delivery so a
+      // duplicate/concurrent callback is rejected instead of processing twice.
+      if (taskId && task && task.deliveryClaimed) {
+        logger.warn(
+          '⚠️ [VIDEO WEBHOOK] Duplicate callback — task already claimed',
+          {
+            taskId,
+            telegramId: telegramIdFromUrl,
+          }
+        )
+        return res.status(409).json({ error: 'duplicate callback' })
+      }
+      if (taskId && !videoTaskStore.claimTask(taskId)) {
+        logger.warn('⚠️ [VIDEO WEBHOOK] Duplicate callback — claim lost', {
+          taskId,
+          telegramId: telegramIdFromUrl,
+        })
+        return res.status(409).json({ error: 'duplicate callback' })
       }
 
       // Respond 202 only after authentication and task verification.
