@@ -42,6 +42,44 @@ export function getModelLabel(modelId: string): string {
   return entry ? entry.label_en : modelId
 }
 
+export interface ChatMode {
+  id: string
+  label_ru: string
+  label_en: string
+  systemPrompt: string
+  defaultModel: keyof typeof AI_CHAT_MODELS
+}
+
+export const CHAT_MODES: Record<string, ChatMode> = {
+  default: {
+    id: 'default',
+    label_ru: 'Обычный чат',
+    label_en: 'Default Chat',
+    systemPrompt:
+      'You are a helpful AI assistant (Hermes). You have persistent memory of previous conversations. Reply in the same language the user writes in.',
+    defaultModel: 'deepseek',
+  },
+  fpga: {
+    id: 'fpga',
+    label_ru: 'FPGA',
+    label_en: 'FPGA',
+    systemPrompt:
+      'You are IGLA CODER FPGA mode. You implement ternary quantized models on Artix-7. ' +
+      'Follow these quantization rules: ' +
+      'val_loss ≤ 1e-3, KL divergence ≤ 1e-4, argmax confidence ≥ 99.9%, gap ≥ 0.5. ' +
+      'Apply ternary quantization to reduce model size while maintaining accuracy.',
+    defaultModel: 'deepseek',
+  },
+  training: {
+    id: 'training',
+    label_ru: 'Обучение',
+    label_en: 'Training',
+    systemPrompt:
+      'You are a coding agent powered by the {{model}} model.\n\nStay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it.\n\nExplore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository.',
+    defaultModel: 'deepseek',
+  },
+}
+
 const MAX_CONTEXT_MESSAGES = 20
 
 /**
