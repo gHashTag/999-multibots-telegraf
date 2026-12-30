@@ -13,9 +13,9 @@ export const FENCE = "room-project" satisfies string;
 export const PATH_ARG = "path" satisfies string;
 export const FILES_MAX = 32 satisfies number;
 export const PATH_MAX = 96 satisfies number;
-export const FILE_BYTES_MAX = 65536 satisfies number;
-export const TOTAL_BYTES_MAX = 262144 satisfies number;
-export const BODY_BYTES = 327680 satisfies number;
+export const FILE_BYTES_MAX = 131072 satisfies number;
+export const TOTAL_BYTES_MAX = 393216 satisfies number;
+export const BODY_BYTES = 458752 satisfies number;
 export const BG = "#000000" satisfies string;
 export const TEXT = "#f8f8f8" satisfies string;
 export const MUTED = "#a6a6a6" satisfies string;
@@ -26,7 +26,7 @@ export const PILL_PX = 999 satisfies number;
 export const APPS_FROM = "app-tabs" satisfies string;
 export const EXTS = ["html", "css", "js", "svg", "txt", "json"] as const satisfies readonly [string, string, string, string, string, string];
 export const HISTORY_KEEP = 20 satisfies number;
-export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'" satisfies string;
+export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'" satisfies string;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.

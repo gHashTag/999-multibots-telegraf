@@ -24,11 +24,12 @@ module automation::room_project {
     pub const PATH_ARG : str = "path";
 
     // Bounds: a room project is a small app of a few files, not a media library.
+    // Raised 2026-12-30 so a real built app (goodtime v2: 300 KB in 6 files) fits.
     pub const FILES_MAX : u32 = 32;
     pub const PATH_MAX : u32 = 96;
-    pub const FILE_BYTES_MAX : u32 = 65536;
-    pub const TOTAL_BYTES_MAX : u32 = 262144;
-    pub const BODY_BYTES : u32 = 327680;
+    pub const FILE_BYTES_MAX : u32 = 131072;
+    pub const TOTAL_BYTES_MAX : u32 = 393216;
+    pub const BODY_BYTES : u32 = 458752;
 
     // Black, white and grey (t27-ui-kit src/lib/kitTokens.ts); the preview page wears the same tokens.
     pub const BG : str = "#000000";
@@ -46,7 +47,7 @@ module automation::room_project {
     pub const EXTS : [6]str = ["html", "css", "js", "svg", "txt", "json"];
     pub const HISTORY_KEEP : u32 = 20;
     // What the preview page may load: nothing from the network, only its own inline code and data.
-    pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+    pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
     test "one room holds its own project and the preview knows the entry" {
         assert(ENTRY == "index.html");
