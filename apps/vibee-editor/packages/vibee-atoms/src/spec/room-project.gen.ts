@@ -27,6 +27,8 @@ export const APPS_FROM = "app-tabs" satisfies string;
 export const EXTS = ["html", "css", "js", "svg", "txt", "json"] as const satisfies readonly [string, string, string, string, string, string];
 export const HISTORY_KEEP = 20 satisfies number;
 export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'" satisfies string;
+export const DEFAULT_ENTRY = "index.html" satisfies string;
+export const DEFAULT_INDEX_HTML = "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'><meta name='robots' content='noindex'><title>{name}</title></head><body><main><section class='screen screen--story'><div class='track' style='--slides:1;--step:100'><div class='stage'><h1>{name}</h1><p>Welcome to {name} in T27.</p><button class='kit-primary wide' data-go='catalog'>Explore</button></div></section></section></main></body></html>" satisfies string;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -34,7 +36,7 @@ export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; scrip
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROUTE", "ENTRY", "FENCE", "PATH_ARG", "FILES_MAX", "PATH_MAX", "FILE_BYTES_MAX", "TOTAL_BYTES_MAX", "BODY_BYTES", "BG", "TEXT", "MUTED", "LINE", "SURFACE", "TOUCH_PX", "PILL_PX", "APPS_FROM", "EXTS", "HISTORY_KEEP", "PREVIEW_CSP"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROUTE", "ENTRY", "FENCE", "PATH_ARG", "FILES_MAX", "PATH_MAX", "FILE_BYTES_MAX", "TOTAL_BYTES_MAX", "BODY_BYTES", "BG", "TEXT", "MUTED", "LINE", "SURFACE", "TOUCH_PX", "PILL_PX", "APPS_FROM", "EXTS", "HISTORY_KEEP", "PREVIEW_CSP", "DEFAULT_ENTRY", "DEFAULT_INDEX_HTML"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
