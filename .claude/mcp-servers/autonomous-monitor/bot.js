@@ -248,7 +248,7 @@ async function startBot() {
     console.error('❌ AGENT_TELEGRAM_BOT not set in Infisical')
     console.log('ℹ️  Add AGENT_TELEGRAM_BOT to Infisical:')
     console.log('   Dashboard → 999-agents-telegraf → dev')
-    console.log('   Secret: AGENT_TELEGRAM_BOT = <your-bot-token>')
+    console.log('   Secret: AGENT_TELEGRAM_BOT = <your-bot-token>') // secret-guard-ok: printed placeholder template, no token value on the line
     process.exit(1)
   }
 
