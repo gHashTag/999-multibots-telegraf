@@ -316,10 +316,9 @@
 }
 .room-workspace__code {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 8px;
-  min-height: 0;
 }
 .room-workspace__new {
   display: flex;
@@ -343,6 +342,7 @@
 }
 .room-workspace__row {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -352,9 +352,11 @@
   font-size: 12px;
 }
 .room-workspace__note {
+  flex: 0 0 auto;
   margin: 0;
   color: var(--kit-muted);
   font-size: 12px;
+  line-height: 1.4;
 }
 .room-workspace__apps {
   display: grid;

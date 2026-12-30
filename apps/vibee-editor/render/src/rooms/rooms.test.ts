@@ -56,6 +56,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   let base = ''
   const told: string[] = []
   const heard: any[] = []
+  let builderReply = 'built'
   const names: Record<string, string> = {
     '1': 'boss',
     '2': 'guest_one',
@@ -70,7 +71,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
       isAdmin: async id => id === '1',
       door: async line => {
         heard.push(line)
-        return { ok: true, text: 'built' }
+        return { ok: true, text: builderReply }
       },
       tell: async (_db, id, words) => {
         told.push(`${id}: ${(words('ru') as any).text}`)
@@ -257,6 +258,37 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
         entry: 'index.html',
       })).status
     ).toBe(400)
+  })
+  it('Builder saves its page into this room and drops a path that leaves it', async () => {
+    builderReply = [
+      'Here is the page.',
+      '```room-project path=index.html',
+      '<h1>Builder page</h1>',
+      '```',
+      '```room-project path=../x',
+      'escape',
+      '```',
+      '```room-project path=run.sh',
+      'rm -rf /',
+      '```',
+    ].join('\n')
+    await call('1', '/builder', { do: 'say', text: 'make a page', agent: 'builder' })
+    const deadline = Date.now() + 3000
+    let seen: any = await call('1', '/builder/project')
+    while (
+      seen.project?.files['index.html'] !== '<h1>Builder page</h1>' &&
+      Date.now() < deadline
+    ) {
+      await new Promise(r => setTimeout(r, 50))
+      seen = await call('1', '/builder/project')
+    }
+    expect(seen.project.files).toEqual({ 'index.html': '<h1>Builder page</h1>' })
+    // No file might leave the project or end in something other than web text.
+    expect(Object.keys(seen.project.files)).not.toContain('../x')
+    expect(Object.keys(seen.project.files)).not.toContain('run.sh')
+    // The page went into this room, not into another one.
+    expect((await call('1', G + '/project')).project).toBeNull()
+    builderReply = 'built'
   })
   it('one room knows nothing of another', async () => {
     await call('2', G, { do: 'accept' })
