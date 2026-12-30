@@ -1,0 +1,4 @@
+{"who": "144022506", "tool": "room_project_write", "args": {"room": "builder", "agent_name": "builder", "files": {"index.html": "<h1>from foreign</h1>"}, "entry": "index.html"}, "isError": true, "text": "no_room"}
+{"who": "144022504", "tool": "room_project_write", "args": {"room": "builder", "agent_name": "builder", "files": {"../x": "escape", "index.html": "<h1>x</h1>"}, "entry": "index.html"}, "isError": true, "text": "project"}
+{"who": "144022504", "tool": "room_project_write", "args": {"room": "builder", "agent_name": "builder", "files": {"index.html": "<h1>x</h1>", "run.sh": "echo nope"}, "entry": "index.html"}, "isError": true, "text": "project"}
+{"who": "144022504", "tool": "room_project_read", "args": {"room": "builder", "agent_name": "builder"}, "isError": false, "text": "{\n \"room\": \"builder\",\n \"project\": null,\n \"history\": []\n}"}

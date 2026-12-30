@@ -1,0 +1,12 @@
+[
+  {
+    "room": "builder",
+    "entry": "index.html",
+    "rev": 2,
+    "updated_by": "144022504",
+    "updated_at": "2026-12-30T14:25:09.052Z",
+    "files": {
+      "index.html": "<!DOCTYPE html><html><head><title>Builder MCP live</title><style>body{background:#000;color:#f8f8f8;font-family:sans-serif;padding:24px}button{min-height:44px;border-radius:999px;background:#000;color:#f8f8f8;border:1px solid #333;padding:0 20px}</style></head><body><h1>Builder MCP live</h1><button>Press</button></body></html>"
+    }
+  }
+]

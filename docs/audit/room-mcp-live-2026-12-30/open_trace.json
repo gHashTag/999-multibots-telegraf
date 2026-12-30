@@ -1,0 +1,57 @@
+[
+  {
+    "id": "1",
+    "at": "2026-12-30T14:06:54.561Z",
+    "agent_name": "builder",
+    "tool": "room_project_write",
+    "room": "builder",
+    "actor": "144022506",
+    "ok": false,
+    "error": "no_room",
+    "ms": 39
+  },
+  {
+    "id": "2",
+    "at": "2026-12-30T14:06:54.569Z",
+    "agent_name": "builder",
+    "tool": "room_project_write",
+    "room": "builder",
+    "actor": "144022504",
+    "ok": false,
+    "error": "project",
+    "ms": 1
+  },
+  {
+    "id": "3",
+    "at": "2026-12-30T14:06:54.578Z",
+    "agent_name": "builder",
+    "tool": "room_project_write",
+    "room": "builder",
+    "actor": "144022504",
+    "ok": false,
+    "error": "project",
+    "ms": 1
+  },
+  {
+    "id": "4",
+    "at": "2026-12-30T14:06:54.588Z",
+    "agent_name": "builder",
+    "tool": "room_project_read",
+    "room": "builder",
+    "actor": "144022504",
+    "ok": true,
+    "error": null,
+    "ms": 3
+  },
+  {
+    "id": "5",
+    "at": "2026-12-30T14:25:09.054Z",
+    "agent_name": "builder",
+    "tool": "room_project_write",
+    "room": "builder",
+    "actor": "144022504",
+    "ok": true,
+    "error": null,
+    "ms": 45
+  }
+]
