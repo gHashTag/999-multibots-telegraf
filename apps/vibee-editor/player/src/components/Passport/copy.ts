@@ -96,6 +96,7 @@ const en = {
   planFree: 'Open without payment',
   planOff: 'Not active',
   planJoin: 'Join the club',
+  planPay: 'Pay for the club',
   planManage:
     'Renewal is managed in Telegram: Settings → My Stars → subscriptions. After you cancel, access stays until the paid date.',
   actions: 'Actions',
@@ -274,6 +275,7 @@ const ru: Copy = {
   planFree: 'Открыто без оплаты',
   planOff: 'Не активна',
   planJoin: 'Вступить в клуб',
+  planPay: 'Заплатить за клуб',
   planManage:
     'Продление управляется в Telegram: Настройки → Мои звёзды → подписки. После отмены доступ остаётся до оплаченной даты.',
   actions: 'Действия',

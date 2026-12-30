@@ -607,14 +607,18 @@ export function PassportPage() {
                 : t.planOff}
           </p>
           {club.paid ? (
-            <p className="pass-note">{t.planManage}</p>
+            <div className="pass-row">
+              <KitLink to="/pay">{t.planPay}</KitLink>
+            </div>
           ) : (
             !club.active && (
               <div className="pass-row">
                 <KitLink to="/profile">{t.planJoin}</KitLink>
+                <KitLink to="/pay">{t.planPay}</KitLink>
               </div>
             )
           )}
+          {club.paid && <p className="pass-note">{t.planManage}</p>}
         </section>
       )}
 
