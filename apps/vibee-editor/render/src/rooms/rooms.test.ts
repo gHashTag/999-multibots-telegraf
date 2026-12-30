@@ -32,6 +32,19 @@ describe('what an agent of a room hears', () => {
  * to an EMPTY database. Without one they are skipped, and the release says so.
  */
 const DB = process.env.ROOMS_DB
+const DB_NAME = typeof DB === 'string' ? DB.replace(/.*\/([^?]+).*/, '$1') : ''
+const SAFE_FOR_TRUNCATE = DB_NAME.endsWith('_test')
+
+// Guard: never TRUNCATE a database that is not explicitly a test database.
+if (DB && !SAFE_FOR_TRUNCATE) {
+  throw new Error(
+    `ROOMS_DB points to '${DB_NAME}', which does not end with '_test'. Refusing to run destructive tests against a non-test database.`
+  )
+}
+
+// Set by individual tests to force the seed INSERT to throw, proving room
+// creation does not depend on the project seed succeeding.
+let shouldForceSeedError = false
 const quote = (v: unknown) =>
   v === null || v === undefined
     ? 'NULL'
@@ -40,6 +53,14 @@ const quote = (v: unknown) =>
       : `'${String(v).replace(/'/g, "''")}'`
 const query: RoomDeps['db']['query'] = async (sql, params = []) => {
   const text = sql.replace(/\$(\d+)/g, (_, i) => quote(params[Number(i) - 1]))
+  // Forced seed error: throw on INSERT into team_room_projects so tests can
+  // prove room creation survives a failed project seed.
+  if (
+    shouldForceSeedError &&
+    /insert\s+into\s+team_room_projects/i.test(text)
+  ) {
+    throw new Error('forced seed error')
+  }
   const gives = /^\s*select|returning/i.test(text)
   const out = execFileSync('psql', [
     DB!,
@@ -402,5 +423,44 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     expect(pa.project.files['index.html']).toContain('Parallel A')
     expect(pb.project.files['index.html']).toContain('Parallel B')
     expect(pa.project.files['index.html']).not.toContain('Parallel B')
+  })
+
+  it('concurrent seed of the same room keeps one project with rev 1', async () => {
+    const created = await call('1', '', { name: 'Race Room' })
+    expect(created.ok).toBe(true)
+    const id = created.id
+    // Two concurrent inserts into the same room row: ON CONFLICT DO NOTHING
+    // makes the first writer win, rev stays 1.
+    await Promise.all([
+      query(
+        `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+         VALUES ($1, $2::jsonb, 'index.html', 1, '1', now())
+         ON CONFLICT (room) DO NOTHING`,
+        [id, JSON.stringify({ 'index.html': '<h1>first</h1>' })]
+      ),
+      query(
+        `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+         VALUES ($1, $2::jsonb, 'index.html', 1, '1', now())
+         ON CONFLICT (room) DO NOTHING`,
+        [id, JSON.stringify({ 'index.html': '<h1>second</h1>' })]
+      ),
+    ])
+    const seen = await call('1', `/${id}/project`)
+    expect(seen.ok).toBe(true)
+    expect(seen.project.rev).toBe(1)
+  })
+
+  it('a forced seed error does not fail room creation', async () => {
+    shouldForceSeedError = true
+    try {
+      const created = await call('1', '', { name: 'Error Room' })
+      expect(created.ok).toBe(true)
+      expect(created.id).toBeDefined()
+      // Room exists but has no project: the seed threw and was caught.
+      const seen = await call('1', `/${created.id}/project`)
+      expect(seen.project).toBeNull()
+    } finally {
+      shouldForceSeedError = false
+    }
   })
 })
