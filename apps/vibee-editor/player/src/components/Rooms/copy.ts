@@ -33,6 +33,24 @@ export interface RoomCopy {
   gone: string
   back: string
   privacy: string
+  workspace: {
+    title: string
+    view: string
+    preview: string
+    code: string
+    files: string
+    addFile: string
+    fileName: string
+    create: string
+    save: string
+    saving: string
+    saved: string
+    failed: string
+    reset: string
+    dirty: string
+    apps: string
+    errors: Record<string, string>
+  }
   law: readonly string[]
   errors: Record<string, string>
 }
@@ -74,6 +92,29 @@ const RU: RoomCopy = {
   gone: 'Такого чата нет или тебя в нём нет.', // cyrillic-ok
   back: 'К своим чатам', // cyrillic-ok
   privacy: 'Кто что видит', // cyrillic-ok
+  workspace: {
+    title: 'Проект чата', // cyrillic-ok
+    view: 'Вид', // cyrillic-ok
+    preview: 'Превью', // cyrillic-ok
+    code: 'Код', // cyrillic-ok
+    files: 'Файлы', // cyrillic-ok
+    addFile: 'Новый файл', // cyrillic-ok
+    fileName: 'Имя файла', // cyrillic-ok
+    create: 'Создать', // cyrillic-ok
+    save: 'Сохранить', // cyrillic-ok
+    saving: 'Сохраняю…', // cyrillic-ok
+    saved: 'Проект сохранён', // cyrillic-ok
+    failed: 'Не сохранился', // cyrillic-ok
+    reset: 'Сбросить', // cyrillic-ok
+    dirty: 'Есть несохранённые правки', // cyrillic-ok
+    apps: 'Приложения T27', // cyrillic-ok
+    errors: {
+      project: 'Файлы не подходят: проверь имена и размер.', // cyrillic-ok
+      too_large: 'Проект слишком большой.', // cyrillic-ok
+      network: 'Нет связи.', // cyrillic-ok
+      unauthorized: 'Войди через Telegram.', // cyrillic-ok
+    },
+  },
   law: [
     'Чат видят только его участники. Для остальных его не существует.', // cyrillic-ok
     'Новый участник читает с момента входа. Прежние сообщения видит владелец и те, кто уже был внутри.', // cyrillic-ok
@@ -129,6 +170,29 @@ const EN: RoomCopy = {
   gone: 'There is no such chat, or you are not in it.',
   back: 'To my chats',
   privacy: 'Who sees what',
+  workspace: {
+    title: 'Chat project',
+    view: 'View',
+    preview: 'Preview',
+    code: 'Code',
+    files: 'Files',
+    addFile: 'New file',
+    fileName: 'File name',
+    create: 'Create',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Project saved',
+    failed: 'Not saved',
+    reset: 'Reset',
+    dirty: 'Unsaved changes',
+    apps: 'T27 apps',
+    errors: {
+      project: 'Files are not valid: check names and sizes.',
+      too_large: 'The project is too large.',
+      network: 'No connection.',
+      unauthorized: 'Sign in with Telegram.',
+    },
+  },
   law: [
     'Only its members see this chat. For everybody else it does not exist.',
     'A new member reads from the moment of joining. Earlier messages stay with the owner and those who were there.',
