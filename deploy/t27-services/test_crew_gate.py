@@ -374,6 +374,18 @@ class Workshop(unittest.TestCase):
         self.assertEqual(said["blocked"], "secret")
         self.assertNotIn(body, json.dumps(said))
 
+    def test_a_line_too_long_to_be_judged_is_refused_by_name(self):
+        run, said = self.committed("a.py", "ok = 1\nx = '" + "a" * self.g.SPEC.LINE_MAX_CHARS + "'\n")
+        self.assertEqual((said["blocked"], said["at"]), ("line too long", "a.py:2"))
+        with self.key():
+            self.assertEqual(self.g.open_pr(run, "r", said["commit"]), {"ok": False, "error": "line too long", "at": "a.py:2"})
+
+    def test_a_scan_that_runs_out_of_time_is_a_refusal(self):
+        with mock.patch.object(self.g.SPEC, "SCAN_SECONDS", 0.001):
+            run, said = self.committed("a.py", "ok = 1\n")
+            self.assertEqual((said["blocked"], said["files"][0]["patch"]), ("not judged", ""))
+            self.refused(run, said, "not judged")
+
     def test_letters_a_screen_does_not_show_are_refused(self):
         hidden = "".join(chr(0xE0100 + i) for i in range(60))
         for line in (f"ok{hidden}\n", "a\u3164 = 1\n", "a\u115fb\n", "x\ufe0f\n", "\u26a0\ufe0f\ufe0f\n", "a\u2800b\n", "a\u034fb\n"):
@@ -630,7 +642,32 @@ class There(unittest.TestCase):
         self.assertIn("/opt/zig-x", g.box_env("a" * 12)["PATH"].split(":"))
 
 
+TIMED = """
+import importlib.util, sys, time
+spec = importlib.util.spec_from_file_location("g", sys.argv[1])
+g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+size = 8 * 1048576
+seeds = ["token=", "token", "token = ", 'token="', 'token="a1', "token=a1", "token" + " " * 200, "token:" + " " * 200, "token: a ",
+         "password=abc123abc123 #", "eyJ", "eyJaaaaaaaaaaaa.eyJ", "-----BEGIN A", "-----BEGIN PRIVATE KEY", "://a", "://a:", "Bearer ",
+         "sk-", "AIza", "ghp_", "github_pat_", "xoxb-", "AKIA", "12345678:", "a"]
+texts = [(x * (size // len(x) + 1))[:size] for x in seeds]
+for one in [*g.HELD, *g.SECRET]:
+    for seed, text in zip(seeds, texts):
+        began = time.monotonic()
+        one.sub("", text)
+        if time.monotonic() - began > 6:
+            sys.exit(f"slow on {seed[:20]!r}: {one.pattern[:60]}")
+"""
+
+
 class Secrets(unittest.TestCase):
+    def test_no_pattern_hangs_on_hostile_text_of_a_whole_patch(self):
+        try:
+            r = subprocess.run([sys.executable, "-B", "-c", TIMED, gate().__file__], capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            self.fail("a pattern does not end")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+
     def test_what_is_cut(self):
         g = gate()
         for said in ("password: x", "Password = y9", '"api_key": "abc123"', "api-key='q'", "AIza" + "Sy0" * 11, "DB_SECRET=zz", "token: 1"):
