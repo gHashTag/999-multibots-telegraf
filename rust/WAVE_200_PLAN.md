@@ -9,9 +9,11 @@
 ## Literature Review
 
 ### Academic Reference
+
 **TFix+: Self-configuring Hybrid Timeout Bug Fixing for Cloud Systems** (Zhang et al., IEEE/ACM 2021) — [arXiv](https://ar5iv.labs.arxiv.org/html/2110.04101)
 
 This paper analyzes timeout bugs in large-scale cloud systems (Hadoop, HDFS, Yarn, HBase, MapReduce). Key findings:
+
 - **78% of production timeout bugs** stem from missing timeouts or misconfigured values.
 - **Self-configuring timeout primitives:** Runtime history should inform timeout values rather than hard-coding them.
 - **Hybrid static/dynamic analysis:** Static taint analysis finds missing-timeout code paths; runtime tracing validates whether the timeout is actually triggered.
@@ -19,9 +21,11 @@ This paper analyzes timeout bugs in large-scale cloud systems (Hadoop, HDFS, Yar
 For our Telegram bot handlers, this confirms that centralized timeout helpers (like `send_message_timeout` and `dialogue_update_timeout`) are a necessity, not a luxury — and that every bare API call is a latent timeout bug.
 
 ### Engineering Reference
+
 **Method Overloading the Circuit** (ACM SoCC 2022) — [PDF](https://christophermeiklejohn.com/publications/socc2022-preprint.pdf)
 
 This paper studies circuit-breaker designs in microservices (Netflix/Hystrix, Envoy, DoorDash). Key insight:
+
 - **Fine-grained wrapper scoping:** Wrapping RPCs at the method/path level (rather than per-service) prevents over-tripping and cascading failures.
 - **API-call wrappers as resilience primitives:** Timeouts, retries, and circuit breakers should be treated as first-class infrastructure around every external API boundary.
 
@@ -42,9 +46,11 @@ This paper studies circuit-breaker designs in microservices (Netflix/Hystrix, En
 ## Fix 1 — `digital_avatar_body.rs` timeout wrappers (2 dialogue.update + 5 send_message)
 
 ### Problem
+
 `digital_avatar_body.rs` contains a two-step FSM for selecting a body style and uploading a face photo for digital avatar generation. Both `dialogue.update` calls and all `bot.send_message` calls are bare.
 
 ### Changes
+
 - Add `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrap both `dialogue.update` calls with `dialogue_update_timeout`.
 - Wrap all `bot.send_message` calls with `send_message_timeout`.
@@ -54,9 +60,11 @@ This paper studies circuit-breaker designs in microservices (Netflix/Hystrix, En
 ## Fix 2 — `face_swap.rs` timeout wrappers (2 dialogue.update + 7 send_message)
 
 ### Problem
+
 `face_swap.rs` contains a three-step FSM for collecting two photos and dispatching a face-swap job. Both `dialogue.update` calls and all `bot.send_message` calls are bare.
 
 ### Changes
+
 - Add imports and wrap both `dialogue.update` calls.
 - Wrap all `bot.send_message` calls including back_cancel keyboard, error replies, balance deduction, and dispatch flow.
 
@@ -65,9 +73,11 @@ This paper studies circuit-breaker designs in microservices (Netflix/Hystrix, En
 ## Fix 3 — `ai_photoshop.rs` timeout wrappers (2 dialogue.update + 7 send_message)
 
 ### Problem
+
 `ai_photoshop.rs` contains a three-step FSM for collecting an image, collecting an edit prompt, and dispatching an AI Photoshop job. Both `dialogue.update` calls and all `bot.send_message` calls are bare.
 
 ### Changes
+
 - Add imports and wrap both `dialogue.update` calls.
 - Wrap all `bot.send_message` calls including back_cancel keyboard, error replies, validation, balance deduction, and dispatch flow.
 

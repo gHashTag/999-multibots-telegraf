@@ -7,11 +7,11 @@ import {
   DEX_CONFIG,
   isTokenDeployed,
   isDaoCreated,
-} from '../config/web3';
-import { WalletConnectButton } from './WalletConnect';
+} from '../config/web3'
+import { WalletConnectButton } from './WalletConnect'
 
 interface TokenomicsSectionProps {
-  lang: 'en' | 'ru';
+  lang: 'en' | 'ru'
 }
 
 const translations = {
@@ -47,16 +47,16 @@ const translations = {
     founder: 'Основатель',
     sale: 'Продажа',
   },
-};
+}
 
 export function TokenomicsSection({ lang }: TokenomicsSectionProps) {
-  const t = translations[lang];
-  const tokenDeployed = isTokenDeployed();
-  const daoCreated = isDaoCreated();
+  const t = translations[lang]
+  const tokenDeployed = isTokenDeployed()
+  const daoCreated = isDaoCreated()
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US').format(num);
-  };
+    return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US').format(num)
+  }
 
   return (
     <section className="tokenomics-section">
@@ -72,29 +72,33 @@ export function TokenomicsSection({ lang }: TokenomicsSectionProps) {
         <div className="tokenomics-content">
           {/* Distribution Grid */}
           <div className="tokenomics-distribution">
-            {TOKENOMICS.map((item) => (
-              <div 
-                key={item.category} 
+            {TOKENOMICS.map(item => (
+              <div
+                key={item.category}
                 className="distribution-item"
                 style={{ borderColor: item.color }}
               >
                 <div className="distribution-bar">
-                  <div 
+                  <div
                     className="distribution-fill"
-                    style={{ 
+                    style={{
                       width: `${item.percentage}%`,
-                      backgroundColor: item.color
+                      backgroundColor: item.color,
                     }}
                   />
                 </div>
                 <div className="distribution-info">
                   <span className="distribution-category">
                     {lang === 'ru'
-                      ? (item.category === 'Founder' ? t.founder : t.sale)
-                      : item.category
-                    }
+                      ? item.category === 'Founder'
+                        ? t.founder
+                        : t.sale
+                      : item.category}
                   </span>
-                  <span className="distribution-percentage" style={{ color: item.color }}>
+                  <span
+                    className="distribution-percentage"
+                    style={{ color: item.color }}
+                  >
                     {item.percentage}%
                   </span>
                   <span className="distribution-tokens">
@@ -110,7 +114,9 @@ export function TokenomicsSection({ lang }: TokenomicsSectionProps) {
             <div className="info-grid">
               <div className="info-item">
                 <span className="info-label">{t.network}</span>
-                <span className="info-value">{lang === "ru" ? "Arbitrum One" : "Arbitrum One"}</span>
+                <span className="info-value">
+                  {lang === 'ru' ? 'Arbitrum One' : 'Arbitrum One'}
+                </span>
               </div>
               <div className="info-item">
                 <span className="info-label">{t.totalSupply}</span>
@@ -158,7 +164,10 @@ export function TokenomicsSection({ lang }: TokenomicsSectionProps) {
                   {t.joinDao}
                 </a>
               ) : (
-                <button className="token-action-btn secondary disabled" disabled>
+                <button
+                  className="token-action-btn secondary disabled"
+                  disabled
+                >
                   {t.joinDao}
                   <span className="btn-tooltip">{t.daoNotCreated}</span>
                 </button>
@@ -168,7 +177,7 @@ export function TokenomicsSection({ lang }: TokenomicsSectionProps) {
         </div>
       </div>
     </section>
-  );
+  )
 }
 
-export default TokenomicsSection;
+export default TokenomicsSection

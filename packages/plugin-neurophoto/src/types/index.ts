@@ -5,136 +5,136 @@
 
 export interface GenerateImageOptions {
   /** Text prompt for image generation */
-  prompt: string;
+  prompt: string
 
   /** Replicate model URL (e.g., "black-forest-labs/flux-schnell") */
-  modelUrl?: string;
+  modelUrl?: string
 
   /** Number of images to generate (1-4) */
-  numImages?: number;
+  numImages?: number
 
   /** Image aspect ratio */
-  aspectRatio?: '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '21:9';
+  aspectRatio?: '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '21:9'
 
   /** Negative prompt (what to avoid in the image) */
-  negativePrompt?: string;
+  negativePrompt?: string
 
   /** Image quality/steps (higher = better quality but slower) */
-  steps?: number;
+  steps?: number
 
   /** Guidance scale (how closely to follow the prompt) */
-  guidanceScale?: number;
+  guidanceScale?: number
 
   /** Random seed for reproducibility */
-  seed?: number;
+  seed?: number
 }
 
 export interface ImageGenerationResult {
   /** Whether generation was successful */
-  success: boolean;
+  success: boolean
 
   /** Array of generated image URLs */
-  imageUrls?: string[];
+  imageUrls?: string[]
 
   /** Error message if failed */
-  error?: string;
+  error?: string
 
   /** Additional metadata about generation */
   metadata?: {
-    prompt: string;
-    model: string;
-    generationTime?: number;
-    cost?: number;
-    requestId?: string;
-    loraUsed?: string;
-    triggerWord?: string;
-  };
+    prompt: string
+    model: string
+    generationTime?: number
+    cost?: number
+    requestId?: string
+    loraUsed?: string
+    triggerWord?: string
+  }
 }
 
 export interface ReplicateModel {
   /** Model unique identifier */
-  id: string;
+  id: string
 
   /** Human-readable model name */
-  name: string;
+  name: string
 
   /** Full Replicate model URL */
-  url: string;
+  url: string
 
   /** Model description */
-  description?: string;
+  description?: string
 
   /** Whether this is a custom user-trained model */
-  isCustom: boolean;
+  isCustom: boolean
 
   /** Model version/hash */
-  version?: string;
+  version?: string
 
   /** Estimated generation time in seconds */
-  estimatedTime?: number;
+  estimatedTime?: number
 
   /** Cost per generation in credits */
-  cost?: number;
+  cost?: number
 }
 
 export interface ReplicateServiceConfig {
   /** Replicate API key */
-  apiKey: string;
+  apiKey: string
 
   /** Default model to use */
-  defaultModel?: string;
+  defaultModel?: string
 
   /** Timeout for generation requests (ms) */
-  timeout?: number;
+  timeout?: number
 
   /** Max retries on failure */
-  maxRetries?: number;
+  maxRetries?: number
 }
 
 export interface LoRAConfig {
   /** URL or path to LoRA .safetensors file */
-  path: string;
+  path: string
 
   /** LoRA scale (0.5-1.5 recommended) */
-  scale: number;
+  scale: number
 
   /** Trigger word for this LoRA */
-  triggerWord?: string;
+  triggerWord?: string
 }
 
 export interface FalServiceConfig {
   /** Fal.ai API key */
-  apiKey: string;
+  apiKey: string
 
   /** Default model to use */
-  defaultModel?: string;
+  defaultModel?: string
 
   /** Default LoRA configuration */
-  defaultLoRA?: LoRAConfig;
+  defaultLoRA?: LoRAConfig
 
   /** Timeout for generation requests (ms) */
-  timeout?: number;
+  timeout?: number
 
   /** Max retries on failure */
-  maxRetries?: number;
+  maxRetries?: number
 }
 
 export interface PluginSettings {
   // Replicate settings
-  REPLICATE_API_KEY?: string;
-  DEFAULT_MODEL?: string;
-  MAX_IMAGES?: number;
-  ENABLE_CUSTOM_MODELS?: boolean;
+  REPLICATE_API_KEY?: string
+  DEFAULT_MODEL?: string
+  MAX_IMAGES?: number
+  ENABLE_CUSTOM_MODELS?: boolean
 
   // Fal.ai settings
-  FAL_KEY?: string;
-  FAL_DEFAULT_MODEL?: string;
-  FAL_DEFAULT_LORA_PATH?: string;
-  FAL_DEFAULT_LORA_SCALE?: number;
-  FAL_LORA_TRIGGER?: string;
+  FAL_KEY?: string
+  FAL_DEFAULT_MODEL?: string
+  FAL_DEFAULT_LORA_PATH?: string
+  FAL_DEFAULT_LORA_SCALE?: number
+  FAL_LORA_TRIGGER?: string
 
   // Provider selection
-  IMAGE_PROVIDER?: 'replicate' | 'fal';
+  IMAGE_PROVIDER?: 'replicate' | 'fal'
 }
 
 /**
@@ -152,6 +152,6 @@ export const DEFAULT_MODELS = {
 
   /** Realistic photography */
   REALISTIC_VISION: 'playgroundai/playground-v2.5-1024px-aesthetic',
-} as const;
+} as const
 
-export type ModelPreset = keyof typeof DEFAULT_MODELS;
+export type ModelPreset = keyof typeof DEFAULT_MODELS

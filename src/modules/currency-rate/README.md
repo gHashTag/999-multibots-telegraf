@@ -10,6 +10,7 @@
 ## 🚀 Использование
 
 ### Простой пример
+
 ```typescript
 import { getCurrentRate } from '@/modules/currency-rate'
 
@@ -19,6 +20,7 @@ console.log(`Курс USDT/RUB: ${rate}`)
 ```
 
 ### Расширенные опции
+
 ```typescript
 // Без использования кеша
 const freshRate = await getCurrentRate({ cache: false })
@@ -34,6 +36,7 @@ clearRateCache()
 ## ⚙️ Конфигурация
 
 Основные константы в модуле:
+
 - `CACHE_TTL`: 300000 (5 минут) - время жизни кеша
 - `DEFAULT_RATE`: 85 - значение по умолчанию при ошибках
 - `BYBIT_API_URL`: URL API Bybit для получения курса
@@ -57,10 +60,12 @@ jest currency-rate/index.test.ts
 Получает актуальный курс USDT/RUB.
 
 #### Параметры
+
 - `options.cache` (boolean, по умолчанию: true) - использовать ли кеширование
 - `options.fallback` (number, по умолчанию: 85) - значение при ошибке
 
 #### Возвращает
+
 - `Promise<number>` - текущий курс USDT/RUB (округленный до целого числа)
 
 ### clearRateCache()
@@ -79,6 +84,7 @@ jest currency-rate/index.test.ts
 ## 🛡️ Обработка ошибок
 
 Модуль автоматически обрабатывает:
+
 - Ошибки сети
 - Невалидные ответы API
 - Пустые или невалидные цены

@@ -28,7 +28,7 @@ export interface SnapResult {
 // Recomputes when tracks change (O(n log n) sort)
 // ===============================
 
-export const snapPointsAtom = atom((get) => {
+export const snapPointsAtom = atom(get => {
   const tracks = get(tracksAtom)
   const points: SnapPoint[] = []
 
@@ -145,7 +145,7 @@ export function findNearestSnapPoint(
 // Snap Action Atom
 // ===============================
 
-export const getSnappedFrameAtom = atom((get) => {
+export const getSnappedFrameAtom = atom(get => {
   const points = get(snapPointsAtom)
 
   return (
@@ -176,12 +176,12 @@ export const getSnappedFrameAtom = atom((get) => {
 
 export interface SnapSettings {
   enabled: boolean
-  threshold: number  // Frames within which to snap
+  threshold: number // Frames within which to snap
   snapToItems: boolean
   snapToMarkers: boolean
   snapToPlayhead: boolean
   snapToGrid: boolean
-  gridInterval: number  // Grid interval in frames
+  gridInterval: number // Grid interval in frames
 }
 
 export const defaultSnapSettings: SnapSettings = {
@@ -191,7 +191,7 @@ export const defaultSnapSettings: SnapSettings = {
   snapToMarkers: true,
   snapToPlayhead: true,
   snapToGrid: false,
-  gridInterval: 30,  // 1 second at 30fps
+  gridInterval: 30, // 1 second at 30fps
 }
 
 export const snapSettingsAtom = atom<SnapSettings>(defaultSnapSettings)

@@ -31,6 +31,7 @@
 **Problem:** 10 AI provider constructors (8 files) use `reqwest::Client::builder()...build().unwrap_or_default()`. Builder failures silently fall back to a default `Client` with different timeouts.
 
 **Files:**
+
 - `SILVER-RING-AI00/src/providers/openai.rs` (3 constructors)
 - `SILVER-RING-AI00/src/providers/replicate.rs`
 - `SILVER-RING-AI00/src/providers/elevenlabs.rs`
@@ -49,6 +50,7 @@
 **Problem:** Provider response parsing uses `unwrap_or_default()` on required fields, silently producing empty defaults.
 
 **Files:**
+
 - `SILVER-RING-AI00/src/providers/elevenlabs.rs:161` — voices list
 - `SILVER-RING-AI00/src/providers/kie.rs:315` — task_id formatting
 - `SILVER-RING-AI00/src/providers/hedra.rs:185` — anim_id formatting
@@ -62,6 +64,7 @@
 **Problem:** Payment callback handlers silently default missing parameters to empty strings instead of rejecting the callback.
 
 **Files:**
+
 - `SILVER-RING-PY00/src/robokassa.rs:51`
 - `SILVER-RING-PY00/src/x402.rs:65`
 - `SILVER-RING-PY00/src/ton.rs:82`

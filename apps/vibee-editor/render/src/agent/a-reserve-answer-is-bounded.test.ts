@@ -92,9 +92,13 @@ describe('the reserve answer is bounded', () => {
   it('402 is named as no funds whatever the body says', () => {
     const openrouter =
       '{"error":{"message":"This request requires more credits, or fewer max_tokens. You requested up to 16000 tokens, but can only afford 2506."}}'
-    expect(diagnose('reserve', 402, openrouter)).toContain('на ключе нет средств') // cyrillic-ok: quoted diagnose() text
+    expect(diagnose('reserve', 402, openrouter)).toContain(
+      'на ключе нет средств'
+    ) // cyrillic-ok: quoted diagnose() text
     expect(diagnose('reserve', 402, '')).toContain('на ключе нет средств') // cyrillic-ok: quoted diagnose() text
-    expect(diagnose('reserve', 400, 'requires more credits')).toContain('на ключе нет средств') // cyrillic-ok: quoted diagnose() text
+    expect(diagnose('reserve', 400, 'requires more credits')).toContain(
+      'на ключе нет средств'
+    ) // cyrillic-ok: quoted diagnose() text
     expect(diagnose('reserve', 401, '')).toContain('ключ недействителен') // cyrillic-ok: quoted diagnose() text
   })
 })

@@ -4,7 +4,8 @@ import type { BrowserDeps } from './routes'
 
 describe('handleBrowser reason branch reachability', () => {
   const mockDeps: BrowserDeps = {
-    getPool: async () => Promise.resolve({ query: async () => ({ rows: [] }) } as any),
+    getPool: async () =>
+      Promise.resolve({ query: async () => ({ rows: [] }) } as any),
     identity: () => null,
     driver: null,
     newToken: () => 'test-token',
@@ -14,7 +15,7 @@ describe('handleBrowser reason branch reachability', () => {
   it('should reach reason branch when identity returns reason object', async () => {
     const depsWithReason = {
       ...mockDeps,
-      identity: () => ({ reason: 'expired' })
+      identity: () => ({ reason: 'expired' }),
     }
 
     const mockReq = {
@@ -23,7 +24,7 @@ describe('handleBrowser reason branch reachability', () => {
     }
 
     const result = await handleBrowser(mockReq, depsWithReason)
-    
+
     expect(result.status).toBe(401)
     expect(result.body).toEqual({
       ok: false,
@@ -51,7 +52,7 @@ describe('handleBrowser reason branch reachability', () => {
         scroll: async () => {},
         start: async () => {},
         stop: async () => {},
-      } as any
+      } as any,
     }
 
     const mockReq = {
@@ -60,7 +61,7 @@ describe('handleBrowser reason branch reachability', () => {
     }
 
     const result = await handleBrowser(mockReq, depsWithString)
-    
+
     // Should not be 401 since identity is valid and driver is available
     expect(result.status).not.toBe(401)
   })

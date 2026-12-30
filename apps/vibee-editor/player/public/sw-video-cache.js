@@ -145,9 +145,7 @@ async function handleCacheFirst(request) {
     // Адрес литералом, а не из переменной: это файл из public/, Vite его не
     // обрабатывает и подстановки на сборке здесь не будет. Значение то же,
     // что стоит умолчанием у рендера (SELF_URL).
-    fetchUrl =
-      '/proxy/image?url=' +
-      encodeURIComponent(request.url)
+    fetchUrl = '/proxy/image?url=' + encodeURIComponent(request.url)
   }
 
   // Fetch from network

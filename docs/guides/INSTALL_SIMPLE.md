@@ -30,7 +30,7 @@
 
 ## ШАГ 5: Протестируй
 
-1. Нажми **"+ New query"** 
+1. Нажми **"+ New query"**
 2. Вставь этот код (замени 223757230 на свой telegram_id):
 
 ```sql
@@ -48,21 +48,27 @@ SELECT * FROM get_user_balance_stats_optimized(223757230);
 ## ❓ Если что-то не работает:
 
 ### Ошибка "function does not exist"
+
 - Убедись, что выполнил ШАГ 3
-- Проверь, что функция создалась: 
+- Проверь, что функция создалась:
+
 ```sql
 SELECT proname FROM pg_proc WHERE proname = 'get_user_balance_stats_optimized';
 ```
 
 ### Ошибка "relation payments_v2 does not exist"
+
 - Проверь, что у тебя есть таблица payments_v2:
+
 ```sql
 SELECT * FROM payments_v2 LIMIT 1;
 ```
 
 ### Нет данных в ответе
+
 - Проверь, что используешь правильный telegram_id
 - Проверь, что есть транзакции:
+
 ```sql
 SELECT COUNT(*) FROM payments_v2 WHERE telegram_id = 223757230;
 ```

@@ -41,21 +41,26 @@ const createTestTrack = (id: string, items: TrackItem[] = []): Track => ({
   solo: false,
 })
 
-const createTestItem = (id: string, trackId: string, startFrame: number = 0): TrackItem => ({
-  id,
-  trackId,
-  type: 'video',
-  startFrame,
-  durationInFrames: 100,
-  x: 0,
-  y: 0,
-  width: 1080,
-  height: 1920,
-  rotation: 0,
-  opacity: 1,
-  volume: 1,
-  playbackRate: 1,
-} as TrackItem)
+const createTestItem = (
+  id: string,
+  trackId: string,
+  startFrame: number = 0
+): TrackItem =>
+  ({
+    id,
+    trackId,
+    type: 'video',
+    startFrame,
+    durationInFrames: 100,
+    x: 0,
+    y: 0,
+    width: 1080,
+    height: 1920,
+    rotation: 0,
+    opacity: 1,
+    volume: 1,
+    playbackRate: 1,
+  }) as TrackItem
 
 // ===============================
 // Test Suites
@@ -150,7 +155,10 @@ describe('selectionAtom', () => {
 
     it('should not duplicate items when adding to selection', () => {
       store.set(selectItemsAtom, { itemIds: ['item-1', 'item-2'] })
-      store.set(selectItemsAtom, { itemIds: ['item-2', 'item-3'], addToSelection: true })
+      store.set(selectItemsAtom, {
+        itemIds: ['item-2', 'item-3'],
+        addToSelection: true,
+      })
 
       const selectedIds = store.get(selectedItemIdsAtom)
       expect(selectedIds).toEqual(['item-1', 'item-2', 'item-3'])
@@ -259,7 +267,9 @@ describe('selectionAtom', () => {
     })
 
     it('should not affect clipboard', () => {
-      store.set(clipboardAtom, [{ item: createTestItem('item-1', 'track-1'), trackType: 'video' }])
+      store.set(clipboardAtom, [
+        { item: createTestItem('item-1', 'track-1'), trackType: 'video' },
+      ])
 
       store.set(clearSelectionAtom)
 
@@ -548,7 +558,9 @@ describe('selectionAtom', () => {
 
       expect(pastedItems).toHaveLength(2)
       // Items should be at 500 and 600 (maintaining 100 frame offset)
-      const startFrames = pastedItems?.map(i => i.startFrame).sort((a, b) => a - b)
+      const startFrames = pastedItems
+        ?.map(i => i.startFrame)
+        .sort((a, b) => a - b)
       expect(startFrames).toEqual([500, 600])
     })
   })
@@ -663,7 +675,9 @@ describe('selectionAtom', () => {
     })
 
     it('should handle cut-paste workflow', () => {
-      const initialItemCount = store.get(tracksAtom).find(t => t.id === 'track-1')?.items.length
+      const initialItemCount = store
+        .get(tracksAtom)
+        .find(t => t.id === 'track-1')?.items.length
 
       // Select and cut
       store.set(selectItemsAtom, { itemIds: ['item-1'] })

@@ -1,1 +1,1 @@
-export { LikeAnimation } from './LikeAnimation';
+export { LikeAnimation } from './LikeAnimation'

@@ -1,7 +1,9 @@
 export const meta = {
   name: 'quality-gate',
-  description: 'Динамическая ревизия диффа: параллельные ревьюеры по измерениям + адверсариальная проверка каждой находки',
-  whenToUse: 'Перед мержем PR, особенно если дифф трогает деньги (payments_v2, балансы) или Telegram-сцены. args: { ref: "main...HEAD" | "main...feat/x", focus?: "краткий контекст задачи" }',
+  description:
+    'Динамическая ревизия диффа: параллельные ревьюеры по измерениям + адверсариальная проверка каждой находки',
+  whenToUse:
+    'Перед мержем PR, особенно если дифф трогает деньги (payments_v2, балансы) или Telegram-сцены. args: { ref: "main...HEAD" | "main...feat/x", focus?: "краткий контекст задачи" }',
   phases: [
     { title: 'Review', detail: 'по одному агенту на измерение' },
     { title: 'Verify', detail: 'скептик пытается опровергнуть каждую находку' },
@@ -72,8 +74,14 @@ const FINDINGS_SCHEMA = {
         properties: {
           file: { type: 'string' },
           line: { type: 'number' },
-          claim: { type: 'string', description: 'одно предложение: что сломано' },
-          scenario: { type: 'string', description: 'конкретный вход → неверный результат' },
+          claim: {
+            type: 'string',
+            description: 'одно предложение: что сломано',
+          },
+          scenario: {
+            type: 'string',
+            description: 'конкретный вход → неверный результат',
+          },
           severity: { type: 'string', enum: ['critical', 'major', 'minor'] },
         },
       },
@@ -95,22 +103,30 @@ const VERDICT_SCHEMA = {
 const results = await pipeline(
   DIMENSIONS,
   d =>
-    agent(d.prompt + '\nВерни только реальные находки; пусто — честный ответ.', {
-      label: `review:${d.key}`,
-      phase: 'Review',
-      schema: FINDINGS_SCHEMA,
-    }),
+    agent(
+      d.prompt + '\nВерни только реальные находки; пусто — честный ответ.',
+      {
+        label: `review:${d.key}`,
+        phase: 'Review',
+        schema: FINDINGS_SCHEMA,
+      }
+    ),
   (review, d) =>
     parallel(
-      (review?.findings || []).slice(0, 6).map(f => () =>
-        agent(
-          `Репо /Users/playra/999-multibots-telegraf. Попробуй ОПРОВЕРГНУТЬ находку ревью (измерение ${d.key}):
+      (review?.findings || []).slice(0, 6).map(
+        f => () =>
+          agent(
+            `Репо /Users/playra/999-multibots-telegraf. Попробуй ОПРОВЕРГНУТЬ находку ревью (измерение ${d.key}):
 Файл: ${f.file}:${f.line}
 Утверждение: ${f.claim}
 Сценарий: ${f.scenario}
 Прочитай реальный код вокруг (не только дифф). Если сценарий не воспроизводится, вход невозможен или защита есть выше/ниже по стеку — real=false с причиной. Сомневаешься — real=false.`,
-          { label: `verify:${d.key}`, phase: 'Verify', schema: VERDICT_SCHEMA }
-        ).then(v => ({ ...f, dimension: d.key, verdict: v }))
+            {
+              label: `verify:${d.key}`,
+              phase: 'Verify',
+              schema: VERDICT_SCHEMA,
+            }
+          ).then(v => ({ ...f, dimension: d.key, verdict: v }))
       )
     )
 )
@@ -118,5 +134,7 @@ const results = await pipeline(
 const all = results.filter(Boolean).flat().filter(Boolean)
 const confirmed = all.filter(f => f.verdict && f.verdict.real)
 const rejected = all.length - confirmed.length
-log(`Находок: ${all.length}, подтверждено: ${confirmed.length}, опровергнуто: ${rejected}`)
+log(
+  `Находок: ${all.length}, подтверждено: ${confirmed.length}, опровергнуто: ${rejected}`
+)
 return { ref: REF, confirmed, totalRaw: all.length }

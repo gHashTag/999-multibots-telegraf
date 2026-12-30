@@ -1,6 +1,7 @@
 # TASK.md — SILVER-RING-TG00
 
 ## Current Tasks
+
 - [x] FSM State enum with per-scene variants
 - [x] Keyboard builders
 - [x] Navigation router

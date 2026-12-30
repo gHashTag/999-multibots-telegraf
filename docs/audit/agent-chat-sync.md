@@ -26,7 +26,7 @@ separate client of the same endpoint.
 
 2. **"Взять" (Take) button gave zero feedback on its own tab** — it worked,
    but the only visible effect was on a different tab entirely. Fixed: haptic
-   + a 1.2s "Добавлено" state at the tap site.
+   - a 1.2s "Добавлено" state at the tap site.
 
 3. **Chat media preview broke on HEIC photos and voice memos.** Three
    independent extension-guessing copies (`ChatAssets.tsx` client-side,
@@ -96,7 +96,7 @@ All 233 flagged lines across 9 files were rewritten in English and the branch
 now passes `node scripts/no-cyrillic-guard.cjs range main..agent-chat-sync-audit`
 clean (exit 0). **Lesson for the next session, recorded here so it doesn't
 have to be relearned**: run the cyrillic guard against the branch range
-*before* claiming a commit is done, not after the user notices. `tri` now has
+_before_ claiming a commit is done, not after the user notices. `tri` now has
 a command for this — see below.
 
 ## Found, scoped, not built: profile editing is web-only

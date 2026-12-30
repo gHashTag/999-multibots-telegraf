@@ -1,18 +1,21 @@
 # Wave 179 Plan
 
 Date: 2026-06-16  
-Status: IN PROGRESS  
+Status: IN PROGRESS
 
 ## Literature Review
 
 ### 1. Graceful Degradation vs. Crash-Only Software
-Michael Nygard, *Release It!* 2nd Ed. — Chapter on "Stability Patterns" emphasizes that production services must **fail gracefully** rather than crash. A `panic!` in startup code transforms a configuration error into a total service outage. The correct pattern is to return a structured error that allows the caller (orchestrator, init system) to report the failure without aborting the process.
+
+Michael Nygard, _Release It!_ 2nd Ed. — Chapter on "Stability Patterns" emphasizes that production services must **fail gracefully** rather than crash. A `panic!` in startup code transforms a configuration error into a total service outage. The correct pattern is to return a structured error that allows the caller (orchestrator, init system) to report the failure without aborting the process.
 
 ### 2. Input Validation at Boundaries
+
 OWASP Input Validation Cheat Sheet — All user-provided identifiers must be validated at the earliest boundary before reaching business logic or data stores. For Telegram bots, `callback_query.from.id` is attacker-controlled (forged callbacks can be crafted with any integer value). A non-positive sentinel check is a lightweight defense-in-depth measure.
 
 ### 3. State Machine Consistency After TTL Expiry
-Martin Kleppmann, *Designing Data-Intensive Applications* — In-memory state machines with TTL eviction must treat expired state as a **terminal reset condition**, not as a silent default. Using `unwrap_or_default()` on optional state fields produces logically invalid output (empty strings, empty collections) that the downstream logic cannot distinguish from genuinely empty user input.
+
+Martin Kleppmann, _Designing Data-Intensive Applications_ — In-memory state machines with TTL eviction must treat expired state as a **terminal reset condition**, not as a silent default. Using `unwrap_or_default()` on optional state fields produces logically invalid output (empty strings, empty collections) that the downstream logic cannot distinguish from genuinely empty user input.
 
 ## Selected Fixes
 
@@ -27,6 +30,7 @@ Martin Kleppmann, *Designing Data-Intensive Applications* — In-memory state ma
 **Files:** `rings/SILVER-RING-SN00/src/payment.rs`, `face_swap.rs`, `avatar_transform.rs`, `image_to_video.rs`, `ai_photoshop.rs`, `remove_bg.rs`, `digital_avatar_body.rs`, `avatar_brain.rs`, `chat_with_avatar.rs`, `hedra_render.rs`  
 **Problem:** These callback handlers extract `telegram_id` from `q.from.id` and immediately call `load_lang_cb()` which queries the database. A forged or malformed callback with `id <= 0` issues a spurious DB lookup.  
 **Solution:** Add the standard sentinel guard pattern at the top of each callback handler, before any DB operation:
+
 ```rust
 let tid = q.from.id.0 as i64;
 if tid <= 0 {

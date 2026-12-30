@@ -3,6 +3,7 @@
 ## 📋 Prerequisites
 
 1. Install Fly.io CLI:
+
 ```bash
 brew install flyctl
 # or
@@ -10,6 +11,7 @@ curl -L https://fly.io/install.sh | sh
 ```
 
 2. Authenticate:
+
 ```bash
 flyctl auth login
 ```
@@ -17,11 +19,13 @@ flyctl auth login
 ## 🏗️ Project Structure
 
 ### Current Configuration
+
 - **fly.toml**: Fly.io app configuration (created)
 - **Dockerfile**: Multi-stage build with esbuild (already exists)
 - **Scripts**: deploy-fly.sh (created)
 
 ### Bot Farm Details (from commit 121574b41)
+
 - Originally deployed to VPS servers (212.86.115.30, 188.137.250.69)
 - Docker-based deployment with nginx reverse proxy
 - Multiple bots on ports 2999-3011
@@ -29,6 +33,7 @@ flyctl auth login
 ## 🚀 Deployment Steps
 
 ### 1. First-time Setup
+
 ```bash
 # Create app on Fly.io
 flyctl apps create 999-multibots-telegraf --org personal --region ams
@@ -44,6 +49,7 @@ flyctl secrets set --app 999-multibots-telegraf \
 ```
 
 ### 2. Deploy
+
 ```bash
 # Using script
 ./scripts/deploy/deploy-fly.sh
@@ -53,6 +59,7 @@ flyctl deploy --remote-only
 ```
 
 ### 3. Monitor
+
 ```bash
 # Check status
 flyctl status --app 999-multibots-telegraf
@@ -67,6 +74,7 @@ flyctl open --app 999-multibots-telegraf
 ## 🔧 Configuration Files
 
 ### fly.toml (current)
+
 ```toml
 app = "999-multibots-telegraf"
 primary_region = "ams"
@@ -95,6 +103,7 @@ primary_region = "ams"
 ```
 
 ### Dockerfile (already optimized for Fly.io)
+
 - Multi-stage build with esbuild
 - Port 3001 exposed
 - Non-root user
@@ -104,13 +113,13 @@ primary_region = "ams"
 
 ### Key Differences
 
-| VPS (Old) | Fly.io (New) |
-|-----------|--------------|
+| VPS (Old)                | Fly.io (New)          |
+| ------------------------ | --------------------- |
 | Multiple ports 2999-3011 | Single app, port 3001 |
-| SSH access | `flyctl ssh console` |
-| Manual nginx config | Automatic HTTPS |
-| rsync deployment | `flyctl deploy` |
-| Custom health checks | Fly.io health checks |
+| SSH access               | `flyctl ssh console`  |
+| Manual nginx config      | Automatic HTTPS       |
+| rsync deployment         | `flyctl deploy`       |
+| Custom health checks     | Fly.io health checks  |
 
 ### Migration Checklist
 
@@ -124,7 +133,9 @@ primary_region = "ams"
 ## 🐛 Troubleshooting
 
 ### Token Issues
+
 Current tokens are expired. To get new tokens:
+
 ```bash
 # Interactive login
 flyctl auth login
@@ -133,6 +144,7 @@ flyctl auth login
 ```
 
 ### Build Errors
+
 ```bash
 # Check Docker build locally
 docker build -t test .
@@ -142,7 +154,9 @@ flyctl deploy --remote-only --verbose
 ```
 
 ### Memory Issues
+
 Increase VM size in fly.toml:
+
 ```toml
 [[vm]]
   memory = "4gb"
@@ -151,7 +165,9 @@ Increase VM size in fly.toml:
 ```
 
 ### Port Conflicts
+
 Ensure only port 3001 is used in fly.toml:
+
 ```toml
 [http_service]
   internal_port = 3001

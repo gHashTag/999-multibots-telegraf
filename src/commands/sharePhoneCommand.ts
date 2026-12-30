@@ -32,9 +32,7 @@ import { MINI_APP_URL } from '../navigation/config/miniApp.config'
 export const sharePhoneCommand = new Composer<MyContext>()
 
 // Same render the rest of the bot calls; RENDER_BASE_URL moves both together.
-const БАЗА =
-  process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+const БАЗА = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 
 /**
  * THE WAY ONWARDS, NOT JUST A CONFIRMATION.

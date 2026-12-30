@@ -9,7 +9,8 @@ describe('Identity functions behavior unchanged', () => {
 
   beforeEach(() => {
     // Setup environment for testing
-    process.env.SESSION_SIGNING_KEY = 'a-very-long-test-signing-key-with-more-than-32-characters'
+    process.env.SESSION_SIGNING_KEY =
+      'a-very-long-test-signing-key-with-more-than-32-characters'
     setRevokedSessions([])
   })
 
@@ -25,8 +26,8 @@ describe('Identity functions behavior unchanged', () => {
 
     const mockReq = {
       headers: {
-        authorization: `Bearer ${token}`
-      }
+        authorization: `Bearer ${token}`,
+      },
     }
 
     const result = identityWithSource(mockReq as any, null)
@@ -36,8 +37,8 @@ describe('Identity functions behavior unchanged', () => {
   it('identityWithSource should return null for invalid token', () => {
     const mockReq = {
       headers: {
-        authorization: 'Bearer invalid_token'
-      }
+        authorization: 'Bearer invalid_token',
+      },
     }
 
     const result = identityWithSource(mockReq as any, null)
@@ -56,8 +57,8 @@ describe('Identity functions behavior unchanged', () => {
 
     const mockReq = {
       headers: {
-        authorization: `Bearer ${token}`
-      }
+        authorization: `Bearer ${token}`,
+      },
     }
 
     const result = identityWithReason(mockReq as any, null)
@@ -76,8 +77,8 @@ describe('Identity functions behavior unchanged', () => {
 
     const mockReq = {
       headers: {
-        authorization: `Bearer ${token}`
-      }
+        authorization: `Bearer ${token}`,
+      },
     }
 
     const result = identityWithReason(mockReq as any, null)

@@ -13,10 +13,13 @@ import path from 'path'
 config({ path: path.join(process.cwd(), '.env') })
 
 const SUPABASE_URL = process.env.SUPABASE_URL
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+const SUPABASE_SERVICE_KEY =
+  process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
-  console.error('🚨 ОШИБКА: Не найдены переменные SUPABASE_URL или SUPABASE_SERVICE_KEY')
+  console.error(
+    '🚨 ОШИБКА: Не найдены переменные SUPABASE_URL или SUPABASE_SERVICE_KEY'
+  )
   process.exit(1)
 }
 
@@ -26,11 +29,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 const TARGET_USERS = [
   { telegram_id: '1036512726', name: 'Пользователь 1' },
   { telegram_id: '752224685', name: 'Пользователь 2' },
-  { telegram_id: '289259562', name: 'Пользователь 3' }
+  { telegram_id: '289259562', name: 'Пользователь 3' },
 ]
 
 class SupabaseUserOperations {
-  
   /**
    * Выполнение SQL запроса для проверки пользователя
    */
@@ -47,14 +49,14 @@ class SupabaseUserOperations {
       FROM users 
       WHERE telegram_id = '${telegramId}';
     `
-    
+
     const { data, error } = await supabase.rpc('execute_sql', { query })
-    
+
     if (error) {
       console.error(`❌ Ошибка проверки пользователя ${telegramId}:`, error)
       return null
     }
-    
+
     return data?.[0] || null
   }
 
@@ -99,14 +101,14 @@ class SupabaseUserOperations {
         subscription = EXCLUDED.subscription,
         updated_at = NOW();
     `
-    
+
     const { error } = await supabase.rpc('execute_sql', { query })
-    
+
     if (error) {
       console.error(`❌ Ошибка создания пользователя ${telegramId}:`, error)
       return false
     }
-    
+
     console.log(`✅ Пользователь ${telegramId} создан/обновлен`)
     return true
   }
@@ -130,14 +132,14 @@ class SupabaseUserOperations {
       WHERE telegram_id = ${parseInt(telegramId)} 
       AND status = 'completed';
     `
-    
+
     const { data, error } = await supabase.rpc('execute_sql', { query })
-    
+
     if (error) {
       console.error(`❌ Ошибка получения баланса ${telegramId}:`, error)
       return 0
     }
-    
+
     return data?.[0]?.balance || 0
   }
 
@@ -147,7 +149,7 @@ class SupabaseUserOperations {
   async addPaymentRecord(telegramId: string, amount: number): Promise<boolean> {
     const invId = `admin-${Date.now()}-${telegramId}`
     const paymentDate = new Date().toISOString()
-    
+
     const query = `
       INSERT INTO payments_v2 (
         telegram_id,
@@ -183,43 +185,53 @@ class SupabaseUserOperations {
         '${paymentDate}'
       );
     `
-    
+
     const { error } = await supabase.rpc('execute_sql', { query })
-    
+
     if (error) {
       console.error(`❌ Ошибка добавления платежа ${telegramId}:`, error)
       return false
     }
-    
-    console.log(`✅ Добавлена запись о пополнении ${amount} звезд для ${telegramId}`)
+
+    console.log(
+      `✅ Добавлена запись о пополнении ${amount} звезд для ${telegramId}`
+    )
     return true
   }
 
   /**
    * Обновление подписки пользователя
    */
-  async updateSubscription(telegramId: string, subscription: string): Promise<boolean> {
+  async updateSubscription(
+    telegramId: string,
+    subscription: string
+  ): Promise<boolean> {
     const query = `
       UPDATE users 
       SET subscription = '${subscription}', updated_at = NOW()
       WHERE telegram_id = '${telegramId}';
     `
-    
+
     const { error } = await supabase.rpc('execute_sql', { query })
-    
+
     if (error) {
       console.error(`❌ Ошибка обновления подписки ${telegramId}:`, error)
       return false
     }
-    
-    console.log(`✅ Подписка пользователя ${telegramId} обновлена на ${subscription}`)
+
+    console.log(
+      `✅ Подписка пользователя ${telegramId} обновлена на ${subscription}`
+    )
     return true
   }
 
   /**
    * Обработка одного пользователя
    */
-  async processUser(userInfo: { telegram_id: string; name: string }): Promise<any> {
+  async processUser(userInfo: {
+    telegram_id: string
+    name: string
+  }): Promise<any> {
     const { telegram_id, name } = userInfo
     const report = {
       telegram_id,
@@ -229,7 +241,7 @@ class SupabaseUserOperations {
       errors: [] as string[],
       balance_before: 0,
       balance_after: 0,
-      user_existed: false
+      user_existed: false,
     }
 
     try {
@@ -255,10 +267,15 @@ class SupabaseUserOperations {
       if (!userCreated) {
         throw new Error('Не удалось создать/обновить пользователя')
       }
-      report.actions.push(existingUser ? 'Пользователь обновлен' : 'Пользователь создан')
+      report.actions.push(
+        existingUser ? 'Пользователь обновлен' : 'Пользователь создан'
+      )
 
       // 4. Обновляем подписку
-      const subscriptionUpdated = await this.updateSubscription(telegram_id, 'NEUROVIDEO')
+      const subscriptionUpdated = await this.updateSubscription(
+        telegram_id,
+        'NEUROVIDEO'
+      )
       if (!subscriptionUpdated) {
         throw new Error('Не удалось обновить подписку')
       }
@@ -273,11 +290,14 @@ class SupabaseUserOperations {
 
       // 6. Проверяем финальный баланс
       report.balance_after = await this.getUserBalance(telegram_id)
-      report.actions.push(`Баланс после операций: ${report.balance_after} звезд`)
+      report.actions.push(
+        `Баланс после операций: ${report.balance_after} звезд`
+      )
 
       const balanceIncrease = report.balance_after - report.balance_before
-      console.log(`✅ ${name} обработан успешно. Прирост баланса: +${balanceIncrease} звезд`)
-
+      console.log(
+        `✅ ${name} обработан успешно. Прирост баланса: +${balanceIncrease} звезд`
+      )
     } catch (error) {
       console.error(`❌ Ошибка обработки ${name}:`, error)
       report.success = false
@@ -292,31 +312,35 @@ class SupabaseUserOperations {
    */
   async processAllUsers(): Promise<void> {
     console.log('🚀 ЗАПУСК ОБРАБОТКИ ПОЛЬЗОВАТЕЛЕЙ ЧЕРЕЗ SUPABASE SQL')
-    console.log('='*60)
-    
+    console.log('=' * 60)
+
     const reports = []
 
     // Обрабатываем каждого пользователя
     for (const user of TARGET_USERS) {
       const report = await this.processUser(user)
       reports.push(report)
-      
+
       // Пауза между операциями
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
 
     // Генерируем итоговый отчет
-    console.log('\n' + '='*80)
+    console.log('\n' + '=' * 80)
     console.log('📋 ИТОГОВЫЙ ОТЧЕТ')
-    console.log('='*80)
+    console.log('=' * 80)
 
     reports.forEach((report, index) => {
       console.log(`\n${index + 1}. ${report.name} (${report.telegram_id})`)
       console.log(`   Статус: ${report.success ? '✅ УСПЕШНО' : '❌ ОШИБКА'}`)
-      console.log(`   Пользователь существовал: ${report.user_existed ? 'Да' : 'Нет'}`)
+      console.log(
+        `   Пользователь существовал: ${report.user_existed ? 'Да' : 'Нет'}`
+      )
       console.log(`   Баланс ДО: ${report.balance_before} звезд`)
       console.log(`   Баланс ПОСЛЕ: ${report.balance_after} звезд`)
-      console.log(`   ПРИРОСТ: +${report.balance_after - report.balance_before} звезд`)
+      console.log(
+        `   ПРИРОСТ: +${report.balance_after - report.balance_before} звезд`
+      )
 
       if (report.actions.length > 0) {
         console.log('   Выполненные действия:')
@@ -332,11 +356,14 @@ class SupabaseUserOperations {
     // Общая статистика
     const successful = reports.filter(r => r.success).length
     const failed = reports.filter(r => !r.success).length
-    const totalStarsAdded = reports.reduce((sum, r) => sum + (r.balance_after - r.balance_before), 0)
+    const totalStarsAdded = reports.reduce(
+      (sum, r) => sum + (r.balance_after - r.balance_before),
+      0
+    )
 
-    console.log('\n' + '='*80)
+    console.log('\n' + '=' * 80)
     console.log('📊 ОБЩАЯ СТАТИСТИКА')
-    console.log('='*80)
+    console.log('=' * 80)
     console.log(`Всего пользователей: ${reports.length}`)
     console.log(`Успешно обработано: ${successful}`)
     console.log(`Ошибок: ${failed}`)
@@ -356,11 +383,12 @@ async function main() {
   try {
     console.log('🔗 Инициализация подключения к Supabase...')
     console.log(`📡 URL: ${SUPABASE_URL}`)
-    console.log(`🔑 Ключ: ${SUPABASE_SERVICE_KEY ? '***УСТАНОВЛЕН***' : 'НЕ НАЙДЕН'}`)
+    console.log(
+      `🔑 Ключ: ${SUPABASE_SERVICE_KEY ? '***УСТАНОВЛЕН***' : 'НЕ НАЙДЕН'}`
+    )
 
     const operations = new SupabaseUserOperations()
     await operations.processAllUsers()
-
   } catch (error) {
     console.error('💥 КРИТИЧЕСКАЯ ОШИБКА:', error)
     process.exit(1)

@@ -112,3 +112,102 @@ pub const SESSION : [3]str = [
     "telegram_session  | TelegramProvider       | initData / bearer, failure closed"
     "return_target     | sessionStorage trinity.return.* | path back to the game after sign-in"
 ];
+
+
+// --- HUD contract -----------------------------------------------------------------
+; The Queen's rail: 22 views, their keyboard key and physical key code, in rail
+; order. The missing view once was LEADERBOARD (key l / KeyL); this table is the
+; single source -- the generator emits src/app-shell/hud-geometry.ts from it.
+; Each record: view | key | physical_code
+
+pub const HUD_VIEWS : [22]str = [
+    "comb        | 1 | Digit1"
+    "specs       | 2 | Digit2"
+    "kanban      | 3 | Digit3"
+    "map         | 4 | Digit4"
+    "factory     | 5 | Digit5"
+    "research    | 6 | Digit6"
+    "skills      | 7 | Digit7"
+    "crons       | 8 | Digit8"
+    "agents      | 9 | Digit9"
+    "functions   | 0 | Digit0"
+    "tools       | t | KeyT"
+    "project     | p | KeyP"
+    "tri         | r | KeyR"
+    "passport    | b | KeyB"
+    "browser     | w | KeyW"
+    "roadmap     | m | KeyM"
+    "leaderboard | l | KeyL"
+    "wars        | x | KeyX"
+    "token       | k | KeyK"
+    "providers   | g | KeyG"
+    "widgets     | v | KeyV"
+    "uikit       | u | KeyU"
+];
+
+; The ladder (seven layers, one spec-stated module; SPECS is the rail door).
+pub const SPEC_LAYERS : [7]str = [
+    "specs | skills | crons | agents | tools | functions | providers"
+];
+
+; The board (one module; KANBAN is the rail door). Research joined 2026-09-21.
+pub const BOARD_VIEWS : [4]str = [
+    "kanban | map | factory | research"
+];
+
+; The project (one module; PROJECT is the rail door). Passport joined 2026-09-21.
+pub const PROJECT_VIEWS : [2]str = [
+    "project | passport"
+];
+
+; Which column means which ground. DROPPED is fog (added with this spec; the
+; hand-written geometry file missed it -- the vector below pins the behaviour).
+pub const TERRITORY_BY_COLUMN : [5]str = [
+    "done    | held"
+    "running | held"
+    "blocked | fog"
+    "dropped | fog"
+    "review  | neutral"
+];
+pub const TERRITORY_DEFAULT : str = "neutral";
+
+; Ring colours per territory (held green, fog cold red, neutral cyan).
+pub const RING_TONES : [3]str = [
+    "held    | #00FF88"
+    "fog     | #FF6B6B"
+    "neutral | #64DCFF"
+];
+
+; The hive colour law (2026-09-06): yellow covered, cyan awaiting, red manual.
+pub const HIVE_TONES : [5]str = [
+    "t27      | #FFD45A"
+    "awaiting | #64DCFF"
+    "unknown  | #64DCFF"
+    "manual   | #FF4D5E"
+    "hover    | #FFC24D"
+];
+
+; Field geometry rules: rows = max(3, ceil(sqrt(count / 1.1))), cols = rows + 2,
+; cellCount = rows*cols - floor(rows/2); hex cell spacing S = 150, HH = S*sqrt(3)/2,
+; hex radius HEX_R = 1. The generator implements these formulas in the module.
+
+; Conformance vectors: one per parity case of the HUD tests (14) plus the two
+; rules pinned by this spec: territoryOf('dropped') and hudKeyIndex letters.
+pub const GEOMETRY_VECTORS : [16]str = [
+    "fieldShape(27)      = { rows: 5,  cols: 7,  cellCount: 33 }"
+    "fieldShape(100)     = { rows: 10, cols: 12, cellCount: 115 }"
+    "fieldShape(40)      -> cellGeometry(40).length == fieldShape(40).cellCount == rows*cols-floor(rows/2)"
+    "hexRing({q:7,r:0})  = 7"
+    "hexField(200).cellCount > 200"
+    "hexToWorld({q:1,r:0}) -> { x:number, y:number }; hexCorners({q:1,r:0}).length == 6"
+    "sectorRows(cols,cards).count sum == cards.length"
+    "territoryOf('done')    == 'held'"
+    "territoryOf('running') == 'held'"
+    "territoryOf('backlog') == 'neutral'"
+    "territoryOf('blocked') == 'fog'"
+    "territoryOf('dropped') == 'fog'"
+    "ringTone('held')    == '#00FF88'"
+    "ringTone('fog')     == '#FF6B6B'"
+    "ringTone('neutral') == '#64DCFF'"
+    "hudKeyIndex({key:'t',code:'KeyT'}) == 10; hudKeyIndex({key:'4'}) == 3; hudKeyIndex({key:'з',code:'KeyR'}) == 12"
+];

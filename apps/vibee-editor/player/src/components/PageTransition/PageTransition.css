@@ -2,7 +2,9 @@
 
 .page-transition {
   min-height: 100%;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
 }
 
 .page-transition.transitioning {

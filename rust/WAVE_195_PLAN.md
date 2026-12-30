@@ -1,9 +1,9 @@
 # Wave 195 Security Plan
 
-| Item | Value |
-|------|-------|
-| Date | 2026-06-18 |
-| Branch | master |
+| Item   | Value      |
+| ------ | ---------- |
+| Date   | 2026-06-18 |
+| Branch | master     |
 
 ## Literature Review
 
@@ -16,43 +16,49 @@
 ## Selected Fixes (exactly 3)
 
 ### Fix 1 — Provider response body hardening against chunked-transfer bypass (HIGH)
+
 **Files:** `rings/SILVER-RING-AI00/src/providers/mod.rs`, `openai.rs`, `fal.rs`, `replicate.rs`, `elevenlabs.rs`, `heygen.rs`, `hedra.rs`, `kie.rs`
 
 **Problem:** `check_json_body_size` only inspects `resp.content_length()`. When a provider returns chunked transfer encoding (or a malicious/misconfigured proxy does), `content_length()` is `None`, the check passes silently, and `.json().await` buffers the entire unbounded stream into memory — OOM vector. Similarly, `read_error_body` calls `resp.bytes().await` which buffers the full body before checking length.
 
 **Approach:**
+
 - Add `parse_json_limited<T: DeserializeOwned>(resp, provider, max_bytes)` in `mod.rs`. It reads the body with `tokio::time::timeout`, checks actual byte count against `max_bytes`, then parses JSON from the bytes.
 - Update `read_error_body` to also read with a timeout and cap after read.
 - Replace all 17 `check_json_body_size` + `.json().await` pairs across 7 provider files with `parse_json_limited(resp, "provider", 64_000_000).await?`.
 - Replace all 17 `read_error_body` call sites to pass `resp` by value (already consumed by the helper).
 
 ### Fix 2 — `start.rs` timeout wrapping (MEDIUM)
+
 **File:** `rings/SILVER-RING-SN00/src/start.rs`
 
 **Problem:** `/start` is the entry point for every user. Its 2 `bot.send_message` calls and 1 `dialogue.update` call are unwrapped. Under Telegram API congestion, a stalled `dialogue.update` leaves the user in an inconsistent state after user creation.
 
 **Approach:**
+
 - Import `send_message_timeout` and `dialogue_update_timeout` from `trios_mb_tg`.
 - Replace bare `bot.send_message` with `send_message_timeout`.
 - Replace bare `dialogue.update(Scene::MainMenu)` with `dialogue_update_timeout`.
 
 ### Fix 3 — `payment.rs` timeout wrapping (MEDIUM)
+
 **File:** `rings/SILVER-RING-SN00/src/payment.rs`
 
 **Problem:** `payment.rs` contains 5 bare `bot.send_message` and 3 bare `dialogue.update` calls. Payment flows are high-stakes: a stall during `dialogue.update` after balance deduction can leave the user in a broken payment state, or a stall during error notification can hide the failure reason.
 
 **Approach:**
+
 - Import `send_message_timeout` and `dialogue_update_timeout` from `trios_mb_tg`.
 - Replace all bare `bot.send_message` with `send_message_timeout`.
 - Replace all bare `dialogue.update(...)` with `dialogue_update_timeout(...)`.
 
 ## Deferred Items
 
-| Item | Severity | Reason |
-|------|----------|--------|
-| Remaining 89 `dialogue.update` calls across 37 files | MEDIUM | `handlers.rs`, `start.rs`, and `payment.rs` done. Remaining deferred incrementally. |
-| Remaining 200+ `bot.send_message` calls across 38 files | MEDIUM | `handlers.rs`, `start.rs`, `payment.rs`, `instagram_scraping.rs`, `instagram_parser.rs`, `subscription.rs` done. Remaining deferred. |
-| `return_to_menu` inline timeout upgrade to helpers | LOW | `generation_utils.rs` already has inline timeouts. Low priority upgrade for consistency. |
+| Item                                                    | Severity | Reason                                                                                                                               |
+| ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Remaining 89 `dialogue.update` calls across 37 files    | MEDIUM   | `handlers.rs`, `start.rs`, and `payment.rs` done. Remaining deferred incrementally.                                                  |
+| Remaining 200+ `bot.send_message` calls across 38 files | MEDIUM   | `handlers.rs`, `start.rs`, `payment.rs`, `instagram_scraping.rs`, `instagram_parser.rs`, `subscription.rs` done. Remaining deferred. |
+| `return_to_menu` inline timeout upgrade to helpers      | LOW      | `generation_utils.rs` already has inline timeouts. Low priority upgrade for consistency.                                             |
 
 ## Verification Steps
 

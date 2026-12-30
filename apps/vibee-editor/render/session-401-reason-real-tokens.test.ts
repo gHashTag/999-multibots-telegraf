@@ -10,7 +10,8 @@ describe('identityWithReason with real tokens', () => {
 
   beforeEach(() => {
     // Setup environment for testing
-    process.env.SESSION_SIGNING_KEY = 'a-very-long-test-signing-key-with-more-than-32-characters'
+    process.env.SESSION_SIGNING_KEY =
+      'a-very-long-test-signing-key-with-more-than-32-characters'
     setRevokedSessions([])
   })
 
@@ -26,8 +27,8 @@ describe('identityWithReason with real tokens', () => {
 
     const mockReq = {
       headers: {
-        authorization: `Bearer ${token}`
-      }
+        authorization: `Bearer ${token}`,
+      },
     }
 
     const result = identityWithReason(mockReq as any, null)
@@ -49,8 +50,8 @@ describe('identityWithReason with real tokens', () => {
 
     const mockReq = {
       headers: {
-        authorization: `Bearer ${token}`
-      }
+        authorization: `Bearer ${token}`,
+      },
     }
 
     const result = identityWithReason(mockReq as any, null)
@@ -69,8 +70,8 @@ describe('identityWithReason with real tokens', () => {
 
     const mockReq = {
       headers: {
-        authorization: `Bearer ${token}`
-      }
+        authorization: `Bearer ${token}`,
+      },
     }
 
     const result = identityWithReason(mockReq as any, null)
@@ -80,8 +81,8 @@ describe('identityWithReason with real tokens', () => {
   it('should return malformed reason for invalid token format', () => {
     const mockReq = {
       headers: {
-        authorization: 'Bearer invalid_token'
-      }
+        authorization: 'Bearer invalid_token',
+      },
     }
 
     const result = identityWithReason(mockReq as any, null)

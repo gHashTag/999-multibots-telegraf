@@ -21,7 +21,7 @@
 # t27ai-editor container (127.0.0.1:8099):
 
 @oldQueen path /queen
-@oldHive path /hive /hive/*
+@oldHive path /hive /hive/\*
 
 redir @oldQueen /game 301
 redir @oldHive /game 301
@@ -40,7 +40,7 @@ map $uri $old_app_address {
 default 0;
 ^/queen$ 1;
 ^/hive$ 1;
-^/hive/.* 1;
+^/hive/.\* 1;
 }
 
 if ($old_app_address) {

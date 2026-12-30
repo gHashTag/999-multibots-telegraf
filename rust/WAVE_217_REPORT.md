@@ -52,6 +52,7 @@ let http = reqwest::Client::builder()
 **Weakness:** `ReplicateProvider::cancel()` is the only provider `cancel` implementation that performs actual HTTP work (POST to `/v1/predictions/{id}/cancel`). All other providers' `cancel` methods are no-op stubs that immediately return an error. Despite making real network I/O, `cancel()` lacked `#[tracing::instrument]`, creating a blind spot in distributed traces. If a cancel operation fails or hangs, there is no span to diagnose the issue.
 
 **Remediation:**
+
 ```rust
 #[tracing::instrument(skip_all, fields(generation_id = %generation_id))]
 async fn cancel(&self, generation_id: &str) -> Result<(), AppError> {
@@ -68,11 +69,13 @@ async fn cancel(&self, generation_id: &str) -> Result<(), AppError> {
 **File:** `rings/BRONZE-RING-SRV/src/webhooks.rs`
 
 **Weakness:** `verify_webhook_secret` performs constant-time comparison of webhook secrets — a security-critical authentication step. It had no `#[tracing::instrument]` decoration. While callers logged failures, there was no dedicated span for the verification itself. This made it impossible to:
+
 - Detect timing-attack probes (repeated requests with invalid secrets)
 - Correlate secret verification latency with other operations
 - Audit webhook authentication events in distributed traces
 
 **Remediation:**
+
 ```rust
 #[tracing::instrument(skip_all)]
 fn verify_webhook_secret(headers: &HeaderMap, expected: &secrecy::SecretString) -> Result<(), (StatusCode, String)> {

@@ -15,8 +15,18 @@ interface BlogItem {
 }
 
 const MONTHS_RU = [
-  'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
-  'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
 ]
 
 function formatDate(pubDate: string): string {
@@ -48,7 +58,11 @@ export function ProfileBlog() {
     return (
       <div className="profile-blog">
         {[1, 2, 3].map(i => (
-          <div key={i} className="skeleton" style={{ height: 76, borderRadius: 12 }} />
+          <div
+            key={i}
+            className="skeleton"
+            style={{ height: 76, borderRadius: 12 }}
+          />
         ))}
       </div>
     )

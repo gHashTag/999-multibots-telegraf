@@ -1,7 +1,7 @@
 # Wave 179 Security Report
 
 Date: 2026-06-16  
-Status: COMPLETE  
+Status: COMPLETE
 
 ## Overview
 
@@ -73,11 +73,11 @@ This wave addresses three areas: a startup panic path in the HTTP router, contin
 
 ## Literature Review
 
-| Topic | Reference |
-|-------|-----------|
-| Graceful Degradation vs Crash-Only | Nygard, *Release It!* 2nd Ed. — Stability Patterns |
-| Input Validation at Boundaries | OWASP Input Validation Cheat Sheet |
-| State Machine Consistency After TTL | Kleppmann, *Designing Data-Intensive Applications* |
+| Topic                               | Reference                                          |
+| ----------------------------------- | -------------------------------------------------- |
+| Graceful Degradation vs Crash-Only  | Nygard, _Release It!_ 2nd Ed. — Stability Patterns |
+| Input Validation at Boundaries      | OWASP Input Validation Cheat Sheet                 |
+| State Machine Consistency After TTL | Kleppmann, _Designing Data-Intensive Applications_ |
 
 ## Patterns for next wave
 

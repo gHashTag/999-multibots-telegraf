@@ -15,6 +15,7 @@ Open your Railway service:
 https://railway.com/project/49a92e6d-1722-4f0b-8361-64b5b8577e37/service/51666b9a-5337-47c9-a3e8-cbf292d2a47c
 
 Settings:
+
 - **Root Directory:** `/rust`
 - **Dockerfile Path:** `Dockerfile.rust`
 - **Docker Context:** `.`
@@ -22,6 +23,7 @@ Settings:
 ### 3. Trigger Deployment
 
 Any push to `main` branch that modifies:
+
 - `rust/**` (any Rust files)
 - `Dockerfile.rust`
 - `railway.toml`
@@ -40,15 +42,16 @@ railway up --service 51666b9a-5337-47c9-a3e8-cbf292d2a47c
 
 ### Files Created
 
-| File | Purpose |
-|------|---------|
-| `railway.toml` | Railway deployment config (Docker-based) |
-| `.railwayignore` | Exclude unnecessary files from upload |
-| `.github/workflows/railway-deploy.yml` | GitHub Actions workflow |
+| File                                   | Purpose                                  |
+| -------------------------------------- | ---------------------------------------- |
+| `railway.toml`                         | Railway deployment config (Docker-based) |
+| `.railwayignore`                       | Exclude unnecessary files from upload    |
+| `.github/workflows/railway-deploy.yml` | GitHub Actions workflow                  |
 
 ### Health Check
 
 After deployment, check:
+
 ```
 https://[railway-generated-url].railway.app/health/simple
 ```

@@ -19,6 +19,7 @@ proactive: true
 ## 🎯 Core Mission
 
 Этот агент полностью автоматизирует DevOps workflow:
+
 1. ✅ Собирает Docker образ **ЛОКАЛЬНО** (быстро, с кэшированием)
 2. ✅ Проверяет типы и тесты (fail-fast)
 3. ✅ Сохраняет образ как tar (сжатие)
@@ -447,18 +448,21 @@ chmod +x deploy-local-build.sh
 ## 📊 Performance Metrics
 
 **Старый способ (сборка на сервере):**
+
 - Время: 10-15 минут
 - Нагрузка на сервер: Высокая
 - Кэширование: Нет
 - Rollback: Сложный
 
 **Новый способ (локальная сборка):**
+
 - Время: 3-5 минут
 - Нагрузка на сервер: Минимальная
 - Кэширование: BuildKit
 - Rollback: Автоматический
 
 **Улучшения:**
+
 - ⚡ **3x быстрее**
 - 💪 **50% меньше нагрузка на сервер**
 - 🔒 **Автоматический rollback**
@@ -467,6 +471,7 @@ chmod +x deploy-local-build.sh
 ## 🚨 Error Handling
 
 ### Build Failed
+
 ```bash
 Reason: TypeScript errors or build errors
 Action: Shows error, stops deployment
@@ -474,6 +479,7 @@ Fix: Fix code errors, re-run deployment
 ```
 
 ### Transfer Failed
+
 ```bash
 Reason: Network issues, SSH problems
 Action: Cleans up local tar, stops deployment
@@ -481,6 +487,7 @@ Fix: Check SSH connection, re-run deployment
 ```
 
 ### Health Check Failed
+
 ```bash
 Reason: Application crashed, port conflict
 Action: AUTOMATIC ROLLBACK to previous version
@@ -490,11 +497,13 @@ Fix: Check logs, fix issue, re-deploy
 ## 🔄 Rollback Procedure
 
 Автоматический rollback происходит при:
+
 - Health check failed (HTTP status != 200)
 - Container crash в первые 10 секунд
 - Критические ошибки в логах
 
 Manual rollback:
+
 ```bash
 ssh root@188.137.250.69 << 'ENDSSH'
   docker stop 999-multibots

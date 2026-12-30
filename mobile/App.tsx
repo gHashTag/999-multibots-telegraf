@@ -1,5 +1,5 @@
-import React from 'react';
-import './global.css';
+import React from 'react'
+import './global.css'
 // Aceternity UI components disabled for web compatibility
 // import { Particles } from './components/ui/particles';
 // import { Meteors } from './components/ui/meteors';
@@ -8,13 +8,13 @@ import './global.css';
 // import { BackgroundBoxes } from './components/ui/background-boxes';
 
 // Import images for Expo Web compatibility
-import heroCoder from './assets/images/hero-coder.jpg';
-import img01 from './assets/images/01.jpeg';
-import img05 from './assets/images/05.jpeg';
-import img06 from './assets/images/06.jpeg';
-import img07 from './assets/images/07.jpeg';
-import img08 from './assets/images/08.jpeg';
-import img09 from './assets/images/09.jpeg';
+import heroCoder from './assets/images/hero-coder.jpg'
+import img01 from './assets/images/01.jpeg'
+import img05 from './assets/images/05.jpeg'
+import img06 from './assets/images/06.jpeg'
+import img07 from './assets/images/07.jpeg'
+import img08 from './assets/images/08.jpeg'
+import img09 from './assets/images/09.jpeg'
 
 export default function App() {
   return (
@@ -85,13 +85,19 @@ export default function App() {
               {/* Trust Indicators */}
               <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-8">
                 <div className="px-4 py-2 bg-white/5 backdrop-blur-none rounded-lg border border-white/20">
-                  <div className="text-white font-bold text-sm">✅ 200+ портфельных компаний</div>
+                  <div className="text-white font-bold text-sm">
+                    ✅ 200+ портфельных компаний
+                  </div>
                 </div>
                 <div className="px-4 py-2 bg-white/5 backdrop-blur-none rounded-lg border border-white/20">
-                  <div className="text-white font-bold text-sm">⭐ $120K MRR</div>
+                  <div className="text-white font-bold text-sm">
+                    ⭐ $120K MRR
+                  </div>
                 </div>
                 <div className="px-4 py-2 bg-white/5 backdrop-blur-none rounded-lg border border-white/20">
-                  <div className="text-white font-bold text-sm">💼 45% Target IRR</div>
+                  <div className="text-white font-bold text-sm">
+                    💼 45% Target IRR
+                  </div>
                 </div>
               </div>
 
@@ -116,11 +122,15 @@ export default function App() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             <div className="p-8 bg-[#141210] rounded-2xl border border-[#3b2a13]">
-              <div className="text-5xl font-extrabold text-[#f6ff00] mb-2">$450B</div>
+              <div className="text-5xl font-extrabold text-[#f6ff00] mb-2">
+                $450B
+              </div>
               <div className="text-gray-400">Рынок AI-агентов к 2030</div>
             </div>
             <div className="p-8 bg-[#141210] rounded-2xl border border-[#3b2a13]">
-              <div className="text-5xl font-extrabold text-[#f6ff00] mb-2">300%</div>
+              <div className="text-5xl font-extrabold text-[#f6ff00] mb-2">
+                300%
+              </div>
               <div className="text-gray-400">ROI для ранних инвесторов</div>
             </div>
           </div>
@@ -142,16 +152,20 @@ export default function App() {
               🤖 ПОРТФЕЛЬ АГЕНТОВ
             </span>
             <h2 className="text-4xl md:text-5xl font-bold text-white mt-4 mb-4">
-              Рой из <span className="bg-gradient-to-r from-[#f6ff00] to-[#ffea00] bg-clip-text text-transparent">6 специализированных</span> AI-агентов
+              Рой из{' '}
+              <span className="bg-gradient-to-r from-[#f6ff00] to-[#ffea00] bg-clip-text text-transparent">
+                6 специализированных
+              </span>{' '}
+              AI-агентов
             </h2>
             <p className="text-gray-400 text-xl max-w-2xl mx-auto">
-              Каждый агент решает конкретную бизнес-задачу и приносит реальный доход
+              Каждый агент решает конкретную бизнес-задачу и приносит реальный
+              доход
             </p>
           </div>
 
           {/* Agents Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-
             {/* Agent 1: Нейроблогер */}
             <div className="group relative bg-[#141210] rounded-2xl border border-[#3b2a13] overflow-hidden hover:border-[#f6ff00]/50 transition-all hover:scale-105">
               <img
@@ -165,22 +179,34 @@ export default function App() {
                     <span className="text-2xl">📝</span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-white">Нейроблогер</h3>
+                    <h3 className="text-xl font-bold text-white">
+                      Нейроблогер
+                    </h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">Масштабирование</span>
-                      <span className="text-xs text-[#C6A94C]">$250K инвестировано</span>
+                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">
+                        Масштабирование
+                      </span>
+                      <span className="text-xs text-[#C6A94C]">
+                        $250K инвестировано
+                      </span>
                     </div>
                   </div>
                 </div>
                 <p className="text-gray-400 text-sm mb-3 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Проблема:</strong> Блогеры тратят 40+ часов/неделю на создание контента
+                  <strong className="text-[#f6ff00]">Проблема:</strong> Блогеры
+                  тратят 40+ часов/неделю на создание контента
                 </p>
                 <p className="text-gray-400 text-sm mb-4 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Решение:</strong> AI генерирует видео с вашим цифровым двойником за 5 минут. Клонирование голоса и лица, автосценарии, адаптация под платформу.
+                  <strong className="text-[#f6ff00]">Решение:</strong> AI
+                  генерирует видео с вашим цифровым двойником за 5 минут.
+                  Клонирование голоса и лица, автосценарии, адаптация под
+                  платформу.
                 </p>
                 <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-[#3b2a13]">
                   <div>
-                    <div className="text-xl font-bold text-[#f6ff00]">1,000+</div>
+                    <div className="text-xl font-bold text-[#f6ff00]">
+                      1,000+
+                    </div>
                     <div className="text-xs text-gray-500">Пользователей</div>
                   </div>
                   <div>
@@ -208,26 +234,40 @@ export default function App() {
                     <span className="text-2xl">💻</span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-white">Агент Репозитории</h3>
+                    <h3 className="text-xl font-bold text-white">
+                      Агент Репозитории
+                    </h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">Рост</span>
-                      <span className="text-xs text-[#C6A94C]">$180K инвестировано</span>
+                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">
+                        Рост
+                      </span>
+                      <span className="text-xs text-[#C6A94C]">
+                        $180K инвестировано
+                      </span>
                     </div>
                   </div>
                 </div>
                 <p className="text-gray-400 text-sm mb-3 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Проблема:</strong> Разработчики тратят 30% времени на рутину: code review, тесты, документацию
+                  <strong className="text-[#f6ff00]">Проблема:</strong>{' '}
+                  Разработчики тратят 30% времени на рутину: code review, тесты,
+                  документацию
                 </p>
                 <p className="text-gray-400 text-sm mb-4 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Решение:</strong> AI автоматизирует GitHub workflow от PR до деплоя. Smart code review, автогенерация тестов, CI/CD интеграция.
+                  <strong className="text-[#f6ff00]">Решение:</strong> AI
+                  автоматизирует GitHub workflow от PR до деплоя. Smart code
+                  review, автогенерация тестов, CI/CD интеграция.
                 </p>
                 <div className="flex justify-between text-center pt-4 border-t border-[#3b2a13]">
                   <div>
-                    <div className="text-2xl font-bold text-[#f6ff00]">500+</div>
+                    <div className="text-2xl font-bold text-[#f6ff00]">
+                      500+
+                    </div>
                     <div className="text-xs text-gray-500">Команд</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-[#f6ff00]">$30K</div>
+                    <div className="text-2xl font-bold text-[#f6ff00]">
+                      $30K
+                    </div>
                     <div className="text-xs text-gray-500">MRR</div>
                   </div>
                   <div>
@@ -251,18 +291,27 @@ export default function App() {
                     <span className="text-2xl">📞</span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-white">Нейрозвонки</h3>
+                    <h3 className="text-xl font-bold text-white">
+                      Нейрозвонки
+                    </h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">PMF достигнут</span>
-                      <span className="text-xs text-[#C6A94C]">$150K инвестировано</span>
+                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">
+                        PMF достигнут
+                      </span>
+                      <span className="text-xs text-[#C6A94C]">
+                        $150K инвестировано
+                      </span>
                     </div>
                   </div>
                 </div>
                 <p className="text-gray-400 text-sm mb-3 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Проблема:</strong> B2B продажи требуют сотни звонков, 95% неэффективны
+                  <strong className="text-[#f6ff00]">Проблема:</strong> B2B
+                  продажи требуют сотни звонков, 95% неэффективны
                 </p>
                 <p className="text-gray-400 text-sm mb-4 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Решение:</strong> AI делает персонализированные звонки, квалифицирует лиды, назначает встречи. 23% conversion vs 2% у людей.
+                  <strong className="text-[#f6ff00]">Решение:</strong> AI делает
+                  персонализированные звонки, квалифицирует лиды, назначает
+                  встречи. 23% conversion vs 2% у людей.
                 </p>
                 <div className="flex justify-between text-center pt-4 border-t border-[#3b2a13]">
                   <div>
@@ -270,11 +319,15 @@ export default function App() {
                     <div className="text-xs text-gray-500">Звонков</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-[#f6ff00]">$20K</div>
+                    <div className="text-2xl font-bold text-[#f6ff00]">
+                      $20K
+                    </div>
                     <div className="text-xs text-gray-500">MRR</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-[#f6ff00]">3.5x</div>
+                    <div className="text-2xl font-bold text-[#f6ff00]">
+                      3.5x
+                    </div>
                     <div className="text-xs text-gray-500">Конверсия</div>
                   </div>
                 </div>
@@ -294,18 +347,28 @@ export default function App() {
                     <span className="text-2xl">🎓</span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-white">Нейротренер</h3>
+                    <h3 className="text-xl font-bold text-white">
+                      Нейротренер
+                    </h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">Seed</span>
-                      <span className="text-xs text-[#C6A94C]">$120K инвестировано</span>
+                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">
+                        Seed
+                      </span>
+                      <span className="text-xs text-[#C6A94C]">
+                        $120K инвестировано
+                      </span>
                     </div>
                   </div>
                 </div>
                 <p className="text-gray-400 text-sm mb-3 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Проблема:</strong> Корпоративное обучение стоит $1,200+/год на сотрудника, но 70% забывается
+                  <strong className="text-[#f6ff00]">Проблема:</strong>{' '}
+                  Корпоративное обучение стоит $1,200+/год на сотрудника, но 70%
+                  забывается
                 </p>
                 <p className="text-gray-400 text-sm mb-4 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Решение:</strong> Персональный AI-тренер адаптируется под скорость обучения. Spaced repetition, геймификация, 4x улучшение retention.
+                  <strong className="text-[#f6ff00]">Решение:</strong>{' '}
+                  Персональный AI-тренер адаптируется под скорость обучения.
+                  Spaced repetition, геймификация, 4x улучшение retention.
                 </p>
                 <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-[#3b2a13]">
                   <div>
@@ -339,20 +402,30 @@ export default function App() {
                   <div className="flex-1">
                     <h3 className="text-xl font-bold text-white">Нейробиржа</h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">Beta</span>
-                      <span className="text-xs text-[#C6A94C]">$200K инвестировано</span>
+                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">
+                        Beta
+                      </span>
+                      <span className="text-xs text-[#C6A94C]">
+                        $200K инвестировано
+                      </span>
                     </div>
                   </div>
                 </div>
                 <p className="text-gray-400 text-sm mb-3 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Проблема:</strong> Розничные трейдеры теряют 89% депозита в первый год из-за эмоций
+                  <strong className="text-[#f6ff00]">Проблема:</strong>{' '}
+                  Розничные трейдеры теряют 89% депозита в первый год из-за
+                  эмоций
                 </p>
                 <p className="text-gray-400 text-sm mb-4 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Решение:</strong> AI анализирует 10,000+ сигналов/сек и торгует без эмоций. ML на 10 лет данных, sentiment analysis, risk management.
+                  <strong className="text-[#f6ff00]">Решение:</strong> AI
+                  анализирует 10,000+ сигналов/сек и торгует без эмоций. ML на
+                  10 лет данных, sentiment analysis, risk management.
                 </p>
                 <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-[#3b2a13]">
                   <div>
-                    <div className="text-xl font-bold text-[#f6ff00]">$2.4M</div>
+                    <div className="text-xl font-bold text-[#f6ff00]">
+                      $2.4M
+                    </div>
                     <div className="text-xs text-gray-500">AUM</div>
                   </div>
                   <div>
@@ -380,18 +453,29 @@ export default function App() {
                     <span className="text-2xl">📸</span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-white">Инстаграм Распаковщик</h3>
+                    <h3 className="text-xl font-bold text-white">
+                      Инстаграм Распаковщик
+                    </h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">Масштабирование</span>
-                      <span className="text-xs text-[#C6A94C]">$180K инвестировано</span>
+                      <span className="text-xs bg-[#f6ff00]/20 text-[#f6ff00] px-2 py-1 rounded-full">
+                        Масштабирование
+                      </span>
+                      <span className="text-xs text-[#C6A94C]">
+                        $180K инвестировано
+                      </span>
                     </div>
                   </div>
                 </div>
                 <p className="text-gray-400 text-sm mb-3 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Проблема:</strong> Блогеры тратят часы на анализ контента конкурентов и трендов в Instagram
+                  <strong className="text-[#f6ff00]">Проблема:</strong> Блогеры
+                  тратят часы на анализ контента конкурентов и трендов в
+                  Instagram
                 </p>
                 <p className="text-gray-400 text-sm mb-4 leading-relaxed">
-                  <strong className="text-[#f6ff00]">Решение:</strong> AI анализирует топ-посты, выявляет тренды, генерирует идеи контента на основе успешных паттернов. Автоматический парсинг и аналитика.
+                  <strong className="text-[#f6ff00]">Решение:</strong> AI
+                  анализирует топ-посты, выявляет тренды, генерирует идеи
+                  контента на основе успешных паттернов. Автоматический парсинг
+                  и аналитика.
                 </p>
                 <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-[#3b2a13]">
                   <div>
@@ -409,7 +493,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
@@ -430,7 +513,9 @@ export default function App() {
             <div className="bg-[#141210] p-8 rounded-2xl border border-[#3b2a13]">
               <div className="text-5xl font-bold text-[#f6ff00] mb-2">$25B</div>
               <div className="text-gray-400 mb-4">TAM к 2025</div>
-              <div className="text-sm text-gray-500">Total Addressable Market</div>
+              <div className="text-sm text-gray-500">
+                Total Addressable Market
+              </div>
             </div>
             <div className="bg-[#141210] p-8 rounded-2xl border border-[#3b2a13]">
               <div className="text-5xl font-bold text-[#f6ff00] mb-2">127%</div>
@@ -438,7 +523,9 @@ export default function App() {
               <div className="text-sm text-gray-500">Годовой рост рынка</div>
             </div>
             <div className="bg-[#141210] p-8 rounded-2xl border border-[#3b2a13]">
-              <div className="text-5xl font-bold text-[#f6ff00] mb-2">$150B</div>
+              <div className="text-5xl font-bold text-[#f6ff00] mb-2">
+                $150B
+              </div>
               <div className="text-gray-400 mb-4">Рынок к 2030</div>
               <div className="text-sm text-gray-500">Прогноз роста</div>
             </div>
@@ -455,28 +542,42 @@ export default function App() {
               <div className="flex items-start gap-3 bg-[#141210] p-4 rounded-lg border border-[#3b2a13]">
                 <span className="text-2xl">✅</span>
                 <div>
-                  <div className="text-white font-semibold">GPT-4/Claude доступны</div>
-                  <div className="text-sm text-gray-400">AI становится массовым</div>
+                  <div className="text-white font-semibold">
+                    GPT-4/Claude доступны
+                  </div>
+                  <div className="text-sm text-gray-400">
+                    AI становится массовым
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-3 bg-[#141210] p-4 rounded-lg border border-[#3b2a13]">
                 <span className="text-2xl">✅</span>
                 <div>
-                  <div className="text-white font-semibold">No-code инструменты</div>
-                  <div className="text-sm text-gray-400">Снижен барьер входа</div>
+                  <div className="text-white font-semibold">
+                    No-code инструменты
+                  </div>
+                  <div className="text-sm text-gray-400">
+                    Снижен барьер входа
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-3 bg-[#141210] p-4 rounded-lg border border-[#3b2a13]">
                 <span className="text-2xl">✅</span>
                 <div>
-                  <div className="text-white font-semibold">Remote work рост</div>
-                  <div className="text-sm text-gray-400">Спрос на автоматизацию</div>
+                  <div className="text-white font-semibold">
+                    Remote work рост
+                  </div>
+                  <div className="text-sm text-gray-400">
+                    Спрос на автоматизацию
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-3 bg-[#141210] p-4 rounded-lg border border-[#3b2a13]">
                 <span className="text-2xl">✅</span>
                 <div>
-                  <div className="text-white font-semibold">AI API дешевеют</div>
+                  <div className="text-white font-semibold">
+                    AI API дешевеют
+                  </div>
                   <div className="text-sm text-gray-400">-50% каждый год</div>
                 </div>
               </div>
@@ -495,7 +596,9 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
             <div className="bg-[#0c0a09] p-8 rounded-2xl border border-[#3b2a13]">
               <div className="text-3xl mb-4">🧠</div>
-              <h3 className="text-xl font-bold text-white mb-3">AI-first expertise</h3>
+              <h3 className="text-xl font-bold text-white mb-3">
+                AI-first expertise
+              </h3>
               <ul className="space-y-2 text-gray-400">
                 <li>✓ Команда построила 50+ AI-агентов</li>
                 <li>✓ Понимаем техстек: LangChain, vector DB, fine-tuning</li>
@@ -505,7 +608,9 @@ export default function App() {
 
             <div className="bg-[#0c0a09] p-8 rounded-2xl border border-[#3b2a13]">
               <div className="text-3xl mb-4">⚡</div>
-              <h3 className="text-xl font-bold text-white mb-3">Быстрые решения</h3>
+              <h3 className="text-xl font-bold text-white mb-3">
+                Быстрые решения
+              </h3>
               <ul className="space-y-2 text-gray-400">
                 <li>✓ Investment committee: AI + 1 человек</li>
                 <li>✓ Решение за 7 дней vs 3 месяца у традиционных VC</li>
@@ -515,7 +620,9 @@ export default function App() {
 
             <div className="bg-[#0c0a09] p-8 rounded-2xl border border-[#3b2a13]">
               <div className="text-3xl mb-4">🛠️</div>
-              <h3 className="text-xl font-bold text-white mb-3">Операционная помощь</h3>
+              <h3 className="text-xl font-bold text-white mb-3">
+                Операционная помощь
+              </h3>
               <ul className="space-y-2 text-gray-400">
                 <li>✓ Shared infrastructure: API ключи, hosting, monitoring</li>
                 <li>✓ AI toolkit: готовые модули для быстрого старта</li>
@@ -529,7 +636,9 @@ export default function App() {
                   <span className="text-2xl">📊</span>
                 </div>
               </div>
-              <h3 className="text-xl font-bold text-white mb-3">Data network effects</h3>
+              <h3 className="text-xl font-bold text-white mb-3">
+                Data network effects
+              </h3>
               <ul className="space-y-2 text-gray-400">
                 <li>✓ 200+ агентов → уникальные insights</li>
                 <li>✓ Sharing best practices между портфелем</li>
@@ -539,10 +648,14 @@ export default function App() {
           </div>
 
           <div className="mt-16 max-w-4xl mx-auto">
-            <h3 className="text-2xl font-bold text-white text-center mb-8">vs Традиционные VC и Акселераторы</h3>
+            <h3 className="text-2xl font-bold text-white text-center mb-8">
+              vs Традиционные VC и Акселераторы
+            </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-red-900/20 border border-red-900/30 p-6 rounded-xl">
-                <h4 className="text-lg font-bold text-red-400 mb-3">❌ Традиционные VC</h4>
+                <h4 className="text-lg font-bold text-red-400 mb-3">
+                  ❌ Традиционные VC
+                </h4>
                 <ul className="space-y-2 text-gray-400 text-sm">
                   <li>• Не понимают AI-специфику</li>
                   <li>• Слишком большие чеки ($500K+)</li>
@@ -550,7 +663,9 @@ export default function App() {
                 </ul>
               </div>
               <div className="bg-red-900/20 border border-red-900/30 p-6 rounded-xl">
-                <h4 className="text-lg font-bold text-red-400 mb-3">❌ Accelerators (YC, Techstars)</h4>
+                <h4 className="text-lg font-bold text-red-400 mb-3">
+                  ❌ Accelerators (YC, Techstars)
+                </h4>
                 <ul className="space-y-2 text-gray-400 text-sm">
                   <li>• Не специализируются на AI</li>
                   <li>• Фокус на B2C, а не AI-tools</li>
@@ -583,12 +698,16 @@ export default function App() {
             <div className="bg-[#141210] p-8 rounded-2xl border border-[#3b2a13] text-center">
               <div className="text-5xl font-bold text-[#f6ff00] mb-2">3.5x</div>
               <div className="text-gray-400 mb-2">MOIC через 5 лет</div>
-              <div className="text-sm text-gray-500">Multiple on Invested Capital</div>
+              <div className="text-sm text-gray-500">
+                Multiple on Invested Capital
+              </div>
             </div>
             <div className="bg-[#141210] p-8 rounded-2xl border border-[#3b2a13] text-center">
               <div className="text-5xl font-bold text-[#f6ff00] mb-2">10x</div>
               <div className="text-gray-400 mb-2">Best case через 7 лет</div>
-              <div className="text-sm text-gray-500">Максимальный потенциал</div>
+              <div className="text-sm text-gray-500">
+                Максимальный потенциал
+              </div>
             </div>
           </div>
 
@@ -598,42 +717,64 @@ export default function App() {
                 <div className="w-10 h-10 rounded-lg bg-[#f6ff00]/10 flex items-center justify-center">
                   <span className="text-xl">📊</span>
                 </div>
-                <h3 className="text-2xl font-bold text-white">Бизнес-модель фонда:</h3>
+                <h3 className="text-2xl font-bold text-white">
+                  Бизнес-модель фонда:
+                </h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <div className="text-[#f6ff00] font-semibold mb-2">2% management fee</div>
-                  <div className="text-sm text-gray-400">Ежегодная плата за управление</div>
+                  <div className="text-[#f6ff00] font-semibold mb-2">
+                    2% management fee
+                  </div>
+                  <div className="text-sm text-gray-400">
+                    Ежегодная плата за управление
+                  </div>
                 </div>
                 <div>
-                  <div className="text-[#f6ff00] font-semibold mb-2">20% carry</div>
-                  <div className="text-sm text-gray-400">После 8% hurdle rate</div>
+                  <div className="text-[#f6ff00] font-semibold mb-2">
+                    20% carry
+                  </div>
+                  <div className="text-sm text-gray-400">
+                    После 8% hurdle rate
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className="bg-[#141210] p-8 rounded-2xl border border-[#3b2a13]">
-              <h3 className="text-2xl font-bold text-white mb-6">💼 Текущий статус:</h3>
+              <h3 className="text-2xl font-bold text-white mb-6">
+                💼 Текущий статус:
+              </h3>
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">✅</span>
                   <div>
                     <div className="text-white font-semibold">$1M invested</div>
-                    <div className="text-sm text-gray-400">Из personal funds</div>
+                    <div className="text-sm text-gray-400">
+                      Из personal funds
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">✅</span>
                   <div>
-                    <div className="text-white font-semibold">$120K MRR портфеля</div>
-                    <div className="text-sm text-gray-400">Совокупная выручка агентов</div>
+                    <div className="text-white font-semibold">
+                      $120K MRR портфеля
+                    </div>
+                    <div className="text-sm text-gray-400">
+                      Совокупная выручка агентов
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">✅</span>
                   <div>
-                    <div className="text-white font-semibold">6 активных агентов масштабируются</div>
-                    <div className="text-sm text-gray-400">Proven product-market fit</div>
+                    <div className="text-white font-semibold">
+                      6 активных агентов масштабируются
+                    </div>
+                    <div className="text-sm text-gray-400">
+                      Proven product-market fit
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -641,8 +782,12 @@ export default function App() {
                     <span className="text-lg">🎯</span>
                   </div>
                   <div>
-                    <div className="text-white font-semibold">Fundraising: $10M Fund I</div>
-                    <div className="text-sm text-gray-400">Открыт для инвесторов</div>
+                    <div className="text-white font-semibold">
+                      Fundraising: $10M Fund I
+                    </div>
+                    <div className="text-sm text-gray-400">
+                      Открыт для инвесторов
+                    </div>
                   </div>
                 </div>
               </div>
@@ -696,33 +841,52 @@ export default function App() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
               <div>
                 <h3 className="text-xl font-bold text-white mb-4">DAO VIBEE</h3>
-                <p className="text-gray-400 text-sm">Децентрализованный Фонд AI-Агентов</p>
-                <p className="text-gray-400 text-sm mt-2">Первый фонд в СНГ, инвестирующий ТОЛЬКО в AI-агенты</p>
+                <p className="text-gray-400 text-sm">
+                  Децентрализованный Фонд AI-Агентов
+                </p>
+                <p className="text-gray-400 text-sm mt-2">
+                  Первый фонд в СНГ, инвестирующий ТОЛЬКО в AI-агенты
+                </p>
               </div>
               <div>
                 <h4 className="text-lg font-bold text-white mb-4">Контакты</h4>
                 <div className="space-y-2 text-sm text-gray-400">
-                  <p className="flex items-center gap-2"><span className="text-sm">📧</span> invest@vibee.fund</p>
-                  <p className="flex items-center gap-2"><span className="text-sm">📅</span> calendly.com/vibee-fund</p>
-                  <p className="flex items-center gap-2"><span className="text-sm">📄</span> Data room для инвесторов</p>
+                  <p className="flex items-center gap-2">
+                    <span className="text-sm">📧</span> invest@vibee.fund
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <span className="text-sm">📅</span> calendly.com/vibee-fund
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <span className="text-sm">📄</span> Data room для инвесторов
+                  </p>
                 </div>
               </div>
               <div>
-                <h4 className="text-lg font-bold text-white mb-4">Инвестиции</h4>
+                <h4 className="text-lg font-bold text-white mb-4">
+                  Инвестиции
+                </h4>
                 <div className="space-y-2 text-sm text-gray-400">
-                  <p className="flex items-center gap-2"><span className="text-sm">💰</span> Минимум: $100K (angels)</p>
+                  <p className="flex items-center gap-2">
+                    <span className="text-sm">💰</span> Минимум: $100K (angels)
+                  </p>
                   <p className="ml-5">$250K (institutions)</p>
-                  <p className="flex items-center gap-2"><span className="text-sm">🎯</span> Fund size: $10M</p>
+                  <p className="flex items-center gap-2">
+                    <span className="text-sm">🎯</span> Fund size: $10M
+                  </p>
                 </div>
               </div>
             </div>
             <div className="pt-8 border-t border-[#3b2a13] text-center text-gray-500">
               <p>© 2025 DAO VIBEE. Децентрализованный Фонд AI-Агентов</p>
-              <p className="mt-2 text-sm flex items-center gap-2"><span className="text-xs">🚀</span> Инвестируем в будущее искусственного интеллекта</p>
+              <p className="mt-2 text-sm flex items-center gap-2">
+                <span className="text-xs">🚀</span> Инвестируем в будущее
+                искусственного интеллекта
+              </p>
             </div>
           </div>
         </div>
       </footer>
     </main>
-  );
+  )
 }

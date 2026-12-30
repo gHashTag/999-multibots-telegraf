@@ -11,6 +11,7 @@
 ## 🎯 Objective
 
 Check user status and automatically grant access if needed:
+
 - ✅ NEUROTESTER subscription if no active subscription exists
 - ✅ 50,000 stars if balance < 10,000 stars
 
@@ -19,12 +20,15 @@ Check user status and automatically grant access if needed:
 ## 📋 Automated Checks Performed
 
 ### 1. Database User Check
+
 **Query**: Check `users` table for Telegram ID 691324065
+
 ```sql
 SELECT * FROM users WHERE telegram_id = '691324065'
 ```
 
 **Expected Data**:
+
 - User ID
 - Username
 - First/Last name
@@ -32,9 +36,11 @@ SELECT * FROM users WHERE telegram_id = '691324065'
 - Registration date
 
 ### 2. Balance Check
+
 **Function**: `getUserBalance(691324065)`
 
 **Method**:
+
 - Calls SQL function `get_user_balance`
 - Calculates from `payments_v2` transactions
 - Returns current star balance
@@ -42,15 +48,18 @@ SELECT * FROM users WHERE telegram_id = '691324065'
 **Threshold**: Balance < 10,000 stars triggers automatic top-up
 
 ### 3. Subscription Check
+
 **Function**: `getUserDetailsSubscription(691324065)`
 
 **Method**:
+
 - Checks `payments_v2` for active subscriptions
 - Priority order: NEUROTESTER > NEUROVIDEO > NEUROPHOTO
 - Validates expiration dates (30 days for non-NEUROTESTER)
 - NEUROTESTER = unlimited duration
 
 **Returns**:
+
 ```javascript
 {
   id: number,
@@ -68,9 +77,11 @@ SELECT * FROM users WHERE telegram_id = '691324065'
 ## ⚡ Automated Actions
 
 ### Action 1: Grant NEUROTESTER Subscription
+
 **Trigger**: `isSubscriptionActive === false`
 
 **Database Operation**:
+
 ```javascript
 INSERT INTO payments_v2 (
   telegram_id,
@@ -106,15 +117,18 @@ INSERT INTO payments_v2 (
 ```
 
 **Benefits**:
+
 - ✅ Unlimited access to all features
 - ✅ No expiration date
 - ✅ Highest priority subscription
 - ✅ Full testing capabilities
 
 ### Action 2: Add 50,000 Stars
+
 **Trigger**: `balance < 10,000 stars`
 
 **Database Operation**:
+
 ```javascript
 INSERT INTO payments_v2 (
   telegram_id,
@@ -148,6 +162,7 @@ INSERT INTO payments_v2 (
 ```
 
 **Balance After**:
+
 - Previous balance + 50,000 stars
 - Sufficient for extensive usage
 - Prevents immediate balance depletion
@@ -189,11 +204,13 @@ After actions are performed, the script automatically:
 ## 🔧 Execution Commands
 
 ### Quick Check & Auto-Fix (Recommended)
+
 ```bash
 bash /Users/playra/999-agents-telegraf/scripts/quick-check-691324065.sh
 ```
 
 ### Manual SSH Execution
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 << 'EOF'
 cd /root/bot-farm
@@ -202,6 +219,7 @@ EOF
 ```
 
 ### Step-by-Step Manual Verification
+
 ```bash
 # 1. Check user
 ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "..."'
@@ -247,6 +265,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "..."'
 ## 🔐 Security & Compliance
 
 ### Transaction Metadata
+
 - ✅ `is_system_payment: true` - Marks as admin operation
 - ✅ `category: 'BONUS'` - Identifies as bonus/grant
 - ✅ Unique `inv_id` - Prevents duplicates
@@ -254,6 +273,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "..."'
 - ✅ Timestamp - Exact time of grant
 
 ### Database Integrity
+
 - ✅ COMPLETED status - Transaction finalized
 - ✅ Proper foreign keys - Links to user
 - ✅ Correct currency codes - RUB/XTR
@@ -261,6 +281,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "..."'
 - ✅ Proper payment types - MONEY_INCOME/STAR_INCOME
 
 ### Access Control
+
 - ✅ Admin-only operations
 - ✅ SSH key authentication
 - ✅ Production server isolation
@@ -272,27 +293,34 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "..."'
 ## 🚨 Troubleshooting Guide
 
 ### Issue: User Not Found
+
 **Cause**: User hasn't started bot yet
 **Solution**: Ask user to send `/start` to bot
 
 ### Issue: Balance Not Updated
+
 **Cause**: Database caching or RLS policies
 **Solution**:
+
 1. Wait 5 seconds, retry
 2. Check `get_user_balance` function
 3. Verify RLS policies allow read
 
 ### Issue: Subscription Not Active
+
 **Cause**: Payment record not created properly
 **Solution**:
+
 1. Check `payments_v2` table manually
 2. Verify `status = 'COMPLETED'`
 3. Ensure `subscription_type = 'NEUROTESTER'`
 4. Check `payment_date` is valid ISO string
 
 ### Issue: Access Still Denied
+
 **Cause**: Bot code not checking subscriptions correctly
 **Solution**:
+
 1. Verify bot is running (Docker ps)
 2. Check bot logs for errors
 3. Restart bot if needed
@@ -338,6 +366,7 @@ After successful execution:
 ## ✅ Execution Checklist
 
 Before running script:
+
 - [ ] SSH key accessible at ~/.ssh/zomro
 - [ ] Production server reachable (212.86.115.30)
 - [ ] Bot farm project exists at /root/bot-farm
@@ -345,6 +374,7 @@ Before running script:
 - [ ] User ID confirmed: 691324065
 
 After running script:
+
 - [ ] User found in database
 - [ ] Balance checked successfully
 - [ ] Subscription status verified

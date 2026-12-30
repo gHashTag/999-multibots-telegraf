@@ -19,9 +19,7 @@ import type { SweepOutcome } from './crmProactive'
  * NEVER THROWS, NEVER WAITS LONG. A journal that is down must not stop the
  * seller; the alert channel for failures (reportSweepOutcome) is untouched.
  */
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+const BASE = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 const TIMEOUT_MS = 10_000
 
 export type HiveNote = {

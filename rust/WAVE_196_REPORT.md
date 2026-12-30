@@ -20,17 +20,21 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 1 — Dialogue.update wrappers in neuro_photo.rs + text_to_image.rs (10 calls)
 
 ### Problem
+
 `neuro_photo.rs` and `text_to_image.rs` each contained 5 bare `dialogue.update(...).await?` calls. If the Telegram API hung during a state transition, the handler would block indefinitely and the user could retry from a stale state, causing duplicate generations or balance deductions.
 
 ### Changes
+
 - Added `use trios_mb_tg::dialogue_update_timeout;` to both files.
 - Replaced every `dialogue.update(Scene::NeuroPhoto(...)).await?` and `dialogue.update(Scene::TextToImage(...)).await?` with `dialogue_update_timeout(&dialogue, Scene::...).await?`.
 
 ### Files
+
 - `rings/SILVER-RING-SN00/src/neuro_photo.rs`
 - `rings/SILVER-RING-SN00/src/text_to_image.rs`
 
 ### Verification
+
 `cargo check --target aarch64-apple-darwin -p trios-mb-scenes` passed with no new warnings.
 
 ---
@@ -38,9 +42,11 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 2 — Dialogue.update wrappers in text_to_video.rs + lip_sync.rs (11 calls)
 
 ### Problem
+
 `text_to_video.rs` had 5 bare `dialogue.update` calls; `lip_sync.rs` had 6. Both carried the same indefinite-blocking risk as Fix 1.
 
 ### Changes
+
 - Added `use trios_mb_tg::dialogue_update_timeout;` to both files.
 - Wrapped all `dialogue.update(...)` calls with the helper.
 - In `lip_sync.rs` the calls span:
@@ -49,10 +55,12 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
   - `handle_lip_sync_callback` — `ls:retry` (1), `ls:done` (1)
 
 ### Files
+
 - `rings/SILVER-RING-SN00/src/text_to_video.rs`
 - `rings/SILVER-RING-SN00/src/lip_sync.rs`
 
 ### Verification
+
 `cargo check --target aarch64-apple-darwin -p trios-mb-scenes` passed with no new warnings.
 
 ---
@@ -60,17 +68,20 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 3 — generation_utils.rs inline timeout upgrade
 
 ### Problem
+
 `generation_utils.rs` contained two utility functions that duplicated timeout logic:
 
 - `return_to_menu` used inline `tokio::time::timeout(Duration::from_secs(30), bot.send_message(...))` and `tokio::time::timeout(..., dialogue.update(...))`.
 - `dispatch_and_reply` declared its own `const TELEGRAM_API_TIMEOUT: Duration = Duration::from_secs(30)` and used inline `tokio::time::timeout` for `dialogue.update(Scene::MainMenu)` after balance-deduction failure and at function exit.
 
 This duplication meant:
+
 1. Timeout constants could diverge across files if helpers were ever changed.
 2. Log formatting was inconsistent (some used `%chat_id`, others did not).
 3. Code was harder to audit because timeout behavior was re-implemented rather than imported.
 
 ### Changes
+
 - Added `dialogue_update_timeout` to the existing `trios_mb_tg` import line.
 - Removed `use std::time::Duration;` (no longer needed).
 - Replaced `return_to_menu` body with:
@@ -82,20 +93,22 @@ This duplication meant:
 - Removed the local `TELEGRAM_API_TIMEOUT` constant.
 
 ### Files
+
 - `rings/SILVER-RING-SN00/src/generation_utils.rs`
 
 ### Verification
+
 `cargo check --target aarch64-apple-darwin -p trios-mb-scenes` passed with no new warnings.
 
 ---
 
 ## Risk Assessment
 
-| Area | Before | After | Risk Level |
-|------|--------|-------|------------|
-| Dialogue state transitions | Indefinite blocking possible | 30 s timeout + warning | Reduced |
-| Timeout constant drift | Duplicated per file | Single source in `trios_mb_tg::utils` | Eliminated |
-| Error logging | Inconsistent | Uniform via helpers | Improved |
+| Area                       | Before                       | After                                 | Risk Level |
+| -------------------------- | ---------------------------- | ------------------------------------- | ---------- |
+| Dialogue state transitions | Indefinite blocking possible | 30 s timeout + warning                | Reduced    |
+| Timeout constant drift     | Duplicated per file          | Single source in `trios_mb_tg::utils` | Eliminated |
+| Error logging              | Inconsistent                 | Uniform via helpers                   | Improved   |
 
 No user-facing behavioral changes. All modifications are fail-safe: on timeout the handler returns `Ok(())` and the user stays in the previous state, which is preferable to an orphaned dialogue entry.
 

@@ -43,13 +43,16 @@ async function manageTestUser() {
           username: 'test_user_5732975798',
           language: 'ru',
           is_test: true,
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
         })
         .select()
         .single()
 
       if (createError) {
-        console.error('❌ Ошибка при создании пользователя:', createError.message)
+        console.error(
+          '❌ Ошибка при создании пользователя:',
+          createError.message
+        )
         throw createError
       }
       console.log('   ✅ Пользователь создан:', newUser.id)
@@ -61,11 +64,14 @@ async function manageTestUser() {
     console.log('\n2️⃣ Проверяем поле is_test в таблице users...')
     try {
       await supabaseAdmin.rpc('exec_sql', {
-        query: `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_test BOOLEAN DEFAULT FALSE;`
+        query: `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_test BOOLEAN DEFAULT FALSE;`,
       })
       console.log('   ✅ Колонка is_test готова')
     } catch (e) {
-      console.log('   ⚠️ Не удалось добавить колонку (возможно, уже существует):', e.message)
+      console.log(
+        '   ⚠️ Не удалось добавить колонку (возможно, уже существует):',
+        e.message
+      )
     }
 
     // 3. Помечаем пользователя как тестового
@@ -108,8 +114,8 @@ async function manageTestUser() {
           manual_override: true,
           created_by_admin: telegramId,
           reason: 'Test user',
-          original_subscription_type: 'NEUROVIDEO'
-        }
+          original_subscription_type: 'NEUROVIDEO',
+        },
       })
       .select()
       .single()
@@ -136,8 +142,14 @@ async function manageTestUser() {
       console.log('\n=== ПОЛЬЗОВАТЕЛЬ 5732975798 ===')
       console.log('   ID в системе:', verifyUser.id)
       console.log('   Username:', verifyUser.username || 'не указан')
-      console.log('   Является тестовым:', verifyUser.is_test ? '✅ ДА' : '❌ НЕТ')
-      console.log('   Создан:', new Date(verifyUser.created_at).toLocaleString('ru-RU'))
+      console.log(
+        '   Является тестовым:',
+        verifyUser.is_test ? '✅ ДА' : '❌ НЕТ'
+      )
+      console.log(
+        '   Создан:',
+        new Date(verifyUser.created_at).toLocaleString('ru-RU')
+      )
     }
 
     const { data: verifyPayments, error: verifyPayError } = await supabaseAdmin
@@ -153,17 +165,24 @@ async function manageTestUser() {
       console.log('\n=== ПОДПИСКА ===')
       console.log('   Тип:', verifyPayments[0].subscription_type)
       console.log('   Статус:', verifyPayments[0].status)
-      console.log('   Это тестовый платеж:', verifyPayments[0].is_test ? '✅ ДА' : '❌ НЕТ')
-      console.log('   Создано:', new Date(verifyPayments[0].created_at).toLocaleString('ru-RU'))
+      console.log(
+        '   Это тестовый платеж:',
+        verifyPayments[0].is_test ? '✅ ДА' : '❌ НЕТ'
+      )
+      console.log(
+        '   Создано:',
+        new Date(verifyPayments[0].created_at).toLocaleString('ru-RU')
+      )
     }
 
     console.log('\n🎉 ГОТОВО! Задача выполнена:')
-    console.log('   ✅ Пользователь 5732975798 помечен как тестовый (is_test = true)')
+    console.log(
+      '   ✅ Пользователь 5732975798 помечен как тестовый (is_test = true)'
+    )
     console.log('   ✅ Пользователь имеет подписку NEUROVIDEO')
     console.log('   ✅ Подписка помечена как тестовая (is_test = true)')
 
     return true
-
   } catch (err) {
     console.error('\n❌ КРИТИЧЕСКАЯ ОШИБКА:', err.message)
     console.error(err.stack)
@@ -177,7 +196,7 @@ manageTestUser()
     console.log('\n✅ Скрипт завершен успешно')
     process.exit(0)
   })
-  .catch((err) => {
+  .catch(err => {
     console.error('\n❌ Скрипт завершен с ошибкой:', err.message)
     process.exit(1)
   })

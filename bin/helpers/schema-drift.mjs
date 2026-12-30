@@ -19,14 +19,20 @@ const ИСХОДНИК = process.argv[2]
 const src = fs.readFileSync(ИСХОДНИК, 'utf8')
 
 const таблицы = new Map()
-for (const m of src.matchAll(/CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\n\s*\)`/g)) {
+for (const m of src.matchAll(
+  /CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\n\s*\)`/g
+)) {
   const колонки = []
   for (const строка of m[2].split('\n')) {
     const s = строка.trim().replace(/,$/, '')
     const мм = /^(\w+)\s+(.+)$/.exec(s)
     if (!мм) continue
     if (/^(PRIMARY|UNIQUE|FOREIGN|CONSTRAINT|CHECK)$/i.test(мм[1])) continue
-    колонки.push({ имя: мм[1], notNull: /NOT NULL/i.test(мм[2]), def: /DEFAULT/i.test(мм[2]) })
+    колонки.push({
+      имя: мм[1],
+      notNull: /NOT NULL/i.test(мм[2]),
+      def: /DEFAULT/i.test(мм[2]),
+    })
   }
   таблицы.set(m[1], колонки)
 }
@@ -37,12 +43,17 @@ if (!таблицы.size) {
   process.exit(1)
 }
 
-const c = new pg.Client({ connectionString: process.env.DB, ssl: { rejectUnauthorized: false } })
+const c = new pg.Client({
+  connectionString: process.env.DB,
+  ssl: { rejectUnauthorized: false },
+})
 await c.connect()
 let расхождений = 0
 for (const [имя, колонки] of таблицы) {
   const live = await c.query(
-    'SELECT column_name FROM information_schema.columns WHERE table_name=$1', [имя])
+    'SELECT column_name FROM information_schema.columns WHERE table_name=$1',
+    [имя]
+  )
   const есть = new Set(live.rows.map(r => r.column_name))
   if (!есть.size) {
     console.log(`  ${имя}: в базе НЕТ -- заведётся при первом запуске`)
@@ -52,9 +63,13 @@ for (const [имя, колонки] of таблицы) {
   if (нет.length) {
     расхождений++
     const опасно = нет.filter(k => k.notNull && !k.def)
-    console.log(`  ${имя}: в коде есть, в базе нет -> ${нет.map(k => k.имя).join(', ')}`)
+    console.log(
+      `  ${имя}: в коде есть, в базе нет -> ${нет.map(k => k.имя).join(', ')}`
+    )
     if (опасно.length)
-      console.log(`     ОПАСНО (NOT NULL без умолчания): ${опасно.map(k => k.имя).join(', ')}`)
+      console.log(
+        `     ОПАСНО (NOT NULL без умолчания): ${опасно.map(k => k.имя).join(', ')}`
+      )
   }
   const лишние = [...есть].filter(n => !колонки.some(k => k.имя === n))
   if (лишние.length) {

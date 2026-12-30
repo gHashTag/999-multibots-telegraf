@@ -6,7 +6,8 @@
 // spec-sha256: 97772db1e88e6c8ad492ea8481c176f4dc5e47cf71280aac594a9e1a9d7d19db
 /* eslint-disable */
 
-const WASM = 'AGFzbQEAAAABEwNgA39/fwF/YAF/AX9gAn9/AX8DBwYAAQIBAgEEBQFwAQEBBQMBABAGCQF/AUGAgMAACweDAQcGbWVtb3J5AgASdDI3X2NvbnRpbnVlX2FmdGVyAAASdDI3X3ZhbHVlX21pbGxpdG9uAAEUdDI3X3RyYW5zYWN0aW9uc19mb3IAAhN0MjdfbWVzc2FnZXNfcGVyX3R4AAMOdDI3X3NlbGVjdGFibGUABA50MjdfYmF0Y2hfc2l6ZQAFCmYGEAAgAEEARyABcSACQQFzcQsIACAAQeQAbAseACAAIAFB/wEgAUH/AUkbQQQgARsiAWpBf2ogAW4LEwAgAEH/ASAAQf8BSRtBBCAAGwsKACAAIAFyQQFzCwwAIABBECAAQRBJGws='
+const WASM =
+  'AGFzbQEAAAABEwNgA39/fwF/YAF/AX9gAn9/AX8DBwYAAQIBAgEEBQFwAQEBBQMBABAGCQF/AUGAgMAACweDAQcGbWVtb3J5AgASdDI3X2NvbnRpbnVlX2FmdGVyAAASdDI3X3ZhbHVlX21pbGxpdG9uAAEUdDI3X3RyYW5zYWN0aW9uc19mb3IAAhN0MjdfbWVzc2FnZXNfcGVyX3R4AAMOdDI3X3NlbGVjdGFibGUABA50MjdfYmF0Y2hfc2l6ZQAFCmYGEAAgAEEARyABcSACQQFzcQsIACAAQeQAbAseACAAIAFB/wEgAUH/AUkbQQQgARsiAWpBf2ogAW4LEwAgAEH/ASAAQf8BSRtBBCAAGwsKACAAIAFyQQFzCwwAIABBECAAQRBJGws='
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -21,32 +22,64 @@ function int(v: number, lo: number, hi: number, at: string): number {
 
 /** spec fn batch_size */
 export function batchSize(asked: number): number {
-  return (W.t27_batch_size as (...a: number[]) => number)(int(asked, 0, 4294967295, 'batch_size.asked')) >>> 0
+  return (
+    (W.t27_batch_size as (...a: number[]) => number)(
+      int(asked, 0, 4294967295, 'batch_size.asked')
+    ) >>> 0
+  )
 }
 
 /** spec fn selectable */
 export function selectable(revoked: boolean, sent: boolean): boolean {
-  return (W.t27_selectable as (...a: number[]) => number)(revoked ? 1 : 0, sent ? 1 : 0) !== 0
+  return (
+    (W.t27_selectable as (...a: number[]) => number)(
+      revoked ? 1 : 0,
+      sent ? 1 : 0
+    ) !== 0
+  )
 }
 
 /** spec fn messages_per_tx */
 export function messagesPerTx(walletMax: number): number {
-  return (W.t27_messages_per_tx as (...a: number[]) => number)(int(walletMax, 0, 4294967295, 'messages_per_tx.wallet_max')) >>> 0
+  return (
+    (W.t27_messages_per_tx as (...a: number[]) => number)(
+      int(walletMax, 0, 4294967295, 'messages_per_tx.wallet_max')
+    ) >>> 0
+  )
 }
 
 /** spec fn transactions_for */
 export function transactionsFor(messages: number, walletMax: number): number {
-  return (W.t27_transactions_for as (...a: number[]) => number)(int(messages, 0, 4294967295, 'transactions_for.messages'), int(walletMax, 0, 4294967295, 'transactions_for.wallet_max')) >>> 0
+  return (
+    (W.t27_transactions_for as (...a: number[]) => number)(
+      int(messages, 0, 4294967295, 'transactions_for.messages'),
+      int(walletMax, 0, 4294967295, 'transactions_for.wallet_max')
+    ) >>> 0
+  )
 }
 
 /** spec fn value_milliton */
 export function valueMilliton(messages: number): number {
-  return (W.t27_value_milliton as (...a: number[]) => number)(int(messages, 0, 4294967295, 'value_milliton.messages')) >>> 0
+  return (
+    (W.t27_value_milliton as (...a: number[]) => number)(
+      int(messages, 0, 4294967295, 'value_milliton.messages')
+    ) >>> 0
+  )
 }
 
 /** spec fn continue_after */
-export function continueAfter(built: number, sent: boolean, cancelled: boolean): boolean {
-  return (W.t27_continue_after as (...a: number[]) => number)(int(built, 0, 4294967295, 'continue_after.built'), sent ? 1 : 0, cancelled ? 1 : 0) !== 0
+export function continueAfter(
+  built: number,
+  sent: boolean,
+  cancelled: boolean
+): boolean {
+  return (
+    (W.t27_continue_after as (...a: number[]) => number)(
+      int(built, 0, 4294967295, 'continue_after.built'),
+      sent ? 1 : 0,
+      cancelled ? 1 : 0
+    ) !== 0
+  )
 }
 
 /** Spec fns this backend could not lower (types outside bool/ints/floats). */

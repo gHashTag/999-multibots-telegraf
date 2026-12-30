@@ -22,9 +22,7 @@ export interface ProgressEventData {
   bot_name?: string
 }
 
-export function extractProgressTarget(
-  eventData: unknown
-): {
+export function extractProgressTarget(eventData: unknown): {
   chatId: number | string
   messageId: number
   startedAt: number

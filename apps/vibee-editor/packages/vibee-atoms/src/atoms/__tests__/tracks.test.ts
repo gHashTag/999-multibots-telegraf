@@ -45,22 +45,23 @@ const createTestTrack = (overrides: Partial<Track> = {}): Track => ({
   ...overrides,
 })
 
-const createTestItem = (overrides: Partial<TrackItem> = {}): TrackItem => ({
-  id: 'item-test',
-  trackId: 'track-test',
-  type: 'video',
-  startFrame: 0,
-  durationInFrames: 100,
-  x: 0,
-  y: 0,
-  width: 1080,
-  height: 1920,
-  rotation: 0,
-  opacity: 1,
-  volume: 1,
-  playbackRate: 1,
-  ...overrides,
-} as TrackItem)
+const createTestItem = (overrides: Partial<TrackItem> = {}): TrackItem =>
+  ({
+    id: 'item-test',
+    trackId: 'track-test',
+    type: 'video',
+    startFrame: 0,
+    durationInFrames: 100,
+    x: 0,
+    y: 0,
+    width: 1080,
+    height: 1920,
+    rotation: 0,
+    opacity: 1,
+    volume: 1,
+    playbackRate: 1,
+    ...overrides,
+  }) as TrackItem
 
 // ===============================
 // Test Suites
@@ -138,7 +139,9 @@ describe('tracksAtom', () => {
     })
 
     it('should update track properties', () => {
-      store.set(tracksAtom, [createTestTrack({ id: 'track-1', name: 'Original' })])
+      store.set(tracksAtom, [
+        createTestTrack({ id: 'track-1', name: 'Original' }),
+      ])
 
       store.set(updateTrackAtom, {
         trackId: 'track-1',
@@ -568,13 +571,23 @@ describe('tracksAtom', () => {
         createTestTrack({
           id: 'track-1',
           items: [
-            createTestItem({ id: 'item-1', startFrame: 0, durationInFrames: 50 }),
-            createTestItem({ id: 'item-2', startFrame: 60, durationInFrames: 50 }),
+            createTestItem({
+              id: 'item-1',
+              startFrame: 0,
+              durationInFrames: 50,
+            }),
+            createTestItem({
+              id: 'item-2',
+              startFrame: 60,
+              durationInFrames: 50,
+            }),
           ],
         }),
       ])
 
-      const newIds = store.set(duplicateItemsAtom, { itemIds: ['item-1', 'item-2'] })
+      const newIds = store.set(duplicateItemsAtom, {
+        itemIds: ['item-1', 'item-2'],
+      })
 
       const tracks = store.get(tracksAtom)
       expect(tracks[0].items).toHaveLength(4)
@@ -606,7 +619,9 @@ describe('tracksAtom', () => {
     })
 
     it('should return empty array for non-existent items', () => {
-      const newIds = store.set(duplicateItemsAtom, { itemIds: ['non-existent'] })
+      const newIds = store.set(duplicateItemsAtom, {
+        itemIds: ['non-existent'],
+      })
 
       const tracks = store.get(tracksAtom)
       expect(tracks[0].items).toHaveLength(1)
@@ -635,7 +650,10 @@ describe('tracksAtom', () => {
     })
 
     it('should move item between tracks', () => {
-      store.set(moveItemToTrackAtom, { itemId: 'item-1', newTrackId: 'track-2' })
+      store.set(moveItemToTrackAtom, {
+        itemId: 'item-1',
+        newTrackId: 'track-2',
+      })
 
       const tracks = store.get(tracksAtom)
       expect(tracks[0].items).toHaveLength(0)
@@ -644,7 +662,10 @@ describe('tracksAtom', () => {
     })
 
     it('should not move non-existent item', () => {
-      store.set(moveItemToTrackAtom, { itemId: 'non-existent', newTrackId: 'track-2' })
+      store.set(moveItemToTrackAtom, {
+        itemId: 'non-existent',
+        newTrackId: 'track-2',
+      })
 
       const tracks = store.get(tracksAtom)
       expect(tracks[0].items).toHaveLength(1)
@@ -655,12 +676,17 @@ describe('tracksAtom', () => {
       store.set(tracksAtom, [
         createTestTrack({
           id: 'track-1',
-          items: [createTestItem({ id: 'item-1', trackId: 'track-1', volume: 0.5 })],
+          items: [
+            createTestItem({ id: 'item-1', trackId: 'track-1', volume: 0.5 }),
+          ],
         }),
         createTestTrack({ id: 'track-2', items: [] }),
       ])
 
-      store.set(moveItemToTrackAtom, { itemId: 'item-1', newTrackId: 'track-2' })
+      store.set(moveItemToTrackAtom, {
+        itemId: 'item-1',
+        newTrackId: 'track-2',
+      })
 
       const tracks = store.get(tracksAtom)
       expect(tracks[1].items[0].volume).toBe(0.5)
@@ -673,9 +699,21 @@ describe('tracksAtom', () => {
         createTestTrack({
           id: 'track-1',
           items: [
-            createTestItem({ id: 'item-1', startFrame: 0, durationInFrames: 50 }),
-            createTestItem({ id: 'item-2', startFrame: 50, durationInFrames: 50 }),
-            createTestItem({ id: 'item-3', startFrame: 100, durationInFrames: 50 }),
+            createTestItem({
+              id: 'item-1',
+              startFrame: 0,
+              durationInFrames: 50,
+            }),
+            createTestItem({
+              id: 'item-2',
+              startFrame: 50,
+              durationInFrames: 50,
+            }),
+            createTestItem({
+              id: 'item-3',
+              startFrame: 100,
+              durationInFrames: 50,
+            }),
           ],
         }),
       ])
@@ -850,9 +888,21 @@ describe('tracksAtom', () => {
           id: 'track-video',
           type: 'video',
           items: [
-            createTestItem({ id: 'item-1', startFrame: 0, durationInFrames: 100 }),
-            createTestItem({ id: 'item-2', startFrame: 150, durationInFrames: 100 }),
-            createTestItem({ id: 'item-3', startFrame: 300, durationInFrames: 100 }),
+            createTestItem({
+              id: 'item-1',
+              startFrame: 0,
+              durationInFrames: 100,
+            }),
+            createTestItem({
+              id: 'item-2',
+              startFrame: 150,
+              durationInFrames: 100,
+            }),
+            createTestItem({
+              id: 'item-3',
+              startFrame: 300,
+              durationInFrames: 100,
+            }),
           ],
         }),
       ])

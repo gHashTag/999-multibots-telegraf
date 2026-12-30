@@ -31,6 +31,7 @@ Wave 151 addresses 7 security and reliability issues identified in the trios-mb 
 **Problem:** CORS layer allowed `Any` origin, method, and header — a wide-open configuration that exposes the API to cross-origin attacks.
 
 **Fix:**
+
 - Replaced blanket `Any` with explicit allowlist.
 - Reads `FRONTEND_URL` env var (comma-separated) for allowed origins.
 - Falls back to `Any` origin only when `FRONTEND_URL` is unset (safe default for development).
@@ -58,11 +59,13 @@ Wave 151 addresses 7 security and reliability issues identified in the trios-mb 
 **Files:** `BRONZE-RING-SRV/src/webhooks.rs`, `payment_webhooks.rs`
 
 **Problem:**
+
 - Webhook handlers used `unwrap_or_default()` for UUID parsing, silently creating nil UUIDs on malformed input.
 - `let _ =` on DB updates meant failures were silently dropped.
 - No `#[tracing::instrument]` on webhook handlers, making distributed tracing impossible.
 
 **Fix:**
+
 - Added `parse_uuid()` helper that validates UUID format and returns `400 Bad Request` on malformed input.
 - Replaced all `let _ =` DB calls with explicit `if let Err(e)` + `tracing::error!` logging.
 - Added `#[tracing::instrument(skip(state, payload), fields(...))]` to both webhook handlers.
@@ -77,10 +80,12 @@ Wave 151 addresses 7 security and reliability issues identified in the trios-mb 
 **File:** `BRONZE-RING-APP/src/main.rs`
 
 **Problem:**
+
 - `handle_generation_job` silently defaulted to a zeroed `GenerationRequest` on deserialization failure, meaning malformed jobs were executed with `telegram_id = 0`.
 - `cost` parameter accepted `NaN`/`inf` via `unwrap_or(0.0)`.
 
 **Fix:**
+
 - Changed `unwrap_or_else` to `map_err(...)?` — malformed payloads now return an error immediately.
 - Added `filter(|v| v.is_finite())` to the cost extraction.
 
@@ -126,23 +131,29 @@ Zero errors, minimal warnings (pre-existing dead-code warnings only).
 ## Three Collaboration Options for Wave 152
 
 ### Option A: Authentication & Authorization (Recommended)
+
 Add API-key middleware, per-key rate limiting, and HMAC-signed webhook verification to close the unauthorized-access window:
+
 - API key header validation with constant-time comparison.
 - Per-key Redis-backed rate limiter.
 - Webhook signature verification (Replicate, Kie.ai) instead of trusting payload IDs blindly.
 
 ### Option B: Resilience & Chaos Engineering
+
 Harden the system against cascading failures:
+
 - Bulkhead semaphore per provider in the orchestrator.
 - Retry budget tracking with exponential backoff + jitter.
 - Background health-check polling for each provider instead of static circuit breakers.
 
 ### Option C: Supply-Chain & Secret Management
+
 Upgrade the entire secret lifecycle:
+
 - Migrate `SecretStore` trait to return `SecretString` instead of `String`.
 - Add Infisical secret rotation hooks.
 - Audit all `env::var` reads and wrap them in `SecretString`.
 
 ---
 
-*Wave 151 complete. Patterns appended to `wave-research-loop` skill.*
+_Wave 151 complete. Patterns appended to `wave-research-loop` skill._

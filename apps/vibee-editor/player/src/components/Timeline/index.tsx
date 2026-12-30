@@ -1,32 +1,37 @@
-import { useMemo } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { projectAtom, templatePropsAtom, currentFrameAtom, isPlayingAtom } from '@/atoms';
-import { BRAND_COLORS, STATUS_COLORS } from '@vibee/atoms';
-import './styles.css';
+import { useMemo } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import {
+  projectAtom,
+  templatePropsAtom,
+  currentFrameAtom,
+  isPlayingAtom,
+} from '@/atoms'
+import { BRAND_COLORS, STATUS_COLORS } from '@vibee/atoms'
+import './styles.css'
 
 interface Segment {
-  start: number;
-  end: number;
-  label: string;
-  color: string;
+  start: number
+  end: number
+  label: string
+  color: string
 }
 
 export function Timeline() {
-  const project = useAtomValue(projectAtom);
-  const props = useAtomValue(templatePropsAtom);
-  const currentFrame = useAtomValue(currentFrameAtom);
-  const setCurrentFrame = useSetAtom(currentFrameAtom);
-  const setIsPlaying = useSetAtom(isPlayingAtom);
+  const project = useAtomValue(projectAtom)
+  const props = useAtomValue(templatePropsAtom)
+  const currentFrame = useAtomValue(currentFrameAtom)
+  const setCurrentFrame = useSetAtom(currentFrameAtom)
+  const setIsPlaying = useSetAtom(isPlayingAtom)
 
-  const fps = project.fps;
-  const durationInFrames = project.durationInFrames;
+  const fps = project.fps
+  const durationInFrames = project.durationInFrames
 
-  const totalDuration = durationInFrames / fps;
-  const coverDurationFrames = Math.round(props.coverDuration * fps);
-  const avatarStartFrame = coverDurationFrames;
+  const totalDuration = durationInFrames / fps
+  const coverDurationFrames = Math.round(props.coverDuration * fps)
+  const avatarStartFrame = coverDurationFrames
 
   const segments = useMemo(() => {
-    const result: { track: string; segments: Segment[] }[] = [];
+    const result: { track: string; segments: Segment[] }[] = []
 
     // Cover track
     if (coverDurationFrames > 0) {
@@ -40,7 +45,7 @@ export function Timeline() {
             color: BRAND_COLORS.amber,
           },
         ],
-      });
+      })
     }
 
     // Avatar track
@@ -54,44 +59,43 @@ export function Timeline() {
           color: STATUS_COLORS.success,
         },
       ],
-    });
+    })
 
     // B-Roll track
     if (props.backgroundVideos.length > 0) {
-      const brollDuration = durationInFrames - avatarStartFrame;
-      const segmentDuration = brollDuration / props.backgroundVideos.length;
+      const brollDuration = durationInFrames - avatarStartFrame
+      const segmentDuration = brollDuration / props.backgroundVideos.length
       result.push({
         track: 'B-Roll',
         segments: props.backgroundVideos.map((_, i) => ({
-          start:
-            (avatarStartFrame + i * segmentDuration) / durationInFrames,
+          start: (avatarStartFrame + i * segmentDuration) / durationInFrames,
           end:
             (avatarStartFrame + (i + 1) * segmentDuration) / durationInFrames,
           label: `BG ${i + 1}`,
           color: BRAND_COLORS.amber,
         })),
-      });
+      })
     }
 
-    return result;
+    return result
   }, [
     coverDurationFrames,
     avatarStartFrame,
     durationInFrames,
     props.backgroundVideos,
-  ]);
+  ])
 
-  const playheadPosition = (currentFrame / durationInFrames) * 100;
-  const currentTime = currentFrame / fps;
+  const playheadPosition = (currentFrame / durationInFrames) * 100
+  const currentTime = currentFrame / fps
 
   const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const percent = x / rect.width;
-    const newFrame = Math.round(percent * durationInFrames);
-    setCurrentFrame(Math.max(0, Math.min(newFrame, durationInFrames - 1)));
-    setIsPlaying(false);
-  };
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const percent = x / rect.width
+    const newFrame = Math.round(percent * durationInFrames)
+    setCurrentFrame(Math.max(0, Math.min(newFrame, durationInFrames - 1)))
+    setIsPlaying(false)
+  }
 
   return (
     <div className="timeline">
@@ -132,11 +136,11 @@ export function Timeline() {
         ))}
       </div>
     </div>
-  );
+  )
 }
 
 function formatTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins}:${secs.toString().padStart(2, '0')}`
 }

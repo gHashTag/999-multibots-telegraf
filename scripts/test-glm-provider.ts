@@ -47,9 +47,11 @@ async function testGLMProvider() {
     console.log('✅ Ответ получен:')
     console.log(`   ${response}\n`)
     console.log('✅ GLM-4.7 интеграция работает корректно!')
-
   } catch (error) {
-    console.error('❌ Ошибка тестирования:', error instanceof Error ? error.message : String(error))
+    console.error(
+      '❌ Ошибка тестирования:',
+      error instanceof Error ? error.message : String(error)
+    )
     process.exit(1)
   }
 }

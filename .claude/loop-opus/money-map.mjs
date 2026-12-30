@@ -208,69 +208,68 @@ if (process.argv.includes('--json')) {
    */
   console.log(JSON.stringify(sites, null, 2))
 } else {
+  // Human report.
+  const byDir = {}
+  for (const s of sites) (byDir[s.direction] ||= []).push(s)
+  const dirOrder = [
+    'charge',
+    'refund',
+    'credit',
+    'charge-or-refund',
+    'balance-op',
+  ]
 
-// Human report.
-const byDir = {}
-for (const s of sites) (byDir[s.direction] ||= []).push(s)
-const dirOrder = [
-  'charge',
-  'refund',
-  'credit',
-  'charge-or-refund',
-  'balance-op',
-]
+  console.log('')
+  console.log('MONEY-MAP -- real money-mutation call sites (AST, not grep)')
+  console.log(
+    `  primitives: ${BALANCE_FN}, ${[...CHARGE_FNS].join('/')}, ${[...REFUND_FNS].join('/')}`
+  )
+  console.log(`  total call sites: ${sites.length}`)
+  console.log('')
 
-console.log('')
-console.log('MONEY-MAP -- real money-mutation call sites (AST, not grep)')
-console.log(
-  `  primitives: ${BALANCE_FN}, ${[...CHARGE_FNS].join('/')}, ${[...REFUND_FNS].join('/')}`
-)
-console.log(`  total call sites: ${sites.length}`)
-console.log('')
-
-for (const dir of dirOrder) {
-  const rows = byDir[dir]
-  if (!rows || rows.length === 0) continue
-  console.log(`== ${dir.toUpperCase()} (${rows.length}) ==`)
-  const byCtx = {}
-  for (const r of rows) (byCtx[r.context] ||= []).push(r)
-  for (const ctx of Object.keys(byCtx).sort()) {
-    const list = byCtx[ctx]
-    const flags = list
-      .map(r => {
+  for (const dir of dirOrder) {
+    const rows = byDir[dir]
+    if (!rows || rows.length === 0) continue
+    console.log(`== ${dir.toUpperCase()} (${rows.length}) ==`)
+    const byCtx = {}
+    for (const r of rows) (byCtx[r.context] ||= []).push(r)
+    for (const ctx of Object.keys(byCtx).sort()) {
+      const list = byCtx[ctx]
+      const flags = list
+        .map(r => {
+          const f = []
+          if (r.inLoop) f.push('loop')
+          if (r.inStepRun) f.push('step.run')
+          return f.length ? ` [${f.join(',')}]` : ''
+        })
+        .filter(Boolean).length
+      console.log(
+        `  ${ctx.padEnd(18)} ${String(list.length).padStart(3)}   (${flags} with loop/step.run flags)`
+      )
+      for (const r of list) {
         const f = []
         if (r.inLoop) f.push('loop')
         if (r.inStepRun) f.push('step.run')
-        return f.length ? ` [${f.join(',')}]` : ''
-      })
-      .filter(Boolean).length
-    console.log(
-      `  ${ctx.padEnd(18)} ${String(list.length).padStart(3)}   (${flags} with loop/step.run flags)`
-    )
-    for (const r of list) {
-      const f = []
-      if (r.inLoop) f.push('loop')
-      if (r.inStepRun) f.push('step.run')
-      const tag = f.length ? `  [${f.join(',')}]` : ''
-      console.log(`      ${r.file}:${r.line} ${r.fn}${tag}`)
+        const tag = f.length ? `  [${f.join(',')}]` : ''
+        console.log(`      ${r.file}:${r.line} ${r.fn}${tag}`)
+      }
     }
+    console.log('')
   }
-  console.log('')
-}
 
-console.log('Guard reference (where each context is enforced):')
-console.log(
-  '  scene            -> paid-wizard-guard-ratchet.test.ts (charge-on-success/refund-on-fail)'
-)
-console.log(
-  '  api-route        -> creditWebhookAuthenticated + x402CreditFailClosed + robokassa-order'
-)
-console.log(
-  '  inngest-function -> inngestMoneyInStepRun (credit/refund inside step.run)'
-)
-console.log(
-  '  service/command  -> called from a guarded scene/handler; verify per-site if new'
-)
-console.log('')
-console.log('This is a read-only overview. Enforcement lives in tri guards.')
+  console.log('Guard reference (where each context is enforced):')
+  console.log(
+    '  scene            -> paid-wizard-guard-ratchet.test.ts (charge-on-success/refund-on-fail)'
+  )
+  console.log(
+    '  api-route        -> creditWebhookAuthenticated + x402CreditFailClosed + robokassa-order'
+  )
+  console.log(
+    '  inngest-function -> inngestMoneyInStepRun (credit/refund inside step.run)'
+  )
+  console.log(
+    '  service/command  -> called from a guarded scene/handler; verify per-site if new'
+  )
+  console.log('')
+  console.log('This is a read-only overview. Enforcement lives in tri guards.')
 }

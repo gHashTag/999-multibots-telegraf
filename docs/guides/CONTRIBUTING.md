@@ -17,6 +17,7 @@ We follow a strict branch naming convention to maintain organization and enable 
 ### Format: `type/short-description`
 
 **Branch Types:**
+
 - `feat/` - New features or enhancements
 - `fix/` - Bug fixes
 - `docs/` - Documentation changes
@@ -26,6 +27,7 @@ We follow a strict branch naming convention to maintain organization and enable 
 - `hotfix/` - Emergency fixes for production
 
 **Examples:**
+
 - ✅ `feat/admin-only-commands`
 - ✅ `fix/payment-webhook-error`
 - ✅ `docs/api-documentation`
@@ -35,6 +37,7 @@ We follow a strict branch naming convention to maintain organization and enable 
 - ❌ `my-branch`
 
 ### Rules:
+
 - Use lowercase letters only
 - Use hyphens to separate words
 - Keep descriptions concise (max 30 characters)
@@ -53,6 +56,7 @@ We follow a strict branch naming convention to maintain organization and enable 
 ### 2. PR Requirements
 
 **Every PR must have:**
+
 - [ ] Clear title following conventional commits format
 - [ ] Comprehensive description using our template
 - [ ] At least one checkbox marked in "Type of Change"
@@ -60,6 +64,7 @@ We follow a strict branch naming convention to maintain organization and enable 
 - [ ] Tests added for new functionality
 
 **PR Title Format:**
+
 ```
 type(scope): description
 
@@ -87,6 +92,7 @@ docs(readme): update installation instructions
 3. **ALWAYS open a fresh PR for each task**
 
 **Required Workflow:**
+
 ```bash
 # For each new task:
 git checkout main
@@ -100,6 +106,7 @@ gh pr create --title "feat: implement new task" --base main
 ```
 
 **Why this matters:**
+
 - Maintains clean git history
 - Enables proper code review
 - Prevents confusion about task scope
@@ -108,11 +115,13 @@ gh pr create --title "feat: implement new task" --base main
 ## 🧪 Testing Guidelines
 
 ### Required Tests
+
 - **Unit tests** for new functions/methods
 - **Integration tests** for API endpoints
 - **End-to-end tests** for complete workflows
 
 ### Test Commands
+
 ```bash
 npm test                    # Run all tests
 npm run test:vitest        # Run Vitest tests
@@ -120,6 +129,7 @@ npm run test:instagram     # Test Instagram functionality
 ```
 
 ### Coverage Requirements
+
 - Minimum 70% test coverage for new code
 - All critical paths must be tested
 - Mock external dependencies appropriately
@@ -127,12 +137,14 @@ npm run test:instagram     # Test Instagram functionality
 ## 🔒 Security Guidelines
 
 ### Never Commit:
+
 - API keys, tokens, passwords
 - Environment variables with secrets
 - Private configuration files
 - User data or credentials
 
 ### Security Practices:
+
 - Use environment variables for secrets
 - Validate all user inputs
 - Sanitize data before database operations
@@ -141,18 +153,21 @@ npm run test:instagram     # Test Instagram functionality
 ## 📚 Code Style
 
 ### General Rules
+
 - Use TypeScript strict mode
 - Follow ESLint configuration
 - Use Prettier for formatting
 - Add JSDoc comments for public APIs
 
 ### Naming Conventions
+
 - **Variables/Functions:** camelCase
-- **Classes:** PascalCase  
+- **Classes:** PascalCase
 - **Constants:** UPPER_SNAKE_CASE
 - **Files:** kebab-case or camelCase
 
 ### Project Structure
+
 ```
 src/
 ├── bot.ts              # Main bot entry point
@@ -168,18 +183,21 @@ src/
 ## 🏗️ Architecture Patterns
 
 ### Bot Commands
+
 - Use middleware for common functionality
 - Implement proper error handling
 - Add logging for debugging
 - Follow scene-based patterns for complex flows
 
 ### Database Operations
+
 - Always use TypeScript interfaces
 - Handle errors gracefully
 - Use transactions for multi-step operations
 - Log all database operations
 
 ### API Integrations
+
 - Implement retry logic
 - Add timeout handling
 - Use proper error messages
@@ -188,7 +206,9 @@ src/
 ## 🚨 CI/CD Pipeline
 
 ### Automated Checks
+
 Our CI/CD pipeline automatically:
+
 - Validates branch naming
 - Checks PR title format
 - Runs security scans
@@ -197,7 +217,9 @@ Our CI/CD pipeline automatically:
 - Validates PR descriptions
 
 ### Required Status Checks
+
 All PRs must pass:
+
 - ✅ Branch naming validation
 - ✅ PR format validation
 - ✅ Security scan
@@ -208,11 +230,13 @@ All PRs must pass:
 ## 🆘 Getting Help
 
 ### Resources
+
 - **Documentation:** Check `/docs` folder
 - **Issues:** Search existing issues first
 - **Discussions:** Use GitHub Discussions for questions
 
 ### Contact
+
 - Create an issue for bugs
 - Start a discussion for questions
 - Tag maintainers for urgent issues
@@ -220,12 +244,14 @@ All PRs must pass:
 ## 🎯 Development Environment
 
 ### Prerequisites
+
 - Node.js 20+
 - Bun package manager
 - Docker (for containers)
 - PostgreSQL (via Supabase)
 
 ### Setup
+
 ```bash
 # Install dependencies
 bun install
@@ -241,7 +267,9 @@ npm run dev
 ```
 
 ### Environment Variables
+
 See `.env.example` for all required variables including:
+
 - Bot tokens (BOT_TOKEN_1, etc.)
 - Database credentials (Supabase)
 - API keys (OpenAI, Replicate, etc.)
@@ -250,6 +278,7 @@ See `.env.example` for all required variables including:
 ## 📈 Performance Guidelines
 
 ### Best Practices
+
 - Minimize database queries
 - Use caching appropriately
 - Optimize image/video processing
@@ -257,6 +286,7 @@ See `.env.example` for all required variables including:
 - Monitor memory usage
 
 ### Monitoring
+
 - Add proper logging
 - Use performance metrics
 - Monitor error rates
@@ -267,6 +297,7 @@ See `.env.example` for all required variables including:
 ## 🎉 Recognition
 
 Contributors are recognized in:
+
 - GitHub contributors list
 - Release notes
 - Project documentation
@@ -275,4 +306,4 @@ Thank you for helping make our multi-bot system better! 🚀
 
 ---
 
-*For questions about contributing, please open an issue or start a discussion.*
+_For questions about contributing, please open an issue or start a discussion._

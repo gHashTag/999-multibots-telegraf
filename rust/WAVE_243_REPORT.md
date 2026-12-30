@@ -19,6 +19,7 @@ Wave 243 extends the reqwest timeout constant extraction pattern beyond AI provi
 `InfisicalStore::new` is a security-critical secrets-store HTTP client that was building a `reqwest::Client` with bare `Duration::from_secs(N)` literals for timeout (30s), connect_timeout (10s), and pool_idle_timeout (90s). All AI provider HTTP clients had already been migrated to named constants in prior waves, but the secret store was overlooked.
 
 **Changes:**
+
 - Added `const REQWEST_TIMEOUT: Duration = Duration::from_secs(30);`
 - Added `const REQWEST_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);`
 - Added `const REQWEST_POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(90);`
@@ -36,6 +37,7 @@ This ensures the secrets-store HTTP client follows the same maintainability and 
 `X402Gateway::new` builds a `reqwest::Client` with bare `Duration::from_secs(N)` literals (30, 10, 90). This is a payment-gateway HTTP client handling financial transactions; it should follow the same named-constant pattern as all other HTTP clients.
 
 **Changes:**
+
 - Added `const REQWEST_TIMEOUT: Duration = Duration::from_secs(30);`
 - Added `const REQWEST_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);`
 - Added `const REQWEST_POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(90);`
@@ -52,6 +54,7 @@ This ensures the secrets-store HTTP client follows the same maintainability and 
 Steps 2 and 3 of the Flux LoRA training handler accept a trigger word and model name from `msg.text()`. Both trim the input and check length against a maximum, but neither checks `trimmed.is_empty()`. A user could store an empty trigger word or model name, which would likely break downstream ML training jobs.
 
 **Changes:**
+
 - **Step 2 (trigger word):** Added `if trimmed.is_empty() { ... }` guard with localized error message before the length-cap check.
 - **Step 3 (model name):** Added `if trimmed.is_empty() { ... }` guard with localized error message before the length-cap check.
 
@@ -76,12 +79,15 @@ Zero errors, zero warnings.
 ## Cooperation Variants for Next Wave
 
 ### Variant A — Router timeout layer constant extraction
+
 Extract the bare `Duration::from_secs(30)` literals in `TimeoutLayer::new()` calls in `router.rs` to named constants.
 
 ### Variant B — Payment handler empty text guard
+
 Add `text.trim().is_empty()` guard in `payment.rs` `handle_payment_msg` before the length-cap and parse attempt.
 
 ### Variant C — Remaining reqwest constructor hardening sweep
+
 Audit any remaining HTTP client constructors (webhook clients, health check clients, etc.) for bare timeout literals and extract them.
 
 ---

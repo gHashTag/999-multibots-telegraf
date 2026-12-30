@@ -22,7 +22,12 @@ import {
   offlineQueueAtom,
   removeFromOfflineQueueAtom,
 } from './atoms'
-import type { SyncMessage, UserPresence, ItemLock, ConnectionState } from './types'
+import type {
+  SyncMessage,
+  UserPresence,
+  ItemLock,
+  ConnectionState,
+} from './types'
 import { getUserColor } from './index'
 
 export interface UseProjectSyncOptions {
@@ -296,10 +301,11 @@ export function useProjectSync(
   // Send message (with offline queue fallback)
   const sendMessage = useCallback(
     (type: SyncMessage['type'], payload: unknown) => {
-      const message: Omit<SyncMessage, 'timestamp' | 'senderId' | 'projectId'> = {
-        type,
-        payload,
-      }
+      const message: Omit<SyncMessage, 'timestamp' | 'senderId' | 'projectId'> =
+        {
+          type,
+          payload,
+        }
 
       if (wsManagerRef.current?.isConnected()) {
         wsManagerRef.current.send(message)

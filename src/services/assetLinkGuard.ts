@@ -32,10 +32,7 @@ import { PUBLIC_STORAGE_BASE } from '@/config/publicStorage'
  */
 export const ASSET_ORIGINS: string[] = (
   process.env.ASSET_PUBLIC_BASES ||
-  [
-    'https://app.t27.ai/s3',
-    PUBLIC_STORAGE_BASE,
-  ].join(',')
+  ['https://app.t27.ai/s3', PUBLIC_STORAGE_BASE].join(',')
 )
   .split(',')
   .map(s => s.trim().replace(/\/+$/, ''))

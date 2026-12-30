@@ -45,7 +45,8 @@ import { logger } from '@/utils/logger'
  */
 async function generateImageWithFalAndLora(prompt: string): Promise<string> {
   const FAL_KEY = process.env.FAL_KEY
-  const FAL_LORA_PATH = process.env.FAL_DEFAULT_LORA_PATH ||
+  const FAL_LORA_PATH =
+    process.env.FAL_DEFAULT_LORA_PATH ||
     'https://v3b.fal.media/files/b/elephant/YpfnIK7JlNO7vZTsGanfo_pytorch_lora_weights.safetensors'
   const FAL_LORA_TRIGGER = process.env.FAL_LORA_TRIGGER || 'NEURO_SAGE'
   const FAL_LORA_SCALE = Number(process.env.FAL_DEFAULT_LORA_SCALE) || 1.0
@@ -73,7 +74,7 @@ async function generateImageWithFalAndLora(prompt: string): Promise<string> {
   const input = {
     prompt: enhancedPrompt,
     image_size: {
-      width: 768,   // 9:16 для вертикальных фото
+      width: 768, // 9:16 для вертикальных фото
       height: 1365,
     },
     num_images: 1,
@@ -101,7 +102,9 @@ async function generateImageWithFalAndLora(prompt: string): Promise<string> {
   } else if (output.url) {
     imageUrl = output.url
   } else {
-    throw new Error('Unexpected Fal.ai response format: ' + JSON.stringify(output))
+    throw new Error(
+      'Unexpected Fal.ai response format: ' + JSON.stringify(output)
+    )
   }
 
   logger.info({
@@ -122,7 +125,8 @@ describe('generateImageWithFalAndLora', () => {
 
     // Set up default environment variables
     process.env.FAL_KEY = 'test-fal-api-key-12345'
-    process.env.FAL_DEFAULT_LORA_PATH = 'https://test.fal.media/test-lora-weights.safetensors'
+    process.env.FAL_DEFAULT_LORA_PATH =
+      'https://test.fal.media/test-lora-weights.safetensors'
     process.env.FAL_LORA_TRIGGER = 'NEURO_SAGE'
     process.env.FAL_DEFAULT_LORA_SCALE = '1.0'
   })
@@ -295,7 +299,8 @@ describe('generateImageWithFalAndLora', () => {
 
     it('should use custom LoRA path from environment', async () => {
       // Arrange
-      process.env.FAL_DEFAULT_LORA_PATH = 'https://custom.fal.media/custom-lora.safetensors'
+      process.env.FAL_DEFAULT_LORA_PATH =
+        'https://custom.fal.media/custom-lora.safetensors'
       const testPrompt = 'test prompt'
       const mockResponse = {
         images: [{ url: 'https://test.com/image.jpg' }],

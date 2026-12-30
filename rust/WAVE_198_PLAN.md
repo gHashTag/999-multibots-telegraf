@@ -24,9 +24,11 @@ These files contain complex multi-step FSM handlers with image/audio collection,
 ## Fix 1 — `train_flux_model.rs` timeout wrappers (5 dialogue.update + ~12 send_message)
 
 ### Problem
+
 `train_flux_model.rs` contains a 4-step FSM for collecting training images, trigger word, and model name. All 5 `dialogue.update` calls and all `bot.send_message` calls are bare, risking indefinite blocking during any step transition.
 
 ### Changes
+
 - Add `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrap all 5 `dialogue.update(...)` calls with `dialogue_update_timeout`:
   - `handle_train_flux_model_msg`: step 0 (line 37), step 1 (line 86), step 1 text branch (line 92), step 2 (line 109)
@@ -38,9 +40,11 @@ These files contain complex multi-step FSM handlers with image/audio collection,
 ## Fix 2 — `morphing.rs` timeout wrappers (5 dialogue.update + ~15 send_message)
 
 ### Problem
+
 `morphing.rs` contains a multi-step FSM for collecting images and selecting morphing options. All 5 `dialogue.update` calls and all `bot.send_message` calls are bare. This handler also has a duplicate `#[tracing::instrument(skip_all)]` attribute.
 
 ### Changes
+
 - Add `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrap all 5 `dialogue.update(...)` calls with `dialogue_update_timeout`:
   - `handle_morphing_msg`: step 0 (line 39), step 1 image branch (line 92)
@@ -53,13 +57,15 @@ These files contain complex multi-step FSM handlers with image/audio collection,
 ## Fix 3 — `avatar_transform.rs` timeout wrappers (4 dialogue.update + ~8 send_message)
 
 ### Problem
+
 `avatar_transform.rs` contains a 3-step FSM for selecting a superhero and uploading a photo. All 4 `dialogue.update` calls and all `bot.send_message` calls are bare.
 
 ### Changes
+
 - Add `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrap all 4 `dialogue.update(...)` calls with `dialogue_update_timeout`:
   - `handle_avatar_transform_msg`: step 0 (line 62), step 1 (line 75), step 2 (implicit via `return_to_menu` from `dispatch_and_reply`)
-  - `handle_avatar_transform_callback`: "at:custom" (line 156), "at:*" hero branch (line 172)
+  - `handle_avatar_transform_callback`: "at:custom" (line 156), "at:\*" hero branch (line 172)
 - Wrap all `bot.send_message` calls with `send_message_timeout`.
 
 ---

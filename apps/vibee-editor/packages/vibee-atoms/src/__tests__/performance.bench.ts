@@ -21,10 +21,7 @@ import {
   toggleItemSelectionAtom,
   clearSelectionAtom,
 } from '../atoms/selection'
-import {
-  assetsAtom,
-  addAssetAtom,
-} from '../atoms/assets'
+import { assetsAtom, addAssetAtom } from '../atoms/assets'
 import { DEFAULT_TRACKS, DEFAULT_ASSETS } from '../defaults'
 import type { TrackItem } from '../types'
 
@@ -34,7 +31,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
       const store = createStore()
       store.set(tracksAtom, DEFAULT_TRACKS)
 
-      const videoTrack = store.get(tracksAtom).find((t) => t.type === 'video')
+      const videoTrack = store.get(tracksAtom).find(t => t.type === 'video')
       if (!videoTrack) return
 
       for (let i = 0; i < 100; i++) {
@@ -62,7 +59,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
       store.set(tracksAtom, DEFAULT_TRACKS)
 
       // Add an item first
-      const videoTrack = store.get(tracksAtom).find((t) => t.type === 'video')
+      const videoTrack = store.get(tracksAtom).find(t => t.type === 'video')
       if (!videoTrack) return
 
       store.set(addItemAtom, {
@@ -83,7 +80,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
       })
 
       const tracks = store.get(tracksAtom)
-      const item = tracks.find((t) => t.type === 'video')?.items[0]
+      const item = tracks.find(t => t.type === 'video')?.items[0]
       if (!item) return
 
       for (let i = 0; i < 1000; i++) {
@@ -98,7 +95,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
       const store = createStore()
       store.set(tracksAtom, DEFAULT_TRACKS)
 
-      const videoTrack = store.get(tracksAtom).find((t) => t.type === 'video')
+      const videoTrack = store.get(tracksAtom).find(t => t.type === 'video')
       if (!videoTrack) return
 
       store.set(addItemAtom, {
@@ -119,7 +116,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
       })
 
       const tracks = store.get(tracksAtom)
-      const item = tracks.find((t) => t.type === 'video')?.items[0]
+      const item = tracks.find(t => t.type === 'video')?.items[0]
       if (!item) return
 
       for (let i = 0; i < 1000; i++) {
@@ -228,7 +225,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
       store.set(futureSnapshotsAtom, [])
       store.set(selectedItemIdsAtom, [])
 
-      const videoTrack = store.get(tracksAtom).find((t) => t.type === 'video')
+      const videoTrack = store.get(tracksAtom).find(t => t.type === 'video')
       if (!videoTrack) return
 
       // Simulate editing session
@@ -256,7 +253,7 @@ describe('Performance Benchmarks - Jotai Atoms', () => {
 
         // Select it
         const tracks = store.get(tracksAtom)
-        const lastItem = tracks.find((t) => t.type === 'video')?.items.at(-1)
+        const lastItem = tracks.find(t => t.type === 'video')?.items.at(-1)
         if (lastItem) {
           store.set(selectItemsAtom, { itemIds: [lastItem.id] })
         }

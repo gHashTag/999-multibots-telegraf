@@ -6,40 +6,124 @@
 // spec-sha256: f3d76f7ca16782aa5936616920307802c8d2f91cd9687baada0e7d833b595d01
 /* eslint-disable */
 
-const WASM = 'AGFzbQEAAAABKQVgBX9/f39/AX9gBn9/f39/fwF/YAN/f38Bf2ACf38Bf2AEf39/fwF/AwcGAAEBAgMEBAUBcAEBAQUDAQAQBgkBfwFBgIDAAAsHjQEIBm1lbW9yeQIAD19fc3RhY2tfcG9pbnRlcgMAFXQyN19yb2xsYmFja19yZXF1aXJlZAAADnQyN19zaGlwX3N0YWdlAAEMdDI3X2Nhbl9zaGlwAAIQdDI3X2ltYWdlX3RhZ2dlZAADD3QyN19nYXRlX3Bhc3NlZAAEEXQyN19jb250ZXh0X3JlYWR5AAUKgQEGEwAgACABcSACcSADcUEBcyAEcQs2AQF/QQJBASAAGyEGAkAgAEUNACABRQ0AQQMhBiACRQ0AIANFDQBBAEEEIAQgBXEbIQYLIAYLEwAgACABcSACcSADcSAEcSAFcQsKACAAIAFxIAJxCwcAIAAgAXELDQAgACABcSACcSADcQs='
+const WASM =
+  'AGFzbQEAAAABKQVgBX9/f39/AX9gBn9/f39/fwF/YAN/f38Bf2ACf38Bf2AEf39/fwF/AwcGAAEBAgMEBAUBcAEBAQUDAQAQBgkBfwFBgIDAAAsHjQEIBm1lbW9yeQIAD19fc3RhY2tfcG9pbnRlcgMAFXQyN19yb2xsYmFja19yZXF1aXJlZAAADnQyN19zaGlwX3N0YWdlAAEMdDI3X2Nhbl9zaGlwAAIQdDI3X2ltYWdlX3RhZ2dlZAADD3QyN19nYXRlX3Bhc3NlZAAEEXQyN19jb250ZXh0X3JlYWR5AAUKgQEGEwAgACABcSACcSADcUEBcyAEcQs2AQF/QQJBASAAGyEGAkAgAEUNACABRQ0AQQMhBiACRQ0AIANFDQBBAEEEIAQgBXEbIQYLIAYLEwAgACABcSACcSADcSAEcSAFcQsKACAAIAFxIAJxCwcAIAAgAXELDQAgACABcSACcSADcQs='
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
 ).exports as Record<string, unknown>
 
 /** spec fn context_ready */
-export function contextReady(dockerfilePresent: boolean, lockfilePresent: boolean, entryPresent: boolean, hooksPresent: boolean): boolean {
-  return ((W.t27_context_ready as (...a: number[]) => number)(dockerfilePresent ? 1 : 0, lockfilePresent ? 1 : 0, entryPresent ? 1 : 0, hooksPresent ? 1 : 0) & 1) !== 0
+export function contextReady(
+  dockerfilePresent: boolean,
+  lockfilePresent: boolean,
+  entryPresent: boolean,
+  hooksPresent: boolean
+): boolean {
+  return (
+    ((W.t27_context_ready as (...a: number[]) => number)(
+      dockerfilePresent ? 1 : 0,
+      lockfilePresent ? 1 : 0,
+      entryPresent ? 1 : 0,
+      hooksPresent ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn gate_passed */
 export function gatePassed(gateGiven: boolean, gateValue: boolean): boolean {
-  return ((W.t27_gate_passed as (...a: number[]) => number)(gateGiven ? 1 : 0, gateValue ? 1 : 0) & 1) !== 0
+  return (
+    ((W.t27_gate_passed as (...a: number[]) => number)(
+      gateGiven ? 1 : 0,
+      gateValue ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn image_tagged */
-export function imageTagged(shaKnown: boolean, shaTag: boolean, localTag: boolean): boolean {
-  return ((W.t27_image_tagged as (...a: number[]) => number)(shaKnown ? 1 : 0, shaTag ? 1 : 0, localTag ? 1 : 0) & 1) !== 0
+export function imageTagged(
+  shaKnown: boolean,
+  shaTag: boolean,
+  localTag: boolean
+): boolean {
+  return (
+    ((W.t27_image_tagged as (...a: number[]) => number)(
+      shaKnown ? 1 : 0,
+      shaTag ? 1 : 0,
+      localTag ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn can_ship */
-export function canShip(contextOk: boolean, built: boolean, gateGiven: boolean, gateValue: boolean, smokeGiven: boolean, smokeValue: boolean): boolean {
-  return ((W.t27_can_ship as (...a: number[]) => number)(contextOk ? 1 : 0, built ? 1 : 0, gateGiven ? 1 : 0, gateValue ? 1 : 0, smokeGiven ? 1 : 0, smokeValue ? 1 : 0) & 1) !== 0
+export function canShip(
+  contextOk: boolean,
+  built: boolean,
+  gateGiven: boolean,
+  gateValue: boolean,
+  smokeGiven: boolean,
+  smokeValue: boolean
+): boolean {
+  return (
+    ((W.t27_can_ship as (...a: number[]) => number)(
+      contextOk ? 1 : 0,
+      built ? 1 : 0,
+      gateGiven ? 1 : 0,
+      gateValue ? 1 : 0,
+      smokeGiven ? 1 : 0,
+      smokeValue ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** spec fn ship_stage */
-export function shipStage(contextOk: boolean, built: boolean, gateGiven: boolean, gateValue: boolean, smokeGiven: boolean, smokeValue: boolean): number {
-  return ((W.t27_ship_stage as (...a: number[]) => number)(contextOk ? 1 : 0, built ? 1 : 0, gateGiven ? 1 : 0, gateValue ? 1 : 0, smokeGiven ? 1 : 0, smokeValue ? 1 : 0) & 0xff)
+export function shipStage(
+  contextOk: boolean,
+  built: boolean,
+  gateGiven: boolean,
+  gateValue: boolean,
+  smokeGiven: boolean,
+  smokeValue: boolean
+): number {
+  return (
+    (W.t27_ship_stage as (...a: number[]) => number)(
+      contextOk ? 1 : 0,
+      built ? 1 : 0,
+      gateGiven ? 1 : 0,
+      gateValue ? 1 : 0,
+      smokeGiven ? 1 : 0,
+      smokeValue ? 1 : 0
+    ) & 0xff
+  )
 }
 
 /** spec fn rollback_required */
-export function rollbackRequired(gateGiven: boolean, gateValue: boolean, smokeGiven: boolean, smokeValue: boolean, previousKept: boolean): boolean {
-  return ((W.t27_rollback_required as (...a: number[]) => number)(gateGiven ? 1 : 0, gateValue ? 1 : 0, smokeGiven ? 1 : 0, smokeValue ? 1 : 0, previousKept ? 1 : 0) & 1) !== 0
+export function rollbackRequired(
+  gateGiven: boolean,
+  gateValue: boolean,
+  smokeGiven: boolean,
+  smokeValue: boolean,
+  previousKept: boolean
+): boolean {
+  return (
+    ((W.t27_rollback_required as (...a: number[]) => number)(
+      gateGiven ? 1 : 0,
+      gateValue ? 1 : 0,
+      smokeGiven ? 1 : 0,
+      smokeValue ? 1 : 0,
+      previousKept ? 1 : 0
+    ) &
+      1) !==
+    0
+  )
 }
 
 /** Spec fns this backend could not lower (types outside bool/ints/floats/str). */

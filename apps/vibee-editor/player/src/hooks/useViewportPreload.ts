@@ -16,52 +16,52 @@
  * @see https://frontendmasters.com/blog/simplify-lazy-loading-with-intersection-observers-scrollmargin/
  */
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { prefetchVideoParallel } from '@/lib/parallelPrefetcher';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { prefetchVideoParallel } from '@/lib/parallelPrefetcher'
 
 /**
  * Check if scrollMargin is supported (Chrome 120+)
  * @see https://caniuse.com/mdn-api_intersectionobserver_scrollmargin
  */
 function isScrollMarginSupported(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return false
   try {
     // Feature detection: create observer with scrollMargin
     const observer = new IntersectionObserver(() => {}, {
       // @ts-expect-error scrollMargin is new and not in all TS definitions
       scrollMargin: '100px',
-    });
-    observer.disconnect();
-    return true;
+    })
+    observer.disconnect()
+    return true
   } catch {
-    return false;
+    return false
   }
 }
 
 interface Segment {
-  type: 'split' | 'fullscreen';
-  startFrame: number;
-  durationFrames: number;
-  bRollUrl?: string;
+  type: 'split' | 'fullscreen'
+  startFrame: number
+  durationFrames: number
+  bRollUrl?: string
 }
 
 interface PrioritizedSegment extends Segment {
-  priority: number;
-  framesUntilVisible: number;
-  secondsUntilVisible: number;
+  priority: number
+  framesUntilVisible: number
+  secondsUntilVisible: number
 }
 
 interface ViewportPreloadOptions {
-  fps?: number;
-  lookaheadSeconds?: number;  // How far ahead to look
-  maxPreload?: number;        // Max segments to preload at once
-  enabled?: boolean;
+  fps?: number
+  lookaheadSeconds?: number // How far ahead to look
+  maxPreload?: number // Max segments to preload at once
+  enabled?: boolean
 }
 
 interface PreloadState {
-  loading: Set<string>;
-  loaded: Set<string>;
-  failed: Set<string>;
+  loading: Set<string>
+  loaded: Set<string>
+  failed: Set<string>
 }
 
 export function useViewportPreload(
@@ -74,128 +74,141 @@ export function useViewportPreload(
     lookaheadSeconds = 5,
     maxPreload = 2,
     enabled = true,
-  } = options;
+  } = options
 
   const [state, setState] = useState<PreloadState>({
     loading: new Set(),
     loaded: new Set(),
     failed: new Set(),
-  });
+  })
 
-  const lastPreloadedRef = useRef<Set<string>>(new Set());
+  const lastPreloadedRef = useRef<Set<string>>(new Set())
 
   // Calculate visible window (current position + lookahead)
-  const visibleWindow = useMemo(() => ({
-    start: currentFrame,
-    end: currentFrame + (fps * lookaheadSeconds),
-  }), [currentFrame, fps, lookaheadSeconds]);
+  const visibleWindow = useMemo(
+    () => ({
+      start: currentFrame,
+      end: currentFrame + fps * lookaheadSeconds,
+    }),
+    [currentFrame, fps, lookaheadSeconds]
+  )
 
   // Find segments entering viewport and prioritize by proximity
   const prioritizedSegments = useMemo((): PrioritizedSegment[] => {
     return segments
-      .filter((seg) => {
+      .filter(seg => {
         // Only consider split segments with B-roll URLs
-        if (seg.type !== 'split' || !seg.bRollUrl) return false;
+        if (seg.type !== 'split' || !seg.bRollUrl) return false
 
         // Skip blob URLs (already cached)
-        if (seg.bRollUrl.startsWith('blob:')) return false;
+        if (seg.bRollUrl.startsWith('blob:')) return false
 
         // Segment must start within visible window or be currently visible
-        const segmentEnd = seg.startFrame + seg.durationFrames;
-        const isVisible = seg.startFrame <= visibleWindow.end && segmentEnd >= visibleWindow.start;
-        const isUpcoming = seg.startFrame > currentFrame && seg.startFrame <= visibleWindow.end;
+        const segmentEnd = seg.startFrame + seg.durationFrames
+        const isVisible =
+          seg.startFrame <= visibleWindow.end &&
+          segmentEnd >= visibleWindow.start
+        const isUpcoming =
+          seg.startFrame > currentFrame && seg.startFrame <= visibleWindow.end
 
-        return isVisible || isUpcoming;
+        return isVisible || isUpcoming
       })
-      .map((seg) => {
-        const framesUntilVisible = Math.max(0, seg.startFrame - currentFrame);
-        const secondsUntilVisible = framesUntilVisible / fps;
+      .map(seg => {
+        const framesUntilVisible = Math.max(0, seg.startFrame - currentFrame)
+        const secondsUntilVisible = framesUntilVisible / fps
 
         // Priority: higher for closer segments
         // 100 = currently visible, 0 = at edge of lookahead window
-        const priority = Math.max(0, 100 - (secondsUntilVisible * (100 / lookaheadSeconds)));
+        const priority = Math.max(
+          0,
+          100 - secondsUntilVisible * (100 / lookaheadSeconds)
+        )
 
         return {
           ...seg,
           priority,
           framesUntilVisible,
           secondsUntilVisible,
-        };
+        }
       })
-      .sort((a, b) => b.priority - a.priority);
-  }, [segments, currentFrame, visibleWindow, fps, lookaheadSeconds]);
+      .sort((a, b) => b.priority - a.priority)
+  }, [segments, currentFrame, visibleWindow, fps, lookaheadSeconds])
 
   // Get top segments to preload
   const segmentsToPreload = useMemo(() => {
     return prioritizedSegments
-      .filter((seg) => {
-        const url = seg.bRollUrl!;
-        return !state.loaded.has(url) && !state.loading.has(url) && !state.failed.has(url);
+      .filter(seg => {
+        const url = seg.bRollUrl!
+        return (
+          !state.loaded.has(url) &&
+          !state.loading.has(url) &&
+          !state.failed.has(url)
+        )
       })
-      .slice(0, maxPreload);
-  }, [prioritizedSegments, state, maxPreload]);
+      .slice(0, maxPreload)
+  }, [prioritizedSegments, state, maxPreload])
 
   // Preload segments
   const preloadSegments = useCallback(async () => {
-    if (!enabled || segmentsToPreload.length === 0) return;
+    if (!enabled || segmentsToPreload.length === 0) return
 
     const urlsToPreload = segmentsToPreload
-      .map((seg) => seg.bRollUrl!)
-      .filter((url) => !lastPreloadedRef.current.has(url));
+      .map(seg => seg.bRollUrl!)
+      .filter(url => !lastPreloadedRef.current.has(url))
 
-    if (urlsToPreload.length === 0) return;
+    if (urlsToPreload.length === 0) return
 
     // Mark as loading
-    setState((prev) => ({
+    setState(prev => ({
       ...prev,
       loading: new Set([...prev.loading, ...urlsToPreload]),
-    }));
+    }))
 
     // Preload in parallel
     for (const url of urlsToPreload) {
-      lastPreloadedRef.current.add(url);
+      lastPreloadedRef.current.add(url)
 
       try {
         await prefetchVideoParallel(url, {
           preloadFirstFrame: true,
           skipIfCached: true,
-        });
+        })
 
-        setState((prev) => ({
+        setState(prev => ({
           ...prev,
-          loading: new Set([...prev.loading].filter((u) => u !== url)),
+          loading: new Set([...prev.loading].filter(u => u !== url)),
           loaded: new Set([...prev.loaded, url]),
-        }));
+        }))
       } catch {
-        setState((prev) => ({
+        setState(prev => ({
           ...prev,
-          loading: new Set([...prev.loading].filter((u) => u !== url)),
+          loading: new Set([...prev.loading].filter(u => u !== url)),
           failed: new Set([...prev.failed, url]),
-        }));
+        }))
       }
     }
-  }, [enabled, segmentsToPreload]);
+  }, [enabled, segmentsToPreload])
 
   // Trigger preload when segments change
   useEffect(() => {
-    preloadSegments();
-  }, [preloadSegments]);
+    preloadSegments()
+  }, [preloadSegments])
 
   // Get next segment info
-  const nextSegment = prioritizedSegments[0] || null;
+  const nextSegment = prioritizedSegments[0] || null
 
   // Check if a URL is preloaded
   const isPreloaded = useCallback(
     (url: string): boolean => state.loaded.has(url),
     [state.loaded]
-  );
+  )
 
   // Get preload progress
   const getProgress = useCallback((): number => {
-    const total = prioritizedSegments.length;
-    if (total === 0) return 100;
-    return Math.round((state.loaded.size / total) * 100);
-  }, [prioritizedSegments.length, state.loaded.size]);
+    const total = prioritizedSegments.length
+    if (total === 0) return 100
+    return Math.round((state.loaded.size / total) * 100)
+  }, [prioritizedSegments.length, state.loaded.size])
 
   return {
     // Current state
@@ -226,7 +239,7 @@ export function useViewportPreload(
       failedCount: state.failed.size,
       progress: getProgress(),
     },
-  };
+  }
 }
 
 /**
@@ -242,11 +255,11 @@ export function useViewportPreload(
  * return <div ref={ref}><video src={videoUrl} /></div>;
  */
 interface ScrollMarginOptions {
-  scrollMargin?: string;  // CSS margin string, e.g. '200px' or '50%'
-  threshold?: number;     // 0-1, when to trigger
-  enabled?: boolean;
-  onPreloadStart?: () => void;
-  onPreloadComplete?: () => void;
+  scrollMargin?: string // CSS margin string, e.g. '200px' or '50%'
+  threshold?: number // 0-1, when to trigger
+  enabled?: boolean
+  onPreloadStart?: () => void
+  onPreloadComplete?: () => void
 }
 
 export function useScrollMarginPreload(
@@ -259,66 +272,74 @@ export function useScrollMarginPreload(
     enabled = true,
     onPreloadStart,
     onPreloadComplete,
-  } = options;
+  } = options
 
-  const elementRef = useRef<HTMLDivElement | null>(null);
-  const [isPreloading, setIsPreloading] = useState(false);
-  const [isPreloaded, setIsPreloaded] = useState(false);
-  const [hasScrollMargin] = useState(() => isScrollMarginSupported());
+  const elementRef = useRef<HTMLDivElement | null>(null)
+  const [isPreloading, setIsPreloading] = useState(false)
+  const [isPreloaded, setIsPreloaded] = useState(false)
+  const [hasScrollMargin] = useState(() => isScrollMarginSupported())
 
   // Preload function
   const preload = useCallback(async () => {
-    if (!videoUrl || isPreloaded || isPreloading) return;
+    if (!videoUrl || isPreloaded || isPreloading) return
 
-    setIsPreloading(true);
-    onPreloadStart?.();
+    setIsPreloading(true)
+    onPreloadStart?.()
 
     try {
       await prefetchVideoParallel(videoUrl, {
         preloadFirstFrame: true,
         skipIfCached: true,
-      });
-      setIsPreloaded(true);
-      onPreloadComplete?.();
+      })
+      setIsPreloaded(true)
+      onPreloadComplete?.()
     } catch (error) {
-      console.warn('[ScrollMarginPreload] Failed:', videoUrl, error);
+      console.warn('[ScrollMarginPreload] Failed:', videoUrl, error)
     } finally {
-      setIsPreloading(false);
+      setIsPreloading(false)
     }
-  }, [videoUrl, isPreloaded, isPreloading, onPreloadStart, onPreloadComplete]);
+  }, [videoUrl, isPreloaded, isPreloading, onPreloadStart, onPreloadComplete])
 
   // Setup IntersectionObserver with scrollMargin
   useEffect(() => {
-    if (!enabled || !videoUrl || isPreloaded || !elementRef.current) return;
+    if (!enabled || !videoUrl || isPreloaded || !elementRef.current) return
 
     const observerOptions: IntersectionObserverInit = {
       threshold,
-    };
+    }
 
     // Add scrollMargin if supported (Chrome 120+)
     if (hasScrollMargin) {
       // @ts-expect-error scrollMargin is new API
-      observerOptions.scrollMargin = scrollMargin;
+      observerOptions.scrollMargin = scrollMargin
     } else {
       // Fallback: use rootMargin (works differently but similar effect)
-      observerOptions.rootMargin = scrollMargin;
+      observerOptions.rootMargin = scrollMargin
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
         if (entry.isIntersecting) {
-          preload();
-          observer.disconnect();
+          preload()
+          observer.disconnect()
         }
-      });
-    }, observerOptions);
+      })
+    }, observerOptions)
 
-    observer.observe(elementRef.current);
+    observer.observe(elementRef.current)
 
     return () => {
-      observer.disconnect();
-    };
-  }, [enabled, videoUrl, isPreloaded, scrollMargin, threshold, hasScrollMargin, preload]);
+      observer.disconnect()
+    }
+  }, [
+    enabled,
+    videoUrl,
+    isPreloaded,
+    scrollMargin,
+    threshold,
+    hasScrollMargin,
+    preload,
+  ])
 
   return {
     ref: elementRef,
@@ -326,7 +347,7 @@ export function useScrollMarginPreload(
     isPreloaded,
     hasScrollMargin,
     preload, // Manual trigger
-  };
+  }
 }
 
 /**
@@ -335,92 +356,88 @@ export function useScrollMarginPreload(
  * Useful for preloading a list of upcoming segments
  */
 interface MultiVideoOptions {
-  scrollMargin?: string;
-  maxConcurrent?: number;
-  enabled?: boolean;
+  scrollMargin?: string
+  maxConcurrent?: number
+  enabled?: boolean
 }
 
 export function useMultiVideoScrollPreload(
   videos: Array<{ url: string; priority?: number }>,
   options: MultiVideoOptions = {}
 ) {
-  const {
-    scrollMargin = '300px',
-    maxConcurrent = 2,
-    enabled = true,
-  } = options;
+  const { scrollMargin = '300px', maxConcurrent = 2, enabled = true } = options
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [preloadedUrls, setPreloadedUrls] = useState<Set<string>>(new Set());
-  const [loadingUrls, setLoadingUrls] = useState<Set<string>>(new Set());
-  const [hasScrollMargin] = useState(() => isScrollMarginSupported());
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const [preloadedUrls, setPreloadedUrls] = useState<Set<string>>(new Set())
+  const [loadingUrls, setLoadingUrls] = useState<Set<string>>(new Set())
+  const [hasScrollMargin] = useState(() => isScrollMarginSupported())
 
   // Sort by priority
   const sortedVideos = useMemo(() => {
-    return [...videos].sort((a, b) => (b.priority || 0) - (a.priority || 0));
-  }, [videos]);
+    return [...videos].sort((a, b) => (b.priority || 0) - (a.priority || 0))
+  }, [videos])
 
   // Preload next batch
   const preloadNext = useCallback(async () => {
     const toPreload = sortedVideos
-      .filter((v) => !preloadedUrls.has(v.url) && !loadingUrls.has(v.url))
-      .slice(0, maxConcurrent);
+      .filter(v => !preloadedUrls.has(v.url) && !loadingUrls.has(v.url))
+      .slice(0, maxConcurrent)
 
-    if (toPreload.length === 0) return;
+    if (toPreload.length === 0) return
 
-    const urls = toPreload.map((v) => v.url);
-    setLoadingUrls((prev) => new Set([...prev, ...urls]));
+    const urls = toPreload.map(v => v.url)
+    setLoadingUrls(prev => new Set([...prev, ...urls]))
 
     await Promise.all(
-      urls.map(async (url) => {
+      urls.map(async url => {
         try {
           await prefetchVideoParallel(url, {
             preloadFirstFrame: true,
             skipIfCached: true,
-          });
-          setPreloadedUrls((prev) => new Set([...prev, url]));
+          })
+          setPreloadedUrls(prev => new Set([...prev, url]))
         } catch {
           // Ignore errors, continue with others
         } finally {
-          setLoadingUrls((prev) => {
-            const next = new Set(prev);
-            next.delete(url);
-            return next;
-          });
+          setLoadingUrls(prev => {
+            const next = new Set(prev)
+            next.delete(url)
+            return next
+          })
         }
       })
-    );
-  }, [sortedVideos, preloadedUrls, loadingUrls, maxConcurrent]);
+    )
+  }, [sortedVideos, preloadedUrls, loadingUrls, maxConcurrent])
 
   // Setup IntersectionObserver for container
   useEffect(() => {
-    if (!enabled || !containerRef.current) return;
+    if (!enabled || !containerRef.current) return
 
     const observerOptions: IntersectionObserverInit = {
       threshold: 0,
-    };
+    }
 
     if (hasScrollMargin) {
       // @ts-expect-error scrollMargin is new API
-      observerOptions.scrollMargin = scrollMargin;
+      observerOptions.scrollMargin = scrollMargin
     } else {
-      observerOptions.rootMargin = scrollMargin;
+      observerOptions.rootMargin = scrollMargin
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
         if (entry.isIntersecting) {
-          preloadNext();
+          preloadNext()
         }
-      });
-    }, observerOptions);
+      })
+    }, observerOptions)
 
-    observer.observe(containerRef.current);
+    observer.observe(containerRef.current)
 
     return () => {
-      observer.disconnect();
-    };
-  }, [enabled, scrollMargin, hasScrollMargin, preloadNext]);
+      observer.disconnect()
+    }
+  }, [enabled, scrollMargin, hasScrollMargin, preloadNext])
 
   return {
     containerRef,
@@ -429,12 +446,13 @@ export function useMultiVideoScrollPreload(
     preloadedCount: preloadedUrls.size,
     loadingCount: loadingUrls.size,
     totalCount: videos.length,
-    progress: videos.length > 0
-      ? Math.round((preloadedUrls.size / videos.length) * 100)
-      : 100,
+    progress:
+      videos.length > 0
+        ? Math.round((preloadedUrls.size / videos.length) * 100)
+        : 100,
     hasScrollMargin,
     preloadNext, // Manual trigger
-  };
+  }
 }
 
-export default useViewportPreload;
+export default useViewportPreload

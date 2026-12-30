@@ -34,6 +34,7 @@ Added `const HEALTH_BODY_LIMIT_BYTES: usize = 4096;` alongside the existing `WEB
 **Pattern:** Authentication failures must return a single generic message to prevent reconnaissance.
 
 `verify_webhook_secret` previously returned three distinguishable strings:
+
 - `"Invalid webhook secret header"` — header present but not valid UTF-8
 - `"Missing webhook secret header"` — header absent
 - `"Invalid webhook secret"` — header present and valid UTF-8 but wrong value

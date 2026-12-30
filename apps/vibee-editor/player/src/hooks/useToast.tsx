@@ -1,15 +1,15 @@
-import { useSetAtom } from 'jotai';
-import { useCallback } from 'react';
-import { addToastAtom, type ToastType, type ToastAction } from '@/atoms/toast';
+import { useSetAtom } from 'jotai'
+import { useCallback } from 'react'
+import { addToastAtom, type ToastType, type ToastAction } from '@/atoms/toast'
 
 interface ToastOptions {
-  title?: string;
-  duration?: number;
-  action?: ToastAction;
+  title?: string
+  duration?: number
+  action?: ToastAction
 }
 
 export function useToast() {
-  const addToast = useSetAtom(addToastAtom);
+  const addToast = useSetAtom(addToastAtom)
 
   const toast = useCallback(
     (type: ToastType, message: string, options?: ToastOptions) => {
@@ -19,30 +19,34 @@ export function useToast() {
         title: options?.title,
         duration: options?.duration,
         action: options?.action,
-      });
+      })
     },
     [addToast]
-  );
+  )
 
   const success = useCallback(
-    (message: string, options?: ToastOptions) => toast('success', message, options),
+    (message: string, options?: ToastOptions) =>
+      toast('success', message, options),
     [toast]
-  );
+  )
 
   const error = useCallback(
-    (message: string, options?: ToastOptions) => toast('error', message, options),
+    (message: string, options?: ToastOptions) =>
+      toast('error', message, options),
     [toast]
-  );
+  )
 
   const warning = useCallback(
-    (message: string, options?: ToastOptions) => toast('warning', message, options),
+    (message: string, options?: ToastOptions) =>
+      toast('warning', message, options),
     [toast]
-  );
+  )
 
   const info = useCallback(
-    (message: string, options?: ToastOptions) => toast('info', message, options),
+    (message: string, options?: ToastOptions) =>
+      toast('info', message, options),
     [toast]
-  );
+  )
 
-  return { toast, success, error, warning, info };
+  return { toast, success, error, warning, info }
 }

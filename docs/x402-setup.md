@@ -3,6 +3,7 @@
 ## Overview
 
 x402 enables USDC payments on Base network with:
+
 - HTTP 402 Payment Required flow
 - 2-second settlement
 - Zero transaction fees
@@ -50,12 +51,14 @@ infisical secrets set X402_FACILITATOR_URL=https://x402.org/facilitator --env=pr
 ## Network Details
 
 ### Base Sepolia (Testnet)
+
 - Chain ID: 84532
 - RPC URL: https://sepolia.base.org
 - USDC Contract: 0x036CbD53842c5426634e7929541eC2318f3dCF7e
 - Explorer: https://sepolia.basescan.org
 
 ### Base Mainnet
+
 - Chain ID: 8453
 - RPC URL: https://mainnet.base.org
 - USDC Contract: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
@@ -64,6 +67,7 @@ infisical secrets set X402_FACILITATOR_URL=https://x402.org/facilitator --env=pr
 ## Getting Test USDC
 
 For development on Base Sepolia:
+
 1. Go to https://faucet.circle.com/
 2. Select "Base Sepolia" network
 3. Enter your wallet address
@@ -91,30 +95,34 @@ For development on Base Sepolia:
 
 ## Pricing Structure
 
-| USD | Stars | Approx RUB |
-|-----|-------|------------|
-| $5  | 217   | ~500₽      |
-| $10 | 434   | ~1000₽     |
-| $25 | 1085  | ~2500₽     |
-| $50 | 2170  | ~5000₽     |
-| $100| 4340  | ~10000₽    |
+| USD  | Stars | Approx RUB |
+| ---- | ----- | ---------- |
+| $5   | 217   | ~500₽      |
+| $10  | 434   | ~1000₽     |
+| $25  | 1085  | ~2500₽     |
+| $50  | 2170  | ~5000₽     |
+| $100 | 4340  | ~10000₽    |
 
 ## Troubleshooting
 
 ### "Wallet not found" error
+
 - User needs to install MetaMask or Coinbase Wallet
 - The page must be opened in a browser with wallet extension
 
 ### "Network switch failed"
+
 - User may need to manually add Base network to wallet
 - Provide network details above
 
 ### "Insufficient USDC"
+
 - User needs to have enough USDC in their wallet
 - On testnet: Use the faucet to get free USDC
 - On mainnet: User needs to buy USDC
 
 ### Transaction stuck
+
 - Check gas fees (need small ETH for gas on Base)
 - On testnet: Get free ETH from Base Sepolia faucet
 

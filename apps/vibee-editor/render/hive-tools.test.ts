@@ -85,7 +85,7 @@ describe('hive pulse: identity', () => {
     const pool = fakePool()
     await expect(
       tool('hive_pulse').handler({}, { pool, telegramId: '' } as any)
-    ).rejects.toThrow("личности")
+    ).rejects.toThrow('личности')
   })
 
   /*
@@ -104,7 +104,7 @@ describe('hive pulse: identity', () => {
       { telegram_id: '1', who: '1', limit: 50 } as any,
       { pool, telegramId: '3' } as any
     )
-    expect(out.scope).toContain("только ваши собственные")
+    expect(out.scope).toContain('только ваши собственные')
     expect(out.events.every((e: any) => e.who === '3')).toBe(true)
   })
 
@@ -115,8 +115,8 @@ describe('hive pulse: identity', () => {
       { telegram_id: '1', who: '1' } as any,
       { pool, telegramId: '3' } as any
     )
-    expect(out.scope).toContain("только ваши собственные")
-    expect(out.scope).not.toContain("вся ферма")
+    expect(out.scope).toContain('только ваши собственные')
+    expect(out.scope).not.toContain('вся ферма')
     // The bee has one event of their own; another's payment and a nobody's
     // alarm are not theirs.
     expect(out.total).toBe(1)
@@ -132,7 +132,7 @@ describe('hive pulse: the scope is named in the answer', () => {
       pool,
       telegramId: '1',
     } as any)
-    expect(out.scope).toContain("вся ферма")
+    expect(out.scope).toContain('вся ферма')
     expect(out.total).toBe(3)
     expect(out.alarms).toBe(1)
   })
@@ -176,6 +176,6 @@ describe('hive pulse: shape', () => {
     expect(out.events[0].kind).toBe('code-refused')
     // An event with no subject is named in words rather than left blank: an
     // empty field reads as a fault, and this is a legitimate case.
-    expect(out.events[0].who).toContain("без субъекта")
+    expect(out.events[0].who).toContain('без субъекта')
   })
 })

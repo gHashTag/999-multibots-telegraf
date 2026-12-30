@@ -5,14 +5,24 @@
 // ===============================
 
 import { atom, type PrimitiveAtom, type WritableAtom } from 'jotai'
-import type { AvatarConfig, AvatarAnimation, AvatarBorderEffect, AvatarModeSettings } from './types'
-import { DEFAULT_AVATAR_CONFIG, DEFAULT_SPLIT_AVATAR, DEFAULT_FULLSCREEN_AVATAR } from './defaults'
+import type {
+  AvatarConfig,
+  AvatarAnimation,
+  AvatarBorderEffect,
+  AvatarModeSettings,
+} from './types'
+import {
+  DEFAULT_AVATAR_CONFIG,
+  DEFAULT_SPLIT_AVATAR,
+  DEFAULT_FULLSCREEN_AVATAR,
+} from './defaults'
 import { STORAGE_KEYS } from './keys'
 
 // Re-export storage keys for consumers to use with their own atomWithStorage
 export const AVATAR_CONFIG_STORAGE_KEY = STORAGE_KEYS.avatarConfig
 export const SPLIT_AVATAR_STORAGE_KEY = STORAGE_KEYS.splitAvatarSettings
-export const FULLSCREEN_AVATAR_STORAGE_KEY = STORAGE_KEYS.fullscreenAvatarSettings
+export const FULLSCREEN_AVATAR_STORAGE_KEY =
+  STORAGE_KEYS.fullscreenAvatarSettings
 
 // ===============================
 // Factory Function for Avatar Config Derived Atoms
@@ -35,98 +45,98 @@ export function createAvatarDerivedAtoms<T extends AvatarConfig>(
   configAtom: PrimitiveAtom<T> | WritableAtom<T, [T], void>
 ) {
   const circleSizePercentAtom = atom(
-    (get) => get(configAtom).circleSizePercent,
+    get => get(configAtom).circleSizePercent,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), circleSizePercent: value } as T)
     }
   )
 
   const circleBottomPercentAtom = atom(
-    (get) => get(configAtom).circleBottomPercent,
+    get => get(configAtom).circleBottomPercent,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), circleBottomPercent: value } as T)
     }
   )
 
   const circleLeftPercentAtom = atom(
-    (get) => get(configAtom).circleLeftPercent,
+    get => get(configAtom).circleLeftPercent,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), circleLeftPercent: value } as T)
     }
   )
 
   const faceOffsetXAtom = atom(
-    (get) => get(configAtom).faceOffsetX,
+    get => get(configAtom).faceOffsetX,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), faceOffsetX: value } as T)
     }
   )
 
   const faceOffsetYAtom = atom(
-    (get) => get(configAtom).faceOffsetY,
+    get => get(configAtom).faceOffsetY,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), faceOffsetY: value } as T)
     }
   )
 
   const faceScaleAtom = atom(
-    (get) => get(configAtom).faceScale,
+    get => get(configAtom).faceScale,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), faceScale: value } as T)
     }
   )
 
   const isCircleAvatarAtom = atom(
-    (get) => get(configAtom).isCircle,
+    get => get(configAtom).isCircle,
     (get, set, value: boolean) => {
       set(configAtom, { ...get(configAtom), isCircle: value } as T)
     }
   )
 
   const avatarBorderRadiusAtom = atom(
-    (get) => get(configAtom).borderRadius,
+    get => get(configAtom).borderRadius,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), borderRadius: value } as T)
     }
   )
 
   const avatarAnimationAtom = atom(
-    (get) => get(configAtom).animation,
+    get => get(configAtom).animation,
     (get, set, value: AvatarAnimation) => {
       set(configAtom, { ...get(configAtom), animation: value } as T)
     }
   )
 
   const avatarBorderEffectAtom = atom(
-    (get) => get(configAtom).borderEffect,
+    get => get(configAtom).borderEffect,
     (get, set, value: AvatarBorderEffect) => {
       set(configAtom, { ...get(configAtom), borderEffect: value } as T)
     }
   )
 
   const avatarBorderColorAtom = atom(
-    (get) => get(configAtom).borderColor,
+    get => get(configAtom).borderColor,
     (get, set, value: string) => {
       set(configAtom, { ...get(configAtom), borderColor: value } as T)
     }
   )
 
   const avatarBorderColor2Atom = atom(
-    (get) => get(configAtom).borderColor2,
+    get => get(configAtom).borderColor2,
     (get, set, value: string) => {
       set(configAtom, { ...get(configAtom), borderColor2: value } as T)
     }
   )
 
   const avatarBorderWidthAtom = atom(
-    (get) => get(configAtom).borderWidth,
+    get => get(configAtom).borderWidth,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), borderWidth: value } as T)
     }
   )
 
   const avatarBorderIntensityAtom = atom(
-    (get) => get(configAtom).borderIntensity,
+    get => get(configAtom).borderIntensity,
     (get, set, value: number) => {
       set(configAtom, { ...get(configAtom), borderIntensity: value } as T)
     }
@@ -163,42 +173,42 @@ export function createSplitModeAtoms<T extends AvatarModeSettings>(
   settingsAtom: PrimitiveAtom<T> | WritableAtom<T, [T], void>
 ) {
   const splitCircleSizeAtom = atom(
-    (get) => get(settingsAtom).circleSize,
+    get => get(settingsAtom).circleSize,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), circleSize: value } as T)
     }
   )
 
   const splitPositionXAtom = atom(
-    (get) => get(settingsAtom).positionX,
+    get => get(settingsAtom).positionX,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), positionX: value } as T)
     }
   )
 
   const splitPositionYAtom = atom(
-    (get) => get(settingsAtom).positionY,
+    get => get(settingsAtom).positionY,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), positionY: value } as T)
     }
   )
 
   const splitFaceScaleAtom = atom(
-    (get) => get(settingsAtom).faceScale,
+    get => get(settingsAtom).faceScale,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), faceScale: value } as T)
     }
   )
 
   const splitIsCircleAtom = atom(
-    (get) => get(settingsAtom).isCircle,
+    get => get(settingsAtom).isCircle,
     (get, set, value: boolean) => {
       set(settingsAtom, { ...get(settingsAtom), isCircle: value } as T)
     }
   )
 
   const splitBorderRadiusAtom = atom(
-    (get) => get(settingsAtom).borderRadius,
+    get => get(settingsAtom).borderRadius,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), borderRadius: value } as T)
     }
@@ -223,42 +233,42 @@ export function createFullscreenModeAtoms<T extends AvatarModeSettings>(
   settingsAtom: PrimitiveAtom<T> | WritableAtom<T, [T], void>
 ) {
   const fullscreenCircleSizeAtom = atom(
-    (get) => get(settingsAtom).circleSize,
+    get => get(settingsAtom).circleSize,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), circleSize: value } as T)
     }
   )
 
   const fullscreenPositionXAtom = atom(
-    (get) => get(settingsAtom).positionX,
+    get => get(settingsAtom).positionX,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), positionX: value } as T)
     }
   )
 
   const fullscreenPositionYAtom = atom(
-    (get) => get(settingsAtom).positionY,
+    get => get(settingsAtom).positionY,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), positionY: value } as T)
     }
   )
 
   const fullscreenFaceScaleAtom = atom(
-    (get) => get(settingsAtom).faceScale,
+    get => get(settingsAtom).faceScale,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), faceScale: value } as T)
     }
   )
 
   const fullscreenIsCircleAtom = atom(
-    (get) => get(settingsAtom).isCircle,
+    get => get(settingsAtom).isCircle,
     (get, set, value: boolean) => {
       set(settingsAtom, { ...get(settingsAtom), isCircle: value } as T)
     }
   )
 
   const fullscreenBorderRadiusAtom = atom(
-    (get) => get(settingsAtom).borderRadius,
+    get => get(settingsAtom).borderRadius,
     (get, set, value: number) => {
       set(settingsAtom, { ...get(settingsAtom), borderRadius: value } as T)
     }
@@ -286,14 +296,19 @@ export function createFullscreenModeAtoms<T extends AvatarModeSettings>(
 // ===============================
 
 export const avatarConfigAtom = atom<AvatarConfig>(DEFAULT_AVATAR_CONFIG)
-export const splitAvatarSettingsAtom = atom<AvatarModeSettings>(DEFAULT_SPLIT_AVATAR)
-export const fullscreenAvatarSettingsAtom = atom<AvatarModeSettings>(DEFAULT_FULLSCREEN_AVATAR)
+export const splitAvatarSettingsAtom =
+  atom<AvatarModeSettings>(DEFAULT_SPLIT_AVATAR)
+export const fullscreenAvatarSettingsAtom = atom<AvatarModeSettings>(
+  DEFAULT_FULLSCREEN_AVATAR
+)
 export const avatarSettingsTabAtom = atom<'split' | 'fullscreen'>('split')
 
 // Create derived atoms from the default atoms
 const defaultAvatarDerived = createAvatarDerivedAtoms(avatarConfigAtom)
 const defaultSplitDerived = createSplitModeAtoms(splitAvatarSettingsAtom)
-const defaultFullscreenDerived = createFullscreenModeAtoms(fullscreenAvatarSettingsAtom)
+const defaultFullscreenDerived = createFullscreenModeAtoms(
+  fullscreenAvatarSettingsAtom
+)
 
 // Export derived atoms for backward compatibility
 export const {

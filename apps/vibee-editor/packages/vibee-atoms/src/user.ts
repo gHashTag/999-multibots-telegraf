@@ -10,4 +10,4 @@ export type {
   RenderQuota,
   SubscriptionInfo,
   InstagramStatus,
-} from './types';
+} from './types'

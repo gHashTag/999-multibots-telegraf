@@ -7,6 +7,7 @@
 ## 🎯 Описание
 
 Единый тест, который выполняет:
+
 1. ✅ Полный анализ всех инвестиционных метрик
 2. 📊 Создание Excel отчета с данными
 3. 📝 Генерация итогового отчета в Markdown
@@ -45,6 +46,7 @@ npm run test:coverage -- investment-analytics/full-analytics.test.ts
 ### 1. Excel файл: `INVESTMENT_ANALYSIS_REPORT.xlsx`
 
 **Листы:**
+
 - 📋 **EXECUTIVE SUMMARY** - ключевые метрики
 - 🤖 **АНАЛИЗ БОТОВ** - детализация по каждому боту
 - 🤖 **AI ПРОВАЙДЕРЫ** - затраты на AI
@@ -54,6 +56,7 @@ npm run test:coverage -- investment-analytics/full-analytics.test.ts
 ### 2. Отчет: `INVESTMENT_ANALYSIS_REPORT.md`
 
 **Содержание:**
+
 - Исполнительное резюме
 - Анализ ботов (топ-5)
 - AI провайдеры (топ-5)
@@ -68,17 +71,20 @@ npm run test:coverage -- investment-analytics/full-analytics.test.ts
 ## 📈 Метрики которые рассчитывает
 
 ### Финансовые:
+
 - ✅ Общие доходы/расходы/прибыль
 - ✅ ROI (Return on Investment)
 - ✅ Gross Margin
 - ✅ Доход на пользователя (ARPU)
 
 ### Пользовательские:
+
 - ✅ Количество пользователей
 - ✅ Активные пользователи
 - ✅ Операции пользователей
 
 ### Операционные:
+
 - ✅ Метрики по каждому боту
 - ✅ Затраты на AI провайдеров
 - ✅ Диверсификация валют
@@ -98,9 +104,9 @@ npm run test:coverage -- investment-analytics/full-analytics.test.ts
 ## 🔍 Что проверяет тест
 
 ```typescript
-expect(totalRevenue).toBeGreaterThan(0);
-expect(botMetrics.length).toBeGreaterThan(0);
-expect(uniqueUsers).toBeGreaterThan(0);
+expect(totalRevenue).toBeGreaterThan(0)
+expect(botMetrics.length).toBeGreaterThan(0)
+expect(uniqueUsers).toBeGreaterThan(0)
 ```
 
 ---
@@ -149,10 +155,12 @@ expect(uniqueUsers).toBeGreaterThan(0);
 ## 🗑️ Удаленные файлы
 
 **Старые тесты удалены:**
+
 - `scripts/tests/investment/*.test.ts` (10 файлов)
 - Старые скрипты отчетов
 
 **Вместо них один файл:**
+
 - `scripts/investment-analytics/full-analytics.test.ts`
 
 ---
@@ -197,6 +205,7 @@ expect(uniqueUsers).toBeGreaterThan(0);
 ## 📝 Логирование
 
 Тест выводит подробную информацию о каждом этапе:
+
 - Загрузка данных
 - Расчет метрик
 - Создание файлов
@@ -207,6 +216,7 @@ expect(uniqueUsers).toBeGreaterThan(0);
 ## 🎯 Результат
 
 После запуска вы получите:
+
 1. **Excel таблицу** с детальными данными
 2. **Markdown отчет** для чтения
 3. **Ключевые метрики** в консоли
@@ -214,4 +224,4 @@ expect(uniqueUsers).toBeGreaterThan(0);
 
 ---
 
-*Suite создан для упрощения инвестиционного анализа бот-фермы*
+_Suite создан для упрощения инвестиционного анализа бот-фермы_

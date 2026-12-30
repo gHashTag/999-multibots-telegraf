@@ -14,7 +14,7 @@ import {
   ringTone,
   sectorRows,
   HIVE_TONES,
-} from './hud'
+} from './hud-geometry'
 
 const S = 150 // cell spacing, matches hud.ts S_CELL
 

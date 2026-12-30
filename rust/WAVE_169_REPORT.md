@@ -57,6 +57,7 @@ Wave 169 introduces a purpose-built integer `Money` type to replace `f64` for in
 ### 4. Hardened webhook payload deserialization
 
 **Files:**
+
 - `rings/GOLD-RING-PR00/src/replicate.rs`
 - `rings/GOLD-RING-PR00/src/kie.rs`
 

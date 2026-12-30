@@ -1,42 +1,39 @@
-"use client";
-import { useScroll, useTransform, motion } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+'use client'
+import { useScroll, useTransform, motion } from 'framer-motion'
+import React, { useEffect, useRef, useState } from 'react'
 
 interface TimelineEntry {
-  title: string;
-  content: React.ReactNode;
+  title: string
+  content: React.ReactNode
 }
 
 export const Timeline = ({ data }: { data: TimelineEntry[] }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
+  const ref = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
 
   useEffect(() => {
     if (ref.current) {
-      const rect = ref.current.getBoundingClientRect();
-      setHeight(rect.height);
+      const rect = ref.current.getBoundingClientRect()
+      setHeight(rect.height)
     }
-  }, [ref]);
+  }, [ref])
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start 10%", "end 50%"],
-  });
+    offset: ['start 10%', 'end 50%'],
+  })
 
-  const heightTransform = useTransform(scrollYProgress, [0, 1], [0, height]);
-  const opacityTransform = useTransform(scrollYProgress, [0, 0.1], [0, 1]);
+  const heightTransform = useTransform(scrollYProgress, [0, 1], [0, height])
+  const opacityTransform = useTransform(scrollYProgress, [0, 0.1], [0, 1])
 
   return (
-    <div
-      className="w-full bg-transparent font-sans"
-      ref={containerRef}
-    >
+    <div className="w-full bg-transparent font-sans" ref={containerRef}>
       <div ref={ref} className="relative max-w-5xl mx-auto pb-20 px-4 md:px-8">
         {/* Вертикальная полоса слева - шире для лучшего выравнивания */}
         <div
           style={{
-            height: height + "px",
+            height: height + 'px',
           }}
           className="absolute left-[18px] md:left-[34px] top-0 overflow-hidden w-[4px] bg-[linear-gradient(to_bottom,var(--tw-gradient-stops))] from-transparent from-[0%] via-[var(--brand-color)]/20 to-transparent to-[99%]"
         >
@@ -51,10 +48,7 @@ export const Timeline = ({ data }: { data: TimelineEntry[] }) => {
 
         {/* Timeline items */}
         {data.map((item, index) => (
-          <div
-            key={index}
-            className="relative pb-20 last:pb-0 first:pt-8"
-          >
+          <div key={index} className="relative pb-20 last:pb-0 first:pt-8">
             {/* Dot на полосе - крупнее и ярче */}
             <div className="absolute left-[6px] md:left-[22px] top-8 z-40 first:top-8">
               <div className="h-8 w-8 rounded-full bg-[#0c0a09] flex items-center justify-center border-3 border-brand shadow-[0_0_30px_rgba(246,255,0,0.6)]">
@@ -72,13 +66,11 @@ export const Timeline = ({ data }: { data: TimelineEntry[] }) => {
               </div>
 
               {/* Контент */}
-              <div className="w-full">
-                {item.content}
-              </div>
+              <div className="w-full">{item.content}</div>
             </div>
           </div>
         ))}
       </div>
     </div>
-  );
-};
+  )
+}

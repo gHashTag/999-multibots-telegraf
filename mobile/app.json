@@ -11,9 +11,7 @@
       "resizeMode": "contain",
       "backgroundColor": "#0f0f23"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.vibee.app"
@@ -33,9 +31,6 @@
     "extra": {
       "apiUrl": "https://three-head-dragon.shop"
     },
-    "plugins": [
-      "expo-asset",
-      "expo-font"
-    ]
+    "plugins": ["expo-asset", "expo-font"]
   }
 }

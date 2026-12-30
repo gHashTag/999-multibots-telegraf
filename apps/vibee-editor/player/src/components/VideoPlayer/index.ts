@@ -1,1 +1,1 @@
-export { VideoProgress } from './VideoProgress';
+export { VideoProgress } from './VideoProgress'

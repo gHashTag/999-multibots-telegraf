@@ -5,6 +5,7 @@
 ## Selected Fixes
 
 ### 1. De-hardcode Admin/Staff Telegram IDs (HIGH)
+
 **File:** `rings/SILVER-RING-TG00/src/access.rs`
 
 `SUPER_ADMIN_ID`, `HAIM_GROUP_STAFF_IDS`, and `METAMUSE_STAFF_IDS` are hardcoded in source, leaking internal identities and enabling trivial recompilation bypass.
@@ -12,6 +13,7 @@
 **Fix:** Move to env vars loaded via `std::sync::LazyLock`. `SUPER_ADMIN_ID` is mandatory — if unset, the module panics at first access. Staff ID lists are comma-separated env vars. Update tests to set env vars.
 
 ### 2. Tech Support Log Content Redaction (MEDIUM)
+
 **File:** `rings/SILVER-RING-SN00/src/tech_support.rs`
 
 The handler logs the truncated user message content (`truncate_for_log(&user_message, 200)`). Even truncated, user content leaks into structured logs and may contain PII, passwords, or sensitive issue descriptions.
@@ -19,6 +21,7 @@ The handler logs the truncated user message content (`truncate_for_log(&user_mes
 **Fix:** Replace message-content logging with metadata-only logging: `message_len`, `telegram_id`. Never log user text content.
 
 ### 3. Email Validation Hardening (MEDIUM)
+
 **File:** `rings/SILVER-RING-SN00/src/email.rs`
 
 Email validation only checks `contains('@') && contains('.')`, allowing malformed addresses like `a@b`, `@example.com`, `user@.com`.
@@ -26,6 +29,7 @@ Email validation only checks `contains('@') && contains('.')`, allowing malforme
 **Fix:** Use a proper regex for RFC 5322-like validation (one `@`, non-empty local part, domain with at least one dot, no leading/trailing dots). No new crate dependency needed.
 
 ### 4. Rate-Limit Layer Fail-Closed (MEDIUM)
+
 **File:** `rings/BRONZE-RING-SRV/src/router.rs`
 
 If `rate_limit_layer` returns `None` (invalid config), `apply_rate_limit` logs an error and returns the router **without** rate limiting. This is a fail-open behavior that silently disables protection.

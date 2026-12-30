@@ -17,7 +17,8 @@ if (typeof vi.mocked !== 'function') {
 // ============================================
 process.env.NODE_ENV = 'test'
 process.env.FAL_KEY = 'test-fal-key'
-process.env.FAL_DEFAULT_LORA_PATH = 'https://test.fal.media/test-lora.safetensors'
+process.env.FAL_DEFAULT_LORA_PATH =
+  'https://test.fal.media/test-lora.safetensors'
 process.env.FAL_LORA_TRIGGER = 'NEURO_SAGE'
 process.env.FAL_DEFAULT_LORA_SCALE = '1.0'
 process.env.SUPABASE_URL = 'http://localhost:54321'

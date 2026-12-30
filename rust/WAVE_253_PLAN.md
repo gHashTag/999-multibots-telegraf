@@ -9,6 +9,7 @@
 **Files:** `rings/SILVER-RING-DB00/src/repository.rs`
 
 Replace remaining bare `map_err(|e| AppError::Db(...Query(e.to_string())))` with `sanitize_db_error("<op>", e)` in:
+
 - `get_generated_images_count`
 - `get_referral_count`
 
@@ -29,6 +30,7 @@ After the length check (`inv_id.len() > MAX_INV_ID_LEN`), add a format check tha
 **Files:** `rings/SILVER-RING-AI00/src/providers/mod.rs`
 
 Add `#[tracing::instrument]` to:
+
 - `read_error_body` (`skip_all`)
 - `parse_json_limited` (`skip(resp), fields(provider = %provider, max_bytes)`)
 

@@ -48,25 +48,33 @@ async function main() {
         console.log(`${status} @${bot.username}`)
         console.log(`   ${bot.description}`)
         console.log(`   Всего: ${balance.total.toLocaleString()} Stars`)
-        console.log(`   Доступно: ${balance.withdrawable.toLocaleString()} Stars`)
+        console.log(
+          `   Доступно: ${balance.withdrawable.toLocaleString()} Stars`
+        )
         if (balance.overallRevenue) {
-          console.log(`   Всего заработано: ${balance.overallRevenue.toLocaleString()} Stars`)
+          console.log(
+            `   Всего заработано: ${balance.overallRevenue.toLocaleString()} Stars`
+          )
         }
         if (balance.usdValue) {
           console.log(`   ~$${balance.usdValue.toFixed(2)} USD`)
         }
-        console.log(`   Вывод разрешен: ${balance.canWithdraw ? '✅ Да' : '❌ Нет'}`)
+        console.log(
+          `   Вывод разрешен: ${balance.canWithdraw ? '✅ Да' : '❌ Нет'}`
+        )
         if (ready) {
           console.log(`   🚀 ГОТОВ К ВЫВОДУ!`)
         } else if (balance.withdrawable > 0 && !balance.canWithdraw) {
           console.log(`   ⏳ Ожидание 21 день`)
         } else if (balance.withdrawable > 0 && balance.withdrawable < 1000) {
-          console.log(`   📊 Нужно ещё ${(1000 - balance.withdrawable).toLocaleString()} Stars`)
+          console.log(
+            `   📊 Нужно ещё ${(1000 - balance.withdrawable).toLocaleString()} Stars`
+          )
         }
         console.log('')
 
         // Задержка между запросами
-        await new Promise((r) => setTimeout(r, 500))
+        await new Promise(r => setTimeout(r, 500))
       } catch (error: any) {
         console.log(`❌ @${bot.username}: ${error.message}`)
       }

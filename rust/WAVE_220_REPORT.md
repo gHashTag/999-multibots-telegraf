@@ -15,14 +15,17 @@ Three distinct fixes were implemented: a MEDIUM-severity upper-bound cap on top-
 ## Fix 1 — MEDIUM: Cap payment amount in Telegram scene handler
 
 ### Finding
+
 `SILVER-RING-SN00/src/payment.rs` (`handle_payment_msg`) parses user-supplied top-up text with `text.parse::<f64>()` and validates only `is_finite() && amount > 0.0`. There is no upper bound. A user can enter an arbitrarily large amount (e.g., `9999999999999.99`), which passes the existing checks. The amount is stored in `PaymentFlowState.amount` and passed to payment gateways. While downstream validation may catch extreme values, the absence of an early ceiling violates defense-in-depth and can cause confusion, support tickets, or unexpected payment flows.
 
 ### Literature
+
 **CWE-20 — Improper Input Validation:** "The product receives input or data, but it does not validate or incorrectly validates the input that would have an impact on the security or operations of the product."
 
 **PCI DSS Requirement 6.5.1:** Applications must validate all input to prevent injection flaws and ensure data integrity.
 
 ### Implementation
+
 Added `const MAX_PAYMENT_AMOUNT: f64 = 100_000.0;` inside `handle_payment_msg`. After the existing `is_finite() && amount > 0.0` check, an additional guard rejects amounts exceeding the ceiling with a localized error message.
 
 ```rust
@@ -40,6 +43,7 @@ if amount > MAX_PAYMENT_AMOUNT {
 ```
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-scenes   # OK
 cargo test --package trios-mb-scenes    # 1 passed, 1 pre-existing failure (email validation)
@@ -50,9 +54,11 @@ cargo test --package trios-mb-scenes    # 1 passed, 1 pre-existing failure (emai
 ## Fix 2 — MEDIUM: Cap Robokassa callback amount
 
 ### Finding
+
 `BRONZE-RING-SRV/src/payment_webhooks.rs` (`robokassa_callback`) parses `form.out_sum.parse::<f64>()` and validates `is_finite() && v >= 0.0`. There is no upper bound. While signature verification would reject a forged callback, a buggy or anomalous upstream backend could theoretically emit a colossal amount. An upper bound acts as a final circuit breaker before the amount reaches `complete_robokassa_payment`.
 
 ### Literature
+
 **CWE-20 — Improper Input Validation**
 
 **OWASP Input Validation Cheat Sheet:** "For numeric input, define both minimum and maximum acceptable values."
@@ -60,6 +66,7 @@ cargo test --package trios-mb-scenes    # 1 passed, 1 pre-existing failure (emai
 **NIST SP 800-53 Rev. 5 — SI-10:** "The information system checks the validity of information system inputs."
 
 ### Implementation
+
 Added `const MAX_PAYMENT_AMOUNT: f64 = 100_000.0;` alongside the existing length constants. After parsing and lower-bound validation, a new guard rejects amounts exceeding the ceiling:
 
 ```rust
@@ -77,6 +84,7 @@ if out_sum_parsed > MAX_PAYMENT_AMOUNT {
 Renamed `_out_sum_parsed` to `out_sum_parsed` so the new guard can reference it without triggering an unused-variable warning.
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-server   # OK
 cargo test --package trios-mb-server    # OK (0 tests, all green)
@@ -88,14 +96,17 @@ cargo check --workspace                  # OK
 ## Fix 3 — LOW: Eliminate silent DB error in referral count display
 
 ### Finding
+
 `SILVER-RING-SN00/src/handlers.rs` (`SceneId::Invite` branch) used `db.get_referral_count(telegram_id).await.unwrap_or(0)`. If the database connection is unavailable, the `Result` becomes `Err`, and `unwrap_or(0)` silently substitutes `0`. The user sees "Referrals: 0" with no indication that the query failed. This masks operational outages and leads to false support tickets. The same pattern existed in `SILVER-RING-SN00/src/invite.rs`.
 
 ### Literature
+
 **CWE-391 — Unhandled Error Condition:** "Errors, especially those produced by external systems, are not properly handled."
 
 **Google SRE Book:** "Fail loudly. A silent failure is worse than a noisy one because it delays detection and recovery."
 
 ### Implementation
+
 Replaced `unwrap_or(0)` in both locations with an explicit `match`:
 
 ```rust
@@ -118,6 +129,7 @@ let text = match db.get_referral_count(telegram_id).await {
 On success, the actual count is displayed. On failure, a `tracing::error!` is emitted and the user receives a localized error message instead of a misleading `0`.
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-scenes   # OK
 cargo test --package trios-mb-scenes    # 1 passed, 1 pre-existing failure (email validation)
@@ -136,11 +148,11 @@ cargo test --package trios-mb-scenes    # 1 passed, 1 pre-existing failure (emai
 
 ## Compilation & Test Summary
 
-| Crate | Check | Test |
-|-------|-------|------|
-| `trios-mb-scenes` | ✅ | ✅ 1 passed, 1 pre-existing |
-| `trios-mb-server` | ✅ | ✅ 0 passed |
-| Workspace | ✅ | — |
+| Crate             | Check | Test                        |
+| ----------------- | ----- | --------------------------- |
+| `trios-mb-scenes` | ✅    | ✅ 1 passed, 1 pre-existing |
+| `trios-mb-server` | ✅    | ✅ 0 passed                 |
+| Workspace         | ✅    | —                           |
 
 No compiler warnings, no clippy regressions.
 

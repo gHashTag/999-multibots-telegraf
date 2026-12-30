@@ -12,6 +12,7 @@
 Only `is_super_admin` explicitly rejected `user_id == 0` (the sentinel). If someone accidentally configured `"HAIM_GROUP_STAFF_IDS=0,123"`, then `is_staff(0)` and `is_admin(0)` would return true, granting privileges to the sentinel value.
 
 Added `if user_id == SUPER_ADMIN_SENTINEL { return false; }` to:
+
 - `is_admin`
 - `is_staff`
 - `has_parsing_access`
@@ -27,6 +28,7 @@ Added `if user_id == SUPER_ADMIN_SENTINEL { return false; }` to:
 `verify_callback` extracted `transaction_hash` from the callback payload with no length validation. A malicious or malfunctioning x402 facilitator could send a multi-megabyte string, causing DB query exhaustion when `transaction_id` is passed to `get_transaction_by_external_id`.
 
 Added `MAX_TRANSACTION_ID_LEN = 256` constant and length validation:
+
 ```rust
 if tx_hash.len() > MAX_TRANSACTION_ID_LEN {
     return Err(AppError::Validation(...));

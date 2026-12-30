@@ -21,13 +21,13 @@ const patterns = [
   {
     // levels[104].title_ru
     regex: /levels\[104\]\.title_ru/g,
-    replacement: "(levels?.[104]?.title_ru || '🏠 Главное меню')"
+    replacement: "(levels?.[104]?.title_ru || '🏠 Главное меню')",
   },
   {
     // levels[104].title_en
     regex: /levels\[104\]\.title_en/g,
-    replacement: "(levels?.[104]?.title_en || '🏠 Main menu')"
-  }
+    replacement: "(levels?.[104]?.title_en || '🏠 Main menu')",
+  },
 ]
 
 // Файлы для обработки
@@ -38,7 +38,7 @@ const filesToProcess = [
   'src/scenes/videoTranscriptionWizard/index.ts',
   'src/scenes/levelQuestWizard/handlers.ts',
   'src/scenes/neuroPhotoWizardV2/index.ts',
-  'src/services/plan_b/generateImageToPrompt.ts'
+  'src/services/plan_b/generateImageToPrompt.ts',
 ]
 
 console.log('🔧 Начинаем исправление levels[104] с fallback...\n')
@@ -71,6 +71,8 @@ filesToProcess.forEach(filePath => {
   }
 })
 
-console.log(`\n🎉 Готово! Всего исправлено: ${fixedCount} обращений к levels[104]\n`)
+console.log(
+  `\n🎉 Готово! Всего исправлено: ${fixedCount} обращений к levels[104]\n`
+)
 console.log('📝 Теперь все обращения к levels[104] безопасны с fallback')
 console.log('🚀 Можно тестировать локально!')

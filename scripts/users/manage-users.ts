@@ -4,7 +4,7 @@
  * Скрипт для управления пользователями в Supabase
  * Задачи:
  * 1. Проверка существующих пользователей
- * 2. Создание/обновление пользователей с подпиской NEUROVIDEO  
+ * 2. Создание/обновление пользователей с подпиской NEUROVIDEO
  * 3. Пополнение баланса звезд на 10,000 каждому
  * 4. Записи в таблицу payments_v2
  * 5. Верификация финального статуса
@@ -18,10 +18,13 @@ import path from 'path'
 config({ path: path.join(process.cwd(), '.env') })
 
 const SUPABASE_URL = process.env.SUPABASE_URL
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+const SUPABASE_SERVICE_KEY =
+  process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
-  console.error('🚨 ОШИБКА: Не найдены переменные SUPABASE_URL или SUPABASE_SERVICE_KEY')
+  console.error(
+    '🚨 ОШИБКА: Не найдены переменные SUPABASE_URL или SUPABASE_SERVICE_KEY'
+  )
   process.exit(1)
 }
 
@@ -120,7 +123,7 @@ class UserManager {
         count: 0,
         aspect_ratio: '1:1',
         inviter: null,
-        bot_name: 'neuro-video-bot'
+        bot_name: 'neuro-video-bot',
       }
 
       const { data, error } = await supabase
@@ -144,7 +147,10 @@ class UserManager {
   /**
    * Обновление подписки пользователя
    */
-  private async updateUserSubscription(telegramId: string, subscription: string): Promise<void> {
+  private async updateUserSubscription(
+    telegramId: string,
+    subscription: string
+  ): Promise<void> {
     try {
       const { error } = await supabase
         .from('users')
@@ -155,7 +161,9 @@ class UserManager {
         throw error
       }
 
-      console.log(`✅ Подписка пользователя ${telegramId} обновлена на ${subscription}`)
+      console.log(
+        `✅ Подписка пользователя ${telegramId} обновлена на ${subscription}`
+      )
     } catch (error) {
       console.error(`❌ Ошибка обновления подписки ${telegramId}:`, error)
       throw error
@@ -169,7 +177,7 @@ class UserManager {
     try {
       // Используем RPC функцию если она есть
       const { data, error } = await supabase.rpc('get_user_balance', {
-        user_telegram_id: telegramId
+        user_telegram_id: telegramId,
       })
 
       if (!error && data !== null) {
@@ -184,7 +192,9 @@ class UserManager {
         .eq('status', 'completed')
 
       if (paymentsError) {
-        console.warn(`⚠️ Не удалось получить баланс для ${telegramId}, используем 0`)
+        console.warn(
+          `⚠️ Не удалось получить баланс для ${telegramId}, используем 0`
+        )
         return 0
       }
 
@@ -206,7 +216,10 @@ class UserManager {
   /**
    * Пополнение баланса пользователя
    */
-  private async addBalanceToUser(telegramId: string, amount: number): Promise<void> {
+  private async addBalanceToUser(
+    telegramId: string,
+    amount: number
+  ): Promise<void> {
     try {
       const paymentRecord: PaymentV2 = {
         telegram_id: parseInt(telegramId),
@@ -222,18 +235,18 @@ class UserManager {
         payment_date: new Date().toISOString(),
         inv_id: `admin-${Date.now()}-${telegramId}`,
         category: 'BONUS',
-        cost: 0
+        cost: 0,
       }
 
-      const { error } = await supabase
-        .from('payments_v2')
-        .insert(paymentRecord)
+      const { error } = await supabase.from('payments_v2').insert(paymentRecord)
 
       if (error) {
         throw error
       }
 
-      console.log(`✅ Баланс пользователя ${telegramId} пополнен на ${amount} звезд`)
+      console.log(
+        `✅ Баланс пользователя ${telegramId} пополнен на ${amount} звезд`
+      )
     } catch (error) {
       console.error(`❌ Ошибка пополнения баланса ${telegramId}:`, error)
       throw error
@@ -291,7 +304,7 @@ class UserManager {
       errors: [],
       balance_before: 0,
       balance_after: 0,
-      user_existed: false
+      user_existed: false,
     }
 
     try {
@@ -330,7 +343,6 @@ class UserManager {
       report.actions.push(`Финальный баланс: ${report.balance_after} звезд`)
 
       console.log(`✅ Пользователь ${telegramId} успешно обработан`)
-
     } catch (error) {
       console.error(`❌ Ошибка обработки пользователя ${telegramId}:`, error)
       report.status = 'error'
@@ -366,13 +378,23 @@ class UserManager {
 
     this.reports.forEach((report, index) => {
       console.log(`\n${index + 1}. ПОЛЬЗОВАТЕЛЬ ${report.telegram_id}`)
-      console.log(`   Статус: ${report.status === 'success' ? '✅ УСПЕШНО' : '❌ ОШИБКА'}`)
-      console.log(`   Существовал в системе: ${report.user_existed ? 'Да' : 'Нет'}`)
-      console.log(`   Подписка до: ${report.subscription_before || 'неизвестно'}`)
-      console.log(`   Подписка после: ${report.subscription_after || 'неизвестно'}`)
+      console.log(
+        `   Статус: ${report.status === 'success' ? '✅ УСПЕШНО' : '❌ ОШИБКА'}`
+      )
+      console.log(
+        `   Существовал в системе: ${report.user_existed ? 'Да' : 'Нет'}`
+      )
+      console.log(
+        `   Подписка до: ${report.subscription_before || 'неизвестно'}`
+      )
+      console.log(
+        `   Подписка после: ${report.subscription_after || 'неизвестно'}`
+      )
       console.log(`   Баланс до: ${report.balance_before} звезд`)
       console.log(`   Баланс после: ${report.balance_after} звезд`)
-      console.log(`   Прирост баланса: +${report.balance_after - report.balance_before} звезд`)
+      console.log(
+        `   Прирост баланса: +${report.balance_after - report.balance_before} звезд`
+      )
 
       if (report.actions.length > 0) {
         console.log('   Выполненные действия:')
@@ -394,7 +416,10 @@ class UserManager {
     const failed = this.reports.filter(r => r.status === 'error').length
     const created = this.reports.filter(r => !r.user_existed).length
     const updated = this.reports.filter(r => r.user_existed).length
-    const totalBalanceAdded = this.reports.reduce((sum, r) => sum + (r.balance_after - r.balance_before), 0)
+    const totalBalanceAdded = this.reports.reduce(
+      (sum, r) => sum + (r.balance_after - r.balance_before),
+      0
+    )
 
     console.log('\n' + '='.repeat(80))
     console.log('📈 СВОДНАЯ СТАТИСТИКА')
@@ -410,7 +435,9 @@ class UserManager {
     if (successful === this.reports.length) {
       console.log('\n🎉 ВСЕ ОПЕРАЦИИ ВЫПОЛНЕНЫ УСПЕШНО!')
     } else {
-      console.log(`\n⚠️  ВНИМАНИЕ: ${failed} пользователей обработаны с ошибками`)
+      console.log(
+        `\n⚠️  ВНИМАНИЕ: ${failed} пользователей обработаны с ошибками`
+      )
     }
 
     console.log('\n' + '='.repeat(80))
@@ -424,11 +451,12 @@ async function main() {
   try {
     console.log('🔗 Подключение к Supabase...')
     console.log(`📡 URL: ${SUPABASE_URL}`)
-    console.log(`🔑 Service Key: ${SUPABASE_SERVICE_KEY ? '***УСТАНОВЛЕН***' : 'НЕ НАЙДЕН'}`)
+    console.log(
+      `🔑 Service Key: ${SUPABASE_SERVICE_KEY ? '***УСТАНОВЛЕН***' : 'НЕ НАЙДЕН'}`
+    )
 
     const manager = new UserManager()
     await manager.processAllUsers()
-
   } catch (error) {
     console.error('💥 КРИТИЧЕСКАЯ ОШИБКА:', error)
     process.exit(1)

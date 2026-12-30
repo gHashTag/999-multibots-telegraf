@@ -7,10 +7,10 @@
 @layer base {
   :root {
     /* Brand colors */
-    --brand: #C6A94C;
-    --brand-color: #C6A94C;
-    --brand-light: #D4B55F;
-    --brand-dark: #B8941F;
+    --brand: #c6a94c;
+    --brand-color: #c6a94c;
+    --brand-light: #d4b55f;
+    --brand-dark: #b8941f;
     --main-background: #0c0a09;
     --border-color: #3b2a13;
 
@@ -49,13 +49,24 @@
 
   body {
     @apply bg-[#0c0a09] text-foreground;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-family:
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      sans-serif;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
     background-color: #0c0a09;
     min-height: 100vh;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: 'Playfair Display', serif;
   }
 }
@@ -67,8 +78,9 @@
   }
 
   .glow-yellow {
-    box-shadow: 0 0 20px rgba(246, 255, 0, 0.3),
-                0 0 40px rgba(246, 255, 0, 0.1);
+    box-shadow:
+      0 0 20px rgba(246, 255, 0, 0.3),
+      0 0 40px rgba(246, 255, 0, 0.1);
   }
 
   .card-hover {
@@ -93,22 +105,37 @@
 
 /* Animations */
 @keyframes glow-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
 }
 
 @keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 @keyframes pulse-glow {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
     box-shadow: 0 0 20px rgba(246, 255, 0, 0.5);
   }
@@ -118,7 +145,15 @@
   }
 }
 
-.animate-glow-pulse { animation: glow-pulse 2s ease-in-out infinite; }
-.animate-float { animation: float 3s ease-in-out infinite; }
-.animate-shimmer { animation: shimmer 2s infinite; }
-.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+.animate-glow-pulse {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+.animate-shimmer {
+  animation: shimmer 2s infinite;
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}

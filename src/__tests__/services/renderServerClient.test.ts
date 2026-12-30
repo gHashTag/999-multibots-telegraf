@@ -101,8 +101,6 @@ describe('renderOnServer', () => {
     await expect(
       renderOnServer({ compositionId: 'X', inputProps: {} })
     ).rejects.toThrow(/HTTP 400/)
-    expect(post.mock.calls[0][0]).toBe(
-      'https://app.t27.ai/render'
-    )
+    expect(post.mock.calls[0][0]).toBe('https://app.t27.ai/render')
   })
 })

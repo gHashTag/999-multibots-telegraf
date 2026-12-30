@@ -27,6 +27,7 @@
 **Problem:** `poll_and_execute` directly awaited `handler(job)` inside `tokio::time::timeout`. If the handler panicked (e.g., provider deserialization panic, unexpected unwrap), the panic propagated out of the worker loop, aborting the task. The job row stayed `running` with no cleanup. The outer `spawn_traced` supervisor restarted the worker, but the job was stuck until `retry_stuck` found it after 300s.
 
 **Fix:** Replaced direct await with `tokio::spawn(handler(job))` + `tokio::select!` (JoinHandle vs timeout sleep):
+
 - On success: same completion logic as before.
 - On handler error: same retry/failure logic as before.
 - On panic (JoinError): logs `panic_info`, marks job as `Failed` with `"handler panicked"`, and the worker survives.

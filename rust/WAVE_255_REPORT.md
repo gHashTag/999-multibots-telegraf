@@ -12,6 +12,7 @@
 `err_str = e.to_string()` at line 337 was passed directly to `queue.update_status(job_id, status, Some(&err_str))`. Provider error messages can be arbitrarily long (e.g., HTML error pages from upstream services).
 
 Added truncation:
+
 ```rust
 let err_raw = e.to_string();
 let err_str = trios_mb_types::truncate_for_log(&err_raw, 1024);
@@ -28,6 +29,7 @@ let err_str = trios_mb_types::truncate_for_log(&err_raw, 1024);
 `verify_and_complete` loaded `tx.amount` from the DB and passed it directly to `add_balance` without re-validating it. While transactions are created with validation, a corrupted DB record could contain non-finite values.
 
 Added `is_finite()` guard before the DB calls:
+
 ```rust
 if !tx.amount.is_finite() || tx.amount < 0.0 {
     return Err(AppError::Validation(format!(

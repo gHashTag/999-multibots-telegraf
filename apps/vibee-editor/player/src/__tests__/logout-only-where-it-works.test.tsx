@@ -90,7 +90,9 @@ describe('шапка решает по сессии, а не по факту в�
     .replace(/^\s*\/\/.*$/gm, '')
 
   it('выход передаётся только при Bearer-сессии', () => {
-    expect(КОД).toContain('onLogout={getAppAccessToken() ? handleLogout : undefined}')
+    expect(КОД).toContain(
+      'onLogout={getAppAccessToken() ? handleLogout : undefined}'
+    )
   })
 
   it('условие не выродилось в «всегда»', () => {

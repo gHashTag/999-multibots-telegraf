@@ -59,7 +59,8 @@ describe('board geometry', () => {
     expect(Object.keys(SNAKES)).toHaveLength(10)
     expect(Object.keys(ARROWS)).toHaveLength(10)
     // A snake head is never also an arrow foot.
-    for (const k of Object.keys(SNAKES)) expect(ARROWS[Number(k)]).toBeUndefined()
+    for (const k of Object.keys(SNAKES))
+      expect(ARROWS[Number(k)]).toBeUndefined()
   })
   it('rows cover 1..72 bottom to top', () => {
     expect(ROWS).toHaveLength(8)
@@ -107,7 +108,10 @@ describe('plan texts', () => {
     for (const lang of ['ru', 'en'] as const) {
       for (let p = 1; p <= 72; p++) {
         for (const h of planInfo(p, lang).hooks) {
-          expect(h.split(/\s+/).length, `${lang} ${p}: ${h}`).toBeLessThanOrEqual(12)
+          expect(
+            h.split(/\s+/).length,
+            `${lang} ${p}: ${h}`
+          ).toBeLessThanOrEqual(12)
         }
       }
     }
@@ -145,8 +149,14 @@ describe('voice check', () => {
     ).toEqual([])
     expect(violatesLeelaVoice('Я не буду предсказывать ваш путь.')).toEqual([])
     expect(violatesLeelaVoice('Никаких гарантий здесь нет.')).toEqual([])
-    expect(violatesLeelaVoice('Я предсказываю вам стрелу.')).toEqual(['предсказ'])
-    expect(violatesLeelaVoice('Мы не обещаем, но это гарантия роста.')).toEqual(['гарант'])
-    expect(violatesLeelaVoice('Не сегодня, а срочно.').length).toBeGreaterThan(0)
+    expect(violatesLeelaVoice('Я предсказываю вам стрелу.')).toEqual([
+      'предсказ',
+    ])
+    expect(violatesLeelaVoice('Мы не обещаем, но это гарантия роста.')).toEqual(
+      ['гарант']
+    )
+    expect(violatesLeelaVoice('Не сегодня, а срочно.').length).toBeGreaterThan(
+      0
+    )
   })
 })

@@ -36,34 +36,37 @@ docs/
 ## 🚀 Быстрый старт
 
 ### Для разработчиков
+
 1. [INSTALL_SIMPLE.md](./guides/INSTALL_SIMPLE.md) - Быстрая установка
 2. [PROJECT_ARCHITECTURE.md](./architecture/PROJECT_ARCHITECTURE.md) - Архитектура
 3. [CONTRIBUTING.md](./guides/CONTRIBUTING.md) - Участие в разработке
 
 ### Для деплоя
+
 1. [DEPLOYMENT_GUIDE.md](./guides/DEPLOYMENT_GUIDE.md) - Полное руководство
 2. [INFISICAL_ENV_MANAGEMENT.md](./features/INFISICAL_ENV_MANAGEMENT.md) - Секреты
 3. [QUICK_REFERENCE.md](./guides/QUICK_REFERENCE.md) - Справочник команд
 
 ### Telegram бот
+
 1. [TELEGRAM_BOT_SETUP.md](./features/TELEGRAM_BOT_SETUP.md) - Настройка
 2. [TELEGRAM_BOT_GUIDE.md](./features/TELEGRAM_BOT_GUIDE.md) - Использование
 
 ## 📖 Ключевые документы
 
-| Документ | Описание |
-|----------|----------|
-| [DEPLOYMENT_GUIDE.md](./guides/DEPLOYMENT_GUIDE.md) | Развертывание на сервере |
+| Документ                                                            | Описание                  |
+| ------------------------------------------------------------------- | ------------------------- |
+| [DEPLOYMENT_GUIDE.md](./guides/DEPLOYMENT_GUIDE.md)                 | Развертывание на сервере  |
 | [INNGEST_IMPORTANT_RULES.md](./features/INNGEST_IMPORTANT_RULES.md) | Фоновые задачи (1-2 часа) |
-| [SECURITY.md](./guides/SECURITY.md) | Безопасность и секреты |
-| [ROADMAP.md](./ROADMAP.md) | План развития проекта |
+| [SECURITY.md](./guides/SECURITY.md)                                 | Безопасность и секреты    |
+| [ROADMAP.md](./ROADMAP.md)                                          | План развития проекта     |
 
 ## 🔗 Связанные ресурсы
 
 - **Главный CLAUDE.md**: `/CLAUDE.md` - инструкции для Claude Code
 - **Правила проекта**: `/CLAUDECODE_RULES.md` - критические правила
 - **Skills**: `/.claude/skills/` - специализированные навыки
-- **Agents**: `/.claude/agents/` - vibe-* агенты
+- **Agents**: `/.claude/agents/` - vibe-\* агенты
 
 ## 📊 Статистика
 

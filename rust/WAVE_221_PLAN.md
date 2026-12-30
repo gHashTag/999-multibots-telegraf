@@ -1,6 +1,7 @@
 # Wave 221 Plan
 
 ## Objective
+
 Eliminate empty-prompt generation requests that waste API credits and degrade user experience across the three most-used AI providers.
 
 ---
@@ -13,6 +14,7 @@ Eliminate empty-prompt generation requests that waste API credits and degrade us
 The same issue exists in `text_to_speech`.
 
 **Literature:**
+
 - CWE-20 — Improper Input Validation: "The product does not validate or incorrectly validates input that can affect the flow or outcome of program execution."
 - OWASP Input Validation Cheat Sheet: "Validate all input on the server side, even if client-side validation exists."
 - Defensive Programming (Saltzer & Schroeder): "Never process input you cannot verify."
@@ -31,8 +33,9 @@ Add an early guard in `generate_image` and `text_to_speech` that trims the promp
 **Finding:** `generate` extracts the prompt with `request.prompt.as_deref().unwrap_or("")`. An empty or whitespace-only text is passed to `text_to_speech_raw`, which POSTs it to ElevenLabs. The API returns an error or generates silence, burning credits. The user has already paid.
 
 **Literature:**
+
 - CWE-20 — Improper Input Validation
-- "Fail Fast" pattern (Michael Feathers, *Working Effectively with Legacy Code*): Validate at the boundary closest to the external system.
+- "Fail Fast" pattern (Michael Feathers, _Working Effectively with Legacy Code_): Validate at the boundary closest to the external system.
 
 **Implementation:**
 Add an early guard before `text_to_speech_raw` that trims the prompt and returns `AppError::Validation` if empty.
@@ -48,6 +51,7 @@ Add an early guard before `text_to_speech_raw` that trims the prompt and returns
 **Finding:** `generate` extracts the prompt with `request.prompt.as_deref().unwrap_or("")`. Empty text is passed to `create_avatar_video`, which POSTs it to HeyGen. The API either errors out or produces a silent video, wasting credits.
 
 **Literature:**
+
 - CWE-20 — Improper Input Validation
 - Saltzer & Schroeder, "The Protection of Information in Computer Systems" (1975): "Complete mediation: every access to every object must be checked for authority." Applied to inputs, every value used by an external API must be validated.
 
@@ -60,6 +64,7 @@ Add an early guard before `create_avatar_video` that trims the prompt and return
 ---
 
 ## Success Criteria
+
 - All three fixes compile cleanly (`cargo check --workspace`).
 - Unit tests pass.
 - No clippy warnings introduced.

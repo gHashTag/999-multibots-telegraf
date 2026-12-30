@@ -49,7 +49,9 @@ describe('свой профиль в сборке разработчика', () 
       pathJoin(__dirname, 'useIsOwnProfile.ts'),
       'utf8'
     )
-    expect(исходник).toContain("new URLSearchParams(location.search).has('свой')")
+    expect(исходник).toContain(
+      "new URLSearchParams(location.search).has('свой')"
+    )
     expect(исходник).toMatch(/if \(!import\.meta\.env\.DEV\) return false/)
   })
 })

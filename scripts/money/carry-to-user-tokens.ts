@@ -29,7 +29,11 @@
 
 import { createRequire } from 'node:module'
 import { paged, walletEnv, isCommit, banner } from './lib'
-import { foldLedger, carryAmount, type LedgerRow } from '../../src/core/money/ledgerClassify'
+import {
+  foldLedger,
+  carryAmount,
+  type LedgerRow,
+} from '../../src/core/money/ledgerClassify'
 
 const require_ = createRequire(import.meta.url)
 const pg = require_('pg')
@@ -74,12 +78,17 @@ await pool.query(`CREATE TABLE IF NOT EXISTS star_payments (
   created_at timestamptz NOT NULL DEFAULT now())`)
 
 const before = new Map<string, number>()
-for (const r of (await pool.query('SELECT telegram_id, balance FROM user_tokens')).rows) {
+for (const r of (
+  await pool.query('SELECT telegram_id, balance FROM user_tokens')
+).rows) {
   before.set(String(r.telegram_id), Number(r.balance))
 }
 const done = new Set<string>()
 for (const r of (
-  await pool.query('SELECT charge_id FROM star_payments WHERE charge_id LIKE $1', [`${TAG}-%`])
+  await pool.query(
+    'SELECT charge_id FROM star_payments WHERE charge_id LIKE $1',
+    [`${TAG}-%`]
+  )
 ).rows) {
   done.add(String(r.charge_id))
 }
@@ -90,10 +99,14 @@ console.log(`carries already applied in an earlier run: ${done.size}`)
 
 const todo = plan.filter(p => !done.has(`${TAG}-${p.id}`))
 banner(commit)
-console.log(`to apply now: ${todo.length} users, ${todo.reduce((s, p) => s + p.carry, 0)} tokens\n`)
+console.log(
+  `to apply now: ${todo.length} users, ${todo.reduce((s, p) => s + p.carry, 0)} tokens\n`
+)
 for (const p of todo.slice(0, 20)) {
   const b = before.get(p.id) ?? 0
-  console.log(`  ${p.id.padStart(13)} ${String(p.carry).padStart(8)} ${b} -> ${b + p.carry}`)
+  console.log(
+    `  ${p.id.padStart(13)} ${String(p.carry).padStart(8)} ${b} -> ${b + p.carry}`
+  )
 }
 if (todo.length > 20) console.log(`  ... and ${todo.length - 20} more`)
 
@@ -138,10 +151,14 @@ for (const p of todo) {
     client.release()
   }
 }
-console.log(`\ncredited ${credited} users, ${moved} tokens; skipped ${skipped} as already applied`)
+console.log(
+  `\ncredited ${credited} users, ${moved} tokens; skipped ${skipped} as already applied`
+)
 
 const after = await pool.query(
   'SELECT count(*)::int n, coalesce(sum(balance),0)::int t FROM user_tokens'
 )
-console.log(`user_tokens now: ${after.rows[0].n} rows, ${after.rows[0].t} tokens`)
+console.log(
+  `user_tokens now: ${after.rows[0].n} rows, ${after.rows[0].t} tokens`
+)
 await pool.end()

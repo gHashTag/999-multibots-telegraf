@@ -14,7 +14,7 @@ Wave 170 closes the float-precision and overflow gaps at payment **gateway bound
 
 ## Literature
 
-- Microsoft, *Async Rust: From Futures to Production* Ch.13 — supervisor loops, `JoinSet`, and panic recovery patterns: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
+- Microsoft, _Async Rust: From Futures to Production_ Ch.13 — supervisor loops, `JoinSet`, and panic recovery patterns: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
 - Stripe API Docs — amounts in smallest currency unit for exact financial math: https://stripe.com/docs/currencies
 - OWASP Deserialization Cheat Sheet — `deny_unknown_fields` and type-confusion prevention: https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html
 

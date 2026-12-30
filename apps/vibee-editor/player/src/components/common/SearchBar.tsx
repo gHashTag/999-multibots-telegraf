@@ -1,18 +1,18 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { Search, X, Filter, Video, Image, Music } from 'lucide-react';
-import { useLanguage } from '@/hooks/useLanguage';
-import './SearchBar.css';
+import { useState, useCallback, useRef, useEffect } from 'react'
+import { Search, X, Filter, Video, Image, Music } from 'lucide-react'
+import { useLanguage } from '@/hooks/useLanguage'
+import './SearchBar.css'
 
-export type AssetFilter = 'all' | 'video' | 'image' | 'audio';
+export type AssetFilter = 'all' | 'video' | 'image' | 'audio'
 
 interface SearchBarProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  filter?: AssetFilter;
-  onFilterChange?: (filter: AssetFilter) => void;
-  showFilter?: boolean;
-  autoFocus?: boolean;
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  filter?: AssetFilter
+  onFilterChange?: (filter: AssetFilter) => void
+  showFilter?: boolean
+  autoFocus?: boolean
 }
 
 export function SearchBar({
@@ -24,38 +24,42 @@ export function SearchBar({
   showFilter = true,
   autoFocus = false,
 }: SearchBarProps) {
-  const { t } = useLanguage();
-  const [showFilterMenu, setShowFilterMenu] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const filterRef = useRef<HTMLDivElement>(null);
+  const { t } = useLanguage()
+  const [showFilterMenu, setShowFilterMenu] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const filterRef = useRef<HTMLDivElement>(null)
 
   // Close filter menu on outside click
   useEffect(() => {
-    if (!showFilterMenu) return;
+    if (!showFilterMenu) return
 
     const handleClickOutside = (e: MouseEvent) => {
       if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-        setShowFilterMenu(false);
+        setShowFilterMenu(false)
       }
-    };
+    }
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showFilterMenu]);
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showFilterMenu])
 
   const handleClear = useCallback(() => {
-    onChange('');
-    inputRef.current?.focus();
-  }, [onChange]);
+    onChange('')
+    inputRef.current?.focus()
+  }, [onChange])
 
-  const filterOptions: { value: AssetFilter; label: string; icon: React.ReactNode }[] = [
+  const filterOptions: {
+    value: AssetFilter
+    label: string
+    icon: React.ReactNode
+  }[] = [
     { value: 'all', label: t('search.all') || 'All', icon: null },
     { value: 'video', label: t('assets.videos'), icon: <Video size={14} /> },
     { value: 'image', label: t('assets.images'), icon: <Image size={14} /> },
     { value: 'audio', label: t('assets.audio'), icon: <Music size={14} /> },
-  ];
+  ]
 
-  const currentFilter = filterOptions.find((f) => f.value === filter);
+  const currentFilter = filterOptions.find(f => f.value === filter)
 
   return (
     <div className="search-bar">
@@ -66,7 +70,7 @@ export function SearchBar({
           type="text"
           className="search-bar__input"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={e => onChange(e.target.value)}
           placeholder={placeholder || t('search.placeholder') || 'Search...'}
           autoFocus={autoFocus}
         />
@@ -89,13 +93,13 @@ export function SearchBar({
 
           {showFilterMenu && (
             <div className="search-bar__filter-menu">
-              {filterOptions.map((option) => (
+              {filterOptions.map(option => (
                 <button
                   key={option.value}
                   className={`search-bar__filter-option ${filter === option.value ? 'active' : ''}`}
                   onClick={() => {
-                    onFilterChange(option.value);
-                    setShowFilterMenu(false);
+                    onFilterChange(option.value)
+                    setShowFilterMenu(false)
                   }}
                 >
                   {option.icon}
@@ -107,5 +111,5 @@ export function SearchBar({
         </div>
       )}
     </div>
-  );
+  )
 }

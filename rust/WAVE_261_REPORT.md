@@ -12,6 +12,7 @@
 **Pattern:** All `String` and `Option<String>` fields in provider response DTOs that deserialize from untrusted JSON must have length caps.
 
 Applied existing `deserialize_string_max_*` and `deserialize_option_string_max_*` helpers to 11 fields across three structs:
+
 - `TrainingResponse`: `id` (max 256), `status` (max 256)
 - `PredictionResponse`: `id` (max 256), `error` (max 1024), `status` (max 256)
 - `WebhookPayload`: `id` (max 256), `status` (max 256), `model` (max 256), `version` (max 256), `error` (max 1024), `logs` (max 4096), `created_at` (max 256), `completed_at` (max 256)
@@ -26,6 +27,7 @@ Applied existing `deserialize_string_max_*` and `deserialize_option_string_max_*
 **Pattern:** All `String`, `Option<String>`, and `Vec` fields in provider response DTOs must have length/element-count caps.
 
 Added `deserialize_vec_max_100` and `deserialize_option_vec_max_100` helpers to `lib.rs` and applied them to Fal DTOs:
+
 - `FalImageResponse`: `images` capped to 100 elements, `image_url` (max 4096), `url` (max 4096)
 - `FalImageData`: `images` capped to 100 elements
 - `FalImageUrl`: `url` (max 4096)
@@ -41,6 +43,7 @@ Added `deserialize_vec_max_100` and `deserialize_option_vec_max_100` helpers to 
 **Pattern:** Restricted-value fields should use enums instead of raw strings to prevent injection and enable exhaustive pattern matching.
 
 Replaced `pub role: String` with a new `Role` enum:
+
 ```rust
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

@@ -92,10 +92,12 @@ const totals = foldLedger(rows)
 // When the last grant landed, per user: the reversal is backdated to it.
 const lastGrant = new Map<string, string>()
 for (const r of rows) {
-  if (r.status !== 'COMPLETED' || classify(r) !== 'admin' || starsOf(r) <= 0) continue
+  if (r.status !== 'COMPLETED' || classify(r) !== 'admin' || starsOf(r) <= 0)
+    continue
   const id = String(r.telegram_id)
   const when = String(r.payment_date ?? '')
-  if (when && (!lastGrant.has(id) || when > lastGrant.get(id)!)) lastGrant.set(id, when)
+  if (when && (!lastGrant.has(id) || when > lastGrant.get(id)!))
+    lastGrant.set(id, when)
 }
 
 const already = new Set(
@@ -122,11 +124,23 @@ for (const [id, t] of totals) {
   const remove = clawbackAmount(t)
   if (remove <= 0) continue
   const when = lastGrant.get(id) ?? ''
-  if (!when) throw new Error(`ABORT ${id}: grants found but no payment_date to backdate to`)
+  if (!when)
+    throw new Error(
+      `ABORT ${id}: grants found but no payment_date to backdate to`
+    )
   if (Date.now() - Date.parse(when) < DAY_MS) {
-    throw new Error(`ABORT ${id}: last grant ${when} is inside the 24h refund window`)
+    throw new Error(
+      `ABORT ${id}: last grant ${when} is inside the 24h refund window`
+    )
   }
-  plan.push({ id, name: '', granted: t.admin, balance: t.balance, remove, when })
+  plan.push({
+    id,
+    name: '',
+    granted: t.admin,
+    balance: t.balance,
+    remove,
+    when,
+  })
 }
 plan.sort((a, b) => b.remove - a.remove)
 
@@ -148,7 +162,9 @@ if (plan.length) {
 console.log(`\n=== EXEMPT (${EXEMPT.size})`)
 for (const [id, why] of EXEMPT) {
   const kept = Math.round(totals.get(id)?.admin ?? 0)
-  console.log(`  ${id.padStart(12)} keeps ${String(kept).padStart(8)}⭐  ${why}`)
+  console.log(
+    `  ${id.padStart(12)} keeps ${String(kept).padStart(8)}⭐  ${why}`
+  )
 }
 
 banner(commit)
@@ -197,9 +213,9 @@ const rowFor = (p: (typeof plan)[number]) => ({
     stars_removed: p.remove,
     stars_granted_total: p.granted,
     balance_before: p.balance,
-    reason: 'new service start: admin-granted stars removed; users pay for themselves',
-    rule:
-      'remove = min(granted, max(0, balance)) -- capped so nobody goes negative and a real payer keeps what their money bought',
+    reason:
+      'new service start: admin-granted stars removed; users pay for themselves',
+    rule: 'remove = min(granted, max(0, balance)) -- capped so nobody goes negative and a real payer keeps what their money bought',
     exempt_groups: 'ADMIN_IDS, owners, users who paid cash off-platform',
     payment_date_backdated_to_last_grant: true,
     payment_date_backdated_reason:
@@ -216,7 +232,11 @@ if (!commit || !plan.length) {
 
 const res = await fetch(`${base}/rest/v1/payments_v2`, {
   method: 'POST',
-  headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+  headers: {
+    ...headers,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+  },
   body: JSON.stringify(plan.map(rowFor)),
 })
 const body = await res.text()

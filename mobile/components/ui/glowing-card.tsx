@@ -1,7 +1,7 @@
-"use client"
+'use client'
 
-import React, { useRef, useState } from "react"
-import { cn } from "../../lib/utils"
+import React, { useRef, useState } from 'react'
+import { cn } from '../../lib/utils'
 
 interface GlowingCardProps {
   children: React.ReactNode
@@ -14,7 +14,7 @@ interface GlowingCardProps {
 export const GlowingCard = ({
   children,
   className,
-  glowColor = "var(--brand-color)",
+  glowColor = 'var(--brand-color)',
   spread = 150,
   intensity = 0.6,
 }: GlowingCardProps) => {
@@ -41,12 +41,14 @@ export const GlowingCard = ({
   }
 
   // Calculate opacity in hex for the glow color
-  const glowOpacityHex = Math.round(intensity * 255).toString(16).padStart(2, '0')
+  const glowOpacityHex = Math.round(intensity * 255)
+    .toString(16)
+    .padStart(2, '0')
 
   return (
     <div
       ref={cardRef}
-      className={cn("relative group overflow-hidden rounded-2xl", className)}
+      className={cn('relative group overflow-hidden rounded-2xl', className)}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

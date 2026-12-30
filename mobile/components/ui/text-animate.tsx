@@ -1,10 +1,10 @@
-"use client"
+'use client'
 
-import { memo } from "react"
-import { motion, Variants } from "framer-motion"
-import { cn } from "../../lib/utils"
+import { memo } from 'react'
+import { motion, Variants } from 'framer-motion'
+import { cn } from '../../lib/utils'
 
-type AnimationVariant = "fadeIn" | "blurIn" | "slideUp"
+type AnimationVariant = 'fadeIn' | 'blurIn' | 'slideUp'
 
 interface TextAnimateProps {
   children: string
@@ -22,8 +22,8 @@ const animations: Record<AnimationVariant, { item: Variants }> = {
   },
   blurIn: {
     item: {
-      hidden: { opacity: 0, filter: "blur(10px)" },
-      show: { opacity: 1, filter: "blur(0px)", transition: { duration: 0.6 } },
+      hidden: { opacity: 0, filter: 'blur(10px)' },
+      show: { opacity: 1, filter: 'blur(0px)', transition: { duration: 0.6 } },
     },
   },
   slideUp: {
@@ -38,9 +38,9 @@ const TextAnimateBase = ({
   children,
   className,
   delay = 0,
-  animation = "fadeIn",
+  animation = 'fadeIn',
 }: TextAnimateProps) => {
-  const words = children.split(" ")
+  const words = children.split(' ')
   const { item } = animations[animation]
 
   return (
@@ -48,7 +48,7 @@ const TextAnimateBase = ({
       initial="hidden"
       animate="show"
       transition={{ staggerChildren: 0.1, delayChildren: delay }}
-      className={cn("inline-block", className)}
+      className={cn('inline-block', className)}
     >
       {words.map((word, i) => (
         <motion.span

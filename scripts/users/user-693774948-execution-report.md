@@ -25,6 +25,7 @@ chmod +x /Users/playra/999-agents-telegraf/scripts/execute-grant-neurovideo-6937
 ```
 
 **Что делает скрипт:**
+
 1. ✅ Копирует management скрипт на production сервер
 2. ✅ Проверяет текущий статус пользователя 693774948
 3. ✅ Добавляет подписку NEUROVIDEO в payments_v2
@@ -210,6 +211,7 @@ EOF
 **Причина**: Пользователь ещё не запускал бота
 
 **Решение**:
+
 ```bash
 # Пользователь должен выполнить в боте:
 /start
@@ -224,6 +226,7 @@ EOF
 **Причина**: Отсутствуют переменные окружения на production сервере
 
 **Решение**:
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30
 cd /root/bot-farm
@@ -243,6 +246,7 @@ cat .env | grep SUPABASE
 **Причина**: Возможна проблема с логикой проверки подписок
 
 **Решение**:
+
 ```bash
 # Проверить что запись создалась в payments_v2
 ssh -i ~/.ssh/zomro root@212.86.115.30 << 'EOF'
@@ -284,6 +288,7 @@ EOF
 **Файл**: `src/core/supabase/getUserDetailsSubscription.ts`
 
 **Алгоритм**:
+
 1. Поиск записей в `payments_v2` с `status: COMPLETED`
 2. Фильтр по `subscription_type` (NEUROTESTER, NEUROVIDEO, NEUROPHOTO)
 3. Сортировка по `payment_date` (последняя первая)
@@ -298,11 +303,13 @@ EOF
 ### ВАЖНО: Используемые credentials
 
 **Production сервер**:
+
 - SSH ключ: `~/.ssh/zomro`
 - Пользователь: `root`
 - Хост: `212.86.115.30`
 
 **Supabase**:
+
 - URL: Загружается из `.env` на сервере
 - Service Key: Загружается из `.env` на сервере
 - **НИКОГДА НЕ КОММИТИТЬ .env В GIT!**
@@ -312,11 +319,13 @@ EOF
 ## 📂 Файлы скрипта
 
 **Созданные файлы**:
+
 1. `/Users/playra/999-agents-telegraf/scripts/manage-user-693774948.js` - основной Node.js скрипт
 2. `/Users/playra/999-agents-telegraf/scripts/execute-grant-neurovideo-693774948.sh` - bash обертка
 3. `/Users/playra/999-agents-telegraf/scripts/user-693774948-execution-report.md` - этот отчет
 
 **Расположение на production**:
+
 - `/root/bot-farm/scripts/manage-user-693774948.js` (после выполнения execute скрипта)
 
 ---

@@ -1,125 +1,147 @@
-import { useState, useRef, useEffect } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { templatesAtom, selectedTemplateIdAtom, selectTemplateAtom, removeTemplateAtom, addTemplateAtom, saveCurrentSettingsAtom, templateSettingsAtom, coverImageAtom, type Template } from '@/atoms';
+import { useState, useRef, useEffect } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import {
+  templatesAtom,
+  selectedTemplateIdAtom,
+  selectTemplateAtom,
+  removeTemplateAtom,
+  addTemplateAtom,
+  saveCurrentSettingsAtom,
+  templateSettingsAtom,
+  coverImageAtom,
+  type Template,
+} from '@/atoms'
 import {
   serverTemplatesAtom,
   serverTemplatesLoadingAtom,
   serverTemplatesErrorAtom,
   loadServerTemplatesAtom,
-} from '@/atoms/serverTemplates';
-import { useLanguage } from '@/hooks/useLanguage';
-import { LayoutTemplate, Check, Trash2, Plus, Download, Upload } from 'lucide-react';
-import './TemplatesPanel.css';
+} from '@/atoms/serverTemplates'
+import { useLanguage } from '@/hooks/useLanguage'
+import {
+  LayoutTemplate,
+  Check,
+  Trash2,
+  Plus,
+  Download,
+  Upload,
+} from 'lucide-react'
+import './TemplatesPanel.css'
 
 // Default cover for built-in templates
-const DEFAULT_COVER = '/covers/poster.jpeg';
+const DEFAULT_COVER = '/covers/poster.jpeg'
 
 export function TemplatesPanel() {
-  const { t } = useLanguage();
-  const templates = useAtomValue(templatesAtom);
-  const selectedTemplateId = useAtomValue(selectedTemplateIdAtom);
-  const selectTemplate = useSetAtom(selectTemplateAtom);
-  const removeTemplate = useSetAtom(removeTemplateAtom);
-  const addTemplate = useSetAtom(addTemplateAtom);
-  const saveCurrentSettings = useSetAtom(saveCurrentSettingsAtom);
-  const templateSettings = useAtomValue(templateSettingsAtom);
-  const currentCoverImage = useAtomValue(coverImageAtom);
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const { t } = useLanguage()
+  const templates = useAtomValue(templatesAtom)
+  const selectedTemplateId = useAtomValue(selectedTemplateIdAtom)
+  const selectTemplate = useSetAtom(selectTemplateAtom)
+  const removeTemplate = useSetAtom(removeTemplateAtom)
+  const addTemplate = useSetAtom(addTemplateAtom)
+  const saveCurrentSettings = useSetAtom(saveCurrentSettingsAtom)
+  const templateSettings = useAtomValue(templateSettingsAtom)
+  const currentCoverImage = useAtomValue(coverImageAtom)
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set())
 
   // Настоящие шаблоны сервера. Локальный массив остаётся личными
   // пресетами человека, но выбирать КАНОН (нуар / сплит / гравюра) можно
   // только из того, что сервер реально умеет отрендерить.
-  const serverTemplates = useAtomValue(serverTemplatesAtom);
-  const serverLoading = useAtomValue(serverTemplatesLoadingAtom);
-  const serverError = useAtomValue(serverTemplatesErrorAtom);
-  const loadServerTemplates = useSetAtom(loadServerTemplatesAtom);
+  const serverTemplates = useAtomValue(serverTemplatesAtom)
+  const serverLoading = useAtomValue(serverTemplatesLoadingAtom)
+  const serverError = useAtomValue(serverTemplatesErrorAtom)
+  const loadServerTemplates = useSetAtom(loadServerTemplatesAtom)
   useEffect(() => {
-    void loadServerTemplates();
-  }, [loadServerTemplates]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+    void loadServerTemplates()
+  }, [loadServerTemplates])
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleExportSettings = () => {
-    const data: Record<string, unknown> = {};
+    const data: Record<string, unknown> = {}
     for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+      const key = localStorage.key(i)
       if (key && (key.startsWith('vibee-') || key.startsWith('editor:'))) {
         try {
-          data[key] = JSON.parse(localStorage.getItem(key)!);
+          data[key] = JSON.parse(localStorage.getItem(key)!)
         } catch {
-          data[key] = localStorage.getItem(key);
+          data[key] = localStorage.getItem(key)
         }
       }
     }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `vibee-settings-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `vibee-settings-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const handleImportSettings = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
     reader.onload = () => {
       try {
-        const data = JSON.parse(reader.result as string);
+        const data = JSON.parse(reader.result as string)
         for (const [key, value] of Object.entries(data)) {
-          localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+          localStorage.setItem(
+            key,
+            typeof value === 'string' ? value : JSON.stringify(value)
+          )
         }
-        window.location.reload();
+        window.location.reload()
       } catch {
-        alert('Invalid settings file');
+        alert('Invalid settings file')
       }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
 
   // Get thumbnail from saved settings, current state, or default
   const getThumbnail = (template: Template): string | undefined => {
     // For currently selected template - use current cover image
     if (template.id === selectedTemplateId) {
-      return currentCoverImage || DEFAULT_COVER;
+      return currentCoverImage || DEFAULT_COVER
     }
     // For other templates - use saved settings
-    const settings = templateSettings[template.id];
+    const settings = templateSettings[template.id]
     if (settings?.coverImage) {
-      return settings.coverImage;
+      return settings.coverImage
     }
     // For built-in templates - use default cover
     if (!template.isUserCreated) {
-      return DEFAULT_COVER;
+      return DEFAULT_COVER
     }
-    return undefined;
-  };
+    return undefined
+  }
 
   const handleImageError = (templateId: string) => {
-    setFailedImages(prev => new Set(prev).add(templateId));
-  };
+    setFailedImages(prev => new Set(prev).add(templateId))
+  }
 
   const handleDelete = (e: React.MouseEvent, templateId: string) => {
-    e.stopPropagation();
+    e.stopPropagation()
     if (confirm(t('templates.confirmDelete'))) {
-      removeTemplate(templateId);
+      removeTemplate(templateId)
     }
-  };
+  }
 
   const handleAddTemplate = () => {
-    const name = prompt('Template name:');
-    if (!name?.trim()) return;
+    const name = prompt('Template name:')
+    if (!name?.trim()) return
 
     addTemplate({
       name: name.trim(),
       description: `User template: ${name.trim()}`,
       compositionId: 'SplitTalkingHead',
       defaultProps: {},
-    });
+    })
     // Save current editor settings into the new template
-    saveCurrentSettings();
-  };
+    saveCurrentSettings()
+  }
 
   return (
     <div className="templates-panel">
@@ -144,12 +166,17 @@ export function TemplatesPanel() {
                 <div
                   className="template-card-cover"
                   style={{
-                    backgroundImage: tpl.poster ? `url(${tpl.poster})` : undefined,
+                    backgroundImage: tpl.poster
+                      ? `url(${tpl.poster})`
+                      : undefined,
                     borderColor: tpl.accent,
                   }}
                 />
                 <div className="template-card-body">
-                  <div className="template-card-name" style={{ color: tpl.accent }}>
+                  <div
+                    className="template-card-name"
+                    style={{ color: tpl.accent }}
+                  >
                     {tpl.title}
                   </div>
                   <div className="template-card-desc">{tpl.tagline}</div>
@@ -165,8 +192,8 @@ export function TemplatesPanel() {
 
       {/* Grid of template cards */}
       <div className="template-grid">
-        {templates.map((template) => {
-          const isSelected = template.id === selectedTemplateId;
+        {templates.map(template => {
+          const isSelected = template.id === selectedTemplateId
 
           return (
             <div
@@ -198,14 +225,14 @@ export function TemplatesPanel() {
               {template.isUserCreated && (
                 <button
                   className="template-card-delete"
-                  onClick={(e) => handleDelete(e, template.id)}
+                  onClick={e => handleDelete(e, template.id)}
                   title={t('templates.delete')}
                 >
                   <Trash2 size={10} />
                 </button>
               )}
             </div>
-          );
+          )
         })}
 
         {/* Add new template card */}
@@ -225,16 +252,30 @@ export function TemplatesPanel() {
 
       {/* Export/Import settings */}
       <div className="templates-transfer">
-        <button className="templates-transfer-btn" onClick={handleExportSettings} title="Export all settings">
+        <button
+          className="templates-transfer-btn"
+          onClick={handleExportSettings}
+          title="Export all settings"
+        >
           <Download size={13} />
           <span>Export</span>
         </button>
-        <button className="templates-transfer-btn" onClick={() => fileInputRef.current?.click()} title="Import settings">
+        <button
+          className="templates-transfer-btn"
+          onClick={() => fileInputRef.current?.click()}
+          title="Import settings"
+        >
           <Upload size={13} />
           <span>Import</span>
         </button>
-        <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportSettings} style={{ display: 'none' }} />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json"
+          onChange={handleImportSettings}
+          style={{ display: 'none' }}
+        />
       </div>
     </div>
-  );
+  )
 }

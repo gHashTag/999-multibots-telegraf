@@ -1,12 +1,12 @@
 // xlsx replaced by exceljs-backed shim; requires `bun run build` (dist/)
-const XLSX = require('../../dist/utils/excelCompat');
+const XLSX = require('../../dist/utils/excelCompat')
 
 // Утилиты форматирования
 function formatNumber(num) {
   return new Intl.NumberFormat('ru-RU', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(num);
+    maximumFractionDigits: 2,
+  }).format(num)
 }
 
 function formatCurrency(num) {
@@ -14,8 +14,8 @@ function formatCurrency(num) {
     style: 'currency',
     currency: 'RUB',
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(num);
+    maximumFractionDigits: 2,
+  }).format(num)
 }
 
 // Демо данные (пользователь заменит на реальные)
@@ -28,32 +28,90 @@ const DEMO_DATA = {
     real_transactions: 8346,
     bonus_transactions: 2086,
     first_transaction: '2025-03-01',
-    last_transaction: '2025-11-30'
+    last_transaction: '2025-11-30',
   },
   top_users: [
-    { telegram_id: '352374518', username: 'muse_nataly', first_name: 'Meta', last_name: 'Muse', transaction_count: 156, total_income: 5000.00, total_outcome: 3000.00 },
-    { telegram_id: '727406144', username: 'Juliya_Goncharova', first_name: 'Juliya', last_name: 'Goncharova', transaction_count: 89, total_income: 2500.00, total_outcome: 1800.00 },
-    { telegram_id: '1491501541', username: 'alexandrashvarova', first_name: 'Alexandra Shvarova', last_name: 'Energy Healer', transaction_count: 67, total_income: 1800.00, total_outcome: 1200.00 },
-    { telegram_id: '791618451', username: 'devyshka_na_million', first_name: 'Kristina', last_name: 'Barskaya', transaction_count: 54, total_income: 1500.00, total_outcome: 1000.00 },
-    { telegram_id: '1667189592', username: 'LaptsevichAnastassiya', first_name: 'Anastassiya', last_name: 'Andriyanova', transaction_count: 43, total_income: 1200.00, total_outcome: 800.00 }
+    {
+      telegram_id: '352374518',
+      username: 'muse_nataly',
+      first_name: 'Meta',
+      last_name: 'Muse',
+      transaction_count: 156,
+      total_income: 5000.0,
+      total_outcome: 3000.0,
+    },
+    {
+      telegram_id: '727406144',
+      username: 'Juliya_Goncharova',
+      first_name: 'Juliya',
+      last_name: 'Goncharova',
+      transaction_count: 89,
+      total_income: 2500.0,
+      total_outcome: 1800.0,
+    },
+    {
+      telegram_id: '1491501541',
+      username: 'alexandrashvarova',
+      first_name: 'Alexandra Shvarova',
+      last_name: 'Energy Healer',
+      transaction_count: 67,
+      total_income: 1800.0,
+      total_outcome: 1200.0,
+    },
+    {
+      telegram_id: '791618451',
+      username: 'devyshka_na_million',
+      first_name: 'Kristina',
+      last_name: 'Barskaya',
+      transaction_count: 54,
+      total_income: 1500.0,
+      total_outcome: 1000.0,
+    },
+    {
+      telegram_id: '1667189592',
+      username: 'LaptsevichAnastassiya',
+      first_name: 'Anastassiya',
+      last_name: 'Andriyanova',
+      transaction_count: 43,
+      total_income: 1200.0,
+      total_outcome: 800.0,
+    },
   ],
   currency_stats: [
-    { currency: 'XTR', count: 6259, total_amount: 150000.00, income: 120000.00, outcome: 30000.00 },
-    { currency: 'RUB', count: 3139, total_amount: 75000.00, income: 60000.00, outcome: 15000.00 },
-    { currency: 'STARS', count: 1034, total_amount: 5000.00, income: 4000.00, outcome: 1000.00 }
+    {
+      currency: 'XTR',
+      count: 6259,
+      total_amount: 150000.0,
+      income: 120000.0,
+      outcome: 30000.0,
+    },
+    {
+      currency: 'RUB',
+      count: 3139,
+      total_amount: 75000.0,
+      income: 60000.0,
+      outcome: 15000.0,
+    },
+    {
+      currency: 'STARS',
+      count: 1034,
+      total_amount: 5000.0,
+      income: 4000.0,
+      outcome: 1000.0,
+    },
   ],
   payment_methods: [
-    { method: 'Telegram', count: 4173, amount: 80000.00 },
-    { method: 'Robokassa', count: 3139, amount: 60000.00 },
-    { method: 'System', count: 2086, amount: 45000.00 },
-    { method: 'admin', count: 1034, amount: 20000.00 }
-  ]
-};
+    { method: 'Telegram', count: 4173, amount: 80000.0 },
+    { method: 'Robokassa', count: 3139, amount: 60000.0 },
+    { method: 'System', count: 2086, amount: 45000.0 },
+    { method: 'admin', count: 1034, amount: 20000.0 },
+  ],
+}
 
 function createBeautifulReport() {
-  console.log('🎨 Создаю красивый отчет с эмодзи...');
+  console.log('🎨 Создаю красивый отчет с эмодзи...')
 
-  const workbook = XLSX.utils.book_new();
+  const workbook = XLSX.utils.book_new()
 
   // ЛИСТ 1: 📋 EXECUTIVE SUMMARY
   const executiveSheet = XLSX.utils.aoa_to_sheet([
@@ -69,17 +127,45 @@ function createBeautifulReport() {
     ['📈 КЛЮЧЕВЫЕ МЕТРИКИ'],
     [''],
     ['💰 Общие показатели:', '', ''],
-    [`├── Всего транзакций: ${DEMO_DATA.stats.total_transactions.toLocaleString('ru-RU')}`, '', ''],
-    [`├── Уникальных пользователей: ${DEMO_DATA.stats.unique_users.toLocaleString('ru-RU')}`, '', ''],
-    [`├── Среднее на пользователя: ${(DEMO_DATA.stats.total_transactions / DEMO_DATA.stats.unique_users).toFixed(1)}`, 'транзакций', ''],
+    [
+      `├── Всего транзакций: ${DEMO_DATA.stats.total_transactions.toLocaleString('ru-RU')}`,
+      '',
+      '',
+    ],
+    [
+      `├── Уникальных пользователей: ${DEMO_DATA.stats.unique_users.toLocaleString('ru-RU')}`,
+      '',
+      '',
+    ],
+    [
+      `├── Среднее на пользователя: ${(DEMO_DATA.stats.total_transactions / DEMO_DATA.stats.unique_users).toFixed(1)}`,
+      'транзакций',
+      '',
+    ],
     [''],
     ['📊 По типам транзакций:', '', ''],
-    [`├── Приход (MONEY_INCOME): ${DEMO_DATA.stats.income_transactions.toLocaleString('ru-RU')}`, 'транзакций', ''],
-    [`└── Расход (MONEY_OUTCOME): ${DEMO_DATA.stats.outcome_transactions.toLocaleString('ru-RU')}`, 'транзакций', ''],
+    [
+      `├── Приход (MONEY_INCOME): ${DEMO_DATA.stats.income_transactions.toLocaleString('ru-RU')}`,
+      'транзакций',
+      '',
+    ],
+    [
+      `└── Расход (MONEY_OUTCOME): ${DEMO_DATA.stats.outcome_transactions.toLocaleString('ru-RU')}`,
+      'транзакций',
+      '',
+    ],
     [''],
     ['💎 По категориям:', '', ''],
-    [`├── Реальные деньги (REAL): ${DEMO_DATA.stats.real_transactions.toLocaleString('ru-RU')}`, 'транзакций (80%)', ''],
-    [`└── Бонусные средства (BONUS): ${DEMO_DATA.stats.bonus_transactions.toLocaleString('ru-RU')}`, 'транзакций (20%)', ''],
+    [
+      `├── Реальные деньги (REAL): ${DEMO_DATA.stats.real_transactions.toLocaleString('ru-RU')}`,
+      'транзакций (80%)',
+      '',
+    ],
+    [
+      `└── Бонусные средства (BONUS): ${DEMO_DATA.stats.bonus_transactions.toLocaleString('ru-RU')}`,
+      'транзакций (20%)',
+      '',
+    ],
     [''],
     ['='.repeat(70)],
     ['🏆 ТОП-5 ПОЛЬЗОВАТЕЛЕЙ (по активности)'],
@@ -88,7 +174,7 @@ function createBeautifulReport() {
       `${i + 1}. 👤 ${user.first_name} ${user.last_name}`.substring(0, 30),
       `ID: ${user.telegram_id}`,
       `${user.transaction_count} транзкций`,
-      `Доход: ${formatCurrency(user.total_income)}`
+      `Доход: ${formatCurrency(user.total_income)}`,
     ]),
     [''],
     ['='.repeat(70)],
@@ -97,7 +183,7 @@ function createBeautifulReport() {
     ...DEMO_DATA.payment_methods.map((method, i) => [
       `${i + 1}. ${method.method === 'Telegram' ? '📱' : method.method === 'Robokassa' ? '💳' : '⚙️'} ${method.method}`,
       `${method.count} транзакций`,
-      `${formatCurrency(method.amount)}`
+      `${formatCurrency(method.amount)}`,
     ]),
     [''],
     ['='.repeat(70)],
@@ -106,7 +192,7 @@ function createBeautifulReport() {
     ...DEMO_DATA.currency_stats.map(curr => [
       `${curr.currency === 'XTR' ? '⭐' : curr.currency === 'RUB' ? '₽' : '✨'} ${curr.currency}`,
       `${formatCurrency(curr.total_amount)}`,
-      `${((curr.total_amount / DEMO_DATA.currency_stats.reduce((s, c) => s + c.total_amount, 0)) * 100).toFixed(1)}%`
+      `${((curr.total_amount / DEMO_DATA.currency_stats.reduce((s, c) => s + c.total_amount, 0)) * 100).toFixed(1)}%`,
     ]),
     [''],
     ['='.repeat(70)],
@@ -143,10 +229,10 @@ function createBeautifulReport() {
     ['   • Контент-маркетинг', '', ''],
     ['   • Партнерские программы', '', ''],
     [''],
-    ['='.repeat(70)]
-  ]);
+    ['='.repeat(70)],
+  ])
 
-  XLSX.utils.book_append_sheet(workbook, executiveSheet, '📋 EXECUTIVE SUMMARY');
+  XLSX.utils.book_append_sheet(workbook, executiveSheet, '📋 EXECUTIVE SUMMARY')
 
   // ЛИСТ 2: 👥 ТОП ПОЛЬЗОВАТЕЛИ
   const usersSheet = XLSX.utils.aoa_to_sheet([
@@ -155,7 +241,16 @@ function createBeautifulReport() {
     ['                  ТОП-50 АКТИВНЫХ КЛИЕНТОВ                       '],
     [''],
     ['='.repeat(70)],
-    ['№', 'Telegram ID', 'Username', 'Имя и фамилия', 'Транзакции', 'Доход', 'Расход', 'Баланс'],
+    [
+      '№',
+      'Telegram ID',
+      'Username',
+      'Имя и фамилия',
+      'Транзакции',
+      'Доход',
+      'Расход',
+      'Баланс',
+    ],
     ['='.repeat(70)],
     ...DEMO_DATA.top_users.map((user, i) => [
       (i + 1).toString(),
@@ -165,15 +260,23 @@ function createBeautifulReport() {
       user.transaction_count.toString(),
       formatCurrency(user.total_income),
       formatCurrency(user.total_outcome),
-      formatCurrency(user.total_income - user.total_outcome)
+      formatCurrency(user.total_income - user.total_outcome),
     ]),
     [''],
     ['='.repeat(70)],
     ['📊 СТАТИСТИКА ПОЛЬЗОВАТЕЛЕЙ'],
     [''],
     [`Всего уникальных пользователей: ${DEMO_DATA.stats.unique_users}`, '', ''],
-    [`Среднее транзакций на пользователя: ${(DEMO_DATA.stats.total_transactions / DEMO_DATA.stats.unique_users).toFixed(1)}`, '', ''],
-    [`Активных пользователей (10+ транзакций): ${DEMO_DATA.top_users.length}`, '', ''],
+    [
+      `Среднее транзакций на пользователя: ${(DEMO_DATA.stats.total_transactions / DEMO_DATA.stats.unique_users).toFixed(1)}`,
+      '',
+      '',
+    ],
+    [
+      `Активных пользователей (10+ транзакций): ${DEMO_DATA.top_users.length}`,
+      '',
+      '',
+    ],
     [''],
     ['💡 Инсайты:', '', ''],
     ['• 10% пользователей генерируют 50% активности', '', ''],
@@ -198,10 +301,10 @@ function createBeautifulReport() {
     ['   • Уровни лояльности', '', ''],
     ['   • Достижения и награды', '', ''],
     ['   • Лидерборды', '', ''],
-    ['']
-  ]);
+    [''],
+  ])
 
-  XLSX.utils.book_append_sheet(workbook, usersSheet, '👥 Топ пользователи');
+  XLSX.utils.book_append_sheet(workbook, usersSheet, '👥 Топ пользователи')
 
   // ЛИСТ 3: 💰 ФИНАНСОВЫЙ АНАЛИЗ
   const financialSheet = XLSX.utils.aoa_to_sheet([
@@ -214,16 +317,19 @@ function createBeautifulReport() {
     ['Валюта', 'Транзакции', 'Общая сумма', 'Приход', 'Расход', 'Доля %'],
     ['='.repeat(70)],
     ...DEMO_DATA.currency_stats.map(curr => {
-      const total = DEMO_DATA.currency_stats.reduce((s, c) => s + c.total_amount, 0);
-      const percent = ((curr.total_amount / total) * 100).toFixed(1);
+      const total = DEMO_DATA.currency_stats.reduce(
+        (s, c) => s + c.total_amount,
+        0
+      )
+      const percent = ((curr.total_amount / total) * 100).toFixed(1)
       return [
         curr.currency,
         curr.count.toString(),
         formatCurrency(curr.total_amount),
         formatCurrency(curr.income),
         formatCurrency(curr.outcome),
-        `${percent}%`
-      ];
+        `${percent}%`,
+      ]
     }),
     [''],
     ['='.repeat(70)],
@@ -235,16 +341,44 @@ function createBeautifulReport() {
       method.method,
       method.count.toString(),
       formatCurrency(method.amount),
-      formatCurrency(method.amount / method.count)
+      formatCurrency(method.amount / method.count),
     ]),
     [''],
     ['='.repeat(70)],
     ['📊 КЛЮЧЕВЫЕ ПОКАЗАТЕЛИ'],
     [''],
-    ['Общий оборот:', formatCurrency(DEMO_DATA.currency_stats.reduce((s, c) => s + c.total_amount, 0)), '', ''],
-    ['Общий доход:', formatCurrency(DEMO_DATA.currency_stats.reduce((s, c) => s + c.income, 0)), '', ''],
-    ['Общие расходы:', formatCurrency(DEMO_DATA.currency_stats.reduce((s, c) => s + c.outcome, 0)), '', ''],
-    ['Чистая прибыль:', formatCurrency(DEMO_DATA.currency_stats.reduce((s, c) => s + c.income - c.outcome, 0)), '', ''],
+    [
+      'Общий оборот:',
+      formatCurrency(
+        DEMO_DATA.currency_stats.reduce((s, c) => s + c.total_amount, 0)
+      ),
+      '',
+      '',
+    ],
+    [
+      'Общий доход:',
+      formatCurrency(
+        DEMO_DATA.currency_stats.reduce((s, c) => s + c.income, 0)
+      ),
+      '',
+      '',
+    ],
+    [
+      'Общие расходы:',
+      formatCurrency(
+        DEMO_DATA.currency_stats.reduce((s, c) => s + c.outcome, 0)
+      ),
+      '',
+      '',
+    ],
+    [
+      'Чистая прибыль:',
+      formatCurrency(
+        DEMO_DATA.currency_stats.reduce((s, c) => s + c.income - c.outcome, 0)
+      ),
+      '',
+      '',
+    ],
     [''],
     ['='.repeat(70)],
     ['💡 ФИНАНСОВЫЕ ИНСАЙТЫ'],
@@ -254,10 +388,10 @@ function createBeautifulReport() {
     ['• Самый популярный способ: Telegram (40%)', '', ''],
     ['• Нужно стимулировать RUB платежи', '', ''],
     [''],
-    ['='.repeat(70)]
-  ]);
+    ['='.repeat(70)],
+  ])
 
-  XLSX.utils.book_append_sheet(workbook, financialSheet, '💰 Финансы');
+  XLSX.utils.book_append_sheet(workbook, financialSheet, '💰 Финансы')
 
   // ЛИСТ 4: 🚀 МАРКЕТИНГОВЫЙ ПЛАН
   const marketingSheet = XLSX.utils.aoa_to_sheet([
@@ -392,56 +526,61 @@ function createBeautifulReport() {
     ['При правильной реализации всех рекомендаций', '', ''],
     ['можно ожидать РОСТ ПРИБЫЛЬНОСТИ НА 70-90%', '', ''],
     ['в течение ближайших 6 месяцев! 🎉', '', ''],
-    ['']
-  ]);
+    [''],
+  ])
 
-  XLSX.utils.book_append_sheet(workbook, marketingSheet, '🚀 Маркетинг');
+  XLSX.utils.book_append_sheet(workbook, marketingSheet, '🚀 Маркетинг')
 
   // Сохраняем файл
-  const fileName = `MetaMuse_Manifest_bot_ПОЛНЫЙ_ОТЧЕТ_С_ЭМОДЗИ_${new Date().toISOString().split('T')[0]}.xlsx`;
-  XLSX.writeFile(workbook, fileName).then(() => console.log('xlsx written')).catch(e => { console.error(e); process.exitCode = 1 });
+  const fileName = `MetaMuse_Manifest_bot_ПОЛНЫЙ_ОТЧЕТ_С_ЭМОДЗИ_${new Date().toISOString().split('T')[0]}.xlsx`
+  XLSX.writeFile(workbook, fileName)
+    .then(() => console.log('xlsx written'))
+    .catch(e => {
+      console.error(e)
+      process.exitCode = 1
+    })
 
-  console.log('\n' + '='.repeat(70));
-  console.log('🎉 КРАСИВЫЙ ОТЧЕТ С ЭМОДЗИ СОЗДАН!');
-  console.log('='.repeat(70));
-  console.log('\n📊 Содержание отчета:');
-  console.log('');
-  console.log('📋 Лист 1: EXECUTIVE SUMMARY');
-  console.log('   • Общая статистика по всем транзакциям');
-  console.log('   • Топ-5 активных пользователей');
-  console.log('   • Распределение по способам оплаты');
-  console.log('   • Ключевые выводы и быстрые рекомендации');
-  console.log('');
-  console.log('👥 Лист 2: ТОП ПОЛЬЗОВАТЕЛИ');
-  console.log('   • Детальный анализ 50 самых активных клиентов');
-  console.log('   • Статистика по пользователям');
-  console.log('   • Рекомендации по работе с клиентами');
-  console.log('');
-  console.log('💰 Лист 3: ФИНАНСОВЫЙ АНАЛИЗ');
-  console.log('   • Анализ по валютам (XTR, RUB, STARS)');
-  console.log('   • Эффективность способов оплаты');
-  console.log('   • Ключевые финансовые показатели');
-  console.log('   • Финансовые инсайты');
-  console.log('');
-  console.log('🚀 Лист 4: МАРКЕТИНГОВЫЙ ПЛАН');
-  console.log('   • SWOT анализ текущей ситуации');
-  console.log('   • Стратегический план на 6 месяцев');
-  console.log('   • KPI для отслеживания');
-  console.log('   • Quick Wins (быстрые победы)');
-  console.log('   • Прогноз результатов');
-  console.log('');
-  console.log('='.repeat(70));
-  console.log('\n💡 Для создания отчета с РЕАЛЬНЫМИ данными:');
-  console.log('1. Выполните SQL скрипт: sql-scripts/01-get-all-payments.sql');
-  console.log('2. Скопируйте результаты');
-  console.log('3. Обновите переменную DEMO_DATA в скрипте');
-  console.log('4. Запустите: node scripts/create-beautiful-report.js');
-  console.log('='.repeat(70));
-  console.log('\n✅ Готово! Файл:', fileName);
-  console.log('🎨 Отчет красиво оформлен с эмодзи! ✨');
+  console.log('\n' + '='.repeat(70))
+  console.log('🎉 КРАСИВЫЙ ОТЧЕТ С ЭМОДЗИ СОЗДАН!')
+  console.log('='.repeat(70))
+  console.log('\n📊 Содержание отчета:')
+  console.log('')
+  console.log('📋 Лист 1: EXECUTIVE SUMMARY')
+  console.log('   • Общая статистика по всем транзакциям')
+  console.log('   • Топ-5 активных пользователей')
+  console.log('   • Распределение по способам оплаты')
+  console.log('   • Ключевые выводы и быстрые рекомендации')
+  console.log('')
+  console.log('👥 Лист 2: ТОП ПОЛЬЗОВАТЕЛИ')
+  console.log('   • Детальный анализ 50 самых активных клиентов')
+  console.log('   • Статистика по пользователям')
+  console.log('   • Рекомендации по работе с клиентами')
+  console.log('')
+  console.log('💰 Лист 3: ФИНАНСОВЫЙ АНАЛИЗ')
+  console.log('   • Анализ по валютам (XTR, RUB, STARS)')
+  console.log('   • Эффективность способов оплаты')
+  console.log('   • Ключевые финансовые показатели')
+  console.log('   • Финансовые инсайты')
+  console.log('')
+  console.log('🚀 Лист 4: МАРКЕТИНГОВЫЙ ПЛАН')
+  console.log('   • SWOT анализ текущей ситуации')
+  console.log('   • Стратегический план на 6 месяцев')
+  console.log('   • KPI для отслеживания')
+  console.log('   • Quick Wins (быстрые победы)')
+  console.log('   • Прогноз результатов')
+  console.log('')
+  console.log('='.repeat(70))
+  console.log('\n💡 Для создания отчета с РЕАЛЬНЫМИ данными:')
+  console.log('1. Выполните SQL скрипт: sql-scripts/01-get-all-payments.sql')
+  console.log('2. Скопируйте результаты')
+  console.log('3. Обновите переменную DEMO_DATA в скрипте')
+  console.log('4. Запустите: node scripts/create-beautiful-report.js')
+  console.log('='.repeat(70))
+  console.log('\n✅ Готово! Файл:', fileName)
+  console.log('🎨 Отчет красиво оформлен с эмодзи! ✨')
 
-  return fileName;
+  return fileName
 }
 
 // Запуск
-createBeautifulReport();
+createBeautifulReport()

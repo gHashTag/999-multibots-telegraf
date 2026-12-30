@@ -20,6 +20,7 @@
 Target files with exactly 1–2 bare `dialogue.update` calls. These are the simplest handlers (entry/greeting or lightweight callbacks), making them the fastest to migrate safely.
 
 **Files:**
+
 1. `menu.rs` — 1 call (line 22)
 2. `change_language.rs` — 1 call (line 38)
 3. `balance.rs` — 1 call (line 42)
@@ -37,6 +38,7 @@ Target files with exactly 1–2 bare `dialogue.update` calls. These are the simp
 15. `email.rs` — 1 call (line 83)
 
 **Steps per file:**
+
 1. Add `use trios_mb_tg::dialogue_update_timeout;` to imports.
 2. Replace every `dialogue.update(Scene::...).await?` with `dialogue_update_timeout(&dialogue, Scene::...).await?`.
 
@@ -49,6 +51,7 @@ Every `bot.send_message(chat_id, text)` and `bot.send_message(chat_id, text).rep
 **Files:** same 15 as Fix 1.
 
 **Steps per file:**
+
 1. Add `use trios_mb_tg::send_message_timeout;` if not already imported.
 2. Replace bare `bot.send_message(...)` calls with the helper.
 3. For calls with `.reply_markup(kb)`, pass `Some(kb.into())`.
@@ -58,10 +61,12 @@ Every `bot.send_message(chat_id, text)` and `bot.send_message(chat_id, text).rep
 ## Fix 3 — Eliminate `unused_assignments` / `unused_variables` warnings in `select_model.rs` and `email.rs`
 
 ### `select_model.rs`
+
 - **Warning:** `mut state: SelectModelState` at line 56 (callback handler) is unused — the callback mutates `state.selected_model` at line 84 but never persists the state to the dialogue. The model is already saved to the DB via `db.update_user_model()`.
 - **Fix:** Remove `mut` from `state` in `handle_select_model_callback` and remove the unused `state.selected_model = Some(...)` assignment.
 
 ### `email.rs`
+
 - **Warning:** `state.email = Some(email.to_string())` at line 100 is assigned but never read. The function returns via `return_to_menu` which resets the scene to `MainMenu`, discarding the mutated state. There is no DB persistence call for the email.
 - **Fix:** Remove the `state.email = Some(...)` assignment. The `email` local variable is sufficient for the confirmation message. This closes the warning without redesigning the feature (adding a DB method is out of scope for a single wave).
 

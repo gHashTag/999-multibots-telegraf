@@ -4,7 +4,8 @@ import type { BrowserDeps } from './routes'
 
 describe('handleBrowser with reason', () => {
   const mockDeps: BrowserDeps = {
-    getPool: async () => Promise.resolve({ query: async () => ({ rows: [] }) } as any),
+    getPool: async () =>
+      Promise.resolve({ query: async () => ({ rows: [] }) } as any),
     identity: () => null,
     driver: null,
     newToken: () => 'test-token',
@@ -14,7 +15,7 @@ describe('handleBrowser with reason', () => {
   it('should return 401 with reason when identity returns reason object', async () => {
     const depsWithReason = {
       ...mockDeps,
-      identity: () => ({ reason: 'expired' })
+      identity: () => ({ reason: 'expired' }),
     }
 
     const mockReq = {
@@ -23,7 +24,7 @@ describe('handleBrowser with reason', () => {
     }
 
     const result = await handleBrowser(mockReq, depsWithReason)
-    
+
     expect(result.status).toBe(401)
     expect(result.body).toEqual({
       ok: false,
@@ -35,7 +36,7 @@ describe('handleBrowser with reason', () => {
   it('should return 401 without reason when identity returns null', async () => {
     const depsWithNull = {
       ...mockDeps,
-      identity: () => null
+      identity: () => null,
     }
 
     const mockReq = {
@@ -44,7 +45,7 @@ describe('handleBrowser with reason', () => {
     }
 
     const result = await handleBrowser(mockReq, depsWithNull)
-    
+
     expect(result.status).toBe(401)
     expect(result.body).toEqual({
       ok: false,
@@ -72,7 +73,7 @@ describe('handleBrowser with reason', () => {
         scroll: async () => {},
         start: async () => {},
         stop: async () => {},
-      } as any
+      } as any,
     }
 
     const mockReq = {
@@ -81,7 +82,7 @@ describe('handleBrowser with reason', () => {
     }
 
     const result = await handleBrowser(mockReq, depsWithString)
-    
+
     // Should not be 401 since identity is valid
     expect(result.status).not.toBe(401)
   })

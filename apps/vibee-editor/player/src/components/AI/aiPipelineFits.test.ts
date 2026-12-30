@@ -30,7 +30,10 @@ import path from 'node:path'
  * Работает третье: на узком экране подпись остаётся у АКТИВНОГО шага,
  * остальные — иконки. «Где я» читается всегда, и всё помещается.
  */
-const ИСХОДНИК = fs.readFileSync(path.join(__dirname, 'AiPipelineNav.css'), 'utf8')
+const ИСХОДНИК = fs.readFileSync(
+  path.join(__dirname, 'AiPipelineNav.css'),
+  'utf8'
+)
 
 /**
  * Правила БЕЗ комментариев.
@@ -86,8 +89,7 @@ describe('полоса шагов ИИ', () => {
     const ОТСТУП = 8
     const ЭКРАН = 384
     const прежнийМинимум = 92
-    const нужно =
-      ШАГОВ * прежнийМинимум + (ШАГОВ - 1) * ЗАЗОР + 2 * ОТСТУП
+    const нужно = ШАГОВ * прежнийМинимум + (ШАГОВ - 1) * ЗАЗОР + 2 * ОТСТУП
     expect(нужно).toBeGreaterThan(ЭКРАН)
   })
 })

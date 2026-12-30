@@ -1,5 +1,5 @@
-import { useLanguage } from '@/hooks/useLanguage';
-import './HowItWorks.css';
+import { useLanguage } from '@/hooks/useLanguage'
+import './HowItWorks.css'
 
 const steps = [
   {
@@ -20,10 +20,10 @@ const steps = [
     descKey: 'howItWorks.step3.desc',
     emoji: '🚀',
   },
-];
+]
 
 export function HowItWorks() {
-  const { t } = useLanguage();
+  const { t } = useLanguage()
 
   return (
     <section className="how-it-works">
@@ -38,7 +38,9 @@ export function HowItWorks() {
           {steps.map((step, index) => (
             <div className="how-step" key={index}>
               <div className="step-number">{step.number}</div>
-              <div className="step-icon"><span style={{ fontSize: '40px' }}>{step.emoji}</span></div>
+              <div className="step-icon">
+                <span style={{ fontSize: '40px' }}>{step.emoji}</span>
+              </div>
               <h3 className="step-title">{t(step.titleKey)}</h3>
               <p className="step-desc">{t(step.descKey)}</p>
               {index < steps.length - 1 && <div className="step-connector" />}
@@ -47,5 +49,5 @@ export function HowItWorks() {
         </div>
       </div>
     </section>
-  );
+  )
 }

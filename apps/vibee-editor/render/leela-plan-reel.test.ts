@@ -59,12 +59,26 @@ describe('LeelaPlanReel props', () => {
     expect(r.cta).toBe(LEELA_CTA_EN)
   })
   it('snake and arrow starts carry their destination', () => {
-    expect(resolveLeelaProps({ plan: 12 })).toMatchObject({ event: 'snake', to: 8 })
-    expect(resolveLeelaProps({ plan: 54 })).toMatchObject({ event: 'arrow', to: 68 })
-    expect(resolveLeelaProps({ plan: 68 })).toMatchObject({ event: 'none', rowIndex: 8 })
+    expect(resolveLeelaProps({ plan: 12 })).toMatchObject({
+      event: 'snake',
+      to: 8,
+    })
+    expect(resolveLeelaProps({ plan: 54 })).toMatchObject({
+      event: 'arrow',
+      to: 68,
+    })
+    expect(resolveLeelaProps({ plan: 68 })).toMatchObject({
+      event: 'none',
+      rowIndex: 8,
+    })
   })
   it('explicit props win over derived defaults', () => {
-    const r = resolveLeelaProps({ plan: 6, hook: 'A', quote: 'B', question: 'C?' })
+    const r = resolveLeelaProps({
+      plan: 6,
+      hook: 'A',
+      quote: 'B',
+      question: 'C?',
+    })
     expect(r.hook).toBe('A')
     expect(r.quote).toBe('B')
     expect(r.question).toBe('C?')
@@ -106,17 +120,27 @@ describe('leela_plan tool', () => {
     // Not declared as a charged operation anywhere.
     expect(TOKEN_PRICES['leela_plan']).toBeUndefined()
     expect(PAID.some(p => p.функция === 'leela_plan')).toBe(false) // cyrillic-ok: field name
-    const src = readFileSync(join(__dirname, 'src', 'agent', 'tools.ts'), 'utf8')
+    const src = readFileSync(
+      join(__dirname, 'src', 'agent', 'tools.ts'),
+      'utf8'
+    )
     expect(src).not.toMatch(/spendTokens\(\s*ctx\s*,\s*'leela_plan'/)
     // And the free list says so.
     expect(FREE.some(f => f.что.includes('leela_plan'))).toBe(true) // cyrillic-ok: field name
   })
   it('returns canon plus ready reel_props for plan 6', async () => {
-    const out = (await tool!.handler({ plan: 6 }, {} as never)) as Record<string, any>
+    const out = (await tool!.handler({ plan: 6 }, {} as never)) as Record<
+      string,
+      any
+    >
     expect(out.title).toBe('Заблуждение (моха)')
     expect(out.event).toBe('none')
     expect(out.reel_props.compositionId).toBe('LeelaPlanReel')
-    expect(out.reel_props.props).toMatchObject({ lang: 'ru', plan: 6, cta: LEELA_CTA_RU })
+    expect(out.reel_props.props).toMatchObject({
+      lang: 'ru',
+      plan: 6,
+      cta: LEELA_CTA_RU,
+    })
     expect(typeof out.reel_props.props.hook).toBe('string')
     expect(out.reel_props.props.hook.length).toBeGreaterThan(0)
     expect(out.reel_props.props.quote.length).toBeLessThanOrEqual(220)
@@ -125,14 +149,20 @@ describe('leela_plan tool', () => {
     expect(() => LeelaPlanReelSchema.parse(out.reel_props.props)).not.toThrow()
   })
   it('answers in English and reports snakes', async () => {
-    const out = (await tool!.handler({ plan: 12, lang: 'en' }, {} as never)) as Record<string, any>
+    const out = (await tool!.handler(
+      { plan: 12, lang: 'en' },
+      {} as never
+    )) as Record<string, any>
     expect(out.event).toBe('snake')
     expect(out.to).toBe(8)
     expect(out.reel_props.props.lang).toBe('en')
     expect(out.reel_props.props.cta).toBe(LEELA_CTA_EN)
   })
   it('refuses a plan outside the board', async () => {
-    const out = (await tool!.handler({ plan: 99 }, {} as never)) as Record<string, any>
+    const out = (await tool!.handler({ plan: 99 }, {} as never)) as Record<
+      string,
+      any
+    >
     expect(out.reel_props).toBeUndefined()
   })
 })

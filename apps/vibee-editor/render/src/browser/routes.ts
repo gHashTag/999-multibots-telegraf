@@ -242,7 +242,11 @@ export async function handleBrowser(
   if (!isBrowserPath(path)) return { status: 404, body: { ok: false } }
 
   const identityResult = deps.identity(req)
-  if (identityResult && typeof identityResult === 'object' && 'reason' in identityResult) {
+  if (
+    identityResult &&
+    typeof identityResult === 'object' &&
+    'reason' in identityResult
+  ) {
     return {
       status: 401,
       body: {
@@ -255,7 +259,10 @@ export async function handleBrowser(
   if (!identityResult) {
     return {
       status: 401,
-      body: { ok: false, error: 'нужна подпись, сессия приложения или ключ агента' }, // cyrillic-ok
+      body: {
+        ok: false,
+        error: 'нужна подпись, сессия приложения или ключ агента',
+      }, // cyrillic-ok
     }
   }
   const who = identityResult

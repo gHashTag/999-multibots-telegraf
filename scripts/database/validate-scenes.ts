@@ -16,7 +16,10 @@ interface SceneValidationResult {
 }
 
 async function validateScenes() {
-  const navigationServiceFile = join(process.cwd(), 'src/services/NavigationService.ts')
+  const navigationServiceFile = join(
+    process.cwd(),
+    'src/services/NavigationService.ts'
+  )
   const scenesIndexFile = join(process.cwd(), 'src/scenes/index.ts')
   const modesFile = join(process.cwd(), 'src/interfaces/modes.ts')
 
@@ -26,9 +29,11 @@ async function validateScenes() {
 
   // Извлекаем все зарегистрированные сцены
   const registeredScenes = new Set<string>()
-  
+
   // Извлекаем из scenesToRegister
-  const scenesToRegisterMatch = navContent.match(/const scenesToRegister = \[([\s\S]*?)\]/)
+  const scenesToRegisterMatch = navContent.match(
+    /const scenesToRegister = \[([\s\S]*?)\]/
+  )
   if (scenesToRegisterMatch) {
     const scenesList = scenesToRegisterMatch[1]
     const sceneVarPattern = /(\w+Scene|\w+Wizard)/g
@@ -49,28 +54,36 @@ async function validateScenes() {
   // Извлекаем ID сцен из определений
   const sceneFiles = await glob('**/scenes/**/*.ts', {
     cwd: process.cwd(),
-    ignore: ['**/node_modules/**', '**/dist/**', '**/*.test.ts']
+    ignore: ['**/node_modules/**', '**/dist/**', '**/*.test.ts'],
   })
 
   const sceneIds = new Map<string, string>() // file -> sceneId
 
   for (const file of sceneFiles) {
     const content = readFileSync(join(process.cwd(), file), 'utf-8')
-    
+
     // Ищем определения сцен
-    const wizardPattern = /new\s+Scenes\.WizardScene[^)]*\(\s*['"]([^'"]+)['"]|new\s+Scenes\.WizardScene[^)]*\(\s*ModeEnum\.([A-Za-z]+)/g
-    const basePattern = /new\s+Scenes\.BaseScene[^)]*\(\s*['"]([^'"]+)['"]|new\s+Scenes\.BaseScene[^)]*\(\s*ModeEnum\.([A-Za-z]+)/g
-    
+    const wizardPattern =
+      /new\s+Scenes\.WizardScene[^)]*\(\s*['"]([^'"]+)['"]|new\s+Scenes\.WizardScene[^)]*\(\s*ModeEnum\.([A-Za-z]+)/g
+    const basePattern =
+      /new\s+Scenes\.BaseScene[^)]*\(\s*['"]([^'"]+)['"]|new\s+Scenes\.BaseScene[^)]*\(\s*ModeEnum\.([A-Za-z]+)/g
+
     let sceneMatch
     while ((sceneMatch = wizardPattern.exec(content)) !== null) {
-      const sceneId = sceneMatch[1] || modeEnumMap.get(sceneMatch[2]) || sceneMatch[2]?.toLowerCase()
+      const sceneId =
+        sceneMatch[1] ||
+        modeEnumMap.get(sceneMatch[2]) ||
+        sceneMatch[2]?.toLowerCase()
       if (sceneId) {
         sceneIds.set(file, sceneId)
       }
     }
-    
+
     while ((sceneMatch = basePattern.exec(content)) !== null) {
-      const sceneId = sceneMatch[1] || modeEnumMap.get(sceneMatch[2]) || sceneMatch[2]?.toLowerCase()
+      const sceneId =
+        sceneMatch[1] ||
+        modeEnumMap.get(sceneMatch[2]) ||
+        sceneMatch[2]?.toLowerCase()
       if (sceneId) {
         sceneIds.set(file, sceneId)
       }
@@ -81,7 +94,12 @@ async function validateScenes() {
   const results: SceneValidationResult[] = []
   const allFiles = await glob('**/*.ts', {
     cwd: process.cwd(),
-    ignore: ['**/node_modules/**', '**/dist/**', '**/*.test.ts', '**/scripts/**']
+    ignore: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/*.test.ts',
+      '**/scripts/**',
+    ],
   })
 
   for (const file of allFiles) {
@@ -89,19 +107,26 @@ async function validateScenes() {
     const issues: string[] = []
 
     // Проверяем вызовы ctx.scene.enter
-    const enterPattern = /ctx\.scene\.enter\(['"]([^'"]+)['"]|ctx\.scene\.enter\(ModeEnum\.([A-Za-z]+)/g
+    const enterPattern =
+      /ctx\.scene\.enter\(['"]([^'"]+)['"]|ctx\.scene\.enter\(ModeEnum\.([A-Za-z]+)/g
     let enterMatch
     while ((enterMatch = enterPattern.exec(content)) !== null) {
-      const calledSceneId = enterMatch[1] || modeEnumMap.get(enterMatch[2]) || enterMatch[2]?.toLowerCase()
-      
+      const calledSceneId =
+        enterMatch[1] ||
+        modeEnumMap.get(enterMatch[2]) ||
+        enterMatch[2]?.toLowerCase()
+
       // Проверяем, что сцена существует
-      const sceneExists = Array.from(sceneIds.values()).includes(calledSceneId) ||
-                         registeredScenes.has(calledSceneId?.toLowerCase() || '')
-      
+      const sceneExists =
+        Array.from(sceneIds.values()).includes(calledSceneId) ||
+        registeredScenes.has(calledSceneId?.toLowerCase() || '')
+
       if (!sceneExists && calledSceneId) {
         // Исключения для известных проблемных вызовов
         if (calledSceneId === 'main_menu' || calledSceneId === 'start_scene') {
-          issues.push(`⚠️ Используется устаревший ID сцены: '${calledSceneId}'. Замените на showMainMenu() или 'startScene'`)
+          issues.push(
+            `⚠️ Используется устаревший ID сцены: '${calledSceneId}'. Замените на showMainMenu() или 'startScene'`
+          )
         } else {
           issues.push(`❌ Вызов несуществующей сцены: '${calledSceneId}'`)
         }
@@ -115,7 +140,7 @@ async function validateScenes() {
 
   // Выводим результаты
   console.log('📊 РЕЗУЛЬТАТЫ ВАЛИДАЦИИ СЦЕН\n')
-  
+
   if (results.length === 0) {
     console.log('✅ Все сцены валидны!')
   } else {
@@ -134,7 +159,3 @@ async function validateScenes() {
 }
 
 validateScenes().catch(console.error)
-
-
-
-

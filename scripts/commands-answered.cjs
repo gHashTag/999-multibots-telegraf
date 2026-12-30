@@ -44,9 +44,7 @@ const {
   telegramApiFor,
 } = require('./lib/telegram-api.cjs')
 
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+const BASE = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 /** Whose correspondence: the first admin, as every other owner-side tool. */
 const OWNER =
   process.env.OWNER_TELEGRAM_ID ||

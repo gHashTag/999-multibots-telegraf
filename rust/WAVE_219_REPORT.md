@@ -15,6 +15,7 @@ Three silent failure paths were eliminated: `CallbackData` serialization error m
 ## Fix 1 — HIGH: CallbackData serialization error visibility
 
 ### Finding
+
 `GOLD-RING-PR00/src/telegram.rs` defines three constructors for inline-keyboard callback data:
 
 ```rust
@@ -28,11 +29,13 @@ pub fn navigate(scene: SceneId) -> String {
 The same pattern appears in `action` and `action_with_payload`. In release builds, `debug_assert!` is compiled away. If `serde_json::to_string` ever fails (e.g., a malformed `SceneId`, a broken serde dependency, or a panic inside a custom serializer), the constructor silently returns an empty string. Every inline keyboard button built from these helpers becomes a no-op — the user taps a button and nothing happens. With zero log evidence, operators cannot diagnose the root cause.
 
 ### Literature
+
 **CWE-754 — Improper Check for Unusual or Exceptional Conditions:** "The software does not check or incorrectly checks for unusual or exceptional conditions that are not expected to occur frequently during normal operation of the software."
 
 **Rust Secure Coding Guidelines:** "`unwrap_or_default` on fallible serialization is a silent-failure anti-pattern. In release builds the failure is invisible."
 
 ### Implementation
+
 Replaced each `.unwrap_or_default()` with an explicit `match` that logs a `tracing::warn!` on failure and returns `String::new()`. The behavioral result is identical (empty string on error), but the failure is now visible in distributed traces.
 
 ```rust
@@ -50,6 +53,7 @@ pub fn navigate(scene: SceneId) -> String {
 Removed the `debug_assert!` macros because they are redundant: the `tracing::warn!` covers both debug and release builds.
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-proto   # OK
 cargo check --package trios-mb-tg      # OK
@@ -62,6 +66,7 @@ cargo check --workspace                # OK
 ## Fix 2 — MEDIUM: Replicate webhook output URL parsing visibility
 
 ### Finding
+
 `GOLD-RING-PR00/src/replicate.rs` defines `WebhookPayload::output_urls()`:
 
 ```rust
@@ -79,11 +84,13 @@ pub fn output_urls(&self) -> Vec<String> {
 If the provider's `output` field is neither a JSON array nor a string (e.g., an object wrapping URLs with metadata, or a numeric ID), `and_then` evaluates to `None` and `unwrap_or_default()` silently returns an empty `Vec`. The webhook handler in `BRONZE-RING-SRV/src/webhooks.rs` then skips the DB update because the URL list is empty. The generation is marked as completed but no result URL is stored. Operators have no log signal that the provider changed its response schema.
 
 ### Literature
+
 **CWE-754 — Improper Check for Unusual or Exceptional Conditions**
 
 **Google SRE Book:** "Silently swallowing unexpected API formats is the fastest path to undetected provider regressions."
 
 ### Implementation
+
 Restructured `output_urls()` with an explicit `match` on `self.output`. Added an `else` branch for unexpected formats that emits a `tracing::warn!` with a preview of the actual output (truncated to 256 chars via `truncate_for_log`) before returning the empty vector. Preserves backward compatibility.
 
 ```rust
@@ -108,6 +115,7 @@ match self.output.as_ref() {
 ```
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-proto   # OK
 cargo check --workspace                # OK
@@ -118,6 +126,7 @@ cargo check --workspace                # OK
 ## Fix 3 — MEDIUM: `get_balance` missing-user observability
 
 ### Finding
+
 `SILVER-RING-DB00/src/repository.rs`:
 
 ```rust
@@ -130,11 +139,13 @@ async fn get_balance(&self, telegram_id: i64) -> Result<f64, AppError> {
 When the user does not exist, `get_user_by_telegram_id` returns `Ok(None)`, and `unwrap_or(0.0)` produces `Ok(0.0)`. The `0.0` sentinel is indistinguishable from a legitimate user with zero balance. Downstream handlers (e.g., `generation_utils.rs`, `handlers.rs`) use `match db.get_balance(...).await` and cannot tell whether the user is missing or broke. Enrollment bugs (users who skip `/start` and reach paid commands via deep links) are invisible.
 
 ### Literature
+
 **CWE-754 — Improper Check for Unusual or Exceptional Conditions**
 
 **NIST SP 800-53 Rev. 5 — AU-6:** "Audit records must distinguish between null/absent data and zero-valued data."
 
 ### Implementation
+
 Replaced the `unwrap_or(0.0)` with an explicit `match` that emits a `tracing::warn!` when the user is missing before returning `0.0`. This keeps the existing contract (return `0.0` for missing users to avoid breaking downstream `?` callers) but makes the sentinel visible in logs.
 
 ```rust
@@ -148,13 +159,14 @@ match user {
 ```
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-db   # OK
 cargo test --package trios-mb-db    # 31 passed, 2 pre-existing failures*
 cargo check --workspace             # OK
 ```
 
-*Note: `test_deduct_balance_insufficient` and `test_deduct_balance_no_user` fail with `Execution Error: \`exec_results\` buffer is empty` — a pre-existing mock-database setup issue unrelated to this wave. The `get_balance` tests pass cleanly.
+\*Note: `test_deduct_balance_insufficient` and `test_deduct_balance_no_user` fail with `Execution Error: \`exec_results\` buffer is empty`— a pre-existing mock-database setup issue unrelated to this wave. The`get_balance` tests pass cleanly.
 
 ---
 
@@ -168,13 +180,13 @@ cargo check --workspace             # OK
 
 ## Compilation & Test Summary
 
-| Crate | Check | Test |
-|-------|-------|------|
-| `trios-mb-proto` | ✅ | ✅ 0 passed |
-| `trios-mb-db` | ✅ | ✅ 31 passed, 2 pre-existing |
-| `trios-mb-tg` | ✅ | — |
-| `trios-mb-scenes` | ✅ | — |
-| Workspace | ✅ | — |
+| Crate             | Check | Test                         |
+| ----------------- | ----- | ---------------------------- |
+| `trios-mb-proto`  | ✅    | ✅ 0 passed                  |
+| `trios-mb-db`     | ✅    | ✅ 31 passed, 2 pre-existing |
+| `trios-mb-tg`     | ✅    | —                            |
+| `trios-mb-scenes` | ✅    | —                            |
+| Workspace         | ✅    | —                            |
 
 No compiler warnings, no clippy regressions.
 

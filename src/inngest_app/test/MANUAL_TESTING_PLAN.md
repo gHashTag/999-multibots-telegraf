@@ -1,10 +1,13 @@
 # 📋 План Ручного Тестирования Inngest Функций
 
 ## Обзор
+
 Данный план описывает, как вручную протестировать все **28 Inngest функций** для проверки их работоспособности.
 
 ## 🎯 Цель
+
 Проверить что все функции:
+
 - ✅ Правильно импортируются
 - ✅ Обрабатывают входные данные
 - ✅ Возвращают корректные результаты
@@ -14,7 +17,9 @@
 ## 📊 Список Функций для Тестирования
 
 ### 1. Callback (1 функция)
+
 **Функция:** `ai-reels-callback`
+
 - **Путь:** `functions/ai-reels-callback.ts`
 - **Назначение:** Обработка callback после рендеринга видео
 - **Тестовые данные:**
@@ -37,7 +42,9 @@
   - ✅ Логирует события
 
 ### 2. Render (3 функции)
+
 **Функция 1:** `render`
+
 - **Тестовые данные:**
   ```json
   {
@@ -52,6 +59,7 @@
   ```
 
 **Функция 2:** `renderAvatarVideo`
+
 - **Тестовые данные:**
   ```json
   {
@@ -63,6 +71,7 @@
   ```
 
 **Функция 3:** `renderRiddle`
+
 - **Тестовые данные:**
   ```json
   {
@@ -74,6 +83,7 @@
   ```
 
 **Проверить для всех render функций:**
+
 - ✅ Функция импортируется
 - ✅ Валидирует входные данные
 - ✅ Запускает рендер
@@ -81,21 +91,21 @@
 - ✅ Логирует прогресс
 
 ### 3. Training (2 функции)
+
 **Функция 1:** `modelTrainingV2`
+
 - **Тестовые данные:**
   ```json
   {
     "telegram_id": "123456789",
     "model_name": "test_model",
-    "images": [
-      "https://example.com/img1.jpg",
-      "https://example.com/img2.jpg"
-    ],
+    "images": ["https://example.com/img1.jpg", "https://example.com/img2.jpg"],
     "training_type": "face_model"
   }
   ```
 
 **Функция 2:** `morphImages`
+
 - **Тестовые данные:**
   ```json
   {
@@ -107,7 +117,9 @@
   ```
 
 ### 4. Content (6 функций)
+
 **Функция 1:** `analyzeCompetitorReels`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -117,6 +129,7 @@
 ```
 
 **Функция 2:** `extractTopContent`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -126,6 +139,7 @@
 ```
 
 **Функция 3:** `findCompetitors`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -135,6 +149,7 @@
 ```
 
 **Функция 4:** `generateContentScripts`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -145,6 +160,7 @@
 ```
 
 **Функция 5:** `generateDetailedScript`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -155,6 +171,7 @@
 ```
 
 **Функция 6:** `generateScenarioClips`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -164,7 +181,9 @@
 ```
 
 ### 5. Instagram (2 функции)
+
 **Функция 1:** `instagramScraperV2`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -175,6 +194,7 @@
 ```
 
 **Функция 2:** `instagramScraperV2Simple`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -184,7 +204,9 @@
 ```
 
 ### 6. Existing (3 функции)
+
 **Функция 1:** `generateAIReelsFunction`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -194,6 +216,7 @@
 ```
 
 **Функция 2:** `generateAdvancedLoopingVideoFunction`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -203,6 +226,7 @@
 ```
 
 **Функция 3:** `generateModelTrainingFunction`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -212,7 +236,9 @@
 ```
 
 ### 7. Generation (1 функция)
+
 **Функция:** `neuroImageGeneration`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -223,7 +249,9 @@
 ```
 
 ### 8. Payment (1 функция)
+
 **Функция:** `paymentProcessing`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -235,7 +263,9 @@
 ```
 
 ### 9. Broadcast (1 функция)
+
 **Функция:** `broadcastMessage`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -246,7 +276,9 @@
 ```
 
 ### 10. Monitoring (2 функции)
+
 **Функция 1:** `criticalErrorMonitor`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -256,6 +288,7 @@
 ```
 
 **Функция 2:** `logMonitor`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -265,7 +298,9 @@
 ```
 
 ### 11. Test (3 функции)
+
 **Функция 1:** `testSimpleFunction`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -275,6 +310,7 @@
 ```
 
 **Функция 2:** `testSimpleMessageFunction`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -284,6 +320,7 @@
 ```
 
 **Функция 3:** `testAdvancedLoopFunction`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -294,7 +331,9 @@
 ```
 
 ### 12. Helpers (3 функции)
+
 **Функция 1:** `videoUploadHelper`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -304,6 +343,7 @@
 ```
 
 **Функция 2:** `wan25Helpers`
+
 ```json
 {
   "telegram_id": "123456789",
@@ -315,9 +355,15 @@
 ```
 
 **Функция 3:** `functionsIndex`
+
 - Проверить экспорт:
+
   ```typescript
-  import { getAllFunctions, getFunctionById, getFunctionStats } from './functions/index'
+  import {
+    getAllFunctions,
+    getFunctionById,
+    getFunctionStats,
+  } from './functions/index'
 
   // Проверить что все функции экспортируются
   const all = getAllFunctions()
@@ -335,6 +381,7 @@
 ## 🔧 Как Запустить Тесты
 
 ### 1. Проверка Импортов
+
 ```bash
 cd src/inngest_app
 
@@ -348,6 +395,7 @@ console.log('Function names:', all.map(f => f.name || f.id));
 ```
 
 ### 2. Запуск Unit Тестов
+
 ```bash
 # Запустить все тесты
 npm run test:inngest
@@ -360,6 +408,7 @@ npm run test:inngest:coverage
 ```
 
 ### 3. Ручная Проверка Функции
+
 ```bash
 # Проверить конкретную функцию
 node -e "

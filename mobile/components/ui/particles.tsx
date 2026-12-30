@@ -1,7 +1,7 @@
-"use client"
+'use client'
 
-import React, { useEffect, useRef } from "react"
-import { cn } from "../../lib/utils"
+import React, { useEffect, useRef } from 'react'
+import { cn } from '../../lib/utils'
 
 interface ParticlesProps {
   className?: string
@@ -10,9 +10,9 @@ interface ParticlesProps {
 }
 
 export const Particles: React.FC<ParticlesProps> = ({
-  className = "",
+  className = '',
   quantity = 50,
-  color = "#ffffff20",
+  color = '#ffffff20',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const mouseRef = useRef({ x: 0, y: 0 })
@@ -21,7 +21,7 @@ export const Particles: React.FC<ParticlesProps> = ({
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const ctx = canvas.getContext("2d")
+    const ctx = canvas.getContext('2d')
     if (!ctx) return
 
     // Resolve CSS variables to actual color values
@@ -29,7 +29,9 @@ export const Particles: React.FC<ParticlesProps> = ({
     if (color.includes('var(--')) {
       const varName = color.match(/var\((--[^)]+)\)/)?.[1]
       if (varName) {
-        const cssValue = getComputedStyle(document.documentElement).getPropertyValue(varName).trim()
+        const cssValue = getComputedStyle(document.documentElement)
+          .getPropertyValue(varName)
+          .trim()
 
         // Add opacity to solid colors for particles effect
         if (cssValue.startsWith('#') && cssValue.length <= 7) {
@@ -60,7 +62,7 @@ export const Particles: React.FC<ParticlesProps> = ({
     }
 
     resizeCanvas()
-    window.addEventListener("resize", resizeCanvas)
+    window.addEventListener('resize', resizeCanvas)
 
     // Mouse tracking
     const handleMouseMove = (e: MouseEvent) => {
@@ -71,7 +73,7 @@ export const Particles: React.FC<ParticlesProps> = ({
       }
     }
 
-    canvas.addEventListener("mousemove", handleMouseMove)
+    canvas.addEventListener('mousemove', handleMouseMove)
 
     // Create particles
     for (let i = 0; i < quantity; i++) {
@@ -91,7 +93,7 @@ export const Particles: React.FC<ParticlesProps> = ({
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-      particles.forEach((particle) => {
+      particles.forEach(particle => {
         // Mouse interaction
         const dx = mouseRef.current.x - particle.x
         const dy = mouseRef.current.y - particle.y
@@ -115,8 +117,10 @@ export const Particles: React.FC<ParticlesProps> = ({
         particle.baseX += particle.speedX
         particle.baseY += particle.speedY
 
-        if (particle.baseX < 0 || particle.baseX > canvas.width) particle.speedX *= -1
-        if (particle.baseY < 0 || particle.baseY > canvas.height) particle.speedY *= -1
+        if (particle.baseX < 0 || particle.baseX > canvas.width)
+          particle.speedX *= -1
+        if (particle.baseY < 0 || particle.baseY > canvas.height)
+          particle.speedY *= -1
 
         ctx.beginPath()
         ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2)
@@ -130,13 +134,13 @@ export const Particles: React.FC<ParticlesProps> = ({
     animate()
 
     return () => {
-      window.removeEventListener("resize", resizeCanvas)
-      canvas.removeEventListener("mousemove", handleMouseMove)
+      window.removeEventListener('resize', resizeCanvas)
+      canvas.removeEventListener('mousemove', handleMouseMove)
     }
   }, [quantity, color])
 
   return (
-    <div className={cn("absolute inset-0", className)}>
+    <div className={cn('absolute inset-0', className)}>
       <canvas ref={canvasRef} className="size-full" />
     </div>
   )

@@ -76,13 +76,13 @@ This document presents the technology roadmap for video loading optimization in 
 
 All foundation components are implemented and production-ready.
 
-| Technology | File | Impact | Effort |
-|------------|------|--------|--------|
-| IndexedDB Caching | `useVideoCache.ts` | HIGH | LOW |
-| Directional Prefetch | `useVideoPrefetch.ts` | HIGH | MEDIUM |
-| HLS Streaming | `LazyVideo.tsx` | HIGH | MEDIUM |
-| Intersection Observer | `useIntersectionObserver.ts` | MEDIUM | LOW |
-| pauseWhenBuffering | `SplitTalkingHead.tsx` | MEDIUM | LOW |
+| Technology            | File                         | Impact | Effort |
+| --------------------- | ---------------------------- | ------ | ------ |
+| IndexedDB Caching     | `useVideoCache.ts`           | HIGH   | LOW    |
+| Directional Prefetch  | `useVideoPrefetch.ts`        | HIGH   | MEDIUM |
+| HLS Streaming         | `LazyVideo.tsx`              | HIGH   | MEDIUM |
+| Intersection Observer | `useIntersectionObserver.ts` | MEDIUM | LOW    |
+| pauseWhenBuffering    | `SplitTalkingHead.tsx`       | MEDIUM | LOW    |
 
 ---
 
@@ -90,20 +90,22 @@ All foundation components are implemented and production-ready.
 
 Scientific optimization based on research papers. **Now integrated into LazyVideo.tsx!**
 
-| Technology | File | Impact | Effort | Research | Status |
-|------------|------|--------|--------|----------|--------|
-| QoE Metrics | `useQoEMetrics.ts` | HIGH | MEDIUM | ITU-T P.1203 | ✅ INTEGRATED |
-| BBA Algorithm | `bufferBasedABR.ts` | HIGH | MEDIUM | Stanford 2014 | ✅ INTEGRATED |
-| Codec Detection | `useCodecDetection.ts` | MEDIUM | LOW | WebCodecs API | ✅ INTEGRATED |
-| Video Benchmark | `useVideoBenchmark.ts` | MEDIUM | MEDIUM | Internal | ✅ READY |
+| Technology      | File                   | Impact | Effort | Research      | Status        |
+| --------------- | ---------------------- | ------ | ------ | ------------- | ------------- |
+| QoE Metrics     | `useQoEMetrics.ts`     | HIGH   | MEDIUM | ITU-T P.1203  | ✅ INTEGRATED |
+| BBA Algorithm   | `bufferBasedABR.ts`    | HIGH   | MEDIUM | Stanford 2014 | ✅ INTEGRATED |
+| Codec Detection | `useCodecDetection.ts` | MEDIUM | LOW    | WebCodecs API | ✅ INTEGRATED |
+| Video Benchmark | `useVideoBenchmark.ts` | MEDIUM | MEDIUM | Internal      | ✅ READY      |
 
 **Integration Points:**
+
 - QoE Metrics → Integrated in `LazyVideo.tsx`, exposed to `window.__QOE_METRICS__`
 - BBA Algorithm → Integrated in `initHls()` via `integrateWithHLS()`
 - Codec Detection → Integrated in `LazyVideo.tsx`, exposed to `window.__CODEC_INFO__`
 - Prefetch Stats → Exposed to `window.__VIDEO_PREFETCH_STATS__`
 
 **E2E Validation:**
+
 - `e2e/video-performance.spec.ts` - Performance benchmarks
 - `e2e/video-network-conditions.spec.ts` - Network resilience
 - `e2e/video-bba-validation.spec.ts` - BBA algorithm validation
@@ -114,32 +116,36 @@ Scientific optimization based on research papers. **Now integrated into LazyVide
 
 Advanced optimization. **All specs created, ready for implementation!**
 
-| Technology | Impact | Effort | Prerequisites | Status |
-|------------|--------|--------|---------------|--------|
-| WebCodecs HW Accel | HIGH | MEDIUM | Codec Detection | ★ SPEC + HOOK READY |
-| MSE Optimization | MEDIUM | MEDIUM | BBA, QoE | ★ SPEC READY (NEW) |
-| Low-Latency HLS | HIGH | HIGH | MSE | ★ SPEC READY (NEW) |
-| Pensieve-Lite | HIGH | HIGH | QoE, BBA, ML | ○ RESEARCH |
+| Technology         | Impact | Effort | Prerequisites   | Status              |
+| ------------------ | ------ | ------ | --------------- | ------------------- |
+| WebCodecs HW Accel | HIGH   | MEDIUM | Codec Detection | ★ SPEC + HOOK READY |
+| MSE Optimization   | MEDIUM | MEDIUM | BBA, QoE        | ★ SPEC READY (NEW)  |
+| Low-Latency HLS    | HIGH   | HIGH   | MSE             | ★ SPEC READY (NEW)  |
+| Pensieve-Lite      | HIGH   | HIGH   | QoE, BBA, ML    | ○ RESEARCH          |
 
 **New Tier 3 Specs (2026-02-06):**
+
 - `specs/video-webcodecs-hw.vibee` - Hardware acceleration
 - `specs/video-mse-optimization.vibee` - Buffer management (NEW)
 - `specs/video-ll-hls.vibee` - Low-Latency HLS (IETF Jan 2026) (NEW)
 - `src/hooks/useWebCodecsHW.ts` - Generated hook
 
 **WebCodecs HW Benefits:**
+
 - 20% decode speed improvement for high-resolution content
 - 15% memory reduction vs MediaSource
 - 30% faster first frame
 - 10% battery improvement (less CPU usage)
 
 **LL-HLS Benefits (IETF draft-pantos-hls-rfc8216bis-19):**
+
 - 2-8 second latency (vs 10-30s standard HLS)
 - Blocking playlist reload (no polling)
 - Preload hints for faster startup
 - Browser support: Chrome 92+, Safari 14+ native
 
 **MSE Optimization Benefits:**
+
 - 20% memory reduction
 - Prevents QuotaExceededError
 - Platform-specific tuning (Chrome, Firefox, Safari)
@@ -151,11 +157,11 @@ Advanced optimization. **All specs created, ready for implementation!**
 
 Research-level optimization requiring infrastructure changes.
 
-| Technology | Impact | Effort | Prerequisites |
-|------------|--------|--------|---------------|
-| WebCodecs HW Accel | HIGH | VERY HIGH | WebCodecs Detection |
-| HTTP/2 Server Push | MEDIUM | HIGH | Infrastructure |
-| Full Pensieve | HIGH | VERY HIGH | Pensieve-Lite, Data |
+| Technology         | Impact | Effort    | Prerequisites       |
+| ------------------ | ------ | --------- | ------------------- |
+| WebCodecs HW Accel | HIGH   | VERY HIGH | WebCodecs Detection |
+| HTTP/2 Server Push | MEDIUM | HIGH      | Infrastructure      |
+| Full Pensieve      | HIGH   | VERY HIGH | Pensieve-Lite, Data |
 
 **Timeline:** 6-12 months
 
@@ -245,11 +251,13 @@ Research-level optimization requiring infrastructure changes.
 ## Implementation Priority
 
 ### Phase 1: Metrics Foundation ✅ COMPLETE
+
 - [x] QoE Metrics Tracking
 - [x] Benchmark Utilities
 - [x] E2E Tests
 
 ### Phase 2: Intelligent ABR ✅ COMPLETE
+
 - [x] BBA Algorithm
 - [x] Codec Detection
 - [x] HLS.js Integration
@@ -257,6 +265,7 @@ Research-level optimization requiring infrastructure changes.
 - [x] **Prefetch Stats Exposure** (E2E Testing)
 
 ### Phase 3: Advanced Features (Tier 3) ★ IN PROGRESS
+
 - [x] WebCodecs HW Spec (`video-webcodecs-hw.vibee`)
 - [x] WebCodecs HW Hook (`useWebCodecsHW.ts`)
 - [ ] WebCodecs Integration in LazyVideo
@@ -264,6 +273,7 @@ Research-level optimization requiring infrastructure changes.
 - [ ] Low-Latency HLS
 
 ### Phase 4: Research (Tier 4)
+
 - [ ] Full Pensieve ABR (ML model)
 - [ ] HTTP/2 Server Push
 - [ ] Adaptive CDN Selection
@@ -272,17 +282,18 @@ Research-level optimization requiring infrastructure changes.
 
 ## Success Metrics
 
-| Tier | Metric | Target | Status |
-|------|--------|--------|--------|
-| 1 | Startup Time | <3s | ✓ Achieved |
-| 2 | Startup Time | <2s | ✓ Integrated |
-| 2 | Rebuffer Ratio | <2% | ✓ Integrated (BBA) |
-| 2 | QoE Score | >4.0 | ✓ Integrated (ITU-T P.1203) |
-| 3 | HW Decode Speed | +20% | ★ Spec Ready |
-| 3 | LL-HLS Latency | <3s | ○ Future |
-| 4 | Full Pensieve | +25% QoE | ◊ Research |
+| Tier | Metric          | Target   | Status                      |
+| ---- | --------------- | -------- | --------------------------- |
+| 1    | Startup Time    | <3s      | ✓ Achieved                  |
+| 2    | Startup Time    | <2s      | ✓ Integrated                |
+| 2    | Rebuffer Ratio  | <2%      | ✓ Integrated (BBA)          |
+| 2    | QoE Score       | >4.0     | ✓ Integrated (ITU-T P.1203) |
+| 3    | HW Decode Speed | +20%     | ★ Spec Ready                |
+| 3    | LL-HLS Latency  | <3s      | ○ Future                    |
+| 4    | Full Pensieve   | +25% QoE | ◊ Research                  |
 
 **Validation:**
+
 - E2E tests: `npm run test:e2e`
 - BBA validation: `e2e/video-bba-validation.spec.ts`
 - Network tests: `e2e/video-network-conditions.spec.ts`
@@ -292,12 +303,14 @@ Research-level optimization requiring infrastructure changes.
 ## Resources
 
 ### Scientific Papers
+
 1. Pensieve (MIT SIGCOMM 2017)
 2. BBA (Stanford SIGCOMM 2014)
 3. HTTP/2 Video Streaming Studies
 4. ITU-T P.1203 QoE Model
 
 ### Documentation
+
 - [VIDEO_OPTIMIZATION_REPORT.md](./VIDEO_OPTIMIZATION_REPORT.md)
 - [HLS.js Documentation](https://github.com/video-dev/hls.js/)
 - [WebCodecs API](https://w3c.github.io/webcodecs/)
@@ -311,7 +324,9 @@ Research-level optimization requiring infrastructure changes.
 ## Changelog
 
 ### v3.0.0 (2026-02-06) - Critical Bug Fixes + Tier 3 Specs
+
 **CRITICAL FIXES:**
+
 - **BBA Integration**: Changed from unreliable property descriptor to event-based integration
 - **Bitrate Tracking**: `recordBitrateSwitch` now properly connected to `LEVEL_SWITCHED`
 - **MonitoringService API**: Fixed API signature mismatch (runtime error)
@@ -320,10 +335,12 @@ Research-level optimization requiring infrastructure changes.
 - **E2E Test Selector**: Changed from broken style selector to `data-testid`
 
 **NEW TIER 3 SPECS:**
+
 - `specs/video-ll-hls.vibee` - Low-Latency HLS (IETF Jan 2026)
 - `specs/video-mse-optimization.vibee` - MSE buffer management
 
 ### v2.0.0 (2026-02-06)
+
 - **CRITICAL FIX**: BBA algorithm now actually integrated with HLS.js
 - **CRITICAL FIX**: QoE metrics now tracked and exposed
 - **NEW**: Prefetch stats exposed for E2E testing
@@ -332,6 +349,7 @@ Research-level optimization requiring infrastructure changes.
 - **NEW**: useWebCodecsHW.ts hook generated
 
 ### v1.0.0 (2026-02-06)
+
 - Initial technology tree
 - Tier 1 foundation complete
 - Tier 2 specs created

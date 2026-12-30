@@ -1,5 +1,5 @@
-import { useAtomValue, useSetAtom } from 'jotai';
-import { useLanguage } from '@/hooks/useLanguage';
+import { useAtomValue, useSetAtom } from 'jotai'
+import { useLanguage } from '@/hooks/useLanguage'
 import {
   tracksAtom,
   selectedItemIdsAtom,
@@ -10,7 +10,7 @@ import {
   addItemAtom,
   getAssetByIdAtom,
   reorderItemsAtom,
-} from '@/atoms';
+} from '@/atoms'
 import {
   Eye,
   EyeOff,
@@ -26,10 +26,16 @@ import {
   ChevronRight,
   GripVertical,
   Plus,
-} from 'lucide-react';
-import { useState } from 'react';
-import type { Track, TrackItem, TrackType } from '@vibee/atoms';
-import { TRACK_COLORS, DEFAULT_FPS, DEFAULT_COVER_DURATION, DEFAULT_WIDTH, DEFAULT_HEIGHT } from '@vibee/atoms';
+} from 'lucide-react'
+import { useState } from 'react'
+import type { Track, TrackItem, TrackType } from '@vibee/atoms'
+import {
+  TRACK_COLORS,
+  DEFAULT_FPS,
+  DEFAULT_COVER_DURATION,
+  DEFAULT_WIDTH,
+  DEFAULT_HEIGHT,
+} from '@vibee/atoms'
 import {
   DndContext,
   closestCenter,
@@ -37,16 +43,16 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-} from '@dnd-kit/core';
-import type { DragEndEvent } from '@dnd-kit/core';
+} from '@dnd-kit/core'
+import type { DragEndEvent } from '@dnd-kit/core'
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import './LayersPanel.css';
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import './LayersPanel.css'
 
 const TRACK_ICONS: Record<TrackType, typeof Film> = {
   video: Film,
@@ -55,25 +61,25 @@ const TRACK_ICONS: Record<TrackType, typeof Film> = {
   audio: Music,
   text: Type,
   avatar: User,
-};
+}
 
 // TRACK_COLORS imported from @vibee/atoms
 
 export function LayersPanel() {
-  const { t } = useLanguage();
-  const tracks = useAtomValue(tracksAtom);
-  const selectedItemIds = useAtomValue(selectedItemIdsAtom);
-  const currentFrame = useAtomValue(currentFrameAtom);
-  const updateTrack = useSetAtom(updateTrackAtom);
-  const selectItems = useSetAtom(selectItemsAtom);
-  const deleteItems = useSetAtom(deleteItemsAtom);
-  const addItem = useSetAtom(addItemAtom);
-  const getAssetById = useAtomValue(getAssetByIdAtom);
-  const reorderItems = useSetAtom(reorderItemsAtom);
+  const { t } = useLanguage()
+  const tracks = useAtomValue(tracksAtom)
+  const selectedItemIds = useAtomValue(selectedItemIdsAtom)
+  const currentFrame = useAtomValue(currentFrameAtom)
+  const updateTrack = useSetAtom(updateTrackAtom)
+  const selectItems = useSetAtom(selectItemsAtom)
+  const deleteItems = useSetAtom(deleteItemsAtom)
+  const addItem = useSetAtom(addItemAtom)
+  const getAssetById = useAtomValue(getAssetByIdAtom)
+  const reorderItems = useSetAtom(reorderItemsAtom)
 
   const [expandedTracks, setExpandedTracks] = useState<Set<string>>(
-    new Set(tracks.map((t) => t.id))
-  );
+    new Set(tracks.map(t => t.id))
+  )
 
   // DnD Kit sensors
   const sensors = useSensors(
@@ -85,64 +91,70 @@ export function LayersPanel() {
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
-  );
+  )
 
   const handleDragEnd = (event: DragEndEvent, trackId: string) => {
-    const { active, over } = event;
+    const { active, over } = event
     if (over && active.id !== over.id) {
-      reorderItems({ trackId, activeId: String(active.id), overId: String(over.id), fps: DEFAULT_FPS, coverDuration: DEFAULT_COVER_DURATION });
+      reorderItems({
+        trackId,
+        activeId: String(active.id),
+        overId: String(over.id),
+        fps: DEFAULT_FPS,
+        coverDuration: DEFAULT_COVER_DURATION,
+      })
     }
-  };
+  }
 
   const toggleExpand = (trackId: string) => {
-    setExpandedTracks((prev) => {
-      const next = new Set(prev);
+    setExpandedTracks(prev => {
+      const next = new Set(prev)
       if (next.has(trackId)) {
-        next.delete(trackId);
+        next.delete(trackId)
       } else {
-        next.add(trackId);
+        next.add(trackId)
       }
-      return next;
-    });
-  };
+      return next
+    })
+  }
 
   const toggleVisibility = (trackId: string, visible: boolean) => {
-    updateTrack({ trackId, updates: { visible: !visible } });
-  };
+    updateTrack({ trackId, updates: { visible: !visible } })
+  }
 
   const toggleLock = (trackId: string, locked: boolean) => {
-    updateTrack({ trackId, updates: { locked: !locked } });
-  };
+    updateTrack({ trackId, updates: { locked: !locked } })
+  }
 
   const handleItemClick = (itemId: string, e: React.MouseEvent) => {
     if (e.shiftKey) {
-      selectItems({ itemIds: [itemId], addToSelection: true }); // Add to selection
+      selectItems({ itemIds: [itemId], addToSelection: true }) // Add to selection
     } else {
-      selectItems({ itemIds: [itemId], addToSelection: false }); // Replace selection
+      selectItems({ itemIds: [itemId], addToSelection: false }) // Replace selection
     }
-  };
+  }
 
   const handleDeleteSelected = () => {
     if (selectedItemIds.length > 0) {
-      deleteItems(selectedItemIds);
+      deleteItems(selectedItemIds)
     }
-  };
+  }
 
   const getItemName = (item: TrackItem): string => {
     if (item.type === 'text' && 'text' in item) {
-      const text = (item as any).text as string;
-      return text.length > 20 ? text.slice(0, 20) + '...' : text || 'Text';
+      const text = (item as any).text as string
+      return text.length > 20 ? text.slice(0, 20) + '...' : text || 'Text'
     }
     if (item.assetId) {
-      const asset = getAssetById(item.assetId);
-      if (asset) return asset.name;
+      const asset = getAssetById(item.assetId)
+      if (asset) return asset.name
     }
-    return `${item.type} ${item.id.slice(-4)}`;
-  };
+    return `${item.type} ${item.id.slice(-4)}`
+  }
 
   const handleAddText = () => {
-    const textTrack = tracks.find((t) => t.type === 'text');
-    if (!textTrack) return;
+    const textTrack = tracks.find(t => t.type === 'text')
+    if (!textTrack) return
 
     const newItemId = addItem({
       trackId: textTrack.id,
@@ -163,11 +175,11 @@ export function LayersPanel() {
         color: '#ffffff',
         textAlign: 'center',
       } as any,
-    });
+    })
 
     // Select the new item
-    selectItems({ itemIds: [newItemId], addToSelection: false });
-  };
+    selectItems({ itemIds: [newItemId], addToSelection: false })
+  }
 
   return (
     <div className="layers-panel">
@@ -179,10 +191,10 @@ export function LayersPanel() {
 
       {/* Track List */}
       <div className="layers-list">
-        {tracks.map((track) => {
-          const Icon = TRACK_ICONS[track.type];
-          const color = TRACK_COLORS[track.type];
-          const isExpanded = expandedTracks.has(track.id);
+        {tracks.map(track => {
+          const Icon = TRACK_ICONS[track.type]
+          const color = TRACK_COLORS[track.type]
+          const isExpanded = expandedTracks.has(track.id)
 
           return (
             <div key={track.id} className="layer-track">
@@ -193,7 +205,11 @@ export function LayersPanel() {
                   onClick={() => toggleExpand(track.id)}
                   style={{ opacity: track.items.length > 0 ? 1 : 0.3 }}
                 >
-                  {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                  {isExpanded ? (
+                    <ChevronDown size={14} />
+                  ) : (
+                    <ChevronRight size={14} />
+                  )}
                 </button>
 
                 <div className="track-icon" style={{ background: color }}>
@@ -206,14 +222,22 @@ export function LayersPanel() {
                   <button
                     className={`track-action ${track.visible ? '' : 'inactive'}`}
                     onClick={() => toggleVisibility(track.id, track.visible)}
-                    title={track.visible ? t('layers.hideTrack') : t('layers.showTrack')}
+                    title={
+                      track.visible
+                        ? t('layers.hideTrack')
+                        : t('layers.showTrack')
+                    }
                   >
                     {track.visible ? <Eye size={14} /> : <EyeOff size={14} />}
                   </button>
                   <button
                     className={`track-action ${track.locked ? 'active' : ''}`}
                     onClick={() => toggleLock(track.id, track.locked)}
-                    title={track.locked ? t('layers.unlockTrack') : t('layers.lockTrack')}
+                    title={
+                      track.locked
+                        ? t('layers.unlockTrack')
+                        : t('layers.lockTrack')
+                    }
                   >
                     {track.locked ? <Lock size={14} /> : <Unlock size={14} />}
                   </button>
@@ -227,23 +251,23 @@ export function LayersPanel() {
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
-                  onDragEnd={(e) => handleDragEnd(e, track.id)}
+                  onDragEnd={e => handleDragEnd(e, track.id)}
                 >
                   <SortableContext
-                    items={track.items.map((i) => i.id)}
+                    items={track.items.map(i => i.id)}
                     strategy={verticalListSortingStrategy}
                   >
                     <div className="track-items">
                       {track.items
                         .slice()
                         .sort((a, b) => a.startFrame - b.startFrame)
-                        .map((item) => (
+                        .map(item => (
                           <SortableLayerItem
                             key={item.id}
                             item={item}
                             color={color}
                             isSelected={selectedItemIds.includes(item.id)}
-                            onSelect={(e) => handleItemClick(item.id, e)}
+                            onSelect={e => handleItemClick(item.id, e)}
                             getItemName={getItemName}
                           />
                         ))}
@@ -252,7 +276,7 @@ export function LayersPanel() {
                 </DndContext>
               )}
             </div>
-          );
+          )
         })}
       </div>
 
@@ -268,7 +292,7 @@ export function LayersPanel() {
         </div>
       )}
     </div>
-  );
+  )
 }
 
 // ===============================
@@ -276,11 +300,11 @@ export function LayersPanel() {
 // ===============================
 
 interface SortableLayerItemProps {
-  item: TrackItem;
-  color: string;
-  isSelected: boolean;
-  onSelect: (e: React.MouseEvent) => void;
-  getItemName: (item: TrackItem) => string;
+  item: TrackItem
+  color: string
+  isSelected: boolean
+  onSelect: (e: React.MouseEvent) => void
+  getItemName: (item: TrackItem) => string
 }
 
 function SortableLayerItem({
@@ -297,13 +321,13 @@ function SortableLayerItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: item.id });
+  } = useSortable({ id: item.id })
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-  };
+  }
 
   return (
     <div
@@ -321,5 +345,5 @@ function SortableLayerItem({
         {item.startFrame}-{item.startFrame + item.durationInFrames}
       </span>
     </div>
-  );
+  )
 }

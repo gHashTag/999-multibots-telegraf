@@ -25,6 +25,7 @@ Wave 156 hardens 5 categories of reliability and security issues across the Rust
 **Problem:** `HmacSha256::new_from_slice(data.as_bytes()).unwrap()` was a panic path in payment-critical signature generation. While HMAC accepts any key length, an unexpected runtime failure would crash the payment thread.
 
 **Fix:**
+
 - `generate_signature` now returns `Result<String, AppError>` instead of `String`
 - `HmacSha256::new_from_slice(...)` uses `map_err(|e| AppError::Internal(...))?`
 - Callers updated to propagate the error with `?`
@@ -40,6 +41,7 @@ Wave 156 hardens 5 categories of reliability and security issues across the Rust
 **Problem:** The HTTP server, retry maintenance task, and up to 15 Telegram bot dispatchers were spawned with plain `tokio::spawn`. If any task panicked, it silently terminated with no restart, causing service degradation.
 
 **Fix:**
+
 - Introduced `spawn_traced<F, Fut>()` helper that wraps background tasks in a panic-aware supervision loop
 - On panic: logs the error, waits 5s, and restarts the task
 - On cancellation token trigger: gracefully shuts down
@@ -59,16 +61,16 @@ Wave 156 hardens 5 categories of reliability and security issues across the Rust
 
 **Fix:** Replaced `build().unwrap_or_default()` with `build().expect("Failed to build {provider} reqwest client")` in:
 
-| File | Constructors |
-|------|-------------|
-| `openai.rs` | OpenAI, DeepSeek, Grok (3) |
-| `replicate.rs` | Replicate (1) |
-| `elevenlabs.rs` | ElevenLabs (1) |
-| `fal.rs` | FAL (1) |
-| `heygen.rs` | HeyGen (1) |
-| `hedra.rs` | Hedra (1) |
-| `kie.rs` | KIE (1) |
-| `midjourney.rs` | Midjourney (1) |
+| File            | Constructors               |
+| --------------- | -------------------------- |
+| `openai.rs`     | OpenAI, DeepSeek, Grok (3) |
+| `replicate.rs`  | Replicate (1)              |
+| `elevenlabs.rs` | ElevenLabs (1)             |
+| `fal.rs`        | FAL (1)                    |
+| `heygen.rs`     | HeyGen (1)                 |
+| `hedra.rs`      | Hedra (1)                  |
+| `kie.rs`        | KIE (1)                    |
+| `midjourney.rs` | Midjourney (1)             |
 
 **Impact:** Startup fails fast if an HTTP client cannot be configured, preventing silent misconfiguration in production.
 
@@ -82,11 +84,11 @@ Wave 156 hardens 5 categories of reliability and security issues across the Rust
 
 **Fix:**
 
-| File | Field | Before | After |
-|------|-------|--------|-------|
-| `elevenlabs.rs:161` | `voices` | `voices.unwrap_or_default()` | `voices.ok_or_else(|| AiError::InvalidResponse {...})?` |
-| `kie.rs:315` | `task_id` | `format!("kie:{}", task_id.unwrap_or_default())` | `task_id.map(|id| format!("kie:{}", id))` |
-| `hedra.rs:185` | `anim_id` | `format!("hedra:{}", anim_id.unwrap_or_default())` | `anim_id.map(|id| format!("hedra:{}", id))` |
+| File                | Field     | Before                                             | After               |
+| ------------------- | --------- | -------------------------------------------------- | ------------------- | --- | --------------------------------- |
+| `elevenlabs.rs:161` | `voices`  | `voices.unwrap_or_default()`                       | `voices.ok_or_else( |     | AiError::InvalidResponse {...})?` |
+| `kie.rs:315`        | `task_id` | `format!("kie:{}", task_id.unwrap_or_default())`   | `task_id.map(       | id  | format!("kie:{}", id))`           |
+| `hedra.rs:185`      | `anim_id` | `format!("hedra:{}", anim_id.unwrap_or_default())` | `anim_id.map(       | id  | format!("hedra:{}", id))`         |
 
 **Impact:** Missing required fields now produce explicit errors instead of silently empty strings.
 
@@ -100,11 +102,11 @@ Wave 156 hardens 5 categories of reliability and security issues across the Rust
 
 **Fix:** Replaced `unwrap_or_default()` and `unwrap_or(0.0)` with explicit `ok_or_else(...)?` validation:
 
-| File | Parameters |
-|------|-----------|
-| `robokassa.rs` | `InvId`, `OutSum` |
-| `x402.rs` | `transaction_hash`, `amount`, `payment_url` |
-| `ton.rs` | `hash`, `amount`, `payment_url` |
+| File                | Parameters                                   |
+| ------------------- | -------------------------------------------- |
+| `robokassa.rs`      | `InvId`, `OutSum`                            |
+| `x402.rs`           | `transaction_hash`, `amount`, `payment_url`  |
+| `ton.rs`            | `hash`, `amount`, `payment_url`              |
 | `telegram_stars.rs` | `telegram_payment_charge_id`, `total_amount` |
 
 **Impact:** Malformed payment callbacks are now rejected at the edge with clear validation errors.
@@ -142,4 +144,4 @@ The `spawn_traced` supervision pattern and the `expect("Failed to build ... reqw
 
 ---
 
-*Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>*
+_Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>_

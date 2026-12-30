@@ -2,7 +2,7 @@
 
 /**
  * SUBSCRIPTION DIAGNOSTICS AND LOGGING ENHANCEMENT
- * 
+ *
  * This script:
  * 1. Provides comprehensive diagnostics for subscription issues
  * 2. Enhances logging for subscription-related functions
@@ -14,18 +14,21 @@ import { supabase } from '../src/core/supabase'
 import { logger } from '../src/utils/logger'
 import { getUserDetailsSubscription } from '../src/core/supabase/getUserDetailsSubscription'
 import { checkSubscriptionGuard } from '../src/helpers/subscriptionGuard'
-import { isFeatureAvailable, getSubscriptionMessage } from '../src/helpers/subscriptionInfo'
+import {
+  isFeatureAvailable,
+  getSubscriptionMessage,
+} from '../src/helpers/subscriptionInfo'
 import { SubscriptionType } from '../src/interfaces/subscription.interface'
 import { PaymentStatus, Currency } from '../src/interfaces/payments.interface'
 
 async function runComprehensiveDiagnostics(userId: string) {
   console.log(`🔍 COMPREHENSIVE SUBSCRIPTION DIAGNOSTICS FOR USER ${userId}`)
-  console.log('=' .repeat(70))
+  console.log('='.repeat(70))
 
   try {
     // 1. Database direct queries
     console.log('\n📊 1. DIRECT DATABASE QUERIES')
-    console.log('-' .repeat(40))
+    console.log('-'.repeat(40))
 
     // User exists check
     const { data: userData, error: userError } = await supabase
@@ -34,7 +37,11 @@ async function runComprehensiveDiagnostics(userId: string) {
       .eq('telegram_id', userId)
       .maybeSingle()
 
-    console.log('👤 User data:', userData ? 'EXISTS' : 'NOT FOUND', userData?.id)
+    console.log(
+      '👤 User data:',
+      userData ? 'EXISTS' : 'NOT FOUND',
+      userData?.id
+    )
     if (userError) console.log('❌ User error:', userError)
 
     // Payments query
@@ -47,9 +54,11 @@ async function runComprehensiveDiagnostics(userId: string) {
 
     console.log(`💳 Payments found: ${payments?.length || 0}`)
     if (paymentsError) console.log('❌ Payments error:', paymentsError)
-    
+
     payments?.forEach((payment, idx) => {
-      console.log(`  ${idx + 1}. [${payment.created_at}] ${payment.subscription_type} - ${payment.status} - ${payment.amount}`)
+      console.log(
+        `  ${idx + 1}. [${payment.created_at}] ${payment.subscription_type} - ${payment.status} - ${payment.amount}`
+      )
     })
 
     // Active subscriptions query
@@ -58,24 +67,34 @@ async function runComprehensiveDiagnostics(userId: string) {
       .select('*')
       .eq('telegram_id', userId)
       .eq('status', PaymentStatus.COMPLETED)
-      .in('subscription_type', [SubscriptionType.NEUROVIDEO, SubscriptionType.NEUROPHOTO, SubscriptionType.NEUROTESTER])
+      .in('subscription_type', [
+        SubscriptionType.NEUROVIDEO,
+        SubscriptionType.NEUROPHOTO,
+        SubscriptionType.NEUROTESTER,
+      ])
       .order('payment_date', { ascending: false })
 
-    console.log(`🔑 Active subscription records: ${activeSubscriptions?.length || 0}`)
+    console.log(
+      `🔑 Active subscription records: ${activeSubscriptions?.length || 0}`
+    )
     if (subError) console.log('❌ Subscription error:', subError)
 
     activeSubscriptions?.forEach((sub, idx) => {
       const paymentDate = new Date(sub.payment_date)
       const expirationDate = new Date(paymentDate)
       expirationDate.setDate(paymentDate.getDate() + 30)
-      const isActive = sub.subscription_type === SubscriptionType.NEUROTESTER || new Date() < expirationDate
+      const isActive =
+        sub.subscription_type === SubscriptionType.NEUROTESTER ||
+        new Date() < expirationDate
 
-      console.log(`  ${idx + 1}. ${sub.subscription_type} - Payment: ${sub.payment_date} - Active: ${isActive}`)
+      console.log(
+        `  ${idx + 1}. ${sub.subscription_type} - Payment: ${sub.payment_date} - Active: ${isActive}`
+      )
     })
 
     // 2. Our subscription function test
     console.log('\n🔧 2. OUR SUBSCRIPTION FUNCTION TEST')
-    console.log('-' .repeat(40))
+    console.log('-'.repeat(40))
 
     const userDetails = await getUserDetailsSubscription(userId)
     console.log('📋 getUserDetailsSubscription result:', {
@@ -88,11 +107,11 @@ async function runComprehensiveDiagnostics(userId: string) {
 
     // 3. Feature availability tests
     console.log('\n🎯 3. FEATURE AVAILABILITY TESTS')
-    console.log('-' .repeat(40))
+    console.log('-'.repeat(40))
 
     const testFeatures = [
       'NeuroVideo',
-      'NeuroPhoto', 
+      'NeuroPhoto',
       'TextToVideo',
       'ImageToVideo',
       'TextToImage',
@@ -100,23 +119,42 @@ async function runComprehensiveDiagnostics(userId: string) {
     ]
 
     testFeatures.forEach(feature => {
-      const isAvailable = isFeatureAvailable(feature, userDetails.subscriptionType)
-      console.log(`  ${feature}: ${isAvailable ? '✅ AVAILABLE' : '❌ BLOCKED'}`)
+      const isAvailable = isFeatureAvailable(
+        feature,
+        userDetails.subscriptionType
+      )
+      console.log(
+        `  ${feature}: ${isAvailable ? '✅ AVAILABLE' : '❌ BLOCKED'}`
+      )
     })
 
     // 4. Subscription messages test
     console.log('\n💬 4. SUBSCRIPTION MESSAGES TEST')
-    console.log('-' .repeat(40))
+    console.log('-'.repeat(40))
 
-    const ruMessage = getSubscriptionMessage(userDetails.subscriptionType, true, 'NeuroVideo')
-    const enMessage = getSubscriptionMessage(userDetails.subscriptionType, false, 'NeuroVideo')
-    
-    console.log('🇷🇺 Russian message preview:', ruMessage.substring(0, 100) + '...')
-    console.log('🇺🇸 English message preview:', enMessage.substring(0, 100) + '...')
+    const ruMessage = getSubscriptionMessage(
+      userDetails.subscriptionType,
+      true,
+      'NeuroVideo'
+    )
+    const enMessage = getSubscriptionMessage(
+      userDetails.subscriptionType,
+      false,
+      'NeuroVideo'
+    )
+
+    console.log(
+      '🇷🇺 Russian message preview:',
+      ruMessage.substring(0, 100) + '...'
+    )
+    console.log(
+      '🇺🇸 English message preview:',
+      enMessage.substring(0, 100) + '...'
+    )
 
     // 5. Recommendations
     console.log('\n💡 5. DIAGNOSTICS SUMMARY & RECOMMENDATIONS')
-    console.log('-' .repeat(40))
+    console.log('-'.repeat(40))
 
     if (userDetails.isExist && userDetails.isSubscriptionActive) {
       console.log('✅ DIAGNOSIS: User has valid subscription')
@@ -145,18 +183,20 @@ async function runComprehensiveDiagnostics(userId: string) {
       subscriptionType: userDetails.subscriptionType,
       paymentsCount: payments?.length || 0,
     }
-
   } catch (error) {
     console.error('💥 Critical error in diagnostics:', error)
     return null
   }
 }
 
-async function createManualSubscriptionOverride(userId: string, subscriptionType: SubscriptionType) {
+async function createManualSubscriptionOverride(
+  userId: string,
+  subscriptionType: SubscriptionType
+) {
   console.log(`\n🔧 CREATING MANUAL SUBSCRIPTION OVERRIDE`)
   console.log(`👤 User: ${userId}`)
   console.log(`📜 Subscription: ${subscriptionType}`)
-  console.log('-' .repeat(40))
+  console.log('-'.repeat(40))
 
   try {
     // Insert manual subscription record
@@ -194,7 +234,6 @@ async function createManualSubscriptionOverride(userId: string, subscriptionType
       console.log('✅ Manual override created:', override?.id)
       return true
     }
-
   } catch (error) {
     console.error('💥 Error creating manual override:', error)
     return false
@@ -203,14 +242,14 @@ async function createManualSubscriptionOverride(userId: string, subscriptionType
 
 async function enhanceLogging() {
   console.log('\n📝 ENHANCING SUBSCRIPTION LOGGING')
-  console.log('-' .repeat(40))
+  console.log('-'.repeat(40))
 
   // This would be implemented by patching the actual functions
   // For now, we'll just document what should be logged
 
   const loggingEnhancements = [
     '✅ Add detailed logs to getUserDetailsSubscription',
-    '✅ Add timing metrics to subscription checks',  
+    '✅ Add timing metrics to subscription checks',
     '✅ Log cache hits/misses for subscription data',
     '✅ Add correlation IDs for tracking user sessions',
     '✅ Log subscription validation failures with context',
@@ -231,15 +270,20 @@ async function main() {
   if (action === 'diagnose') {
     await runComprehensiveDiagnostics(userId)
   } else if (action === 'override') {
-    const subscriptionType = (process.argv[4] as SubscriptionType) || SubscriptionType.NEUROVIDEO
+    const subscriptionType =
+      (process.argv[4] as SubscriptionType) || SubscriptionType.NEUROVIDEO
     await createManualSubscriptionOverride(userId, subscriptionType)
     await runComprehensiveDiagnostics(userId) // Verify
   } else if (action === 'logging') {
     await enhanceLogging()
   } else {
     console.log('Usage:')
-    console.log('  npx ts-node scripts/subscription-diagnostics.ts [userId] diagnose')
-    console.log('  npx ts-node scripts/subscription-diagnostics.ts [userId] override [subscriptionType]')
+    console.log(
+      '  npx ts-node scripts/subscription-diagnostics.ts [userId] diagnose'
+    )
+    console.log(
+      '  npx ts-node scripts/subscription-diagnostics.ts [userId] override [subscriptionType]'
+    )
     console.log('  npx ts-node scripts/subscription-diagnostics.ts logging')
   }
 }

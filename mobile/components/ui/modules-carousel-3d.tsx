@@ -1,9 +1,9 @@
-"use client"
+'use client'
 
-import React, { useEffect, useRef, useState } from "react"
-import { CardContainer, CardBody, CardItem } from "./card-3d"
-import { Check } from "lucide-react"
-import { cn } from "../../lib/utils"
+import React, { useEffect, useRef, useState } from 'react'
+import { CardContainer, CardBody, CardItem } from './card-3d'
+import { Check } from 'lucide-react'
+import { cn } from '../../lib/utils'
 
 interface ModuleData {
   icon: string
@@ -47,7 +47,8 @@ export function ModulesCarousel3D({
       autoScrollTimer.current = setInterval(() => {
         if (!isPaused && scrollContainerRef.current) {
           const container = scrollContainerRef.current
-          const cardWidth = container.querySelector(".module-card")?.clientWidth || 0
+          const cardWidth =
+            container.querySelector('.module-card')?.clientWidth || 0
           const gap = 16
           const scrollAmount = cardWidth + gap
 
@@ -55,7 +56,7 @@ export function ModulesCarousel3D({
 
           container.scrollTo({
             left: scrollAmount * nextIndex,
-            behavior: "smooth",
+            behavior: 'smooth',
           })
 
           setCurrentIndex(nextIndex)
@@ -92,7 +93,8 @@ export function ModulesCarousel3D({
 
     if (Math.abs(diff) > swipeThreshold && scrollContainerRef.current) {
       const container = scrollContainerRef.current
-      const cardWidth = container.querySelector(".module-card")?.clientWidth || 0
+      const cardWidth =
+        container.querySelector('.module-card')?.clientWidth || 0
       const gap = 16
       const scrollAmount = cardWidth + gap
 
@@ -100,14 +102,14 @@ export function ModulesCarousel3D({
         const nextIndex = Math.min(currentIndex + 1, modules.length - 1)
         container.scrollTo({
           left: scrollAmount * nextIndex,
-          behavior: "smooth",
+          behavior: 'smooth',
         })
         setCurrentIndex(nextIndex)
       } else {
         const prevIndex = Math.max(currentIndex - 1, 0)
         container.scrollTo({
           left: scrollAmount * prevIndex,
-          behavior: "smooth",
+          behavior: 'smooth',
         })
         setCurrentIndex(prevIndex)
       }
@@ -130,14 +132,14 @@ export function ModulesCarousel3D({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={cn(
-          "flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory",
-          "scrollbar-hide",
-          "pb-6 px-8 md:px-12 lg:px-8"
+          'flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory',
+          'scrollbar-hide',
+          'pb-6 px-8 md:px-12 lg:px-8'
         )}
         style={{
-          scrollbarWidth: "none",
-          msOverflowStyle: "none",
-          scrollPaddingInline: "2rem",
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+          scrollPaddingInline: '2rem',
         }}
       >
         {modules.map((module, index) => (
@@ -163,7 +165,9 @@ export function ModulesCarousel3D({
                     className="flex flex-col gap-2 mb-4"
                   >
                     <div className="flex items-center gap-4">
-                      <span className="text-4xl shrink-0 drop-shadow-lg">{module.icon}</span>
+                      <span className="text-4xl shrink-0 drop-shadow-lg">
+                        {module.icon}
+                      </span>
                       <div className="flex flex-col gap-1">
                         <h4 className="text-base font-bold text-white leading-tight tracking-tight">
                           {module.title}
@@ -177,18 +181,25 @@ export function ModulesCarousel3D({
 
                   {/* Description */}
                   <CardItem translateZ={40} className="mb-4">
-                    <p className="text-white/80 text-sm leading-relaxed">{module.description}</p>
+                    <p className="text-white/80 text-sm leading-relaxed">
+                      {module.description}
+                    </p>
                   </CardItem>
 
                   {/* Items list */}
-                  <CardItem translateZ={30} className="grid grid-cols-1 gap-2.5 mb-4 flex-1">
+                  <CardItem
+                    translateZ={30}
+                    className="grid grid-cols-1 gap-2.5 mb-4 flex-1"
+                  >
                     {module.items.map((item, idx) => (
                       <div key={idx} className="flex items-start gap-2.5">
                         <Check
                           className="w-4 h-4 shrink-0 mt-0.5"
                           style={{ color: module.accentColor || '#f6ff00' }}
                         />
-                        <span className="text-white/90 text-sm leading-relaxed">{item}</span>
+                        <span className="text-white/90 text-sm leading-relaxed">
+                          {item}
+                        </span>
                       </div>
                     ))}
                   </CardItem>
@@ -207,7 +218,7 @@ export function ModulesCarousel3D({
                           className="shrink-0 mt-0.5"
                           style={{
                             color: module.accentColor || '#f6ff00',
-                            filter: `drop-shadow(0 0 8px ${module.accentColor || '#f6ff00'})`
+                            filter: `drop-shadow(0 0 8px ${module.accentColor || '#f6ff00'})`,
                           }}
                         >
                           {module.resultIcon}
@@ -241,11 +252,12 @@ export function ModulesCarousel3D({
             onClick={() => {
               if (scrollContainerRef.current) {
                 const container = scrollContainerRef.current
-                const cardWidth = container.querySelector(".module-card")?.clientWidth || 0
+                const cardWidth =
+                  container.querySelector('.module-card')?.clientWidth || 0
                 const gap = 16
                 container.scrollTo({
                   left: (cardWidth + gap) * index,
-                  behavior: "smooth",
+                  behavior: 'smooth',
                 })
                 setCurrentIndex(index)
                 setIsPaused(true)
@@ -253,10 +265,10 @@ export function ModulesCarousel3D({
               }
             }}
             className={cn(
-              "w-2 h-2 rounded-full transition-all",
+              'w-2 h-2 rounded-full transition-all',
               currentIndex === index
-                ? "bg-brand w-8"
-                : "bg-gray-600 hover:bg-gray-400"
+                ? 'bg-brand w-8'
+                : 'bg-gray-600 hover:bg-gray-400'
             )}
             aria-label={`Go to module ${index + 1}`}
           />

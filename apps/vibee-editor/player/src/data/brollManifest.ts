@@ -12,17 +12,27 @@
  * URL Convention: /backgrounds/business/{id}_{quality}.mp4
  */
 
-import type { QualityManifest, QualityLevel, Resolution } from '@/lib/adaptiveQuality';
+import type {
+  QualityManifest,
+  QualityLevel,
+  Resolution,
+} from '@/lib/adaptiveQuality'
 
 // Standard quality configurations
-const QUALITY_CONFIGS: Record<Resolution, Omit<QualityLevel, 'url' | 'resolution'>> = {
+const QUALITY_CONFIGS: Record<
+  Resolution,
+  Omit<QualityLevel, 'url' | 'resolution'>
+> = {
   '360p': { bitrate: 500, width: 640, height: 360 },
   '720p': { bitrate: 1500, width: 1280, height: 720 },
   '1080p': { bitrate: 4000, width: 1920, height: 1080 },
-};
+}
 
 // Helper to build quality entry
-function buildQualityEntry(basePath: string, id: string): QualityManifest[string] {
+function buildQualityEntry(
+  basePath: string,
+  id: string
+): QualityManifest[string] {
   return {
     '360p': {
       resolution: '360p',
@@ -39,7 +49,7 @@ function buildQualityEntry(basePath: string, id: string): QualityManifest[string
       url: `${basePath}/${id}.mp4`, // Original is highest quality
       ...QUALITY_CONFIGS['1080p'],
     },
-  };
+  }
 }
 
 // B-Roll video manifest
@@ -70,7 +80,7 @@ export const BROLL_MANIFEST: QualityManifest = {
   bg22: buildQualityEntry('/backgrounds/business', 'bg22'),
   bg23: buildQualityEntry('/backgrounds/business', 'bg23'),
   bg24: buildQualityEntry('/backgrounds/business', 'bg24'),
-};
+}
 
 /**
  * Get quality manifest for a video URL
@@ -79,26 +89,26 @@ export const BROLL_MANIFEST: QualityManifest = {
 export function getManifestForUrl(url: string): QualityManifest[string] | null {
   // Extract video ID from URL
   // /backgrounds/business/bg00.mp4 → bg00
-  const match = url.match(/\/([^/]+?)(?:_\d+p)?\.mp4$/);
-  if (!match) return null;
+  const match = url.match(/\/([^/]+?)(?:_\d+p)?\.mp4$/)
+  if (!match) return null
 
-  const videoId = match[1];
-  return BROLL_MANIFEST[videoId] || null;
+  const videoId = match[1]
+  return BROLL_MANIFEST[videoId] || null
 }
 
 /**
  * Get video ID from URL
  */
 export function getVideoIdFromUrl(url: string): string | null {
-  const match = url.match(/\/([^/]+?)(?:_\d+p)?\.mp4$/);
-  return match ? match[1] : null;
+  const match = url.match(/\/([^/]+?)(?:_\d+p)?\.mp4$/)
+  return match ? match[1] : null
 }
 
 /**
  * Check if video has multi-quality support
  */
 export function hasMultiQuality(url: string): boolean {
-  return getManifestForUrl(url) !== null;
+  return getManifestForUrl(url) !== null
 }
 
-export default BROLL_MANIFEST;
+export default BROLL_MANIFEST

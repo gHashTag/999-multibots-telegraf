@@ -20,30 +20,33 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 1 — `dialogue_update_timeout` wrappers in 15 simple scene handlers (17 calls)
 
 ### Problem
+
 After Wave 196, 63 bare `dialogue.update` calls remained across the scene handler layer. Any transient Telegram API stall during a state transition would block the handler indefinitely, risking state loss and duplicate user actions.
 
 ### Changes
+
 Added `use trios_mb_tg::dialogue_update_timeout;` and replaced every `dialogue.update(Scene::...).await?` with `dialogue_update_timeout(&dialogue, Scene::...).await?` in:
 
-| File | Calls | Notes |
-|------|-------|-------|
-| `menu.rs` | 1 | |
-| `change_language.rs` | 1 | |
-| `balance.rs` | 1 | |
-| `help.rs` | 1 | |
-| `voice_avatar.rs` | 1 | |
-| `video_transcription.rs` | 1 | |
-| `text_to_speech.rs` | 1 | |
-| `image_upscaler.rs` | 1 | |
-| `improve_prompt.rs` | 1 | |
-| `chat_with_avatar.rs` | 1 | |
-| `image_to_prompt.rs` | 1 | |
-| `size.rs` | 2 | msg + callback |
-| `video_duration.rs` | 2 | msg + callback |
-| `select_model.rs` | 1 | |
-| `email.rs` | 1 | |
+| File                     | Calls | Notes          |
+| ------------------------ | ----- | -------------- |
+| `menu.rs`                | 1     |                |
+| `change_language.rs`     | 1     |                |
+| `balance.rs`             | 1     |                |
+| `help.rs`                | 1     |                |
+| `voice_avatar.rs`        | 1     |                |
+| `video_transcription.rs` | 1     |                |
+| `text_to_speech.rs`      | 1     |                |
+| `image_upscaler.rs`      | 1     |                |
+| `improve_prompt.rs`      | 1     |                |
+| `chat_with_avatar.rs`    | 1     |                |
+| `image_to_prompt.rs`     | 1     |                |
+| `size.rs`                | 2     | msg + callback |
+| `video_duration.rs`      | 2     | msg + callback |
+| `select_model.rs`        | 1     |                |
+| `email.rs`               | 1     |                |
 
 ### Verification
+
 `cargo check --target aarch64-apple-darwin -p trios-mb-scenes` passed with zero new warnings.
 
 ---
@@ -51,16 +54,20 @@ Added `use trios_mb_tg::dialogue_update_timeout;` and replaced every `dialogue.u
 ## Fix 2 — `send_message_timeout` wrappers in the same 15 files (36 calls)
 
 ### Problem
+
 Bare `bot.send_message(...).await?` calls lack a timeout ceiling. Under Telegram API degradation, these block Tokio workers indefinitely. The previous waves centralized the helper but only applied it to generation utilities and a few dispatch points.
 
 ### Changes
+
 Added `use trios_mb_tg::send_message_timeout;` and replaced bare `bot.send_message(chat_id, text)` calls:
+
 - With markup: `send_message_timeout(&bot, chat_id, text, Some(kb.into())).await?`
 - Without markup: `send_message_timeout(&bot, chat_id, text, None).await?`
 
 This covered error-path messages, prompt messages, and inline keyboard messages in all 15 files.
 
 ### Verification
+
 `cargo check --target aarch64-apple-darwin -p trios-mb-scenes` passed with zero new warnings.
 
 ---
@@ -68,29 +75,33 @@ This covered error-path messages, prompt messages, and inline keyboard messages 
 ## Fix 3 — Eliminate `unused_assignments` / `unused_variables` warnings in `select_model.rs` and `email.rs`
 
 ### Problem
+
 `cargo check` reported 4 warnings:
+
 - `select_model.rs:84:13` — "value assigned to `state` is never read" (callback handler mutated `state.selected_model` but never persisted it to the dialogue).
 - `select_model.rs:56:5` — "unused variable: `state`" (the mutated field was never read).
 - `select_model.rs:84:13` — "value captured by `state` is never read".
 - `email.rs:100:13` — "value assigned to `state` is never read" (`state.email` was set but the function returned via `return_to_menu` which resets to `MainMenu`, discarding the state).
 
 ### Changes
+
 - **`select_model.rs`**: Removed `mut` from `state` in `handle_select_model_callback` and removed the unused `state.selected_model = Some(model.to_string())` assignment. The model is already persisted to the database via `db.update_user_model(tid, model).await`.
 - **`email.rs`**: Removed the unused `state.email = Some(email.to_string())` assignment. The `email` local variable is sufficient for the confirmation message. A DB persistence method for email does not currently exist in the trait; adding one is deferred to a future schema wave.
 
 ### Verification
+
 `cargo check --target aarch64-apple-darwin -p trios-mb-scenes` passed with **zero warnings**.
 
 ---
 
 ## Risk Assessment
 
-| Area | Before | After | Risk Level |
-|------|--------|-------|------------|
-| Dialogue state transitions | 63 bare blocking calls | 46 remaining (-27%) | Reduced |
-| Message sends | 203 bare blocking calls | 167 remaining (-18%) | Reduced |
-| Compiler warnings | 4 warnings | 0 warnings | Eliminated |
-| Timeout constant drift | Duplicated per file | Single source in `trios_mb_tg::utils` | Eliminated |
+| Area                       | Before                  | After                                 | Risk Level |
+| -------------------------- | ----------------------- | ------------------------------------- | ---------- |
+| Dialogue state transitions | 63 bare blocking calls  | 46 remaining (-27%)                   | Reduced    |
+| Message sends              | 203 bare blocking calls | 167 remaining (-18%)                  | Reduced    |
+| Compiler warnings          | 4 warnings              | 0 warnings                            | Eliminated |
+| Timeout constant drift     | Duplicated per file     | Single source in `trios_mb_tg::utils` | Eliminated |
 
 No user-facing behavioral changes. All modifications are fail-safe: on timeout the handler returns `Ok(())` and the user stays in the previous state.
 

@@ -2,13 +2,18 @@ import { test, expect } from '@playwright/test'
 
 test.describe('Design Audit - UI Consistency', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/editor', { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.goto('/editor', {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000,
+    })
     await page.waitForSelector('.editor', { timeout: 30000 })
   })
 
   test('should check sidebar tabs styling', async ({ page }) => {
     // Left sidebar tabs: Templates, Avatar, Video, Image, Voice, Music
-    const sidebarTabs = page.locator('.sidebar-left button, .sidebar-tabs button, aside button')
+    const sidebarTabs = page.locator(
+      '.sidebar-left button, .sidebar-tabs button, aside button'
+    )
     const tabCount = await sidebarTabs.count()
     console.log(`Found ${tabCount} sidebar tab buttons`)
 
@@ -23,7 +28,9 @@ test.describe('Design Audit - UI Consistency', () => {
       const tab = sidebarTabs.nth(i)
       const text = await tab.textContent()
       const box = await tab.boundingBox()
-      console.log(`Tab ${i}: "${text?.trim()}" - size: ${box?.width}x${box?.height}`)
+      console.log(
+        `Tab ${i}: "${text?.trim()}" - size: ${box?.width}x${box?.height}`
+      )
     }
   })
 
@@ -33,7 +40,9 @@ test.describe('Design Audit - UI Consistency', () => {
     const propertiesPanel = page.locator('.sidebar-right, .properties-panel')
 
     if (await propertiesPanel.isVisible()) {
-      await propertiesPanel.screenshot({ path: 'test-results/properties-tabs.png' })
+      await propertiesPanel.screenshot({
+        path: 'test-results/properties-tabs.png',
+      })
 
       const propTabs = propertiesPanel.locator('button')
       const tabCount = await propTabs.count()
@@ -47,17 +56,21 @@ test.describe('Design Audit - UI Consistency', () => {
     }
   })
 
-  test('should take full page screenshot for visual comparison', async ({ page }) => {
+  test('should take full page screenshot for visual comparison', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.waitForTimeout(2000) // Wait for all assets to render
 
     // Full page screenshot
     await page.screenshot({
       path: 'test-results/full-editor-screenshot.png',
-      fullPage: false
+      fullPage: false,
     })
 
-    console.log('Full page screenshot saved to test-results/full-editor-screenshot.png')
+    console.log(
+      'Full page screenshot saved to test-results/full-editor-screenshot.png'
+    )
   })
 
   test('should check for text overflow issues', async ({ page }) => {
@@ -76,7 +89,9 @@ test.describe('Design Audit - UI Consistency', () => {
         // Check for very small buttons that might have overflow
         if (box && text && text.trim().length > 0) {
           if (box.width < 50 && text.trim().length > 5) {
-            issues.push(`Button "${text.trim()}" might be too narrow (${box.width}px)`)
+            issues.push(
+              `Button "${text.trim()}" might be too narrow (${box.width}px)`
+            )
           }
         }
       }
@@ -102,15 +117,21 @@ test.describe('Design Audit - UI Consistency', () => {
     }
 
     // Click on timeline item to show properties
-    const timelineItem = page.locator('[class*="timeline-item"], [class*="track-item"]').first()
+    const timelineItem = page
+      .locator('[class*="timeline-item"], [class*="track-item"]')
+      .first()
     if (await timelineItem.isVisible()) {
       await timelineItem.click()
       await page.waitForTimeout(500)
 
       // Now check properties panel
-      const propsPanel = page.locator('.sidebar-right, .properties-panel').first()
+      const propsPanel = page
+        .locator('.sidebar-right, .properties-panel')
+        .first()
       if (await propsPanel.isVisible()) {
-        await propsPanel.screenshot({ path: 'test-results/properties-panel.png' })
+        await propsPanel.screenshot({
+          path: 'test-results/properties-panel.png',
+        })
       }
     }
   })

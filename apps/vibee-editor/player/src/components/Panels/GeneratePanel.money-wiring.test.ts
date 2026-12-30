@@ -70,9 +70,19 @@ describe('длина текста доходит до счёта озвучки'
     // Маршрут озвучки умножает счёт на начатые тысячи знаков при ЛЮБОЙ
     // модели. Экран множителя не знал: 2500 знаков по 12 — кнопка «· 12»,
     // счёт 36.
-    expect(ПАНЕЛЬ).toContain('const тысячиОзвучки = тысячиЗнаковКОплате(audioText)')
-    expect(ПАНЕЛЬ).toContain("неХватает('audio_generate', audioModel, тысячиОзвучки)")
-    expect(ПАНЕЛЬ).toContain("подписьЦены('audio_generate', audioModel, тысячиОзвучки)")
-    expect(ПАНЕЛЬ.match(/'Введите текст, который надо произнести',\s*\n?\s*тысячиОзвучки/g)?.length).toBe(2)
+    expect(ПАНЕЛЬ).toContain(
+      'const тысячиОзвучки = тысячиЗнаковКОплате(audioText)'
+    )
+    expect(ПАНЕЛЬ).toContain(
+      "неХватает('audio_generate', audioModel, тысячиОзвучки)"
+    )
+    expect(ПАНЕЛЬ).toContain(
+      "подписьЦены('audio_generate', audioModel, тысячиОзвучки)"
+    )
+    expect(
+      ПАНЕЛЬ.match(
+        /'Введите текст, который надо произнести',\s*\n?\s*тысячиОзвучки/g
+      )?.length
+    ).toBe(2)
   })
 })

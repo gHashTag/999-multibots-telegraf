@@ -1,6 +1,7 @@
 # TASK.md — GOLD-RING-PR00
 
 ## Current Tasks
+
 - [x] Telegram callback/keyboard types
 - [x] Infisical API types
 - [ ] Replicate API request/response

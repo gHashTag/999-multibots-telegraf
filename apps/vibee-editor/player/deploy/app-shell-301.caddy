@@ -1,0 +1,20 @@
+# Generated from specs/app-shell.t27 (REDIRECTS_301) by scripts/generate-app-shell.mjs.
+# Do not edit by hand -- change the spec and regenerate.
+#
+# Add inside the app.t27.ai site block of /etc/caddy/Caddyfile on the VPS,
+# before the reverse_proxy to the player container (127.0.0.1:8099).
+# /queen/ (trailing slash + path) serves the built-in board copy -- untouched.
+# Hash fragments (/queen/#/queen?...) never reach the server; the client-side
+# Navigate in src/App.tsx covers those.
+
+@oldqueen path /queen
+redir @oldqueen /game 301
+
+@oldhive path /hive
+redir @oldhive /game 301
+
+@oldhive__tab path_regexp oldhive__tab ^/hive/[^/]+$
+redir @oldhive__tab /game/{regexp.oldhive__tab.1} 301
+
+@oldhive_deep path /hive/*
+redir @oldhive_deep /game 301

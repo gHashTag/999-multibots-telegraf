@@ -1,7 +1,7 @@
-"use client"
+'use client'
 
-import { cn } from "../../lib/utils"
-import React, { useEffect, useRef, useState } from "react"
+import { cn } from '../../lib/utils'
+import React, { useEffect, useRef, useState } from 'react'
 
 interface GlowingEffectProps {
   children: React.ReactNode
@@ -10,7 +10,7 @@ interface GlowingEffectProps {
   inactiveZone?: number
   proximity?: number
   spread?: number
-  variant?: "default" | "white"
+  variant?: 'default' | 'white'
   glow?: boolean
   disabled?: boolean
   movementDuration?: number
@@ -24,7 +24,7 @@ export const GlowingEffect = ({
   inactiveZone = 0.7,
   proximity = 0,
   spread = 20,
-  variant = "default",
+  variant = 'default',
   glow = false,
   disabled = true,
   movementDuration = 2,
@@ -48,47 +48,48 @@ export const GlowingEffect = ({
     const handleMouseEnter = () => setIsHovered(true)
     const handleMouseLeave = () => setIsHovered(false)
 
-    container.addEventListener("mousemove", handleMouseMove)
-    container.addEventListener("mouseenter", handleMouseEnter)
-    container.addEventListener("mouseleave", handleMouseLeave)
+    container.addEventListener('mousemove', handleMouseMove)
+    container.addEventListener('mouseenter', handleMouseEnter)
+    container.addEventListener('mouseleave', handleMouseLeave)
 
     return () => {
-      container.removeEventListener("mousemove", handleMouseMove)
-      container.removeEventListener("mouseenter", handleMouseEnter)
-      container.removeEventListener("mouseleave", handleMouseLeave)
+      container.removeEventListener('mousemove', handleMouseMove)
+      container.removeEventListener('mouseenter', handleMouseEnter)
+      container.removeEventListener('mouseleave', handleMouseLeave)
     }
   }, [disabled])
 
-  const glowColor = variant === "white" ? "255, 255, 255" : "246, 255, 0" // var(--brand-color)
+  const glowColor = variant === 'white' ? '255, 255, 255' : '246, 255, 0' // var(--brand-color)
 
   return (
     <div
       ref={containerRef}
-      className={cn("relative overflow-hidden rounded-lg", className)}
+      className={cn('relative overflow-hidden rounded-lg', className)}
       style={{
-        ["--glow-x" as string]: `${mousePosition.x}px`,
-        ["--glow-y" as string]: `${mousePosition.y}px`,
-        ["--glow-blur" as string]: `${blur}px`,
-        ["--glow-spread" as string]: `${spread}%`,
-        ["--border-width" as string]: `${borderWidth}px`,
-        ["--glow-color" as string]: glowColor,
-        ["--movement-duration" as string]: `${movementDuration}s`,
+        ['--glow-x' as string]: `${mousePosition.x}px`,
+        ['--glow-y' as string]: `${mousePosition.y}px`,
+        ['--glow-blur' as string]: `${blur}px`,
+        ['--glow-spread' as string]: `${spread}%`,
+        ['--border-width' as string]: `${borderWidth}px`,
+        ['--glow-color' as string]: glowColor,
+        ['--movement-duration' as string]: `${movementDuration}s`,
       }}
     >
       {/* Glowing border effect */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 rounded-lg opacity-0 transition-opacity duration-300",
-          (isHovered || glow) && !disabled && "opacity-100"
+          'pointer-events-none absolute inset-0 rounded-lg opacity-0 transition-opacity duration-300',
+          (isHovered || glow) && !disabled && 'opacity-100'
         )}
         style={{
           background: `radial-gradient(${spread}% ${spread}% at var(--glow-x) var(--glow-y), rgba(var(--glow-color), 0.8) 0%, rgba(var(--glow-color), 0.4) 50%, transparent 100%)`,
           filter: `blur(${blur}px)`,
           padding: `${borderWidth}px`,
-          mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-          WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-          maskComposite: "exclude",
-          WebkitMaskComposite: "xor",
+          mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+          WebkitMask:
+            'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+          maskComposite: 'exclude',
+          WebkitMaskComposite: 'xor',
         }}
       />
 

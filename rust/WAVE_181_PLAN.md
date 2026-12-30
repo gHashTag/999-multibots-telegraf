@@ -1,18 +1,21 @@
 # Wave 181 Plan
 
 Date: 2026-06-16  
-Status: IN PROGRESS  
+Status: IN PROGRESS
 
 ## Literature Review
 
 ### 1. Shared Type Contracts in Polyglot Systems
-Michael Nygard, *Release It!* 2nd Ed. — "Integration Points" chapter emphasizes that shared type libraries (the "types" or "primitives" crate in a monorepo) are the single most impactful place for defensive deserialization. A single struct in a shared types module can be deserialized in dozens of call sites (webhooks, API endpoints, config loaders, job payloads). Applying `deny_unknown_fields` at the shared type boundary provides defense-in-depth for all downstream consumers without touching each call site individually.
+
+Michael Nygard, _Release It!_ 2nd Ed. — "Integration Points" chapter emphasizes that shared type libraries (the "types" or "primitives" crate in a monorepo) are the single most impactful place for defensive deserialization. A single struct in a shared types module can be deserialized in dozens of call sites (webhooks, API endpoints, config loaders, job payloads). Applying `deny_unknown_fields` at the shared type boundary provides defense-in-depth for all downstream consumers without touching each call site individually.
 
 ### 2. Observability Completeness
-Google SRE Book, *Site Reliability Engineering* — "Monitoring Distributed Systems" chapter: partial tracing coverage is worse than no coverage because it creates blind spots that mislead operators during incident response. Every user-facing entrypoint must carry instrumentation so traces form a complete graph from user action through all service boundaries.
+
+Google SRE Book, _Site Reliability Engineering_ — "Monitoring Distributed Systems" chapter: partial tracing coverage is worse than no coverage because it creates blind spots that mislead operators during incident response. Every user-facing entrypoint must carry instrumentation so traces form a complete graph from user action through all service boundaries.
 
 ### 3. State Consistency in Transactional Flows
-Martin Kleppmann, *Designing Data-Intensive Applications* — In any flow that mutates state then validates preconditions, the validation must precede the mutation. Mutating state before validation creates irreversible partial states that require complex rollback or leave the system inconsistent.
+
+Martin Kleppmann, _Designing Data-Intensive Applications_ — In any flow that mutates state then validates preconditions, the validation must precede the mutation. Mutating state before validation creates irreversible partial states that require complex rollback or leave the system inconsistent.
 
 ## Selected Fixes
 
@@ -21,6 +24,7 @@ Martin Kleppmann, *Designing Data-Intensive Applications* — In any flow that m
 **Problem:** The shared types module `GOLD-RING-TY00` contains 29 deserialization structs/enums across 7 files that lack `#[serde(deny_unknown_fields)]`. These types are used throughout the monorepo for inbound data from webhooks, API calls, config files, and job payloads. A single unguarded struct in the shared types module exposes all consumers to silent field truncation.
 
 **Files:**
+
 - `rings/GOLD-RING-TY00/src/bot.rs` — 2 structs/enums
 - `rings/GOLD-RING-TY00/src/config.rs` — 1 struct
 - `rings/GOLD-RING-TY00/src/generation.rs` — 4 structs/enums
@@ -38,6 +42,7 @@ Martin Kleppmann, *Designing Data-Intensive Applications* — In any flow that m
 **Solution:** Add `#[tracing::instrument(skip_all)]` to all `pub async fn handle_*` functions in the 19 remaining scene handler files.
 
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/ai_reels.rs`
 - `rings/SILVER-RING-SN00/src/cancel_predictions.rs`
 - `rings/SILVER-RING-SN00/src/change_language.rs`

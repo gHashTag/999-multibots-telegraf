@@ -134,7 +134,6 @@ export function включитьПодставнойTelegram(): void {
 
   // cyrillic-ok-next-line: pre-existing local name
   installFullscreenMock(WebApp, параметры.get('mock-fullscreen'))
-
   ;(window as unknown as { Telegram?: unknown }).Telegram = { WebApp }
 
   подставитьКодСпаривания(параметры)

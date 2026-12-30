@@ -29,6 +29,7 @@
 приходит webhook'ом → `training-model-complete`.
 
 Сильное:
+
 - Правильный порядок «сначала строка в БД, потом платный API»: `save-pending-record` (`:227-268`) до
   `create-replicate-training` (`:272-337`); падение вставки останавливает запуск (`:247-257`).
 - Guard на `steps` — `NonRetriableError` до первого шага (`:66-72`), `retries: 0` (`:50`) делает бросок
@@ -41,6 +42,7 @@
 - Safe mode перекрывает оба платных шага (`:150-157`).
 
 Слабое:
+
 - [P0] **Функция не списывает деньги и не возвращает их.** В файле нет ни `updateUserBalance`, ни
   `processBalanceOperation`; отправляющая сцена тоже не списывает (в `uploadTrainFluxModelScene/index.ts`
   импорты `:11-21`, ни одного денежного вызова), `handleTrainingCost` только сравнивает баланс с ценой
@@ -77,6 +79,7 @@
 - [P2] Логи: `telegram_id` есть, `runId`/`bot_name` — нет.
 
 Предложение:
+
 1. Решить судьбу денег в этом обработчике (см. секцию «Дубль v1/v2» ниже): перенести из
    `training/generateModelTraining.ts:643-740` шаги `balance-check` + `charge-user-balance` **перед**
    `create-replicate-training` и `refund-user-balance` в `catch`, затем удалить копию.
@@ -95,6 +98,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 При ошибке — возврат.
 
 Сильное:
+
 - Возврат оформлен как мемоизированный шаг `refund-balance` (`:439-485`), передаётся **сумма операции**, а не
   новый баланс (`:449-464`); результат возврата не выбрасывается, а попадает в текст пользователю (`:504-512`).
 - Двойное списание в `deduct-balance` убрано (`:397-406`), оставлен только текст.
@@ -103,6 +107,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - `NonRetriableError` на «нет пользователя» (`:91`) и «нет денег» (`:210`).
 
 Слабое:
+
 - [P0] **Шаг `get-bot` возвращает экземпляр `Telegraf`** (`:125-132`, `return getBotByName(bot_name)`).
   Результат шага сериализуется в JSON и хранится у Inngest: методы теряются, а поле `telegram.token`
   (Telegraf хранит токен в `Telegram`-инстансе) **уходит в стор Inngest в открытом виде**. На replay `bot` —
@@ -145,6 +150,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - [P2] Нет zod-схемы; `event.data` деструктурируется без проверки (`:66-75`).
 
 Предложение:
+
 1. Снять с обслуживания: убрать из `registerFunctions.ts:108`, оставить только v1 (обоснование в секции
    «Дубль»). Если оставлять — п.2–3.
 2. `get-bot` не делать шагом (или возвращать `{ ok: boolean }`), бота брать внутри каждого шага через
@@ -165,6 +171,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 `replicate_training_id`, перевести в терминальный статус, записать `model_url`, уведомить пользователя.
 
 Сильное:
+
 - Replay-дедуп: если строка уже терминальная при чтении — выход без повторного уведомления (`:146-167`),
   покрыт `trainingCompletedReplayDedup.test.ts`.
 - «Не найдено» → `return skipped`, а не throw (`:85-90`, `:111-128`) — тестовые/чужие webhook'и не крутят retry.
@@ -176,6 +183,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - `retries: 2` оправдан: единственные транзиентные места — Supabase update и Telegram.
 
 Слабое:
+
 - [P1] **Нет возврата при `status: 'failed'`/`'canceled'`.** Функция пишет `FAILED`/`CANCELED` (`:174-183`,
   `:269-272`) и уведомляет, но денег не касается; манифест заявляет `charges-balance` и `paid-api` — в коде ни
   того, ни другого (`side_effects` в манифесте неверны). Пока v1 не списывает (см. выше), потери нет; как
@@ -186,7 +194,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
   `idempotency: 'event.data.training_id + "-" + event.data.status'` в конфиге.
 - [P1] `find-training-record` возвращает `select('*')` (`:70`, `:101-106`) — всю строку, включая `zip_url`
   (signed URL на ZIP с лицами) в step output Inngest. Достаточно `id, telegram_id, bot_name, model_name,
-  trigger_word, status, is_ru`.
+trigger_word, status, is_ru`.
 - [P1] Для `canceled` уведомление пропускается (`:324-340`) — пользователь не узнаёт, что тренировка
   отменена; статус в БД при этом терминальный, watchdog её больше не увидит.
 - [P2] Схема события — `as`-каст (`:56`); `status` не валидируется, `statusMap[...] || status.toUpperCase()`
@@ -196,6 +204,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - [P2] `startTime`/`elapsed_ms` вне шагов (`:57`, `:495`).
 
 Предложение:
+
 1. В конфиг: `concurrency: [{ key: 'event.data.training_id', limit: 1 }]`.
 2. Сузить `select` в `find-training-record`; для `canceled` слать уведомление (ветка `failed`).
 3. Когда в v1 вернётся списание — добавить шаг `refund-on-failure` для `failed`/`canceled`
@@ -213,6 +222,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 `training/model.complete`; 404 → ретировать строку как `failed`.
 
 Сильное:
+
 - Retire по 404 с явным `RETIRED_ERROR` и `continue` (`:211-249`), не трогает пользователя и деньги;
   тесты `stuckTrainingRetire404`, `stuckTrainingAgeUnknown`.
 - Safe mode: и update в БД (`:213`), и рассылка событий (`:282-291`) закрыты.
@@ -220,6 +230,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - `limit(20)` и `order(created_at asc)` — ограниченная порция, старые первыми.
 
 Слабое:
+
 - [P1] Нет `concurrency: 1`/singleton для cron. При `retries` по умолчанию (не задан → 3) и долгом
   `check-replicate-status` (до 20 последовательных запросов) два run могут перекрыться и оба отправить
   `training/model.complete` для одних и тех же строк. Дедуп в `training-model-complete` — только между
@@ -243,6 +254,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - [P2] `startTime` вне шага (`:81`).
 
 Предложение:
+
 1. `concurrency: [{ limit: 1 }]`, `retries: 1` в конфиге.
 2. `send-completion-events` → один `step.sendEvent` с массивом событий.
 3. Вынести ретир 404 в отдельный шаг `retire-vanished` после `check-replicate-status`, писать `'FAILED'`;
@@ -260,13 +272,15 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 платёжную группу.
 
 Сильное:
+
 - Input guard → `NonRetriableError` (`:88-97`).
 - Идемпотентность записи через `metadata.inv_id`: `updateUserBalance` делает `UPDATE … SET status=COMPLETED
-  WHERE inv_id=…` и `return true` (`updateUserBalance.ts:441-489`) — повтор шага не создаёт вторую строку.
+WHERE inv_id=…` и `return true` (`updateUserBalance.ts:441-489`) — повтор шага не создаёт вторую строку.
 - Safe mode закрывает `update-user-balance` и `send-notification` (`:179-188`).
 - `amount-match`: сумма, не совпавшая ни с тарифом, ни с пакетом → `success:false` без записи (`:264-281`).
 
 Слабое:
+
 - [P0] **Нет проверки, что `IncSum` совпадает с суммой инвойса.** `getTelegramIdFromInvId` читает только
   `telegram_id, bot_name` (`src/core/supabase/getTelegramIdFromInvId.ts:26-30`); `updateUserBalance` с `inv_id`
   просто ставит `COMPLETED` (`updateUserBalance.ts:451-457`) — **не сравнивая `amount`/`stars` строки с
@@ -296,6 +310,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 - [P2] `SUBSCRIPTION_PLANS`/`PAYMENT_OPTIONS` дублируют прайс из `src/price/*` — расхождение цен возможно.
 
 Предложение:
+
 1. В `update-user-balance` перед `updateUserBalance`: прочитать строку `payments_v2` по `inv_id`, требовать
    `status = PENDING` и `amount === roundedIncSum` (иначе `NonRetriableError`), а обновление делать с
    `.eq('status', 'PENDING')` и проверкой количества затронутых строк (как `robokassa.routes.ts:192-222`).
@@ -315,12 +330,14 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 текст/фото/видео/ссылку через `broadcastService.sendToAllUsers`.
 
 Сильное:
+
 - Валидация payload → `NonRetriableError` (`:38-61`), отказ в правах → `NonRetriableError` (`:73`).
 - Safe mode перед fan-out (`:102-109`).
 - В сервисе удаление пользователя только по 403 / узкому набору 400 (`broadcast.service.ts:490-497`), с
   объяснением, почему не по любому 400; тест `broadcastDeleteGuardedRetry.test.ts`.
 
 Слабое:
+
 - [P0] **Вся рассылка — один `step.run('send-messages')`** (`:112-124`), внутри — последовательный `for`
   по всем пользователям (`broadcast.service.ts:318`). При падении/таймауте шага (Inngest перезапускает шаг
   целиком) и `retries: 3` (`:29`) **все уже получившие сообщение получат его снова**, до 4 раз. Нет курсора,
@@ -349,6 +366,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
   (`broadcast.service.ts:329-337`).
 
 Предложение:
+
 1. Разбить на батчи: `fetch-users` → массив id; далее `for (const [i, batch] of chunks(users, 25))`
    `await step.run(\`send-batch-${batch[0].telegram_id}\`, …)` (ключ по первому id, не по индексу) +
    `await step.sleep(\`pause-${…}\`, '1s')` между батчами — это и даёт ≤25–30 msg/s, и делает возобновление
@@ -370,11 +388,13 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 них зарегистрирована только эта (`registerFunctions.ts:47-55, 120`).
 
 Сильное:
+
 - Один шаг, маленький результат (`:190-197`), `retries: 1` (`:154`), запросы к своим URL с таймаутами 3/5 с
   (`src/utils/webhookHealthCheck.ts:118, 207`).
 - Никаких платных вызовов и сообщений пользователю — safe mode не нужен.
 
 Слабое:
+
 - [P1] **Guard ничего не блокирует.** `KieAiProvider` делает `await inngest.send(...)` (`:423-431`, `:458-466`)
   и сразу продолжает генерацию (`:433`, `:468`); результат функции никто не читает (нет `step.invoke`, нет
   `waitForEvent`). Текст ошибки «Video generation BLOCKED for safety» (`:186`) и шапка файла (`:14`) описывают
@@ -393,6 +413,7 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
   приемлемо.
 
 Предложение:
+
 1. Либо сделать guard реальным: в `KieAiProvider` заменить `inngest.send` на прямой `await testAllWebhookUrls()`
    с отказом до платного запроса (функция Inngest тут не нужна), либо честно переименовать в мониторинг и
    убрать «BLOCKED» из текста.
@@ -408,18 +429,18 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 
 Три файла на одну задачу:
 
-| | `existing/generateModelTrainingFunction.ts` (v1, **live**) | `training/modelTrainingV2.ts` (v2, live) | `training/generateModelTraining.ts` (не зарегистрирована) |
-|---|---|---|---|
-| Провайдер | Replicate `ostris/flux-dev-lora-trainer` | BFL `/v1/finetune` | Replicate |
-| Кто шлёт событие | `uploadTrainFluxModelScene` | никто в `src`, кроме MCP | никто (`model/training.start` перехватывает v1) |
-| Списание | **нет** | `check-balance` (до API) | `charge-user-balance` (до API) |
-| Возврат | нет | `refund-balance` в `catch` | `refund-user-balance` в `catch` |
-| Запись в БД | `PENDING` **до** API, потом update | **после** API | `create-training-record` до API |
-| Дедуп | по `telegram_id+model_name+status` | нет | `check-active-training` |
-| ZIP | URL напрямую | base64 в step output | — |
-| Завершение | webhook → `training-model-complete`, watchdog | **нет обработчика BFL** | как v1 |
-| `retries` | 0 | default | ? |
-| `concurrency` | 2 | нет | 2 |
+|                  | `existing/generateModelTrainingFunction.ts` (v1, **live**) | `training/modelTrainingV2.ts` (v2, live) | `training/generateModelTraining.ts` (не зарегистрирована) |
+| ---------------- | ---------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| Провайдер        | Replicate `ostris/flux-dev-lora-trainer`                   | BFL `/v1/finetune`                       | Replicate                                                 |
+| Кто шлёт событие | `uploadTrainFluxModelScene`                                | никто в `src`, кроме MCP                 | никто (`model/training.start` перехватывает v1)           |
+| Списание         | **нет**                                                    | `check-balance` (до API)                 | `charge-user-balance` (до API)                            |
+| Возврат          | нет                                                        | `refund-balance` в `catch`               | `refund-user-balance` в `catch`                           |
+| Запись в БД      | `PENDING` **до** API, потом update                         | **после** API                            | `create-training-record` до API                           |
+| Дедуп            | по `telegram_id+model_name+status`                         | нет                                      | `check-active-training`                                   |
+| ZIP              | URL напрямую                                               | base64 в step output                     | —                                                         |
+| Завершение       | webhook → `training-model-complete`, watchdog              | **нет обработчика BFL**                  | как v1                                                    |
+| `retries`        | 0                                                          | default                                  | ?                                                         |
+| `concurrency`    | 2                                                          | нет                                      | 2                                                         |
 
 Общее: та же схема события (`telegram_id, bot_name, modelName, triggerWord, zipUrl, steps, is_ru, gender`),
 те же тексты уведомлений, та же таблица `model_trainings`.
@@ -434,13 +455,13 @@ finetune-запрос в BFL (`api.us1.bfl.ai/v1/finetune`), записать `m
 
 ## Сводная таблица
 
-| id | P0 | P1 | P2 | главное предложение |
-|---|---|---|---|---|
-| training-model-start | 1 | 5 | 5 | Вернуть списание/возврат из незарегистрированной копии (`training/generateModelTraining.ts:643-930`) перед `create-replicate-training`; `catch` → `PENDING`→`FAILED`, чтобы дедуп и watchdog не залипали |
-| training-model-v2-start | 3 | 6 | 5 | Снять с регистрации (`registerFunctions.ts:108`): `get-bot` сериализует `Telegraf` с токеном, БД пишется после платного API, у BFL-тренировки нет обработчика завершения |
-| training-model-complete | 0 | 4 | 4 | `concurrency: { key: event.data.training_id, limit: 1 }`; сузить `select('*')`; уведомлять о `canceled`; refund на `failed` после возврата списания в v1 |
-| training-stuck-check | 0 | 4 | 4 | `concurrency: 1`, `retries: 1`; `inngest.send` в цикле → один `step.sendEvent`; ретир 404 — отдельным шагом, статус `FAILED` |
-| payment-ai-server-process | 1 | 4 | 5 | CAS `status=PENDING` + сравнение `amount` строки с `IncSum` перед `COMPLETED`; уведомления об ошибке из `catch` (вне шагов) перенести в `onFailure` |
-| broadcast-message-send | 1 | 6 | 3 | Батчи по 25 через `step.run('send-batch-<firstId>')` + `step.sleep('1s')`; `RetryAfterError` на 429; `concurrency` по `bot_name`; обязательный `check-permissions` |
-| webhook-generation-validate | 0 | 2 | 4 | Guard не блокирует генерацию (`KieAiProvider.ts:423-433`) — либо вызывать `testAllWebhookUrls()` напрямую до платного запроса, либо переименовать в мониторинг и добавить `debounce` |
-| **Итого** | **6** | **31** | **30** | |
+| id                          | P0    | P1     | P2     | главное предложение                                                                                                                                                                                      |
+| --------------------------- | ----- | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| training-model-start        | 1     | 5      | 5      | Вернуть списание/возврат из незарегистрированной копии (`training/generateModelTraining.ts:643-930`) перед `create-replicate-training`; `catch` → `PENDING`→`FAILED`, чтобы дедуп и watchdog не залипали |
+| training-model-v2-start     | 3     | 6      | 5      | Снять с регистрации (`registerFunctions.ts:108`): `get-bot` сериализует `Telegraf` с токеном, БД пишется после платного API, у BFL-тренировки нет обработчика завершения                                 |
+| training-model-complete     | 0     | 4      | 4      | `concurrency: { key: event.data.training_id, limit: 1 }`; сузить `select('*')`; уведомлять о `canceled`; refund на `failed` после возврата списания в v1                                                 |
+| training-stuck-check        | 0     | 4      | 4      | `concurrency: 1`, `retries: 1`; `inngest.send` в цикле → один `step.sendEvent`; ретир 404 — отдельным шагом, статус `FAILED`                                                                             |
+| payment-ai-server-process   | 1     | 4      | 5      | CAS `status=PENDING` + сравнение `amount` строки с `IncSum` перед `COMPLETED`; уведомления об ошибке из `catch` (вне шагов) перенести в `onFailure`                                                      |
+| broadcast-message-send      | 1     | 6      | 3      | Батчи по 25 через `step.run('send-batch-<firstId>')` + `step.sleep('1s')`; `RetryAfterError` на 429; `concurrency` по `bot_name`; обязательный `check-permissions`                                       |
+| webhook-generation-validate | 0     | 2      | 4      | Guard не блокирует генерацию (`KieAiProvider.ts:423-433`) — либо вызывать `testAllWebhookUrls()` напрямую до платного запроса, либо переименовать в мониторинг и добавить `debounce`                     |
+| **Итого**                   | **6** | **31** | **30** |                                                                                                                                                                                                          |

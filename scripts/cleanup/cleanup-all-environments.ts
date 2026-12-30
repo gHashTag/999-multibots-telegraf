@@ -147,7 +147,9 @@ async function cleanupAll() {
   await client.auth().universalAuth.login({ clientId, clientSecret })
   console.log('✅ Авторизация успешна')
 
-  console.log(`📦 Всего мёртвых переменных для удаления: ${DEAD_VARIABLES.length}`)
+  console.log(
+    `📦 Всего мёртвых переменных для удаления: ${DEAD_VARIABLES.length}`
+  )
 
   const environments = ['dev', 'staging', 'prod'] as const
   const totalStats = { deleted: 0, notFound: 0, errors: 0 }

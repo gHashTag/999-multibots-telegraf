@@ -4,16 +4,16 @@
 // This hook wraps Jotai atoms for easy use in components.
 // All translations are stored in atoms/language.ts
 
-import { useAtom, useAtomValue } from 'jotai';
-import { languageAtom, translateAtom, type Language } from '@/atoms/language';
-import { useEffect, type ReactNode } from 'react';
+import { useAtom, useAtomValue } from 'jotai'
+import { languageAtom, translateAtom, type Language } from '@/atoms/language'
+import { useEffect, type ReactNode } from 'react'
 
-export type { Language };
+export type { Language }
 
 // Main hook - provides lang, setLang, and t() function
 export function useLanguage() {
-  const [lang, setLang] = useAtom(languageAtom);
-  const t = useAtomValue(translateAtom);
+  const [lang, setLang] = useAtom(languageAtom)
+  const t = useAtomValue(translateAtom)
 
   /**
    * Держим <html lang> в согласии с языком интерфейса.
@@ -32,13 +32,13 @@ export function useLanguage() {
    * одного атома, и запись идёт только при реальном расхождении.
    */
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return
     if (document.documentElement.lang !== lang) {
-      document.documentElement.lang = lang;
+      document.documentElement.lang = lang
     }
-  }, [lang]);
+  }, [lang])
 
-  return { lang, setLang, t };
+  return { lang, setLang, t }
 }
 
 // ===============================
@@ -49,5 +49,5 @@ export function useLanguage() {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   // No-op wrapper - Jotai atoms work globally through JotaiProvider
-  return <>{children}</>;
+  return <>{children}</>
 }

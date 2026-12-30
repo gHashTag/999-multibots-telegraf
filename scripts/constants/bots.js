@@ -17,17 +17,14 @@ module.exports = {
     'NeurostylistShtogrina_bot',
     'Kaya_easy_art_bot',
     'OM_AI_Digital_studio_bot',
-    't27ai_bot'
+    't27ai_bot',
   ],
 
   /**
    * ТЕСТОВЫЕ боты - для тестирования функционала
    * clip_maker_neuro_bot - основной тестовый бот по умолчанию
    */
-  TEST_BOTS: [
-    'clip_maker_neuro_bot',
-    'ai_koshey_bot'
-  ],
+  TEST_BOTS: ['clip_maker_neuro_bot', 'ai_koshey_bot'],
 
   /**
    * ФЕЙКОВЫЕ боты - исключаются из анализа
@@ -65,7 +62,7 @@ module.exports = {
     'helper_999_bot',
     'LeeSolarbot',
     'NeuroBloggerBot',
-    'ZavaraBot'
+    'ZavaraBot',
   ],
 
   /**
@@ -83,7 +80,7 @@ module.exports = {
     'OM_AI_Digital_studio_bot',
     't27ai_bot',
     'ai_koshey_bot',
-    'clip_maker_neuro_bot'
+    'clip_maker_neuro_bot',
   ],
 
   /**
@@ -127,6 +124,6 @@ module.exports = {
     'admin_unlimited',
     'mcp-server',
     'public_test',
-    'webhook-test-bot'
-  ]
-};
+    'webhook-test-bot',
+  ],
+}

@@ -23,6 +23,7 @@ The `gateway.verify_callback(&params).await` call in `robokassa_callback` previo
 **Pattern:** `truncate_for_log` must be applied to all error values before embedding them in `tracing::error!` or `tracing::warn!` macros.
 
 Replaced five raw `error = %e` patterns with `error = %truncate_for_log(&e.to_string(), 1024)`:
+
 1. Line ~98 — `Failed to record webhook event`
 2. Line ~119 — `Failed to load transaction`
 3. Line ~142 — `Failed to complete Robokassa payment`
@@ -39,6 +40,7 @@ Replaced five raw `error = %e` patterns with `error = %truncate_for_log(&e.to_st
 **Pattern:** All `f64` fields that deserialize from untrusted JSON must reject `NaN` and `Infinity` at the deserialization boundary.
 
 Added a `deserialize_finite_f64` helper function that validates `v.is_finite()` inside the serde `deserialize` pipeline. Annotated seven fields across five structs:
+
 - `RobokassaPaymentUrl.out_sum`
 - `RobokassaCallback.out_sum`
 - `X402PaymentRequest.amount_usd`

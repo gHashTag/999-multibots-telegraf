@@ -14,7 +14,7 @@ Wave 173 creates reusable Telegram API timeout helpers to prevent indefinite han
 
 ## Literature
 
-- Microsoft, *Async Rust: From Futures to Production* Ch.13 — supervisor loops, timeout patterns: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
+- Microsoft, _Async Rust: From Futures to Production_ Ch.13 — supervisor loops, timeout patterns: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
 - OWASP API Security Top 10 2023 — Unrestricted Resource Consumption (CWE-770): https://owasp.org/API-Security/editions/2023/en/0x11-t10/
 
 ---
@@ -28,11 +28,13 @@ Wave 173 creates reusable Telegram API timeout helpers to prevent indefinite han
 All `bot.send_message`, `bot.answer_callback_query`, and `dialogue.update` calls across 255+ call sites are awaited directly without timeout. If Telegram API stalls or drops packets, the handler hangs indefinitely, blocking the dispatcher worker for the process lifetime.
 
 **Fix:**
+
 - Created `send_message_timeout` and `answer_callback_query_timeout` wrappers using `tokio::time::timeout(Duration::from_secs(30), ...)`.
 - On timeout, the wrapper logs an `error!` and returns an `std::io::Error` with `TimedOut` kind. The error auto-converts to `HandlerError` at call sites via the `?` operator.
 - Applied the wrappers to the cancel-predictions handler as a representative critical path.
 
 **Pattern for future blanket application:**
+
 ```rust
 use trios_mb_tg::{send_message_timeout, answer_callback_query_timeout};
 send_message_timeout(&bot, chat_id, "text").await?;
@@ -46,6 +48,7 @@ answer_callback_query_timeout(&bot, &query_id).await?;
 `NavigationRouter` stores per-chat scene history in a `HashMap<i64, Vec<SceneId>>`. Entries for inactive chats were never removed, causing unbounded memory growth proportional to the total number of unique chats that ever interacted.
 
 **Fix:**
+
 - Added `last_accessed: HashMap<i64, Instant>` field to track per-chat activity.
 - `enter()`, `go_back()`, and `clear()` now update or remove the `last_accessed` entry.
 - Added `evict_inactive(threshold: Duration)` method that removes chat histories idle longer than the threshold (default 24 hours).

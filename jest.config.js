@@ -27,23 +27,21 @@ module.exports = {
   ],
 
   // ONLY run Jest tests for the zot model - everything else is Vitest!
-  testMatch: [
-    '**/src/models/zot/**/*.test.ts',
-  ],
+  testMatch: ['**/src/models/zot/**/*.test.ts'],
 
   // Module file extensions
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
 
   // Transform files
   transform: {
-    '^.+\\.tsx?$': 'ts-jest'
+    '^.+\\.tsx?$': 'ts-jest',
   },
 
   // Module name mapping
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
     '^@models/(.*)$': '<rootDir>/src/models/$1',
-    '^@zot/(.*)$': '<rootDir>/src/models/zot/$1'
+    '^@zot/(.*)$': '<rootDir>/src/models/zot/$1',
   },
 
   // Setup files - only if needed
@@ -69,8 +67,8 @@ module.exports = {
         esModuleInterop: true,
         skipLibCheck: true,
         forceConsistentCasingInFileNames: true,
-        resolveJsonModule: true
-      }
-    }
-  }
-};
+        resolveJsonModule: true,
+      },
+    },
+  },
+}

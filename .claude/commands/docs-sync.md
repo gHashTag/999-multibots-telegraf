@@ -4,6 +4,7 @@ description: Synchronize deployment documentation across CLAUDE.md, deployment-m
 ---
 
 Запусти агента docs-sync для синхронизации документации по деплою между файлами:
+
 - /Users/playra/CLAUDE.md (секция деплоя)
 - .claude/agents/deployment-manager.md
 - docs/DEPLOYMENT_GUIDE.md

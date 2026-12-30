@@ -88,5 +88,7 @@ export function walletEnv(): {
 export const isCommit = (): boolean => process.argv.includes('--commit')
 
 export function banner(commit: boolean): void {
-  console.log(commit ? '\n=== LIVE WRITE ===' : '\n=== DRY RUN (no --commit) ===')
+  console.log(
+    commit ? '\n=== LIVE WRITE ===' : '\n=== DRY RUN (no --commit) ==='
+  )
 }

@@ -89,4 +89,6 @@ if (traces.some(t => t.file === file && t.needle === needle)) {
 
 traces.push({ pr: Number(pr), file, needle, note })
 fs.writeFileSync(LANDED, `${JSON.stringify(traces, null, 2)}\n`)
-console.log(`✅ след записан и проверен: ${file} — «${needle}» (всего ${traces.length})`)
+console.log(
+  `✅ след записан и проверен: ${file} — «${needle}» (всего ${traces.length})`
+)

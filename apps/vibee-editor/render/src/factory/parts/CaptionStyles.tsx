@@ -5,64 +5,64 @@
  * Maps factory caption styles to Subtitles component props.
  */
 
-import React from 'react';
-import type { CaptionStyle, CaptionConfig, CaptionEntry } from '../types';
+import React from 'react'
+import type { CaptionStyle, CaptionConfig, CaptionEntry } from '../types'
 
 // ============================================================
 // Caption Style Configuration
 // ============================================================
 
 interface CaptionStyleConfig {
-  name: string;
-  description: string;
+  name: string
+  description: string
   /** Default font size */
-  fontSize: number;
+  fontSize: number
   /** Background box opacity (0-1) */
-  backgroundOpacity: number;
+  backgroundOpacity: number
   /** Animation intensity (0-1) */
-  intensity: number;
+  intensity: number
 }
 
 export const CAPTION_STYLES: Record<CaptionStyle, CaptionStyleConfig> = {
   classic: {
     name: 'Classic',
     description: 'Simple fade with background box',
-    fontSize: 52,  // +10px for readability
+    fontSize: 52, // +10px for readability
     backgroundOpacity: 0.7,
     intensity: 0.3,
   },
   modern: {
     name: 'Modern',
     description: 'Spring animation with glow effect',
-    fontSize: 58,  // +10px for readability
+    fontSize: 58, // +10px for readability
     backgroundOpacity: 0,
     intensity: 0.7,
   },
   karaoke: {
     name: 'Karaoke',
     description: 'Horizontal text reveal with glow',
-    fontSize: 62,  // +10px for readability
+    fontSize: 62, // +10px for readability
     backgroundOpacity: 0,
     intensity: 0.8,
   },
   typewriter: {
     name: 'Typewriter',
     description: 'Character-by-character reveal with cursor',
-    fontSize: 54,  // +10px for readability
+    fontSize: 54, // +10px for readability
     backgroundOpacity: 0.3,
     intensity: 0.5,
   },
   bounce: {
     name: 'Bounce',
     description: 'Word-by-word bounce animation',
-    fontSize: 60,  // +10px for readability
+    fontSize: 60, // +10px for readability
     backgroundOpacity: 0,
     intensity: 0.9,
   },
   'word-highlight': {
     name: 'Word Highlight',
     description: 'Highlight individual words progressively',
-    fontSize: 56,  // +10px for readability
+    fontSize: 56, // +10px for readability
     backgroundOpacity: 0.2,
     intensity: 0.6,
   },
@@ -73,7 +73,7 @@ export const CAPTION_STYLES: Record<CaptionStyle, CaptionStyleConfig> = {
     backgroundOpacity: 0,
     intensity: 0,
   },
-};
+}
 
 // ============================================================
 // Props Mapper
@@ -83,11 +83,11 @@ export const CAPTION_STYLES: Record<CaptionStyle, CaptionStyleConfig> = {
  * Map factory CaptionConfig to Subtitles component props
  */
 export function mapToSubtitlesProps(config: CaptionConfig): SubtitlesProps {
-  const styleConfig = CAPTION_STYLES[config.style];
+  const styleConfig = CAPTION_STYLES[config.style]
 
   return {
     style: config.style === 'word-highlight' ? 'modern' : config.style,
-    subtitles: config.entries.map((entry) => ({
+    subtitles: config.entries.map(entry => ({
       text: entry.text,
       startFrame: entry.startFrame,
       endFrame: entry.endFrame,
@@ -96,26 +96,27 @@ export function mapToSubtitlesProps(config: CaptionConfig): SubtitlesProps {
     fontSize: config.fontSize || styleConfig.fontSize,
     fontColor: config.fontColor,
     highlightColor: config.highlightColor,
-    backgroundColor2: config.backgroundColor || `rgba(0,0,0,${styleConfig.backgroundOpacity})`,
+    backgroundColor2:
+      config.backgroundColor || `rgba(0,0,0,${styleConfig.backgroundOpacity})`,
     position: config.position,
     maxWidth: config.maxWidth,
-  };
+  }
 }
 
 interface SubtitlesProps {
-  style: string;
+  style: string
   subtitles: Array<{
-    text: string;
-    startFrame: number;
-    endFrame: number;
-    highlight?: string;
-  }>;
-  fontSize: number;
-  fontColor: string;
-  highlightColor: string;
-  backgroundColor2: string;
-  position: 'top' | 'center' | 'bottom';
-  maxWidth: number;
+    text: string
+    startFrame: number
+    endFrame: number
+    highlight?: string
+  }>
+  fontSize: number
+  fontColor: string
+  highlightColor: string
+  backgroundColor2: string
+  position: 'top' | 'center' | 'bottom'
+  maxWidth: number
 }
 
 // ============================================================
@@ -131,53 +132,52 @@ export function generateCaptionsFromText(
   totalDurationFrames: number,
   options: {
     /** Words per caption chunk */
-    wordsPerChunk?: number;
+    wordsPerChunk?: number
     /** Minimum frames per caption */
-    minFrames?: number;
+    minFrames?: number
     /** Gap between captions in frames */
-    gapFrames?: number;
+    gapFrames?: number
   } = {}
 ): CaptionEntry[] {
-  const {
-    wordsPerChunk = 5,
-    minFrames = 30,
-    gapFrames = 10,
-  } = options;
+  const { wordsPerChunk = 5, minFrames = 30, gapFrames = 10 } = options
 
-  const words = text.split(/\s+/).filter((w) => w.length > 0);
-  const chunks: string[] = [];
+  const words = text.split(/\s+/).filter(w => w.length > 0)
+  const chunks: string[] = []
 
   // Split into chunks
   for (let i = 0; i < words.length; i += wordsPerChunk) {
-    chunks.push(words.slice(i, i + wordsPerChunk).join(' '));
+    chunks.push(words.slice(i, i + wordsPerChunk).join(' '))
   }
 
-  if (chunks.length === 0) return [];
+  if (chunks.length === 0) return []
 
   // Calculate frames per chunk
-  const totalGapFrames = gapFrames * (chunks.length - 1);
-  const availableFrames = totalDurationFrames - totalGapFrames;
-  const framesPerChunk = Math.max(minFrames, Math.floor(availableFrames / chunks.length));
+  const totalGapFrames = gapFrames * (chunks.length - 1)
+  const availableFrames = totalDurationFrames - totalGapFrames
+  const framesPerChunk = Math.max(
+    minFrames,
+    Math.floor(availableFrames / chunks.length)
+  )
 
-  const entries: CaptionEntry[] = [];
-  let currentFrame = 0;
+  const entries: CaptionEntry[] = []
+  let currentFrame = 0
 
   for (let i = 0; i < chunks.length; i++) {
     const endFrame = Math.min(
       currentFrame + framesPerChunk,
       totalDurationFrames
-    );
+    )
 
     entries.push({
       text: chunks[i],
       startFrame: currentFrame,
       endFrame,
-    });
+    })
 
-    currentFrame = endFrame + gapFrames;
+    currentFrame = endFrame + gapFrames
   }
 
-  return entries;
+  return entries
 }
 
 // ============================================================
@@ -192,27 +192,27 @@ export function calculateCaptionTiming(
   audioDurationFrames: number,
   fps: number
 ): CaptionEntry[] {
-  if (entries.length === 0) return entries;
+  if (entries.length === 0) return entries
 
   const totalCaptionFrames = entries.reduce(
     (sum, e) => sum + (e.endFrame - e.startFrame),
     0
-  );
+  )
 
   // Scale factor to fit audio duration
-  const scale = audioDurationFrames / totalCaptionFrames;
+  const scale = audioDurationFrames / totalCaptionFrames
 
-  let currentFrame = 0;
-  return entries.map((entry) => {
-    const duration = (entry.endFrame - entry.startFrame) * scale;
+  let currentFrame = 0
+  return entries.map(entry => {
+    const duration = (entry.endFrame - entry.startFrame) * scale
     const newEntry: CaptionEntry = {
       ...entry,
       startFrame: Math.round(currentFrame),
       endFrame: Math.round(currentFrame + duration),
-    };
-    currentFrame += duration;
-    return newEntry;
-  });
+    }
+    currentFrame += duration
+    return newEntry
+  })
 }
 
 // ============================================================
@@ -228,21 +228,21 @@ export function getSafeCaptionPosition(
 ): 'top' | 'center' | 'bottom' {
   // Avoid top positions due to Instagram UI
   if (avatarPosition.includes('top')) {
-    return 'bottom';
+    return 'bottom'
   }
 
   // For bottom avatar positions, prefer bottom captions (below safe zone)
   if (avatarPosition.includes('bottom')) {
-    return 'bottom';
+    return 'bottom'
   }
 
   // For side layouts, center works well
   if (avatarPosition.includes('side') || avatarPosition.includes('split')) {
-    return 'center';
+    return 'center'
   }
 
   // Default to bottom for fullscreen and floating
-  return 'bottom';
+  return 'bottom'
 }
 
 // ============================================================
@@ -258,11 +258,11 @@ export function isCaptionStyleCompatible(
 ): boolean {
   // Fullscreen avatar conflicts with animated captions
   if (avatarPosition === 'fullscreen') {
-    return ['classic', 'none'].includes(captionStyle);
+    return ['classic', 'none'].includes(captionStyle)
   }
 
   // All styles work with other positions
-  return true;
+  return true
 }
 
 /**
@@ -272,18 +272,18 @@ export function getRecommendedCaptionStyle(
   avatarPosition: string
 ): CaptionStyle {
   if (avatarPosition === 'fullscreen') {
-    return 'classic';
+    return 'classic'
   }
 
   if (avatarPosition.includes('bottom')) {
-    return 'karaoke';
+    return 'karaoke'
   }
 
   if (avatarPosition.includes('side')) {
-    return 'modern';
+    return 'modern'
   }
 
-  return 'bounce';
+  return 'bounce'
 }
 
 // ============================================================
@@ -297,7 +297,7 @@ export function createDefaultCaptionConfig(
   style: CaptionStyle,
   entries: CaptionEntry[] = []
 ): CaptionConfig {
-  const styleConfig = CAPTION_STYLES[style];
+  const styleConfig = CAPTION_STYLES[style]
 
   return {
     style,
@@ -308,11 +308,11 @@ export function createDefaultCaptionConfig(
     highlightColor: '#FFD700',
     backgroundColor: `rgba(0,0,0,${styleConfig.backgroundOpacity})`,
     maxWidth: 900,
-  };
+  }
 }
 
 // ============================================================
 // Exports
 // ============================================================
 
-export default CAPTION_STYLES;
+export default CAPTION_STYLES

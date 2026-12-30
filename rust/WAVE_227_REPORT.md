@@ -1,17 +1,20 @@
 # WAVE 227 REPORT
 
 ## Summary
+
 Three availability and operational-resilience fixes applied: Telegram API timeout wrapping in Instagram handlers, empty-prompt guard in neuro-photo, and Replicate SDXL model digest externalization. All changes compile cleanly and existing tests pass.
 
 ---
 
 ## Fix 1 — `bot.get_me()` timeout wrapping in `instagram_scraping.rs` + `instagram_parser.rs`
+
 **Severity:** HIGH  
 **Category:** CWE-1088 (Synchronous Access of Remote Resource without Timeout)
 
 Both Instagram handlers called `bot.get_me().await` directly without timeout. If the Telegram API stalled, the bot worker thread hung indefinitely. Unlike `send_message` and `answer_callback_query` which were systematically wrapped in earlier waves, `get_me()` was missed because it is used only in the Instagram feature.
 
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/instagram_scraping.rs`
 - `rings/SILVER-RING-SN00/src/instagram_parser.rs`
 
@@ -22,6 +25,7 @@ Both Instagram handlers called `bot.get_me().await` directly without timeout. If
 ---
 
 ## Fix 2 — Empty-prompt guard in `neuro_photo.rs`
+
 **Severity:** MEDIUM  
 **Category:** CWE-20 (Improper Input Validation)
 
@@ -36,6 +40,7 @@ Both Instagram handlers called `bot.get_me().await` directly without timeout. If
 ---
 
 ## Fix 3 — Externalize hardcoded Replicate SDXL model digest
+
 **Severity:** MEDIUM (operational resilience)  
 **Category:** CWE-547 (Use of Hard-coded, Security-relevant Constants)
 
@@ -50,6 +55,7 @@ Both Instagram handlers called `bot.get_me().await` directly without timeout. If
 ---
 
 ## Verification
+
 ```bash
 $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo check -p trios-mb-scenes -p trios-mb-ai
    Finished dev profile [unoptimized + debuginfo] target(s) in 10.27s
@@ -62,6 +68,7 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ---
 
 ## Deferred Items
+
 - Media file size / duration validation in `lip_sync.rs`, `voice_training.rs`, `ai_cover.rs`, `hedra_render.rs`
 - Webhook handler owned-method migration (requires `telegram_id` extraction refactor)
 - `database_url` SecretString migration (custom Debug already redacts; wider refactor needed)
@@ -73,10 +80,13 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ## Three Cooperation Variants for Wave 228
 
 ### Variant A — Media file size/duration validation (lip_sync + voice_training + ai_cover)
+
 Multiple media handlers accept video, audio, and voice files without enforcing size or duration limits. `lip_sync.rs` accepts video + audio + voice; `voice_training.rs` accepts audio/voice but does not enforce its documented 3-minute ceiling; `ai_cover.rs` accepts audio without caps. Adding validation prevents oversized uploads from wasting provider quota and bandwidth.
 
 ### Variant B — Webhook handler IDOR hardening
+
 Replicate and KIE webhook handlers call `update_generation_status` and `get_generation` without user-scoping. Migrating to the `_owned` variants after extracting `telegram_id` from the initial `get_generation` result would add defense-in-depth ownership checks. This requires refactoring 6 call sites across `webhooks.rs`.
 
 ### Variant C — Complete model digest externalization in `replicate.rs`
+
 Only the SDXL digest was externalized in Wave 227. The remaining digests (flux, sd3, recraft, photon, haiper, minimax, kling-lip-sync, face-swap) are still hardcoded. A systematic migration to `LazyLock`-backed env vars for all models would make the entire provider configurable at deploy time.

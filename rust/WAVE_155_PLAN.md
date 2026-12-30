@@ -40,6 +40,7 @@
 **Problem:** SN00 message handlers accept arbitrarily long text strings and forward them to downstream AI providers or the DB without truncation. This risks DoS, high API bills, and DB column overflows.
 
 **Files:** Representative high-impact handlers:
+
 - `text_to_image.rs` (prompt)
 - `text_to_video.rs` (prompt)
 - `music_generation.rs` (prompt)
@@ -59,6 +60,7 @@
 **Problem:** Several AI providers extract required JSON fields with `.unwrap_or_default()`, silently producing empty strings on malformed responses instead of surfacing an error.
 
 **Files:**
+
 - `hedra.rs:64`
 - `replicate.rs:54`
 - `kie.rs:64`

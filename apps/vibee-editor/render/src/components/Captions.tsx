@@ -9,7 +9,7 @@
  * - Dynamic position based on layout mode
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   AbsoluteFill,
   useCurrentFrame,
@@ -18,80 +18,86 @@ import {
   spring,
   delayRender,
   continueRender,
-} from 'remotion';
-import { CAPTION_DEFAULTS } from '../constants/captions';
-import type { CaptionAnimation } from '../shared/types';
+} from 'remotion'
+import { CAPTION_DEFAULTS } from '../constants/captions'
+import type { CaptionAnimation } from '../shared/types'
 
 /**
  * Dynamic Google Font loader
  * Loads font via CSS @import from Google Fonts CDN
  */
-const loadGoogleFont = (fontId: string, weight: number = 900): Promise<void> => {
+const loadGoogleFont = (
+  fontId: string,
+  weight: number = 900
+): Promise<void> => {
   return new Promise((resolve, reject) => {
     // Convert fontId to Google Fonts URL format (e.g., 'OpenSans' -> 'Open+Sans')
-    const fontName = fontId.replace(/([A-Z])/g, ' $1').trim().replace(/ /g, '+');
+    const fontName = fontId
+      .replace(/([A-Z])/g, ' $1')
+      .trim()
+      .replace(/ /g, '+')
 
     // Check if already loaded
-    const existingLink = document.querySelector(`link[data-font="${fontId}"]`);
+    const existingLink = document.querySelector(`link[data-font="${fontId}"]`)
     if (existingLink) {
-      resolve();
-      return;
+      resolve()
+      return
     }
 
     // Create link element
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = `https://fonts.googleapis.com/css2?family=${fontName}:wght@${weight}&display=swap&subset=cyrillic,latin`;
-    link.setAttribute('data-font', fontId);
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = `https://fonts.googleapis.com/css2?family=${fontName}:wght@${weight}&display=swap&subset=cyrillic,latin`
+    link.setAttribute('data-font', fontId)
 
-    link.onload = () => resolve();
+    link.onload = () => resolve()
     link.onerror = () => {
-      console.warn(`Failed to load font ${fontId}, falling back to Inter`);
-      resolve(); // Resolve anyway, will use fallback
-    };
+      console.warn(`Failed to load font ${fontId}, falling back to Inter`)
+      resolve() // Resolve anyway, will use fallback
+    }
 
-    document.head.appendChild(link);
-  });
-};
+    document.head.appendChild(link)
+  })
+}
 
 // Our own Caption interface (not from @remotion/captions)
 export interface Caption {
-  text: string;
-  startMs: number;
-  endMs: number;
-  timestampMs?: number;
-  confidence?: number;
+  text: string
+  startMs: number
+  endMs: number
+  timestampMs?: number
+  confidence?: number
 }
 
 export interface CaptionsProps {
   /** Array of caption objects with timing info */
-  captions: Caption[];
+  captions: Caption[]
   /** Font size in pixels (default: 56) */
-  fontSize?: number;
+  fontSize?: number
   /** Text color - main color for captions (default: bright yellow) */
-  textColor?: string;
+  textColor?: string
   /** Highlight color for current word - kept for compatibility */
-  highlightColor?: string;
+  highlightColor?: string
   /** Position from top in % (default: 50 = center). Use ~50 for split border, ~50 for fullscreen center */
-  topPercent?: number;
+  topPercent?: number
   /** Max words to show at once (default: 2) */
-  maxWords?: number;
+  maxWords?: number
   /** Font family/ID from Google Fonts (e.g., 'Montserrat', 'Roboto') */
-  fontFamily?: string;
+  fontFamily?: string
   /** Font weight (400, 500, 600, 700, 800, 900) */
-  fontWeight?: number;
+  fontWeight?: number
   /** Show text shadow for contrast */
-  showShadow?: boolean;
+  showShadow?: boolean
   /** Not used anymore but kept for compatibility */
-  combineWithinMs?: number;
+  combineWithinMs?: number
   /** Not used anymore but kept for compatibility */
-  backgroundColor?: string;
+  backgroundColor?: string
   /** Not used anymore but kept for compatibility */
-  position?: 'bottom' | 'center';
+  position?: 'bottom' | 'center'
   /** Not used anymore but kept for compatibility */
-  bottomPercent?: number;
+  bottomPercent?: number
   /** Animation effect for caption appearance */
-  animation?: CaptionAnimation;
+  animation?: CaptionAnimation
 }
 
 /**
@@ -108,51 +114,51 @@ export const Captions: React.FC<CaptionsProps> = ({
   showShadow = true, // Show shadow by default
   animation = 'pop', // Default animation
 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const currentTimeMs = (frame / fps) * 1000;
+  const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
+  const currentTimeMs = (frame / fps) * 1000
 
   // Wait for selected font to load before rendering
-  const [fontHandle] = useState(() => delayRender(`Loading ${fontFamily} font`));
+  const [fontHandle] = useState(() => delayRender(`Loading ${fontFamily} font`))
 
   useEffect(() => {
     loadGoogleFont(fontFamily, fontWeight)
       .then(() => continueRender(fontHandle))
-      .catch((err) => {
-        console.error('Font loading failed:', err);
-        continueRender(fontHandle);
-      });
-  }, [fontHandle, fontFamily, fontWeight]);
+      .catch(err => {
+        console.error('Font loading failed:', err)
+        continueRender(fontHandle)
+      })
+  }, [fontHandle, fontFamily, fontWeight])
 
   // Compute CSS font-family with fallback
   const cssFontFamily = useMemo(() => {
     // Convert fontId to CSS font-family format (e.g., 'OpenSans' -> 'Open Sans')
-    const displayName = fontFamily.replace(/([A-Z])/g, ' $1').trim();
-    return `"${displayName}", "Inter", sans-serif`;
-  }, [fontFamily]);
+    const displayName = fontFamily.replace(/([A-Z])/g, ' $1').trim()
+    return `"${displayName}", "Inter", sans-serif`
+  }, [fontFamily])
 
   // Skip if no captions
   if (!captions || captions.length === 0) {
-    return null;
+    return null
   }
 
   // Find current word index
-  let currentWordIndex = -1;
+  let currentWordIndex = -1
   for (let i = 0; i < captions.length; i++) {
-    const cap = captions[i];
+    const cap = captions[i]
     if (currentTimeMs >= cap.startMs && currentTimeMs < cap.endMs) {
-      currentWordIndex = i;
-      break;
+      currentWordIndex = i
+      break
     }
     // If we're between words, show the previous word briefly
     if (i < captions.length - 1) {
-      const nextCap = captions[i + 1];
+      const nextCap = captions[i + 1]
       if (currentTimeMs >= cap.endMs && currentTimeMs < nextCap.startMs) {
         // Only show if gap is small (< 300ms)
         if (nextCap.startMs - cap.endMs < 300) {
-          currentWordIndex = i;
+          currentWordIndex = i
         }
-        break;
+        break
       }
     }
   }
@@ -161,38 +167,38 @@ export const Captions: React.FC<CaptionsProps> = ({
   if (currentWordIndex === -1) {
     // Check if we're before the first caption
     if (captions.length > 0 && currentTimeMs < captions[0].startMs) {
-      return null;
+      return null
     }
     // Check if we're after the last caption
-    const lastCaption = captions[captions.length - 1];
+    const lastCaption = captions[captions.length - 1]
     if (currentTimeMs > lastCaption.endMs + 200) {
-      return null;
+      return null
     }
     // Show last word briefly after it ends
     if (currentTimeMs >= lastCaption.startMs) {
-      currentWordIndex = captions.length - 1;
+      currentWordIndex = captions.length - 1
     } else {
-      return null;
+      return null
     }
   }
 
   // Get current word
-  const currentCaption = captions[currentWordIndex];
+  const currentCaption = captions[currentWordIndex]
 
   // Get words to display (1-2 words)
-  const visibleWords: Caption[] = [currentCaption];
+  const visibleWords: Caption[] = [currentCaption]
 
   // Add next word if it starts soon (within 150ms)
   if (currentWordIndex < captions.length - 1 && maxWords > 1) {
-    const nextWord = captions[currentWordIndex + 1];
+    const nextWord = captions[currentWordIndex + 1]
     if (nextWord.startMs - currentCaption.endMs < 150) {
-      visibleWords.push(nextWord);
+      visibleWords.push(nextWord)
     }
   }
 
   // Animation - based on animation prop
-  const wordStartFrame = (currentCaption.startMs / 1000) * fps;
-  const framesSinceStart = frame - wordStartFrame;
+  const wordStartFrame = (currentCaption.startMs / 1000) * fps
+  const framesSinceStart = frame - wordStartFrame
 
   // Calculate animation values based on animation type
   const getAnimationStyle = (): { transform: string; opacity: number } => {
@@ -200,44 +206,54 @@ export const Captions: React.FC<CaptionsProps> = ({
       case 'fade':
         return {
           transform: 'translateY(-50%)',
-          opacity: interpolate(framesSinceStart, [0, 6], [0, 1], { extrapolateRight: 'clamp' }),
-        };
+          opacity: interpolate(framesSinceStart, [0, 6], [0, 1], {
+            extrapolateRight: 'clamp',
+          }),
+        }
 
       case 'slide':
         const slideProgress = spring({
           frame: framesSinceStart,
           fps,
           config: { damping: 15, stiffness: 150 },
-        });
-        const slideX = interpolate(slideProgress, [0, 1], [-50, 0]);
+        })
+        const slideX = interpolate(slideProgress, [0, 1], [-50, 0])
         return {
           transform: `translateY(-50%) translateX(${slideX}px)`,
-          opacity: interpolate(framesSinceStart, [0, 3], [0, 1], { extrapolateRight: 'clamp' }),
-        };
+          opacity: interpolate(framesSinceStart, [0, 3], [0, 1], {
+            extrapolateRight: 'clamp',
+          }),
+        }
 
       case 'bounce':
         const bounceScale = spring({
           frame: framesSinceStart,
           fps,
           config: { damping: 8, stiffness: 200, mass: 0.3 },
-        });
+        })
         return {
           transform: `translateY(-50%) scale(${bounceScale})`,
-          opacity: interpolate(framesSinceStart, [0, 2], [0, 1], { extrapolateRight: 'clamp' }),
-        };
+          opacity: interpolate(framesSinceStart, [0, 2], [0, 1], {
+            extrapolateRight: 'clamp',
+          }),
+        }
 
       case 'scaleRotate':
         const srProgress = spring({
           frame: framesSinceStart,
           fps,
           config: { damping: 10, stiffness: 200, mass: 0.3 },
-        });
-        const scaleVal = interpolate(srProgress, [0, 1], [0.4, 1]);
-        const rotateVal = interpolate(srProgress, [0, 0.5], [15, 0], { extrapolateRight: 'clamp' });
+        })
+        const scaleVal = interpolate(srProgress, [0, 1], [0.4, 1])
+        const rotateVal = interpolate(srProgress, [0, 0.5], [15, 0], {
+          extrapolateRight: 'clamp',
+        })
         return {
           transform: `translateY(-50%) scale(${scaleVal}) rotate(${rotateVal}deg)`,
-          opacity: interpolate(framesSinceStart, [0, 3], [0, 1], { extrapolateRight: 'clamp' }),
-        };
+          opacity: interpolate(framesSinceStart, [0, 3], [0, 1], {
+            extrapolateRight: 'clamp',
+          }),
+        }
 
       case 'pop':
       default:
@@ -245,18 +261,23 @@ export const Captions: React.FC<CaptionsProps> = ({
           frame: framesSinceStart,
           fps,
           config: { damping: 12, stiffness: 180, mass: 0.4 },
-        });
+        })
         return {
           transform: `translateY(-50%) scale(${popScale})`,
-          opacity: interpolate(framesSinceStart, [0, 2], [0, 1], { extrapolateRight: 'clamp' }),
-        };
+          opacity: interpolate(framesSinceStart, [0, 2], [0, 1], {
+            extrapolateRight: 'clamp',
+          }),
+        }
     }
-  };
+  }
 
-  const animationStyle = getAnimationStyle();
+  const animationStyle = getAnimationStyle()
 
   // Build caption text
-  const captionText = visibleWords.map(w => w.text).join(' ').toUpperCase();
+  const captionText = visibleWords
+    .map(w => w.text)
+    .join(' ')
+    .toUpperCase()
 
   return (
     <AbsoluteFill
@@ -306,7 +327,7 @@ export const Captions: React.FC<CaptionsProps> = ({
         </p>
       </div>
     </AbsoluteFill>
-  );
-};
+  )
+}
 
-export default Captions;
+export default Captions

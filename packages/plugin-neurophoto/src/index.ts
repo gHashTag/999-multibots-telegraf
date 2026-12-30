@@ -7,11 +7,11 @@
  * @version 0.1.0
  */
 
-import { Plugin } from '@elizaos/core';
-import { generateImageAction } from './actions/generateImage.js';
-import { replicateProvider } from './providers/replicateProvider.js';
-import { ReplicateService } from './services/replicateService.js';
-import { FalService } from './services/falService.js';
+import { Plugin } from '@elizaos/core'
+import { generateImageAction } from './actions/generateImage.js'
+import { replicateProvider } from './providers/replicateProvider.js'
+import { ReplicateService } from './services/replicateService.js'
+import { FalService } from './services/falService.js'
 
 /**
  * Neurophoto Plugin for ElizaOS
@@ -53,17 +53,17 @@ export const neurophotoPlugin: Plugin = {
    * Evaluators (none for MVP)
    */
   evaluators: [],
-};
+}
 
 /**
  * Export everything for external use
  */
-export * from './types/index.js';
-export * from './actions/generateImage.js';
-export * from './providers/replicateProvider.js';
-export * from './services/replicateService.js';
+export * from './types/index.js'
+export * from './actions/generateImage.js'
+export * from './providers/replicateProvider.js'
+export * from './services/replicateService.js'
 
 /**
  * Default export
  */
-export default neurophotoPlugin;
+export default neurophotoPlugin

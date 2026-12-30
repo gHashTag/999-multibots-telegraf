@@ -367,7 +367,9 @@ router.get('/diagnostic/training-config', async (_req: any, res: any) => {
           : 'default (hardcoded)',
         full_webhook_url: webhookUrl,
         points_to_flyio: baseWebhookUrl.includes('fly.dev'),
-        points_to_vps: /\.shop$/i.test(baseWebhookUrl) || baseWebhookUrl.includes('188.137.250.69'),
+        points_to_vps:
+          /\.shop$/i.test(baseWebhookUrl) ||
+          baseWebhookUrl.includes('188.137.250.69'),
       },
       inngest: {
         INNGEST_EVENT_KEY_set: !!process.env.INNGEST_EVENT_KEY,
@@ -416,7 +418,10 @@ router.get('/diagnostic/training-config', async (_req: any, res: any) => {
       )
     }
     // dead-domain-ok: это ДЕТЕКТОР мёртвого домена, а не ссылка на него.
-    if (/\.shop$/i.test(baseWebhookUrl) || baseWebhookUrl.includes('188.137.250.69')) {
+    if (
+      /\.shop$/i.test(baseWebhookUrl) ||
+      baseWebhookUrl.includes('188.137.250.69')
+    ) {
       config.warnings.push(
         // dead-domain-ok: the warning has to name the host or it is useless.
         // The marker sits INSIDE the call: outside it, prettier pushes it

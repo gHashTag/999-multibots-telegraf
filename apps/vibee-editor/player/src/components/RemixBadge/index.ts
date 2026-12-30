@@ -1,1 +1,1 @@
-export { RemixBadge } from './RemixBadge';
+export { RemixBadge } from './RemixBadge'

@@ -23,25 +23,24 @@ async function checkTables() {
       'payments',
       'payment',
       'successful_payments',
-      'users'
+      'users',
     ]
 
     for (const table of tablesToCheck) {
       try {
-        const { data, error } = await supabase
-          .from(table)
-          .select('*')
-          .limit(1)
+        const { data, error } = await supabase.from(table).select('*').limit(1)
 
         if (!error) {
           console.log(`✅ Table '${table}' exists`)
-          
+
           // Get schema for existing tables
           if (data && data.length > 0) {
             console.log(`   Columns: ${Object.keys(data[0]).join(', ')}`)
           }
         } else {
-          console.log(`❌ Table '${table}' not found or error: ${error.message}`)
+          console.log(
+            `❌ Table '${table}' not found or error: ${error.message}`
+          )
         }
       } catch (e) {
         console.log(`❌ Table '${table}' error: ${e}`)
@@ -66,7 +65,6 @@ async function checkTables() {
     } else {
       console.log('❌ Error accessing successful_payments:', paymentsError)
     }
-
   } catch (error) {
     console.error('❌ Error checking tables:', error)
   }

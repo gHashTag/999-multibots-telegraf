@@ -72,7 +72,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Сообщение о ненайденном ролике по ссылке ?post=. Лента грузит по 20 записей,

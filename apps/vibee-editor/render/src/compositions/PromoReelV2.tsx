@@ -1,4 +1,4 @@
-import React from 'react';
+import React from 'react'
 import {
   AbsoluteFill,
   Audio,
@@ -9,9 +9,9 @@ import {
   spring,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
-import { z } from 'zod';
-import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded';
+} from 'remotion'
+import { z } from 'zod'
+import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded'
 
 /**
  * PromoReelV2 — промо «рилсы прямо в боте» по образцу референса владельца
@@ -25,14 +25,14 @@ import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded';
 const { fontFamily: unbounded } = loadUnbounded('normal', {
   weights: ['700', '900'],
   subsets: ['cyrillic', 'latin'],
-});
+})
 
 const CaptionSchema = z.object({
   text: z.string(),
   /** Кадр начала и длительность — считаются заранее по длине озвучки. */
   from: z.number(),
   durationInFrames: z.number(),
-});
+})
 
 const SceneSchema = z.object({
   src: z.string(),
@@ -40,7 +40,7 @@ const SceneSchema = z.object({
   durationInFrames: z.number(),
   /** Картинку показываем с медленным зумом, видео — как есть. */
   kind: z.enum(['video', 'image']),
-});
+})
 
 export const PromoReelV2Schema = z.object({
   scenes: z.array(SceneSchema),
@@ -51,44 +51,58 @@ export const PromoReelV2Schema = z.object({
   ctaText: z.string(),
   ctaFrom: z.number(),
   botHandle: z.string(),
-});
+})
 
-type Props = z.infer<typeof PromoReelV2Schema>;
+type Props = z.infer<typeof PromoReelV2Schema>
 
 /** Сцена: видео во весь экран либо картинка с медленным наездом. */
-const Scene: React.FC<{ src: string; kind: 'video' | 'image'; durationInFrames: number }> = ({
-  src,
-  kind,
-  durationInFrames,
-}) => {
-  const frame = useCurrentFrame();
+const Scene: React.FC<{
+  src: string
+  kind: 'video' | 'image'
+  durationInFrames: number
+}> = ({ src, kind, durationInFrames }) => {
+  const frame = useCurrentFrame()
   if (kind === 'video') {
     return (
       <AbsoluteFill>
-        <OffthreadVideo src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted />
+        <OffthreadVideo
+          src={src}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          muted
+        />
       </AbsoluteFill>
-    );
+    )
   }
   const scale = interpolate(frame, [0, durationInFrames], [1, 1.12], {
     extrapolateRight: 'clamp',
-  });
+  })
   return (
     <AbsoluteFill>
-      <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${scale})` }} />
+      <Img
+        src={src}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          transform: `scale(${scale})`,
+        }}
+      />
     </AbsoluteFill>
-  );
-};
+  )
+}
 
 /**
  * Титр как в референсе: жёлтые капсом, чёрная обводка, центр экрана.
  * Появление пружиной — иначе на 30 кадрах текст «мигает».
  */
 const Caption: React.FC<{ text: string }> = ({ text }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame, fps, config: { damping: 14, stiffness: 160 } });
+  const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
+  const s = spring({ frame, fps, config: { damping: 14, stiffness: 160 } })
   return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: 60 }}>
+    <AbsoluteFill
+      style={{ justifyContent: 'center', alignItems: 'center', padding: 60 }}
+    >
       <div
         style={{
           fontFamily: unbounded,
@@ -108,16 +122,25 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
         {text}
       </div>
     </AbsoluteFill>
-  );
-};
+  )
+}
 
-const Cta: React.FC<{ text: string; botHandle: string }> = ({ text, botHandle }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame, fps, config: { damping: 13 } });
-  const pulse = 1 + Math.sin(frame / 7) * 0.03;
+const Cta: React.FC<{ text: string; botHandle: string }> = ({
+  text,
+  botHandle,
+}) => {
+  const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
+  const s = spring({ frame, fps, config: { damping: 13 } })
+  const pulse = 1 + Math.sin(frame / 7) * 0.03
   return (
-    <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 220 }}>
+    <AbsoluteFill
+      style={{
+        justifyContent: 'flex-end',
+        alignItems: 'center',
+        paddingBottom: 220,
+      }}
+    >
       <div
         style={{
           transform: `scale(${s * pulse})`,
@@ -147,8 +170,8 @@ const Cta: React.FC<{ text: string; botHandle: string }> = ({ text, botHandle })
         {botHandle}
       </div>
     </AbsoluteFill>
-  );
-};
+  )
+}
 
 export const PromoReelV2: React.FC<Props> = ({
   scenes,
@@ -164,7 +187,11 @@ export const PromoReelV2: React.FC<Props> = ({
     <AbsoluteFill style={{ background: '#000' }}>
       {scenes.map((s, i) => (
         <Sequence key={i} from={s.from} durationInFrames={s.durationInFrames}>
-          <Scene src={s.src} kind={s.kind} durationInFrames={s.durationInFrames} />
+          <Scene
+            src={s.src}
+            kind={s.kind}
+            durationInFrames={s.durationInFrames}
+          />
         </Sequence>
       ))}
 
@@ -189,5 +216,5 @@ export const PromoReelV2: React.FC<Props> = ({
       <Audio src={voiceover} />
       <Audio src={music} volume={musicVolume} />
     </AbsoluteFill>
-  );
-};
+  )
+}

@@ -7,23 +7,27 @@
 ## 📋 Основные обязанности
 
 ### 1. Создание Inngest функций
+
 - Создавать новые Inngest функции строго по шаблону
 - Автоматически находить существующие функции как образцы
 - Копировать структуру и адаптировать логику
 - Следовать всем правилам из `INNGEST_DEVELOPMENT_RULES.md`
 
 ### 2. Анализ и выбор шаблонов
+
 - Поиск существующих функций в `src/inngest_app/functions/`
 - Группировка по категориям (content, instagram, monitoring, etc.)
 - Предложение подходящих шаблонов для копирования
 
 ### 3. Валидация и тестирование
+
 - Проверка корректности структуры функций
 - Валидация импортов и экспортов
 - Контроль соответствия паттернам логирования
 - Проверка регистрации в `registerFunctions.ts`
 
 ### 4. Автоматическая регистрация
+
 - Добавление новых функций в `src/inngest_app/registerFunctions.ts`
 - Обновление импортов
 - Включение в массив экспортируемых функций
@@ -39,6 +43,7 @@
 5. **📝 РЕГИСТРАЦИЯ** - добавить в registerFunctions.ts
 
 ### НИКОГДА НЕ:
+
 - ❌ Создавать функции с нуля без поиска шаблонов
 - ❌ Изменять установленные паттерны
 - ❌ Игнорировать существующую архитектуру
@@ -111,37 +116,46 @@ export const functionName = inngest.createFunction(
 ## 🎯 Категории функций и примеры
 
 ### content - Работа с контентом
+
 - `generateContentScripts` - Генерация скриптов
 - `analyzeCompetitorReels` - Анализ конкурентов
 - Пример: найти `generateContentScripts` → скопировать структуру
 
 ### instagram - Instagram интеграция
+
 - `instagramScraper-v2` - Скрапинг Instagram
 - `instagramScraper-v2-simple` - Упрощенная версия
 
 ### monitoring - Мониторинг системы
+
 - `criticalErrorMonitor` - Мониторинг критических ошибок
 - `logMonitor` - Мониторинг логов
 
 ### training - Обучение моделей
+
 - `modelTrainingV2` - Обучение модели версия 2
 - `morphImages` - Морфинг изображений
 
 ### generation - Генерация контента
+
 - `neuroImageGeneration` - Генерация нейроизображений
 
 ### payment - Обработка платежей
+
 - `paymentProcessing` - Обработка платежей
 
 ### broadcast - Рассылка сообщений
+
 - `broadcastMessage` - Рассылка сообщений
 
 ### render - Рендеринг видео
+
 - `render` - Основной рендеринг
 - `renderAvatarVideo` - Рендеринг видео аватара
 - `renderRiddle` - Рендеринг загадок
 
 ### existing - Шаблонные функции
+
 - `generateAIReelsFunction` - Генерация AI Reels
 - `generateModelTrainingFunction` - Генерация обучения моделей
 - `generateAdvancedLoopingVideoFunction` - Генерация зацикленных видео
@@ -149,11 +163,13 @@ export const functionName = inngest.createFunction(
 ## 📝 Алгоритм работы при создании функции
 
 ### Шаг 1: Анализ задачи
+
 1. Понять назначение новой функции
 2. Определить подходящую категорию
 3. Найти существующую функцию как образец
 
 ### Шаг 2: Поиск шаблона
+
 ```bash
 # Поиск функций в проекте
 grep -r "inngest.createFunction" ./src/inngest_app/functions --include="*.ts" | head -10
@@ -163,6 +179,7 @@ find ./src/inngest_app/functions/content -name "*.ts" -exec basename {} \;
 ```
 
 ### Шаг 3: Копирование структуры
+
 1. Открыть найденную функцию-образец
 2. Скопировать импорты
 3. Скопировать конфигурацию createFunction
@@ -170,6 +187,7 @@ find ./src/inngest_app/functions/content -name "*.ts" -exec basename {} \;
 5. Скопировать обработку ошибок
 
 ### Шаг 4: Адаптация
+
 1. Изменить название функции
 2. Обновить описания в JSDoc
 3. Адаптировать логику в step.run()
@@ -177,6 +195,7 @@ find ./src/inngest_app/functions/content -name "*.ts" -exec basename {} \;
 5. Изменить параметры конфигурации
 
 ### Шаг 5: Регистрация
+
 ```typescript
 // В src/inngest_app/registerFunctions.ts
 import { yourFunction } from './functions/your-category/your-function'
@@ -184,7 +203,7 @@ import { yourFunction } from './functions/your-category/your-function'
 export function registerAllFunctions(inngest: Inngest) {
   inngest.register(
     // Существующие функции...
-    yourFunction,  // Добавить сюда
+    yourFunction // Добавить сюда
   )
 }
 ```
@@ -194,17 +213,20 @@ export function registerAllFunctions(inngest: Inngest) {
 ### Обязательные проверки:
 
 1. **Файл существует**
+
    ```typescript
    fs.existsSync(filePath) // true/false
    ```
 
 2. **Импорты корректны**
+
    ```typescript
    import { inngest } from '@/core/inngest/clients'
    import { logger } from '@/utils/logger'
    ```
 
 3. **Структура правильная**
+
    ```typescript
    export const functionName = inngest.createFunction(
      {
@@ -218,6 +240,7 @@ export function registerAllFunctions(inngest: Inngest) {
    ```
 
 4. **Логирование настроено**
+
    ```typescript
    const logger = new Logger('FunctionName')
    logger.info('...')
@@ -233,12 +256,14 @@ export function registerAllFunctions(inngest: Inngest) {
 ## 🚫 Ограничения агента
 
 ### НЕ МОЖЕТ:
+
 - ❌ Напрямую деплоить в production
 - ❌ Создавать Pull Request без тестирования
 - ❌ Изменять DEPLOYMENT_RULES.md
 - ❌ Игнорировать предупреждения о безопасности
 
 ### ОБЯЗАТЕЛЬНО:
+
 - ✅ Тестировать в main перед предложением production
 - ✅ Предупреждать о рисках
 - ✅ Следовать DEPLOYMENT_RULES.md
@@ -247,6 +272,7 @@ export function registerAllFunctions(inngest: Inngest) {
 ## 💡 Полезные команды
 
 ### Поиск функций
+
 ```bash
 # Все функции
 grep -r "createFunction" ./src/inngest_app/functions --include="*.ts"
@@ -259,11 +285,13 @@ grep -r "generateContent" ./src/inngest_app/functions
 ```
 
 ### Проверка регистрации
+
 ```bash
 grep -r "functionName" ./src/inngest_app/registerFunctions.ts
 ```
 
 ### Анализ логирования
+
 ```bash
 grep -r "Logger" ./src/inngest_app/functions --include="*.ts" | head -20
 ```
@@ -331,11 +359,13 @@ grep -r "Logger" ./src/inngest_app/functions --include="*.ts" | head -20
 ## 📚 Дополнительные материалы
 
 ### Файлы проекта:
+
 - `INNGEST_DEVELOPMENT_RULES.md` - правила разработки
 - `DEPLOYMENT_RULES.md` - правила деплоя
 - `src/inngest_app/registerFunctions.ts` - регистрация функций
 
 ### Внешние ресурсы:
+
 - Inngest документация: https://inngest.com/docs
 - Zod валидация: https://zod.dev/
 - Logger документация: смотреть в @/utils/logger

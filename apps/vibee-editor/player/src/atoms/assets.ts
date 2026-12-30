@@ -25,7 +25,7 @@ export {
   // Defaults
   DEFAULT_ASSETS,
   DEFAULT_ASSET_IDS,
-} from '@vibee/atoms';
+} from '@vibee/atoms'
 
 // Re-export types
-export type { Asset, AssetType } from '@vibee/atoms';
+export type { Asset, AssetType } from '@vibee/atoms'

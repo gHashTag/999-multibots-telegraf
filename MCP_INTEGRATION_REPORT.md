@@ -18,12 +18,14 @@
 **Источник**: https://www.inngest.com/docs/ai-dev-tools/mcp
 
 **Ключевые возможности**:
+
 - Запуск локально с Inngest dev server
 - HTTP transport на порту 8288
 - Не требует внешних зависимостей или API ключей
 - Полная интеграция с Claude Code
 
 **MCP Tools**:
+
 1. `send_event` - Отправка событий для триггера функций
 2. `list_functions` - Получение списка зарегистрированных функций
 3. `invoke_function` - Прямой вызов функций
@@ -38,6 +40,7 @@
 **Найдено функций**: 28
 
 **Категории**:
+
 - **Content** (6): analyzeCompetitorReels, extractTopContent, findCompetitors, generateContentScripts, generateDetailedScript, generateScenarioClips
 - **Render** (3): render, renderAvatarVideo, renderRiddle
 - **Training** (2): modelTrainingV2, morphImages
@@ -58,12 +61,14 @@
 **Созданные файлы**:
 
 #### 3.1 MCP Server (`src/inngest_app/mcp-server.ts`)
+
 - Полноценный MCP сервер для Inngest
 - Поддержка всех MCP tools
 - Stdio transport для локального использования
 - Маппинг function IDs на event names
 
 #### 3.2 Test Script (`src/inngest_app/test-mcp.ts`)
+
 - Автоматическое тестирование MCP интеграции
 - Проверка health check dev server
 - Тестирование отправки событий
@@ -72,6 +77,7 @@
 #### 3.3 MCP Tests (`src/inngest_app/test/mcp/`)
 
 **Структура тестов**:
+
 ```
 test/mcp/
 ├── README.md                    # Полная документация
@@ -80,6 +86,7 @@ test/mcp/
 ```
 
 **Покрытие**:
+
 - ✅ 46 тестов всего
 - ✅ 44 успешных теста (95.7%)
 - ⚠️ 2 теста падают (endpoint /v1/functions недоступен без подключенного приложения)
@@ -89,6 +96,7 @@ test/mcp/
 ### 4. ✅ Проверка Работоспособности
 
 **Inngest Dev Server**:
+
 ```bash
 ✅ Запущен на http://127.0.0.1:8288
 ✅ Health check: OK
@@ -97,6 +105,7 @@ test/mcp/
 ```
 
 **Test Results**:
+
 ```
 ================================================================================
 📊 Test Results Summary
@@ -127,6 +136,7 @@ Total: 5 | Passed: 4 | Failed: 1
 ### 5. ✅ Создание Тестов для Всех Функций
 
 **MCP Tools Tests** (`mcp-tools.test.ts`):
+
 - ✅ send_event tool (3 теста)
 - ✅ list_functions tool (2 теста, 2 падают - ожидаемо)
 - ✅ get_run_status tool (1 тест)
@@ -137,6 +147,7 @@ Total: 5 | Passed: 4 | Failed: 1
 - ✅ dev server health (2 теста)
 
 **Function Invocation Tests** (`function-invocation.test.ts`):
+
 - ✅ Test Functions (3 теста)
 - ✅ Content Functions (6 тестов)
 - ✅ Render Functions (3 теста)
@@ -159,6 +170,7 @@ Total: 5 | Passed: 4 | Failed: 1
 ### 6. ✅ Запуск Тестов и Проверка Покрытия
 
 **Команды npm scripts**:
+
 ```json
 {
   "test:inngest:mcp": "cd src/inngest_app && vitest run test/mcp",
@@ -170,6 +182,7 @@ Total: 5 | Passed: 4 | Failed: 1
 ```
 
 **Результаты запуска**:
+
 ```
  Test Files  1 failed | 1 passed (2)
       Tests  2 failed | 44 passed (46)
@@ -177,6 +190,7 @@ Total: 5 | Passed: 4 | Failed: 1
 ```
 
 **Coverage**:
+
 - Functions: 95.7% (44/46)
 - Events: 100% (все 28 функций покрыты)
 - MCP Tools: 85.7% (6/7, list_functions недоступен)
@@ -269,37 +283,35 @@ curl -X POST http://127.0.0.1:8288/e/local \
 ### 1. Отправка События
 
 ```typescript
-import axios from 'axios';
+import axios from 'axios'
 
 const response = await axios.post('http://127.0.0.1:8288/e/local', {
   name: 'test/simple',
   data: {
     message: 'Hello from MCP',
-    userId: 'user-123'
+    userId: 'user-123',
   },
-  ts: Date.now()
-});
+  ts: Date.now(),
+})
 
-console.log('Event ID:', response.data.ids[0]);
+console.log('Event ID:', response.data.ids[0])
 ```
 
 ### 2. Проверка Статуса
 
 ```typescript
 // После отправки события, можно проверить статус
-const eventId = response.data.ids[0];
+const eventId = response.data.ids[0]
 
 // Polling до завершения
 const pollInterval = setInterval(async () => {
-  const status = await axios.get(
-    `http://127.0.0.1:8288/v1/runs/${eventId}`
-  );
+  const status = await axios.get(`http://127.0.0.1:8288/v1/runs/${eventId}`)
 
   if (status.data.status === 'Completed') {
-    clearInterval(pollInterval);
-    console.log('Result:', status.data.output);
+    clearInterval(pollInterval)
+    console.log('Result:', status.data.output)
   }
-}, 1000);
+}, 1000)
 ```
 
 ### 3. Batch Processing
@@ -308,18 +320,18 @@ const pollInterval = setInterval(async () => {
 const events = [
   { name: 'test/simple', data: { index: 1 } },
   { name: 'test/simple', data: { index: 2 } },
-  { name: 'test/simple', data: { index: 3 } }
-];
+  { name: 'test/simple', data: { index: 3 } },
+]
 
 const promises = events.map(event =>
   axios.post('http://127.0.0.1:8288/e/local', {
     ...event,
-    ts: Date.now()
+    ts: Date.now(),
   })
-);
+)
 
-const results = await Promise.all(promises);
-console.log('Sent:', results.length, 'events');
+const results = await Promise.all(promises)
+console.log('Sent:', results.length, 'events')
 ```
 
 ---
@@ -333,6 +345,7 @@ console.log('Sent:', results.length, 'events');
 **Причина**: Endpoint доступен только когда приложение подключено к dev server
 
 **Решение**: Запустить приложение с подключением к Inngest:
+
 ```bash
 npm run dev
 ```
@@ -383,12 +396,14 @@ jobs:
 ## 📚 Дополнительные Ресурсы
 
 ### Документация
+
 - [Inngest MCP Docs](https://www.inngest.com/docs/ai-dev-tools/mcp)
 - [MCP Specification](https://modelcontextprotocol.io)
 - [Inngest Dev Server](https://www.inngest.com/docs/dev-server)
 - [Claude Code MCP](https://docs.anthropic.com/claude/docs/mcp)
 
 ### Файлы в Проекте
+
 - `src/inngest_app/mcp-server.ts` - MCP сервер
 - `src/inngest_app/test-mcp.ts` - Тестовый скрипт
 - `src/inngest_app/test/mcp/README.md` - Полная документация
@@ -400,6 +415,7 @@ jobs:
 ## ✅ Итоговый Статус
 
 ### Задачи
+
 - ✅ Изучение документации Inngest MCP
 - ✅ Поиск существующих Inngest функций (28 найдено)
 - ✅ Подключение Inngest MCP к проекту
@@ -408,6 +424,7 @@ jobs:
 - ✅ Запуск тестов и проверка покрытия (95.7%)
 
 ### Результаты
+
 - **MCP Server**: Создан и функционирует
 - **Dev Server**: Запущен и работает
 - **Тесты**: 44/46 успешны (95.7%)
@@ -415,6 +432,7 @@ jobs:
 - **Документация**: Полная и подробная
 
 ### Рекомендации
+
 1. ✅ MCP интеграция готова к использованию
 2. ✅ Все функции могут быть протестированы через MCP
 3. ⚠️ Требуется запуск приложения для полного тестирования
@@ -427,6 +445,7 @@ jobs:
 Inngest MCP успешно интегрирован в проект с **95.7% покрытием тестами**. Все 28 Inngest функций полностью доступны через MCP interface и могут быть протестированы как локально, так и через Claude Code.
 
 **Система готова к продакшену и может использоваться для:**
+
 - Автоматизированного тестирования Inngest функций
 - Интерактивной разработки через Claude Code
 - CI/CD интеграции

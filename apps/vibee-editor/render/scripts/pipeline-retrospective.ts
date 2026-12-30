@@ -23,14 +23,21 @@ if (!process.env.DATABASE_URL) {
   console.error('[retro] нет DATABASE_URL')
   process.exit(1)
 }
-const LOOP_DIR = process.env.LOOP_DIR || path.resolve(process.cwd(), '../../../loop')
+const LOOP_DIR =
+  process.env.LOOP_DIR || path.resolve(process.cwd(), '../../../loop')
 const OUT = path.join(LOOP_DIR, 'RETROSPECTIVE.md')
 const HISTORY = path.join(LOOP_DIR, 'retro-history.json')
 const WINDOW_DAYS = Math.max(1, Number(process.argv[2]) || 7)
 
 /** Снапшот метрик каждого прогона: ретро перезаписывается, а тренд
  *  между прогонами (дельта постов/просмотров) живёт здесь. */
-type Snap = { at: string; windowDays: number; posts: number; views: number; stars: number }
+type Snap = {
+  at: string
+  windowDays: number
+  posts: number
+  views: number
+  stars: number
+}
 function readHistory(): Snap[] {
   try {
     return JSON.parse(fs.readFileSync(HISTORY, 'utf8'))
@@ -67,7 +74,9 @@ async function main() {
     const week = rows.filter(x => now - Date.parse(x.created_at) < windowMs)
 
     const L: string[] = []
-    L.push(`# РЕТРОСПЕКТИВА КОНВЕЙЕРА — ${new Date().toISOString()} (окно ${WINDOW_DAYS} дн)`)
+    L.push(
+      `# РЕТРОСПЕКТИВА КОНВЕЙЕРА — ${new Date().toISOString()} (окно ${WINDOW_DAYS} дн)`
+    )
     L.push('')
 
     // 1. Темп производства.
@@ -79,10 +88,14 @@ async function main() {
     const days = [...byDay.entries()].sort()
     const gapDays = WINDOW_DAYS - days.length
     L.push(`## Темп`)
-    L.push(`- постов за окно: ${week.length} (${(week.length / WINDOW_DAYS).toFixed(1)}/день); дней без публикаций: ${gapDays}`)
+    L.push(
+      `- постов за окно: ${week.length} (${(week.length / WINDOW_DAYS).toFixed(1)}/день); дней без публикаций: ${gapDays}`
+    )
     for (const [d, n] of days) L.push(`- ${d}: ${n}`)
     if (week.length < WINDOW_DAYS * 2)
-      L.push(`- ⚠️ данных мало (целился в 4/день, вышел ${week.length}/${WINDOW_DAYS}): конвейер стоял или был BLOCKED — выводы по стилям ниже предварительные`)
+      L.push(
+        `- ⚠️ данных мало (целился в 4/день, вышел ${week.length}/${WINDOW_DAYS}): конвейер стоял или был BLOCKED — выводы по стилям ниже предварительные`
+      )
     L.push('')
 
     // 2. A/B заголовков.
@@ -98,8 +111,12 @@ async function main() {
     for (const [style, e] of ab) {
       const avg = e.posts ? (e.views / e.posts).toFixed(1) : '0'
       const verdict =
-        e.posts >= 5 ? `${avg} ср. просмотров` : `мало постов (${e.posts}), не решено`
-      L.push(`- стиль ${style}: ${e.posts} постов, ${e.views} просмотров — ${verdict}`)
+        e.posts >= 5
+          ? `${avg} ср. просмотров`
+          : `мало постов (${e.posts}), не решено`
+      L.push(
+        `- стиль ${style}: ${e.posts} постов, ${e.views} просмотров — ${verdict}`
+      )
     }
     L.push('')
 
@@ -115,7 +132,9 @@ async function main() {
     L.push(`- средняя: ${avgVel.toFixed(2)}`)
     const top = [...withVel].sort((a, b) => b.vel - a.vel).slice(0, 5)
     for (const x of top)
-      L.push(`- «${x.name}» (id ${x.id}): ${x.vel.toFixed(2)} — всего ${x.views_count} за ${Math.round((now - Date.parse(x.created_at)) / 86400_000)} дн`)
+      L.push(
+        `- «${x.name}» (id ${x.id}): ${x.vel.toFixed(2)} — всего ${x.views_count} за ${Math.round((now - Date.parse(x.created_at)) / 86400_000)} дн`
+      )
     L.push('')
 
     // 4. Часы публикации (UTC) — где догоняют просмотры.
@@ -133,10 +152,19 @@ async function main() {
     L.push(`## Часы публикации (UTC) по средним просмотрам`)
     if (hours.length > 1 && week.length >= 10) {
       for (const x of hours.slice(0, 5))
-        L.push(`- ${String(x.h).padStart(2, '0')}:00 — ${x.avg.toFixed(1)} ср. (${x.posts} постов)`)
-      L.push(`- рекомендация расписания: слоты ${hours.slice(0, 2).map(x => String(x.h).padStart(2, '0') + ':00').join(' и ')} UTC держат разнос ≥3 ч`)
+        L.push(
+          `- ${String(x.h).padStart(2, '0')}:00 — ${x.avg.toFixed(1)} ср. (${x.posts} постов)`
+        )
+      L.push(
+        `- рекомендация расписания: слоты ${hours
+          .slice(0, 2)
+          .map(x => String(x.h).padStart(2, '0') + ':00')
+          .join(' и ')} UTC держат разнос ≥3 ч`
+      )
     } else {
-      L.push(`- данных пока ${week.length} постов: расписание остаётся «разнос 3 ч», пересчёт при ≥10`)
+      L.push(
+        `- данных пока ${week.length} постов: расписание остаётся «разнос 3 ч», пересчёт при ≥10`
+      )
     }
     L.push('')
 
@@ -147,7 +175,9 @@ async function main() {
     L.push(`## Итог`)
     const totalViews = week.reduce((a, x) => a + x.views_count, 0)
     const totalStars = week.reduce((a, x) => a + x.stars_count, 0)
-    L.push(`- за окно: ${week.length} постов, ${totalViews} просмотров, ${totalStars} звёзд; всего в ленте ${rows.length} постов`)
+    L.push(
+      `- за окно: ${week.length} постов, ${totalViews} просмотров, ${totalStars} звёзд; всего в ленте ${rows.length} постов`
+    )
 
     // Тренд к прошлому прогону: те же метрики, другое время.
     const history = readHistory()
@@ -165,14 +195,18 @@ async function main() {
       stars: totalStars,
     })
     fs.writeFileSync(HISTORY, JSON.stringify(history, null, 2))
-    L.push(`- следующая ретроспектива: когда окно наберёт ≥4/день × 7 дн (или 31.08)`)
+    L.push(
+      `- следующая ретроспектива: когда окно наберёт ≥4/день × 7 дн (или 31.08)`
+    )
     L.push('')
     L.push('---')
     L.push('Собрано автоматически, чтение без побочных эффектов.')
 
     fs.mkdirSync(LOOP_DIR, { recursive: true })
     fs.writeFileSync(OUT, L.join('\n'))
-    console.log(`[retro] ${OUT}: ${week.length} постов за ${WINDOW_DAYS} дн, средняя reach velocity ${avgVel.toFixed(2)}`)
+    console.log(
+      `[retro] ${OUT}: ${week.length} постов за ${WINDOW_DAYS} дн, средняя reach velocity ${avgVel.toFixed(2)}`
+    )
   } finally {
     await pool.end()
   }

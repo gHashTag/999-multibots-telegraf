@@ -1,11 +1,11 @@
-import React from 'react';
-import './VibeeMLSection.css';
+import React from 'react'
+import './VibeeMLSection.css'
 
 export const VibeeMLSection: React.FC = () => {
   return (
     <section className="token-section vibee-ml-section">
       <h2>🚀 VIBEE ML: Production-Ready GPU ML</h2>
-      
+
       <div className="vibee-ml-intro">
         <p className="vibee-ml-tagline">
           <strong>PyTorch Performance + BEAM Reliability</strong>
@@ -170,7 +170,9 @@ pub fn main() {
           </div>
           <div className="tradeoff-item reliability">
             <span className="tradeoff-label">But:</span>
-            <span className="tradeoff-value">Infinitely more reliable in production</span>
+            <span className="tradeoff-value">
+              Infinitely more reliable in production
+            </span>
           </div>
         </div>
       </div>
@@ -179,16 +181,16 @@ pub fn main() {
       <div className="vibee-ml-cta">
         <h3>Ready to Try?</h3>
         <div className="cta-buttons">
-          <a 
-            href="https://github.com/gHashTag/vibee-gleam/blob/main/gleam/WHY_VIBEE_ML.md" 
+          <a
+            href="https://github.com/gHashTag/vibee-gleam/blob/main/gleam/WHY_VIBEE_ML.md"
             className="cta-button primary"
             target="_blank"
             rel="noopener noreferrer"
           >
             📖 Full Documentation
           </a>
-          <a 
-            href="https://github.com/gHashTag/vibee-gleam" 
+          <a
+            href="https://github.com/gHashTag/vibee-gleam"
             className="cta-button secondary"
             target="_blank"
             rel="noopener noreferrer"
@@ -197,9 +199,10 @@ pub fn main() {
           </a>
         </div>
         <p className="cta-note">
-          <strong>VIBEE ML:</strong> Production-Ready GPU ML with BEAM Reliability
+          <strong>VIBEE ML:</strong> Production-Ready GPU ML with BEAM
+          Reliability
         </p>
       </div>
     </section>
-  );
-};
+  )
+}

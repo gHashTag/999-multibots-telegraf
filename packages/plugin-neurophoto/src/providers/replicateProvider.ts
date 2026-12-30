@@ -3,8 +3,8 @@
  * Provides context about image generation capabilities to the LLM
  */
 
-import { Provider, IAgentRuntime, Memory, State } from '@elizaos/core';
-import { DEFAULT_MODELS } from '../types/index.js';
+import { Provider, IAgentRuntime, Memory, State } from '@elizaos/core'
+import { DEFAULT_MODELS } from '../types/index.js'
 
 export const replicateProvider: Provider = {
   name: 'replicateProvider',
@@ -12,12 +12,9 @@ export const replicateProvider: Provider = {
   /**
    * Get context about image generation capabilities
    */
-  get: async (
-    runtime: IAgentRuntime,
-    message: Memory,
-    state?: State
-  ) => {
-    const defaultModel = runtime.getSetting('DEFAULT_MODEL') || DEFAULT_MODELS.FLUX_SCHNELL;
+  get: async (runtime: IAgentRuntime, message: Memory, state?: State) => {
+    const defaultModel =
+      runtime.getSetting('DEFAULT_MODEL') || DEFAULT_MODELS.FLUX_SCHNELL
 
     return {
       text: `
@@ -61,6 +58,6 @@ The system will automatically use the configured default model for all generatio
         defaultModel,
         supportedCommands: ['/neurophoto', 'нарисуй', 'создай изображение'],
       },
-    };
+    }
   },
-};
+}

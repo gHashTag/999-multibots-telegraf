@@ -11,7 +11,7 @@ export const myWizard = new Scenes.WizardScene<MyContext>(
   'wizard_id',
 
   // Step 0: Первый шаг (НЕ .enter() handler!)
-  async (ctx) => {
+  async ctx => {
     // Показываем сообщение/клавиатуру
     await ctx.reply('Message', keyboard)
 
@@ -21,13 +21,13 @@ export const myWizard = new Scenes.WizardScene<MyContext>(
   },
 
   // Step 1: Обработка ответа пользователя
-  async (ctx) => {
+  async ctx => {
     const input = ctx.message?.text
 
     // Обработка...
 
     // Переход на следующий шаг ИЛИ выход
-    ctx.wizard.next()  // или ctx.scene.leave()
+    ctx.wizard.next() // или ctx.scene.leave()
     return
   }
 )
@@ -64,6 +64,7 @@ await ctx.scene.enter('wizard_id')
 ### Почему нужен `ctx.scene.leave()`:
 
 Без `leave()` update (нажатие кнопки) "потребляется" текущей сценой ДО того, как wizard успевает его обработать. Это приводит к:
+
 - Wizard входит, но Step 0 получает "мертвый" update
 - Требуется второе нажатие для нормальной работы
 - Race condition между scene transition и update processing
@@ -77,10 +78,7 @@ import { Markup } from 'telegraf'
 
 await ctx.reply(
   'Choose option:',
-  Markup.keyboard([
-    ['Button 1', 'Button 2'],
-    ['Button 3']
-  ]).resize()  // ✅ .resize() для адаптации размера
+  Markup.keyboard([['Button 1', 'Button 2'], ['Button 3']]).resize() // ✅ .resize() для адаптации размера
 )
 ```
 
@@ -91,7 +89,7 @@ await ctx.reply(
   'Choose action:',
   Markup.inlineKeyboard([
     [Markup.button.callback('Option 1', 'callback_1')],
-    [Markup.button.callback('Option 2', 'callback_2')]
+    [Markup.button.callback('Option 2', 'callback_2')],
   ])
 )
 ```
@@ -99,22 +97,19 @@ await ctx.reply(
 ### Удаление клавиатуры:
 
 ```typescript
-await ctx.reply(
-  'Keyboard removed',
-  Markup.removeKeyboard()
-)
+await ctx.reply('Keyboard removed', Markup.removeKeyboard())
 ```
 
 ### Обработка reply keyboard buttons:
 
 ```typescript
 // Кнопки reply keyboard приходят как обычные текстовые сообщения
-bot.hears('Button 1', async (ctx) => {
+bot.hears('Button 1', async ctx => {
   await ctx.reply('You clicked Button 1')
 })
 
 // В wizard:
-async (ctx) => {
+async ctx => {
   const text = ctx.message?.text
   if (text === 'Button 1') {
     // Handle...
@@ -125,7 +120,7 @@ async (ctx) => {
 ### Обработка inline keyboard callbacks:
 
 ```typescript
-bot.action('callback_1', async (ctx) => {
+bot.action('callback_1', async ctx => {
   await ctx.answerCbQuery('Processing...')
   await ctx.editMessageText('Option 1 selected')
 })
@@ -136,20 +131,22 @@ bot.action('callback_1', async (ctx) => {
 ### Issue 1: "Keyboard не показывается"
 
 **Причины:**
+
 1. Reply не отправляется (ранний return)
 2. Keyboard создается неправильно
 3. Reply отправляется, но wizard сразу переходит на следующий шаг
 
 **Решение:**
+
 ```typescript
 // ✅ Правильно:
-await ctx.reply('Message', keyboard)  // Дождаться отправки
-ctx.wizard.next()  // Потом перейти
+await ctx.reply('Message', keyboard) // Дождаться отправки
+ctx.wizard.next() // Потом перейти
 return
 
 // ❌ Неправильно:
-ctx.reply('Message', keyboard)  // Без await
-return ctx.wizard.next()  // Сразу переход
+ctx.reply('Message', keyboard) // Без await
+return ctx.wizard.next() // Сразу переход
 ```
 
 ### Issue 2: "Wizard требует два нажатия"
@@ -157,25 +154,28 @@ return ctx.wizard.next()  // Сразу переход
 **Причина:** Нет `ctx.scene.leave()` перед `ctx.scene.enter()`
 
 **Решение:**
+
 ```typescript
 // CheckBalanceScene или другая точка входа:
-await ctx.scene.leave()  // ✅ Обязательно!
+await ctx.scene.leave() // ✅ Обязательно!
 await ctx.scene.enter('wizard_id')
 ```
 
 ### Issue 3: "Wizard зависает на первом шаге"
 
 **Причины:**
+
 1. Забыли `ctx.wizard.next()` в первом шаге
 2. Ранний return до `ctx.wizard.next()`
 3. Error в первом шаге
 
 **Решение:**
+
 ```typescript
-async (ctx) => {
+async ctx => {
   try {
     await ctx.reply('Step 1')
-    ctx.wizard.next()  // ✅ ОБЯЗАТЕЛЬНО
+    ctx.wizard.next() // ✅ ОБЯЗАТЕЛЬНО
     return
   } catch (error) {
     console.error('Step 1 error:', error)
@@ -189,27 +189,26 @@ async (ctx) => {
 **Причина:** Попытка использовать `ctx.wizard` в `.enter()` handler
 
 **Решение:**
+
 ```typescript
 // ❌ НЕПРАВИЛЬНО: .enter() handler
-myWizard.enter(async (ctx) => {
+myWizard.enter(async ctx => {
   await ctx.reply('Entered')
-  ctx.wizard.next()  // ❌ ctx.wizard не существует здесь!
+  ctx.wizard.next() // ❌ ctx.wizard не существует здесь!
 })
 
 // ✅ ПРАВИЛЬНО: Первый шаг wizard
-export const myWizard = new Scenes.WizardScene(
-  'my_wizard',
-  async (ctx) => {
-    await ctx.reply('Entered')
-    ctx.wizard.next()  // ✅ ctx.wizard существует здесь!
-    return
-  }
-)
+export const myWizard = new Scenes.WizardScene('my_wizard', async ctx => {
+  await ctx.reply('Entered')
+  ctx.wizard.next() // ✅ ctx.wizard существует здесь!
+  return
+})
 ```
 
 ### Issue 5: "Update consumption race condition"
 
 **Симптомы:**
+
 - Кнопка нажата, но wizard не реагирует
 - Требуется второе нажатие
 - Logs показывают wizard entered, но step 0 не выполняется
@@ -217,10 +216,11 @@ export const myWizard = new Scenes.WizardScene(
 **Причина:** Update "употребляется" между scene transition
 
 **Решение:**
+
 ```typescript
 // В точке входа (CheckBalanceScene):
-await ctx.scene.leave()  // ✅ Выходим ИЗ текущей сцены
-await ctx.scene.enter('wizard')  // ✅ Входим В wizard
+await ctx.scene.leave() // ✅ Выходим ИЗ текущей сцены
+await ctx.scene.enter('wizard') // ✅ Входим В wizard
 
 // БЕЗ scene.leave():
 // 1. User нажимает кнопку -> Update A
@@ -241,14 +241,14 @@ await ctx.reply('Message')
 await ctx.scene.enter('wizard')
 
 // ❌ НЕПРАВИЛЬНО
-ctx.reply('Message')  // Без await
-ctx.scene.enter('wizard')  // Без await
+ctx.reply('Message') // Без await
+ctx.scene.enter('wizard') // Без await
 ```
 
 ### 2. Обрабатывай ошибки в каждом шаге
 
 ```typescript
-async (ctx) => {
+async ctx => {
   try {
     // Step logic...
     ctx.wizard.next()
@@ -264,13 +264,13 @@ async (ctx) => {
 ### 3. Валидируй input ПЕРЕД обработкой
 
 ```typescript
-async (ctx) => {
+async ctx => {
   const message = ctx.message
 
   // ✅ Валидация сначала
   if (!message || !('text' in message)) {
     await ctx.reply('Please send text')
-    return  // Остаёмся на том же шаге
+    return // Остаёмся на том же шаге
   }
 
   const text = message.text
@@ -284,7 +284,7 @@ async (ctx) => {
 // ✅ ПРАВИЛЬНО
 await ctx.reply('Message')
 ctx.wizard.next()
-return  // Предотвращает дальнейшее выполнение
+return // Предотвращает дальнейшее выполнение
 
 // ❌ НЕПРАВИЛЬНО (может привести к двойной отправке)
 await ctx.reply('Message')
@@ -295,7 +295,7 @@ ctx.wizard.next()
 ### 5. Логируй критические моменты
 
 ```typescript
-async (ctx) => {
+async ctx => {
   console.log('[WIZARD] Step 1 started, user:', ctx.from?.id)
   console.log('[WIZARD] Current cursor:', ctx.wizard?.cursor)
 
@@ -358,12 +358,12 @@ const imageUrl = ctx.session.imageUrl
 ### Context Properties
 
 ```typescript
-ctx.from?.id  // User Telegram ID
-ctx.chat?.id  // Chat ID
-ctx.message  // Current message
-ctx.scene  // Scene manager
-ctx.wizard  // Wizard manager (только в WizardScene)
-ctx.session  // Session data
+ctx.from?.id // User Telegram ID
+ctx.chat?.id // Chat ID
+ctx.message // Current message
+ctx.scene // Scene manager
+ctx.wizard // Wizard manager (только в WizardScene)
+ctx.session // Session data
 ```
 
 ## 8. Unified Config Integration
@@ -371,7 +371,10 @@ ctx.session  // Session data
 При использовании unified-video-models.config.ts:
 
 ```typescript
-import { generateModelKeyboard, parseModelButton } from '@/config/unified-video-models.config'
+import {
+  generateModelKeyboard,
+  parseModelButton,
+} from '@/config/unified-video-models.config'
 
 // Создание клавиатуры
 const keyboardRows = generateModelKeyboard('image', isRu)
@@ -385,18 +388,22 @@ const parsed = parseModelButton(ctx.message.text)
 ## 9. Common Error Messages & Fixes
 
 ### "Cannot read property 'next' of undefined"
+
 **Причина:** `ctx.wizard` не существует (не в wizard или в .enter())
 **Решение:** Используй первый шаг wizard, не .enter() handler
 
 ### "Update was already acknowledged"
+
 **Причина:** Двойной answerCbQuery на inline keyboard
 **Решение:** Вызывай answerCbQuery только один раз
 
 ### "Message can't be edited"
+
 **Причина:** Попытка редактировать старое сообщение
 **Решение:** Отправь новое сообщение вместо editMessageText
 
 ### "Bot was blocked by the user"
+
 **Причина:** Пользователь заблокировал бота
 **Решение:** Обработай ошибку gracefully, не крашь процесс
 

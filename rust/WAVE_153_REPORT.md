@@ -19,6 +19,7 @@ Wave 153 addresses sentinel-value propagation across ~30 Telegram bot handlers, 
 **Problem:** ~30 handlers extracted the user's Telegram ID with `msg.from.as_ref().map(|u| u.id.0 as i64).unwrap_or(0)`. A `tid == 0` is a sentinel that should never proceed with chargeable or stateful operations, yet many handlers passed it directly to DB calls and balance deductions.
 
 **Fix:** Added an early-return guard immediately after every `tid` / `telegram_id` extraction:
+
 ```rust
 let tid = msg.from.as_ref().map(|u| u.id.0 as i64).unwrap_or(0);
 if tid == 0 {
@@ -38,6 +39,7 @@ if tid == 0 {
 **Problem:** `FRONTEND_URL` values were parsed with `HeaderValue::from_str(&o).unwrap_or(HeaderValue::from_static("*"))`. An invalid origin string silently fell back to the wildcard `*`, which is a security regression.
 
 **Fix:**
+
 - Replaced the `map(...).unwrap_or(...)` with an explicit `for` loop that `match`es each origin.
 - Invalid origins are logged with `tracing::warn!` and skipped.
 - If ALL origins are invalid, the system logs a warning and falls back to `Any`.
@@ -53,6 +55,7 @@ if tid == 0 {
 **Problem:** `AiOrchestrator::check_status()` and `get_result()` called provider methods directly without any timeout. A slow provider could hang these calls indefinitely.
 
 **Fix:** Wrapped both methods in `tokio::time::timeout(Duration::from_secs(30), ...)`:
+
 ```rust
 match tokio::time::timeout(Duration::from_secs(30), provider.check_status(generation_id)).await {
     Ok(result) => result,
@@ -104,15 +107,18 @@ cargo check --target aarch64-apple-darwin
 ## Cooperation Variants for Wave 154
 
 **Variant A: Deep Defence**
+
 - Replace remaining `unwrap_or_default()` on `state.images` and other state fields with explicit guards.
 - Add `#[tracing::instrument]` to all remaining async HTTP handlers.
 - Add `tokio::time::timeout` to provider `cancel` trait methods.
 
 **Variant B: Observability First**
+
 - Add Prometheus counters for: telegram_id sentinel guards triggered, CORS origin validation failures, orchestrator status timeouts, serde serialization failures.
 - Build a Grafana dashboard JSON.
 
 **Variant C: Penetration Simulation**
+
 - Write a chaos binary that simulates: missing `msg.from` (tid == 0), invalid CORS origins, slow provider status/result responses, and malformed JSON payloads.
 - Integrate into CI.
 

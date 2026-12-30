@@ -14,7 +14,7 @@ Wave 172 fixes a **CRITICAL** poison-pill infinite retry in the job queue, adds 
 
 ## Literature
 
-- Microsoft, *Async Rust: From Futures to Production* Ch.13 — supervisor loops, panic recovery: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
+- Microsoft, _Async Rust: From Futures to Production_ Ch.13 — supervisor loops, panic recovery: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
 - Stripe API Docs — SSRF prevention in webhook URL handling: https://stripe.com/docs/security
 - OWASP SSRF Cheat Sheet — URL validation patterns: https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
 
@@ -29,6 +29,7 @@ Wave 172 fixes a **CRITICAL** poison-pill infinite retry in the job queue, adds 
 `retry_stuck` previously reset `attempts = 0` for stuck jobs. If a job handler panicked, the row stayed `running`. After the stuck timeout, `retry_stuck` found it (`attempts < max_attempts`) and reset it to `queued` with `attempts = 0`. The job panicked again, and the cycle repeated forever — permanently consuming a worker slot every 300 seconds.
 
 **Fix:**
+
 - Removed `attempts = 0` from the UPDATE. Stuck jobs keep their attempt count.
 - Added a second query for jobs where `attempts >= max_attempts`: move them to `failed` with error `"Job stuck and max attempts exhausted"`.
 - The worker's existing `attempts >= max_attempts` check on failure now correctly triggers after a bounded number of retries.
@@ -48,6 +49,7 @@ Wave 172 fixes a **CRITICAL** poison-pill infinite retry in the job queue, adds 
 `validate_result_url` (scheme check, loopback/private IP rejection, credential guard) was only applied to webhook ingress. In the outbound success path (`handle_generation_job`), the provider's result URL was written directly to the DB. A compromised provider could return an internal URL (`file:///etc/passwd`, `http://localhost:8080/admin`) that would be persisted and later served to users.
 
 **Fix:**
+
 - Moved `validate_result_url` to `trios_mb_types::utils` so it's reusable across crates.
 - Applied it to `result.result_url` in `handle_generation_job` before `update_generation_status_owned`.
 - On validation failure, log a `warn!` with the truncated URL and reason, then store `None` instead of the bad URL.
@@ -68,6 +70,7 @@ The Scraping job stub logged the entire `job.payload` (`serde_json::Value`) incl
 URL validation only checked `text.contains("instagram.com")`, permitting SSRF via subdomains (`evil-instagram.com`), URL-encoded characters, or embedded credentials (`http://user:pass@instagram.com.evil.com`).
 
 **Fix:**
+
 - Parse with `url::Url`.
 - Enforce exact host whitelist (`instagram.com`, `www.instagram.com`).
 - Reject non-HTTP/HTTPS schemes.

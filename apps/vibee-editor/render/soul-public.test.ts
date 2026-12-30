@@ -30,7 +30,9 @@ describe('чтение открыто', () => {
      * Спутав их, агент пойдёт искать несуществующего человека или решит, что
      * существующему нечего сказать. Оба вывода неверны и оба тихие.
      */
-    expect(СЕРВЕР).toMatch(/sendJson\(res, 404, \{ success: false, error: 'not found' \}\)/)
+    expect(СЕРВЕР).toMatch(
+      /sendJson\(res, 404, \{ success: false, error: 'not found' \}\)/
+    )
     expect(СЕРВЕР).toContain("soul: r.rows[0].content ?? ''")
   })
 })
@@ -39,7 +41,9 @@ describe('правка закрыта', () => {
   it('маршрут SOUL отвечает только на GET', () => {
     // Пусть попытка записать по тому же адресу не найдёт обработчика вовсе,
     // а не окажется «почти защищённой».
-    expect(СЕРВЕР).toMatch(/req\.url\?\.startsWith\('\/api\/soul\/'\) && req\.method === 'GET'/)
+    expect(СЕРВЕР).toMatch(
+      /req\.url\?\.startsWith\('\/api\/soul\/'\) && req\.method === 'GET'/
+    )
   })
 
   it('инструмент чужого SOUL — только чтение', () => {

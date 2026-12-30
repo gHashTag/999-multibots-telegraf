@@ -1,1 +1,6 @@
-export { Skeleton, SkeletonAvatar, SkeletonText, SkeletonCard } from './Skeleton';
+export {
+  Skeleton,
+  SkeletonAvatar,
+  SkeletonText,
+  SkeletonCard,
+} from './Skeleton'

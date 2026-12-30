@@ -1,18 +1,21 @@
 # Wave 180 Plan
 
 Date: 2026-06-16  
-Status: IN PROGRESS  
+Status: IN PROGRESS
 
 ## Literature Review
 
 ### 1. Strict Deserialization for API Contracts
-Michael Nygard, *Release It!* 2nd Ed. — "Integration Points" chapter: external API drift is a common source of production failures. Silent truncation of unknown fields masks both provider changes and injection attempts. `deny_unknown_fields` converts silent truncation into an observable error, giving operators an early warning and preventing downstream logic from acting on missing data.
+
+Michael Nygard, _Release It!_ 2nd Ed. — "Integration Points" chapter: external API drift is a common source of production failures. Silent truncation of unknown fields masks both provider changes and injection attempts. `deny_unknown_fields` converts silent truncation into an observable error, giving operators an early warning and preventing downstream logic from acting on missing data.
 
 ### 2. State Machine Consistency Under Memory Pressure
-Martin Kleppmann, *Designing Data-Intensive Applications* — In-memory state machines with TTL eviction must treat expired state as a **terminal reset condition**. Using `unwrap_or_default()` on optional state fields produces logically invalid output (empty collections) that downstream logic cannot distinguish from genuinely empty user input. The correct pattern is an explicit guard that returns the user to the menu with a clear message.
+
+Martin Kleppmann, _Designing Data-Intensive Applications_ — In-memory state machines with TTL eviction must treat expired state as a **terminal reset condition**. Using `unwrap_or_default()` on optional state fields produces logically invalid output (empty collections) that downstream logic cannot distinguish from genuinely empty user input. The correct pattern is an explicit guard that returns the user to the menu with a clear message.
 
 ### 3. Observability at Service Boundaries
-Google SRE Book, *Site Reliability Engineering* — Distributed traces must cover every user-facing entrypoint. Without spans on async handlers, latency attribution fails and root-cause analysis requires code-level debugging. `tracing::instrument(skip_all)` on every `pub async fn` that serves user requests is the minimum viable tracing posture.
+
+Google SRE Book, _Site Reliability Engineering_ — Distributed traces must cover every user-facing entrypoint. Without spans on async handlers, latency attribution fails and root-cause analysis requires code-level debugging. `tracing::instrument(skip_all)` on every `pub async fn` that serves user requests is the minimum viable tracing posture.
 
 ## Selected Fixes
 
@@ -21,6 +24,7 @@ Google SRE Book, *Site Reliability Engineering* — Distributed traces must cove
 **Problem:** The core provider module `GOLD-RING-PR00` contains 35 inbound deserialization structs across 8 files that lack `#[serde(deny_unknown_fields)]`. When external AI providers or payment gateways return unexpected fields (API version drift, schema changes, or compromise), serde silently ignores them. This can mask errors, hide injected data, or cause logic bugs.
 
 **Files:**
+
 - `rings/GOLD-RING-PR00/src/fal.rs` — 8 structs
 - `rings/GOLD-RING-PR00/src/infisical.rs` — 1 struct
 - `rings/GOLD-RING-PR00/src/kie.rs` — 5 structs

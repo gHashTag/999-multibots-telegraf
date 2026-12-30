@@ -15,6 +15,7 @@ Three distinct fixes were implemented: a MEDIUM-severity sentinel guard that pre
 ## Fix 1 — MEDIUM: Sentinel guard in `is_super_admin`
 
 ### Finding
+
 `SILVER-RING-TG00/src/access.rs` defines `load_mandatory_i64`, which returns `0` when the `SUPER_ADMIN_ID` environment variable is missing or non-numeric (introduced in Wave 185 to eliminate startup panics). The function `is_super_admin(user_id)` performs a direct equality check:
 
 ```rust
@@ -26,11 +27,13 @@ pub fn is_super_admin(user_id: i64) -> bool {
 If `SUPER_ADMIN_ID` is `0`, then `is_super_admin(0)` returns `true`. Although no real Telegram user has ID 0, the sentinel value is now treated as a valid privileged identity. This violates the principle that sentinel values must never satisfy security predicates.
 
 ### Literature
+
 **CWE-754 — Improper Check for Unusual or Exceptional Conditions:** "The software does not check or incorrectly checks for unusual or exceptional conditions that are not expected to occur frequently during normal operation of the software." Treating a sentinel as a valid identity is precisely such a missed check.
 
 **Rust Secure Coding Guidelines:** "Security-critical predicates must explicitly reject sentinel, default, and uninitialized values."
 
 ### Implementation
+
 Added an early-return guard that unconditionally rejects the sentinel value:
 
 ```rust
@@ -47,9 +50,11 @@ pub fn is_super_admin(user_id: i64) -> bool {
 The constant makes the intent explicit and simplifies audits.
 
 ### Verification
+
 ```bash
 cargo test --package trios-mb-tg
 ```
+
 79 tests passed; `super_admin_check` still validates that the configured admin ID is recognized, and the sentinel `0` is now implicitly rejected.
 
 ---
@@ -57,6 +62,7 @@ cargo test --package trios-mb-tg
 ## Fix 2 — MEDIUM: De-hardcode bot names in `has_parsing_access`
 
 ### Finding
+
 `has_parsing_access` in `SILVER-RING-TG00/src/access.rs` used two literal strings to map bot usernames to staff lists:
 
 ```rust
@@ -70,11 +76,13 @@ match bot_name {
 If a bot username is changed (branding update, username squatting resolution, multi-environment deployment), the access-control rule breaks silently. Staff members would suddenly lose parsing access without any error being emitted. Hardcoded identifiers constitute CWE-547.
 
 ### Literature
+
 **CWE-547 — Use of Hard-coded Security-relevant Constants:** "The product uses hard-coded constants instead of configuration values or user input."
 
 **The Twelve-Factor App — Config:** "Store config in the environment."
 
 ### Implementation
+
 1. Introduced `load_bot_name(env_var: &str, fallback: &str)` helper that reads an environment variable and falls back to the legacy hardcoded name with a warning log.
 2. Added two `LazyLock<String>` statics:
    - `HAIM_GROUP_BOT_NAME` → `HAIM_GROUP_BOT_NAME` env var, fallback `"HaimGroupMedia_bot"`
@@ -92,11 +100,13 @@ match bot_name {
 Backward compatibility is preserved: existing deployments that do not set the new env vars continue to work exactly as before.
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-tg
 cargo check --package trios-mb-app
 cargo test --package trios-mb-tg
 ```
+
 All green.
 
 ---
@@ -104,33 +114,38 @@ All green.
 ## Fix 3 — LOW: Distributed tracing on registry access-control methods
 
 ### Finding
+
 `SILVER-RING-TG00/src/registry.rs` exposes several public methods that enforce security policy (`check_access`, `is_transition_allowed`, `get_allowed_transitions`) and perform lookups (`get`, `by_category`, `by_access_level`, `active_scenes`). None of them carried `#[tracing::instrument]`, making unauthorized access attempts and transition bypasses invisible in distributed traces.
 
 ### Literature
+
 **OWASP Logging Cheat Sheet:** "Log all authentication and authorization decisions."
 
 **Google SRE Book, Chapter 17:** "Observability is a prerequisite for security."
 
 ### Implementation
+
 Added `#[tracing::instrument(skip(self), fields(...))]` to seven public methods:
 
-| Method | Traced fields |
-|--------|---------------|
-| `get` | `scene_id = %id.scene_name()` |
-| `by_category` | `category = ?category` |
-| `by_access_level` | `access = ?access` |
-| `active_scenes` | (none) |
-| `check_access` | `scene_id = %id.scene_name()`, `is_subscriber`, `is_admin` |
-| `is_transition_allowed` | `from = %from.scene_name()`, `to = %to.scene_name()` |
-| `get_allowed_transitions` | `from = %from.scene_name()` |
+| Method                    | Traced fields                                              |
+| ------------------------- | ---------------------------------------------------------- |
+| `get`                     | `scene_id = %id.scene_name()`                              |
+| `by_category`             | `category = ?category`                                     |
+| `by_access_level`         | `access = ?access`                                         |
+| `active_scenes`           | (none)                                                     |
+| `check_access`            | `scene_id = %id.scene_name()`, `is_subscriber`, `is_admin` |
+| `is_transition_allowed`   | `from = %from.scene_name()`, `to = %to.scene_name()`       |
+| `get_allowed_transitions` | `from = %from.scene_name()`                                |
 
 `skip(self)` avoids serializing the entire registry HashMap into trace attributes.
 
 ### Verification
+
 ```bash
 cargo check --package trios-mb-tg
 cargo test --package trios-mb-tg
 ```
+
 Compiles cleanly and all 79 tests pass.
 
 ---
@@ -144,10 +159,10 @@ Compiles cleanly and all 79 tests pass.
 
 ## Compilation & Test Summary
 
-| Crate | Check | Test |
-|-------|-------|------|
-| `trios-mb-tg` | ✅ | ✅ 79 passed |
-| `trios-mb-app` | ✅ | — |
+| Crate          | Check | Test         |
+| -------------- | ----- | ------------ |
+| `trios-mb-tg`  | ✅    | ✅ 79 passed |
+| `trios-mb-app` | ✅    | —            |
 
 No compiler warnings, no clippy regressions.
 

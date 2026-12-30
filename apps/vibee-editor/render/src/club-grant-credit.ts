@@ -15,7 +15,12 @@ type Queryable = { query: (sql: string, params?: unknown[]) => Promise<any> }
 
 export async function creditClubGrant(
   pool: Queryable,
-  g: { telegramId: string; tokens: number; ref: string; grant: 'owner' | 'keeper' }
+  g: {
+    telegramId: string
+    tokens: number
+    ref: string
+    grant: 'owner' | 'keeper'
+  }
 ): Promise<{ credited: boolean; reason?: string }> {
   if (!(g.tokens > 0) || !g.telegramId) {
     return { credited: false, reason: 'no amount or recipient' }

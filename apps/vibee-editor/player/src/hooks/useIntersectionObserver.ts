@@ -1,16 +1,16 @@
-import { useState, useEffect, useRef, type RefObject } from 'react';
+import { useState, useEffect, useRef, type RefObject } from 'react'
 
 interface UseIntersectionObserverOptions {
-  threshold?: number | number[];
-  root?: Element | null;
-  rootMargin?: string;
-  freezeOnceVisible?: boolean;
+  threshold?: number | number[]
+  root?: Element | null
+  rootMargin?: string
+  freezeOnceVisible?: boolean
 }
 
 interface UseIntersectionObserverResult {
-  ref: RefObject<HTMLDivElement | null>;
-  isVisible: boolean;
-  entry: IntersectionObserverEntry | null;
+  ref: RefObject<HTMLDivElement | null>
+  isVisible: boolean
+  entry: IntersectionObserverEntry | null
 }
 
 /**
@@ -40,45 +40,45 @@ export function useIntersectionObserver(
     root = null,
     rootMargin = '50px',
     freezeOnceVisible = false,
-  } = options;
+  } = options
 
-  const ref = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [entry, setEntry] = useState<IntersectionObserverEntry | null>(null);
+  const ref = useRef<HTMLDivElement>(null)
+  const [isVisible, setIsVisible] = useState(false)
+  const [entry, setEntry] = useState<IntersectionObserverEntry | null>(null)
 
-  const frozen = isVisible && freezeOnceVisible;
+  const frozen = isVisible && freezeOnceVisible
 
   useEffect(() => {
-    const element = ref.current;
-    if (!element || frozen) return;
+    const element = ref.current
+    if (!element || frozen) return
 
     // Check for IntersectionObserver support
     if (!('IntersectionObserver' in window)) {
       // Fallback: assume visible for older browsers
-      setIsVisible(true);
-      return;
+      setIsVisible(true)
+      return
     }
 
     const observer = new IntersectionObserver(
       ([observerEntry]) => {
-        setEntry(observerEntry);
-        setIsVisible(observerEntry.isIntersecting);
+        setEntry(observerEntry)
+        setIsVisible(observerEntry.isIntersecting)
       },
       {
         threshold,
         root,
         rootMargin,
       }
-    );
+    )
 
-    observer.observe(element);
+    observer.observe(element)
 
     return () => {
-      observer.disconnect();
-    };
-  }, [threshold, root, rootMargin, frozen]);
+      observer.disconnect()
+    }
+  }, [threshold, root, rootMargin, frozen])
 
-  return { ref, isVisible, entry };
+  return { ref, isVisible, entry }
 }
 
 /**
@@ -89,17 +89,13 @@ export function useIntersectionObserverCallback(
   callback: (entry: IntersectionObserverEntry) => void,
   options: UseIntersectionObserverOptions = {}
 ): RefObject<HTMLDivElement | null> {
-  const {
-    threshold = 0.1,
-    root = null,
-    rootMargin = '50px',
-  } = options;
+  const { threshold = 0.1, root = null, rootMargin = '50px' } = options
 
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
+    const element = ref.current
+    if (!element) return
 
     if (!('IntersectionObserver' in window)) {
       // Fallback for older browsers - just call with visible
@@ -111,29 +107,29 @@ export function useIntersectionObserverCallback(
         intersectionRect: element.getBoundingClientRect(),
         rootBounds: null,
         time: Date.now(),
-      } as IntersectionObserverEntry);
-      return;
+      } as IntersectionObserverEntry)
+      return
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        callback(entry);
+        callback(entry)
       },
       {
         threshold,
         root,
         rootMargin,
       }
-    );
+    )
 
-    observer.observe(element);
+    observer.observe(element)
 
     return () => {
-      observer.disconnect();
-    };
-  }, [callback, threshold, root, rootMargin]);
+      observer.disconnect()
+    }
+  }, [callback, threshold, root, rootMargin])
 
-  return ref;
+  return ref
 }
 
-export default useIntersectionObserver;
+export default useIntersectionObserver

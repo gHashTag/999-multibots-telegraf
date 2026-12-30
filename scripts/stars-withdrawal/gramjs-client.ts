@@ -29,9 +29,14 @@ export class GramJSClient {
   constructor(config: GramJSConfig) {
     this.session = new StringSession(config.sessionString || '')
 
-    this.client = new TelegramClient(this.session, config.apiId, config.apiHash, {
-      connectionRetries: 5,
-    })
+    this.client = new TelegramClient(
+      this.session,
+      config.apiId,
+      config.apiHash,
+      {
+        connectionRetries: 5,
+      }
+    )
   }
 
   /**
@@ -41,10 +46,12 @@ export class GramJSClient {
     console.log('Подключение к Telegram...')
 
     await this.client.start({
-      phoneNumber: async () => await this.promptInput('Введите номер телефона: '),
+      phoneNumber: async () =>
+        await this.promptInput('Введите номер телефона: '),
       password: async () => await this.promptInput('Введите 2FA пароль: '),
-      phoneCode: async () => await this.promptInput('Введите код из Telegram: '),
-      onError: (err) => console.error('Ошибка:', err),
+      phoneCode: async () =>
+        await this.promptInput('Введите код из Telegram: '),
+      onError: err => console.error('Ошибка:', err),
     })
 
     console.log('Подключено!')
@@ -54,7 +61,9 @@ export class GramJSClient {
     if (newSession && newSession !== this.session.save()) {
       console.log('\nНовый TELEGRAM_SESSION_STRING:')
       console.log(newSession)
-      console.log('\nДобавьте его в .env для использования без повторной авторизации\n')
+      console.log(
+        '\nДобавьте его в .env для использования без повторной авторизации\n'
+      )
     }
   }
 
@@ -109,7 +118,10 @@ export class GramJSClient {
     const passwordInfo = await this.client.invoke(new Api.account.GetPassword())
 
     // Создать SRP проверку пароля
-    const srpPassword = await this.client.computePasswordCheck(passwordInfo, password)
+    const srpPassword = await this.client.computePasswordCheck(
+      passwordInfo,
+      password
+    )
 
     // Запросить URL для вывода
     const result = await this.client.invoke(
@@ -146,8 +158,8 @@ export class GramJSClient {
       output: process.stdout,
     })
 
-    return new Promise((resolve) => {
-      rl.question(question, (answer) => {
+    return new Promise(resolve => {
+      rl.question(question, answer => {
         rl.close()
         resolve(answer.trim())
       })

@@ -14,7 +14,7 @@ Wave 171 closes the overflow gap in the TON gateway (missed in Wave 170), harden
 
 ## Literature
 
-- Microsoft, *Async Rust: From Futures to Production* Ch.13 — supervisor loops, `JoinSet`, and panic recovery patterns: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
+- Microsoft, _Async Rust: From Futures to Production_ Ch.13 — supervisor loops, `JoinSet`, and panic recovery patterns: https://microsoft.github.io/RustTraining/async-book/ch13-production-patterns.html
 - Stripe API Docs — amounts in smallest currency unit for exact financial math: https://stripe.com/docs/currencies
 - OWASP API Security Top 10 2023 — Broken Object Level Authorization, Excessive Data Exposure: https://owasp.org/API-Security/editions/2023/en/0x11-t10/
 
@@ -40,10 +40,12 @@ if amount > MAX_TON_AMOUNT {
 **Files:** `rings/SILVER-RING-SC00/src/store.rs`, `rings/BRONZE-RING-APP/src/main.rs`
 
 `InfisicalStore::new` previously used `reqwest::Client::new()` with no timeout, no connect timeout, and default redirect policy (follows up to 10 redirects). This could:
+
 - Hang forever if Infisical API is slow or down
 - Be vulnerable to SSRF via redirect if the Infisical API domain were compromised
 
 Now the client is built with:
+
 ```rust
 Client::builder()
     .timeout(Duration::from_secs(30))
@@ -61,6 +63,7 @@ The constructor now returns `Result<Self, AppError>` and the call site in `main.
 The `retry_stuck` UPDATE previously had no LIMIT. During a large outage, millions of stuck jobs could be updated in a single query, holding a table lock and generating massive WAL.
 
 Now the query uses a sub-select with `LIMIT 1000`:
+
 ```sql
 UPDATE job_queue
 SET status = 'queued', attempts = 0, started_at = NULL, updated_at = NOW()
@@ -78,6 +81,7 @@ The maintenance loop processes remaining stuck jobs on subsequent ticks.
 ### 4. Eliminate Silent `get_balance` Error Swallowing
 
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/balance.rs`
 - `rings/SILVER-RING-SN00/src/generation_utils.rs`
 - `rings/SILVER-RING-SN00/src/handlers.rs`
@@ -85,6 +89,7 @@ The maintenance loop processes remaining stuck jobs on subsequent ticks.
 Three handler sites previously used `db.get_balance(tid).await.unwrap_or(0.0)`. If the DB was temporarily unavailable, users saw "balance: 0" instead of an error, creating both poor UX and an operational blind spot.
 
 All three now use explicit `match`:
+
 - `balance.rs` and `handlers.rs`: propagate the error, log at `error!` level, and return a localized "service temporarily unavailable" message to the user.
 - `generation_utils.rs`: in the insufficient-funds branch, `get_balance` failure is logged but the handler still shows 0.0 (the user is already being denied service; the priority is not to panic).
 

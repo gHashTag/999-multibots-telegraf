@@ -38,7 +38,7 @@ import {
 } from './avatar'
 
 // Media props group
-export const mediaPropsAtom = atom((get) => ({
+export const mediaPropsAtom = atom(get => ({
   lipSyncVideo: get(lipSyncVideoAtom),
   coverImage: get(coverImageAtom),
   backgroundMusic: get(backgroundMusicAtom),
@@ -47,32 +47,32 @@ export const mediaPropsAtom = atom((get) => ({
 }))
 
 // Effects props group
-export const effectsPropsAtom = atom((get) => ({
+export const effectsPropsAtom = atom(get => ({
   vignetteStrength: get(vignetteStrengthAtom),
   colorCorrection: get(colorCorrectionAtom),
 }))
 
 // Caption props group
-export const captionPropsAtom = atom((get) => ({
+export const captionPropsAtom = atom(get => ({
   captions: get(captionsAtom),
   captionStyle: get(captionStyleAtom),
   showCaptions: get(showCaptionsAtom),
 }))
 
 // Avatar props group (combines avatar config)
-export const avatarPropsAtom = atom((get) => ({
+export const avatarPropsAtom = atom(get => ({
   ...get(avatarConfigAtom),
 }))
 
 // Split mode props group
-export const splitModePropsAtom = atom((get) => ({
+export const splitModePropsAtom = atom(get => ({
   ...get(splitAvatarSettingsAtom),
 }))
 
 // Fullscreen mode props group
-export const fullscreenModePropsAtom = atom((get) => ({
+export const fullscreenModePropsAtom = atom(get => ({
   ...get(fullscreenAvatarSettingsAtom),
 }))
 
 // Border effects props group
-export const borderEffectPropsAtom = atom((get) => get(avatarBorderConfigAtom))
+export const borderEffectPropsAtom = atom(get => get(avatarBorderConfigAtom))

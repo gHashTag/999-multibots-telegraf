@@ -11,6 +11,7 @@
 **Problem:** 19 `let _ =` patterns in `SILVER-RING-SN00` silently drop DB errors for balance deductions, language updates, and model selection. Users may be charged without the service being delivered, or refunds may fail silently.
 
 **Files:**
+
 - `SILVER-RING-SN00/src/change_language.rs:25`
 - `SILVER-RING-SN00/src/select_model.rs:75`
 - `SILVER-RING-SN00/src/voice_training.rs:103`
@@ -38,6 +39,7 @@
 **Problem:** AI providers use `resp.text().await.unwrap_or_default()` and `.json().await.unwrap_or_default()` which silently mask HTTP body read errors and deserialization failures. A 500 HTML response becomes an empty string that propagates downstream.
 
 **Files:**
+
 - `SILVER-RING-AI00/src/providers/fal.rs:153,181,209`
 - `SILVER-RING-AI00/src/providers/hedra.rs:95,123`
 - `SILVER-RING-AI00/src/providers/kie.rs:203,231`
@@ -98,6 +100,7 @@
 **Files:** ~20 files in `SILVER-RING-SN00/src/`
 
 **Fix:** Add an early guard:
+
 ```rust
 if tid == 0 {
     tracing::warn!("Missing telegram_id, skipping operation");

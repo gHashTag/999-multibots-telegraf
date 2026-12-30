@@ -7,9 +7,7 @@ import { RenderDidNotAnswer, RenderRefusedTheKey } from './renderTimeout'
 // The render the bot calls. RENDER_BASE_URL points it at any T27OS node
 // (the VPS, the Mac) without a code change; unset, it stays on Railway
 // until the cutover lands.
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+const BASE = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 const apiKey = () => process.env.RENDER_API_KEY || ''
 
 export type ProviderId = 'zai' | 'kie' | 'zai-lite' | 'nemotron' | 'ollama'

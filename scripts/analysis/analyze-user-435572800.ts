@@ -7,7 +7,9 @@
 
 import { createClient } from '@supabase/supabase-js'
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://fd763fa3-35d5-4045-93bd-1795c5f00fc3.supabase.co'
+const SUPABASE_URL =
+  process.env.SUPABASE_URL ||
+  'https://fd763fa3-35d5-4045-93bd-1795c5f00fc3.supabase.co'
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || ''
 
 if (!SUPABASE_SERVICE_KEY) {
@@ -41,7 +43,10 @@ async function analyzeUser() {
       .single()
 
     if (userError) {
-      console.log('⚠️ Пользователь не найден в таблице users:', userError.message)
+      console.log(
+        '⚠️ Пользователь не найден в таблице users:',
+        userError.message
+      )
     } else {
       console.log('✅ Пользователь найден:')
       console.log(`   ID: ${user.user_id}`)
@@ -79,7 +84,9 @@ async function analyzeUser() {
         console.log(`   Бот: ${payment.bot_name}`)
         console.log(`   Описание: ${payment.description}`)
         if (payment.metadata) {
-          console.log(`   Metadata: ${JSON.stringify(payment.metadata, null, 2)}`)
+          console.log(
+            `   Metadata: ${JSON.stringify(payment.metadata, null, 2)}`
+          )
         }
       })
     }
@@ -103,7 +110,7 @@ async function analyzeUser() {
           'lora_trigger',
           'provider',
           'provider_model',
-          'ai_model'
+          'ai_model',
         ]
 
         modelFields.forEach(field => {
@@ -120,7 +127,9 @@ async function analyzeUser() {
           if (typeof metadata[key] === 'object' && metadata[key] !== null) {
             Object.keys(metadata[key]).forEach(subKey => {
               if (subKey.toLowerCase().includes('model')) {
-                modelsInMetadata.add(`${key}.${subKey}: ${metadata[key][subKey]}`)
+                modelsInMetadata.add(
+                  `${key}.${subKey}: ${metadata[key][subKey]}`
+                )
               }
             })
           }
@@ -223,7 +232,9 @@ async function analyzeUser() {
       recommendations.push('💡 Обучите новую модель через /face train')
     } else {
       const successfulModels = models.filter(m => m.status === 'SUCCESS')
-      console.log(`✅ Обученные модели: ${models.length} (успешных: ${successfulModels.length})`)
+      console.log(
+        `✅ Обученные модели: ${models.length} (успешных: ${successfulModels.length})`
+      )
 
       if (successfulModels.length < 2) {
         issues.push('⚠️ Мало успешных моделей')
@@ -252,13 +263,15 @@ async function analyzeUser() {
 
     // 7. КОНКРЕТНЫЕ ДЕЙСТВИЯ
     console.log('\n🎯 КОНКРЕТНЫЕ ДЕЙСТВИЯ ДЛЯ ВОССТАНОВЛЕНИЯ:')
-    console.log('-' .repeat(80))
+    console.log('-'.repeat(80))
 
     if (models && models.length > 0) {
       console.log('\n1️⃣ УДАЛИТЕ НЕПРАВИЛЬНЫЕ МОДЕЛИ:')
       models.forEach((model, index) => {
         if (model.status !== 'SUCCESS') {
-          console.log(`   DELETE FROM model_trainings WHERE id = '${model.id}';`)
+          console.log(
+            `   DELETE FROM model_trainings WHERE id = '${model.id}';`
+          )
         }
       })
 
@@ -281,7 +294,6 @@ async function analyzeUser() {
     } else {
       console.log('   "YOUR_NAME_HERE portrait in cyberpunk style"')
     }
-
   } catch (error) {
     console.error('💥 Критическая ошибка:', error)
   }

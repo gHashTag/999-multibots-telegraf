@@ -23,7 +23,7 @@ if (!railway || !supaUrl || !supaKey) {
   process.exit(2)
 }
 
-const age = (iso) => {
+const age = iso => {
   const t = Date.parse(iso)
   if (Number.isNaN(t)) return null
   return Math.round((Date.now() - t) / 86400000)
@@ -69,7 +69,10 @@ for (const [table, col] of [
     )
     const total = (r.headers.get('content-range') || '/?').split('/')[1]
     const body = await r.json().catch(() => [])
-    rows[table].supabase = { n: Number(total), newest: body?.[0]?.[col] ?? null }
+    rows[table].supabase = {
+      n: Number(total),
+      newest: body?.[0]?.[col] ?? null,
+    }
   } catch {
     rows[table].supabase = null
   }
@@ -80,7 +83,13 @@ for (const [table, v] of Object.entries(rows)) {
   const rAge = v.railway?.newest ? age(v.railway.newest) : null
   const sAge = v.supabase?.newest ? age(v.supabase.newest) : null
   const fresher =
-    rAge === null ? 'supabase' : sAge === null ? 'railway' : rAge <= sAge ? 'railway' : 'supabase'
+    rAge === null
+      ? 'supabase'
+      : sAge === null
+        ? 'railway'
+        : rAge <= sAge
+          ? 'railway'
+          : 'supabase'
   console.log(
     `${table.padEnd(12)} railway ${String(v.railway?.n ?? '-').padStart(6)} ` +
       `(${rAge === null ? '?' : rAge + 'd'})   ` +

@@ -34,13 +34,17 @@ async function analyzeEnvVars() {
 
   // 2. Подключаемся к Infisical и получаем список секретов
   console.log('📋 Шаг 2: Подключение к Infisical...')
-  const { initInfisical, getSecretsStats } = await import('../src/core/infisical')
+  const { initInfisical, getSecretsStats } = await import(
+    '../src/core/infisical'
+  )
 
   await initInfisical()
   const stats = getSecretsStats()
 
   const infisicalVars = stats.secretKeys.sort()
-  console.log(`✅ Найдено ${infisicalVars.length} секретов в Infisical (${stats.environment})\n`)
+  console.log(
+    `✅ Найдено ${infisicalVars.length} секретов в Infisical (${stats.environment})\n`
+  )
 
   // 3. Анализ
   console.log('📊 Шаг 3: Анализ...\n')
@@ -59,7 +63,9 @@ async function analyzeEnvVars() {
   console.log('📊 СТАТИСТИКА')
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
   console.log(`✅ Активные переменные (используются): ${activeVars.length}`)
-  console.log(`⚠️  Отсутствуют в Infisical:            ${missingInInfisical.length}`)
+  console.log(
+    `⚠️  Отсутствуют в Infisical:            ${missingInInfisical.length}`
+  )
   console.log(`🗑️  Мёртвые (не используются):         ${unusedInCode.length}`)
   console.log(`📦 Всего в Infisical:                  ${infisicalVars.length}`)
   console.log(`💻 Всего в коде:                       ${codeVars.length}`)
@@ -67,7 +73,9 @@ async function analyzeEnvVars() {
 
   // 5. Детальные списки
   if (missingInInfisical.length > 0) {
-    console.log('⚠️  ОТСУТСТВУЮТ В INFISICAL (используются в коде, но нет в Infisical):')
+    console.log(
+      '⚠️  ОТСУТСТВУЮТ В INFISICAL (используются в коде, но нет в Infisical):'
+    )
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     missingInInfisical.forEach((v, i) => {
       console.log(`${(i + 1).toString().padStart(3)}. ${v}`)
@@ -76,13 +84,19 @@ async function analyzeEnvVars() {
   }
 
   if (unusedInCode.length > 0) {
-    console.log('🗑️  МЁРТВЫЕ ПЕРЕМЕННЫЕ (есть в Infisical, но не используются в коде):')
+    console.log(
+      '🗑️  МЁРТВЫЕ ПЕРЕМЕННЫЕ (есть в Infisical, но не используются в коде):'
+    )
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
     // Группируем по категориям
     const deadBotTokens = unusedInCode.filter(v => v.startsWith('BOT_TOKEN_'))
-    const deadApiKeys = unusedInCode.filter(v => v.includes('API_KEY') || v.includes('TOKEN'))
-    const deadOther = unusedInCode.filter(v => !deadBotTokens.includes(v) && !deadApiKeys.includes(v))
+    const deadApiKeys = unusedInCode.filter(
+      v => v.includes('API_KEY') || v.includes('TOKEN')
+    )
+    const deadOther = unusedInCode.filter(
+      v => !deadBotTokens.includes(v) && !deadApiKeys.includes(v)
+    )
 
     if (deadBotTokens.length > 0) {
       console.log('\n  🤖 BOT Токены:')
@@ -116,11 +130,15 @@ async function analyzeEnvVars() {
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
   if (missingInInfisical.length > 0) {
-    console.log(`⚠️  Добавить ${missingInInfisical.length} переменных в Infisical или убрать из кода`)
+    console.log(
+      `⚠️  Добавить ${missingInInfisical.length} переменных в Infisical или убрать из кода`
+    )
   }
 
   if (unusedInCode.length > 0) {
-    console.log(`🗑️  Удалить ${unusedInCode.length} неиспользуемых переменных из Infisical`)
+    console.log(
+      `🗑️  Удалить ${unusedInCode.length} неиспользуемых переменных из Infisical`
+    )
     console.log(`    (освободит место и упростит конфигурацию)`)
   }
 

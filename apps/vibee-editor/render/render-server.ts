@@ -4039,7 +4039,8 @@ const server = createServer(async (req, res) => {
          * session verification will fail with 'revocation_unavailable'.
          */
         revocation_sync_age_ms: getRevocationSyncAgeMs(),
-        session_verifier_ready: getRevocationSyncAgeMs() <= REVOCATION_SYNC_MAX_AGE_MS,
+        session_verifier_ready:
+          getRevocationSyncAgeMs() <= REVOCATION_SYNC_MAX_AGE_MS,
       })
     )
     return

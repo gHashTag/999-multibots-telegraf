@@ -47,7 +47,10 @@ describe('render server does not leak raw error strings to clients', () => {
     expect(
       hits.length,
       `ответ отдаёт клиенту сырой текст ошибки в ${hits.length} месте(ах): ` +
-        `${hits.map(h => h[0]).slice(0, 6).join(' | ')} — ` +
+        `${hits
+          .map(h => h[0])
+          .slice(0, 6)
+          .join(' | ')} — ` +
         `верните общее сообщение, а подробность оставьте в console.error`
     ).toBe(0)
   })

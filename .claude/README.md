@@ -71,25 +71,30 @@
 
 ```markdown
 ---
-name: "Your Skill Name"
-description: "When and why to use this skill (triggers)"
+name: 'Your Skill Name'
+description: 'When and why to use this skill (triggers)'
 ---
 
 # Your Skill Name
 
 ## When to Use This Skill
+
 [Чёткие триггеры активации]
 
 ## Quick Diagnosis
+
 [Быстрая проверка проблемы]
 
 ## Solution Steps
+
 [Пошаговое решение]
 
 ## Common Issues
+
 [Частые ошибки и фиксы]
 
 ## Related Resources
+
 [Ссылки на доки, скрипты]
 ```
 
@@ -136,6 +141,7 @@ code .claude/skills/problem-name/SKILL.md
 4. Закоммить обновление
 
 **Пример:**
+
 ```bash
 # Нашёл новый способ исправить проблему X
 vim .claude/skills/restore-env-from-infisical/SKILL.md
@@ -154,12 +160,14 @@ git commit -m "Update restore-env skill with faster solution"
 ## 🎓 Примеры хороших Skills
 
 **1. restore-env-from-infisical/**
+
 - Проблема: Пустые API ключи
 - Триггеры: "api_key is empty", "пустые ключи"
 - Решение: Восстановление из Infisical
 - Когда: При каждом повреждении .env
 
 **2. telegram-scene-builder/**
+
 - Проблема: Нужно создать новый wizard
 - Триггеры: "создай сцену", "новый wizard"
 - Решение: Шаблон + best practices

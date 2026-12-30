@@ -1,12 +1,12 @@
-import './Skeleton.css';
+import './Skeleton.css'
 
 interface SkeletonProps {
-  width?: number | string;
-  height?: number | string;
-  borderRadius?: number | string;
-  className?: string;
-  variant?: 'text' | 'circular' | 'rectangular' | 'rounded';
-  animation?: 'pulse' | 'wave' | 'none';
+  width?: number | string
+  height?: number | string
+  borderRadius?: number | string
+  className?: string
+  variant?: 'text' | 'circular' | 'rectangular' | 'rounded'
+  animation?: 'pulse' | 'wave' | 'none'
 }
 
 export function Skeleton({
@@ -20,17 +20,21 @@ export function Skeleton({
   const getVariantStyles = () => {
     switch (variant) {
       case 'text':
-        return { borderRadius: 4, height: height ?? '1em', width: width ?? '100%' };
+        return {
+          borderRadius: 4,
+          height: height ?? '1em',
+          width: width ?? '100%',
+        }
       case 'circular':
-        return { borderRadius: '50%', width: width ?? 40, height: height ?? 40 };
+        return { borderRadius: '50%', width: width ?? 40, height: height ?? 40 }
       case 'rounded':
-        return { borderRadius: borderRadius ?? 8, width, height };
+        return { borderRadius: borderRadius ?? 8, width, height }
       default:
-        return { borderRadius: borderRadius ?? 0, width, height };
+        return { borderRadius: borderRadius ?? 0, width, height }
     }
-  };
+  }
 
-  const styles = getVariantStyles();
+  const styles = getVariantStyles()
 
   return (
     <div
@@ -41,7 +45,7 @@ export function Skeleton({
         borderRadius: styles.borderRadius,
       }}
     />
-  );
+  )
 }
 
 // Preset skeleton components
@@ -54,7 +58,7 @@ export function SkeletonAssetCard() {
         <Skeleton variant="text" width="40%" height={10} />
       </div>
     </div>
-  );
+  )
 }
 
 export function SkeletonAssetGrid({ count = 6 }: { count?: number }) {
@@ -64,7 +68,7 @@ export function SkeletonAssetGrid({ count = 6 }: { count?: number }) {
         <SkeletonAssetCard key={i} />
       ))}
     </div>
-  );
+  )
 }
 
 export function SkeletonTrackItem({ width = 120 }: { width?: number }) {
@@ -72,7 +76,7 @@ export function SkeletonTrackItem({ width = 120 }: { width?: number }) {
     <div className="skeleton-track-item" style={{ width }}>
       <Skeleton variant="rounded" height="100%" borderRadius={4} />
     </div>
-  );
+  )
 }
 
 export function SkeletonTimeline() {
@@ -92,5 +96,5 @@ export function SkeletonTimeline() {
         </div>
       </div>
     </div>
-  );
+  )
 }

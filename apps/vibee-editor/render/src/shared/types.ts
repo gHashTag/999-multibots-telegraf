@@ -5,16 +5,21 @@
  * Remotion compositions and Player UI.
  */
 
-import type { Caption } from '@remotion/captions';
+import type { Caption } from '@remotion/captions'
 import type {
   CaptionStyle,
   CaptionAnimation,
   AvatarAnimation,
   AvatarBorderEffect,
-} from '@vibee/atoms';
+} from '@vibee/atoms'
 
 // Re-export types from @vibee/atoms (SSOT)
-export type { CaptionStyle, CaptionAnimation, AvatarAnimation, AvatarBorderEffect };
+export type {
+  CaptionStyle,
+  CaptionAnimation,
+  AvatarAnimation,
+  AvatarBorderEffect,
+}
 
 // ============================================================
 // LipSync Composition Types
@@ -22,27 +27,27 @@ export type { CaptionStyle, CaptionAnimation, AvatarAnimation, AvatarBorderEffec
 
 export interface LipSyncMainProps {
   // Media
-  lipSyncVideo: string;
-  coverImage?: string;
-  backgroundMusic?: string;
-  musicVolume?: number;
-  backgroundVideos?: string[];
+  lipSyncVideo: string
+  coverImage?: string
+  backgroundMusic?: string
+  musicVolume?: number
+  backgroundVideos?: string[]
 
   // Effects
-  coverDuration?: number;
-  vignetteStrength?: number;
-  colorCorrection?: number;
+  coverDuration?: number
+  vignetteStrength?: number
+  colorCorrection?: number
 
   // Avatar circle position
-  circleSizePercent?: number;
-  circleBottomPercent?: number;
-  circleLeftPx?: number;
+  circleSizePercent?: number
+  circleBottomPercent?: number
+  circleLeftPx?: number
 
   // Captions
-  showCaptions?: boolean;
-  captions?: Caption[];
-  captionStyle?: CaptionStyle;
+  showCaptions?: boolean
+  captions?: Caption[]
+  captionStyle?: CaptionStyle
 }
 
 // Re-export Caption type for convenience
-export type { Caption };
+export type { Caption }

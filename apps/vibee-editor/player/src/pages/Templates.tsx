@@ -1,10 +1,10 @@
-import { Header } from '@/components/Header';
-import { TemplatesPanel } from '@/components/Panels/TemplatesPanel';
-import { useLanguage } from '@/hooks/useLanguage';
-import './Templates.css';
+import { Header } from '@/components/Header'
+import { TemplatesPanel } from '@/components/Panels/TemplatesPanel'
+import { useLanguage } from '@/hooks/useLanguage'
+import './Templates.css'
 
 export function TemplatesPage() {
-  const { t } = useLanguage();
+  const { t } = useLanguage()
 
   return (
     <div className="templates-page">
@@ -17,7 +17,7 @@ export function TemplatesPage() {
         </section>
       </main>
     </div>
-  );
+  )
 }
 
-export default TemplatesPage;
+export default TemplatesPage

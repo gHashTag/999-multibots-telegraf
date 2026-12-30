@@ -1,7 +1,7 @@
 // src/app-shell/hud.test.ts
-// Parity test: the HUD module moved into the shell (src/app-shell/hud.ts) keeps
-// the same contract as the original in gHashTag/trinity apps/website.
-// The move is verbatim -- behaviour must not change.
+// Parity test: the HUD module in the shell is generated from
+// specs/app-shell.t27 (src/app-shell/hud-geometry.ts) and keeps the same
+// contract as the original in gHashTag/trinity apps/website.
 
 import { describe, it, expect } from 'vitest'
 import {
@@ -23,7 +23,8 @@ import {
   ringTone,
   RAIL_VIEWS,
   railViewOf,
-} from './hud'
+  GEOMETRY_VECTORS,
+} from './hud-geometry'
 
 describe('moved HUD module parity', () => {
   it('keeps all 22 views in the same order', () => {
@@ -126,5 +127,20 @@ describe('moved HUD module parity', () => {
     expect(hudKeyIndex({ key: '4', code: 'Digit4' })).toBe(3)
     expect(hudKeyIndex({ key: 't', code: 'KeyT' })).toBe(10)
     expect(hudKeyIndex({ key: 'з', code: 'KeyR' })).toBe(12) // Russian layout, physical KeyR
+  })
+
+  it('spec drives the full rail: 22 views, 22 keys, 22 codes, leaderboard included', () => {
+    expect(HUD_VIEWS.length).toBe(22)
+    expect(HUD_KEYS.length).toBe(22)
+    expect(HUD_CODES.length).toBe(22)
+    // The view once missing from the hand-written geometry: LEADERBOARD on 'l'.
+    expect(HUD_VIEWS).toContain('leaderboard')
+    expect(hudKeyOf('leaderboard')).toBe('l')
+    expect(HUD_CODES[HUD_VIEWS.indexOf('leaderboard')]).toBe('KeyL')
+  })
+
+  it('territory knows dropped is fog (pinned by the spec vector)', () => {
+    expect(territoryOf('dropped')).toBe('fog')
+    expect(GEOMETRY_VECTORS).toContain("territoryOf('dropped') == 'fog'")
   })
 })

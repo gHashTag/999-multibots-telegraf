@@ -19,10 +19,12 @@ After Waves 150–168 hardened f64 chokepoints, capped strings, fail-closed conf
 **Fix:** Introduce `trios_mb_types::Money` backed by `i64` minor units (e.g., cents × 100), with checked arithmetic, explicit `from_f64`/`to_f64` conversions, and `Debug` redaction.
 
 **Files:**
+
 - `rings/GOLD-RING-TY00/src/money.rs` — new module.
 - `rings/GOLD-RING-TY00/src/lib.rs` — re-export `Money`.
 
 **Details:**
+
 - `struct Money(i64)` newtype.
 - `from_f64(v: f64) -> Option<Self>` requiring `v.is_finite() && v >= 0.0`, multiplying by 100 and rounding via `round()` to avoid floor bias.
 - `to_f64(self) -> f64` dividing by 100.0.
@@ -41,9 +43,11 @@ After Waves 150–168 hardened f64 chokepoints, capped strings, fail-closed conf
 **Fix:** Convert `amount` to `Money` at the processor boundary, perform all math with checked operations, and convert back to `f64` only when calling gateway-specific APIs that require it.
 
 **Files:**
+
 - `rings/SILVER-RING-PY00/src/services/payment_processor.rs`
 
 **Details:**
+
 - In `create_payment`, `direct_debit`, `verify_and_complete`, and refund flow: convert input `amount: f64` to `Money` immediately after the `is_finite()` guard.
 - Replace manual comparisons with `Money` equality/ordering.
 - Any `checked_*` returning `None` should map to `AppError::Validation("Monetary overflow")`.
@@ -57,6 +61,7 @@ After Waves 150–168 hardened f64 chokepoints, capped strings, fail-closed conf
 **Fix:** Add `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` to both `/health` and `/health/simple` responses.
 
 **Files:**
+
 - `rings/BRONZE-RING-SRV/src/health.rs`
 
 ---
@@ -68,6 +73,7 @@ After Waves 150–168 hardened f64 chokepoints, capped strings, fail-closed conf
 **Fix:** Add `#[serde(deny_unknown_fields)]` to each struct variant inside `CallbackData`. This forces the deserializer to reject unknown fields, preventing variant mis-match attacks.
 
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/callback_data.rs` (or wherever `CallbackData` is defined)
 
 **Caveat:** If any variant uses `#[serde(flatten)]`, `deny_unknown_fields` is incompatible. We will verify first and skip those variants.
@@ -81,6 +87,7 @@ After Waves 150–168 hardened f64 chokepoints, capped strings, fail-closed conf
 **Fix:** Add `MAX_PROMPT_LEN: usize = 2000` at the DB repository boundary and truncate or reject overly long prompts before insertion.
 
 **Files:**
+
 - `rings/SILVER-RING-DB00/src/repository.rs` (`save_prompt` method)
 
 ---
@@ -103,5 +110,7 @@ After Waves 150–168 hardened f64 chokepoints, capped strings, fail-closed conf
 ---
 
 [^1]: `steel_cent` — Currency-aware money type with checked arithmetic: <https://docs.rs/steel-cent/latest/steel_cent/struct.Money.html>
+
 [^2]: `primitive_fixed_point_decimal` — Const-generic scaled integer: <https://docs.rs/primitive_fixed_point_decimal/latest>
+
 [^3]: serde `deny_unknown_fields` container attributes and security rationale: <https://serde.rs/container-attrs> / <https://github.com/serde-rs/serde/issues/2634>

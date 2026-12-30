@@ -3,6 +3,7 @@
 ## Что это?
 
 Централизованная система навигации для Telegram бота. Обеспечивает:
+
 - ✅ Безопасные переходы между сценами
 - ✅ Валидацию разрешений
 - ✅ Автоматическое логирование
@@ -16,13 +17,21 @@
 
 ```typescript
 // Основной роутер
-import { navigationRouter, navigateToScene, navigateToMode, goBack } from '@/navigation'
+import {
+  navigationRouter,
+  navigateToScene,
+  navigateToMode,
+  goBack,
+} from '@/navigation'
 
 // Реестр сцен
 import { SCENE_REGISTRY, getSceneById, isSceneAccessible } from '@/navigation'
 
 // Аналитика
-import { navigationAnalytics, createAnalyticsMiddleware } from '@/navigation/middleware/analyticsMiddleware'
+import {
+  navigationAnalytics,
+  createAnalyticsMiddleware,
+} from '@/navigation/middleware/analyticsMiddleware'
 
 // Безопасные переходы
 import { safeEnterScene, canGoBack } from '@/navigation/helpers/sceneTransition'
@@ -42,12 +51,13 @@ await navigateToScene(ctx, 'helpScene')
 
 // С опциями
 await navigateToScene(ctx, 'neuroPhotoWizard', {
-  leaveCurrent: true,        // Выйти из текущей сцены
-  saveToHistory: true,       // Сохранить в историю (для кнопки "Назад")
+  leaveCurrent: true, // Выйти из текущей сцены
+  saveToHistory: true, // Сохранить в историю (для кнопки "Назад")
   mode: ModeEnum.NeuroPhoto, // Установить режим в сессии
-  sceneState: {              // Данные для новой сцены
-    customData: 'value'
-  }
+  sceneState: {
+    // Данные для новой сцены
+    customData: 'value',
+  },
 })
 ```
 
@@ -58,7 +68,7 @@ import { navigateToMode, ModeEnum } from '@/navigation'
 
 // Используя ModeEnum
 await navigateToMode(ctx, ModeEnum.SubscriptionScene, {
-  leaveCurrent: true
+  leaveCurrent: true,
 })
 ```
 
@@ -108,8 +118,8 @@ if (!scene) {
 // Проверяем доступ
 const isAccessible = isSceneAccessible(
   scene,
-  userAccessLevel,     // AccessLevel.PUBLIC | SUBSCRIBER | ADMIN и т.д.
-  hasSubscription      // boolean
+  userAccessLevel, // AccessLevel.PUBLIC | SUBSCRIBER | ADMIN и т.д.
+  hasSubscription // boolean
 )
 
 if (!isAccessible) {
@@ -171,7 +181,9 @@ console.log(stats)
 import { navigationRouter, NavigationEvent } from '@/navigation'
 
 navigationRouter.on(NavigationEvent.SCENE_ENTER, (event, context) => {
-  console.log(`Пользователь ${context.userId} вошел в сцену ${context.scene?.name}`)
+  console.log(
+    `Пользователь ${context.userId} вошел в сцену ${context.scene?.name}`
+  )
 })
 
 navigationRouter.on(NavigationEvent.ACCESS_DENIED, (event, context, error) => {
@@ -207,8 +219,8 @@ export const SCENE_REGISTRY = {
     cost: 10,
     supportedLanguages: ['ru', 'en'],
     tags: ['new', 'feature'],
-    version: '1.0.0'
-  }
+    version: '1.0.0',
+  },
 }
 ```
 
@@ -218,7 +230,7 @@ export const SCENE_REGISTRY = {
 // В обработчике кнопки
 import { navigateToScene } from '@/navigation'
 
-button.action('my_new_feature', async (ctx) => {
+button.action('my_new_feature', async ctx => {
   await ctx.answerCbQuery()
   await navigateToScene(ctx, 'myNewScene')
 })
@@ -226,7 +238,7 @@ button.action('my_new_feature', async (ctx) => {
 // В команде
 import { navigateToMode } from '@/navigation'
 
-bot.command('myfeature', async (ctx) => {
+bot.command('myfeature', async ctx => {
   await navigateToMode(ctx, ModeEnum.MyNewScene)
 })
 ```
@@ -249,7 +261,7 @@ import { navigateToScene } from '@/navigation'
 await navigateToScene(ctx, 'helpScene', {
   leaveCurrent: true,
   mode: ModeEnum.Help,
-  saveToHistory: true
+  saveToHistory: true,
 })
 ```
 
@@ -354,7 +366,7 @@ async function navigateWithSubscriptionCheck(
   await navigateToScene(ctx, sceneId, {
     leaveCurrent: true,
     saveToHistory: true,
-    mode: modeEnum
+    mode: modeEnum,
   })
 }
 ```
@@ -370,7 +382,7 @@ async function safeNavigate(
   try {
     await navigateToScene(ctx, sceneId, {
       leaveCurrent: true,
-      saveToHistory: true
+      saveToHistory: true,
     })
   } catch (error) {
     console.error(`Navigation to ${sceneId} failed:`, error)
@@ -410,9 +422,7 @@ async function navigateLocalized(ctx: MyContext, sceneId: string) {
   const scene = getSceneById(sceneId)
 
   if (!scene) {
-    const message = isRu
-      ? 'Сцена не найдена'
-      : 'Scene not found'
+    const message = isRu ? 'Сцена не найдена' : 'Scene not found'
     await ctx.reply(message)
     return
   }
@@ -437,7 +447,7 @@ logger.level = 'debug'
 logger.debug('[Navigation] Entering scene', {
   sceneId,
   userId: ctx.from?.id,
-  options
+  options,
 })
 ```
 
@@ -470,6 +480,7 @@ if (isStuckInDeepScene(ctx)) {
 ## 📚 ПРИМЕРЫ КОДА
 
 Полные примеры смотрите в `/src/navigation/examples/`:
+
 - `basic-navigation.ts` - базовая навигация
 - `advanced-navigation.ts` - продвинутые паттерны
 - `with-analytics.ts` - с аналитикой
@@ -480,15 +491,19 @@ if (isStuckInDeepScene(ctx)) {
 ## 🆘 ЧАСТЫЕ ПРОБЛЕМЫ
 
 ### Проблема: "Scene not found"
+
 **Решение**: Добавьте сцену в SceneRegistry
 
 ### Проблема: "Access denied"
+
 **Решение**: Проверьте accessLevel в SceneRegistry
 
 ### Проблема: "Transition blocked"
+
 **Решение**: Настройте allowedChildren в SceneRegistry
 
 ### Проблема: "Can't go back"
+
 **Решение**: Убедитесь, что saveToHistory: true при переходах
 
 ---

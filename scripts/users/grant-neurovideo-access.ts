@@ -30,7 +30,7 @@ async function grantNeuroVideoAccess() {
 
     if (!existingUser) {
       console.log('📝 Creating new admin user...')
-      
+
       // Create new user with full access
       const { data: newUser, error: createError } = await supabase
         .from('users')
@@ -43,7 +43,7 @@ async function grantNeuroVideoAccess() {
           vip: true,
           level: 1000, // High level for admin
           count: 100000, // High count for unlimited usage
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .select()
         .single()
@@ -52,7 +52,7 @@ async function grantNeuroVideoAccess() {
         console.error('Error creating user:', createError)
         throw createError
       }
-      
+
       console.log('✅ Admin user created successfully')
       console.log('User ID:', newUser.id)
       console.log('Telegram ID:', newUser.telegram_id)
@@ -60,7 +60,7 @@ async function grantNeuroVideoAccess() {
       console.log('VIP:', newUser.vip)
     } else {
       console.log('✅ User found, updating subscription...')
-      
+
       // Update existing user
       const { error: updateError } = await supabase
         .from('users')
@@ -69,7 +69,7 @@ async function grantNeuroVideoAccess() {
           vip: true,
           level: existingUser.level || 1000,
           count: 100000, // Reset count for unlimited usage
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .eq('telegram_id', USER_TELEGRAM_ID)
 
@@ -77,7 +77,7 @@ async function grantNeuroVideoAccess() {
         console.error('Error updating user:', updateError)
         throw updateError
       }
-      
+
       console.log('✅ User subscription updated successfully')
       console.log('User ID:', existingUser.id)
       console.log('Telegram ID:', existingUser.telegram_id)
@@ -97,13 +97,15 @@ async function grantNeuroVideoAccess() {
       console.log('Current user status:', verifyUser)
     }
 
-    console.log('\n🎉 Successfully granted NeuroVideo access and admin privileges to user:', USER_TELEGRAM_ID)
+    console.log(
+      '\n🎉 Successfully granted NeuroVideo access and admin privileges to user:',
+      USER_TELEGRAM_ID
+    )
     console.log('The user now has:')
     console.log('- Admin privileges (added to ADMIN_TELEGRAM_ID in .env)')
     console.log('- NeuroVideo subscription')
     console.log('- VIP status')
     console.log('- Unlimited usage count')
-
   } catch (error) {
     console.error('❌ Error granting access:', error)
     process.exit(1)

@@ -27,24 +27,26 @@ function fakePool() {
         used += 1
         return { rows: [{ used_count: used }] }
       }
-      if ((() => {
-        /*
-         * ВОЗВРАТ КВОТЫ ОБЯЗАН БЫТЬ ИМЕННЫМ.
-         *
-         * Подделка считала один счётчик и о владельце не знала вовсе, поэтому
-         * мутация `WHERE telegram_id = $1 AND period_start = $2::date` →
-         * `WHERE period_start = $2::date` оставляла зелёными все 88 файлов
-         * набора. В настоящем Postgres это возвращает квоту ВСЕМ
-         * пользователям за текущий месяц при каждом неудачном рендере.
-         */
-        if (sql.includes('GREATEST') && !/telegram_id = \$1/.test(sql)) {
-          throw new Error(
-            'возврат квоты без привязки к владельцу: ' +
-              sql.replace(/\s+/g, ' ').slice(0, 160)
-          )
-        }
-        return sql.includes('GREATEST')
-      })()) {
+      if (
+        (() => {
+          /*
+           * ВОЗВРАТ КВОТЫ ОБЯЗАН БЫТЬ ИМЕННЫМ.
+           *
+           * Подделка считала один счётчик и о владельце не знала вовсе, поэтому
+           * мутация `WHERE telegram_id = $1 AND period_start = $2::date` →
+           * `WHERE period_start = $2::date` оставляла зелёными все 88 файлов
+           * набора. В настоящем Postgres это возвращает квоту ВСЕМ
+           * пользователям за текущий месяц при каждом неудачном рендере.
+           */
+          if (sql.includes('GREATEST') && !/telegram_id = \$1/.test(sql)) {
+            throw new Error(
+              'возврат квоты без привязки к владельцу: ' +
+                sql.replace(/\s+/g, ' ').slice(0, 160)
+            )
+          }
+          return sql.includes('GREATEST')
+        })()
+      ) {
         used = Math.max(0, used - 1)
         return { rows: [] }
       }

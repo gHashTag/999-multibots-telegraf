@@ -35,7 +35,15 @@ describe('подставка не уезжает в продакшен', () => {
     try {
       execFileSync(
         'npx',
-        ['vite', 'build', '--mode', 'production', '--outDir', выход, '--emptyOutDir'],
+        [
+          'vite',
+          'build',
+          '--mode',
+          'production',
+          '--outDir',
+          выход,
+          '--emptyOutDir',
+        ],
         { cwd: КОРЕНЬ, stdio: 'pipe', timeout: 600_000 }
       )
     } catch (e) {

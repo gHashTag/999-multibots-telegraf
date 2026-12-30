@@ -60,7 +60,9 @@ describe('единственная дверь знает все три спос�
     vi.stubEnv('DEV', true)
     vi.stubEnv('VITE_AGENT_KEY', 'agent-key-for-the-test')
     vi.doMock('./telegram', () => ({ getInitData: () => '' }))
-    vi.doMock('./appSession', () => ({ getAppAccessToken: () => 'session-token' }))
+    vi.doMock('./appSession', () => ({
+      getAppAccessToken: () => 'session-token',
+    }))
     const { authHeaders } = await import('./apiFetch')
     const h = authHeaders()
     expect(h.get('Authorization')).toBe('Bearer session-token')
@@ -107,7 +109,9 @@ describe('загрузка идёт через ту же дверь', () => {
     const файл = new File([new Uint8Array([1, 2, 3])], 'фото отчёт.jpg', {
       type: 'image/jpeg',
     })
-    await expect(uploadToS3(файл, 'фото отчёт.jpg')).resolves.toBe('https://x/y')
+    await expect(uploadToS3(файл, 'фото отчёт.jpg')).resolves.toBe(
+      'https://x/y'
+    )
     expect(перехвачено.имя).toBe(encodeURIComponent('фото отчёт.jpg'))
     // И обратно: сервер обязан уметь это раскодировать.
     expect(decodeURIComponent(перехвачено.имя as string)).toBe('фото отчёт.jpg')

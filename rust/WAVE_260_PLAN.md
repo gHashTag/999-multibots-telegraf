@@ -11,6 +11,7 @@
 **Problem:** Six `f64` fields across provider DTOs accept `NaN` and `Infinity` during deserialization from untrusted provider JSON. These values can break comparisons, corrupt aggregations, and cause panics in downstream logic.
 
 **Fields to guard:**
+
 - `fal.rs` line 33: `FalLora.scale`
 - `kie.rs` line 70: `TaskStatusData.duration`
 - `kie.rs` line 116: `WebhookResponse.duration`
@@ -28,6 +29,7 @@
 **Problem:** Multiple `String` fields in provider request/response DTOs deserialize without length caps. A malicious or misbehaving provider could return multi-megabyte strings, risking OOM and log buffer exhaustion.
 
 **Fields to cap (max 4096 bytes for URLs, max 1024 bytes for IDs/error messages):**
+
 - `providers.rs`: `HedraGenerateRequest.image_url`, `audio_url`
 - `providers.rs`: `HedraGenerateResponse.video_url`, `status`, `error`
 - `providers.rs`: `Avatar.avatar_id`, `avatar_name`
@@ -45,6 +47,7 @@
 **Problem:** `AppState.webhook_secrets` stores exactly one secret per provider. During a secret rotation, the old secret is revoked immediately while in-flight provider retries may still use it, causing false rejections.
 
 **Solution:**
+
 1. Change `AppState.webhook_secrets` from `HashMap<String, SecretString>` to `HashMap<String, Vec<SecretString>>`.
 2. Modify `load_webhook_secret` to also attempt loading a `_OLD` variant (e.g., `REPLICATE_WEBHOOK_SECRET_OLD`) and append it to the Vec.
 3. Modify `verify_webhook_secret` to accept `&[SecretString]` and return `Ok(())` if any secret matches via constant-time comparison.
@@ -53,9 +56,11 @@
 ---
 
 ## Compilation target
+
 `aarch64-apple-darwin`
 
 ## Cooperation variants for Wave 261
+
 1. **Replicate WebhookPayload string length caps** — Add length-limit deserializers to `replicate.rs` `WebhookPayload` fields (`id`, `status`, `error`, `logs`, `created_at`, `completed_at`).
 2. **Fal DTO hardening** — Add length caps to `FalImageResponse` and `FalImageUrl` fields, and cap `FalImageResponse.images` Vec length.
 3. **ChatMessage.role enum validation** — Replace the raw `String` `role` field in `openai.rs` `ChatMessage` with a strongly-typed enum (`System`, `User`, `Assistant`) to prevent injection of unexpected roles.
