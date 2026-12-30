@@ -26,7 +26,6 @@ import {
 import { sendGenericErrorMessage } from '@/navigation'
 import { logger } from '@/utils/logger'
 import { isUserBotOwner } from '@/core/supabase/getOwnedBots'
-import { fetchClubStatus } from '@/services/clubMembership'
 import { withTimeout } from '@/core/bot/launchWhenItAnswers'
 
 /** Resolve bot_name for memory scoping. */
@@ -252,46 +251,37 @@ Object.entries(CHAT_MODES).forEach(([key, mode]) => {
     const isRu = isRussianFromState(ctx)
     const tid = String(ctx.from?.id ?? '')
 
-    // FPGA mode requires club membership or bot ownership — server-side guard,
+    // FPGA mode requires bot ownership — server-side guard,
     // cannot be bypassed by forging callback data. Fail closed.
-    // Each check is bounded by a 5 s timeout so a hung Supabase or render
-    // cannot stall the wizard indefinitely.
+    // The check is bounded by a 5 s timeout so a hung Supabase cannot
+    // stall the wizard indefinitely.
+    let ownershipError = false
     if (mode.id === 'fpga') {
       let allowed = false
       try {
-        allowed = await withTimeout(isUserBotOwner(tid), 5_000).catch(
-          () => false
-        )
+        allowed = await withTimeout(isUserBotOwner(tid), 5_000)
       } catch {
+        // Timeout or Supabase failure — distinguish from "not an owner".
+        ownershipError = true
         allowed = false
       }
-      if (!allowed) {
-        let clubActive = false
-        try {
-          const status = await withTimeout(fetchClubStatus(tid), 5_000).catch(
-            () => null
-          )
-          clubActive = !!status?.active
-        } catch {
-          clubActive = false
-        }
-        allowed = clubActive
+      if (ownershipError) {
+        await ctx.reply(
+          isRu
+            ? '⚠️ Не удалось проверить права доступа к FPGA-режиму. Попробуйте позже.'
+            : '⚠️ Could not verify FPGA access rights. Please try again later.'
+        )
+        return
       }
       if (!allowed) {
         await ctx.reply(
           isRu
-            ? '🔒 **FPGA-режим доступен только участникам Клуба**\n\n' +
+            ? '🔒 **FPGA-режим доступен только владельцу бота**\n\n' +
                 'FPGA-режим даёт доступ к инструментам тернарного квантования моделей для Artix-7.\n\n' +
-                'Для доступа нужно:\n' +
-                '• Членство в Клубе (10 000 звёзд за 30 дней)\n' +
-                '• Или владение хотя бы одним ботом на платформе\n\n' +
-                'Подробнее о Клубе: /club'
-            : '🔒 **FPGA mode is for Club members only**\n\n' +
+                'Для доступа нужно владеть хотя бы одним ботом на платформе.'
+            : '🔒 **FPGA mode is for bot owners only**\n\n' +
                 'FPGA mode gives access to ternary quantization tools for Artix-7.\n\n' +
-                'Access requires:\n' +
-                '• Club membership (10,000 stars for 30 days)\n' +
-                '• Or owning at least one bot on the platform\n\n' +
-                'Learn about the Club: /club'
+                'You need to own at least one bot on the platform.'
         )
         return
       }
