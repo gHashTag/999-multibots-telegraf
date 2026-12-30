@@ -505,8 +505,7 @@ export async function handleRooms(
       const existing = await readRoomProject(db, key)
       if (!existing) {
         try {
-          const html = PROJECT.DEFAULT_INDEX_HTML.replace(
-            /\{name\}/g,
+          const html = PROJECT.DEFAULT_INDEX_HTML.replace(/\{name\}/g, () =>
             escapeHtml(name)
           )
           await db.query(
