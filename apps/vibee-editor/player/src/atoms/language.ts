@@ -2206,6 +2206,8 @@ const en: Translations = {
   // ── Welcome road on the profile (value -> club -> Telegram -> SOUL) ──────
   'welcome.step': 'Step {n} of {total}',
   'welcome.next': 'Next',
+  'welcome.admin.pass': 'Skip this step',
+  'welcome.admin.note': 'Only admins see this. The step is not marked as done.',
   'welcome.value.title': 'A digital twin that works your Telegram for you',
   'welcome.value.lead':
     'Not a chatbot in one window. An agent that speaks in your voice, keeps your feed alive and knows what you sell.',
@@ -5287,6 +5289,8 @@ const ru: Translations = {
   // ── Welcome road on the profile (value -> club -> Telegram -> SOUL) ──────
   'welcome.step': 'Шаг {n} из {total}',
   'welcome.next': 'Дальше',
+  'welcome.admin.pass': 'Пропустить этот шаг',
+  'welcome.admin.note': 'Видно только админам. Шаг не считается выполненным.',
   'welcome.value.title':
     'Цифровой двойник, который ведёт твой Telegram за тебя',
   'welcome.value.lead':

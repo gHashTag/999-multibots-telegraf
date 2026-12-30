@@ -1,255 +1,217 @@
 /*
- * THE WELCOME ROAD: ONE CARD PER STEP, IN THE LANDING'S LANGUAGE.
+ * THE WELCOME ROAD: ONE CARD PER STEP, IN THE UI KIT'S LANGUAGE.
  *
- * Owner, 2026-09-09: "make it look like our landing" (app.t27.ai). So the
- * vocabulary is lifted from components/landing/Hero.css and Pricing.css:
- *   - a black stage with green radial glows and a faint 60px grid;
- *   - a pill badge (rgba green 0.1 fill, 0.3 border, 100px radius);
- *   - a title that fades white -> --vibee-green-light via background-clip;
- *   - a card: rgba(255,255,255,.03) on a 1px .06 border, 20px radius;
- *   - the price card "highlighted": green gradient fill, green border,
- *     a gradient badge riding the top edge, 48px price, feature rows with
- *     hairline dividers and #10b981 checks;
- *   - the CTA: green gradient, black text, 0 4px 24px green glow.
- * Same tokens, no new colours. 16px+ body text because this is read on a
- * phone inside Telegram. The note under each story step still says what we
- * do NOT promise. There is no ghost button anywhere: every step is mandatory
- * (owner, same evening), so each card carries exactly one button of ours.
+ * Owner, 2026-12-25: "remove the green, make it in the style of our UI Kit".
+ * The vocabulary is t27-ui-kit (src/lib/kitTokens.ts) as the new site
+ * (landing_ru.t27) uses it:
+ *   - black ground, #f8f8f8 metal, #a6a6a6 muted text, #333 card line;
+ *   - a 12px card with a bright bracket on two opposite corners;
+ *   - JetBrains Mono for captions and counters, Outfit for everything else;
+ *   - pill buttons: solid metal for the step, an outline for the second one;
+ *   - one travelling metal edge, on the price and nowhere else.
+ *
+ * The app's accent tokens are pointed at metal on .welcome, so the screens
+ * nested in it (ConnectTelegram, ConnectCode, ConnectQr) lose the green too
+ * and keep it everywhere else. 16px+ body text: read on a phone in Telegram.
  */
 
+@property --welcome-beam {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .welcome {
-  position: relative;
+  --kit-metal: #f8f8f8;
+  --kit-muted: #a6a6a6;
+  --kit-line: rgba(255, 255, 255, 0.08);
+  --kit-card-line: #333;
+  --kit-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --vibee-green: var(--kit-metal);
+  --vibee-green-light: #fff;
+  --vibee-gold: #d0d0d0;
+
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem 1rem 2rem;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  isolation: isolate;
-}
-
-/* Stage: the hero's glow and grid, clipped to the road. */
-.welcome__bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.welcome__glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse 80% 40% at 50% -10%,
-      rgba(0, 255, 136, 0.28),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 60% 30% at 85% 70%,
-      rgba(77, 255, 170, 0.12),
-      transparent
-    );
-}
-
-.welcome__grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 60px 60px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black, transparent);
-  -webkit-mask-image: radial-gradient(
-    ellipse 80% 60% at 50% 40%,
-    black,
-    transparent
-  );
+  padding: 20px 16px 32px;
+  color: var(--kit-metal);
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 
 .welcome__top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
 }
 
-/* The step counter is the landing's pill badge. */
 .welcome__step {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 14px;
-  border-radius: 100px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  flex: none;
+  font: 500 12px/1 var(--kit-mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--vibee-green, #00ff88);
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.3);
-  font-variant-numeric: tabular-nums;
+  color: var(--kit-muted);
 }
 
 .welcome__dots {
   display: flex;
-  gap: 6px;
+  flex: 1;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .welcome__dot {
-  width: 22px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
+  flex: 1;
+  height: 2px;
+  background: #333;
 }
 
 .welcome__dot--past {
-  background: rgba(0, 255, 136, 0.45);
+  background: #888;
 }
 
 .welcome__dot--now {
-  background: linear-gradient(
-    90deg,
-    var(--vibee-green, #00ff88),
-    var(--vibee-green-light, #4dffab)
-  );
-  box-shadow: 0 0 12px rgba(0, 255, 136, 0.5);
+  background: var(--kit-metal);
 }
 
-/* Card: the landing's pricing-card. */
+/* ---- card ---------------------------------------------------------------- */
+
 .welcome__card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.5rem 1.25rem;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: welcome-fade-up 0.5s ease-out;
+  gap: 20px;
+  padding: 28px 20px 20px;
+  border: 1px solid var(--kit-card-line);
+  border-radius: 12px;
+  background: #000;
+  animation: welcome-fade-up 0.4s ease-out;
 }
 
-.welcome__card--center {
-  align-items: center;
-  text-align: center;
+.welcome__card::before,
+.welcome__card::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid var(--kit-metal);
+  pointer-events: none;
+}
+
+.welcome__card::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 12px;
+}
+
+.welcome__card::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 12px;
 }
 
 .welcome__why {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  text-align: center;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-/* The step icon sits in the hero-badge-icon gradient chip. */
+.welcome__card--center {
+  align-items: flex-start;
+}
+
+.welcome__card--center > .welcome__bullets,
+.welcome__card--center > .welcome__actions {
+  width: 100%;
+}
+
 .welcome__why > svg,
 .welcome__done-icon {
-  padding: 10px;
-  border-radius: 14px;
-  color: #000;
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green, #00ff88) 0%,
-    var(--vibee-green-light, #4dffab) 100%
-  );
-  box-shadow: 0 4px 20px rgba(0, 255, 136, 0.3);
-}
-
-.welcome__why > svg {
   box-sizing: border-box;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  border: 1px solid var(--kit-card-line);
+  border-radius: 8px;
+  color: var(--kit-metal);
+  stroke-width: 1.5;
 }
 
-.welcome__done-icon {
-  box-sizing: border-box;
-  width: 64px;
-  height: 64px;
-}
-
-/* Title: white fading into light green, the hero-title move. */
 .welcome__why h2,
 .welcome__card--center h2 {
   margin: 0;
-  font-size: clamp(1.4rem, 5.5vw, 1.75rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.5px;
-  background: linear-gradient(
-    135deg,
-    #fff 0%,
-    #fff 55%,
-    var(--vibee-green-light, #4dffab) 100%
-  );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-size: clamp(24px, 6.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #fff;
 }
 
 .welcome__why p,
 .welcome__lead {
   margin: 0;
-  max-width: 440px;
   font-size: 16px;
   line-height: 1.5;
-  color: #9ca3af;
+  color: var(--kit-muted);
 }
 
-/* Feature rows: hairline dividers, green checks, like pricing-features. */
 .welcome__bullets {
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: left;
+  border-top: 1px solid var(--kit-line);
 }
 
 .welcome__bullets li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 0;
+  gap: 12px;
+  padding: 12px 0;
   font-size: 16px;
   line-height: 1.4;
-  color: #d1d5db;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.welcome__bullets li:last-child {
-  border-bottom: none;
+  color: #e6e6e6;
+  border-bottom: 1px solid var(--kit-line);
 }
 
 .welcome__bullets li svg {
   flex: none;
-  margin-top: 3px;
-  color: #10b981;
+  margin-top: 2px;
+  color: var(--kit-metal);
+  stroke-width: 1.5;
 }
 
-/* What we do not promise. Muted on purpose, but present on purpose too. */
-.welcome__note {
+/* What we do not promise. Quiet, but readable on purpose. */
+.welcome .welcome__note {
   margin: 0;
   font-size: 14px;
   line-height: 1.45;
-  color: #6b7280;
+  color: #8f8f8f;
 }
 
 .welcome__warn {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid #555;
+  border-radius: 8px;
   font-size: 14px;
   line-height: 1.45;
-  color: var(--vibee-gold, #ffd700);
-  background: rgba(255, 215, 0, 0.08);
-  border: 1px solid rgba(255, 215, 0, 0.2);
+  color: #e6e6e6;
 }
 
+/* The one colour on the road: a failure has to look like one. */
 .welcome__error {
   margin: 0;
   font-size: 14px;
@@ -260,66 +222,59 @@
 .welcome__consent {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 8px;
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: 18px;
   font-size: 14px;
   line-height: 1.45;
-  color: #9ca3af;
+  color: var(--kit-muted);
 }
 
-/* THE PRICE IS THE LARGEST THING ON THE PAYWALL. A person who has to hunt
-   for the number assumes it is hidden for a reason. This is the landing's
-   highlighted pricing card with the badge on its top edge. */
+/* ---- price: the largest thing on the paywall ------------------------------ */
+
 .welcome__price {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  margin-top: 8px;
-  padding: 1.5rem 1.1rem 1.1rem;
-  border-radius: 20px;
-  border: 1px solid rgba(0, 255, 136, 0.3);
-  background: linear-gradient(
-    135deg,
-    rgba(0, 255, 136, 0.15) 0%,
-    rgba(77, 255, 170, 0.08) 100%
-  );
+  gap: 16px;
+  padding: 20px 16px 4px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(#0a0a0a, #0a0a0a) padding-box,
+    conic-gradient(
+        from var(--welcome-beam),
+        #2a2a2a 0deg,
+        #a8b0ba 48deg,
+        #f8f8f8 78deg,
+        #c8d0da 112deg,
+        #2a2a2a 210deg,
+        #d5deea 300deg,
+        #2a2a2a 360deg
+      )
+      border-box;
+  animation: welcome-beam 6s linear infinite;
 }
 
 .welcome__price-badge {
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 16px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  font: 500 12px/1 var(--kit-mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #000;
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green, #00ff88) 0%,
-    var(--vibee-green-light, #4dffab) 100%
-  );
+  color: var(--kit-muted);
 }
 
 .welcome__price--loading {
   flex-direction: row;
   align-items: center;
-  justify-content: center;
   gap: 10px;
-  padding: 1.1rem;
-  color: #9ca3af;
+  padding: 18px 16px;
+  color: var(--kit-muted);
   font-size: 15px;
 }
 
 .welcome__price-main {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: center;
   gap: 8px;
   color: #fff;
 }
@@ -329,24 +284,30 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -1px;
+  letter-spacing: -0.02em;
 }
 
 .welcome__price-main svg {
   align-self: center;
-  color: var(--vibee-gold, #ffd700);
-  fill: var(--vibee-gold, #ffd700);
+  color: var(--kit-metal);
+  fill: var(--kit-metal);
 }
 
 .welcome__price-period {
   font-size: 16px;
-  color: #9ca3af;
+  color: var(--kit-muted);
 }
+
+.welcome__price .welcome__bullets li:last-child {
+  border-bottom: 0;
+}
+
+/* ---- fields --------------------------------------------------------------- */
 
 .welcome__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .welcome__field span {
@@ -358,29 +319,36 @@
 /* 16px minimum: iOS Safari zooms the page on smaller inputs and does not
    zoom back cleanly inside a Mini App (see ConnectTelegram.css). */
 .welcome__field textarea {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 56px;
-  padding: 10px 12px;
+  min-height: 64px;
+  padding: 12px 14px;
   font: inherit;
   font-size: 16px;
   line-height: 1.4;
   color: #fff;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: #0a0a0a;
+  border: 1px solid var(--kit-card-line);
+  border-radius: 8px;
   resize: vertical;
+}
+
+.welcome__field textarea::placeholder {
+  color: #8a8a8a;
 }
 
 .welcome__field textarea:focus {
   outline: none;
-  border-color: var(--vibee-green, #00ff88);
+  border-color: var(--kit-metal);
+  box-shadow: none;
 }
+
+/* ---- buttons -------------------------------------------------------------- */
 
 .welcome__actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 4px;
 }
 
 .welcome__btn {
@@ -388,57 +356,98 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: var(--touch-target, 44px);
-  padding: 14px 20px;
-  font-size: 16px;
-  font-weight: 600;
-  border: 0;
-  border-radius: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  font:
+    600 16px/1.25 'Outfit',
+    system-ui,
+    sans-serif;
+  color: var(--kit-metal);
+  background: transparent;
+  border: 1px solid #555;
+  border-radius: 999px;
   cursor: pointer;
-  transition:
-    box-shadow 0.2s,
-    transform 0.2s;
 }
 
-/* The hero-cta: gradient, black text, green glow. */
 .welcome__btn--primary {
-  width: 100%;
   color: #000;
-  background: linear-gradient(
-    135deg,
-    var(--vibee-green, #00ff88) 0%,
-    var(--vibee-green-light, #4dffab) 100%
-  );
-  box-shadow: 0 4px 24px rgba(0, 255, 136, 0.3);
+  background: var(--kit-metal);
+  border-color: var(--kit-metal);
 }
 
 .welcome__btn--primary:hover:not(:disabled) {
-  box-shadow: 0 8px 32px rgba(0, 255, 136, 0.5);
-  transform: translateY(-1px);
+  background: #fff;
 }
 
-.welcome__btn--primary:active:not(:disabled) {
-  transform: translateY(1px);
+.welcome__btn--secondary:hover:not(:disabled),
+.welcome__btn--admin:hover {
+  border-color: var(--kit-metal);
 }
 
+/* Dimmed, not erased: a vanished button reads as a broken screen. */
 .welcome__btn--primary:disabled {
-  background: rgba(0, 255, 136, 0.25);
-  color: rgba(0, 0, 0, 0.55);
-  box-shadow: none;
+  color: #a6a6a6;
+  background: #1a1a1a;
+  border-color: #333;
   cursor: not-allowed;
 }
 
-/* The quiet one: "ask the price again" under a failed request. */
-.welcome__btn--secondary {
-  width: 100%;
-  color: var(--vibee-green, #00ff88);
-  background: rgba(0, 255, 136, 0.08);
-  border: 1px solid rgba(0, 255, 136, 0.35);
+.welcome button:focus-visible {
+  outline: 2px solid var(--kit-metal);
+  outline-offset: 2px;
 }
 
-.welcome__btn--secondary:hover:not(:disabled) {
-  background: rgba(0, 255, 136, 0.16);
+/* Admins only: outside the card and dashed, so it never reads as part of it. */
+.welcome__admin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
 }
+
+.welcome__btn--admin {
+  border-style: dashed;
+}
+
+.welcome__admin p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #8f8f8f;
+}
+
+/* ---- the Telegram login nested in the connect step ------------------------ */
+
+.welcome .connect-tg,
+.welcome .tg-code,
+.welcome .tg-qr {
+  padding: 20px 0 0;
+  border-top: 1px solid var(--kit-line);
+}
+
+.welcome .connect-tg button:not(.connect-tg__off),
+.welcome .tg-code__go,
+.welcome .tg-code__open-chat,
+.welcome .tg-qr__here {
+  border-radius: 999px;
+}
+
+.welcome .connect-tg input,
+.welcome .tg-code__cell {
+  background: #0a0a0a;
+  border-radius: 8px;
+}
+
+.welcome .connect-tg button:disabled:not(.connect-tg__qr),
+.welcome .tg-code__go:disabled {
+  opacity: 1;
+  color: #a6a6a6;
+  background: #1a1a1a;
+}
+
+/* ---- motion --------------------------------------------------------------- */
 
 .welcome__spin {
   animation: welcome-spin 0.9s linear infinite;
@@ -450,19 +459,22 @@
   }
 }
 
+@keyframes welcome-beam {
+  to {
+    --welcome-beam: 360deg;
+  }
+}
+
 @keyframes welcome-fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(8px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .welcome__spin,
+  .welcome__price,
   .welcome__card {
     animation: none;
   }

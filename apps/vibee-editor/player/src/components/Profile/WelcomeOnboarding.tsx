@@ -13,19 +13,23 @@
  * promise is only what the server does: N Stars per M days, K tokens back per
  * charge, cancel inside Telegram. No reach figures, no "first", no "best".
  *
- * No step has a "later" or a "skip" (owner, 2026-09-09, evening: "until paid
- * the profile does not open; every step is mandatory; we do not move on until
- * the step is done"). Each card has one button of ours, the step itself; the
- * only way out is Telegram's own back button. The profile opens on the last
- * card, when club, Telegram and SOUL are all in place.
+ * No step has a "later" or a "skip" for a customer (owner, 2026-09-09,
+ * evening: "until paid the profile does not open; every step is mandatory; we
+ * do not move on until the step is done"). Each card has one button of ours,
+ * the step itself; the only way out is Telegram's own back button.
  *
- * Look: the same language as the landing (components/landing/Hero.css,
- * Pricing.css): green glow on black, a pill badge, gradient title, a
- * highlighted price card, a glowing green CTA. Same tokens, no new colours.
+ * ADMINS CAN PASS A STEP (owner, 2026-12-25). `admin` draws one quiet button
+ * under the card on every step before the last. It moves the SCREEN only:
+ * nothing is marked paid, connected or written, and the server still refuses
+ * whatever the skipped step would have opened.
+ *
+ * Look: the UI Kit (t27-ui-kit, kitTokens.ts): black, metal white, hairlines,
+ * corner brackets, mono captions, pill buttons. No green and no gold.
  */
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import {
+  ArrowRight,
   Bot,
   CheckCircle2,
   FileText,
@@ -81,13 +85,16 @@ interface WelcomeOnboardingProps {
    * by this -- a step is OPENED, not marked done.
    */
   startAt?: WelcomeStep
-  /** The last card was pressed: club, Telegram and SOUL are all in place. */
+  /** This viewer is an admin: every step before the last can be passed. */
+  admin?: boolean
+  /** The last card was pressed. */
   onDone: () => void
 }
 
 export function WelcomeOnboarding({
   facts,
   startAt,
+  admin = false,
   onDone,
 }: WelcomeOnboardingProps) {
   const { t } = useLanguage()
@@ -116,10 +123,6 @@ export function WelcomeOnboarding({
 
   return (
     <section className="welcome" data-testid="welcome-onboarding">
-      <div className="welcome__bg" aria-hidden="true">
-        <div className="welcome__glow" />
-        <div className="welcome__grid" />
-      </div>
       <header className="welcome__top">
         <span className="welcome__step">{t('welcome.step', { n, total })}</span>
         <ol className="welcome__dots" aria-hidden="true">
@@ -240,6 +243,20 @@ export function WelcomeOnboarding({
               {t('welcome.done.go')}
             </button>
           </div>
+        </div>
+      )}
+
+      {admin && step !== 'done' && (
+        <div className="welcome__admin" data-testid="welcome-admin-pass">
+          <button
+            type="button"
+            className="welcome__btn welcome__btn--admin"
+            onClick={() => setStep(welcomeNext(step))}
+          >
+            {t('welcome.admin.pass')}
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+          <p>{t('welcome.admin.note')}</p>
         </div>
       )}
     </section>
@@ -623,8 +640,11 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
 
   return (
     <div className="welcome__card">
-      <h2>{t('welcome.voice.title')}</h2>
-      <p className="welcome__lead">{t('welcome.voice.lead')}</p>
+      <div className="welcome__why">
+        <Mic size={28} aria-hidden="true" />
+        <h2>{t('welcome.voice.title')}</h2>
+        <p>{t('welcome.voice.lead')}</p>
+      </div>
       <ul className="welcome__bullets">
         <li>
           <Mic size={18} aria-hidden="true" />
@@ -641,7 +661,7 @@ function VoiceStep({ onVoiceFound }: { onVoiceFound: () => void }) {
         </button>
         <button
           type="button"
-          className="welcome__btn"
+          className="welcome__btn welcome__btn--secondary"
           onClick={() => void reload()}
         >
           {t('welcome.voice.check')}

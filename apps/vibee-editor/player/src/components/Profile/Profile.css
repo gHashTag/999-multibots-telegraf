@@ -1376,6 +1376,13 @@
   text-decoration: none;
 }
 
+/* The club door, in the UI Kit's black and white like the road behind it. */
+.profile-page__club .profile-page__error-home {
+  border-radius: 999px;
+  background: #f8f8f8;
+  color: #000;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .profile-page {

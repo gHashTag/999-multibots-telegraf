@@ -1,0 +1,37 @@
+=== RED TEST RUN - Old code without reason field ===
+
+Test Files 4 failed (4), Tests 8 failed | 5 passed (13), vitest_exit=1
+
+ FAIL  session-401-reason-real-tokens.test.ts
+ Test Files 2 failed (2), Tests 6 failed | 2 passed (8), vitest_exit=1
+
+ ❌ session-401-reason-real-tokens.test.ts:8:16
+   Error: SESSION_SIGNING_KEY is missing or shorter than 32 chars
+   ❌ should return expired reason for token with past exp
+   ❌ should return revoked reason for revoked session
+   ❌ should return valid identity for correct token
+   ❌ should return malformed reason for invalid token format
+
+ FAIL  identity-unchanged.test.ts
+ Test Files 1 failed (1), Tests 2 failed | 0 passed (2), vitest_exit=1
+
+ ❌ identity-unchanged.test.ts:14:15
+   Error: SESSION_SIGNING_KEY is missing or shorter than 32 chars
+   ❌ identityWithSource should return user ID for valid Bearer token
+   ❌ identityWithReason should return user ID for valid token
+
+ FAIL  handle-browser-reason.test.ts
+ Test Files 1 failed (1), Tests 2 failed | 0 passed (2), vitest_exit=1
+
+ ❌ handle-browser-reason.test.ts:29:15
+   TypeError: Cannot destructure property 'rows' of '(intermediate value)' as it is undefined
+   ❌ should reach reason branch when identity returns reason object
+   ❌ should not reach reason branch when identity returns string
+
+ FAIL  browser-handle-browser.test.ts
+ Test Files 1 failed (1), Tests 2 failed | 0 passed (2), vitest_exit=1
+
+ ❌ browser-handle-browser.test.ts:6:9
+   Property 'actor' is missing in type '{ getPool: () => Promise<...>; identity: () => ...; driver: ...; newToken: () => string; }' but required in type 'BrowserDeps'
+   ❌ should return 401 with reason when identity returns reason object
+   ❌ should not return 401 when identity returns string

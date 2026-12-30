@@ -64,6 +64,11 @@ export interface ClubStatus {
    */
   granted: ClubGrant
   /**
+   * The caller is in the server's ADMIN_IDS. UX only: it draws the admin's
+   * skip button on the welcome road and opens nothing on the server.
+   */
+  admin?: boolean
+  /**
    * How the live paid period was paid: Telegram Stars, or cash the owner
    * took by hand and recorded (render/src/agent/club-cash.ts). Null when no
    * paid period is live.
@@ -150,6 +155,7 @@ export const loadClubStatusAtom = atom(null, async (_get, set) => {
       anonymous: d.anonymous === true,
       active: !!d.active,
       paid: !!d.paid,
+      admin: d.admin === true,
       granted:
         d.granted === 'owner' || d.granted === 'keeper' || d.granted === 'guest'
           ? d.granted
