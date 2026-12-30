@@ -234,6 +234,16 @@ export interface RoomProjectPayload {
   updated_at?: string | null
 }
 
+/** Escapes HTML-special characters so a room name is safe in the page title. */
+const escapeHtml = (s: string): string =>
+  String(s).replace(
+    /[&<>"']/g,
+    c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ] ?? c
+  )
+
 const projectPathOk = (path: string): boolean =>
   path.length >= 1 &&
   path.length <= PROJECT.PATH_MAX &&
@@ -258,8 +268,7 @@ export function cleanRoomProject(
   raw: unknown,
   entry: unknown = PROJECT.ENTRY
 ): RoomProjectPayload | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
-    return null
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
   const files: Record<string, string> = {}
   let total = 0
   const rows = Object.entries(raw as Record<string, unknown>)
@@ -489,6 +498,35 @@ export async function handleRooms(
         [key, name, me.id]
       )
       await enter(db, key, me, 'owner')
+      // Seed a default project for new rooms (one small T27 UI Kit page).
+      // Only written when the room has no project; a seeding failure never
+      // fails room creation. ON CONFLICT DO NOTHING makes a concurrent seed
+      // harmless: the first writer wins, the rest are silently ignored.
+      const existing = await readRoomProject(db, key)
+      if (!existing) {
+        try {
+          const html = PROJECT.DEFAULT_INDEX_HTML.replace(
+            /\{name\}/g,
+            escapeHtml(name)
+          )
+          await db.query(
+            `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+             VALUES ($1, $2::jsonb, $3, 1, $4, now())
+             ON CONFLICT (room) DO NOTHING`,
+            [
+              key,
+              JSON.stringify({ [PROJECT.DEFAULT_ENTRY]: html }),
+              PROJECT.DEFAULT_ENTRY,
+              me.id,
+            ]
+          )
+        } catch (e) {
+          console.error(
+            '[rooms] default project seed failed:',
+            (e as Error)?.message ?? String(e)
+          )
+        }
+      }
       return json(200, { ok: true, id: key })
     }
     if (admin) await seeds(db, me)
