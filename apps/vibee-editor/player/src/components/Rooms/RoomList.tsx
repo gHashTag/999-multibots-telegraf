@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { KitButton } from '@/components/Kit/controls'
+import { useNavigate } from 'react-router-dom'
+import { KitButton, KitInput, KitLink } from '@/components/Kit/controls'
 import { NAME_MAX } from '../../../../packages/vibee-atoms/src/spec/team-rooms.gen'
 import { useRooms, type Rooms } from '@/lib/rooms'
 import type { Lang } from '@/lib/studio'
@@ -45,8 +45,10 @@ function Rows({
     <section className="room-list" aria-label={c.teams}>
       <p className="conv-rail__day">{c.teams}</p>
       {rooms.rooms.map(r => (
-        <Link
+        <KitLink
           key={r.id}
+          role="quiet"
+          own
           to={`/chat?room=${encodeURIComponent(r.id)}`}
           className="room-list__row"
           aria-current={r.id === current ? 'page' : undefined}
@@ -55,21 +57,22 @@ function Rows({
           <Face name={r.name} size={32} />
           <b>{r.name}</b>
           <small>{r.place === 'invited' ? c.accept : r.people}</small>
-        </Link>
+        </KitLink>
       ))}
       {rooms.admin ? (
         name === null ? (
-          <button
-            type="button"
+          <KitButton
+            role="quiet"
+            own
             className="room-list__row"
             onClick={() => setName('')}
           >
             <span className="room-face room-face--add">+</span>
             {c.newRoom}
-          </button>
+          </KitButton>
         ) : (
           <form className="room-form" onSubmit={make}>
-            <input
+            <KitInput
               autoFocus
               value={name}
               maxLength={NAME_MAX}

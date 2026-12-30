@@ -1,7 +1,7 @@
 import { faceOf } from '@/lib/face'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { KitButton } from '@/components/Kit/controls'
+import { KitButton, KitInput } from '@/components/Kit/controls'
 import { usernameOf } from '../../../../packages/vibee-atoms/src/team-rooms'
 import type { Invited, RoomSeen } from '@/lib/rooms'
 import { openTelegramLink } from '@/lib/telegram'
@@ -104,7 +104,7 @@ export function RoomPeople({
       </ul>
       {open === 'add' ? (
         <form className="room-form" onSubmit={call}>
-          <input
+          <KitInput
             ref={field}
             value={name}
             placeholder="@username"
