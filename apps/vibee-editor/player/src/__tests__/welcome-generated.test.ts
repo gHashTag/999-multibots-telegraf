@@ -135,3 +135,52 @@ describe('every entrance', () => {
     }
   })
 })
+
+/* The look the old page had in its lower parts, held as structure. */
+describe('the parts below the story', () => {
+  const card = page.querySelector('article.agent') as HTMLElement
+  const offer = page.querySelector('.offer') as HTMLElement
+
+  it('keeps face, name, trade and "Details" in one row', () => {
+    const row = card.querySelector('a.who') as HTMLElement
+    expect([...row.children].map(c => c.className)).toEqual([
+      'face',
+      'name',
+      'open',
+    ])
+    expect(row.querySelector('.open svg')).not.toBeNull()
+  })
+
+  it('marks proofs with ticks and offers the talk as a pill', () => {
+    expect(card.querySelector('ul.ticks')).not.toBeNull()
+    expect(card.querySelector('[data-step="agent_talk"]')?.className).toContain(
+      'kit-primary'
+    )
+  })
+
+  it('has one large figure, three marked agents and a row of three pills', () => {
+    expect(offer.querySelector('.figure strong')?.textContent).toBe('10,000')
+    expect(offer.querySelectorAll('.offer-list li svg')).toHaveLength(3)
+    expect(
+      [...offer.querySelectorAll('.buttons > a')].map(a =>
+        a.classList.contains('kit-primary')
+          ? 'main'
+          : a.classList.contains('kit-quiet')
+            ? 'quiet'
+            : 'link'
+      )
+    ).toEqual(['main', 'quiet', 'quiet'])
+  })
+
+  it('groups points and numbers the steps', () => {
+    expect(page.querySelectorAll('.points > .point')).toHaveLength(3)
+    expect(page.querySelectorAll('ol.steps > li')).toHaveLength(3)
+  })
+
+  it('keeps the scroll dots, the metal edge of the pinned action and no stray box', () => {
+    expect(page.querySelectorAll('.dots > li')).toHaveLength(6)
+    for (const pin of page.querySelectorAll('.pin--gift, .pin--order'))
+      expect(pin.className).toContain('kit-primary')
+    expect(offer.querySelector('.note')).toBeNull()
+  })
+})

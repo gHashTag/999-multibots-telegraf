@@ -36,6 +36,8 @@ module welcome {
     pub const NO_ANSWER : str = "The latest check could not be loaded";
     pub const NOT_CHECKED : str = "No check to show yet";
     // "" is the bare address, /welcome: our own door, which gives way to a door kept before.
+    // The marks of the three agents on the price card, in the card's order.
+    pub const CARD_MARKS : [3]str = ["headset", "clapperboard", "wrench"];
     pub const PAGES : [4]str = [
         "",
         "t27",
@@ -79,9 +81,9 @@ module welcome {
         "section",
         "agents",
         "section",
-        "point",
-        "point",
-        "point",
+        "step",
+        "step",
+        "step",
         "section",
         "package",
         "link",
@@ -112,14 +114,14 @@ module welcome {
         "All agents"
     ];
     pub const BLOCK_MORE : [21]str = [
-        "",
-        "",
+        "main",
+        "strong",
         "",
         "On request the team sets up a separate Telegram bot in your name.",
         "Reels with a clone of your own face and voice, not a stock avatar.",
         "Each live agent's card below says what proves its work; a job without live receipts is not done.",
         "",
-        "",
+        "title",
         "",
         "main",
         "",
@@ -128,7 +130,7 @@ module welcome {
         "One subscription for a month opens all the agents.",
         "The draft comes from your own profile and channel; you check it.",
         "A message to a person leaves only after you confirm it.",
-        "",
+        "big",
         "",
         "",
         "",

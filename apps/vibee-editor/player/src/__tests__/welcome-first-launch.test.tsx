@@ -23,7 +23,6 @@ vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
 vi.mock('@/lib/traffic', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/traffic')>()),
   reportArrival: async () => false,
-  reportWelcomeStep: async () => false,
 }))
 /* The acceptance verdicts are the server's (production, unstubbed): none here. */
 vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
@@ -45,9 +44,7 @@ vi.setConfig({ testTimeout: 30_000 })
 
 async function freshMemory() {
   vi.resetModules()
-  const memory = await import('@/components/Navigation/RouteMemory')
-  const { markWelcomed } = await import('@/lib/welcomeMemory')
-  return { ...memory, markWelcomed }
+  return await import('@/components/Navigation/RouteMemory')
 }
 
 function WhereAmI({ report }: { report: (path: string) => void }) {
@@ -115,14 +112,6 @@ describe('the first launch', () => {
     window.history.replaceState({}, '', '/?tgWebAppStartParam=pair')
     // TelegramProvider takes it from the feed to /pair.
     expect(await landing()).toBe('/feed')
-  })
-
-  it('does not greet twice in one session -- the header logo links to "/"', async () => {
-    const memory = await freshMemory()
-    memory.markWelcomed()
-    // Even when the write to storage was lost.
-    window.localStorage.clear()
-    expect(await landing(memory)).toBe('/feed')
   })
 
   it('does not greet on every launch when storage cannot be written', async () => {
