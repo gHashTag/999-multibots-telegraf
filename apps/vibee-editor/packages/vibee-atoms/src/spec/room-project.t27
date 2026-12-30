@@ -49,6 +49,12 @@ module automation::room_project {
     // What the preview page may load: nothing from the network, only its own inline code and data.
     pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
+    // Default project seeded into a new room: one small T27 UI Kit page,
+    // black / white / grey, title and body carry the room name.
+    // rooms.ts substitutes {name} with the HTML-escaped room name.
+    pub const DEFAULT_ENTRY : str = "index.html";
+    pub const DEFAULT_INDEX_HTML : str = "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'><meta name='robots' content='noindex'><title>{name}</title></head><body><main><section class='screen screen--story'><div class='track' style='--slides:1;--step:100'><div class='stage'><h1>{name}</h1><p>Welcome to {name} in T27.</p><button class='kit-primary wide' data-go='catalog'>Explore</button></div></section></section></main></body></html>";
+
     test "one room holds its own project and the preview knows the entry" {
         assert(ENTRY == "index.html");
         assert(ROUTE == "project");
