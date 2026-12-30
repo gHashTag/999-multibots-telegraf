@@ -1,8 +1,8 @@
 // src/app-shell/HudMap.tsx
 // Native assembly of the Queen's board map, rendered inside the app shell
 // instead of a frame to t27.ai/#/queen. Built only from the moved module
-// src/app-shell/hud.ts (verbatim copy of the old HUD contract). No live board
-// data yet -- the map's sectors and territories come from hud.ts; the card
+// src/app-shell/hud-geometry.ts (generated from specs/app-shell.t27). No live board
+// data yet -- the map's sectors and territories come from hud-geometry.ts; the card
 // feed follows when the board's public endpoints are wired into the shell.
 
 import { useMemo } from 'react'
@@ -16,7 +16,7 @@ import {
   HIVE_TONES,
 } from './hud-geometry'
 
-const S = 150 // cell spacing, matches hud.ts S_CELL
+const S = 150 // cell spacing, matches the spec S = 150
 
 interface MapCard {
   number: number
@@ -48,7 +48,7 @@ export default function HudMap() {
   const { cols, cellCount } = useMemo(() => fieldShape(MOCK_CARDS.length), [])
   const cells = useMemo(() => cellGeometry(MOCK_CARDS.length), [])
 
-  // Place cards into cells nearest the centre first (hud.ts ringOrder idea).
+  // Place cards into cells nearest the centre first (generated spiral index idea).
   const placed = useMemo(() => {
     const byColumn: Record<string, MapCard[]> = {}
     for (const card of MOCK_CARDS) {
