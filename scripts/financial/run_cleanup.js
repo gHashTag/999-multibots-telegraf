@@ -9,7 +9,7 @@ const fs = require('fs')
 // ВАЖНО: Используем переменные окружения
 const connectionString =
   process.env.DATABASE_URL ||
-  `postgresql://postgres:${process.env.DB_PASSWORD}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'postgres'}`
+  `postgresql://postgres:${process.env.DB_PASSWORD}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'postgres'}` // secret-guard-ok: value comes from env interpolation, no literal secret in the line
 
 async function runCommand(query, description) {
   try {
