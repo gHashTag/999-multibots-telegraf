@@ -103,6 +103,7 @@ interface Row {
 /** The in-memory tables, with the unique indexes the code leans on. */
 function fakeDb() {
   const orders: Row[] = []
+  const learners: string[] = []
   let inv = 200
   const pool = {
     query: vi.fn(async (sql: string, values: unknown[] = []) => {
@@ -132,8 +133,10 @@ function fakeDb() {
         })
         return { rows: [{ inv_id: inv }], rowCount: 1 }
       }
-      if (s.startsWith('INSERT INTO course_learner '))
+      if (s.startsWith('INSERT INTO course_learner ')) {
+        learners.push(String(values[1]))
         return { rows: [], rowCount: 1 }
+      }
       if (s.startsWith('SELECT status, key, until, pay_via')) {
         const hit = orders.filter(o => o.id === String(values[0]))
         return { rows: hit, rowCount: hit.length }
@@ -178,7 +181,7 @@ function fakeDb() {
       return { rows: [], rowCount: 0 }
     }),
   }
-  return { pool, orders, order: () => orders[orders.length - 1] }
+  return { pool, orders, learners, order: () => orders[orders.length - 1] }
 }
 
 const deps = {
@@ -243,6 +246,39 @@ describe('a TON order is paid by the transfer that carries its code', () => {
     expect(opened.step).toBe(SPEC.STEP_PAID)
     expect(order().status).toBe('paid')
     expect(order().ton_tx).toBe('a'.repeat(64))
+  })
+
+  it('grants nothing new on a second confirmation of the same transfer', async () => {
+    forgetCheckoutTablesForTests()
+    const { pool, order, learners, orders } = fakeDb()
+    const made = await make(pool)
+    const orderId = String((made.body as Record<string, unknown>).order)
+    const created = Math.floor(clockMs / 1000)
+    chain = [
+      {
+        hash: 'e'.repeat(64),
+        utime: created + 30,
+        value: order().ton_nano as string,
+        comment: order().ton_code as string,
+      },
+    ]
+    advance(20_000)
+    const first = await orderStatus(pool as never, orderId, deps)
+    const key = (first.body as Record<string, unknown>).key
+    // The same transfer, read twice more: the row left `pending`, so the claim
+    // matches nobody, and the mint stops at `key IS NULL`.
+    advance(20_000)
+    const second = await orderStatus(pool as never, orderId, deps)
+    advance(20_000)
+    const third = await orderStatus(pool as never, orderId, deps)
+    expect((second.body as Record<string, unknown>).key).toBe(key)
+    expect((third.body as Record<string, unknown>).key).toBe(key)
+    expect((third.body as Record<string, unknown>).status).toBe('paid')
+    expect(learners).toHaveLength(1)
+    expect(
+      orders.filter(o => o.status === 'paid' && o.key !== null)
+    ).toHaveLength(1)
+    expect(order().ton_tx).toBe('e'.repeat(64))
   })
 
   it('pays nothing for a foreign comment, a short amount or a late transfer', async () => {

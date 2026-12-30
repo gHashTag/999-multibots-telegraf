@@ -175,4 +175,33 @@ describe('the pay screen offers only what the server can deliver', () => {
     expect(host.innerHTML).not.toMatch(/\b(card|cvc|pan|expire|expiry)\b/i)
     expect(calls.some(u => u.endsWith('/api/course/checkout'))).toBe(true)
   })
+
+  it('offers NOTHING when the server says payments are off: the flag is the owner', async () => {
+    // The default state of the shop: no merchant credentials on the server,
+    // so `GET /api/course/checkout` answers on:false with the TON offer off.
+    wire({
+      '/api/course/checkout': offerBody({
+        on: false,
+        rub: 0,
+        ton: { on: false },
+      }),
+    })
+    await draw()
+    const text = host.textContent ?? ''
+    // The page says the shop is closed, in words.
+    expect(text).toContain('pay.closed')
+    // No method is offered at all -- not Stars, not roubles, not TON, and the
+    // USDC note is off the page too: with the flag off the screen offers
+    // nothing, so nobody can be led to a payment the owner has not opened.
+    expect(text).not.toContain('pay.stars_title')
+    expect(text).not.toContain('pay.rub_title')
+    expect(text).not.toContain('pay.ton_title')
+    expect(text).not.toContain('pay.usdc_note')
+    expect(host.querySelectorAll('form')).toHaveLength(0)
+    expect(
+      Array.from(host.querySelectorAll('button')).map(n =>
+        (n.textContent ?? '').trim()
+      )
+    ).not.toContain('pay.stars_pay')
+  })
 })

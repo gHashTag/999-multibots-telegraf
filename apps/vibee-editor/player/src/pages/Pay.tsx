@@ -177,6 +177,11 @@ export default function Pay() {
   const tonOn = ton?.on === true
   const stars = club?.stars ?? offer?.stars
   const inside = isTelegram()
+  // THE flag: the server says whether payments are switched on. Off is the
+  // default and the page then offers nothing at all -- no Stars button, no
+  // rouble form, no TON card. Turning payments on is the owner's act, not
+  // this screen's.
+  const payOpen = offerOn
 
   return (
     <main className="pay">
@@ -210,8 +215,14 @@ export default function Pay() {
         </p>
       )}
 
+      {!loading && !loadError && !payOpen && (
+        <p className="pay__message" role="status">
+          {t('pay.closed')}
+        </p>
+      )}
+
       {/* STARS: the method Telegram itself takes. */}
-      {inside && (
+      {payOpen && inside && (
         <section className="pay__method">
           <h2>{t('pay.stars_title')}</h2>
           <p>
@@ -232,136 +243,144 @@ export default function Pay() {
       )}
 
       {/* ROUBLES: Robokassa's own page, signed by the server. */}
-      <section className="pay__method">
-        <h2>{t('pay.rub_title')}</h2>
-        {offerOn ? (
-          <>
-            <p>
-              {t('pay.rub_desc', {
-                rub: offer?.rub ?? 0,
-                rateDate: offer?.rateDate ?? '',
-              })}
-            </p>
-            <form onSubmit={payRubles} className="pay__form">
-              <label className="pay__field">
-                <span>{t('pay.email')}</span>
-                <KitInput
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                />
-                <small>{t('pay.email_note')}</small>
-              </label>
-              <KitButton
-                role="primary"
-                own
-                type="submit"
-                disabled={busy || state === 'paid'}
-              >
-                {t('pay.pay_rub')}
-              </KitButton>
-            </form>
-          </>
-        ) : (
-          !loading && <p className="pay__note">{t('pay.not_configured')}</p>
-        )}
-      </section>
+      {payOpen && (
+        <section className="pay__method">
+          <h2>{t('pay.rub_title')}</h2>
+          {offerOn ? (
+            <>
+              <p>
+                {t('pay.rub_desc', {
+                  rub: offer?.rub ?? 0,
+                  rateDate: offer?.rateDate ?? '',
+                })}
+              </p>
+              <form onSubmit={payRubles} className="pay__form">
+                <label className="pay__field">
+                  <span>{t('pay.email')}</span>
+                  <KitInput
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                  />
+                  <small>{t('pay.email_note')}</small>
+                </label>
+                <KitButton
+                  role="primary"
+                  own
+                  type="submit"
+                  disabled={busy || state === 'paid'}
+                >
+                  {t('pay.pay_rub')}
+                </KitButton>
+              </form>
+            </>
+          ) : (
+            !loading && <p className="pay__note">{t('pay.not_configured')}</p>
+          )}
+        </section>
+      )}
 
       {/* TON: an address, an amount, a comment, then the poll. */}
-      <section className="pay__method">
-        <h2>{t('pay.ton_title')}</h2>
-        {tonOn && !transfer && (
-          <>
-            <p>
-              {t('pay.ton_desc', {
-                amount: ton?.amount ?? '',
-                comment: '…',
-                minutes: 60,
-              })}
-            </p>
-            <form onSubmit={payTon} className="pay__form">
-              <label className="pay__field">
-                <span>{t('pay.email')}</span>
-                <KitInput
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                />
-                <small>{t('pay.email_note')}</small>
-              </label>
-              <KitButton
-                role="primary"
-                own
-                type="submit"
-                disabled={busy || state === 'paid'}
-              >
-                {t('pay.pay_ton')}
-              </KitButton>
-            </form>
-          </>
-        )}
-        {!tonOn && !loading && <p className="pay__note">{t('pay.ton_off')}</p>}
-        {transfer && (
-          <dl className="pay__transfer">
-            <div>
-              <dt>{t('pay.ton_address')}</dt>
-              <dd className="pay__mono">{transfer.address}</dd>
-            </div>
-            <div>
-              <dt>TON</dt>
-              <dd className="pay__mono">{transfer.amount}</dd>
-            </div>
-            <div>
-              <dt>{t('pay.ton_comment')}</dt>
-              <dd className="pay__mono">{transfer.comment}</dd>
-            </div>
-            {transfer.expiresAt && (
+      {payOpen && (
+        <section className="pay__method">
+          <h2>{t('pay.ton_title')}</h2>
+          {tonOn && !transfer && (
+            <>
+              <p>
+                {t('pay.ton_desc', {
+                  amount: ton?.amount ?? '',
+                  comment: '…',
+                  minutes: 60,
+                })}
+              </p>
+              <form onSubmit={payTon} className="pay__form">
+                <label className="pay__field">
+                  <span>{t('pay.email')}</span>
+                  <KitInput
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                  />
+                  <small>{t('pay.email_note')}</small>
+                </label>
+                <KitButton
+                  role="primary"
+                  own
+                  type="submit"
+                  disabled={busy || state === 'paid'}
+                >
+                  {t('pay.pay_ton')}
+                </KitButton>
+              </form>
+            </>
+          )}
+          {!tonOn && !loading && (
+            <p className="pay__note">{t('pay.ton_off')}</p>
+          )}
+          {transfer && (
+            <dl className="pay__transfer">
               <div>
-                <dt>{t('pay.ton_expires')}</dt>
-                <dd>
-                  {new Date(transfer.expiresAt).toLocaleString(
-                    lang === 'ru' ? 'ru-RU' : 'en-GB'
-                  )}
-                </dd>
+                <dt>{t('pay.ton_address')}</dt>
+                <dd className="pay__mono">{transfer.address}</dd>
               </div>
-            )}
-          </dl>
-        )}
-        {transfer?.link && (
-          <KitAnchor href={transfer.link} role="quiet" own>
-            {t('pay.pay_ton')}
-          </KitAnchor>
-        )}
-        {state === 'pending' && (
-          <p role="status" className="pay__note">
-            {t('pay.pending')}
-          </p>
-        )}
-        {state === 'expired' && (
-          <p className="pay__message is-error" role="alert">
-            {t('pay.expired')}{' '}
-            <KitButton
-              own
-              role="link"
-              onClick={() => {
-                setTransfer(null)
-                setOrder(null)
-                setState('idle')
-              }}
-            >
-              {t('pay.retry')}
-            </KitButton>
-          </p>
-        )}
-      </section>
+              <div>
+                <dt>TON</dt>
+                <dd className="pay__mono">{transfer.amount}</dd>
+              </div>
+              <div>
+                <dt>{t('pay.ton_comment')}</dt>
+                <dd className="pay__mono">{transfer.comment}</dd>
+              </div>
+              {transfer.expiresAt && (
+                <div>
+                  <dt>{t('pay.ton_expires')}</dt>
+                  <dd>
+                    {new Date(transfer.expiresAt).toLocaleString(
+                      lang === 'ru' ? 'ru-RU' : 'en-GB'
+                    )}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+          {transfer?.link && (
+            <KitAnchor href={transfer.link} role="quiet" own>
+              {t('pay.pay_ton')}
+            </KitAnchor>
+          )}
+          {state === 'pending' && (
+            <p role="status" className="pay__note">
+              {t('pay.pending')}
+            </p>
+          )}
+          {state === 'expired' && (
+            <p className="pay__message is-error" role="alert">
+              {t('pay.expired')}{' '}
+              <KitButton
+                own
+                role="link"
+                onClick={() => {
+                  setTransfer(null)
+                  setOrder(null)
+                  setState('idle')
+                }}
+              >
+                {t('pay.retry')}
+              </KitButton>
+            </p>
+          )}
+        </section>
+      )}
 
       {/* USDC: refused, and the screen says why. */}
-      <section className="pay__method is-off">
-        <h2>USDC</h2>
-        <p>{t('pay.usdc_note')}</p>
-      </section>
+      {payOpen && (
+        <section className="pay__method is-off">
+          <h2>USDC</h2>
+          <p>{t('pay.usdc_note')}</p>
+        </section>
+      )}
 
       {error && (
         <p className="pay__message is-error" role="alert">

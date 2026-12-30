@@ -1,4 +1,21 @@
 // ETIMEDOUT AggregateError на fetch к api.replicate.com (витки №121/173):
+
+// STARTUP CHECK: log missing required env var names only (never values)
+// This runs at server start to fail fast before the keys screen loads
+function startupCheckMissingQueenVars(): void {
+  const required = [
+    'QUEEN_CONTRIBUTOR_PROXY_TOKEN',
+    'QUEEN_BASE_URL',
+    'OWNER_TELEGRAM_ID',
+    'META_TOKEN_KEY',
+  ]
+  const missing = required.filter(name => !process.env[name])
+  if (missing.length > 0) {
+    console.error('[startup] Missing required env vars: ' + missing.join(', '))
+  }
+}
+startupCheckMissingQueenVars()
+
 // undici первым пробует IPv6, в этой сети он чёрной дырой — таймаут.
 // IPv4-first лечит; curl работал, потому что резолвил иначе.
 import { configureEventTabs } from './src/topic-event-tabs'

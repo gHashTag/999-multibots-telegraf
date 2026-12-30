@@ -3154,6 +3154,8 @@ types:
   'pay.retry': 'Try again',
   'pay.not_configured':
     'Rouble and TON payments are not switched on on the server yet. Telegram Stars work today.',
+  'pay.closed':
+    'Payments are switched off on the server. This page opens when the owner turns them on.',
   'pay.stars_title': 'Telegram Stars',
   'pay.stars_desc':
     'One invoice inside Telegram: {stars} Stars for {days} days. This is the only method that works inside the mini app.',
@@ -6264,6 +6266,8 @@ types:
   'pay.retry': 'Попробовать ещё раз',
   'pay.not_configured':
     'Рубли и TON на сервере ещё не включены. Звёзды Telegram работают уже сегодня.',
+  'pay.closed':
+    'Оплата на сервере выключена. Страница откроется, когда владелец её включит.',
   'pay.stars_title': 'Звёзды Telegram',
   'pay.stars_desc':
     'Один счёт прямо в Telegram: {stars} звёзд на {days} дней. Это единственный способ, который работает внутри мини-приложения.',

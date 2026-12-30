@@ -229,7 +229,7 @@ describe('a rouble order in test mode: paid, then the course opens', () => {
 
   it('a replay of the same notification mints nothing a second time', async () => {
     forgetCheckoutTablesForTests()
-    const { pool, order } = fakeDb()
+    const { pool, order, learners, orders } = fakeDb()
     const made = await createOrder(
       pool as never,
       { email: 'buyer@example.com', route: 'club', lang: 'ru' },
@@ -244,12 +244,20 @@ describe('a rouble order in test mode: paid, then the course opens', () => {
     const first = await settle(pool as never, form, deps)
     const key = order().key
     const again = await settle(pool as never, form, deps)
+    const third = await settle(pool as never, form, deps)
     const status = await orderStatus(pool as never, orderId, deps)
     expect(first.status).toBe(200)
     expect(again.status).toBe(200)
     expect(again.text).toBe(`OK${form.InvId}`)
+    expect(third.status).toBe(200)
     expect(order().key).toBe(key)
     expect((status.body as Record<string, unknown>).key).toBe(key)
+    // Access is granted once: one learner row, one paid row, and the claim
+    // update stops matching the moment the row leaves `pending`.
+    expect(learners).toHaveLength(1)
+    expect(
+      orders.filter(o => o.status === 'paid' && o.key !== null)
+    ).toHaveLength(1)
   })
 
   it('refuses a forged signature and a wrong amount, and credits nothing', async () => {
