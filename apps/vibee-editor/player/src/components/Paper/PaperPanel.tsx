@@ -1,91 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/hooks/useLanguage'
-import { API_BASE } from '@/config'
-import { authHeaders } from '@/lib/apiFetch'
 import { KitAnchor, KitArea, KitButton } from '../Kit/controls'
+import { fetchPaperDoc, PAPER, savePaperDoc, type PaperDoc } from './paper'
 import './PaperPanel.css'
 
 /*
  * THE PAPER PANEL (chat-studio.t27 v5, PAPER_IN). Beside the UCZENIY chat:
- * the LaTeX source of this conversation on the left, its live PDF preview
- * on the right. Both hands write it: a person edits the source and saves,
- * the agent edits through the paper tools — saveAndBuildPaper is the single
- * writer, rev increments once per write, and the preview follows via the
- * `rev` query param on the shelf URL (the cache-bust, paper.t27 §1).
+ * the LaTeX source of this conversation, its live PDF preview. Both hands
+ * write it: a person edits the source and saves, the agent edits through the
+ * paper tools -- savePaperDoc is the single writer, rev increments once per
+ * write, and the preview follows via the `rev` query param on the shelf URL
+ * (the cache-bust, paper.t27).
  *
  * A compile that fails KEEPS the source and shows why (the log tail from
  * tectonic): a lost edit is the worst outcome. Numbers (pages) come from
  * pdfinfo on the server; the panel shows them, it never invents them.
  */
-
-export interface PaperLint {
-  rule: string
-  line: number
-}
-
-export interface PaperDoc {
-  rev: number
-  tex: string
-  pdfUrl: string | null
-  pages: number
-  compiled: boolean
-  mainfont: string | null
-  lint: PaperLint[]
-}
-
-export interface PaperSaveResult {
-  ok: boolean
-  doc?: PaperDoc
-  reason?: string
-  logTail?: string
-}
-
-const PAPER = 'scientist'
-
-/** The chat's crew that lives with a paper panel (chat-studio.t27 v5: PAPER_IN). */
-export const isPaperCrew = (crew: string): boolean => crew === PAPER
-
-const paperUrl = (base: string, agent: string, conv: string): string =>
-  `${base}/api/agent/paper?agent=${encodeURIComponent(agent)}&conversation=${encodeURIComponent(conv)}`
-
-/**
- * The paper client, apart from the component so the tests can drive it
- * without a React tree. `fetch` is injected by the tests.
- */
-export async function fetchPaperDoc(
-  agent: string,
-  conversation: string,
-  fetchImpl: typeof fetch = fetch,
-  base: string = API_BASE
-): Promise<PaperDoc | null> {
-  const res = await fetchImpl(paperUrl(base, agent, conversation), {
-    headers: authHeaders(),
-  })
-  if (!res.ok) return null
-  const body = await res.json()
-  return (body?.doc as PaperDoc) ?? null
-}
-
-export async function savePaperDoc(
-  agent: string,
-  conversation: string,
-  tex: string,
-  fetchImpl: typeof fetch = fetch,
-  base: string = API_BASE
-): Promise<PaperSaveResult> {
-  const res = await fetchImpl(paperUrl(base, agent, conversation), {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify({ agent, conversation, tex }),
-  })
-  const body = await res.json().catch(() => ({}))
-  return {
-    ok: Boolean(body?.ok),
-    doc: (body?.doc as PaperDoc) ?? undefined,
-    reason: body?.reason,
-    logTail: body?.log_tail ?? body?.logTail,
-  }
-}
 
 export default function PaperPanel({
   agent = PAPER,

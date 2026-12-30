@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchPaperDoc, savePaperDoc } from './PaperPanel'
+import { fetchPaperDoc, savePaperDoc } from './paper'
 
 /*
  * THE PANEL'S CLIENT (chat-studio.t27 v5, PAPER_IN). The contract the chat

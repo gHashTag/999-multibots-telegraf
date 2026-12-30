@@ -1,4 +1,4 @@
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCrew } from './crew'
@@ -25,7 +25,9 @@ let seen: Record<string, unknown> | null = null
 
 function Probe(): React.JSX.Element | null {
   const { awake } = useCrew(true)
-  seen = { ...awake }
+  useEffect(() => {
+    seen = { ...awake }
+  })
   return null
 }
 
