@@ -251,10 +251,13 @@ the cloud does.
     do not do step 3. Never run step 2 twice for a bot: a cloud `getMe` more
     than 10 minutes after the logOut logs it back in there.
 
-3.  Let it through here. `--set` replaces the whole value, so read it first:
+3.  Let it through here. `--set` replaces the whole value, so read it first.
+    Secrets live in Infisical, not in the container:
 
-    ssh <user>@<vps-host> "docker exec <container> env BOT_API_ALLOWED_IDS=<current>,<username>=<id>"
+        infisical secrets set --project <project-id> --env <env> BOT_API_ALLOWED_IDS=<current>,<username>=<id>
 
+    Infisical stores the value permanently, but the running container keeps its
+    own environment until it restarts, so redeploy the service after setting it.
     The redeploy restarts this server — seconds in which bots already here are
     unreachable; the bot service retries them. The boot line lists the ids it
     took (`BOT_API_ALLOWED_IDS <id>`); within a minute the bot log says
