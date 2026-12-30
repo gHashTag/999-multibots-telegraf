@@ -1,0 +1,265 @@
+diff --git a/apps/vibee-editor/render/package-lock.json b/apps/vibee-editor/render/package-lock.json
+index 4baf1c012..5a362dbf4 100644
+--- a/apps/vibee-editor/render/package-lock.json
++++ b/apps/vibee-editor/render/package-lock.json
+@@ -11,16 +11,16 @@
+         "@aws-sdk/client-s3": "^3.948.0",
+         "@aws-sdk/lib-storage": "^3.948.0",
+         "@aws-sdk/s3-request-presigner": "^3.958.0",
+-        "@noble/curves": "2.4.0",
+-        "@noble/hashes": "2.4.0",
++        "@noble/curves": "^2.4.0",
++        "@noble/hashes": "^2.4.0",
+         "@remotion/bundler": "4.0.518",
+-        "@remotion/captions": "4.0.518",
++        "@remotion/captions": "^4.0.518",
+         "@remotion/cli": "4.0.518",
+         "@remotion/google-fonts": "4.0.518",
+         "@remotion/install-whisper-cpp": "4.0.518",
+         "@remotion/lambda": "4.0.518",
+         "@remotion/renderer": "4.0.518",
+-        "@scure/base": "2.4.0",
++        "@scure/base": "^2.4.0",
+         "@ton/core": "^0.62.1",
+         "@ton/crypto": "^3.3.0",
+         "@types/pg": "^8.12.0",
+@@ -33,7 +33,7 @@
+         "pg": "^8.13.1",
+         "react": "^18.3.1",
+         "react-dom": "^18.3.1",
+-        "remotion": "4.0.518",
++        "remotion": "^4.0.518",
+         "t27-mcp": "https://codeload.github.com/gHashTag/t27-mcp/tar.gz/db98153815abf57b7b7ed1e18a2a69e390f5991b",
+         "telegram": "^2.26.22",
+         "tsx": "^4.19.2",
+diff --git a/apps/vibee-editor/render/package.json b/apps/vibee-editor/render/package.json
+index f61423e7c..7a0c051dd 100644
+--- a/apps/vibee-editor/render/package.json
++++ b/apps/vibee-editor/render/package.json
+@@ -16,16 +16,16 @@
+     "@aws-sdk/client-s3": "^3.948.0",
+     "@aws-sdk/lib-storage": "^3.948.0",
+     "@aws-sdk/s3-request-presigner": "^3.958.0",
+-    "@noble/curves": "2.4.0",
+-    "@noble/hashes": "2.4.0",
++    "@noble/curves": "^2.4.0",
++    "@noble/hashes": "^2.4.0",
+     "@remotion/bundler": "4.0.518",
+-    "@remotion/captions": "4.0.518",
++    "@remotion/captions": "^4.0.518",
+     "@remotion/cli": "4.0.518",
+     "@remotion/google-fonts": "4.0.518",
+     "@remotion/install-whisper-cpp": "4.0.518",
+     "@remotion/lambda": "4.0.518",
+     "@remotion/renderer": "4.0.518",
+-    "@scure/base": "2.4.0",
++    "@scure/base": "^2.4.0",
+     "@ton/core": "^0.62.1",
+     "@ton/crypto": "^3.3.0",
+     "@types/pg": "^8.12.0",
+@@ -38,7 +38,7 @@
+     "pg": "^8.13.1",
+     "react": "^18.3.1",
+     "react-dom": "^18.3.1",
+-    "remotion": "4.0.518",
++    "remotion": "^4.0.518",
+     "t27-mcp": "https://codeload.github.com/gHashTag/t27-mcp/tar.gz/db98153815abf57b7b7ed1e18a2a69e390f5991b",
+     "telegram": "^2.26.22",
+     "tsx": "^4.19.2",
+diff --git a/apps/vibee-editor/render/render-server.ts b/apps/vibee-editor/render/render-server.ts
+index 5619eee1f..c1d3d8d23 100644
+--- a/apps/vibee-editor/render/render-server.ts
++++ b/apps/vibee-editor/render/render-server.ts
+@@ -1,4 +1,21 @@
+ // ETIMEDOUT AggregateError на fetch к api.replicate.com (витки №121/173):
++
++// STARTUP CHECK: log missing required env var names only (never values)
++// This runs at server start to fail fast before the keys screen loads
++function startupCheckMissingQueenVars(): void {
++  const required = [
++    'QUEEN_CONTRIBUTOR_PROXY_TOKEN',
++    'QUEEN_BASE_URL',
++    'OWNER_TELEGRAM_ID',
++    'META_TOKEN_KEY',
++  ]
++  const missing = required.filter(name => !process.env[name])
++  if (missing.length > 0) {
++    console.error('[startup] Missing required env vars: ' + missing.join(', '))
++  }
++}
++startupCheckMissingQueenVars()
++
+ // undici первым пробует IPv6, в этой сети он чёрной дырой — таймаут.
+ // IPv4-first лечит; curl работал, потому что резолвил иначе.
+ import { configureEventTabs } from './src/topic-event-tabs'
+diff --git a/apps/vibee-editor/render/src/agent/card-work.test.ts b/apps/vibee-editor/render/src/agent/card-work.test.ts
+index daed04272..d9fe6d3dc 100644
+--- a/apps/vibee-editor/render/src/agent/card-work.test.ts
++++ b/apps/vibee-editor/render/src/agent/card-work.test.ts
+@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
+ import * as SPEC from '../spec/kanban-card-chat.gen'
+ 
+ vi.mock('../hive/queen-client', () => ({
+-  QUEEN_BASE: 'https://queen.test',
++  queenBase: () => 'https://queen.test',
+   queenIndex: async () => ({ repo: 'gHashTag/t27', cards: new Map() }),
+ }))
+ 
+diff --git a/apps/vibee-editor/render/src/agent/card-work.ts b/apps/vibee-editor/render/src/agent/card-work.ts
+index 85bf948b8..3d0cd584a 100644
+--- a/apps/vibee-editor/render/src/agent/card-work.ts
++++ b/apps/vibee-editor/render/src/agent/card-work.ts
+@@ -1,7 +1,7 @@
+ import type { IncomingMessage, ServerResponse } from 'node:http'
+ import * as SPEC from '../spec/kanban-card-chat.gen'
+ import { keepers } from '../hive/roles'
+-import { QUEEN_BASE, queenIndex } from '../hive/queen-client'
++import { queenBase, queenIndex } from '../hive/queen-client'
+ import { parseTask } from './task-thread'
+ 
+ /**
+@@ -282,6 +282,7 @@ async function readFeed(
+   opts: { fetchImpl?: typeof fetch; now?: () => number }
+ ): Promise<FeedBody | null> {
+   const now = opts.now ?? Date.now
++  const base = queenBase()
+   const hit = cache.get(query)
+   if (hit && now() - hit.at < SPEC.BEE_CACHE_S * 1000) return hit.body
+   const pending = inFlight.get(query)
+@@ -291,7 +292,7 @@ async function readFeed(
+     const timer = setTimeout(() => stop.abort(), 6000)
+     try {
+       const r = await (opts.fetchImpl ?? fetch)(
+-        `${QUEEN_BASE}${SPEC.BEE_SOURCE}?${query}`,
++        `${base}${SPEC.BEE_SOURCE}?${query}`,
+         { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal }
+       )
+       if (!r.ok) return null
+@@ -343,7 +344,8 @@ export async function handleCardWork(
+   const task = parseTask(url.searchParams.get(SPEC.FIELD))
+   if (!task) return send(400, { error: 'bad_task' })
+   const token = (opts.env ?? process.env)[SPEC.BEE_TOKEN_ENV]
+-  if (!token || !QUEEN_BASE) return send(503, { configured: false })
++  const base = queenBase()
++  if (!token || !base) return send(503, { configured: false })
+ 
+   let boardRepo = ''
+   try {
+diff --git a/apps/vibee-editor/render/src/hive/no-default-queen-address.test.ts b/apps/vibee-editor/render/src/hive/no-default-queen-address.test.ts
+index ef7972491..17c3b35fe 100644
+--- a/apps/vibee-editor/render/src/hive/no-default-queen-address.test.ts
++++ b/apps/vibee-editor/render/src/hive/no-default-queen-address.test.ts
+@@ -52,7 +52,7 @@ describe('no address is assumed for the Queen', () => {
+ 
+   it('the Queen client asks nobody', async () => {
+     const queen = await import('./queen-client')
+-    expect(queen.QUEEN_BASE).toBe('')
++    expect(queen.queenBase()).toBe('')
+     await expect(queen.queenPublic('/queen/board')).rejects.toThrow(
+       'not configured'
+     )
+diff --git a/apps/vibee-editor/render/src/hive/proxy-route.ts b/apps/vibee-editor/render/src/hive/proxy-route.ts
+index faa506dee..08b9db24c 100644
+--- a/apps/vibee-editor/render/src/hive/proxy-route.ts
++++ b/apps/vibee-editor/render/src/hive/proxy-route.ts
+@@ -7,7 +7,7 @@ import {
+   contributorRequestIdentity,
+   isContributorIdentity,
+ } from './contributor-keys-route'
+-import { QUEEN_BASE } from './queen-client'
++import { queenBase } from './queen-client'
+ 
+ /**
+  * POST /api/hive/proxy/v1/messages -- a signed-in person's client (Claude
+@@ -112,7 +112,7 @@ export function createHiveProxy(deps: HiveProxyDeps = {}) {
+     const token = process.env.QUEEN_CONTRIBUTOR_PROXY_TOKEN
+     let base: URL
+     try {
+-      base = new URL(deps.baseUrl ?? QUEEN_BASE)
++      base = new URL(deps.baseUrl ?? queenBase())
+       if (base.protocol !== 'https:' || base.username || base.password)
+         throw new Error('base')
+     } catch {
+diff --git a/apps/vibee-editor/render/src/hive/queen-client.ts b/apps/vibee-editor/render/src/hive/queen-client.ts
+index 4e3128be7..f96dca70d 100644
+--- a/apps/vibee-editor/render/src/hive/queen-client.ts
++++ b/apps/vibee-editor/render/src/hive/queen-client.ts
+@@ -48,7 +48,7 @@
+  * No default: the hosted Queen is gone, and a token must never travel to an
+  * address nobody of us holds. Unset means not configured, and nothing is sent.
+  */
+-export const QUEEN_BASE = process.env.QUEEN_BASE_URL || ''
++export const queenBase = (): string => process.env.QUEEN_BASE_URL ?? ''
+ const NOT_CONFIGURED = 'the Queen is not configured'
+ 
+ /**
+@@ -61,11 +61,12 @@ const NOT_CONFIGURED = 'the Queen is not configured'
+ const TIMEOUT_MS = 6000
+ 
+ async function ask<T>(path: string): Promise<T> {
+-  if (!QUEEN_BASE) throw new Error(NOT_CONFIGURED)
++  const base = queenBase()
++  if (!base) throw new Error(NOT_CONFIGURED)
+   const stop = new AbortController()
+   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
+   try {
+-    const res = await fetch(`${QUEEN_BASE}${path}`, { signal: stop.signal })
++    const res = await fetch(`${base}${path}`, { signal: stop.signal })
+     if (!res.ok) throw new Error(`the Queen answered ${res.status}`)
+     return (await res.json()) as T
+   } finally {
+@@ -347,11 +348,12 @@ export async function queenMove(
+   token: string,
+   fetchImpl: typeof fetch = fetch
+ ): Promise<QueenMoveAnswer> {
+-  if (!QUEEN_BASE) throw new Error(NOT_CONFIGURED)
++  const base = queenBase()
++  if (!base) throw new Error(NOT_CONFIGURED)
+   const stop = new AbortController()
+   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
+   try {
+-    const res = await fetchImpl(`${QUEEN_BASE}/queen/move`, {
++    const res = await fetchImpl(`${base}/queen/move`, {
+       method: 'POST',
+       headers: {
+         'Content-Type': 'application/json',
+diff --git a/apps/vibee-editor/render/src/onboarding/mcp-gate.ts b/apps/vibee-editor/render/src/onboarding/mcp-gate.ts
+index fac0441fb..7b91edf32 100644
+--- a/apps/vibee-editor/render/src/onboarding/mcp-gate.ts
++++ b/apps/vibee-editor/render/src/onboarding/mcp-gate.ts
+@@ -16,6 +16,13 @@ import {
+ } from '../../../packages/vibee-atoms/src/spec/tool-groups.logic'
+ import { DOOR_IDS } from '../../../packages/vibee-atoms/src/welcome-doors'
+ import { keyHash } from '../agent/agent-keys'
++import {
++  AGENT_ROLES,
++  groupsForRole,
++  groupAllowed,
++  isAgentRole,
++  roleOf,
++} from '../agent/agent-roles'
+ import { crewDoor, crewName, type CrewAnswer } from '../crew/routes'
+ import { TALK_STEPS_MAX, TALK_WAIT_S } from '../spec/onboarding-road.gen'
+ import { stepsOf, walkBot } from './bot-walk'
+@@ -51,6 +58,8 @@ const BOT = {
+   type: 'string',
+   description: 'The bot, as @name. Bots only: a person is refused.',
+ }
++const AGENT_ROLES = ['owner', 'ops', 'builder'] as const
++
+ const TOOLS = [
+   {
+     name: 'groups',
+diff --git a/apps/vibee-editor/render/src/spec/kanban-card-chat.test.ts b/apps/vibee-editor/render/src/spec/kanban-card-chat.test.ts
+index 91ffa6130..3955096a2 100644
+--- a/apps/vibee-editor/render/src/spec/kanban-card-chat.test.ts
++++ b/apps/vibee-editor/render/src/spec/kanban-card-chat.test.ts
+@@ -75,7 +75,7 @@ import { readFileSync } from 'node:fs'
+  */
+ 
+ vi.mock('../hive/queen-client', () => ({
+-  QUEEN_BASE: 'https://queen.test',
++  queenBase: () => 'https://queen.test',
+   queenIndex: async () => ({ repo: 'gHashTag/t27', cards: new Map() }),
+ }))
+ 
