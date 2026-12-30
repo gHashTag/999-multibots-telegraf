@@ -102,7 +102,7 @@ module automation::tool_groups {
         "skills_list skills_create skills_update skills_delete skills_publish skills_market skills_install soul_of soul_get soul_edit agents_acceptance agent_packages agent_avatars_make code_run hdl_run",
         "t27_status t27_formats t27_format t27_specs t27_spec t27_grep t27_issues t27_epics t27_modules t27_worlds t27_raw t27_game t27_check t27_examples t27_find t27f_view t27f_outline t27f_graph t27_dashboard",
         "my_balance tokens_invoice pricing providers_status provider_setup club_invoice club_cash_month crm_revenue",
-        "file_link file_from_url file_put files_list my_assets my_renders projects_list project_get project_save",
+        "file_link file_from_url file_put files_list my_assets my_renders projects_list project_get project_save room_project_read room_project_write run_checks",
         "groups whoami leela_plan passport_get passport_set clone_status telegram_connected app_tabs report_defect",
         "crew_ask onboarding_map inngest_functions inngest_runs inngest_run inngest_invoke inngest_cancel defects_open defect_close crm_schema_check"
     ];

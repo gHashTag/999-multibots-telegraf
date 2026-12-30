@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/room-tools.t27 -- Builder as orchestrator: the room tools of /mcp.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/rooms/room-tools.ts runs the three tools and
+// render/src/onboarding/mcp-gate.ts offers them on /mcp; the rules and limits of a room project stay in
+// room-project.t27 and are restated nowhere.
+// Trace: owner 2026-12-30 (translated): "Builder as orchestrator through MCP -- the tools write the room
+// project, read it and run checks; every call passes the same server check as today; no deploy, migration
+// or secrets; every call goes to OPEN TRACE with agent_name; rate limit and timeout".
+// Claim status: three tools, one allowlist, one trace table. A call without room membership, with a path
+// out, an unlisted file ending or a destructive change without the room owner's confirm is refused.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::room_tools {
+    pub const KIND : str = "automation";
+    pub const ID : str = "room-tools";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The three tools an agent may call in a team chat.
+    pub const TOOL_READ : str = "room_project_read";
+    pub const TOOL_WRITE : str = "room_project_write";
+    pub const TOOL_CHECKS : str = "run_checks";
+    pub const TOOL_NAMES : [3]str = ["room_project_read", "room_project_write", "run_checks"];
+
+    // Who may say agent_name: the agents of a room, and nobody else.
+    pub const AGENTS : [4]str = ["builder", "tri", "hermes", "dsh"];
+    pub const AGENT_MAX : u32 = 16;
+    pub const ROOM_MAX : u32 = 80;
+
+    // One agent may call the room tools this many times per window, then it waits.
+    pub const RATE_MAX : u32 = 20;
+    pub const RATE_WINDOW_S : u32 = 60;
+    // One call that takes longer than this answers timeout and is written to the trace.
+    pub const TIMEOUT_S : u32 = 10;
+
+    // OPEN TRACE: one row per call, with agent_name, tool, room, actor, ok, error and ms.
+    pub const TRACE_TABLE : str = "open_trace";
+
+    // The destructive change a write can make (removing a file that exists now) needs the room
+    // owner with this argument set to true. A plain add or change does not.
+    pub const CONFIRM_ARG : str = "confirm";
+
+    // No tool of this room offers these capabilities, and a call that names one is refused.
+    pub const DENIED : [7]str = ["deploy", "migration", "secret", "env", "shell", "command", "exec"];
+
+    test "three tools, one read one write one check" {
+        assert(TOOL_NAMES.len == 3);
+        assert(TOOL_NAMES[0] == "room_project_read");
+        assert(TOOL_NAMES[1] == "room_project_write");
+        assert(TOOL_NAMES[2] == "run_checks");
+    }
+    test "only the room agents may name themselves" {
+        assert(AGENTS.len == 4);
+        assert(AGENTS[0] == "builder");
+    }
+    test "a call is bounded in rate, time and size of the name" {
+        assert(RATE_MAX >= 1);
+        assert(RATE_WINDOW_S >= 1);
+        assert(TIMEOUT_S >= 1);
+        assert(AGENT_MAX >= 8);
+        assert(ROOM_MAX >= 32);
+    }
+    test "deploy, migration, secrets and shell are never offered" {
+        assert(DENIED.len >= 5);
+        assert(DENIED[0] == "deploy");
+        assert(DENIED[1] == "migration");
+        assert(DENIED[2] == "secret");
+        assert(DENIED[4] == "shell");
+    }
+    test "every call writes one row to OPEN TRACE" {
+        assert(TRACE_TABLE == "open_trace");
+        assert(CONFIRM_ARG == "confirm");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

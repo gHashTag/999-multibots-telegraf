@@ -250,7 +250,8 @@ const projectExtOk = (path: string): boolean => {
     )
   )
 }
-const projectFileOk = (path: string): boolean =>
+// t27-plumbing: existing room-project.t27 predicate, only made visible to room-tools.ts
+export const projectFileOk = (path: string): boolean =>
   projectPathOk(path) && projectExtOk(path)
 
 /** Reads a project from a request: only small text files with safe paths. */
@@ -258,8 +259,7 @@ export function cleanRoomProject(
   raw: unknown,
   entry: unknown = PROJECT.ENTRY
 ): RoomProjectPayload | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
-    return null
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
   const files: Record<string, string> = {}
   let total = 0
   const rows = Object.entries(raw as Record<string, unknown>)
@@ -304,7 +304,7 @@ export function roomProjectWrites(
 const appsOf = () =>
   TABS.TAB_KEYS.map((key, i) => ({ key, route: TABS.TAB_ROUTES[i] }))
 
-async function readRoomProject(
+export async function readRoomProject(
   db: Db,
   room: string
 ): Promise<RoomProjectPayload | null> {
@@ -330,7 +330,7 @@ async function readRoomProject(
   }
 }
 
-async function readRoomProjectHistory(
+export async function readRoomProjectHistory(
   db: Db,
   room: string
 ): Promise<{ rev: number; saved_at: string }[]> {
@@ -345,7 +345,7 @@ async function readRoomProjectHistory(
   }))
 }
 
-async function writeRoomProject(
+export async function writeRoomProject(
   db: Db,
   room: string,
   by: string,

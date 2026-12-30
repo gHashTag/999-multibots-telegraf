@@ -32,6 +32,8 @@ import { inviteView } from '../invite/invite'
 import { promoStatus, type PromoDeps } from '../promo/promo'
 import { callRead } from './tg-api'
 import { walkClient, withTelegram } from './tg-session'
+import { handleRoomTool, ROOM_TOOLS } from '../rooms/room-tools'
+import * as ROOM_TOOLS_SPEC from '../../../packages/vibee-atoms/src/room-tools'
 
 export interface GateDeps {
   db: Db
@@ -170,6 +172,79 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: ROOM_TOOLS_SPEC.TOOL_READ,
+    description:
+      'Read the project of ONE team chat: its files, entry, rev, history. Members of that room only; another room answers no_room. Every call is written to OPEN TRACE with agent_name.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: {
+          type: 'string',
+          description: 'The room id, as in /chat?room=<id>',
+        },
+        agent_name: {
+          type: 'string',
+          enum: [...ROOM_TOOLS_SPEC.AGENTS],
+          description: 'The agent that makes this call',
+        },
+      },
+      required: ['room', 'agent_name'],
+    },
+  },
+  {
+    name: ROOM_TOOLS_SPEC.TOOL_WRITE,
+    description:
+      'Save files into the project of ONE team chat. Same guard as the HTTP route: relative safe paths only, endings html/css/js/svg/txt/json, entry index.html, size and file count limits. A call that REMOVES an existing file is destructive: the room owner must set confirm true. No deploy, migration, secret or shell. Every call is written to OPEN TRACE with agent_name.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: {
+          type: 'string',
+          description: 'The room id, as in /chat?room=<id>',
+        },
+        agent_name: {
+          type: 'string',
+          enum: [...ROOM_TOOLS_SPEC.AGENTS],
+          description: 'The agent that makes this call',
+        },
+        files: {
+          type: 'object',
+          description: 'The complete set of files of the project: path -> text',
+        },
+        entry: {
+          type: 'string',
+          description: 'The .html file the preview opens',
+        },
+        confirm: {
+          type: 'boolean',
+          description:
+            'Owner only: true allows a call that removes an existing file',
+        },
+      },
+      required: ['room', 'agent_name', 'files'],
+    },
+  },
+  {
+    name: ROOM_TOOLS_SPEC.TOOL_CHECKS,
+    description:
+      'Run static checks on the saved project of ONE team chat: entry is an .html file, paths are safe, limits hold, no external script or stylesheet. No shell and no network. Members of that room only. Every call is written to OPEN TRACE with agent_name.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: {
+          type: 'string',
+          description: 'The room id, as in /chat?room=<id>',
+        },
+        agent_name: {
+          type: 'string',
+          enum: [...ROOM_TOOLS_SPEC.AGENTS],
+          description: 'The agent that makes this call',
+        },
+      },
+      required: ['room', 'agent_name'],
+    },
+  },
+  {
     name: 'onboarding_map',
     description:
       'Admins only. The heat map of the onboarding: how many people reached, passed and stopped at each step, how long a step takes, who stands where. Reads only; people are called on by a press at https://app.t27.ai/welcome/map.',
@@ -221,6 +296,8 @@ async function run(
   who: string,
   deps: GateDeps
 ): Promise<unknown> {
+  if (ROOM_TOOLS.includes(name))
+    return handleRoomTool(name, args, who, { db: deps.db })
   const telegram = deps.telegram ?? withTelegram
   if (name === 'groups')
     return { all: GROUPS.MCP_BASE, groups: groupList(await deps.isAdmin(who)) }
