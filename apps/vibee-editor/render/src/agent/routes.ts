@@ -40,6 +40,7 @@ import {
   SessionError,
 } from '../../session'
 import { TOOLS_BY_NAME, toMcpTools, countInitDataToolCall } from './tools'
+import { MAX_TEX_BYTES as MAX_PAPER_TEX } from './paper'
 import { scopeOf, t27Hidden } from './t27-tools'
 import { runAgent, type ChatMessage } from './chat'
 import { honestyLogFields, honestyNote } from './claimed-but-not-done'
@@ -2069,4 +2070,85 @@ export function officeMember(member: unknown, room: unknown): boolean {
     !!room &&
     (TAB_KEYS as readonly string[]).includes(member)
   )
+}
+
+/*
+ * THE PAPER PANEL OF THE SCIENTIST'S CHAT (chat-studio.t27 v5, owner
+ * 2026-12-30: "on the right a live preview of the PDF of a LaTeX document,
+ * editable by hand and by the agent").
+ *
+ * GET  /api/agent/paper?agent=scientist&conversation=...  -> the document
+ * POST /api/agent/paper {agent, conversation, tex}       -> save + compile
+ *
+ * The gate is the chat's OWN threadFor with agent=scientist: the panel reads
+ * and writes exactly the thread the scientist answers in, never a neighbor's.
+ * A compile that fails keeps the source -- a lost edit is the worst outcome
+ * -- and answers with the compiler's log tail (the hdl-run rule).
+ */
+export async function handleAgentPaper(
+  req: IncomingMessage,
+  res: ServerResponse,
+  telegramId: string,
+  getPool: () => any
+) {
+  const url = new URL(req.url || '', 'http://x')
+  const rawAgent = url.searchParams.get('agent') ?? 'scientist'
+  const method = req.method
+  if (method !== 'GET' && method !== 'POST')
+    return json(res, 405, { ok: false, error: 'GET or POST' })
+  let conversation = url.searchParams.get('conversation')
+  let tex: unknown
+  if (method === 'POST') {
+    let body: any
+    try {
+      body = JSON.parse((await readBody(req)) || '{}')
+    } catch {
+      return json(res, 400, { ok: false, error: 'bad json' })
+    }
+    conversation = body?.conversation ?? conversation
+    tex = body?.tex
+    if (typeof tex !== 'string' || !tex.trim())
+      return json(res, 400, { ok: false, error: 'tex: a string is needed' })
+    if (Buffer.byteLength(tex) > MAX_PAPER_TEX)
+      return json(res, 413, {
+        ok: false,
+        error: `tex over ${MAX_PAPER_TEX} bytes`,
+      })
+  }
+  const gate = await withConversation(
+    await threadFor(null, telegramId, getPool, rawAgent),
+    conversation
+  )
+  if (!gate.ok)
+    return json(res, gate.status, { code: gate.code, error: gate.error })
+  if (gate.agent !== 'scientist')
+    return json(res, 400, {
+      ok: false,
+      error: 'the paper panel belongs to the scientist thread only',
+    })
+  const { readPaperDoc, saveAndBuildPaper } = await import('./paper')
+  const pool = await getPool()
+  if (method === 'GET') {
+    const doc = await readPaperDoc(pool, telegramId, gate.thread)
+    return json(res, 200, { ok: true, doc })
+  }
+  const saved = await saveAndBuildPaper(
+    pool,
+    telegramId,
+    gate.thread,
+    String(tex)
+  )
+  return json(res, saved.compiled ? 200 : 422, {
+    ok: saved.compiled,
+    doc: {
+      rev: saved.rev,
+      tex: saved.tex,
+      pdfUrl: saved.pdfUrl,
+      pages: saved.pages,
+      compiled: saved.compiled,
+      mainfont: saved.mainfont,
+      lint: saved.lint,
+    },
+    ...(saved.reason ? { reason: saved.reason, log_tail: saved.logTail } : {}),
+  })
 }

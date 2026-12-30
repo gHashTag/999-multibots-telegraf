@@ -70,6 +70,48 @@ export const crewDoor = (line: object): Promise<CrewAnswer> =>
 export const crewName = (raw: unknown): string | null =>
   CREW.slice(1).find(id => id === raw) ?? null
 
+/**
+ * UCZENIY is the app's OWN crew agent (chat-studio.t27 v5): he lives in this
+ * service with the marketplace contract of agent-marketplace.ts ('scientist')
+ * and the paper tools (paper.ts). He answers in-process, not through the
+ * unix gate, and his chat's thread is the scientist thread (threadFor), so
+ * the paper panel of the same chat reads exactly what he wrote.
+ */
+export const SCIENTIST = 'scientist'
+
+async function scientistAnswer(
+  who: string,
+  text: string,
+  deps: CrewDeps
+): Promise<CrewAnswer> {
+  if (!deps.db) return { ok: false, error: 'no db' }
+  const { threadFor } = await import('../agent/routes')
+  const gate = await threadFor(null, who, async () => deps.db, SCIENTIST)
+  if (!gate.ok) return { ok: false, error: gate.error }
+  const { runAgent } = await import('../agent/chat')
+  const ctx = {
+    telegramId: who,
+    pool: deps.db,
+    turn: randomBytes(16).toString('hex'),
+    surface: 'agent',
+    thread: gate.thread,
+  } as never
+  let answer = ''
+  let failed = false
+  for await (const ev of runAgent([{ role: 'user', content: text }], ctx, {
+    surface: 'agent',
+    marketplaceAgent: SCIENTIST,
+  })) {
+    const e = ev as Record<string, unknown> // cyrillic-ok: event envelope
+    if (e['тип'] === 'текст' && e['текст'])
+      answer += (answer ? '\n\n' : '') + String(e['текст']) // cyrillic-ok: event envelope
+    if (e['тип'] === 'ошибка') failed = true
+  }
+  return answer && !failed
+    ? { ok: true, text: answer }
+    : { ok: false, error: 'silent' }
+}
+
 export async function handleCrew(
   req: IncomingMessage,
   res: ServerResponse,
@@ -91,7 +133,12 @@ export async function handleCrew(
   const runs: RunDeps | null = deps.db ? { db: deps.db, door } : null
   if (req.method === 'GET') {
     const id = new URL(req.url ?? '/', 'http://x').searchParams.get('run')
-    if (!id) return json(200, await door({ do: 'status' }))
+    if (!id) {
+      const st = await door({ do: 'status' })
+      // UCZENIY answers from the app itself, not behind the gate: always there.
+      st.crew = { ...(st.crew ?? {}), [SCIENTIST]: { awake: true } }
+      return json(200, st)
+    }
     const run = runs && (await findRun(runs.db, who, id))
     return run
       ? json(200, { ok: true, run: shown(run) })
@@ -141,6 +188,9 @@ export async function handleCrew(
   const agent = crewName(body.agent)
   const text = typeof body.text === 'string' ? body.text.trim() : ''
   if (!agent || !text) return json(400, { ok: false, error: 'agent and text' })
+  // UCZENIY is answered in-process; Hermes and DSH through the unix gate.
+  if (agent === SCIENTIST)
+    return json(200, await scientistAnswer(who, text, deps))
   // Hanging up is a stop: the program of this very line is ended, no other.
   const run = `talk-${randomBytes(6).toString('hex')}`
   let gone = false

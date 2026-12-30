@@ -8,6 +8,11 @@
 // "three agents flew in circles, Hermes, DSH and TRI: bring them back, a press on TRI opens the chat"; "in the chat a
 // choice to write straight to Hermes or DSH, like the choice of a model"; "video reels in the chat too"; "snow, and a
 // reel or a presentation for the holidays, as a lead magnet".
+// v5 (owner, 2026-12-30, translated): "add a new mode to the chat, UCZENIY (the scientist): on the right a live preview of the PDF of a
+// LaTeX document, editable by hand and by the agent". UCZENIY (the scientist) joins the crew as its fourth agent: a line to him runs the
+// marketplace scientist (agent-marketplace.ts, contract in chat.ts) on the server (crew routes.ts); his paper lives on
+// the shelf behind /api/agent/paper, built by tectonic in the sandbox of hdl-run.ts, and the panel (Studio/PaperPanel.tsx)
+// stands over his chat -- the source by hand, the same source through the agent's paper_compose, one document.
 // Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
 // Claim status: the holiday drawings are our own; nothing here says that an agent answers, the server says it.
 // phi^2 + 1/phi^2 = 3 | TRINITY
@@ -16,22 +21,25 @@ module automation::chat_studio {
     pub const KIND : str = "automation";
     pub const ID : str = "chat-studio";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 4;
+    pub const VERSION : u8 = 5;
 
     // Whom a line is for. TRI is the first and the one that is always there.
-    pub const CREW : [3]str = ["tri", "hermes", "dsh"];
-    pub const CREW_NAMES : [3]str = ["TRI", "Hermes", "DSH"];
+    // v5: UCZENIY (the scientist) joins as the fourth -- the scientist of agent-marketplace.ts, answering on the server like Hermes and DSH do.
+    pub const CREW : [4]str = ["tri", "hermes", "dsh", "scientist"];
+    pub const CREW_NAMES : [4]str = ["TRI", "Hermes", "DSH", "Scientist"];
     // Members of the team with a chat of their own; the chat is the member's tab in the bot (bot-agent-team.t27).
     pub const MEMBERS : [2]str = ["builder", "telegram"];
     pub const MEMBER_NAMES : [2]str = ["Builder", "Telegram"];
     pub const MEMBER_CHATS : [2]str = ["tabmybot", "tabtelegram"];
     // The faces of clients stand over this member's chat, over a client's own and nowhere else (owner, 2026-12-27).
     pub const FACES_IN : str = "telegram";
+    // The paper panel -- the LaTeX source and its live PDF -- stands over this crew agent's chat and nowhere else (owner, 2026-12-30).
+    pub const PAPER_IN : str = "scientist";
     // Their circles: the radius in percent of the half, the turn in seconds, the start in degrees.
-    // One turn for all and a third of a circle between them: they never fly over one another.
-    pub const ORBIT_RADIUS_PC : [3]u32 = [46, 64, 82];
-    pub const ORBIT_TURN_S : [3]u32 = [64, 64, 64];
-    pub const ORBIT_START_DEG : [3]u32 = [300, 180, 60];
+    // One turn for all and a quarter of a circle between the four: they never fly over one another.
+    pub const ORBIT_RADIUS_PC : [4]u32 = [40, 54, 68, 82];
+    pub const ORBIT_TURN_S : [4]u32 = [64, 64, 64, 64];
+    pub const ORBIT_START_DEG : [4]u32 = [300, 210, 120, 30];
     pub const BODY_PX : u32 = 60;
 
     // What comes out: the agent's answer, a goal carried to its end (GODMODE, agent-run.t27), a presentation, a reel of star particles, a reel with the person's own face.
@@ -97,14 +105,22 @@ module automation::chat_studio {
         assert(DECK_SIZE_PHONE == REEL_SIZE);
         assert(PHONE_SIDE_MAX < 744);
     }
+    test "the paper panel has one home" {
+        assert(PAPER_IN == "scientist");
+        assert(CREW[3] == PAPER_IN);
+        assert(CREW_NAMES[3] == "Scientist");
+    }
     test "no two agents share a circle" {
         assert(ORBIT_RADIUS_PC[0] < ORBIT_RADIUS_PC[1]);
         assert(ORBIT_RADIUS_PC[1] < ORBIT_RADIUS_PC[2]);
-        assert(ORBIT_RADIUS_PC[2] <= 100);
+        assert(ORBIT_RADIUS_PC[2] < ORBIT_RADIUS_PC[3]);
+        assert(ORBIT_RADIUS_PC[3] <= 100);
         assert(ORBIT_TURN_S[0] == ORBIT_TURN_S[1]);
         assert(ORBIT_TURN_S[1] == ORBIT_TURN_S[2]);
-        assert(ORBIT_START_DEG[0] - ORBIT_START_DEG[1] == 120);
-        assert(ORBIT_START_DEG[1] - ORBIT_START_DEG[2] == 120);
+        assert(ORBIT_TURN_S[2] == ORBIT_TURN_S[3]);
+        assert(ORBIT_START_DEG[0] - ORBIT_START_DEG[1] == 90);
+        assert(ORBIT_START_DEG[1] - ORBIT_START_DEG[2] == 90);
+        assert(ORBIT_START_DEG[2] - ORBIT_START_DEG[3] == 90);
     }
     test "a finger catches a flying agent" {
         assert(BODY_PX >= 44);

@@ -79,6 +79,7 @@ import {
   handleMcpCard,
   handleAgentChat,
   handleAgentHistory,
+  handleAgentPaper,
   handleAgentTeam,
   handleAgentConversations,
   handleAgentHistoryAppend,
@@ -9648,6 +9649,29 @@ const server = createServer(async (req, res) => {
       return
     }
     await handleAgentHistory(req, res, String(who), getPool)
+    return
+  }
+
+  /*
+   * /api/agent/paper -- the paper panel of the scientist's chat
+   * (chat-studio.t27 v5; src/agent/paper.ts, handleAgentPaper). Same
+   * resolveIdentity as chat and history: routes about one conversation
+   * must know a person identically.
+   */
+  if (req.url?.split('?')[0] === '/api/agent/paper') {
+    const who = await resolveIdentity(req, getPool)
+    if (!who) {
+      res.writeHead(401, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: 'не удалось определить пользователя',
+          detail:
+            'нужна подпись Telegram (X-Telegram-Init-Data), сессия приложения (Authorization: Bearer) или ключ агента (X-Agent-Key)',
+        })
+      )
+      return
+    }
+    await handleAgentPaper(req, res, String(who), getPool)
     return
   }
 

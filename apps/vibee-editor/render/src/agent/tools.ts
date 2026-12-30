@@ -61,6 +61,7 @@ import { AVATAR_TOOLS } from './agent-avatars'
 import { AGENT_CLIENT_TOOLS } from './agent-clients'
 import { HDL_TOOLS } from './hdl-run'
 import { CODE_TOOLS } from './code-run'
+import { PAPER_TOOLS } from './paper'
 import { moveTokens, grantWelcomeIfNew } from '../token-ledger'
 import { pricingSummary, providerSetup } from './pricing'
 import { clubOfferLine } from './club-membership'
@@ -4782,6 +4783,7 @@ TOOLS.push(...AVATAR_TOOLS)
 TOOLS.push(...AGENT_CLIENT_TOOLS)
 TOOLS.push(...HDL_TOOLS)
 TOOLS.push(...CODE_TOOLS)
+TOOLS.push(...PAPER_TOOLS)
 
 /*
  * ONE SERVICE WITH THE t27 MCP (specs/t27mcp/service.t27, gHashTag/t27#10484).

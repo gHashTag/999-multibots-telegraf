@@ -1,0 +1,127 @@
+/* The paper panel: a source editor and a live PDF preview, side by side.
+   The look is technical and plain (the house rule for scientific output:
+   no warm/therapy styling); colors follow the app theme variables. */
+
+.paper-panel {
+  border-top: 1px solid var(--kit-border, #999999);
+  background: var(--kit-bg, #ffffff);
+}
+
+.paper-panel-toggle {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  color: var(--kit-text-soft, #555555);
+}
+
+.paper-panel-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr);
+  gap: 12px;
+  padding: 12px;
+}
+
+.paper-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.paper-tex {
+  width: 100%;
+  min-height: 220px;
+  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 8px;
+  border: 1px solid var(--kit-border, #999999);
+  border-radius: 6px;
+  background: var(--kit-bg, #fafafa);
+  color: var(--kit-text, #111111);
+  resize: vertical;
+}
+
+.paper-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.paper-save {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 6px;
+  background: var(--kit-accent);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.paper-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.paper-open {
+  font-size: 13px;
+  color: var(--kit-accent);
+}
+
+.paper-status {
+  font-size: 12px;
+  color: var(--kit-text-soft, #666666);
+}
+
+.paper-lint {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.paper-lint li {
+  font-size: 11px;
+  color: var(--kit-warn);
+}
+
+.paper-error {
+  font-size: 12px;
+  color: var(--kit-danger);
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow: auto;
+}
+
+.paper-preview {
+  min-width: 0;
+  min-height: 320px;
+  border: 1px solid var(--kit-border, #999999);
+  border-radius: 6px;
+  background: var(--kit-bg, #fafafa);
+  display: flex;
+}
+
+.paper-preview iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  border: 0;
+  flex: 1;
+}
+
+.paper-preview-empty {
+  margin: auto;
+  font-size: 12px;
+  color: var(--kit-text-soft, #888888);
+}
+
+@media (max-width: 720px) {
+  .paper-panel-body {
+    grid-template-columns: 1fr;
+  }
+}

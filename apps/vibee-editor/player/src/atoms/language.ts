@@ -78,6 +78,19 @@ const en: Translations = {
   'chat.cards.approve': '✓ Approve',
   'chat.cards.decline': 'Decline',
   'chat.cards.approved': '✓ Approved',
+  'paper.title': 'Document',
+  'paper.show': 'Open document panel',
+  'vibee.paper-hint':
+    'LaTeX source of this chat. Save compiles it with tectonic; the agent writes here too.',
+  'vibee.saved': 'Saved',
+  'vibee.saved-rev': 'Saved',
+  'vibee.saving': 'Saving…',
+  'vibee.building': 'Compiling…',
+  'vibee.build-failed': 'Build failed — your source is saved:',
+  'vibee.pages': 'Pages',
+  'vibee.font': 'Font',
+  'vibee.lint': 'Canon lint',
+  'vibee.download': 'Open PDF',
   'chat.cards.declined': 'Declined',
   'chat.cards.skipped': 'Not chosen',
   'chat.cards.approveAll': 'Approve all · {n}',
@@ -3209,6 +3222,19 @@ const ru: Translations = {
   'chat.cards.approve': '✓ Одобрить', // cyrillic-ok
   'chat.cards.decline': 'Не надо', // cyrillic-ok
   'chat.cards.approved': '✓ Одобрено', // cyrillic-ok
+  'paper.title': 'Документ', // cyrillic-ok
+  'paper.show': 'Открыть панель документа', // cyrillic-ok
+  'vibee.paper-hint':
+    'LaTeX-источник этого чата. Сохранение собирает его tectonic; агент пишет сюда же.', // cyrillic-ok
+  'vibee.saved': 'Сохранено', // cyrillic-ok
+  'vibee.saved-rev': 'Сохранено', // cyrillic-ok
+  'vibee.saving': 'Сохраняю…', // cyrillic-ok
+  'vibee.building': 'Собираю…', // cyrillic-ok
+  'vibee.build-failed': 'Сборка упала — источник сохранён:', // cyrillic-ok
+  'vibee.pages': 'Страниц', // cyrillic-ok
+  'vibee.font': 'Шрифт', // cyrillic-ok
+  'vibee.lint': 'Линт канона', // cyrillic-ok
+  'vibee.download': 'Открыть PDF', // cyrillic-ok
   'chat.cards.declined': 'Отклонено', // cyrillic-ok
   'chat.cards.skipped': 'Не выбрано', // cyrillic-ok
   'chat.cards.approveAll': 'Одобрить все · {n}', // cyrillic-ok

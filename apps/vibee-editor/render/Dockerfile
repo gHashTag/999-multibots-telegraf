@@ -53,6 +53,38 @@ RUN DENO_ARCH=$([ "$TARGETARCH" = "arm64" ] && echo aarch64 || echo x86_64) && \
   && chmod +x /usr/local/bin/deno \
   && deno --version
 
+# THE PAPER COMPILER OF THE SCIENTIST'S CHAT (chat-studio.t27 v5, PAPER_IN;
+# src/agent/paper.ts). Tectonic (XeTeX) compiles the LaTeX in the hdl-run
+# sandbox pattern: `unshare -rn` has NO network, so the ~200 MB bundle the
+# first compile downloads must be BAKED here at build time, and the Cyrillic
+# font loop (DejaVu Serif, Liberation Serif, PT Serif, Times New Roman) reads
+# system fonts through fontconfig -- all three must be in the image.
+# Static musl builds; the arch map follows the Deno block above.
+ARG TARGETARCH
+ENV TECTONIC_VERSION=0.15.0
+RUN TEX_ARCH=$([ "$TARGETARCH" = "arm64" ] && echo aarch64 || echo x86_64") && \
+    wget -qO /tmp/tectonic.tar.gz \
+      "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-${TEX_ARCH}-unknown-linux-musl.tar.gz" \
+  && tar -xzf /tmp/tectonic.tar.gz -C /tmp \
+  && mv /tmp/tectonic /usr/local/bin/tectonic \
+  && rm /tmp/tectonic.tar.gz \
+  && chmod +x /usr/local/bin/tectonic \
+  && tectonic --version
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      fonts-dejavu fonts-liberation fonts-pt \
+  && rm -rf /var/lib/apt/lists/*
+
+# The bake: a Cyrillic probe through the SAME door the service uses
+# (XDG_CACHE_HOME=/opt/tectonic-cache). If the probe does not compile at
+# build time, the image is built red -- not the first chat.
+RUN mkdir -p /opt/tectonic-cache /tmp/texprobe && \
+    printf '\\documentclass[11pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{fontspec}\n\\setmainfont{DejaVu Serif}\n\\begin{document}\nТекст: $\\phi^2 + 1/\\phi^2 = 3$\n\\end{document}\n' > /tmp/texprobe/probe.tex && \
+    XDG_CACHE_HOME=/opt/tectonic-cache tectonic -X compile /tmp/texprobe/probe.tex && \
+    test -s /tmp/texprobe/probe.pdf && \
+    rm -rf /tmp/texprobe && \
+    chmod -R a+rX /opt/tectonic-cache
+
 WORKDIR /workspace
 
 # The local file: dependency must exist before npm install resolves it.

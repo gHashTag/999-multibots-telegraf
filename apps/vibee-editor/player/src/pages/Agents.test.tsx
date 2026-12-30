@@ -77,11 +77,18 @@ describe('agent labour market', () => {
     )
     expect(host.textContent).not.toMatch(/70%|training|in design|escrow/i)
     // Owner, 2026-12-26: Hermes, DSH and TRI fly in their circles again.
+    // chat-studio.t27 v5 (2026-12-30): the scientist joined the crew — four
+    // fly now; the orbit is the spec's CREW, the marketplace cards are not.
     expect(
       [...host.querySelectorAll('[data-testid="crew-orbit"] a')].map(x =>
         x.getAttribute('href')
       )
-    ).toEqual(['/chat?make=deck', '/chat?to=hermes', '/chat?to=dsh'])
+    ).toEqual([
+      '/chat?make=deck',
+      '/chat?to=hermes',
+      '/chat?to=dsh',
+      '/chat?to=scientist',
+    ])
     expect(host.querySelectorAll('[data-testid="all-agents"]')).toHaveLength(1)
     expect(
       host.querySelector<HTMLAnchorElement>('a[href="/agents/connect"]')
