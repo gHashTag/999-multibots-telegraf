@@ -16,7 +16,11 @@
 //   ringTone('fog')     == '#FF6B6B'
 //   ringTone('neutral') == '#64DCFF'
 
-export interface FieldShape { rows: number; cols: number; cellCount: number }
+export interface FieldShape {
+  rows: number
+  cols: number
+  cellCount: number
+}
 
 export function fieldShape(cardCount: number): FieldShape {
   const count = Math.max(27, cardCount)
@@ -25,7 +29,9 @@ export function fieldShape(cardCount: number): FieldShape {
   return { rows, cols, cellCount: rows * cols - Math.floor(rows / 2) }
 }
 
-export function cellGeometry(cardCount: number): Array<{ x: number; y: number }> {
+export function cellGeometry(
+  cardCount: number
+): Array<{ x: number; y: number }> {
   const { rows, cols } = fieldShape(cardCount)
   const S = 150
   const HH = (S * Math.sqrt(3)) / 2
@@ -45,8 +51,12 @@ export function cellGeometry(cardCount: number): Array<{ x: number; y: number }>
 export type Axial = { q: number; r: number }
 const HEX_R = 1
 const HEX_DIRS: Array<Axial> = [
-  { q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 },
-  { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 },
+  { q: 1, r: 0 },
+  { q: 0, r: 1 },
+  { q: -1, r: 1 },
+  { q: -1, r: 0 },
+  { q: 0, r: -1 },
+  { q: 1, r: -1 },
 ]
 
 export function hexRing(a: Axial): number {
@@ -96,8 +106,13 @@ export function spiralIndex(a: Axial): number {
     const c = { q: HEX_DIRS[j].q * k, r: HEX_DIRS[j].r * k }
     const d = HEX_DIRS[(j + 2) % 6]
     const t = d.q !== 0 ? (a.q - c.q) / d.q : (a.r - c.r) / d.r
-    if (Number.isInteger(t) && t >= 0 && t < k &&
-        c.q + d.q * t === a.q && c.r + d.r * t === a.r)
+    if (
+      Number.isInteger(t) &&
+      t >= 0 &&
+      t < k &&
+      c.q + d.q * t === a.q &&
+      c.r + d.r * t === a.r
+    )
       return hexRingStart(k) + j * k + t
   }
   return -1
@@ -140,27 +155,27 @@ export function hexCorners(
   })
 }
 
-export type Territory = "held" | "fog" | "neutral"
+export type Territory = 'held' | 'fog' | 'neutral'
 
 export function territoryOf(column: string): Territory {
-  if (column === "done" || column === "running") return "held"
-  if (column === "blocked") return "fog"
-  return "neutral"
+  if (column === 'done' || column === 'running') return 'held'
+  if (column === 'blocked') return 'fog'
+  return 'neutral'
 }
 
 export function ringTone(territory: Territory): string {
-  if (territory === "held") return "#00FF88"
-  if (territory === "fog") return "#FF6B6B"
-  return "#64DCFF"
+  if (territory === 'held') return '#00FF88'
+  if (territory === 'fog') return '#FF6B6B'
+  return '#64DCFF'
 }
 
 export const GEOMETRY_VECTORS: readonly string[] = [
-  "fieldShape(27)      = { rows: 5,  cols: 7,  cellCount: 33 }",
-  "fieldShape(100)     = { rows: 10, cols: 12, cellCount: 115 }",
-  "fieldShape(40)      -> rows*cols-floor(rows/2) cells; cellGeometry(40) length == that count",
-  "hexRing({q:7,r:0})  = 7",
-  "hexToWorld({q:1,r:0}) -> { x:number, y:number }; hexCorners({q:1,r:0}).length == 6",
-  "sectorRows(cols,cards).count sum == cards.length",
+  'fieldShape(27)      = { rows: 5,  cols: 7,  cellCount: 33 }',
+  'fieldShape(100)     = { rows: 10, cols: 12, cellCount: 115 }',
+  'fieldShape(40)      -> rows*cols-floor(rows/2) cells; cellGeometry(40) length == that count',
+  'hexRing({q:7,r:0})  = 7',
+  'hexToWorld({q:1,r:0}) -> { x:number, y:number }; hexCorners({q:1,r:0}).length == 6',
+  'sectorRows(cols,cards).count sum == cards.length',
   "territoryOf('done')    == 'held'",
   "territoryOf('running') == 'held'",
   "territoryOf('backlog') == 'neutral'",
