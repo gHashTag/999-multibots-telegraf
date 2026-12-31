@@ -116,7 +116,6 @@ let now = 1_000_000
 function proxy(extra: Record<string, unknown> = {}) {
   return createHiveProxy({
     flag: 'on',
-    proxyToken: PROXY,
     baseUrl: BASE,
     fetchImpl: queen(p),
     now: () => now,
@@ -146,6 +145,7 @@ beforeEach(() => {
   )
   vi.stubEnv('RENDER_API_KEY', 'test-server-api-key')
   vi.stubEnv('RENDER_AUTH_MODE', 'warn')
+  vi.stubEnv('QUEEN_CONTRIBUTOR_PROXY_TOKEN', PROXY)
   setRevokedSessions([])
   p = { keys: { keys: [key(-1)] }, calls: [] }
   now = 1_000_000
@@ -444,7 +444,8 @@ describe('hive-proxy.t27: every spec test, against the host', () => {
     expect(get.status).toBe(405)
     expect(get.headers.Allow).toBe('POST')
     // Without the server-to-server token or a safe Queen address it is not configured.
-    const noToken = await run(proxy({ proxyToken: '' }), post(BODY))
+    vi.stubEnv('QUEEN_CONTRIBUTOR_PROXY_TOKEN', '')
+    const noToken = await run(proxy(), post(BODY))
     expect(noToken.status).toBe(503)
     expect(noToken.json.error.code).toBe(SPEC.CODE_NOT_CONFIGURED)
     for (const baseUrl of [
@@ -626,6 +627,25 @@ describe('the stored key is spent through the host and never seen by it', () => 
       const sent = JSON.stringify([...new Headers(c.init.headers).entries()])
       expect(sent).not.toContain(jwt)
     }
+  })
+
+  it('no secret reaches the console log', async () => {
+    const logged: string[] = []
+    const orig = console.log
+    console.log = (...args: unknown[]) => {
+      logged.push(args.map(String).join(' '))
+    }
+    try {
+      p.keys = { keys: [key(-1, 'zai', true, 'glm-4.5-air')] }
+      const res = await run(proxy(), post(BODY))
+      expect(res.status).toBe(200)
+    } finally {
+      console.log = orig
+    }
+    const all = logged.join('\n')
+    expect(all).not.toContain(PROXY)
+    expect(all).not.toContain(PROVIDER_SECRET)
+    expect(all).not.toMatch(/key=\d+/)
   })
 
   it('a stream that breaks after it began is cut, not turned into a second reply', async () => {

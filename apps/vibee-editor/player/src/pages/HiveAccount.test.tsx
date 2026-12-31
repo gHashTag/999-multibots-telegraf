@@ -278,3 +278,44 @@ describe('my provider keys', () => {
     expect(container.querySelector('a[href="/game/account"]')).toBeNull()
   })
 })
+
+describe('key screen states', () => {
+  it('shows a server error (500) with a retry and never leaks details', async () => {
+    api.mockRejectedValue({
+      status: 500,
+      message: 'internal-error-detail-leak-test',
+      code: 'internal-error',
+    })
+    await mount()
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Сервис не ответил'
+    )
+    expect(container.textContent).not.toContain(
+      'internal-error-detail-leak-test'
+    )
+    expect(button('Повторить')).toBeTruthy()
+  })
+
+  it('shows an unauthorized (401) error and stays without the key form', async () => {
+    api.mockRejectedValue({
+      status: 401,
+      message: 'not-authenticated',
+      code: 'auth',
+    })
+    await mount()
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Войдите, чтобы управлять своими ключами'
+    )
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).not.toContain('not-authenticated')
+  })
+
+  it('shows a network error without a server message', async () => {
+    api.mockRejectedValue(new Error('NetworkError'))
+    await mount()
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Сервис не ответил'
+    )
+    expect(button('Повторить')).toBeTruthy()
+  })
+})
