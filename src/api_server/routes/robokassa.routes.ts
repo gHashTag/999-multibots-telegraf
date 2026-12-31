@@ -149,6 +149,19 @@ async function handlePaymentSuccess(req: any, res: any) {
       InvId,
     })
 
+    // Счета сайта (t27.ai) имеют InvId >= 1_900_000_000 и живут в render,
+    // а не в payments_v2. Если такой счёт дошёл до бота, кабинет Robokassa
+    // указывает на адрес бота вместо https://app.t27.ai/api/course/checkout/result.
+    // Бот не обрабатывает такие счета и отвечает OK, чтобы Robokassa не
+    // повторяла уведомление; сам счёт обрабатывается render'ом.
+    const SITE_INV_MIN = 1_900_000_000
+    if (Number(InvId) >= SITE_INV_MIN) {
+      logger.info('ℹ️ Site order InvId, ignored by bot (handled by render)', {
+        InvId,
+      })
+      return res.status(200).send(`OK${InvId}`)
+    }
+
     // Находим платеж в базе данных
     const { data: payment, error } = await getPaymentByInvId(InvId)
 
