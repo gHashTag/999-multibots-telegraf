@@ -9,11 +9,17 @@
 
 ## 2. Bot ResultURL guard
 
-Коммит `f0f4756` в ветке `fix/pay-safety-and-input-padding`.
-В `src/api_server/routes/robokassa.routes.ts` после проверки подписи добавлен
-гвард: если `Number(InvId) >= 1_900_000_000` (счета сайта t27.ai),
-бот отвечает `OK<InvId>` и не трогает `payments_v2`. Такие счета обрабатывает
-render (`https://app.t27.ai/api/course/checkout/result`).
+Коммиты `f0f4756` (первый вариант, «OK и игнор») и `e4f95b0` (исправленный,
+«пересылка») в ветке `fix/pay-safety-and-input-padding`.
+В `src/api_server/routes/robokassa.routes.ts` после проверки подписи: если
+`Number(InvId) >= 1_900_000_000` (счета сайта t27.ai), бот пересылает
+уведомление на `https://app.t27.ai/api/course/checkout/result` (тот же метод,
+те же параметры) и возвращает ответ render. Если render недоступен — 502,
+чтобы Robokassa повторила. Сам бот `OK` не отвечает.
+Тесты: `src/__tests__/money/robokassa-site-forward.test.ts` — 5/5 прошли.
+
+Бот НЕ выкачен. Защита вступит в силу только после деплоя бота, который
+требует независимого прочтения и «да» владельца.
 
 Тесты: `src/__tests__/money/robokassa-webhook-behaviour.test.ts` и соседние —
 19/19 прошли (InvId 777/999 ниже порога, поведение не изменилось).
