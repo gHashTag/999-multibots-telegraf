@@ -702,12 +702,14 @@ function tonTransfer(
   const address = cfg.on ? cfg.address : ''
   const nano = BigInt(String(row.ton_nano ?? '0'))
   const comment = String(row.ton_code ?? '')
+  const network = cfg.on ? cfg.network : 'mainnet'
   return {
     address,
     amount: nanoToTon(nano),
     nano: nano.toString(),
     comment,
-    link: address ? tonLink(address, nano, comment) : null,
+    network,
+    link: address ? tonLink(address, nano, comment, network) : null,
     expiresAt: row.expires_at
       ? new Date(row.expires_at as string | Date).toISOString()
       : null,

@@ -539,6 +539,7 @@ describe('paying: claimed once, key shown only when paid', () => {
           getPool: async () => h.pool,
           isServer: () => false,
           readBody: async () => '',
+          now: () => new Date('2026-10-13T12:00:00Z'),
           club: async () => ({ active: false, daysLeft: 0 }),
         }
       )
