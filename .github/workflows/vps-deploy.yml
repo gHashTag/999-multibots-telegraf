@@ -11,27 +11,6 @@
 name: VPS deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "Dockerfile"
-      - "package.json"
-      - "package-lock.json"
-      - "tsconfig.json"
-      - "scripts/install-hooks.cjs"
-      - "apps/vibee-editor/player/**"
-      - "apps/vibee-editor/Dockerfile" # QUEEN_REF: the board the editor ships
-      - "bin/helpers/build-board.sh"
-      - "bin/helpers/deploy-context.py"
-      - "bin/helpers/deploy-bot.sh"
-      - "bin/helpers/deploy-editor.sh"
-      - "bin/helpers/deploy-services.sh"
-      - "deploy/t27-services/**"
-      - "apps/vibee-editor/render/passport-server.ts"
-      - "apps/vibee-editor/render/src/passport/**"
-      - "apps/vibee-editor/render/src/agent/agent-keys.ts"
-      - ".github/workflows/vps-deploy.yml"
   workflow_dispatch:
     inputs:
       service:
