@@ -56,8 +56,8 @@ const copy = {
     how: 'What happens next',
     steps: [
       [
-        'You sign in and pay in Stars',
-        'One subscription for a month opens all the agents.',
+        'You choose how to pay',
+        'Stars in Telegram, roubles by card or TON. One subscription for a month opens all the agents.',
       ],
       [
         'Your SOUL.md is written ahead',
@@ -108,8 +108,8 @@ const copy = {
     how: 'Что будет дальше',
     steps: [
       [
-        'Ты входишь и платишь звёздами',
-        'Одна подписка на месяц открывает всех агентов.',
+        'Ты выбираешь способ оплаты',
+        'Звёзды в Telegram, рубли картой или TON. Одна подписка на месяц открывает всех агентов.',
       ],
       [
         'SOUL.md заполняется за тебя',
@@ -413,7 +413,7 @@ export function WelcomePage() {
               own
               className="welcome-exit welcome-exit--primary"
               data-stage="order"
-              to="/profile"
+              to="/pay"
               onClick={() => void reportWelcomeStep('pinned_order', 'blogger')}
             >
               {text.order(allAgentsPrice(l))} <span aria-hidden="true">→</span>
