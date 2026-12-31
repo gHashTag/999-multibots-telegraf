@@ -22,6 +22,22 @@ vi.mock('@/services/aiChatService', () => ({
     gpt4: { id: 'gpt4', label_ru: 'GPT-4', label_en: 'GPT-4' },
   },
   getModelLabel: vi.fn(() => 'GPT-4'),
+  CHAT_MODES: {
+    default: {
+      id: 'default',
+      label_ru: 'Обычный чат',
+      label_en: 'Default Chat',
+      systemPrompt: 'You are a helpful AI assistant.',
+      defaultModel: 'deepseek',
+    },
+    fpga: {
+      id: 'fpga',
+      label_ru: 'FPGA',
+      label_en: 'FPGA',
+      systemPrompt: 'You are IGLA CODER FPGA mode.',
+      defaultModel: 'deepseek',
+    },
+  },
 }))
 vi.mock('@/services/chatMemoryService', () => ({
   loadHistory: vi.fn(async () => []),
@@ -66,7 +82,7 @@ function makeCtx(session: Record<string, unknown>) {
     enter: async () => {},
     current: { id: 'aiChatWizard' },
     state: {},
-    session: { cursor: 1 }, // run step 2 (conversationStep)
+    session: { cursor: 2 }, // run step 3 (conversationStep, where chatWithAI and the guard live)
   }
   ctx.session = session
   return ctx

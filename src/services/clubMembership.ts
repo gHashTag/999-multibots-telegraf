@@ -24,14 +24,14 @@
  * every invoice, so the bot cannot drift from the one number Telegram charges.
  */
 import { logger } from '@/utils/logger'
-
 /*
  * A literal, like every other render call in this service (trinityAgent.ts,
  * paymentHandlers): a URL assembled from the environment reads to the
  * scanner as SSRF, and there is one render.
  */
 const RENDER = 'https://app.t27.ai'
-const TIMEOUT_MS = 12_000
+// t27-plumbing: network call timeout for the club cashier fetch, not a business rule
+const TIMEOUT_MS = 5_000
 
 /** Why a club call could not be answered -- never confused with "not a member". */
 export class ClubUnavailableError extends Error {

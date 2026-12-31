@@ -39,6 +39,22 @@ const chatWithAI = vi.fn(async (..._args: unknown[]) => 'fallback answer')
 vi.mock('@/services/aiChatService', () => ({
   chatWithAI: (...args: unknown[]) => chatWithAI(...args),
   AI_CHAT_MODELS: {},
+  CHAT_MODES: {
+    default: {
+      id: 'default',
+      label_ru: 'Default Chat',
+      label_en: 'Default Chat',
+      systemPrompt: 'default',
+      defaultModel: 'deepseek',
+    },
+    fpga: {
+      id: 'fpga',
+      label_ru: 'FPGA',
+      label_en: 'FPGA',
+      systemPrompt: 'fpga',
+      defaultModel: 'deepseek',
+    },
+  },
 }))
 vi.mock('@/core/supabase', () => ({
   getUserLanguageFromDB: vi.fn(async () => null),

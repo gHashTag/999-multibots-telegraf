@@ -127,6 +127,13 @@ export default defineConfig({
       // comments on purpose: a literal glob inside a block comment closes it.)
       '**/worktrees/**',
       '**/.worktrees/**',
+      // `.lane/` holds per-agent lane shadows — full git-ignored copies of the
+      // tree that share the repo's `node_modules` and resolve imports against
+      // this config. They are never part of a push and carry their own
+      // pre-existing failures, so they have no business entering a test run:
+      // `vitest related` would pull them in by import graph and the pre-push
+      // gate would refuse a clean push on failures nobody introduced.
+      '.lane/**',
       // Three more files fail at MODULE LOAD, so not one assertion in them
       // ever runs — the same reason as the list below:
       //   plugin-neurophoto/**/generateImage.test.ts imports 'bun:test';
