@@ -13,8 +13,13 @@ import { tryFreeNote } from '@/components/Agents/tryFree'
 import { markWelcomed } from '@/lib/welcomeMemory'
 import { reportWelcomeStep } from '@/lib/traffic'
 import { FirstScreen } from '@/components/Welcome/FirstScreen'
-import { currentDoor, rememberDoor } from '@/lib/door'
-import { doorId, doorOf } from '../../../packages/vibee-atoms/src/welcome-doors'
+import { rememberDoor } from '@/lib/door'
+import { launchStartParam } from '@/lib/telegram'
+import {
+  doorId,
+  doorOf,
+  doorOfStart,
+} from '../../../packages/vibee-atoms/src/welcome-doors'
 import '@/components/Kit/kit.css'
 import './Welcome.css'
 import { KitAnchor, KitLink } from '../components/Kit/controls'
@@ -150,7 +155,11 @@ export function WelcomePage() {
   // sign-in and the road. A name the table does not have is the general one.
   const { door: asked } = useParams()
   const askedId = doorId(asked)
-  const door = askedId ? doorOf(askedId) : currentDoor()
+  // A client bot's own entrance is named by its route or its start param.
+  // The general /welcome is always the main digital twin, never the last
+  // client door this browser happened to visit.
+  const startId = doorOfStart(launchStartParam())
+  const door = doorOf(askedId ?? startId ?? 't27')
   useEffect(() => {
     if (askedId) rememberDoor(askedId)
   }, [askedId])
