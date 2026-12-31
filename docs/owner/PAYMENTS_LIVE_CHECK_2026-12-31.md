@@ -1,6 +1,6 @@
 # Payments live check — 2026-12-31
 
-No secret value appears here; only names, hashes prefixes and shapes.
+No secret value and no hash prefix appears here; only names and shapes.
 
 ## 1. What happened (record)
 
@@ -18,10 +18,10 @@ No secret value appears here; only names, hashes prefixes and shapes.
 
 ## 2. Robokassa shop check
 
-- One shop is shared by the bot and the site: `MERCHANT_LOGIN` hash prefix
-  `7c88552580` in both bot Infisical and render `.env`.
-- Password hashes match too: `ROBOKASSA_PASSWORD_1` `a354b022bb`,
-  `ROBOKASSA_PASSWORD_2` `708d603e35` (render `.env`, after dedupe).
+- One shop is shared by the bot and the site: `MERCHANT_LOGIN` in bot
+  Infisical and render `.env` are equal (compared by hash, not printed).
+- `ROBOKASSA_PASSWORD_1` and `ROBOKASSA_PASSWORD_2` in render `.env` match
+  the bot's values too (after the dedupe; compared by hash, not printed).
 - Duplicates removed from `/opt/t27ai-render/.env`: `ROBOKASSA_MERCHANT_LOGIN`
   was deleted; only `MERCHANT_LOGIN`, `ROBOKASSA_PASSWORD_1`,
   `ROBOKASSA_PASSWORD_2`, `ROBOKASSA_TEST_MODE` remain. The render code reads
@@ -60,8 +60,11 @@ No secret value appears here; only names, hashes prefixes and shapes.
 
 ## 4. Flags and outstanding
 
-- There is no separate payments flag in the code: the shop is ON while the
-  Robokassa keys plus `SESSION_SIGNING_KEY` are present. To turn it OFF, remove
-  the Robokassa keys from the server env.
+- Off switch (code in PR #4291, not deployed yet): `PAY_ENABLED=0`
+  (`false`/`no`/`off`) closes the whole shop without touching any secret;
+  unset or `1` keeps the old rule -- on while the Robokassa keys plus
+  `SESSION_SIGNING_KEY` are present.
+- TON switch (same PR): `TON_PAY_ENABLED=0` hides TON and refuses TON orders
+  while the wallet stays in env; `PAY_ENABLED=0` closes TON as well.
 - Not done yet: real test-mode end-to-end (needs the shop's test Password#1),
   owner decision on the TON wallet, real card payment.

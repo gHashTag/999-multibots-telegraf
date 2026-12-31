@@ -77,6 +77,12 @@ export function addressNetwork(address: string): 'mainnet' | 'testnet' | null {
  * belongs to the configured network. A mainnet address with TON_NETWORK=testnet
  * (or the reverse) is off: the display, the poller and the link must agree. */
 export function tonConfig(env: NodeJS.ProcessEnv = process.env): TonConfig {
+  // PAY_ENABLED=0 is the master off switch; TON_PAY_ENABLED=0 hides only TON
+  // while the wallet stays in env. Unset keeps the address-based rule.
+  if (/^(0|false|no|off)$/i.test(String(env.PAY_ENABLED ?? '').trim()))
+    return { on: false }
+  if (/^(0|false|no|off)$/i.test(String(env.TON_PAY_ENABLED ?? '').trim()))
+    return { on: false }
   const address = String(env.TON_WALLET_ADDRESS ?? '').trim()
   if (!TON_ADDRESS.test(address)) return { on: false }
   const network =

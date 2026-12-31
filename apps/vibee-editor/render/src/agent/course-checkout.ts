@@ -231,10 +231,20 @@ export type CheckoutConfig =
       secret: Buffer
     }
 
-/** On with all three Robokassa values and course keys; nothing else needed. */
+/**
+ * The owner's off switch: PAY_ENABLED=0/false/no/off closes the shop without
+ * touching any secret. Unset keeps the old rule (keys present = on), so a
+ * server without the flag keeps working as before.
+ */
+export function payEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !/^(0|false|no|off)$/i.test(String(env.PAY_ENABLED ?? '').trim())
+}
+
+/** On with PAY_ENABLED not off, all three Robokassa values and course keys. */
 export function checkoutConfig(
   env: NodeJS.ProcessEnv = process.env
 ): CheckoutConfig {
+  if (!payEnabled(env)) return { on: false }
   const login = String(
     env.ROBOKASSA_MERCHANT_LOGIN || env.MERCHANT_LOGIN || ''
   ).trim()
