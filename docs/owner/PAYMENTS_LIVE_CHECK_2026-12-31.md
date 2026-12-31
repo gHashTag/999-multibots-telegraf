@@ -61,10 +61,12 @@ No secret value and no hash prefix appears here; only names and shapes.
 ## 4. Flags and outstanding
 
 - Off switch (code in PR #4291, not deployed yet): `PAY_ENABLED=0`
-  (`false`/`no`/`off`) closes the whole shop without touching any secret;
-  unset or `1` keeps the old rule -- on while the Robokassa keys plus
-  `SESSION_SIGNING_KEY` are present.
+  (`false`/`no`/`off`) closes the whole shop without touching any secret.
+  Unset or empty is also off -- a forgotten variable must never leave the
+  shop open. An explicit off value (`0`/`false`/`no`/`off`) closes it; any
+  other non-empty value keeps the old rule (keys present = on).
 - TON switch (same PR): `TON_PAY_ENABLED=0` hides TON and refuses TON orders
-  while the wallet stays in env; `PAY_ENABLED=0` closes TON as well.
+  while the wallet stays in env; `PAY_ENABLED=0` (or unset) closes TON as
+  well. Unset `TON_PAY_ENABLED` is off.
 - Not done yet: real test-mode end-to-end (needs the shop's test Password#1),
   owner decision on the TON wallet, real card payment.

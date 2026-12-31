@@ -49,6 +49,8 @@ const ENV = {
   TON_WALLET_ADDRESS: WALLET,
   SESSION_SIGNING_KEY: SIGNING,
   PUBLIC_URL: 'https://render.example',
+  PAY_ENABLED: '1',
+  TON_PAY_ENABLED: '1',
 } as NodeJS.ProcessEnv
 
 const T0 = new Date('2026-10-13T12:00:00Z')
@@ -327,8 +329,11 @@ describe('GET /api/course/checkout carries the TON offer', () => {
     expect(tonConfig({ ...ENV, TON_WALLET_ADDRESS: TEST_WALLET }).on).toBe(false)
     expect(tonConfig({ ...ENV, TON_NETWORK: 'testnet' }).on).toBe(false)
     // TON can be hidden alone, and the master switch closes TON too.
+    // Unset (or empty) is off for both flags.
     expect(tonConfig({ ...ENV, TON_PAY_ENABLED: '0' }).on).toBe(false)
     expect(tonConfig({ ...ENV, PAY_ENABLED: '0' }).on).toBe(false)
+    expect(tonConfig({ ...ENV, TON_PAY_ENABLED: '' }).on).toBe(false)
+    expect(tonConfig({ ...ENV, PAY_ENABLED: '' }).on).toBe(false)
     // Testnet never gets the mainnet Tonkeeper link.
     expect(tonLink(TEST_WALLET, NANO, 'T27-ABCDEFGH', 'testnet')).toBeNull()
     expect(tonLink(WALLET, NANO, 'T27-ABCDEFGH', 'mainnet')).toContain('app.tonkeeper.com')

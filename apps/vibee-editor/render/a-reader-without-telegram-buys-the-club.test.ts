@@ -55,6 +55,7 @@ const ENV = {
   ROBOKASSA_PASSWORD_2: P2,
   SESSION_SIGNING_KEY: SIGNING,
   PUBLIC_URL: 'https://render.example',
+  PAY_ENABLED: '1',
 } as NodeJS.ProcessEnv
 
 function fakePool() {
@@ -319,9 +320,10 @@ describe('the off switch', () => {
     expect(checkoutConfig({ ...ENV, SESSION_SIGNING_KEY: 'short' }).on).toBe(
       false
     )
-    // PAY_ENABLED=0 is the off switch: no secret is touched.
+    // PAY_ENABLED is the off switch: no secret is touched.
     expect(checkoutConfig({ ...ENV, PAY_ENABLED: '0' }).on).toBe(false)
     expect(checkoutConfig({ ...ENV, PAY_ENABLED: 'off' }).on).toBe(false)
+    expect(checkoutConfig({ ...ENV, PAY_ENABLED: '' }).on).toBe(false)
     expect(checkoutConfig({ ...ENV, PAY_ENABLED: '1' }).on).toBe(true)
   })
 
