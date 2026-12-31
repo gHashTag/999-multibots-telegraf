@@ -342,7 +342,7 @@ describe("POST with pay:'ton' makes a TON order", () => {
         amount: 29.5,
         nano: '29500000000',
         comment: o.ton_code,
-        link: `ton://transfer/${WALLET}?amount=29500000000&text=${o.ton_code}`,
+        link: `https://app.tonkeeper.com/transfer/${WALLET}?amount=29500000000&text=${o.ton_code}`,
         expiresAt: '2026-10-13T13:00:00.000Z',
       },
     })
@@ -364,7 +364,7 @@ describe("POST with pay:'ton' makes a TON order", () => {
 
   it('the deeplink encodes the comment', () => {
     expect(tonLink(WALLET, 1n, 'a b')).toBe(
-      `ton://transfer/${WALLET}?amount=1&text=a%20b`
+      `https://app.tonkeeper.com/transfer/${WALLET}?amount=1&text=a%20b`
     )
   })
 
