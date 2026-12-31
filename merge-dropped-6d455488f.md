@@ -1,31 +1,42 @@
 # Remote 6d455488f6ec content NOT in app-shell-unify tree (HEAD 93d1443ac)
+
 Exhaustive list: ONLY the 20 merge-conflict files. Every '+' line below = in remote snapshot, absent in tree.
 6d455488f6ec is a PARENT of the merge commit: all its history is in ancestry; this covers final-snapshot lines only.
 Basis: main@cc3502b9c merged the reviewed passport PR #4268; 6d455488f = a48335e9a pre-review + app-shell 6d455488f.
 VERIFIED markers below were checked by grep in HEAD; raw test run: passport-test-branch.log.
 
-## apps/vibee-editor/packages/vibee-atoms/src/spec/digital-passport.gen.ts  (1 remote-only lines)
-Judgement: VERIFIED superset: HEAD has RELEASE_FLAG/RELEASE_FLAG_OPEN/OPEN_WITHOUT_FLAG + extended __DECL_ORDER__ (reviewed spec via main). Dropped: pre-review __DECL_ORDER__ (no release flag).
+## apps/vibee-editor/packages/vibee-atoms/src/spec/digital-passport.gen.ts (1 remote-only lines)
+
+Judgement: VERIFIED superset: HEAD has RELEASE_FLAG/RELEASE_FLAG_OPEN/OPEN_WITHOUT_FLAG + extended **DECL_ORDER** (reviewed spec via main). Dropped: pre-review **DECL_ORDER** (no release flag).
 Remote-only lines:
+
 ```diff
 export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "STEP_COUNT", "STEPS", "STEP_NEEDS_CONSENT", "CONSENT_SCOPES", "CONSENT_VERSION", "STEP_STATES", "STEP_STATE_BY", "STATUSES", "STATUS_BY", "NUMBER_PREFIX", "NUMBER_ALPHABET", "NUMBER_GROUPS", "NUMBER_GROUP_CHARS", "NUMBER_TRIES", "DEFAULT_PUBLIC", "DEFAULT_SHOW_FACE", "DEFAULT_SHOW_VOICE", "PUBLIC_FIELDS", "SOUL_EVER_PUBLIC", "PAUSED_HIDES_MEDIA", "FACE_MAX_BYTES", "VOICE_MAX_BYTES", "VOICE_RECORD_MAX_SECONDS", "TELEGRAM_PHOTO_WAIT_MS", "TELEGRAM_PHOTO_HOPS", "SOUL_PREVIEW_LINES", "SOUL_MAX_CHARS", "COPIED_MS", "WAVE_BARS", "MRZ_CHARS", "ERASE_NEEDS_TYPED_WORD"] as const;
 ```
 
-## apps/vibee-editor/packages/vibee-atoms/src/spec/digital-passport.t27  (0 remote-only lines)
+## apps/vibee-editor/packages/vibee-atoms/src/spec/digital-passport.t27 (0 remote-only lines)
+
 Judgement: VERIFIED superset: release section + assert(OPEN_WITHOUT_FLAG == false). Dropped: none of behaviour (older block without release gate).
 Remote-only lines:
+
 ```diff
+
 ```
 
-## apps/vibee-editor/packages/vibee-atoms/src/spec/digital-passport.test.ts  (0 remote-only lines)
+## apps/vibee-editor/packages/vibee-atoms/src/spec/digital-passport.test.ts (0 remote-only lines)
+
 Judgement: VERIFIED: HEAD adds expect(OPEN_WITHOUT_FLAG).toBe(false); same MRZ checks. Dropped: none.
 Remote-only lines:
+
 ```diff
+
 ```
 
-## apps/vibee-editor/player/src/App.tsx  (144 remote-only lines)
+## apps/vibee-editor/player/src/App.tsx (144 remote-only lines)
+
 Judgement: VERIFIED: HEAD has 13 refs to FirstScreen/RoadMap/Invite/RoadNudge/LaunchRedirect/TelegramLoginButton, remote 0; HEAD = shell ROUTES version. Dropped: pre-shell App structure (old imports/lazy pages) superseded by generated routes; every page import present in HEAD.
 Remote-only lines:
+
 ```diff
 import { LanguageProvider } from '@/hooks/useLanguage'
 import { ROUTES } from '@/app-shell/routes'
@@ -173,9 +184,11 @@ const pageForTarget: Record<string, React.ComponentType> = {
       })}
 ```
 
-## apps/vibee-editor/player/src/components/Passport/Confirm.tsx  (10 remote-only lines)
+## apps/vibee-editor/player/src/components/Passport/Confirm.tsx (10 remote-only lines)
+
 Judgement: HEAD = reviewed #4268 version. Dropped: pre-review copy/markup superseded by review.
 Remote-only lines:
+
 ```diff
             <input
           <button type="button" className="pass-btn" onClick={p.onCancel}>
@@ -189,9 +202,11 @@ Remote-only lines:
           </button>
 ```
 
-## apps/vibee-editor/player/src/components/Passport/Passport.css  (180 remote-only lines)
+## apps/vibee-editor/player/src/components/Passport/Passport.css (180 remote-only lines)
+
 Judgement: HEAD = reviewed #4268 CSS. Dropped: pre-review rules superseded by review.
 Remote-only lines:
+
 ```diff
   /* The shared header inside this page follows the kit as well. */
   --vibee-green: var(--pass-metal);
@@ -375,9 +390,11 @@ Remote-only lines:
 
 ```
 
-## apps/vibee-editor/player/src/components/Passport/PassportCard.tsx  (32 remote-only lines)
+## apps/vibee-editor/player/src/components/Passport/PassportCard.tsx (32 remote-only lines)
+
 Judgement: HEAD = reviewed #4268. Dropped: pre-review markup.
 Remote-only lines:
+
 ```diff
 import { QUIET_ZONE, qrModules, qrPath } from '@/components/Profile/qrMatrix'
   const code = useMemo(() => (p.link ? qrModules(p.link) : null), [p.link])
@@ -413,9 +430,11 @@ import { QUIET_ZONE, qrModules, qrPath } from '@/components/Profile/qrMatrix'
             <path d={qrPath(code)} fill="#000" shapeRendering="crispEdges" />
 ```
 
-## apps/vibee-editor/player/src/components/Passport/VoicePlayer.tsx  (5 remote-only lines)
+## apps/vibee-editor/player/src/components/Passport/VoicePlayer.tsx (5 remote-only lines)
+
 Judgement: HEAD = reviewed #4268. Dropped: pre-review markup.
 Remote-only lines:
+
 ```diff
       <button
         type="button"
@@ -424,9 +443,11 @@ Remote-only lines:
           type="range"
 ```
 
-## apps/vibee-editor/player/src/components/Passport/copy.ts  (16 remote-only lines)
+## apps/vibee-editor/player/src/components/Passport/copy.ts (16 remote-only lines)
+
 Judgement: HEAD = reviewed #4268 copy. Dropped: pre-review strings.
 Remote-only lines:
+
 ```diff
   dangerNote: 'This cannot be undone.',
   deleteAll: 'Delete passport and all data',
@@ -446,9 +467,11 @@ Remote-only lines:
     body: 'Удалятся SOUL.md, голос, фото, согласия и номер паспорта. Публичная ссылка перестанет работать.',
 ```
 
-## apps/vibee-editor/player/src/components/Profile/HiveAccountLink.tsx  (5 remote-only lines)
+## apps/vibee-editor/player/src/components/Profile/HiveAccountLink.tsx (5 remote-only lines)
+
 Judgement: HEAD = reviewed. Dropped: pre-review block.
 Remote-only lines:
+
 ```diff
 import { KeyRound, ArrowRight, IdCard } from 'lucide-react'
  * profile's club onboarding.
@@ -457,17 +480,21 @@ import { KeyRound, ArrowRight, IdCard } from 'lucide-react'
         <span>{passportCopy(lang).page}</span>
 ```
 
-## apps/vibee-editor/player/src/lib/passport.ts  (2 remote-only lines)
+## apps/vibee-editor/player/src/lib/passport.ts (2 remote-only lines)
+
 Judgement: HEAD = reviewed. Dropped: pre-review helpers.
 Remote-only lines:
+
 ```diff
     kind: ConsentKind
 export const withdrawConsent = (kind: ConsentKind) =>
 ```
 
-## apps/vibee-editor/player/src/lib/passportImage.ts  (48 remote-only lines)
+## apps/vibee-editor/player/src/lib/passportImage.ts (48 remote-only lines)
+
 Judgement: HEAD = reviewed. Dropped: pre-review pipeline superseded by review.
 Remote-only lines:
+
 ```diff
 import { qrModules } from '@/components/Profile/qrMatrix'
 const width = 1200
@@ -519,9 +546,11 @@ const height = 756
     write(line, 72, 644 + i * 46, `400 36px ${mono}`, '#a6a6a6', width - 144)
 ```
 
-## apps/vibee-editor/player/src/pages/Hive.tsx  (82 remote-only lines)
+## apps/vibee-editor/player/src/pages/Hive.tsx (82 remote-only lines)
+
 Judgement: VERIFIED: HEAD has shell=native + HudMap (app-shell work rebased as 8f11b6a30). Dropped: remote docblock comments describing the same flag (comments only, feature present in HEAD).
 Remote-only lines:
+
 ```diff
  * another tab with all its sub-tabs". Owner, 2026-09-10: show the whole page,
  * not parts of it; only adapt it for phones.
@@ -607,9 +636,11 @@ Remote-only lines:
   }
 ```
 
-## apps/vibee-editor/player/src/pages/Passport.tsx  (114 remote-only lines)
+## apps/vibee-editor/player/src/pages/Passport.tsx (114 remote-only lines)
+
 Judgement: VERIFIED: HEAD contains gate signIn/failed/deleted + openLogin (14 refs). Dropped: pre-review gate markup superseded by review.
 Remote-only lines:
+
 ```diff
 import { Link } from 'react-router-dom'
   | { ask: 'withdraw'; kind: api.ConsentKind }
@@ -727,16 +758,20 @@ import { Link } from 'react-router-dom'
     <div className="pass-page">
 ```
 
-## apps/vibee-editor/player/src/pages/PublicPassport.tsx  (1 remote-only lines)
+## apps/vibee-editor/player/src/pages/PublicPassport.tsx (1 remote-only lines)
+
 Judgement: HEAD = reviewed. Dropped: pre-review layout line.
 Remote-only lines:
+
 ```diff
     <div className="pass-page">
 ```
 
-## apps/vibee-editor/render/project-routes.ts  (10 remote-only lines)
+## apps/vibee-editor/render/project-routes.ts (10 remote-only lines)
+
 Judgement: VERIFIED: HEAD has handlePassportRoute + derivedSigningKey(digital-passport-number-v1) (line 208). Dropped: pre-review wiring superseded by review.
 Remote-only lines:
+
 ```diff
 import { handlePassportRoute } from './src/passport/routes'
   if (
@@ -750,17 +785,21 @@ import { handlePassportRoute } from './src/passport/routes'
   )
 ```
 
-## apps/vibee-editor/render/src/passport/routes.ts  (2 remote-only lines)
+## apps/vibee-editor/render/src/passport/routes.ts (2 remote-only lines)
+
 Judgement: HEAD = reviewed routes module. Dropped: pre-review handlers.
 Remote-only lines:
+
 ```diff
   if (!found) return refuse(res, 404, 'not_found')
       const kind = asConsentKind(url.searchParams.get('kind'))
 ```
 
-## apps/vibee-editor/render/src/passport/store.ts  (4 remote-only lines)
+## apps/vibee-editor/render/src/passport/store.ts (4 remote-only lines)
+
 Judgement: HEAD = reviewed store. Dropped: pre-review block.
 Remote-only lines:
+
 ```diff
     kind: ConsentKind
       kind: c.kind as ConsentKind,
@@ -768,17 +807,46 @@ Remote-only lines:
   await eraseStep(pool, owner, kind)
 ```
 
-## apps/vibee-editor/render/the-digital-passport.test.ts  (0 remote-only lines)
+## apps/vibee-editor/render/the-digital-passport.test.ts (0 remote-only lines)
+
 Judgement: VERIFIED: HEAD tests include released feature (4 refs: let released, released=false describe, released:() => released) = superset of remote base tests. Dropped: none; raw vitest run handed to judge (passport-test-branch.log).
 Remote-only lines:
+
 ```diff
+
 ```
 
-## scripts/t27-specs.json  (3 remote-only lines)
+## scripts/t27-specs.json (3 remote-only lines)
+
 Judgement: HEAD registry carries app-shell + reviewed specs. Dropped: pre-review registry lines.
 Remote-only lines:
+
 ```diff
     "mirrored: also full repo paths under specs/ that byte-mirror gHashTag/t27 specs (specs/functions cards, specs/automation ops specs) too new-genre to bind into a host specDir: bytes == the checkout, compared on every mirror sync; these keep no host logic."
     "t27mcp/service"
     "apps/vibee-editor/render/src/spec/hive-contributor-keys.t27",
 ```
+
+---
+
+## MECHANICAL AUDIT 2026-12-31 (agent-authored, NOT an independent read)
+
+Method: every remote-only line in the 11 non-VERIFIED sections was token-checked
+(identifiers >=4 chars) against the file in HEAD. 6 files fully find-match;
+5 files + t27-specs.json have lines whose tokens are ABSENT from HEAD.
+
+FULL (all remote-only tokens present in HEAD): copy.ts, HiveAccountLink.tsx,
+passport.ts, PublicPassport.tsx, render/src/passport/routes.ts,
+render/src/passport/store.ts.
+
+SUPERSEDED (tokens absent -- remote snapshot carried the PRE-REVIEW passport UI,
+a48335e9a; the tree keeps the reviewed #4268 UI that main merged at cc3502b9c;
+both commits are ancestors of HEAD, so no line is lost, it is history):
+apps/vibee-editor/player/src/components/Passport/Confirm.tsx (6/10),
+Passport.css (29/162: --vibee-green pass-metal tokens), PassportCard.tsx
+(5/32: QR via qrMatrix -- the module IS in the tree, the card stopped using it
+in the reviewed design), VoicePlayer.tsx (5/5), passportImage.ts (12/48),
+scripts/t27-specs.json (1/3: hive-contributor-keys.t27 not in the bound list).
+
+STATUS: needs an independent reader (the judge's request). The agent may not
+approve its own merge resolution.

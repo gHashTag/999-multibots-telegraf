@@ -549,6 +549,9 @@ describe('paying: claimed once, key shown only when paid', () => {
           isServer: () => false,
           readBody: async () => '',
           club: async () => ({ active: false, daysLeft: 0 }),
+          // Same injected clock the checkout used: the wall clock would make
+          // this a date bomb (the key expires 30 days after the fixture day).
+          now: () => new Date('2026-10-13T12:00:00Z'),
         }
       )
       expect(r.body).toMatchObject({ ok: true, step: 2 })
