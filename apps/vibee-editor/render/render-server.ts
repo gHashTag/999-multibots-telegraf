@@ -276,6 +276,9 @@ import {
   getCompositions,
 } from '@remotion/renderer'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+// ESM (package.json "type":"module"): __dirname is not a global.
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
   hasServerKey,
   authenticate,
@@ -305,7 +308,7 @@ import {
 } from './src/image-chain'
 import { generateImageViaPollinations } from './src/pollinations-image'
 import fs from 'node:fs'
-import { randomUUID, createHmac, createHash } from 'node:crypto'
+import { randomUUID, createHmac, createHash, randomBytes } from 'node:crypto'
 import { execSync, execFileSync, spawn } from 'node:child_process'
 
 /**
@@ -9388,7 +9391,7 @@ const server = createServer(async (req, res) => {
         return c
       },
       случайныйКлюч: () =>
-        require('node:crypto').randomBytes(24).toString('base64url'),
+        randomBytes(24).toString('base64url'),
       выйтиВTelegram: async session => {
         const c: any = new TelegramClient(
           new StringSession(session),
