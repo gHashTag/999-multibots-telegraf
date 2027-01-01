@@ -272,6 +272,21 @@ export interface TopicLocaleText {
 }
 
 /**
+ * Hashtags for one post: two constants plus the topic's own tags, capped at
+ * five (the publisher's reach rule), and UNIQUE — the queue repeats 't27' as
+ * a topic tag, and the caption printed '#t27 #t27' for every topic until this
+ * gate. First occurrence wins; '#' is added only when missing.
+ */
+export function postHashtags(tags: string[]): string[] {
+  const out: string[] = []
+  for (const raw of ['#TrinityS3AI', '#t27', ...tags]) {
+    const tag = raw.startsWith('#') ? raw : `#${raw}`
+    if (!out.includes(tag)) out.push(tag)
+  }
+  return out.slice(0, 5)
+}
+
+/**
  * Language split per channel (owner rule 2027-01-01): Telegram in Russian,
  * X in English. The queue carries English at the top level and an optional
  * `ru` block per topic; channelTick captions with `ru`, X drafts keep

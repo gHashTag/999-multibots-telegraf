@@ -43,6 +43,7 @@ import {
   withDb,
   type AutopilotState,
   topicLocale,
+  postHashtags,
 } from '../src/autopilot-state'
 import { deliverToChannel } from '../src/channel-delivery'
 import { draftTick } from '../src/draft-delivery'
@@ -961,11 +962,9 @@ async function main() {
   // хук (IG обрезает всё после неё в превью), тело с абзацами, CTA звезды,
   // блок хештегов в конце (3–5, не больше — размытие охвата), честная
   // AI-маркировка (SB 942 / EU AI Act).
-  const hashtags = [
-    '#TrinityS3AI',
-    '#t27',
-    ...topic.tags.map(t => '#' + t),
-  ].slice(0, 5)
+  // Unique hashtags, cap 5 (postHashtags): the queue repeats 't27' as a
+  // topic tag and the old inline list printed '#t27 #t27'.
+  const hashtags = postHashtags(topic.tags)
   // Telegram captions in Russian (owner rule 2027-01-01); X drafts keep
   // English. topicLocale falls back to English when a topic has no ru block.
   const ruText = topicLocale(topic, 'ru')

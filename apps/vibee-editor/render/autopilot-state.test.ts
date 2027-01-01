@@ -35,6 +35,7 @@ import {
   rollDay,
   saveState,
   topicLocale,
+  postHashtags,
   videoSpendMode,
   withDb,
   type AutopilotState,
@@ -669,5 +670,26 @@ describe('Telegram captions in Russian, X drafts in English (owner rule)', () =>
     expect(topicLocale(topic, 'ru')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
     const partial = { title: 'A', subtitle: 'B', lesson: 'C', ru: { subtitle: 'only-subtitle' } }
     expect(topicLocale(partial, 'ru')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
+  })
+})
+
+describe('hashtags of a post are unique, capped at 5 (owner fix)', () => {
+  it('the repeated topic tag t27 appears exactly once', () => {
+    expect(postHashtags(['блог', 't27'])).toEqual([
+      '#TrinityS3AI',
+      '#t27',
+      '#блог',
+    ])
+  })
+
+  it('cap 5, first occurrence wins, missing # is added', () => {
+    expect(postHashtags(['a', '#t27', 'b', 'c', 'd', 'e'])).toEqual([
+      '#TrinityS3AI',
+      '#t27',
+      '#a',
+      '#b',
+      '#c',
+    ])
+    expect(new Set(postHashtags(['t27', '#t27', 'TrinityS3AI'])).size).toBe(2)
   })
 })
