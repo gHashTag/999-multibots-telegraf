@@ -160,14 +160,7 @@ export interface InngestFailureContext {
 }
 
 export const createInngestFailureHandler = (functionName: string) => {
-  return async ({
-    error,
-    event,
-    runId,
-    step: inngestStep,
-  }: InngestFailureContext & {
-    step?: { run: <T>(id: string, fn: () => Promise<T>) => Promise<T> }
-  }) => {
+  return async ({ error, event, runId }: InngestFailureContext) => {
     // A safe-mode probe (/inngest_probe, e2e_test=true) that stopped at its
     // guard failed as designed: one info line, no admin alert. The verdict
     // is reported by the probe suite itself.
@@ -242,120 +235,6 @@ export const createInngestFailureHandler = (functionName: string) => {
         logger.warn('Failed to send Inngest failure notification to admin', {
           error:
             notifyErr instanceof Error ? notifyErr.message : String(notifyErr),
-        })
-      }
-    }
-
-    // THE PAYING USER MUST NOT BE THE LAST TO KNOW.
-    //
-    // Measured 2026-12-15: the render family (heygen/hedra/ai-reels) charges
-    // stars up front and promises a completion notice in Russian -- but when
-    // the Inngest function exhausts its retries, the only message anyone
-    // sends is the admin alert above. The user is left holding the charge
-    // and a notification that will never come (render-riddle.onFailure,
-    // issue on silent failure of paid renders). This is the notification
-    // half of the fix; the refund half is a separate, money-path change.
-    //
-    // The payload carries no telegram_id field; the id lives in the job_id
-    // prefix that createRenderAvatarPayload builds
-    // (render-server-client.ts: `telegram-${telegramId}-${Date.now()}`).
-    // A non-matching job_id means this function is not a user-facing render
-    // job — the admin alert above already covered it, so nothing is sent.
-    const jobId =
-      typeof event?.data?.job_id === 'string' ? event.data.job_id : ''
-    const telegramId = /^telegram-(\d+)-/.exec(jobId)?.[1]
-    if (telegramId) {
-      // Dynamic import: @/core/bot wires the whole scene tree at module load,
-      // and this module is imported by every Inngest function -- a static
-      // import here would drag the cycle into every one of them.
-      try {
-        const { getBotByName } = await import('@/core/bot')
-        const botName =
-          typeof event?.data?.bot_name === 'string' && event.data.bot_name
-            ? event.data.bot_name
-            : 'neuro_blogger_bot'
-        const { bot, error: botError } = getBotByName(botName)
-
-        // THE REFUND, WHEN THE PRICE TRAVELLED WITH THE JOB.
-        //
-        // cost_stars is attached to the payload by the render wizards at the
-        // charge site (createRenderAvatarPayload costStars / ai-reels step 6).
-        // Inngest runs a failure handler at most once per function run, so
-        // this credit is issued once -- but refuse-to-guess beats a wrong
-        // refund: without cost_stars the user gets the support message, and
-        // the amount is never inferred.
-        const costStars = event?.data?.cost_stars
-        const refundable =
-          typeof costStars === 'number' && Number.isFinite(costStars)
-            ? Math.round(costStars)
-            : 0
-
-        let refundText: string
-        if (refundable > 0) {
-          // The credit MUST sit inside step.run: an Inngest retry of this
-          // handler replays the memoized step instead of re-crediting (the
-          // same rule voiceTrainingRVC and modelTrainingV2 already live by).
-          // Direct passthrough only when no step runtime exists (unit tests).
-          const step = inngestStep ?? {
-            run: async <T>(_id: string, fn: () => Promise<T>) => fn(),
-          }
-          const { updateUserBalance } = await import(
-            '@/core/supabase/updateUserBalance'
-          )
-          const { PaymentType } = await import(
-            '@/interfaces/payments.interface'
-          )
-          const refunded = await step.run('refund-render-failure', async () => {
-            // Same single-wallet path (user_tokens) the wizards charge through.
-            return updateUserBalance(
-              telegramId,
-              refundable,
-              PaymentType.MONEY_INCOME,
-              `refund: render job ${jobId} failed after retries`,
-              { bot_name: botName } as any
-            )
-          })
-          refundText = refunded
-            ? `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\n💵 ${refundable}⭐ возвращены на ваш баланс.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
-            : `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nВернуть ${refundable}⭐ автоматически не удалось — напишите в поддержку, приложив это сообщение.`
-          if (!refunded) {
-            logger.error('💸❌ RENDER REFUND FAILED — money NOT returned', {
-              telegramId,
-              jobId,
-              refundable,
-            })
-          }
-        } else {
-          // No price known: do not guess. Same voice as the voiceTrainingRVC
-          // failure notice.
-          refundText = `❌ К сожалению, генерация видео не удалась — сервер рендера не смог завершить заказ.\n\nЗвёзды за этот заказ не потрачены впустую: напишите в поддержку, и мы вернём их вручную.\nПопробовать снова можно прямо сейчас — просто отправьте заказ заново.`
-        }
-
-        if (bot) {
-          await bot.telegram.sendMessage(telegramId, refundText)
-          logger.info('Inngest failure notice delivered to the paying user', {
-            telegramId,
-            jobId,
-            refundable,
-          })
-        } else {
-          logger.warn('No bot instance to deliver an Inngest failure notice', {
-            telegramId,
-            botName,
-            botError,
-            refundable,
-          })
-        }
-      } catch (userNotifyErr) {
-        // The admin alert above already fired; a broken user channel must not
-        // turn one failure into two.
-        logger.warn('Failed to notify the user about a failed paid job', {
-          telegramId,
-          jobId,
-          error:
-            userNotifyErr instanceof Error
-              ? userNotifyErr.message
-              : String(userNotifyErr),
         })
       }
     }

@@ -9,7 +9,7 @@ import { RenderDidNotAnswer, RenderRefusedTheKey } from './renderTimeout'
 // until the cutover lands.
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+  'https://vibee-render-production.up.railway.app'
 const apiKey = () => process.env.RENDER_API_KEY || ''
 
 export type ProviderId = 'zai' | 'kie' | 'zai-lite' | 'nemotron' | 'ollama'

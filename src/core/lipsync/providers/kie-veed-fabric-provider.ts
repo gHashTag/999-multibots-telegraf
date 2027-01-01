@@ -412,7 +412,7 @@ export class KieVeedFabricProvider implements ILipSyncProvider {
             : process.env.BASE_WEBHOOK_URL
               ? `${process.env.BASE_WEBHOOK_URL}/api/video-callback`
               : // Ни одной переменной нет — лучше без коллбэка, чем на мёртвый
-                // the decommissioned .shop VPS host (188.137.250.69, HTTP 000).
+                // three-head-dragon.shop (188.137.250.69, HTTP 000).
                 undefined
 
       logger.info('🔗 [KIE PROVIDER] Callback URL определен', {

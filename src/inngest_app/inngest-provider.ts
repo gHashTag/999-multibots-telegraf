@@ -58,7 +58,7 @@ class InngestProvider {
     // "https://inn.gs/". Сам SDK читает INNGEST_BASE_URL из окружения
     // напрямую (envKeys.InngestBaseUrl), а в проде она не задана.
     //
-    // Вывод: события уходят в Inngest Cloud, и мёртвый the decommissioned .shop VPS host
+    // Вывод: события уходят в Inngest Cloud, и мёртвый three-head-dragon.shop
     // никогда на это не влиял. В PR #422 я написал обратное — что baseUrl
     // используется клиентом и правка «не декоративна». Это было неверно.
     // BOT_INNGEST_BASE_URL в цепочке оставлен: пусть в логах стоит живой хост,

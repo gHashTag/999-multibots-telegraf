@@ -48,7 +48,7 @@ export const languageMiddleware = async (
 
   if (!telegramId) {
     // Если нет telegramId, используем fallback язык
-    const fallbackLanguage = 'en' // English by default (owner 2026-12-09)
+    const fallbackLanguage = isRussianLanguageCode(statedLanguage) ? 'ru' : 'en'
     ctx.state = ctx.state || {}
     ctx.state.userLanguage = fallbackLanguage
 
@@ -77,7 +77,7 @@ export const languageMiddleware = async (
       // Fallback к Telegram языку. A code that is PRESENT and says a
       // non-Russian language still resolves to English -- that is a real answer
       // and is deliberately unchanged. Only the absent-code case moved.
-      finalLanguage = 'en' // English by default (owner 2026-12-09)
+      finalLanguage = isRussianLanguageCode(statedLanguage) ? 'ru' : 'en'
       logger.info(
         `[LanguageMiddleware] 🔄 DATABASE EMPTY, using Telegram: ${finalLanguage}`,
         {
@@ -100,7 +100,7 @@ export const languageMiddleware = async (
     })
   } catch (error) {
     // В случае ошибки БД используем Telegram fallback
-    const fallbackLanguage = 'en' // English by default (owner 2026-12-09)
+    const fallbackLanguage = isRussianLanguageCode(statedLanguage) ? 'ru' : 'en'
     ctx.state = ctx.state || {}
     ctx.state.userLanguage = fallbackLanguage
 

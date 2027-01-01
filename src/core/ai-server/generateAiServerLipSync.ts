@@ -76,7 +76,7 @@ export async function generateAiServerLipSync(
             : 'starting',
       output: result.result_url,
       error: result.error,
-      // Домен берётся из конфигурации. Здесь был зашит the decommissioned .shop VPS host —
+      // Домен берётся из конфигурации. Здесь был зашит three-head-dragon.shop —
       // старый сервер (188.137.250.69), не отвечающий ни по https, ни по http,
       // ни по IP. Эти ссылки отдаются как адреса статуса и отмены задачи, то
       // есть вели в никуда.
@@ -125,7 +125,7 @@ export async function getAiServerLipSyncStatus(
             : 'processing',
       output: result.result_url,
       error: result.error,
-      // Домен берётся из конфигурации. Здесь был зашит the decommissioned .shop VPS host —
+      // Домен берётся из конфигурации. Здесь был зашит three-head-dragon.shop —
       // старый сервер (188.137.250.69), не отвечающий ни по https, ни по http,
       // ни по IP. Эти ссылки отдаются как адреса статуса и отмены задачи, то
       // есть вели в никуда.

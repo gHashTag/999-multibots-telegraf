@@ -34,7 +34,7 @@ export const sharePhoneCommand = new Composer<MyContext>()
 // Same render the rest of the bot calls; RENDER_BASE_URL moves both together.
 const БАЗА =
   process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+  'https://vibee-render-production.up.railway.app'
 
 /**
  * THE WAY ONWARDS, NOT JUST A CONFIRMATION.

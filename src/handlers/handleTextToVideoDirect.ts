@@ -233,7 +233,6 @@ export async function handleTextToVideoDirect(
           modelId,
           duration: validDuration,
           createdAt: Date.now(),
-          isRu: is_ru,
           botName: ctx.botInfo?.username, // ✅ FIX: Сохраняем имя бота для multi-bot режима
         })
 
@@ -316,7 +315,7 @@ export async function handleTextToVideoDirect(
 /**
  * Мониторинг статуса генерации видео
  */
-export async function monitorVideoGeneration(
+async function monitorVideoGeneration(
   ctx: MyContext,
   jobId: string,
   messageId: number
@@ -324,27 +323,20 @@ export async function monitorVideoGeneration(
   const is_ru = isRussianFromState(ctx)
   const modelId = ctx.session.videoModelId
   const isSoraModel = modelId && ['sora-2', 'sora-2-pro'].includes(modelId)
-  // Sora takes longer than the 5-minute Veo budget, and its webhook is the
-  // primary delivery (#4179): the poll below is a FALLBACK, so it gets a
-  // longer budget (15 min) and on timeout it must NOT delete the session
-  // fields -- the kie-ai webhook may still arrive and needs them.
-  const maxAttempts = isSoraModel ? 180 : 60 // Sora: 15 min, others: 5 min
+  const maxAttempts = 60 // 5 минут для НЕ-Sora моделей
   let attempts = 0
 
-  // Sora: polling was deliberately skipped before (#4179) -- a lost webhook
-  // left the user waiting forever. The webhook stays the primary delivery;
-  // this loop is only a bounded fallback. Non-Sora models poll exactly as
-  // before.
+  // ✅ ИСПРАВЛЕНИЕ: Для Sora моделей НЕ используем polling - только webhook!
   if (isSoraModel) {
     logger.info(
-      '[monitorVideoGeneration] Sora model detected - webhook remains primary, polling as bounded fallback',
+      '[monitorVideoGeneration] Sora model detected - skipping polling, waiting for webhook',
       {
         jobId,
         telegram_id: ctx.from?.id,
         modelId,
-        maxAttempts,
       }
     )
+    return // Выходим сразу, webhook обработает результат
   }
 
   // Для других моделей используем стандартный API polling
@@ -409,11 +401,7 @@ export async function monitorVideoGeneration(
           }
         )
         // Ничего не делаем, просто продолжаем цикл проверки
-      } else if (
-        !statusResponse.success &&
-        statusResponse.error &&
-        !isSoraModel
-      ) {
+      } else if (!statusResponse.success && statusResponse.error) {
         // Реальная ошибка генерации
         clearInterval(checkInterval)
         if (ctx && ctx.telegram && ctx.chat) {
@@ -428,10 +416,6 @@ export async function monitorVideoGeneration(
         }
       }
 
-      // For Sora a failed status CHECK is not a failed JOB: the webhook owns
-      // failure reporting (#4179), so this branch only edits on real errors
-      // for non-Sora models. See the `!isSoraModel` guard above.
-
       // Проверка таймаута после всех других проверок
       if (attempts >= maxAttempts) {
         // Таймаут
@@ -442,23 +426,16 @@ export async function monitorVideoGeneration(
             messageId,
             undefined,
             is_ru
-              ? isSoraModel
-                ? '⏱️ Генерация идёт дольше обычного. Видео может прийти с небольшой задержкой — если оно не придёт и в течение часа, напишите в поддержку.'
-                : '⏱️ Генерация видео заняла слишком много времени. Пожалуйста, попробуйте позже.'
-              : isSoraModel
-                ? '⏱️ Generation is taking longer than usual. The video may still arrive with a delay — if nothing arrives within an hour, please contact support.'
-                : '⏱️ Video generation took too long. Please try again later.'
+              ? '⏱️ Генерация видео заняла слишком много времени. Пожалуйста, попробуйте позже.'
+              : '⏱️ Video generation took too long. Please try again later.'
           )
         }
-        if (!isSoraModel) {
-          // Clean the session on timeout. For Sora do NOT clean: the webhook is
-          // the primary delivery and still needs these fields (#4179).
-          delete ctx.session.videoJobId
-          delete ctx.session.videoPrompt
-          delete ctx.session.videoModelId
-          delete ctx.session.videoDuration
-          delete ctx.session.videoMessageId
-        }
+        // Очищаем сессию при таймауте
+        delete ctx.session.videoJobId
+        delete ctx.session.videoPrompt
+        delete ctx.session.videoModelId
+        delete ctx.session.videoDuration
+        delete ctx.session.videoMessageId
       }
     } catch (error) {
       clearInterval(checkInterval)

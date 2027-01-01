@@ -33,7 +33,8 @@ import { PUBLIC_STORAGE_BASE } from '@/config/publicStorage'
 export const ASSET_ORIGINS: string[] = (
   process.env.ASSET_PUBLIC_BASES ||
   [
-    'https://app.t27.ai/s3',
+    'https://bucket-production-8259.up.railway.app/vibee-assets',
+    'https://vibee-render-production.up.railway.app/s3',
     PUBLIC_STORAGE_BASE,
   ].join(',')
 )

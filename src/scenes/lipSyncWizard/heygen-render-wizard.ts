@@ -749,16 +749,6 @@ export const heygenRenderWizard = new Scenes.WizardScene<MyContext>(
           return ctx.scene.leave()
         }
 
-        // Placeholder for the pipeline progress heartbeat (#4177): the
-        // render-riddle milestones edit THIS message instead of the chat
-        // staying silent for 2-5 minutes. Its final edit is the full
-        // confirmation below.
-        const placeholder = await ctx.reply(
-          isRu
-            ? '⏳ Отправляю заказ на рендер-ферму…'
-            : '⏳ Sending your order to the render farm…'
-        )
-
         // Создаем payload
         const payload = createRenderAvatarPayload(
           telegramId,
@@ -776,10 +766,6 @@ export const heygenRenderWizard = new Scenes.WizardScene<MyContext>(
             heygenAvatarId: heygenAvatarId,
             heygenAvatarSet: ctx.session.aiReelsRender.heygenAvatarSet,
             botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
-            costStars: estimatedCost,
-            progressChatId: telegramId,
-            progressMessageId: placeholder.message_id,
-            progressStartedAt: Date.now(),
           }
         )
 
@@ -843,10 +829,7 @@ export const heygenRenderWizard = new Scenes.WizardScene<MyContext>(
           return ctx.scene.leave()
         }
 
-        await ctx.telegram.editMessageText(
-          telegramId,
-          placeholder.message_id,
-          undefined,
+        await ctx.reply(
           isRu
             ? `✅ Запрос отправлен на render-server!\n\n` +
                 `🔄 Event ID: ${eventId}\n` +
