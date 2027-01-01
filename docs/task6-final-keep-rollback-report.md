@@ -25,6 +25,8 @@ Reports: `/tmp/vitest-prev-clean.json`, `/tmp/vitest-cur.json`.
 | `ae1d93a7e` (rollback candidate) | `6d8af497fcf7` | 9            | 2            | 100          | 2            | оба — TON-рендер тесты с `reason: 'expired'` (одинаково на обоих коммитах) |
 | `91219697e` (current deploy)     | `4906d3282be4` | 10           | 2            | 113          | 2            | те же два TON-рендер теста (pre-existing env, не регрессия)                |
 
+> **Примечание (после даты отчёта):** причина истечения ключей установлена — `handleCourse` проверял истечение по реальному `Date.now()` вместо фейкового времени теста (фикстура `T0 = new Date('2026-10-13T12:00:00Z')`). Заменено на `now: () => h.clock.now` (PR #4316, ветка `fix/course-key-clock-single`, `Refs #4302`); после фикса оба TON-теста зелёные (64/64).
+
 Отчёты прогонов: `/tmp/vitest-related-ae1d93a7e-clean.txt`, `/tmp/vitest-related-91219697e-clean.txt`.
 
 По трём источникам логики (bot-тесты `src/__tests__/bot/` + render-тесты `apps/vibee-editor/render/` + связанные тесты PR #4278):
