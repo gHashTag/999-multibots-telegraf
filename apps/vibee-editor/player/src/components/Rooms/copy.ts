@@ -47,6 +47,10 @@ export interface RoomCopy {
     saved: string
     failed: string
     reset: string
+    restore: string
+    restoring: string
+    restored: string
+    versions: string
     dirty: string
     apps: string
     errors: Record<string, string>
@@ -106,6 +110,10 @@ const RU: RoomCopy = {
     saved: 'Проект сохранён', // cyrillic-ok
     failed: 'Не сохранился', // cyrillic-ok
     reset: 'Сбросить', // cyrillic-ok
+    restore: 'Восстановить', // cyrillic-ok
+    restoring: 'Восстанавливаю…', // cyrillic-ok
+    restored: 'Версия восстановлена', // cyrillic-ok
+    versions: 'Версии', // cyrillic-ok
     dirty: 'Есть несохранённые правки', // cyrillic-ok
     apps: 'Приложения T27', // cyrillic-ok
     errors: {
@@ -184,6 +192,10 @@ const EN: RoomCopy = {
     saved: 'Project saved',
     failed: 'Not saved',
     reset: 'Reset',
+    restore: 'Restore',
+    restoring: 'Restoring…',
+    restored: 'Version restored',
+    versions: 'Versions',
     dirty: 'Unsaved changes',
     apps: 'T27 apps',
     errors: {

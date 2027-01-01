@@ -24,12 +24,13 @@ module automation::room_project {
     pub const PATH_ARG : str = "path";
 
     // Bounds: a room project is a small app of a few files, not a media library.
-    // Raised 2026-12-30 so a real built app (goodtime v2: 300 KB in 6 files) fits.
+    // A single-file door app (goodtime v2: ~217 KB in one index.html) must fit
+    // under FILE_BYTES_MAX; raised so the seed preview is readable again.
     pub const FILES_MAX : u32 = 32;
     pub const PATH_MAX : u32 = 96;
-    pub const FILE_BYTES_MAX : u32 = 131072;
-    pub const TOTAL_BYTES_MAX : u32 = 393216;
-    pub const BODY_BYTES : u32 = 458752;
+    pub const FILE_BYTES_MAX : u32 = 524288;
+    pub const TOTAL_BYTES_MAX : u32 = 1048576;
+    pub const BODY_BYTES : u32 = 2097152;
 
     // Black, white and grey (t27-ui-kit src/lib/kitTokens.ts); the preview page wears the same tokens.
     pub const BG : str = "#000000";

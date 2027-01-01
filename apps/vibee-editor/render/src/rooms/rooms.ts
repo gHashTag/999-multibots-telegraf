@@ -364,6 +364,34 @@ async function readRoomProjectHistory(
   }))
 }
 
+/** One historical revision of a room project, by rev number (never deleted). */
+async function readRoomProjectVersion(
+  db: Db,
+  room: string,
+  rev: number
+): Promise<{
+  entry: string
+  files: Record<string, string>
+  rev: number
+} | null> {
+  const { rows } = await db.query(
+    `SELECT files::text AS files, entry, rev::int FROM team_room_project_versions
+      WHERE room = $1 AND rev = $2 ORDER BY id DESC LIMIT 1`,
+    [room, rev]
+  )
+  const row = rows[0]
+  if (!row) return null
+  let files: unknown = {}
+  try {
+    files = JSON.parse(String(row.files ?? '{}'))
+  } catch {
+    files = {}
+  }
+  const clean = cleanRoomProject(files, row.entry)
+  if (!clean) return null
+  return { entry: clean.entry, files: clean.files, rev: Number(row.rev) || 0 }
+}
+
 async function writeRoomProject(
   db: Db,
   room: string,
@@ -568,10 +596,12 @@ export async function handleRooms(
   if (!inRoom(mine) && !called(mine)) return nothing()
   const self = mine as Person
   const own = inRoom(self) && self.role === SPEC.INVITE_BY
-  const about = await db.query('SELECT name FROM team_rooms WHERE id = $1', [
-    room,
-  ])
+  const about = await db.query(
+    'SELECT name, owner FROM team_rooms WHERE id = $1',
+    [room]
+  )
   const title = String(about.rows[0]?.name ?? '')
+  const roomOwner = String(about.rows[0]?.owner ?? '')
 
   // THE PROJECT OF THIS ROOM (automation/room-project.t27). An invitation
   // opens nothing, not even the project: a member reads and writes it.
@@ -584,6 +614,23 @@ export async function handleRooms(
         project: await readRoomProject(db, room),
         history: await readRoomProjectHistory(db, room),
         apps: appsOf(),
+      })
+    }
+    // POST /api/rooms/<room>/project/rollback {rev}: restore an old revision
+    // as a brand-new revision (history is never deleted). Room owner or
+    // global admin only; never a direct database edit.
+    if (body.do === 'rollback') {
+      if (id !== roomOwner && !(await deps.isAdmin(id)))
+        return json(403, { ok: false, error: 'admins_only' })
+      const rev = Number(body.rev)
+      if (!Number.isFinite(rev) || rev < 1)
+        return json(400, { ok: false, error: 'rev' })
+      const previous = await readRoomProjectVersion(db, room, rev)
+      if (!previous) return json(404, { ok: false, error: 'no such revision' })
+      return json(200, {
+        ok: true,
+        room: { id: room, name: title },
+        project: await writeRoomProject(db, room, id, previous),
       })
     }
     const clean = cleanRoomProject(body.files, body.entry)
