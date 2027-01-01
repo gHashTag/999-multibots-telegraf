@@ -42,6 +42,7 @@ import {
   type AutopilotState,
 } from '../src/autopilot-state'
 import { deliverToChannel } from '../src/channel-delivery'
+import { draftTick } from '../src/draft-delivery'
 import { readFaceSourceFile } from '../src/face-source'
 import {
   assetStillThere,
@@ -1095,6 +1096,7 @@ async function once() {
       log(`падение витка: ${String(e).slice(0, 300)}`)
     }
     await channelTick()
+    await withDb(db => draftTick({ db, log, env: process.env }))
   } finally {
     виток_идёт = false
   }
