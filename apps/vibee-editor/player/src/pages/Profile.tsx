@@ -24,6 +24,7 @@ import { loadPassport } from '@/lib/passport'
 import { HiveAccountLink } from '@/components/Profile/HiveAccountLink'
 import { ProfileRooms } from '@/components/Profile/ProfileRooms'
 import { SoulCard } from '@/components/Profile/SoulCard'
+import { KeysCard } from '@/components/Profile/KeysCard'
 import { useIsOwnProfile } from '@/components/Profile/useIsOwnProfile'
 import { WelcomeOnboarding } from '@/components/Profile/WelcomeOnboarding'
 import { AdminScreenBadge } from '@/components/Profile/AdminScreenBadge'
@@ -453,6 +454,7 @@ export function ProfilePage() {
             <ProfileRooms
               cards={{
                 story: <StoryCard isOwn />,
+                keys: <KeysCard isOwn={isOwn} />,
                 soul: soulCard,
                 bots: <BotsCard isOwn />,
                 networks: (
