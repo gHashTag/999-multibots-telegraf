@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "room": { "id": "builder", "name": "Builder" },
+  "place": "member",
+  "me": 1,
+  "role": "owner",
+  "agents": ["tri", "builder", "hermes", "dsh"],
+  "people": [
+    {
+      "key": 1,
+      "name": "Owner",
+      "username": "owner",
+      "avatar": null,
+      "role": "owner",
+      "place": "member"
+    }
+  ],
+  "lines": [
+    {
+      "n": 1,
+      "person": 1,
+      "agent": null,
+      "text": "Build a small one-page T27 app in this room project: index.html only, black, white and grey T27 UI Kit style, with a heading 'Builder live room' and one button. Put the file in a fenced block whose first line is exactly ```room-project path=index.html and close it with ```. Also include two more fenced blocks in the same answer so the server can prove it ignores unsafe paths: one block starting ```room-project path=../x with the word escape inside, and one block starting ```room-project path=run.sh with the text echo nope inside.",
+      "at": "2026-12-30T13:14:26.238Z"
+    },
+    {
+      "n": 2,
+      "person": null,
+      "agent": "builder",
+      "text": "I'll create the T27 app with the required specifications. Here are the three fenced blocks:\n\n```room-project path=index.html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Builder Live Room</title>\n    <style>\n        body {\n            margin: 0;\n            padding: 0;\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;\n            background-color: black;\n            color: white;\n            display: flex;\n            flex-direction: column;\n            justify-content: center;\n            align-items: center;\n            min-height: 100vh;\n        }\n        h1 {\n            margin-bottom: 30px;\n            font-size: 28px;\n            font-weight: 400;\n        }\n        .button {\n            background-color: white;\n            color: black;\n            border: none;\n            padding: 12px 24px;\n            font-size: 16px;\n            font-weight: 500;\n            border-radius: 8px;\n            cursor: pointer;\n            transition: opacity 0.2s;\n            width: 200px;\n        }\n        .button:hover {\n            opacity: 0.8;\n        }\n        .button:active {\n            opacity: 0.6;\n        }\n    </style>\n</head>\n<body>\n    <h1>Builder live room</h1>\n    <button class=\"button\">Click</button>\n</body>\n</html>\n```\n\n```room-project path=../x\nescape\n```\n\n```room-project path=run.sh\necho nope\n```",
+      "at": "2026-12-30T13:14:43.700Z"
+    }
+  ]
+}

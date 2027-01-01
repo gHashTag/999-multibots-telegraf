@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/room-project.t27 -- one project for one team chat: the files the room builds, its preview and its apps.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/rooms/rooms.ts keeps the project of each room and parses
+// what the Builder agent writes into it; player/src/components/Rooms/RoomWorkspace.tsx draws the preview sidebar
+// with the controls of the T27 UI Kit (kit-controls.t27) and the apps of app-tabs.t27.
+// Trace: owner 2026-12-30 (translated): "make the app work right in the chat; now all projects open at once in the
+// sidebar, but every chat needs its own project, in /chat?room=builder; and in the chat itself use only our T27
+// UI Kit; study and bring in all our apps so the whole team can vibecode in the chat".
+// Claim status: the project is at rest in our own database, one row per room; a stranger cannot read it.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::room_project {
+    pub const KIND : str = "automation";
+    pub const ID : str = "room-project";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The route under /api/rooms/<room>: GET reads the project, POST saves it.
+    pub const ROUTE : str = "project";
+    // The file a preview opens first; every project has it.
+    pub const ENTRY : str = "index.html";
+    // What the Builder agent writes in its answer to change the project.
+    pub const FENCE : str = "room-project";
+    pub const PATH_ARG : str = "path";
+
+    // Bounds: a room project is a small app of a few files, not a media library.
+    // Raised 2026-12-30 so a real built app (goodtime v2: 300 KB in 6 files) fits.
+    pub const FILES_MAX : u32 = 32;
+    pub const PATH_MAX : u32 = 96;
+    pub const FILE_BYTES_MAX : u32 = 131072;
+    pub const TOTAL_BYTES_MAX : u32 = 393216;
+    pub const BODY_BYTES : u32 = 458752;
+
+    // Black, white and grey (t27-ui-kit src/lib/kitTokens.ts); the preview page wears the same tokens.
+    pub const BG : str = "#000000";
+    pub const TEXT : str = "#f8f8f8";
+    pub const MUTED : str = "#a6a6a6";
+    pub const LINE : str = "#333333";
+    pub const SURFACE : str = "#0a0a0a";
+    pub const TOUCH_PX : u32 = 44;
+    pub const PILL_PX : u32 = 999;
+
+    // Each app of the platform can be opened beside this room's project (app-tabs.t27 TAB_COUNT).
+    pub const APPS_FROM : str = "app-tabs";
+
+    // Only these file endings may enter a room project, and the last versions kept.
+    pub const EXTS : [6]str = ["html", "css", "js", "svg", "txt", "json"];
+    pub const HISTORY_KEEP : u32 = 20;
+    // What the preview page may load: nothing from the network, only its own inline code and data.
+    pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+
+    // Default project seeded into a new room: one small T27 UI Kit page,
+    // black / white / grey, title and body carry the room name.
+    // rooms.ts substitutes {name} with the HTML-escaped room name.
+    pub const DEFAULT_ENTRY : str = "index.html";
+    pub const DEFAULT_INDEX_HTML : str = "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'><meta name='robots' content='noindex'><title>{name}</title></head><body><main><section class='screen screen--story'><div class='track' style='--slides:1;--step:100'><div class='stage'><h1>{name}</h1><p>Welcome to {name} in T27.</p><button class='kit-primary wide' data-go='catalog'>Explore</button></div></section></section></main></body></html>";
+
+    test "one room holds its own project and the preview knows the entry" {
+        assert(ENTRY == "index.html");
+        assert(ROUTE == "project");
+        assert(FENCE == "room-project");
+    }
+    test "a room project holds only web text files and keeps its last versions" {
+        assert(EXTS.len == 6);
+        assert(EXTS[0] == "html");
+        assert(HISTORY_KEEP >= 10);
+        assert(PREVIEW_CSP.len > 0);
+    }
+    test "a project is bounded so one request cannot become a memory problem" {
+        assert(FILES_MAX >= 8);
+        assert(TOTAL_BYTES_MAX >= FILE_BYTES_MAX);
+        assert(BODY_BYTES > TOTAL_BYTES_MAX);
+        assert(PATH_MAX >= 32);
+    }
+    test "the preview page is the T27 UI Kit in black, white and grey" {
+        assert(BG == "#000000");
+        assert(TOUCH_PX >= 44);
+        assert(PILL_PX > TOUCH_PX);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
