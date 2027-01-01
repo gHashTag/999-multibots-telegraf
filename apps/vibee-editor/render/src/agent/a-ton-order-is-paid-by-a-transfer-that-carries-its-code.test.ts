@@ -40,9 +40,11 @@ const advance = (ms: number) => {
 
 const env: NodeJS.ProcessEnv = {
   TON_WALLET_ADDRESS: WALLET,
-  TON_NETWORK: 'testnet',
+  TON_NETWORK: 'mainnet',
   SESSION_SIGNING_KEY: 'k'.repeat(40),
   PUBLIC_URL: 'https://app.t27.ai',
+  PAY_ENABLED: '1',
+  TON_PAY_ENABLED: '1',
 }
 
 interface ChainTx {
