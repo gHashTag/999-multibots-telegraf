@@ -237,7 +237,22 @@ export type CheckoutConfig =
  * must never leave the shop open. An explicit off value (0/false/no/off)
  * closes it; any other non-empty value keeps the old rule (keys present = on).
  */
+/**
+ * An in-memory stop for the shop, set when the reconcile alarm sees a paid
+ * order without a key. It closes checkout at once and survives only this
+ * process; the env file still holds PAY_ENABLED, and a restart re-checks the
+ * counter before anything can be sold (reconcile sweep runs every 90 s).
+ */
+let payHalted: string | null = null
+export function haltPay(reason: string): void {
+  payHalted ??= reason
+}
+export function resetPayHaltForTests(): void {
+  payHalted = null
+}
+
 export function payEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (payHalted) return false
   const v = String(env.PAY_ENABLED ?? '').trim()
   if (!v) return false
   return !/^(0|false|no|off)$/i.test(v)

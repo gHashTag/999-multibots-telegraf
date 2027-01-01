@@ -28,6 +28,7 @@ import {
   INV_START,
   ensureCheckoutTables,
   fulfil,
+  haltPay,
   paidNotice,
   tell,
   type CheckoutDeps,
@@ -455,5 +456,38 @@ export async function reconcilePendingSiteOrders(
       `[reconcile] sweep checked=${summary.checked} paid=${summary.paid} ` +
         `unknown=${summary.unknown} skipped=${summary.skipped}`
     )
+  /*
+   * ORDER PAY_RECONCILE_GO, step 5: paid-without-key > 0 means a buyer paid
+   * and has no key. Close the shop at once and tell the owner. The env file
+   * is not edited here; the next sweep and any restart keep the counter in
+   * front of the shop because haltPay is checked by payEnabled().
+   */
+  try {
+    const broken = await pool.query(
+      `SELECT count(*)::int AS n FROM course_order
+        WHERE status = 'paid' AND key IS NULL`
+    )
+    const n = Number(broken.rows[0]?.n ?? 0)
+    if (n > 0) {
+      haltPay(`paid_without_key=${n}`)
+      if (alarmLastCount !== n) {
+        console.warn(
+          `[pay-alarm] paid_without_key=${n} — checkout closed until fixed`
+        )
+        await tell(
+          { tellOwner: deps.tellOwner, env: deps.env ?? process.env },
+          `PAY ALARM: ${n} paid order(s) without a key. Checkout was closed (PAY_ENABLED=0 in memory). Check course_order now.`
+        )
+        alarmLastCount = n
+      }
+    } else {
+      alarmLastCount = -1
+    }
+  } catch (e) {
+    console.warn('[pay-alarm] check failed:', String(e).slice(0, 120))
+  }
   return summary
 }
+
+/** Last paid-without-key count the owner was told about (once per change). */
+let alarmLastCount = -1

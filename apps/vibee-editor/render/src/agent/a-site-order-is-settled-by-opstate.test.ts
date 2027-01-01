@@ -11,11 +11,15 @@
  * Plus the two guards: an order that is not ours (InvId < 1_900_000_000) is
  * never asked about, and a pending order past quote + grace is not asked about.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import * as SPEC from '../spec/course-access.gen'
 import { courseKeySecret, readKey, type Queryable } from './course-access'
-import { INV_START } from './course-checkout'
+import {
+  INV_START,
+  payEnabled,
+  resetPayHaltForTests,
+} from './course-checkout'
 import {
   forgetReconcileAuditForTests,
   reconcilePendingSiteOrders,
@@ -75,6 +79,12 @@ function fakeDb() {
   const pool = {
     query: vi.fn(async (sql: string, values: unknown[] = []) => {
       const s = sql.replace(/\s+/g, ' ').trim()
+      if (s.includes('count(*)::int AS n')) {
+        const n = orders.filter(
+          o => o.status === 'paid' && o.key === null
+        ).length
+        return { rows: [{ n }], rowCount: 1 }
+      }
       if (s.startsWith('INSERT INTO course_order_audit')) {
         audit.push({
           inv_id: Number(values[0]),
@@ -186,6 +196,10 @@ const okFetch = (body: string) =>
 const now = new Date()
 
 describe('a pending site order is settled by asking Robokassa', () => {
+  beforeEach(() => {
+    resetPayHaltForTests()
+  })
+
   it('pays at State.Code 100 when IncSum equals the order, and mints one key', async () => {
     forgetReconcileAuditForTests()
     const db = fakeDb()
@@ -365,5 +379,27 @@ describe('a pending site order is settled by asking Robokassa', () => {
     expect(foreign.status).toBe('pending')
     expect(stale.status).toBe('pending')
     expect(db.audit).toHaveLength(0)
+  })
+
+  it('a paid order without a key closes checkout and tells the owner', async () => {
+    forgetReconcileAuditForTests()
+    const db = fakeDb()
+    addOrder(db, { status: 'paid', key: null })
+    const tellOwner = vi.fn(async () => {})
+
+    expect(payEnabled(env)).toBe(true)
+    const out = await reconcilePendingSiteOrders(db.pool as never, {
+      env,
+      fetchImpl: okFetch(xml(5)),
+      now: () => now,
+      tellOwner,
+    })
+
+    expect(out.checked).toBe(0)
+    expect(payEnabled(env)).toBe(false)
+    expect(tellOwner).toHaveBeenCalledTimes(1)
+    expect(String((tellOwner as unknown as vi.Mock).mock.calls[0][0])).toContain(
+      'PAY ALARM'
+    )
   })
 })
