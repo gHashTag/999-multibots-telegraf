@@ -93,7 +93,7 @@ export async function setBotCommands(bot: Telegraf<MyContext>) {
        */
       {
         command: 'club',
-        description: '⭐ Клуб — ваш цифровой двойник / Club',
+        description: '⭐ Клуб — цифровой двойник и все агенты / Club',
       },
     ]
     await bot.telegram.setMyCommands(privateCommands, {
