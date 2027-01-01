@@ -26,6 +26,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {
   cursorFor,
+  imageSpendWanted,
   loadState,
   mergeState,
   paidSlotDue,
@@ -33,6 +34,7 @@ import {
   ownerFromEnv,
   rollDay,
   saveState,
+  videoSpendMode,
   withDb,
   type AutopilotState,
 } from './src/autopilot-state'
@@ -613,5 +615,38 @@ describe('who gets the one paid medallion slot of the day', () => {
 
   it('the manual flag overrides the counter, because a person asked', () => {
     expect(paidSlotDue(0, 4, true)).toBe(true)
+  })
+})
+
+describe('spend gates: a tick that spends is off where 0/unset means off', () => {
+  // The production launcher (the supervised child in render-server.ts) spawns
+  // with NO argv flags: with the old default-ON inversion, an unset
+  // AUTOPILOT_IMAGE was a paying switch the moment the daemon started.
+  it('a daemon spawn with no flags and no env pays for nothing', () => {
+    expect(imageSpendWanted([], {})).toBe(false)
+    expect(videoSpendMode([], {})).toBe('off')
+  })
+
+  it('the layers are opt-in via env', () => {
+    expect(imageSpendWanted([], { AUTOPILOT_IMAGE: '1' })).toBe(true)
+    expect(imageSpendWanted([], { AUTOPILOT_IMAGE: '0' })).toBe(false)
+    expect(videoSpendMode([], { AUTOPILOT_VIDEO: '1' })).toBe('daily')
+    expect(videoSpendMode([], { AUTOPILOT_VIDEO: '0' })).toBe('off')
+  })
+
+  it('argv flags keep their old meaning', () => {
+    expect(imageSpendWanted(['--with-image'], {})).toBe(true)
+    expect(imageSpendWanted(['--with-image'], { AUTOPILOT_IMAGE: '0' })).toBe(
+      true
+    )
+    expect(videoSpendMode(['--with-video'], {})).toBe('always')
+  })
+
+  it('an explicit no-flag wins over everything', () => {
+    expect(imageSpendWanted(['--no-image'], { AUTOPILOT_IMAGE: '1' })).toBe(
+      false
+    )
+    expect(videoSpendMode(['--no-video'], { AUTOPILOT_VIDEO: '1' })).toBe('off')
+    expect(videoSpendMode(['--no-video', '--with-video'], {})).toBe('off')
   })
 })

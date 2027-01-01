@@ -208,6 +208,44 @@ export function paidSlotDue(
 }
 
 /**
+ * SPEND GATES for the factory's paid layers: a tick that spends is gated
+ * OFF where 0/unset means off (owner rule, AUTOPILOT_AUDIT 2027-01-01).
+ *
+ * Why the default must be off: the only production launcher of the autopilot
+ * is the supervised child spawned in render-server.ts, and it spawns with NO
+ * argv flags. Any switch decided by "flag absent, var not equal to '0'" is
+ * therefore a paying switch on every deploy where the var is unset -- which is
+ * exactly what the default-ON inversion of `withImage` did: the daemon began
+ * paying the image provider from the channel's purse the moment it started.
+ *
+ * Both layers are now opt-in:
+ *   AUTOPILOT_IMAGE=1 / --with-image  -> paid engraving layer
+ *   AUTOPILOT_VIDEO=1 / --with-video  -> paid b-roll video layer
+ * An explicit --no-image / --no-video wins over everything.
+ */
+export function imageSpendWanted(
+  argv: string[],
+  env: Record<string, string | undefined>
+): boolean {
+  if (argv.includes('--no-image')) return false
+  return argv.includes('--with-image') || env.AUTOPILOT_IMAGE === '1'
+}
+
+/**
+ * Video modes: 'always' -- every post (the old --with-video behaviour),
+ * 'daily' -- one paid slot on the last post of the day (the old default),
+ * 'off' -- default: the daemon pays for no video at all.
+ */
+export function videoSpendMode(
+  argv: string[],
+  env: Record<string, string | undefined>
+): 'always' | 'daily' | 'off' {
+  if (argv.includes('--no-video')) return 'off'
+  if (argv.includes('--with-video')) return 'always'
+  return env.AUTOPILOT_VIDEO === '1' ? 'daily' : 'off'
+}
+
+/**
  * A short-lived pool, or null when there is no database to talk to.
  *
  * `await import('pg')` INSIDE the function, not at the top: this package is
