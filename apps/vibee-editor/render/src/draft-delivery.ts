@@ -59,6 +59,45 @@ export type SendMessage = (input: {
   text: string
 }) => Promise<SendResult>
 
+/**
+ * The daemon's delivery sender: Telegram sendMessage via the channel bot's
+ * token. Guarded to the owner's DM — a forged chat id in a drafts row must
+ * not turn a private review draft into a message to a third party, so the
+ * chat is checked against OWNER_TELEGRAM_ID before any network call.
+ */
+export function draftSender(
+  env: Record<string, string | undefined>
+): SendMessage {
+  return async ({ chatId, text }) => {
+    const owner = env.OWNER_TELEGRAM_ID ?? ''
+    if (!owner || String(chatId) !== String(owner)) {
+      return { ok: false, error: 'draft chat is not the owner — refusing' }
+    }
+    const token = env.TELEGRAM_CHANNEL_BOT_TOKEN ?? ''
+    if (!token) {
+      return { ok: false, error: 'no bot token for draft delivery' }
+    }
+    try {
+      const r = await fetch(
+        `https://api.telegram.org/bot${token}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            disable_web_page_preview: true,
+          }),
+        }
+      )
+      const j = await r.json().catch(() => null)
+      return j?.ok ? { ok: true } : { ok: false, error: String(j?.description ?? `http ${r.status}`) }
+    } catch (e) {
+      return { ok: false, error: String(e).slice(0, 120) }
+    }
+  }
+}
+
 export const ENV_NAMES = {
   gate: ['DRAFTS_TO_DM'],
   owner: ['OWNER_TELEGRAM_ID'],

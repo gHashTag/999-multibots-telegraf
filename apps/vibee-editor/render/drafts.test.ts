@@ -24,6 +24,7 @@ import {
   SET_STATUS,
   DRAFT_EXISTS_FOR_TOPIC,
 } from './src/drafts'
+import { draftSender } from './src/draft-delivery'
 
 const OWNER = '144022504'
 
@@ -233,5 +234,42 @@ describe('get / list / approve / reject / regenerate', () => {
     const listed = await listNewDrafts(db, OWNER)
     expect(listed.length).toBe(1)
     expect(listed[0].text).toContain('B')
+  })
+})
+
+describe('draftSender: a draft can only ever reach the owner DM', () => {
+  it('refuses a chat that is not the owner — no network call at all', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    const send = draftSender({
+      OWNER_TELEGRAM_ID: '111',
+      TELEGRAM_CHANNEL_BOT_TOKEN: 'tok',
+    })
+    const res = await send({ chatId: '222', text: 'x' })
+    expect(res.ok).toBe(false)
+    expect(fetchSpy).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('fails without a bot token; with one it posts to the owner chat', async () => {
+    const noToken = draftSender({ OWNER_TELEGRAM_ID: '111' })
+    expect((await noToken({ chatId: '111', text: 'x' })).ok).toBe(false)
+
+    const calls: { url: string; body: any }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: any) => {
+        calls.push({ url, body: JSON.parse(init.body) })
+        return { json: async () => ({ ok: true }) }
+      })
+    )
+    const send = draftSender({
+      OWNER_TELEGRAM_ID: '111',
+      TELEGRAM_CHANNEL_BOT_TOKEN: 'tok',
+    })
+    expect((await send({ chatId: '111', text: 'hello' })).ok).toBe(true)
+    expect(calls[0].body.chat_id).toBe('111')
+    expect(calls[0].url).toContain('/bottok/sendMessage')
+    vi.unstubAllGlobals()
   })
 })
