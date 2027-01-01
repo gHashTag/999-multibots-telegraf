@@ -24,6 +24,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { xIntentLink, createDraft, type Draft, DRAFTS_TABLE } from './drafts'
 import { createDraftForTopic } from './drafts'
+import { telegramApiFor } from './telegram-api'
 
 export type Db = {
   query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>
@@ -78,20 +79,19 @@ export function draftSender(
       return { ok: false, error: 'no bot token for draft delivery' }
     }
     try {
-      const r = await fetch(
-        `https://api.telegram.org/bot${token}/sendMessage`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text,
-            disable_web_page_preview: true,
-          }),
-        }
-      )
+      const r = await fetch(`${telegramApiFor(token)}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          disable_web_page_preview: true,
+        }),
+      })
       const j = await r.json().catch(() => null)
-      return j?.ok ? { ok: true } : { ok: false, error: String(j?.description ?? `http ${r.status}`) }
+      return j?.ok
+        ? { ok: true }
+        : { ok: false, error: String(j?.description ?? `http ${r.status}`) }
     } catch (e) {
       return { ok: false, error: String(e).slice(0, 120) }
     }
