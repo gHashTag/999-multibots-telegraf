@@ -10,9 +10,37 @@
 import React from 'react';
 import { registerRoot, Composition } from 'remotion';
 import { TrinityBlogReel, TrinityBlogReelSchema } from './compositions/TrinityBlogReel';
+import { StarDustReel, StarDustReelSchema } from './compositions/StarDustReel';
 
 const Root: React.FC = () =>
-  React.createElement(Composition, {
+  React.createElement(React.Fragment, null,
+    React.createElement(Composition, {
+      id: 'StarDustReel',
+      component: StarDustReel as never,
+      durationInFrames: 900,
+      fps: 30,
+      width: 1920,
+      height: 1080,
+      schema: StarDustReelSchema,
+      defaultProps: {
+        lang: 'ru',
+        title: 'Аудитор сделал ошибку, которую аудирует',
+        subtitle: 'Презентация из звёздной пыли',
+        dateline: '2027-01-01 · 1 min',
+        url: 't27.ai',
+        year: '2027',
+        slides: [
+          {
+            h: 'Что стало',
+            t: 'Suite упал с 4 до 0. 20 тестов остались зелёными.',
+            plateSvg: '<g fill="none" stroke="var(--dust)" stroke-width="9"><rect x="100" y="100" width="200" height="200"/></g>',
+            bbox: [100, 100, 300, 300],
+            labels: [],
+          },
+        ],
+      },
+    }),
+    React.createElement(Composition, {
     id: 'TrinityBlogReel',
     component: TrinityBlogReel as never,
     durationInFrames: 900,
@@ -57,6 +85,7 @@ const Root: React.FC = () =>
         cta: 't27.ai/foundry',
       },
     },
-  });
+    })
+    );
 
-registerRoot(Root);
+    registerRoot(Root);
