@@ -32,6 +32,7 @@ vi.mock('./src/app-links', () => ({
 }))
 
 import {
+  COUNT_PENDING,
   COUNT_TODAY,
   DEFAULT_MAX_PER_RUN,
   ENV_NAMES,
@@ -435,7 +436,7 @@ describe('the SQL says what the behaviour tests cannot see', () => {
   it('the queue is filtered by the ledger, oldest first, and bounded', () => {
     expect(SELECT_PENDING).toMatch(/template_settings->>'tg_posted_at' IS NULL/)
     expect(SELECT_PENDING).toMatch(/ORDER BY created_at ASC/)
-    expect(SELECT_PENDING).toMatch(/LIMIT \$3/)
+    expect(SELECT_PENDING).toMatch(/LIMIT \$4/)
     expect(SELECT_PENDING).toMatch(/deleted_at IS NULL/)
     expect(SELECT_PENDING).toMatch(/video_url IS NOT NULL/)
   })
@@ -477,5 +478,30 @@ describe('nothing escapes outward', () => {
     })
     const r = await deliverToChannel({ db, log, send, env: LIVE_ENV })
     expect(r.sent).toBe(0)
+  })
+})
+
+describe('first-run guard: do not republish the backlog', () => {
+  it('records the enable moment on the first run with a positive quota', async () => {
+    const { db, sqlOf } = fakeDb({ pending: [reel()] })
+    const send = sender()
+    await deliverToChannel({
+      db,
+      log,
+      send,
+      env: { ...LIVE_ENV, TG_POST_MAX_PER_DAY: '1' },
+    })
+    expect(
+      sqlOf(/CREATE TABLE IF NOT EXISTS tg_autopilot_state/).length
+    ).toBeGreaterThan(0)
+    expect(sqlOf(/INSERT INTO tg_autopilot_state/).length).toBeGreaterThan(0)
+    expect(
+      sqlOf(/SELECT enabled_at FROM tg_autopilot_state/).length
+    ).toBeGreaterThan(0)
+  })
+
+  it('skips reels older than the enable moment', () => {
+    expect(SELECT_PENDING).toMatch(/created_at >= \$2::timestamptz/)
+    expect(COUNT_PENDING).toMatch(/created_at >= \$2::timestamptz/)
   })
 })
