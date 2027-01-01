@@ -91,17 +91,22 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="AGI game — play, direct, earn" />
     <meta property="og:description" content="Play, direct, earn: the core is a game, and the board is public" />
-    <meta property="og:image" content="https://app.t27.ai/icons/icon-512x512.png" />
+    <meta property="og:image" content="https://app.t27.ai/og/og-home.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="TRINITY S³AI" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ru_RU" />
 
     <!-- Twitter -->
-    <!-- "summary", not "summary_large_image": the only preview image is the square 512px icon. -->
-    <meta name="twitter:card" content="summary" />
+    <!-- "summary_large_image": the cards under public/og/ are 1200x630, the
+         size this card asks for. The tag said "summary" while the only
+         preview image was the square 512px icon; scripts/og-pages.mjs
+         renders one card per page since 2027-01-02. -->
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="AGI game — play, direct, earn" />
     <meta name="twitter:description" content="Play, direct, earn: the core is a game, and the board is public" />
-    <meta name="twitter:image" content="https://app.t27.ai/icons/icon-512x512.png" />
+    <meta name="twitter:image" content="https://app.t27.ai/og/og-home.png" />
 
     <!-- Theme Color -->
     <meta name="theme-color" content="#000000" />
