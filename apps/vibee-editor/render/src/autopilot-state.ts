@@ -265,6 +265,34 @@ export function videoSpendMode(
  * on a plain local Postgres, where a silent file-fallback would look exactly
  * like a working database.
  */
+export interface TopicLocaleText {
+  title: string
+  subtitle: string
+  lesson: string
+}
+
+/**
+ * Language split per channel (owner rule 2027-01-01): Telegram in Russian,
+ * X in English. The queue carries English at the top level and an optional
+ * `ru` block per topic; channelTick captions with `ru`, X drafts keep
+ * English. A topic without a complete `ru.title` falls back to English —
+ * the queue is hand-written and a machine-translation fallback would publish
+ * words nobody wrote.
+ */
+export function topicLocale(
+  topic: TopicLocaleText & { ru?: Partial<TopicLocaleText> },
+  lang: 'ru' | 'en',
+): TopicLocaleText {
+  if (lang === 'ru' && topic.ru?.title) {
+    return {
+      title: topic.ru.title,
+      subtitle: topic.ru.subtitle ?? topic.subtitle,
+      lesson: topic.ru.lesson ?? topic.lesson,
+    }
+  }
+  return { title: topic.title, subtitle: topic.subtitle, lesson: topic.lesson }
+}
+
 export async function openDb(): Promise<{
   db: Db
   close(): Promise<void>

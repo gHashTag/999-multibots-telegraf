@@ -42,6 +42,7 @@ import {
   videoSpendMode,
   withDb,
   type AutopilotState,
+  topicLocale,
 } from '../src/autopilot-state'
 import { deliverToChannel } from '../src/channel-delivery'
 import { draftTick } from '../src/draft-delivery'
@@ -965,13 +966,16 @@ async function main() {
     '#t27',
     ...topic.tags.map(t => '#' + t),
   ].slice(0, 5)
+  // Telegram captions in Russian (owner rule 2027-01-01); X drafts keep
+  // English. topicLocale falls back to English when a topic has no ru block.
+  const ruText = topicLocale(topic, 'ru')
   const igText = [
-    title,
+    ruText.title,
     '',
     // A face reel is not about the queued topic -- its words are the clip's
     // own. Describing it with the topic's subtitle would caption one video
     // with another video's meaning.
-    faceDescription || `${topic.subtitle}. ${topic.lesson}.`,
+    faceDescription || `${ruText.subtitle}. ${ruText.lesson}.`,
     '',
     'Понравилось? Тапни ⭐ под роликом — звезда падает автору на баланс.',
     '',

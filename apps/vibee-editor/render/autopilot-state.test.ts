@@ -34,6 +34,7 @@ import {
   ownerFromEnv,
   rollDay,
   saveState,
+  topicLocale,
   videoSpendMode,
   withDb,
   type AutopilotState,
@@ -648,5 +649,25 @@ describe('spend gates: a tick that spends is off where 0/unset means off', () =>
     )
     expect(videoSpendMode(['--no-video'], { AUTOPILOT_VIDEO: '1' })).toBe('off')
     expect(videoSpendMode(['--no-video', '--with-video'], {})).toBe('off')
+  })
+})
+
+describe('Telegram captions in Russian, X drafts in English (owner rule)', () => {
+  it('ru channel text uses the topic ru block; en draft text keeps English', () => {
+    const topic = {
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+      ru: { title: 'A-ru', subtitle: 'B-ru', lesson: 'C-ru' },
+    }
+    expect(topicLocale(topic, 'ru')).toEqual({ title: 'A-ru', subtitle: 'B-ru', lesson: 'C-ru' })
+    expect(topicLocale(topic, 'en')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
+  })
+
+  it('a topic with no ru title falls back to English — never invents text', () => {
+    const topic = { title: 'A', subtitle: 'B', lesson: 'C' }
+    expect(topicLocale(topic, 'ru')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
+    const partial = { title: 'A', subtitle: 'B', lesson: 'C', ru: { subtitle: 'only-subtitle' } }
+    expect(topicLocale(partial, 'ru')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
   })
 })
