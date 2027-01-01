@@ -127,6 +127,7 @@ const CBR_DAY = {
   Date: '2026-10-13T11:30:00+03:00',
   Valute: { USD: { CharCode: 'USD', Nominal: 1, Value: 83.9153 } },
 }
+const T0 = new Date('2026-10-13T12:00:00Z')
 function fakeFetch(answers: Array<unknown | Error>) {
   const calls: string[] = []
   const fn = (async (url: string) => {
@@ -142,11 +143,12 @@ function harness(env: NodeJS.ProcessEnv = ENV) {
   const pool = fakePool()
   const told: string[] = []
   let body = ''
+  const clock = { now: T0 }
   const deps: CheckoutDeps = {
     getPool: async () => pool,
     readBody: async () => body,
     tellOwner: async t => void told.push(t),
-    now: () => new Date('2026-10-13T12:00:00Z'),
+    now: () => clock.now,
     env,
     fetchRate: fakeFetch([CBR_DAY]).fn,
   }
@@ -162,7 +164,7 @@ function harness(env: NodeJS.ProcessEnv = ENV) {
       deps
     )
   }
-  return { pool, told, call }
+  return { pool, told, call, clock }
 }
 
 const md5 = (s: string) => crypto.createHash('md5').update(s).digest('hex')
@@ -545,7 +547,7 @@ describe('paying: claimed once, key shown only when paid', () => {
           getPool: async () => h.pool,
           isServer: () => false,
           readBody: async () => '',
-          now: () => new Date('2026-10-13T12:00:00Z'),
+          now: () => h.clock.now,
           club: async () => ({ active: false, daysLeft: 0 }),
         }
       )
