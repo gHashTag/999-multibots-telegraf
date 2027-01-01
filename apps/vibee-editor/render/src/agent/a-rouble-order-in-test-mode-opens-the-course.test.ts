@@ -43,6 +43,7 @@ const env: NodeJS.ProcessEnv = {
   SESSION_SIGNING_KEY: SIGNING,
   CLUB_RUB_PRICE: String(RUB),
   PUBLIC_URL: 'https://app.t27.ai',
+  PAY_ENABLED: '1',
 }
 
 /** The CBR answer, so the price read reaches no network. */

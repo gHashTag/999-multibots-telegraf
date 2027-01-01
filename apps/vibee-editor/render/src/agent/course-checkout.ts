@@ -231,10 +231,23 @@ export type CheckoutConfig =
       secret: Buffer
     }
 
-/** On with all three Robokassa values and course keys; nothing else needed. */
+/**
+ * The owner's off switch: PAY_ENABLED=0/false/no/off closes the shop without
+ * touching any secret. Unset (or empty) is also off: a forgotten variable
+ * must never leave the shop open. An explicit off value (0/false/no/off)
+ * closes it; any other non-empty value keeps the old rule (keys present = on).
+ */
+export function payEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = String(env.PAY_ENABLED ?? '').trim()
+  if (!v) return false
+  return !/^(0|false|no|off)$/i.test(v)
+}
+
+/** On with PAY_ENABLED not off, all three Robokassa values and course keys. */
 export function checkoutConfig(
   env: NodeJS.ProcessEnv = process.env
 ): CheckoutConfig {
+  if (!payEnabled(env)) return { on: false }
   const login = String(
     env.ROBOKASSA_MERCHANT_LOGIN || env.MERCHANT_LOGIN || ''
   ).trim()
@@ -702,12 +715,14 @@ function tonTransfer(
   const address = cfg.on ? cfg.address : ''
   const nano = BigInt(String(row.ton_nano ?? '0'))
   const comment = String(row.ton_code ?? '')
+  const network = cfg.on ? cfg.network : 'mainnet'
   return {
     address,
     amount: nanoToTon(nano),
     nano: nano.toString(),
     comment,
-    link: address ? tonLink(address, nano, comment) : null,
+    network,
+    link: address ? tonLink(address, nano, comment, network) : null,
     expiresAt: row.expires_at
       ? new Date(row.expires_at as string | Date).toISOString()
       : null,
