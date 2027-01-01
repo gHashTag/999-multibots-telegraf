@@ -66,7 +66,18 @@ export default function Pay() {
   const [state, setState] = useState<'idle' | 'pending' | 'paid' | 'expired'>(
     'idle'
   )
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const [copied, setCopied] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const copy = async (what: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(what)
+    } catch {
+      setCopied(null)
+    }
+  }
 
   const params = new URLSearchParams(
     typeof window === 'undefined' ? '' : window.location.search
@@ -106,6 +117,7 @@ export default function Pay() {
     stopPolling()
     setState('pending')
     timer.current = setInterval(async () => {
+      setNowMs(Date.now())
       const seen = await pollOrder(id).catch(() => null)
       if (!seen || !seen.ok) return
       if (seen.status === 'paid') {
@@ -294,6 +306,15 @@ export default function Pay() {
                   minutes: 60,
                 })}
               </p>
+              {offerOn && (
+                <p>
+                  {t('pay.ton_rate', {
+                    rub: offer?.rub ?? 0,
+                    rate: offer?.rate ?? 0,
+                    minutes: 60,
+                  })}
+                </p>
+              )}
               <form onSubmit={payTon} className="pay__form">
                 <label className="pay__field">
                   <span>{t('pay.email')}</span>
@@ -323,16 +344,55 @@ export default function Pay() {
             <dl className="pay__transfer">
               <div>
                 <dt>{t('pay.ton_address')}</dt>
-                <dd className="pay__mono">{transfer.address}</dd>
+                <dd className="pay__mono">
+                  {transfer.address}{' '}
+                  <KitButton
+                    own
+                    role="link"
+                    onClick={() => void copy('address', transfer.address)}
+                  >
+                    {copied === 'address' ? '✓' : t('pay.ton_copy')}
+                  </KitButton>
+                </dd>
               </div>
               <div>
                 <dt>TON</dt>
-                <dd className="pay__mono">{transfer.amount}</dd>
+                <dd className="pay__mono">
+                  {transfer.amount}{' '}
+                  <KitButton
+                    own
+                    role="link"
+                    onClick={() => void copy('amount', transfer.amount)}
+                  >
+                    {copied === 'amount' ? '✓' : t('pay.ton_copy')}
+                  </KitButton>
+                </dd>
               </div>
               <div>
                 <dt>{t('pay.ton_comment')}</dt>
-                <dd className="pay__mono">{transfer.comment}</dd>
+                <dd className="pay__mono">
+                  {transfer.comment}{' '}
+                  <KitButton
+                    own
+                    role="link"
+                    onClick={() => void copy('comment', transfer.comment)}
+                  >
+                    {copied === 'comment' ? '✓' : t('pay.ton_copy')}
+                  </KitButton>
+                </dd>
               </div>
+              <div>
+                <dt>{t('pay.ton_network')}</dt>
+                <dd className="pay__mono">{transfer.network}</dd>
+              </div>
+              {offerOn && offer && (
+                <div>
+                  <dt>RUB</dt>
+                  <dd>
+                    ≈ {offer.rub} ₽ · {offer.rate} ₽/$
+                  </dd>
+                </div>
+              )}
               {transfer.expiresAt && (
                 <div>
                   <dt>{t('pay.ton_expires')}</dt>
@@ -347,12 +407,28 @@ export default function Pay() {
           )}
           {transfer?.link && (
             <KitAnchor href={transfer.link} role="quiet" own>
-              {t('pay.pay_ton')}
+              {t('pay.ton_open')}
             </KitAnchor>
+          )}
+          {transfer && !transfer.link && (
+            <p className="pay__note">{t('pay.ton_testnet_note')}</p>
           )}
           {state === 'pending' && (
             <p role="status" className="pay__note">
               {t('pay.pending')}
+              {transfer?.expiresAt && (
+                <>
+                  {' '}
+                  {t('pay.ton_left', {
+                    minutes: Math.max(
+                      0,
+                      Math.ceil(
+                        (Date.parse(transfer.expiresAt) - nowMs) / 60_000
+                      )
+                    ),
+                  })}
+                </>
+              )}
             </p>
           )}
           {state === 'expired' && (

@@ -55,6 +55,7 @@ const ENV = {
   ROBOKASSA_PASSWORD_2: P2,
   SESSION_SIGNING_KEY: SIGNING,
   PUBLIC_URL: 'https://render.example',
+  PAY_ENABLED: '1',
 } as NodeJS.ProcessEnv
 
 function fakePool() {
@@ -319,6 +320,11 @@ describe('the off switch', () => {
     expect(checkoutConfig({ ...ENV, SESSION_SIGNING_KEY: 'short' }).on).toBe(
       false
     )
+    // PAY_ENABLED is the off switch: no secret is touched.
+    expect(checkoutConfig({ ...ENV, PAY_ENABLED: '0' }).on).toBe(false)
+    expect(checkoutConfig({ ...ENV, PAY_ENABLED: 'off' }).on).toBe(false)
+    expect(checkoutConfig({ ...ENV, PAY_ENABLED: '' }).on).toBe(false)
+    expect(checkoutConfig({ ...ENV, PAY_ENABLED: '1' }).on).toBe(true)
   })
 
   it('MERCHANT_LOGIN is the fallback, as in the bot', () => {
@@ -539,6 +545,7 @@ describe('paying: claimed once, key shown only when paid', () => {
           getPool: async () => h.pool,
           isServer: () => false,
           readBody: async () => '',
+          now: () => new Date('2026-10-13T12:00:00Z'),
           club: async () => ({ active: false, daysLeft: 0 }),
         }
       )
