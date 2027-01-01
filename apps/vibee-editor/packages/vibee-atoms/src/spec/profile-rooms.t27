@@ -23,8 +23,8 @@ module automation::profile_rooms {
     pub const TAB_ROOM : [10]str = ["work", "work", "work", "work", "work", "agent", "agent", "agent", "people", "people"];
 
     // Every card has one room as well.
-    pub const CARDS : [9]str = ["story", "soul", "bots", "networks", "meta", "topup", "wallet", "claim", "crm"];
-    pub const CARD_ROOM : [9]str = ["work", "agent", "agent", "agent", "agent", "money", "money", "money", "people"];
+    pub const CARDS : [10]str = ["story", "keys", "soul", "bots", "networks", "meta", "topup", "wallet", "claim", "crm"];
+    pub const CARD_ROOM : [10]str = ["work", "work", "agent", "agent", "agent", "agent", "money", "money", "money", "people"];
 
     // As many chips as a phone holds in one row without scrolling.
     pub const ROOMS_MAX : u32 = 4;

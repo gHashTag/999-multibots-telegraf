@@ -936,6 +936,11 @@ const en: Translations = {
   'story.card.open': 'Open story reels',
   'story.card.recent': 'Latest reels',
   'story.watch': 'Watch the reel: {topic}',
+  // One's own model-provider keys, own profile only (components/Profile/KeysCard.tsx)
+  'profile.keys.title': 'My keys',
+  'profile.keys.note':
+    'Your model provider keys answer your chat first. Add, check, turn on or off on the account page.',
+  'profile.keys.open': 'Open account keys',
   // A plan card one press from its reel (plan-reel.t27, ProfilePlan.tsx)
   'plan.reel.make': 'Reel',
   'plan.reel.making': 'making…',
@@ -3176,6 +3181,14 @@ types:
   'pay.route': 'Course',
   'pay.pay_rub': 'Go to the payment page',
   'pay.pay_ton': 'Get the TON quote',
+  'pay.ton_open': 'Open in Tonkeeper',
+  'pay.ton_copy': 'Copy',
+  'pay.ton_network': 'Network',
+  'pay.ton_rate':
+    'About {rub} roubles at the rate {rate} roubles per dollar. The TON amount is fixed for {minutes} minutes.',
+  'pay.ton_testnet_note':
+    'Test network: send test TON from a testnet wallet only. The mainnet Tonkeeper link is not offered.',
+  'pay.ton_left': 'Time left: {minutes} min.',
   'pay.pay': 'Pay',
   'pay.working': 'One moment…',
   'pay.off': 'Not switched on',
@@ -4091,6 +4104,11 @@ const ru: Translations = {
   'story.card.open': 'Открыть рилсы',
   'story.card.recent': 'Последние рилсы',
   'story.watch': 'Смотреть рилс: {topic}',
+  // One's own model-provider keys, own profile only (components/Profile/KeysCard.tsx)
+  'profile.keys.title': 'Мои ключи',
+  'profile.keys.note':
+    'Ваши ключи провайдеров моделей отвечают в чате первыми. Добавляйте, проверяйте, включайте и выключайте на странице аккаунта.',
+  'profile.keys.open': 'Открыть ключи аккаунта',
   'plan.reel.make': 'Рилс',
   'plan.reel.making': 'делается…',
   'plan.reel.trial':
@@ -6288,6 +6306,14 @@ types:
   'pay.route': 'Курс',
   'pay.pay_rub': 'Перейти к оплате',
   'pay.pay_ton': 'Получить котировку TON',
+  'pay.ton_open': 'Открыть в Tonkeeper',
+  'pay.ton_copy': 'Копировать',
+  'pay.ton_network': 'Сеть',
+  'pay.ton_rate':
+    'Примерно {rub} ₽ по курсу {rate} ₽ за доллар. Сумма в TON закреплена на {minutes} минут.',
+  'pay.ton_testnet_note':
+    'Тестовая сеть: отправляйте тестовые TON только с тестового кошелька. Ссылка Tonkeeper основной сети не предлагается.',
+  'pay.ton_left': 'Осталось времени: {minutes} мин.',
   'pay.pay': 'Заплатить',
   'pay.working': 'Один момент…',
   'pay.off': 'Не включено',

@@ -49,6 +49,7 @@ export interface TonTransfer {
   amount: string
   nano: string
   comment: string
+  network: string
   link: string | null
   expiresAt: string | null
 }
@@ -136,6 +137,7 @@ export async function startTonOrder(
       amount: text(t.amount) ?? '',
       nano: text(t.nano) ?? '0',
       comment: text(t.comment) ?? '',
+      network: text(t.network) ?? 'mainnet',
       link: text(t.link),
       expiresAt: text(t.expiresAt),
     },
