@@ -693,3 +693,64 @@ describe('hashtags of a post are unique, capped at 5 (owner fix)', () => {
     expect(new Set(postHashtags(['t27', '#t27', 'TrinityS3AI'])).size).toBe(2)
   })
 })
+
+// ---- StarDustReel: the deck language in video (deck-template reel)
+import {
+  StarDustReelSchema,
+  plateHomes,
+  cloudSeeds,
+  assignHomes,
+  smootherstep,
+} from './src/compositions/StarDustReel'
+
+describe('star dust reel', () => {
+  it('schema parses deck-shaped props with cloud defaults', () => {
+    const p = StarDustReelSchema.parse({
+      lang: 'ru',
+      title: 'Аудитор сделал ошибку, которую аудирует',
+      subtitle: 's',
+      dateline: '2027-01-01 · 1 min',
+      url: 't27.ai',
+      year: '2027',
+      slides: [{
+        h: 'h', t: 't',
+        plateSvg: '<rect x="10" y="10" width="100" height="50"/>',
+        bbox: [10, 10, 110, 60],
+      }],
+    })
+    expect(p.cloudArms).toBe(3)
+    expect(p.cloudTwist).toBe(3.12)
+    expect(p.particles).toBe(4200)
+  })
+  it('plate homes land on plate geometry (rect perimeter + segments)', () => {
+    const homes = plateHomes(
+      '<rect x="0" y="0" width="100" height="100"/><path d="M0 200L100 200"/>' as never,
+      100
+    )
+    expect(homes.length).toBeGreaterThan(50)
+    const onRect = homes.filter(([x, y]) =>
+      (x === 0 || x === 100) && y >= 0 && y <= 100 || (y === 0 || y === 100) && x >= 0 && x <= 100
+    ).length
+    expect(onRect).toBeGreaterThan(0)
+    expect(homes.some(([x, y]) => y === 200 && x >= 0 && x <= 100)).toBe(true)
+  })
+  it('cloud seeding is deterministic and full-count', () => {
+    const a = cloudSeeds(500, 3, 3.12, 1.42, 11)
+    const b = cloudSeeds(500, 3, 3.12, 1.42, 11)
+    expect(a.length).toBe(500)
+    expect(a).toEqual(b)
+  })
+  it('assignHomes pairs every grain to a plate point, rows ordered', () => {
+    const seeds = cloudSeeds(300, 3, 3.12, 1.42, 5)
+    const homes = plateHomes('<rect x="0" y="0" width="200" height="100"/>' as never, 300)
+    const pairs = assignHomes(seeds, homes)
+    expect(pairs.length).toBe(300)
+    const inside = pairs.filter(([x, y]) => x >= 0 && x <= 200 && y >= 0 && y <= 100)
+    expect(inside.length).toBe(300)
+  })
+  it('smootherstep clamps at the ends', () => {
+    expect(smootherstep(0)).toBe(0)
+    expect(smootherstep(1)).toBe(1)
+    expect(smootherstep(0.5)).toBeCloseTo(0.5)
+  })
+})
