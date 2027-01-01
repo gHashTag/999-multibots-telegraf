@@ -507,16 +507,6 @@ docker stats 999-multibots --no-stream
 
 5. **NEVER create duplicate code** (use anti-duplication-guardian)
 
-### Owner standing order (2027-01-01): deploys and pushes without per-action GO
-
-Deploys to the VPS and pushes to `agent/*` branches need no per-action GO.
-Each deploy must include: preflight (health check, free disk >= 10 GiB,
-rollback image present), bot-scoped tests, a 15-minute post-deploy log check
-(errors, timeouts, update handling), and a short report.
-
-Still excluded without explicit owner word: force-push, `docker prune`,
-edits to `/etc`, deletion and rotation of secrets.
-
 ### Telegram Scene Rules (5 Absolute Rules)
 
 1. **ALWAYS** `answerCbQuery()` as FIRST line in action handlers
