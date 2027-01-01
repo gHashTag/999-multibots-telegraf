@@ -151,10 +151,14 @@ export const assignHomes = (
   return seeds.map((_, i) => homes[order[i % order.length]]);
 };
 
-export const plateDataUrl = (svg: string) =>
+/** Deck fragments are inner markup; Chrome needs a root svg with a viewBox. */
+export const wrapSvg = (inner: string, vb: string) =>
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '">' + inner + '</svg>';
+
+export const plateDataUrl = (svg: string, vb = '0 0 1600 700') =>
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
-    svg
+    wrapSvg(svg, vb)
       .replace(/var\(--dust\)/g, DUST)
       .replace(/var\(--accent\)/g, ACCENT)
   );
@@ -198,7 +202,7 @@ export const StarDustReel: React.FC<Props> = (raw) => {
   const mark = p.markSvg
     ? <Img width={430} height={430} style={{ display: 'block' }}
         data-plate="mark"
-        src={plateDataUrl(p.markSvg)} />
+        src={plateDataUrl(p.markSvg, '0 0 640 640')} />
     : null;
 
   const labelSize = (s: number, scale: number) => Math.max(20, Math.round(s * scale));
