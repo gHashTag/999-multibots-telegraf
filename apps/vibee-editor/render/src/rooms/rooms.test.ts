@@ -2,8 +2,15 @@ import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { forgetTables, handleRooms, hearing, type RoomDeps } from './rooms'
+import {
+  forgetTables,
+  cleanRoomProject,
+  handleRooms,
+  hearing,
+  type RoomDeps,
+} from './rooms'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import * as PROJECT from '../../../packages/vibee-atoms/src/spec/room-project.gen'
 
 describe('what an agent of a room hears', () => {
   const before = [
@@ -462,5 +469,40 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     } finally {
       shouldForceSeedError = false
     }
+  })
+})
+
+/* cleanRoomProject bounds: pure, no database needed. */
+describe('cleanRoomProject file-size bounds', () => {
+  const entry = 'index.html'
+  const under = 'x'.repeat(PROJECT.FILE_BYTES_MAX - 1) // one byte under the cap
+  const over = 'x'.repeat(PROJECT.FILE_BYTES_MAX + 1) // one byte over the cap
+
+  it('accepts a single file just under FILE_BYTES_MAX', () => {
+    const out = cleanRoomProject({ [entry]: under }, entry)
+    expect(out).not.toBeNull()
+    expect(out?.entry).toBe(entry)
+  })
+
+  it('rejects a single file just over FILE_BYTES_MAX', () => {
+    expect(cleanRoomProject({ [entry]: over }, entry)).toBeNull()
+  })
+
+  it('rejects when total bytes exceed TOTAL_BYTES_MAX even if each file is small', () => {
+    const big = 'x'.repeat(Math.floor(PROJECT.TOTAL_BYTES_MAX / 2) + 1)
+    expect(cleanRoomProject({ [entry]: big, 'a.html': big }, entry)).toBeNull()
+  })
+
+  it('falls back to the index.html entry when the requested entry is absent', () => {
+    const out = cleanRoomProject(
+      { [entry]: under, 'other.html': 'x' },
+      'missing.html'
+    )
+    expect(out).not.toBeNull()
+    expect(out?.entry).toBe(entry)
+  })
+
+  it('rejects when neither the entry nor index.html exists', () => {
+    expect(cleanRoomProject({ 'other.html': 'x' }, entry)).toBeNull()
   })
 })

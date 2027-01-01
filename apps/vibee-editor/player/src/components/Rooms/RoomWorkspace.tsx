@@ -14,11 +14,7 @@ import {
   KitInput,
   KitLink,
 } from '@/components/Kit/controls'
-import {
-  documentFor,
-  projectFileOk,
-  useRoomProject,
-} from '@/lib/roomProject'
+import { documentFor, projectFileOk, useRoomProject } from '@/lib/roomProject'
 import type { Lang } from '@/lib/studio'
 import { roomCopy } from './copy'
 
@@ -43,13 +39,21 @@ export function RoomWorkspace({
   const [picked, setPath] = useState(ws.project.entry)
   const [adding, setAdding] = useState('')
   const [note, setNote] = useState('')
+  const [restoringRev, setRestoringRev] = useState<number | null>(null)
   // The project can arrive after the first paint: fall back to its entry.
-  const path = ws.project.files[picked] === undefined ? ws.project.entry : picked
+  const path =
+    ws.project.files[picked] === undefined ? ws.project.entry : picked
   const code = ws.project.files[path] ?? ''
   const html = useMemo(() => documentFor(ws.project), [ws.project])
 
   const save = async () => {
     setNote((await ws.save()) ? w.saved : w.failed)
+  }
+  const restore = async (rev: number) => {
+    setRestoringRev(rev)
+    const ok = await ws.rollback(rev)
+    setRestoringRev(null)
+    setNote(ok ? w.restored : ws.error || w.failed)
   }
   const pick = (id: string) => {
     setPath(id)
@@ -137,13 +141,19 @@ export function RoomWorkspace({
             onChange={e => ws.edit(path, e.target.value)}
           />
           <div className="room-workspace__row">
-            <KitButton role="primary" disabled={ws.busy} onClick={() => void save()}>
+            <KitButton
+              role="primary"
+              disabled={ws.busy}
+              onClick={() => void save()}
+            >
               {ws.busy ? w.saving : w.save}
             </KitButton>
             <KitButton role="quiet" onClick={ws.reset}>
               {w.reset}
             </KitButton>
-            {ws.dirty ? <span className="room-workspace__dirty">{w.dirty}</span> : null}
+            {ws.dirty ? (
+              <span className="room-workspace__dirty">{w.dirty}</span>
+            ) : null}
           </div>
         </div>
       )}
@@ -164,6 +174,27 @@ export function RoomWorkspace({
           ))}
         </div>
       </footer>
+
+      {ws.history && ws.history.length > 0 && (
+        <div className="room-workspace__versions">
+          <p>{w.versions}</p>
+          {ws.history.map(entry => (
+            <div key={entry.rev} className="room-workspace__version">
+              <span>rev {entry.rev}</span>
+              <span className="room-workspace__version-at">
+                {entry.saved_at}
+              </span>
+              <KitButton
+                role="quiet"
+                disabled={restoringRev === entry.rev || ws.busy}
+                onClick={() => void restore(entry.rev)}
+              >
+                {restoringRev === entry.rev ? w.restoring : w.restore}
+              </KitButton>
+            </div>
+          ))}
+        </div>
+      )}
     </aside>
   )
 }

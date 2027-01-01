@@ -27,6 +27,7 @@ export interface RoomProjectSeen {
   room: { id: string; name: string }
   project: RoomProject | null
   apps: readonly RoomApp[]
+  history: { rev: number; saved_at: string }[]
 }
 
 /** Safe relative path: letters, digits, dot, dash, underscore and slash; no `..`, no leading `/`. */
@@ -183,27 +184,24 @@ export function useRoomProject(roomId: string) {
     [seen, roomId]
   )
 
-  const edit = useCallback(
-    (path: string, text: string) => {
-      if (!projectFileOk(path)) return
-      setSeen(old =>
-        old
-          ? {
-              ...old,
-              project: {
-                ...(old.project ?? defaultProject(old.room.name)),
-                files: {
-                  ...(old.project ?? defaultProject(old.room.name)).files,
-                  [path]: text,
-                },
+  const edit = useCallback((path: string, text: string) => {
+    if (!projectFileOk(path)) return
+    setSeen(old =>
+      old
+        ? {
+            ...old,
+            project: {
+              ...(old.project ?? defaultProject(old.room.name)),
+              files: {
+                ...(old.project ?? defaultProject(old.room.name)).files,
+                [path]: text,
               },
-            }
-          : old
-      )
-      setDirty(true)
-    },
-    []
-  )
+            },
+          }
+        : old
+    )
+    setDirty(true)
+  }, [])
 
   const add = useCallback(
     (path: string) => {
@@ -250,10 +248,35 @@ export function useRoomProject(roomId: string) {
     setDirty(true)
   }, [seen])
 
+  /** Restore an old revision as a brand-new revision (history is never deleted). */
+  const rollback = useCallback(
+    async (rev: number) => {
+      setBusy(true)
+      const a = await ask<{
+        project: RoomProject
+        history: { rev: number; saved_at: string }[]
+      }>(roomId, {
+        do: 'rollback',
+        rev,
+      })
+      setBusy(false)
+      if (typeof a === 'string') {
+        setError(a)
+        return false
+      }
+      setError('')
+      setSeen(old => (old ? { ...old, project: a.project } : old))
+      setDirty(false)
+      return true
+    },
+    [roomId]
+  )
+
   return {
     seen,
     project,
     apps: seen?.apps ?? [],
+    history: seen?.history ?? [],
     error,
     busy,
     dirty,
@@ -261,6 +284,7 @@ export function useRoomProject(roomId: string) {
     add,
     save,
     reset,
+    rollback,
     reload: load,
   }
 }

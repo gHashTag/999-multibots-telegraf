@@ -65,6 +65,7 @@ import {
   isAuthHost,
 } from './src/auth/refresh-cookie'
 import { ensureAuthTables, pollRevocations } from './session-store'
+import { ensureTables } from './src/rooms/rooms'
 import { report } from './src/hive/queen-report'
 import { record } from './src/hive/journal'
 import { sendToTelegram } from './src/auth/telegram-sender'
@@ -9390,8 +9391,7 @@ const server = createServer(async (req, res) => {
         await c.connect()
         return c
       },
-      случайныйКлюч: () =>
-        randomBytes(24).toString('base64url'),
+      случайныйКлюч: () => randomBytes(24).toString('base64url'),
       выйтиВTelegram: async session => {
         const c: any = new TelegramClient(
           new StringSession(session),
@@ -13467,6 +13467,9 @@ async function main() {
         console.log(`👁 [browser:watch] ${describeWatch(state, Date.now())}`)
     })()
   }, 5 * 60_000).unref?.()
+
+  // Idempotent migration: ensure rooms/project tables exist before serving.
+  await ensureTables(getPool())
 
   server.listen(Number(PORT), '0.0.0.0', () => {
     console.log(`🚀 Remotion render server running on 0.0.0.0:${PORT}`)
