@@ -43,6 +43,22 @@ vi.mock('@/modules/currency-rate', async importOriginal => ({
 vi.mock('@/services/aiChatService', () => ({
   chatWithAI: vi.fn(async () => 'AGENT'),
   AI_CHAT_MODELS: {},
+  CHAT_MODES: {
+    default: {
+      id: 'default',
+      label_ru: 'Default Chat',
+      label_en: 'Default Chat',
+      systemPrompt: 'default',
+      defaultModel: 'deepseek',
+    },
+    fpga: {
+      id: 'fpga',
+      label_ru: 'FPGA',
+      label_en: 'FPGA',
+      systemPrompt: 'fpga',
+      defaultModel: 'deepseek',
+    },
+  },
 }))
 
 /*

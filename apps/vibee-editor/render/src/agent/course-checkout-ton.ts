@@ -66,12 +66,30 @@ export type TonConfig =
       api: string
     }
 
-/** On only when the bot's wallet address is set and looks like an address. */
+/** The network a friendly address belongs to (UQ/EQ mainnet, 0Q/kQ testnet). */
+export function addressNetwork(address: string): 'mainnet' | 'testnet' | null {
+  if (/^(?:UQ|EQ)/i.test(address)) return 'mainnet'
+  if (/^(?:0Q|kQ)/i.test(address)) return 'testnet'
+  return null
+}
+
+/** On only when the bot's wallet address is set, looks like an address, and
+ * belongs to the configured network. A mainnet address with TON_NETWORK=testnet
+ * (or the reverse) is off: the display, the poller and the link must agree. */
 export function tonConfig(env: NodeJS.ProcessEnv = process.env): TonConfig {
+  // PAY_ENABLED is the master off switch; TON_PAY_ENABLED hides only TON
+  // while the wallet stays in env. Unset (or empty) is off for both: a
+  // forgotten variable must never leave payments open.
+  const pay = String(env.PAY_ENABLED ?? '').trim()
+  if (!pay || /^(0|false|no|off)$/i.test(pay)) return { on: false }
+  const ton = String(env.TON_PAY_ENABLED ?? '').trim()
+  if (!ton || /^(0|false|no|off)$/i.test(ton)) return { on: false }
   const address = String(env.TON_WALLET_ADDRESS ?? '').trim()
   if (!TON_ADDRESS.test(address)) return { on: false }
   const network =
     String(env.TON_NETWORK ?? '').trim() === 'testnet' ? 'testnet' : 'mainnet'
+  const guess = addressNetwork(address)
+  if (guess && guess !== network) return { on: false }
   return {
     on: true,
     address,
@@ -147,13 +165,17 @@ export function orderCode(): string {
   return `T27-${s}`
 }
 
-/** ton://transfer/<address>?amount=<nano>&text=<comment>. */
+/** The bot's Tonkeeper link: https://app.tonkeeper.com/transfer/<address>?amount=<nano>&text=<comment>.
+ * Mainnet only: Tonkeeper opens mainnet, so a testnet order gets no link and
+ * the screen shows the address, amount and comment for a testnet wallet. */
 export function tonLink(
   address: string,
   nano: bigint,
-  comment: string
-): string {
-  return `ton://transfer/${address}?amount=${nano.toString()}&text=${encodeURIComponent(comment)}`
+  comment: string,
+  network: 'mainnet' | 'testnet' = 'mainnet'
+): string | null {
+  if (network !== 'mainnet') return null
+  return `https://app.tonkeeper.com/transfer/${address}?amount=${nano.toString()}&text=${encodeURIComponent(comment)}`
 }
 
 /** One incoming native-TON transfer, as the bot's reader shapes it. */

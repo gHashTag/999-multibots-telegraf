@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { deckLang, langNamed, slidesSaid, withinDeck } from '../deck-ask'
 import * as SPEC from './deck-ask.gen'
+import { changedIn, writtenIn } from './deck-ask.logic'
 
 describe('deck-ask.t27, its own tests', () => {
   it('a part fits one question to the agent', () => {
@@ -70,5 +71,39 @@ describe('the language of a deck', () => {
   it('a bare name keeps the language of the buttons', () => {
     expect(deckLang('Kubernetes', 'ru')).toBe('ru')
     expect(deckLang('2026', 'en')).toBe('en')
+  })
+})
+
+describe('deck-ask.t27, which language wins', () => {
+  const [NONE, RU, EN] = [SPEC.LANG_NONE, SPEC.LANG_RU, SPEC.LANG_EN]
+  it('a language named wins over the letters and the buttons', () => {
+    expect(writtenIn(EN, 40, 0, 0, RU)).toBe(EN)
+    expect(writtenIn(RU, 0, 40, 8, EN)).toBe(RU)
+    expect(deckLang('Презентация про чай на английском', 'ru')).toBe('en')
+  })
+  it('the letters of the message win over the buttons', () => {
+    expect(writtenIn(NONE, 40, 0, 0, EN)).toBe(RU)
+    expect(writtenIn(NONE, 0, 40, 8, RU)).toBe(EN)
+    expect(writtenIn(NONE, 0, 4, 1, RU)).toBe(RU)
+    expect(writtenIn(NONE, 7, 20, 3, EN)).toBe(RU)
+    expect(writtenIn(NONE, 6, 20, 3, RU)).toBe(EN)
+  })
+  it('a change keeps the language of the deck unless one is named', () => {
+    expect(changedIn(NONE, RU)).toBe(RU)
+    expect(changedIn(EN, RU)).toBe(EN)
+  })
+})
+
+describe('a language asked for in words', () => {
+  it('"translate to", "into" and the short Russian spellings name it', () => {
+    expect(langNamed('translate it to English')).toBe('en')
+    expect(langNamed('translate the deck to Russian')).toBe('ru')
+    expect(langNamed('rewrite it into Russian')).toBe('ru')
+    expect(langNamed('сделай по русски')).toBe('ru')
+    expect(langNamed('переведи на англ.')).toBe('en')
+  })
+  it('a subject about a language is not an order', () => {
+    expect(langNamed('Trade to English ports in 1700')).toBeNull()
+    expect(langNamed('a talk on English gardens')).toBeNull()
   })
 })

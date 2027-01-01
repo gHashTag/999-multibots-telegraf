@@ -2,7 +2,15 @@ import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { forgetTables, handleRooms, hearing, type RoomDeps } from './rooms'
+import {
+  forgetTables,
+  cleanRoomProject,
+  handleRooms,
+  hearing,
+  type RoomDeps,
+} from './rooms'
+import * as SPEC from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import * as PROJECT from '../../../packages/vibee-atoms/src/spec/room-project.gen'
 
 describe('what an agent of a room hears', () => {
   const before = [
@@ -31,6 +39,19 @@ describe('what an agent of a room hears', () => {
  * to an EMPTY database. Without one they are skipped, and the release says so.
  */
 const DB = process.env.ROOMS_DB
+const DB_NAME = typeof DB === 'string' ? DB.replace(/.*\/([^?]+).*/, '$1') : ''
+const SAFE_FOR_TRUNCATE = DB_NAME.endsWith('_test')
+
+// Guard: never TRUNCATE a database that is not explicitly a test database.
+if (DB && !SAFE_FOR_TRUNCATE) {
+  throw new Error(
+    `ROOMS_DB points to '${DB_NAME}', which does not end with '_test'. Refusing to run destructive tests against a non-test database.`
+  )
+}
+
+// Set by individual tests to force the seed INSERT to throw, proving room
+// creation does not depend on the project seed succeeding.
+let shouldForceSeedError = false
 const quote = (v: unknown) =>
   v === null || v === undefined
     ? 'NULL'
@@ -39,6 +60,14 @@ const quote = (v: unknown) =>
       : `'${String(v).replace(/'/g, "''")}'`
 const query: RoomDeps['db']['query'] = async (sql, params = []) => {
   const text = sql.replace(/\$(\d+)/g, (_, i) => quote(params[Number(i) - 1]))
+  // Forced seed error: throw on INSERT into team_room_projects so tests can
+  // prove room creation survives a failed project seed.
+  if (
+    shouldForceSeedError &&
+    /insert\s+into\s+team_room_projects/i.test(text)
+  ) {
+    throw new Error('forced seed error')
+  }
   const gives = /^\s*select|returning/i.test(text)
   const out = execFileSync('psql', [
     DB!,
@@ -55,6 +84,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   let base = ''
   const told: string[] = []
   const heard: any[] = []
+  let builderReply = 'built'
   const names: Record<string, string> = {
     '1': 'boss',
     '2': 'guest_one',
@@ -69,7 +99,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
       isAdmin: async id => id === '1',
       door: async line => {
         heard.push(line)
-        return { ok: true, text: 'built' }
+        return { ok: true, text: builderReply }
       },
       tell: async (_db, id, words) => {
         told.push(`${id}: ${(words('ru') as any).text}`)
@@ -79,7 +109,13 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   })
   beforeAll(async () => {
     forgetTables()
-    await query('CREATE TABLE users (telegram_id BIGINT, username TEXT)')
+    // Clean slate: truncate all tables so tests are idempotent across runs.
+    await query(
+      'TRUNCATE team_room_project_versions, team_room_projects, team_room_lines, team_room_people, team_rooms, users RESTART IDENTITY CASCADE'
+    )
+    await query(
+      'CREATE TABLE IF NOT EXISTS users (telegram_id BIGINT, username TEXT)'
+    )
     await query("INSERT INTO users VALUES (2, 'Guest_One')")
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/rooms`
@@ -208,9 +244,265 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     await call('1', G, { do: 'invite', username: 'guest_one' })
     expect((await call('2')).rooms).toHaveLength(1)
   })
+  it('a room project is read and written by its members only', async () => {
+    const id = 'builder'
+    expect((await call('1', `/${id}/project`)).project).toBeNull()
+    const apps = (await call('1', `/${id}/project`)).apps
+    expect(apps.map((a: any) => a.key)).toContain('chat')
+    const saved = await call('1', `/${id}/project`, {
+      files: { 'index.html': '<h1>builder</h1>' },
+      entry: 'index.html',
+    })
+    expect(saved).toMatchObject({
+      ok: true,
+      project: {
+        entry: 'index.html',
+        rev: 1,
+        files: { 'index.html': '<h1>builder</h1>' },
+      },
+    })
+    // A saved project keeps the version it replaced, so a reset is never a loss.
+    await call('1', `/${id}/project`, {
+      files: { 'index.html': '<h1>second</h1>' },
+      entry: 'index.html',
+    })
+    const seen = await call('1', `/${id}/project`)
+    expect(seen.project.rev).toBe(2)
+    expect(seen.history.map((h: any) => h.rev)).toEqual([1])
+  })
+  it('a non-member and an invited person cannot read or write a project', async () => {
+    const body = { files: { 'index.html': '<h1>x</h1>' }, entry: 'index.html' }
+    // A stranger learns nothing, not even that the room exists (STRANGER_STATUS 404).
+    expect((await call('3', '/builder/project')).status).toBe(404)
+    expect((await call('3', '/builder/project', body)).status).toBe(404)
+    // Invited but not accepted: the project stays closed as well.
+    await call('1', G, { do: 'invite', username: 'guest_one' })
+    const seen = await call('2')
+    if (seen.rooms.some((r: any) => r.place === 'invited')) {
+      expect((await call('2', G + '/project')).status).toBe(404)
+      expect((await call('2', G + '/project', body)).status).toBe(404)
+    }
+  })
+  it('a project with a path out or an unlisted file ending is rejected', async () => {
+    expect(
+      (
+        await call('1', '/builder/project', {
+          files: { '../index.html': '<h1>x</h1>' },
+          entry: 'index.html',
+        })
+      ).status
+    ).toBe(400)
+    expect(
+      (
+        await call('1', '/builder/project', {
+          files: { 'index.html': '<h1>x</h1>', 'run.sh': 'rm -rf' },
+          entry: 'index.html',
+        })
+      ).status
+    ).toBe(400)
+  })
+  it('Builder saves its page into this room and drops a path that leaves it', async () => {
+    builderReply = [
+      'Here is the page.',
+      '```room-project path=index.html',
+      '<h1>Builder page</h1>',
+      '```',
+      '```room-project path=../x',
+      'escape',
+      '```',
+      '```room-project path=run.sh',
+      'rm -rf /',
+      '```',
+    ].join('\n')
+    await call('1', '/builder', {
+      do: 'say',
+      text: 'make a page',
+      agent: 'builder',
+    })
+    const deadline = Date.now() + 3000
+    let seen: any = await call('1', '/builder/project')
+    while (
+      seen.project?.files['index.html'] !== '<h1>Builder page</h1>' &&
+      Date.now() < deadline
+    ) {
+      await new Promise(r => setTimeout(r, 50))
+      seen = await call('1', '/builder/project')
+    }
+    expect(seen.project.files).toEqual({
+      'index.html': '<h1>Builder page</h1>',
+    })
+    // No file might leave the project or end in something other than web text.
+    expect(Object.keys(seen.project.files)).not.toContain('../x')
+    expect(Object.keys(seen.project.files)).not.toContain('run.sh')
+    // The page went into this room, not into another one.
+    expect((await call('1', G + '/project')).project).toBeNull()
+    builderReply = 'built'
+  })
   it('one room knows nothing of another', async () => {
     await call('2', G, { do: 'accept' })
     expect((await call('2', '/good-time-agency')).status).toBe(404)
     expect((await call('2')).rooms.map((r: any) => r.id)).toEqual(['givel'])
+  })
+
+  it('a new room is auto-seeded with the default project', async () => {
+    const created = await call('1', '', { name: 'New Chat' })
+    expect(created.ok).toBe(true)
+    const id = created.id
+    const seen = await call('1', `/${id}/project`)
+    expect(seen.ok).toBe(true)
+    expect(seen.project.rev).toBe(1)
+    expect(seen.project.entry).toBe('index.html')
+    const html = seen.project.files['index.html']
+    expect(html).toContain('<title>New Chat</title>')
+    expect(html).toContain('<h1>New Chat</h1>')
+    expect(html).toContain('kit-primary')
+  })
+
+  it('room name with $& is inserted literally, not as a replace pattern', async () => {
+    const created = await call('1', '', { name: 'Price $& per item' })
+    expect(created.ok).toBe(true)
+    const id = created.id
+    const seen = await call('1', `/${id}/project`)
+    const html = seen.project.files['index.html']
+    // $& must NOT be interpreted as a String.replace special pattern;
+    // & must be HTML-escaped to &amp; by escapeHtml.
+    expect(html).toContain('<title>Price $&amp; per item</title>')
+    expect(html).not.toContain('<title>Price {name} per item</title>')
+    expect(html).not.toContain('<title>Price </title>')
+  })
+
+  it('room name at the length limit is accepted and escaped', async () => {
+    const longName = 'A'.repeat(SPEC.NAME_MAX)
+    const created = await call('1', '', { name: longName })
+    expect(created.ok).toBe(true)
+    const id = created.id
+    const seen = await call('1', `/${id}/project`)
+    expect(seen.ok).toBe(true)
+    const html = seen.project.files['index.html']
+    expect(html).toContain(`<title>${'A'.repeat(SPEC.NAME_MAX)}</title>`)
+  })
+
+  it('an existing project is not reset when the room is read again', async () => {
+    // Pre-insert a room with a project directly in the DB.
+    await query(
+      `INSERT INTO team_rooms (id, name, owner) VALUES ('seed-room', 'Seed Room', '1') ON CONFLICT (id) DO NOTHING`
+    )
+    await query(
+      `INSERT INTO team_room_people (room, username, telegram_id, place, role, name, photo) VALUES ('seed-room', null, '1', 'member', 'owner', 'boss', null) ON CONFLICT DO NOTHING`
+    )
+    await query(
+      `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+       VALUES ($1, $2::jsonb, 'index.html', 5, '1', now())
+       ON CONFLICT (room) DO UPDATE SET files = $2::jsonb, rev = 5`,
+      ['seed-room', JSON.stringify({ 'index.html': '<h1>preexisting</h1>' })]
+    )
+    const seen = await call('1', '/seed-room/project')
+    expect(seen.ok).toBe(true)
+    expect(seen.project.rev).toBe(5)
+    expect(seen.project.files['index.html']).toBe('<h1>preexisting</h1>')
+  })
+
+  it('the project of one room is not readable from another room', async () => {
+    const a = await call('1', '', { name: 'Room A' })
+    expect(a.ok).toBe(true)
+    const projA = await call('1', `/${a.id}/project`)
+    expect(projA.ok).toBe(true)
+    // who '2' is not a member of room A: the project stays closed.
+    const fromB = await call('2', `/${a.id}/project`)
+    expect(fromB.status).toBe(404)
+    // Room B's own project is its own.
+    const b = await call('1', '', { name: 'Room B' })
+    const projB = await call('1', `/${b.id}/project`)
+    expect(projB.ok).toBe(true)
+    expect(projB.project.files['index.html']).not.toContain('Room A')
+  })
+
+  it('two parallel room creations get separate projects', async () => {
+    const [ra, rb] = await Promise.all([
+      call('1', '', { name: 'Parallel A' }),
+      call('1', '', { name: 'Parallel B' }),
+    ])
+    expect(ra.ok).toBe(true)
+    expect(rb.ok).toBe(true)
+    expect(rb.id).not.toBe(ra.id)
+    const pa = await call('1', `/${ra.id}/project`)
+    const pb = await call('1', `/${rb.id}/project`)
+    expect(pa.project.files['index.html']).toContain('Parallel A')
+    expect(pb.project.files['index.html']).toContain('Parallel B')
+    expect(pa.project.files['index.html']).not.toContain('Parallel B')
+  })
+
+  it('concurrent seed of the same room keeps one project with rev 1', async () => {
+    const created = await call('1', '', { name: 'Race Room' })
+    expect(created.ok).toBe(true)
+    const id = created.id
+    // Two concurrent inserts into the same room row: ON CONFLICT DO NOTHING
+    // makes the first writer win, rev stays 1.
+    await Promise.all([
+      query(
+        `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+         VALUES ($1, $2::jsonb, 'index.html', 1, '1', now())
+         ON CONFLICT (room) DO NOTHING`,
+        [id, JSON.stringify({ 'index.html': '<h1>first</h1>' })]
+      ),
+      query(
+        `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+         VALUES ($1, $2::jsonb, 'index.html', 1, '1', now())
+         ON CONFLICT (room) DO NOTHING`,
+        [id, JSON.stringify({ 'index.html': '<h1>second</h1>' })]
+      ),
+    ])
+    const seen = await call('1', `/${id}/project`)
+    expect(seen.ok).toBe(true)
+    expect(seen.project.rev).toBe(1)
+  })
+
+  it('a forced seed error does not fail room creation', async () => {
+    shouldForceSeedError = true
+    try {
+      const created = await call('1', '', { name: 'Error Room' })
+      expect(created.ok).toBe(true)
+      expect(created.id).toBeDefined()
+      // Room exists but has no project: the seed threw and was caught.
+      const seen = await call('1', `/${created.id}/project`)
+      expect(seen.project).toBeNull()
+    } finally {
+      shouldForceSeedError = false
+    }
+  })
+})
+
+/* cleanRoomProject bounds: pure, no database needed. */
+describe('cleanRoomProject file-size bounds', () => {
+  const entry = 'index.html'
+  const under = 'x'.repeat(PROJECT.FILE_BYTES_MAX - 1) // one byte under the cap
+  const over = 'x'.repeat(PROJECT.FILE_BYTES_MAX + 1) // one byte over the cap
+
+  it('accepts a single file just under FILE_BYTES_MAX', () => {
+    const out = cleanRoomProject({ [entry]: under }, entry)
+    expect(out).not.toBeNull()
+    expect(out?.entry).toBe(entry)
+  })
+
+  it('rejects a single file just over FILE_BYTES_MAX', () => {
+    expect(cleanRoomProject({ [entry]: over }, entry)).toBeNull()
+  })
+
+  it('rejects when total bytes exceed TOTAL_BYTES_MAX even if each file is small', () => {
+    const big = 'x'.repeat(Math.floor(PROJECT.TOTAL_BYTES_MAX / 2) + 1)
+    expect(cleanRoomProject({ [entry]: big, 'a.html': big }, entry)).toBeNull()
+  })
+
+  it('falls back to the index.html entry when the requested entry is absent', () => {
+    const out = cleanRoomProject(
+      { [entry]: under, 'other.html': 'x' },
+      'missing.html'
+    )
+    expect(out).not.toBeNull()
+    expect(out?.entry).toBe(entry)
+  })
+
+  it('rejects when neither the entry nor index.html exists', () => {
+    expect(cleanRoomProject({ 'other.html': 'x' }, entry)).toBeNull()
   })
 })

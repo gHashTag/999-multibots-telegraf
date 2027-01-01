@@ -56,7 +56,7 @@ describe('one price for all agents', () => {
   it('pays through the one door, the welcome road', () => {
     draw('ru')
     const go = host.querySelector<HTMLAnchorElement>('.all-agents__go')!
-    expect(go.getAttribute('href')).toBe('/profile')
+    expect(go.getAttribute('href')).toBe('/pay')
     act(() => go.click())
     expect(pressed).toEqual(['buy'])
   })

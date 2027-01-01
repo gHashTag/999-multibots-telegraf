@@ -45,8 +45,8 @@ import {
   run,
 } from '../vendor/t27-chat/lib/homeAgent'
 import {
+  changedLang,
   deckLang,
-  langNamed,
   slidesSaid,
   withinDeck,
 } from '../../../packages/vibee-atoms/src/deck-ask'
@@ -415,11 +415,11 @@ export function useStudio(thread: string, lang: Lang, model: string) {
       patch(id, { drawing: true, note: undefined })
       const asked = ADDS.test(said) ? null : slidesSaid(said)
       const want = asked === null ? null : withinDeck(asked)
-      const tongue = langNamed(said) ?? deck.lang
+      const tongue = changedLang(said, deck.lang)
       const reply = await run(
         {
           task: 'revise',
-          lang: deck.lang,
+          lang: tongue,
           topic: `${said}\n(${
             want
               ? `Exactly ${want - 1} slides after the cover.`

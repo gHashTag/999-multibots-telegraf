@@ -11,7 +11,7 @@
 [карте инвариантов](money-invariants.md) — они выведены чтением, а не
 матчером. Здесь — полный список того, что репозиторий уже утверждает сам.
 
-Ратчетов: 151. Без заголовка: 0.
+Ратчетов: 152. Без заголовка: 0.
 
 | файл                                                   | что утверждает                                                                                |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
@@ -126,6 +126,7 @@
 | `robokassa-claim-once.test.ts`                         | robokassa ResultURL credits a payment once                                                    |
 | `robokassa-order.test.ts`                              | порядок обработки оплаты                                                                      |
 | `robokassa-result-url-is-mounted.test.ts`              | the ResultURL handed to Robokassa is a path this app answers                                  |
+| `robokassa-site-forward.test.ts`                       | сайтовый счёт (InvId >= 1.9e9) пересылается на render                                         |
 | `robokassa-webhook-behaviour.test.ts`                  | вебхук Робокассы: поведение, а не форма                                                       |
 | `robokassaOpState.test.ts`                             | what Robokassa says about an invoice                                                          |
 | `robokassaReconcileNeverSaysUnpaid.test.ts`            | did not pay                                                                                   |

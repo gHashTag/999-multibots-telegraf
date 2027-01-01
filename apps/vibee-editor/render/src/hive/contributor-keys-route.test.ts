@@ -6,442 +6,302 @@ import {
   signGameToken,
   setRevokedSessions,
 } from '../../session'
+import { personKeysDb } from '../../test-support/person-keys-db'
 import {
-  contributorKeyPath,
   contributorRequestIdentity,
   handleContributorKeys,
+  ownKeys,
   readContributorBody,
-  safeContributorResponse,
-  safeModelCatalog,
 } from './contributor-keys-route'
 
-const work = { xp: 320, accepted: 1, specs: 1, finished: 2, hours: 2 }
-const key = {
-  id: -1,
-  provider: 'nvidia',
-  label: 'My key',
-  fingerprint: 'abcdef123456',
-  model: 'test-model',
-  enabled: true,
-  createdAt: '2026-10-01T00:00:00Z',
-  lastProbe: { status: 'ok', checkedAt: '2026-10-01T00:00:00Z', latencyMs: 20 },
-  contribution: work,
+/** Made up; no provider ever issued it. */
+const CANARY = 'canary-made-up-key-0123456789abcdWXYZ'
+const env = { META_TOKEN_KEY: 'test-only-sealing-secret' } // secret-guard-ok: made-up test fixture
+const person = (telegramId: string) => () => ({
+  via: 'session',
+  allowed: true,
+  telegramId,
+})
+
+function request(
+  path: string,
+  method = 'GET',
+  body?: unknown
+): IncomingMessage {
+  const raw =
+    body === undefined
+      ? []
+      : [typeof body === 'string' ? body : JSON.stringify(body)]
+  const req = Readable.from(raw) as unknown as IncomingMessage
+  req.url = path
+  req.method = method
+  req.headers = { 'content-type': 'application/json' }
+  return req
 }
-const listing = {
-  keys: [key],
-  providers: [{ id: 'nvidia', label: 'NVIDIA NIM', model: 'test-model' }],
-  contribution: work,
-  attribution: { subject: 'telegram:123', github: 'test-owner' },
-  scoring: { acceptedXp: 100, specXp: 200, hourXp: 10 },
+
+const answers = (status: number, body = '{}') =>
+  vi.fn(async () => new Response(body, { status })) as any
+
+let db: ReturnType<typeof personKeysDb>
+let logs: string[]
+
+beforeEach(() => {
+  vi.stubEnv('SESSION_SIGNING_KEY', 'test-only-'.padEnd(48, 'k'))
+  db = personKeysDb()
+  logs = []
+  for (const level of ['log', 'warn', 'error', 'info', 'debug'] as const)
+    vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+      logs.push(args.map(a => String((a as Error)?.stack ?? a)).join(' '))
+    })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  setRevokedSessions([])
+})
+
+const call = (
+  path: string,
+  method: string,
+  body?: unknown,
+  more: Record<string, unknown> = {}
+) =>
+  handleContributorKeys(request(path, method, body), {
+    identity: person('111'),
+    db: async () => db,
+    env,
+    fetchImpl: answers(200),
+    ...more,
+  })
+
+const add = (provider = 'nvidia', apiKey = CANARY, more = {}) =>
+  call('/api/hive/keys', 'POST', { provider, apiKey }, more)
+
+const nothingLeaked = (...out: unknown[]) => {
+  expect(JSON.stringify(out)).not.toContain(CANARY)
+  expect(logs.join('\n')).not.toContain(CANARY)
+  expect(JSON.stringify(db.rows)).not.toContain(CANARY)
+  expect(JSON.stringify(db.statements)).not.toContain(CANARY)
 }
+
+describe('the person’s keys are held by the render', () => {
+  it('adds, lists, replaces, switches, checks and deletes one row per provider', async () => {
+    const added = await add('nvidia', CANARY, {
+      fetchImpl: answers(400),
+    })
+    expect(added.status).toBe(200)
+    expect(Object.keys((added.body as any).key).sort()).toEqual(
+      ['checkedAt', 'createdAt', 'enabled', 'mask', 'provider', 'state'].sort()
+    )
+    expect((added.body as any).key).toMatchObject({
+      provider: 'nvidia',
+      mask: 'WXYZ',
+      state: 'ok',
+      enabled: true,
+    })
+    const replaced = await add('nvidia', `${CANARY}-second-9999`)
+    expect((replaced.body as any).key.mask).toBe('9999')
+    expect(db.rows).toHaveLength(1)
+    await add('zai')
+    const off = await call('/api/hive/keys/zai/disable', 'POST', {})
+    expect((off.body as any).key.enabled).toBe(false)
+    const on = await call('/api/hive/keys/zai/enable', 'POST', {})
+    expect((on.body as any).key.enabled).toBe(true)
+    const checked = await call(
+      '/api/hive/keys/zai/check',
+      'POST',
+      {},
+      {
+        fetchImpl: answers(401),
+      }
+    )
+    expect((checked.body as any).key.state).toBe('refused')
+    const listed = await call('/api/hive/keys', 'GET')
+    expect((listed.body as any).keys.map((k: any) => k.provider)).toEqual([
+      'nvidia',
+      'zai',
+    ])
+    expect((listed.body as any).providers.map((p: any) => p.id)).toEqual([
+      'nvidia',
+      'zai',
+      'kie',
+    ])
+    const gone = await call('/api/hive/keys/zai', 'DELETE')
+    expect(gone.status).toBe(200)
+    expect(db.rows.map(r => r.provider)).toEqual(['nvidia'])
+    nothingLeaked(added, replaced, off, on, checked, listed, gone)
+  })
+
+  it('a key of another person is not found, and no body chooses the person', async () => {
+    await add()
+    const other = { identity: person('222') }
+    for (const [path, method] of [
+      ['/api/hive/keys/nvidia/enable', 'POST'],
+      ['/api/hive/keys/nvidia/disable', 'POST'],
+      ['/api/hive/keys/nvidia/check', 'POST'],
+      ['/api/hive/keys/nvidia', 'DELETE'],
+    ]) {
+      const out = await call(path, method, {}, other)
+      expect(out.status).toBe(404)
+    }
+    expect(
+      ((await call('/api/hive/keys', 'GET', undefined, other)).body as any).keys
+    ).toEqual([])
+    for (const field of ['person', 'telegramId', 'subject', 'url', 'base']) {
+      const out = await call(
+        '/api/hive/keys?telegram_id=222',
+        'POST',
+        { provider: 'nvidia', apiKey: CANARY, [field]: '222' },
+        {}
+      )
+      expect(out.status).toBe(400)
+    }
+    expect(db.rows.map(r => r.person)).toEqual(['111'])
+  })
+
+  it('without the sealing secret it saves nothing and says not_configured', async () => {
+    const fetchImpl = answers(200)
+    for (const [path, method] of [
+      ['/api/hive/keys', 'POST'],
+      ['/api/hive/keys', 'GET'],
+    ]) {
+      const out = await call(
+        path,
+        method,
+        { provider: 'nvidia', apiKey: CANARY },
+        { env: {}, fetchImpl }
+      )
+      expect(out).toEqual({ status: 503, body: { error: 'not_configured' } })
+    }
+    const noDb = await call('/api/hive/keys', 'GET', undefined, {
+      db: async () => null,
+    })
+    expect(noDb.status).toBe(503)
+    expect(db.statements).toEqual([])
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('a sealed value copied to another person or provider does not open', async () => {
+    await add('nvidia')
+    const [mine] = db.rows
+    db.rows.push({ ...mine, person: '222' }, { ...mine, provider: 'zai' })
+    expect((await ownKeys(db, '111', env)).providers.map(p => p.own)).toEqual([
+      'nvidia',
+    ])
+    expect((await ownKeys(db, '222', env)).providers).toEqual([])
+    const moved = await call(
+      '/api/hive/keys/nvidia/check',
+      'POST',
+      {},
+      {
+        identity: person('222'),
+      }
+    )
+    // The row is there for 222 by name, but what it holds is not theirs.
+    expect(moved).toEqual({ status: 409, body: { error: 'key_unreadable' } })
+  })
+
+  it('a check asks the catalogue address, generates nothing and tells refused from unreachable', async () => {
+    const asked: Array<{ url: string; init: RequestInit }> = []
+    const ask = (reply: () => Response | Promise<Response>) =>
+      (async (url: unknown, init: RequestInit) => {
+        asked.push({ url: String(url), init })
+        return reply()
+      }) as any
+    const state = async (provider: string, reply: () => Response) =>
+      ((await add(provider, CANARY, { fetchImpl: ask(reply) })).body as any).key
+        .state
+    const echo = (status: number) => () =>
+      new Response(`{"error":"bad key ${CANARY}"}`, { status })
+    expect(await state('nvidia', echo(400))).toBe('ok')
+    expect(await state('nvidia', echo(401))).toBe('refused')
+    expect(await state('zai', echo(200))).toBe('ok')
+    expect(await state('zai', echo(500))).toBe('unreachable')
+    expect(
+      await state('kie', () => new Response('{"code":401,"msg":"no"}'))
+    ).toBe('refused')
+    expect(
+      await state('kie', () => new Response('{"code":200,"data":1}'))
+    ).toBe('ok')
+    expect(
+      await state('zai', () => {
+        throw new Error(`socket said ${CANARY}`)
+      })
+    ).toBe('unreachable')
+    expect([asked[0].url, asked[0].init.method]).toEqual([
+      'https://integrate.api.nvidia.com/v1/chat/completions',
+      'POST',
+    ])
+    expect(JSON.parse(String(asked[0].init.body)).messages).toEqual([])
+    expect([asked[2].url, asked[2].init.method]).toEqual([
+      'https://api.z.ai/api/coding/paas/v4/models',
+      'GET',
+    ])
+    expect(asked[4].url).toBe('https://api.kie.ai/api/v1/chat/credit')
+    for (const { init } of asked) {
+      expect(init.redirect).toBe('error')
+      expect(init.signal).toBeInstanceOf(AbortSignal)
+    }
+    nothingLeaked()
+  })
+
+  it('a database failure answers without its words', async () => {
+    const out = await call('/api/hive/keys', 'GET', undefined, {
+      db: async () => ({
+        query: async () => {
+          throw new Error(`relation broke near ${CANARY}`)
+        },
+      }),
+    })
+    expect(out).toEqual({ status: 503, body: { error: 'store_unavailable' } })
+    nothingLeaked(out)
+  })
+})
+
 const signed = () =>
   signAccessToken({
     telegramId: '123',
     sessionId: 'test-contributor-session',
-    deviceKeyThumbprint: 'test-device',
+    deviceKeyThumbprint: 'test-device-thumbprint',
   })
-function request(
-  path = '/api/hive/keys',
-  method = 'GET',
-  bearer = signed()
-): IncomingMessage {
-  return {
-    url: path,
-    method,
-    headers: {
-      authorization: `Bearer ${bearer}`,
-      'content-type': 'application/json',
-      'x-queen-contributor-id': 'telegram:456',
-    },
-  } as unknown as IncomingMessage
-}
-const config = {
-  proxyToken: 'test-server-proxy-token', // secret-guard-ok: synthetic unit-test fixture
-  baseUrl: 'https://queen.example',
+const bearing = (token: string) => {
+  const req = request('/api/hive/keys')
+  req.headers = { authorization: `Bearer ${token}` }
+  return req
 }
 
-beforeEach(() => {
-  vi.stubEnv(
-    'SESSION_SIGNING_KEY',
-    'test-signing-key-long-enough-for-local-tests'
-  )
-  vi.stubEnv('RENDER_API_KEY', 'test-server-api-key')
-  vi.stubEnv('RENDER_AUTH_MODE', 'warn')
-  setRevokedSessions([])
-})
-afterEach(() => {
-  vi.unstubAllEnvs()
-  vi.useRealTimers()
-})
-
-describe('the contributor proxy authenticates the person', () => {
-  it('uses the verified app session, ignoring spoofed owner headers and query', async () => {
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(listing)))
-    const result = await handleContributorKeys(
-      request('/api/hive/keys?owner=456'),
-      { ...config, fetchImpl }
-    )
-    expect(result.status).toBe(200)
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit]
-    expect(url.href).toBe('https://queen.example/queen/contributor-keys')
-    expect(init.headers).toEqual({
-      Authorization: 'Bearer test-server-proxy-token',
-      'X-Queen-Contributor-Id': 'telegram:123',
-      'Content-Type': 'application/json',
-    })
-    expect(init.redirect).toBe('error')
+describe('only the person’s own session manages keys', () => {
+  it('uses the verified app session, ignoring spoofed headers and query', async () => {
+    const req = bearing(signed())
+    req.url = '/api/hive/keys?telegram_id=999'
+    req.headers['x-telegram-id'] = '999'
+    const out = await handleContributorKeys(req, { db: async () => db, env })
+    expect(out.status).toBe(200)
+    expect(db.statements.at(-1)!.params).toEqual(['123'])
   })
 
-  it('rejects a signed game token and service key even in local warn mode', async () => {
+  it('refuses a game token, a forged and a revoked session before anything', async () => {
     const game = signGameToken({
       telegramId: '123',
       audience: 'https://t27.ai',
     })
-    const fetchImpl = vi.fn()
-    for (const req of [
-      request('/api/hive/keys', 'GET', game),
-      {
-        ...request(),
-        headers: { 'x-api-key': 'test-server-api-key' },
-      } as unknown as IncomingMessage,
-    ]) {
-      expect(
-        (await handleContributorKeys(req, { ...config, fetchImpl })).status
-      ).toBe(401)
+    const forged = `${signed().slice(0, -3)}aaa`
+    for (const token of [game, forged, 'nonsense']) {
+      const out = await handleContributorKeys(bearing(token), {
+        db: async () => db,
+        env,
+      })
+      expect(out.status).toBe(401)
     }
-    expect(fetchImpl).not.toHaveBeenCalled()
-  })
-
-  it('rejects expired, forged and revoked app sessions before reading a body', async () => {
     const token = signed()
     setRevokedSessions(['test-contributor-session'])
-    const readBody = vi.fn()
-    expect(
-      contributorRequestIdentity(request('/api/hive/keys', 'POST', token))
-        .allowed
-    ).toBe(false)
-    const out = await handleContributorKeys(
-      request('/api/hive/keys', 'POST', token),
-      { ...config, readBody, fetchImpl: vi.fn() }
-    )
-    expect(out.status).toBe(401)
-    expect(readBody).not.toHaveBeenCalled()
-  })
-})
-
-describe('credential transport stays narrow', () => {
-  it('fails closed without configuration and refuses insecure or redirecting destinations', async () => {
-    vi.stubEnv('QUEEN_CONTRIBUTOR_PROXY_TOKEN', '')
-    const fetchImpl = vi.fn()
-    expect((await handleContributorKeys(request(), { fetchImpl })).status).toBe(
-      503
-    )
-    for (const baseUrl of [
-      'http://queen.example',
-      // Credentials in the URL must be refused. Assembled from parts so the
-      // repository's secret scanner does not read the fixture as a leak.
-      `https://${['user', 'password'].join(':')}@queen.example`,
-      'https://queen.example/path',
-      'https://queen.example/?url=evil',
-    ]) {
-      expect(
-        (
-          await handleContributorKeys(request(), {
-            ...config,
-            baseUrl,
-            fetchImpl,
-          })
-        ).status
-      ).toBe(503)
-    }
-    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(contributorRequestIdentity(bearing(token)).allowed).toBe(false)
+    expect(db.statements).toEqual([])
   })
 
-  it('sends a new secret once in the request body, and projects metadata only', async () => {
-    const secret = 'nvapi-test-credential' // secret-guard-ok: synthetic unit-test fixture
-    const fetchImpl = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            key: {
-              ...key,
-              apiKey: secret,
-              ciphertext: 'encrypted-secret',
-              lastProbe: { ...key.lastProbe, error: secret },
-            },
-          }),
-          { status: 201 }
-        )
-    )
-    const out = await handleContributorKeys(request('/api/hive/keys', 'POST'), {
-      ...config,
-      fetchImpl,
-      readBody: async () =>
-        JSON.stringify({
-          provider: 'nvidia',
-          apiKey: secret,
-          label: ' My key ',
-        }),
-    })
-    expect(out).toEqual({ status: 201, body: { key } })
-    expect(JSON.stringify(out)).not.toContain(secret)
-    expect(
-      (fetchImpl.mock.calls[0] as unknown as [URL, RequestInit])[1].body
-    ).toBe(
-      JSON.stringify({ provider: 'nvidia', apiKey: secret, label: 'My key' })
-    )
-  })
-
-  it('rejects caller-selected attribution and malformed mutation bodies', async () => {
-    const fetchImpl = vi.fn()
-    const invalid = [
-      JSON.stringify({ provider: 'nvidia', apiKey: 'test', owner: '456' }),
-      JSON.stringify({
-        provider: 'nvidia',
-        apiKey: 'test',
-        url: 'https://evil.example',
-      }),
-    ]
-    for (const body of invalid)
-      expect(
-        (
-          await handleContributorKeys(request('/api/hive/keys', 'POST'), {
-            ...config,
-            fetchImpl,
-            readBody: async () => body,
-          })
-        ).status
-      ).toBe(400)
-    for (const body of ['[]', 'null', '""', '{"owner":"456"}'])
-      expect(
-        (
-          await handleContributorKeys(
-            request('/api/hive/keys/-1/disable', 'POST'),
-            { ...config, fetchImpl, readBody: async () => body }
-          )
-        ).status
-      ).toBe(400)
-    expect(fetchImpl).not.toHaveBeenCalled()
-  })
-
-  it('accepts legacy zero and negative managed IDs, rejects traversal and unsafe numbers', () => {
-    expect(contributorKeyPath('/api/hive/keys/0/probe')).toBe(
-      '/queen/contributor-keys/0/probe'
-    )
-    expect(contributorKeyPath('/api/hive/keys/-1/disable')).toBe(
-      '/queen/contributor-keys/-1/disable'
-    )
-    for (const path of [
-      '/api/hive/keys/../status',
-      '/api/hive/keys/01/probe',
-      '/api/hive/keys/-0/probe',
-      '/api/hive/keys/9007199254740992/probe',
-      '/api/hive/keys/1/delete',
-    ])
-      expect(contributorKeyPath(path)).toBeNull()
-  })
-
-  it('never echoes upstream errors or mismatched owner responses', async () => {
-    for (const status of [401, 403, 409, 429, 500]) {
-      const out = await handleContributorKeys(request(), {
-        ...config,
-        fetchImpl: async () =>
-          new Response('apiKey=secret-provider-value', { status }),
-      })
-      expect(JSON.stringify(out)).not.toContain('secret-provider-value')
-      expect(out.status).toBe(status === 409 || status === 429 ? status : 502)
-    }
-    expect(
-      safeContributorResponse(
-        { ...listing, attribution: { subject: 'telegram:456' } },
-        'telegram:123'
-      )
-    ).toBeNull()
-    expect(
-      safeContributorResponse(
-        { ...listing, contribution: null },
-        'telegram:123'
-      )
-    ).toBeNull()
-  })
-
-  it('stops waiting for an upstream that hangs', async () => {
-    vi.useFakeTimers()
-    const fetchImpl: typeof fetch = async (_url, init) =>
-      new Promise((_resolve, reject) =>
-        init?.signal?.addEventListener('abort', () =>
-          reject(new Error('secret-provider-error'))
-        )
-      )
-    const task = handleContributorKeys(request(), { ...config, fetchImpl })
-    await vi.runAllTimersAsync()
-    expect(await task).toEqual({
-      status: 502,
-      body: { error: 'upstream_unavailable' },
-    })
-  })
-
-  it('bounds the real streamed body and handles aborted requests', async () => {
-    expect(
-      await readContributorBody(
-        Readable.from(['{"', 'ok":true}']) as IncomingMessage
-      )
-    ).toBe('{"ok":true}')
+  it('the body is read to its bound only', async () => {
     await expect(
-      readContributorBody(Readable.from(['x'.repeat(9000)]) as IncomingMessage)
+      readContributorBody(request('/x', 'POST', 'x'.repeat(8193)))
     ).rejects.toThrow('body_too_large')
-    const aborted = new Readable({
-      read() {
-        this.emit('aborted')
-      },
-    }) as IncomingMessage
-    await expect(readContributorBody(aborted)).rejects.toThrow('invalid_body')
-  })
-})
-
-describe('one model for all keys of a provider', () => {
-  it('forwards only the provider and model, and projects the account it gets back', async () => {
-    const fetchImpl = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            ...listing,
-            providers: [
-              {
-                id: 'nvidia',
-                label: 'NVIDIA NIM',
-                model: 'z-ai/glm-5.3',
-                defaultModel: 'test-model',
-                operatorUrl: 'https://internal.example',
-              },
-            ],
-          })
-        )
-    )
-    const out = await handleContributorKeys(
-      request('/api/hive/keys/model', 'POST'),
-      {
-        ...config,
-        fetchImpl,
-        readBody: async () =>
-          JSON.stringify({ provider: 'nvidia', model: 'z-ai/glm-5.3' }),
-      }
-    )
-    expect(out.status).toBe(200)
-    expect((out.body as typeof listing).providers).toEqual([
-      {
-        id: 'nvidia',
-        label: 'NVIDIA NIM',
-        model: 'z-ai/glm-5.3',
-        defaultModel: 'test-model',
-      },
-    ])
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit]
-    expect(String(url)).toBe(
-      'https://queen.example/queen/contributor-keys/model'
-    )
-    expect(init.method).toBe('POST')
-    expect(init.body).toBe(
-      JSON.stringify({ provider: 'nvidia', model: 'z-ai/glm-5.3' })
-    )
-    expect(new Headers(init.headers).get('x-queen-contributor-id')).toBe(
-      'telegram:123'
-    )
-  })
-
-  it('names which model check failed with a closed code, never the body', async () => {
-    for (const [status, body, code] of [
-      [422, { error: 'model_without_tools' }, 'model_without_tools'],
-      [422, { error: 'model_unavailable' }, 'model_unavailable'],
-      [504, { error: 'model_check_failed' }, 'model_check_failed'],
-      [422, { error: 'apiKey=secret-provider-value' }, 'model_check_failed'],
-      [504, 'apiKey=secret-provider-value', 'model_check_failed'],
-    ] as const) {
-      const out = await handleContributorKeys(
-        request('/api/hive/keys/model', 'POST'),
-        {
-          ...config,
-          fetchImpl: async () => new Response(JSON.stringify(body), { status }),
-          readBody: async () =>
-            JSON.stringify({ provider: 'zai', model: 'glm-5.3' }),
-        }
-      )
-      expect(out).toEqual({ status, body: { error: code } })
-    }
-  })
-
-  it('refuses a model switch with other fields or a wrong method before the Queen', async () => {
-    const fetchImpl = vi.fn()
-    for (const body of [
-      JSON.stringify({ provider: 'nvidia', model: 'glm', owner: '456' }),
-      JSON.stringify({ provider: 'nvidia', model: 'bad model' }),
-      JSON.stringify({ provider: 'openai', model: 'gpt' }),
-    ])
-      expect(
-        (
-          await handleContributorKeys(request('/api/hive/keys/model', 'POST'), {
-            ...config,
-            fetchImpl,
-            readBody: async () => body,
-          })
-        ).status
-      ).toBe(400)
-    expect(
-      (
-        await handleContributorKeys(request('/api/hive/keys/model', 'GET'), {
-          ...config,
-          fetchImpl,
-        })
-      ).status
-    ).toBe(405)
-    expect(
-      (
-        await handleContributorKeys(
-          request('/api/hive/keys/models/nvidia', 'POST'),
-          { ...config, fetchImpl, readBody: async () => '{}' }
-        )
-      ).status
-    ).toBe(405)
-    expect(fetchImpl).not.toHaveBeenCalled()
-  })
-
-  it('reads the provider catalog and keeps only well-formed model ids', async () => {
-    const fetchImpl = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            provider: 'nvidia',
-            model: 'z-ai/glm-5.3',
-            models: [
-              'z-ai/glm-5.3',
-              'bad id',
-              'nvidia/nemotron-3-super-120b-a12b',
-            ],
-            apiKey: 'secret-provider-value',
-          })
-        )
-    )
-    const out = await handleContributorKeys(
-      request('/api/hive/keys/models/nvidia'),
-      { ...config, fetchImpl }
-    )
-    expect(out).toEqual({
-      status: 200,
-      body: {
-        provider: 'nvidia',
-        model: 'z-ai/glm-5.3',
-        models: ['z-ai/glm-5.3', 'nvidia/nemotron-3-super-120b-a12b'],
-      },
-    })
-    expect(String((fetchImpl.mock.calls[0] as unknown as [URL])[0])).toBe(
-      'https://queen.example/queen/contributor-keys/models/nvidia'
-    )
-    for (const value of [
-      null,
-      { provider: 'openai', model: 'x', models: [] },
-      { provider: 'nvidia', model: 'bad model', models: [] },
-      { provider: 'nvidia', model: 'x', models: 'x' },
-    ])
-      expect(safeModelCatalog(value)).toBeNull()
   })
 })

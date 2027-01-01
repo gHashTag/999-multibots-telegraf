@@ -11,8 +11,15 @@ import {
   checkMcp,
   MCP_CLIENTS,
   MCP_KEY_BLANK,
+  snippetFor,
   type McpCheck,
+  type McpClient,
 } from '@/lib/mcpClients'
+import { TOOL_GROUPS } from '../../../packages/vibee-atoms/src/agent-packages'
+import * as GROUPS from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
+import { groupShown } from '../../../packages/vibee-atoms/src/spec/tool-groups.logic'
+import { KitButton, KitCard, KitCheck } from '@/components/Kit/controls'
+import { useUserLevel } from '@/hooks/useUserLevel'
 import { useLanguage } from '@/hooks/useLanguage'
 import './AgentHarness.css'
 
@@ -62,6 +69,12 @@ const COPY = {
     revoke: 'Revoke',
     warn: 'Whoever holds the key acts as you and can spend your tokens. Do not send it in chats. Revoke it here if it leaks.',
     selected: 'Selected, press Cmd+C or Ctrl+C',
+    groupsTitle: 'Only the tools you need',
+    groupsLead:
+      'Each group has its own address and takes the same key. Copy one group, or tick several and copy them together, for the client chosen above.',
+    groupTools: 'tools',
+    copyChosen: 'Copy the chosen',
+    groups: {} as Record<string, readonly [string, string]>,
   },
   ru: {
     title: 'Подключите своего агента',
@@ -91,13 +104,139 @@ const COPY = {
     revoke: 'Отозвать',
     warn: 'Кто владеет ключом, действует от вашего имени и может тратить ваши токены. Не отправляйте его в чаты. Если ключ утёк, отзовите его здесь.',
     selected: 'Выделено, нажмите Cmd+C или Ctrl+C',
+    groupsTitle: 'Только нужные инструменты',
+    groupsLead:
+      'У каждой группы свой адрес, ключ тот же. Скопируйте одну группу или отметьте несколько и скопируйте вместе, для клиента, выбранного выше.',
+    groupTools: 'инструментов',
+    copyChosen: 'Скопировать отмеченные',
+    groups: {
+      content: ['Контент', 'Картинки, видео, звук, музыка и рилсы.'],
+      publish: ['Публикации', 'Лента, соцсети, продвижение и приглашения.'],
+      clients: ['Клиенты', 'Лиды, история, предложения и подарки клиентам.'],
+      sales: [
+        'Настройка продаж',
+        'Профили клиентов, группы, импорт и автопилот.',
+      ],
+      telegram: [
+        'Telegram',
+        'Чтение и письмо в вашем Telegram, проверка и создание ботов.',
+      ],
+      browser: ['Браузер', 'Ваш браузер на сервере и поиск в интернете.'],
+      mail: ['Почта', 'Читать, искать и отправлять письма.'],
+      plan: ['План', 'Контент-план, встречи, открытые дела и задачи команды.'],
+      hive: ['Улей', 'Доска Королевы, карточки и цифры.'],
+      agents: ['Агенты', 'Скиллы, SOUL, пакеты агентов и песочницы кода.'],
+      t27: ['Язык t27', 'Спеки, проверки и виды корпуса t27.'],
+      money: ['Деньги', 'Баланс, цены, счета и выручка.'],
+      files: ['Файлы', 'Загрузить файл, найти сделанное, открыть проекты.'],
+      account: ['Аккаунт', 'Кто вы, паспорт, клон и карта приложения.'],
+      ops: ['Служебное', 'Фоновые задачи, команда, поломки и карта входа.'],
+    } as Record<string, readonly [string, string]>,
   },
 } as const
+
+/** The tools by groups (tool-groups.t27): one address each, copied alone or together. */
+export function ToolGroups({
+  lang,
+  admin,
+  client,
+  secret,
+  base,
+}: {
+  lang: 'en' | 'ru'
+  admin: boolean
+  client: McpClient
+  secret: string
+  base: string
+}) {
+  const c = COPY[lang]
+  const [chosen, setChosen] = useState<string[]>([])
+  const [done, setDone] = useState<{ id: string; how: string } | null>(null)
+  const rows = TOOL_GROUPS.filter(row => groupShown(row.admin, admin)).map(
+    row => ({
+      id: row.id,
+      title: c.groups[row.id]?.[0] ?? row.title,
+      about: c.groups[row.id]?.[1] ?? row.about,
+      count: row.tools.length,
+    })
+  )
+
+  const copy = async (at: string, ids: readonly string[]) => {
+    const text = snippetFor(
+      client,
+      ids.map(id => ({
+        name: GROUPS.SERVER_PREFIX + id,
+        url: `${base}/${id}`,
+      })),
+      secret
+    )
+    const how = await copyText(text, null)
+    setDone({ id: at, how: how === 'copied' ? c.copied : c.selected })
+    setTimeout(() => setDone(null), 1800)
+  }
+
+  return (
+    <section>
+      <h2>{c.groupsTitle}</h2>
+      <p className="pass-note">{c.groupsLead}</p>
+      <div className="mcp-groups">
+        {rows.map(row => (
+          <KitCard
+            key={row.id}
+            className="mcp-group"
+            data-testid={`group-${row.id}`}
+          >
+            <label className="mcp-group-name">
+              <KitCheck
+                checked={chosen.includes(row.id)}
+                aria-label={row.title}
+                onChange={() =>
+                  setChosen(was =>
+                    was.includes(row.id)
+                      ? was.filter(id => id !== row.id)
+                      : [...was, row.id]
+                  )
+                }
+              />
+              <strong>{row.title}</strong>
+            </label>
+            <p className="pass-note">{row.about}</p>
+            <code>/mcp/{row.id}</code>
+            <span className="pass-note">
+              {c.groupTools}: {row.count}
+            </span>
+            <KitButton
+              aria-label={`${c.copy}: ${row.title}`}
+              onClick={() => void copy(row.id, [row.id])}
+            >
+              {done?.id === row.id ? done.how : c.copy}
+            </KitButton>
+          </KitCard>
+        ))}
+      </div>
+      {chosen.length ? (
+        <KitButton
+          role="primary"
+          className="mcp-chosen"
+          onClick={() =>
+            void copy(
+              '*',
+              rows.map(r => r.id).filter(id => chosen.includes(id))
+            )
+          }
+        >
+          {done?.id === '*' ? done.how : `${c.copyChosen} (${chosen.length})`}
+        </KitButton>
+      ) : null}
+    </section>
+  )
+}
 
 export function AgentHarnessPage() {
   const { lang } = useLanguage()
   const c = COPY[lang === 'ru' ? 'ru' : 'en']
   const user = useAtomValue(userAtom)
+  const { level } = useUserLevel()
   const [label, setLabel] = useState('my-agent')
   const [keys, setKeys] = useState<AgentKeyRow[]>([])
   const [signedOut, setSignedOut] = useState(false)
@@ -277,6 +416,14 @@ export function AgentHarnessPage() {
             {issued ? null : <p className="pass-note">{c.blank}</p>}
           </div>
         </section>
+
+        <ToolGroups
+          lang={lang === 'ru' ? 'ru' : 'en'}
+          admin={level === 'admin'}
+          client={client}
+          secret={issued ?? MCP_KEY_BLANK}
+          base={MCP_URL}
+        />
 
         {issued ? (
           <section aria-live="polite">

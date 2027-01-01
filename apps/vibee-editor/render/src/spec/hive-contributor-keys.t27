@@ -1,29 +1,52 @@
 // SPDX-License-Identifier: Apache-2.0
-// specs/automation/hive-contributor-keys.t27 -- authenticated contributor key boundary.
-// Host: 999-multibots-telegraf apps/vibee-editor/render/src/hive/contributor-keys-route.ts.
+// specs/automation/hive-contributor-keys.t27 -- a person's own model provider keys.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/hive/contributor-keys-route.ts
+//       (the store and its route) and render/src/agent/chat.ts (the person's own agent turn).
 // Trace: gHashTag/t27#5472; gHashTag/999-multibots-telegraf#3251.
-// Generated: t27c gen-ts; vendored spec and generated constants in render/src/spec/.
-// Claim status: boundary contract; deployment and provider health require live evidence.
-// A full person session supplies the Telegram subject. Request bodies never choose an
-// owner, upstream URL or GitHub attribution. The Queen owns key storage and XP scoring.
+// Generated: t27c gen-ts supplies the constants; scripts/t27-logic.mjs compiles the fn bodies.
+// Claim status: boundary contract; that a provider answers is live evidence this file does not hold.
+// STORE. One row per person and provider, in the render's own database. The person is the
+//       verified identity of the request, never a field of its body. A key is sealed at rest
+//       together with its person and provider, so a sealed value copied to another row does not
+//       open. Without the sealing secret nothing is saved: never plain text, no default secret.
+// ANSWERS carry provider, mask, state and times. Never the key, and never a provider's words.
+// CHECK. A key is checked when it is added by a request that generates nothing, at an address
+//       from the catalogue, never one the person wrote. NVIDIA's model list answers without any
+//       key, so its check is an empty chat request: the key is read before the request is judged.
+// TURN. The person's own agent turn asks their enabled key first, then the common order. A
+//       business chat and an unattended sweep never spend a personal key. A personal key never
+//       moves the breaker or the key cursor of the common route. Chat only: pictures and video
+//       run on the common keys and cost what they cost before.
 // v1 (2026-10-01): bounded credentials, trusted identity, exact action routes.
-// v2 (2026-10-02): one model for all keys of a provider; the proxy waits out the
-// Queen's two-key model check (2 x 90 s) instead of cutting it at 45 s.
+// v2 (2026-10-02): one model for all keys of a provider; the proxy waits out the model check.
+// v3 (2026-12-28): a key server that is not there reads as "not connected".
+// v4 (2026-12-28): the separate key server is gone; the render holds the keys itself.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::hive_contributor_keys {
     pub const KIND : str = "automation";
     pub const ID : str = "hive-contributor-keys";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 2;
+    pub const VERSION : u8 = 4;
 
-    pub const PROXY_TIMEOUT_MS : u32 = 200000;
+    pub const PROVIDERS : str = "nvidia,zai,kie";
+    pub const ACTIONS : str = "enable,disable,check";
     pub const BODY_MAX_BYTES : u32 = 8192;
+    pub const MIN_SECRET_CHARS : u32 = 16;
     pub const MAX_SECRET_CHARS : u32 = 4096;
-    pub const MAX_LABEL_CHARS : u32 = 80;
+    pub const MASK_CHARS : u32 = 4;
     pub const MAX_SUBJECT_DIGITS : u32 = 20;
-    pub const MAX_MODEL_CHARS : u32 = 128;
-    pub const QUEEN_MODEL_CHECK_MS : u32 = 180000;
+    pub const CHECK_TIMEOUT_MS : u32 = 10000;
+    pub const STORE_OFF_STATUS : u32 = 503;
+    pub const CHECK_PATH_NVIDIA : str = "/chat/completions";
+    pub const CHECK_PATH_ZAI : str = "/models";
+    pub const CHECK_URL_KIE : str = "https://api.kie.ai/api/v1/chat/credit";
+    pub const STATE_UNCHECKED : str = "unchecked";
+    pub const STATE_OK : str = "ok";
+    pub const STATE_REFUSED : str = "refused";
+    pub const STATE_UNREACHABLE : str = "unreachable";
+    pub const PERSONAL_MOVES_COMMON_STATE : bool = false;
+    pub const PERSONAL_SERVES_MEDIA : bool = false;
 
     fn may_manage(allowed: bool, person: bool, signed_subject: bool) -> bool {
         return allowed && person && signed_subject;
@@ -38,27 +61,46 @@ module automation::hive_contributor_keys {
     }
 
     fn secret_fits(chars: u32, printable_without_space: bool) -> bool {
-        return chars > 0 && chars <= MAX_SECRET_CHARS && printable_without_space;
-    }
-
-    fn label_fits(chars: u32) -> bool {
-        return chars <= MAX_LABEL_CHARS;
+        return chars >= MIN_SECRET_CHARS && chars <= MAX_SECRET_CHARS && printable_without_space;
     }
 
     fn body_allowed(plain_object: bool, known_provider: bool, known_fields: bool) -> bool {
         return plain_object && known_provider && known_fields;
     }
 
-    fn route_allowed(exact_prefix: bool, safe_integer: bool, exact_action: bool) -> bool {
-        return exact_prefix && safe_integer && exact_action;
+    fn route_allowed(exact_prefix: bool, known_provider: bool, known_action: bool) -> bool {
+        return exact_prefix && known_provider && known_action;
     }
 
-    fn model_fits(chars: u32, catalog_chars: bool) -> bool {
-        return chars > 0 && chars <= MAX_MODEL_CHARS && catalog_chars;
+    fn may_store(has_seal_secret: bool, has_database: bool) -> bool {
+        return has_seal_secret && has_database;
     }
 
-    fn model_body_allowed(plain_object: bool, known_provider: bool, only_provider_and_model: bool) -> bool {
-        return plain_object && known_provider && only_provider_and_model;
+    // status 0 is no answer at all. An empty request that the provider read and
+    // rejected for its shape proves the key was accepted.
+    fn check_state(status: u32, empty_request: bool) -> str {
+        if (status == 401 || status == 403) {
+            return STATE_REFUSED;
+        }
+        if (status >= 200 && status < 300) {
+            return STATE_OK;
+        }
+        if (empty_request && (status == 400 || status == 422)) {
+            return STATE_OK;
+        }
+        return STATE_UNREACHABLE;
+    }
+
+    fn refuses_key(status: u32) -> bool {
+        return status == 401 || status == 403;
+    }
+
+    fn turn_may_use(enabled: bool, refused: bool, opens: bool) -> bool {
+        return enabled && !refused && opens;
+    }
+
+    fn own_key_turn(business: bool, unattended: bool) -> bool {
+        return !business && !unattended;
     }
 
     test "only an allowed person session with a verified subject can manage keys" {
@@ -83,55 +125,78 @@ module automation::hive_contributor_keys {
         assert(!body_fits(8193));
     }
 
-    test "secrets have a nonempty bounded printable value without whitespace" {
-        assert(secret_fits(1, true));
+    test "a secret is printable, without spaces, and long enough to be masked" {
+        assert(secret_fits(16, true));
         assert(secret_fits(4096, true));
-        assert(!secret_fits(0, true));
+        assert(!secret_fits(15, true));
         assert(!secret_fits(4097, true));
         assert(!secret_fits(32, false));
+        assert(MASK_CHARS * 4 <= MIN_SECRET_CHARS);
     }
 
-    test "an optional label is bounded before trimming" {
-        assert(label_fits(0));
-        assert(label_fits(80));
-        assert(!label_fits(81));
-    }
-
-    test "only provider credentials and an optional label cross the boundary" {
+    test "only a provider and a key cross the boundary" {
         assert(body_allowed(true, true, true));
         assert(!body_allowed(false, true, true));
         assert(!body_allowed(true, false, true));
         assert(!body_allowed(true, true, false));
     }
 
-    test "key actions require the exact route and a safe signed integer" {
+    test "key actions require the exact route, a catalogue provider and a known action" {
         assert(route_allowed(true, true, true));
         assert(!route_allowed(false, true, true));
         assert(!route_allowed(true, false, true));
         assert(!route_allowed(true, true, false));
     }
 
-    test "a model name is a bounded nonempty catalog identifier" {
-        assert(model_fits(1, true));
-        assert(model_fits(128, true));
-        assert(!model_fits(0, true));
-        assert(!model_fits(129, true));
-        assert(!model_fits(12, false));
+    test "without the sealing secret or a database nothing is saved" {
+        assert(may_store(true, true));
+        assert(!may_store(false, true));
+        assert(!may_store(true, false));
+        assert(STORE_OFF_STATUS == 503);
     }
 
-    test "only a provider and a model cross the model boundary" {
-        assert(model_body_allowed(true, true, true));
-        assert(!model_body_allowed(false, true, true));
-        assert(!model_body_allowed(true, false, true));
-        assert(!model_body_allowed(true, true, false));
+    test "a check tells a refused key from a provider that did not answer" {
+        assert(check_state(200, false) == STATE_OK);
+        assert(check_state(401, false) == STATE_REFUSED);
+        assert(check_state(403, true) == STATE_REFUSED);
+        assert(check_state(400, true) == STATE_OK);
+        assert(check_state(422, true) == STATE_OK);
+        assert(check_state(400, false) == STATE_UNREACHABLE);
+        assert(check_state(404, true) == STATE_UNREACHABLE);
+        assert(check_state(429, false) == STATE_UNREACHABLE);
+        assert(check_state(500, false) == STATE_UNREACHABLE);
+        assert(check_state(0, true) == STATE_UNREACHABLE);
     }
 
-    test "the proxy outlasts the Queen's slowest model check" {
-        assert(PROXY_TIMEOUT_MS > QUEEN_MODEL_CHECK_MS);
+    test "only an authentication answer marks a key refused" {
+        assert(refuses_key(401));
+        assert(refuses_key(403));
+        assert(!refuses_key(0));
+        assert(!refuses_key(402));
+        assert(!refuses_key(429));
+        assert(!refuses_key(500));
+    }
+
+    test "a turn uses only an enabled key that opens and was not refused" {
+        assert(turn_may_use(true, false, true));
+        assert(!turn_may_use(false, false, true));
+        assert(!turn_may_use(true, true, true));
+        assert(!turn_may_use(true, false, false));
+    }
+
+    test "a business chat and an unattended sweep never spend a personal key" {
+        assert(own_key_turn(false, false));
+        assert(!own_key_turn(true, false));
+        assert(!own_key_turn(false, true));
+    }
+
+    test "a personal key moves no common state and pays for no picture" {
+        assert(!PERSONAL_MOVES_COMMON_STATE);
+        assert(!PERSONAL_SERVES_MEDIA);
     }
 
     test "VERSION says what the header's last note says" {
-        assert(VERSION == 2);
+        assert(VERSION == 4);
     }
 }
 

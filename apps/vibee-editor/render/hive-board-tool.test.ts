@@ -39,6 +39,11 @@ process.env.SUPABASE_SERVICE_KEY = 'service-key'
 
 import { HIVE_BOARD_TOOLS } from './src/agent/hive-board-tool'
 
+// The Queen has no default address; this one is never reached (fetch is a double).
+vi.hoisted(() => {
+  process.env.QUEEN_BASE_URL = 'https://queen.example.test'
+})
+
 const tool = HIVE_BOARD_TOOLS.find(t => t.name === 'hive_board')!
 
 /** Whose bots are whose, as `avatars` would answer. */

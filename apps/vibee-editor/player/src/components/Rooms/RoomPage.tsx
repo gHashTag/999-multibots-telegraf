@@ -32,6 +32,7 @@ import { MESSAGE_MAX } from '../../../../packages/vibee-atoms/src/spec/team-room
 import { AGENT_NAMES, roomCopy } from './copy'
 import { Face } from './Face'
 import { RoomPeople } from './RoomPeople'
+import { RoomWorkspace } from './RoomWorkspace'
 import '@/components/Studio/Studio.css'
 import './Rooms.css'
 
@@ -55,6 +56,9 @@ export function RoomPage({ id }: { id: string }) {
   const { refresh } = useRooms(true)
   const { seen, error, waits, act, say, unsay } = useRoom(id)
   const [rail, setRail] = useState(false)
+  const [workspace, setWorkspace] = useState(
+    typeof window !== 'undefined' && window.innerWidth > 900
+  )
   const [text, setText] = useState('')
   const [to, setTo] = useState('')
   const [sending, setSending] = useState(false)
@@ -70,6 +74,15 @@ export function RoomPage({ id }: { id: string }) {
     const el = list.current
     if (el && near.current) el.scrollTop = el.scrollHeight
   }, [count, waits])
+
+  // Persistent right sidebar on desktop, slide-in sheet on mobile.
+  // Default: open on desktop (>900px), closed on mobile. Resize keeps it in sync
+  // without unmounting the workspace — no existing logic is removed.
+  useEffect(() => {
+    const onResize = () => setWorkspace(window.innerWidth > 900)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   const home = () => {
     void refresh()
@@ -151,6 +164,16 @@ export function RoomPage({ id }: { id: string }) {
             <h1>{seen?.room.name ?? ''}</h1>
             {seen?.place === 'member' ? (
               <RoomPeople lang={l} seen={seen} act={act} onLeft={home} />
+            ) : null}
+            {seen?.place === 'member' ? (
+              <KitButton
+                role="chip"
+                aria-pressed={workspace}
+                onClick={() => setWorkspace(v => !v)}
+                title={c.workspace.title}
+              >
+                {c.workspace.title}
+              </KitButton>
             ) : null}
           </header>
           <div
@@ -259,6 +282,15 @@ export function RoomPage({ id }: { id: string }) {
             </div>
           ) : null}
         </div>
+        {seen?.place === 'member' ? (
+          <RoomWorkspace
+            roomId={id}
+            roomName={seen.room.name}
+            lang={l}
+            open={workspace}
+            onClose={() => setWorkspace(false)}
+          />
+        ) : null}
       </div>
     </div>
   )

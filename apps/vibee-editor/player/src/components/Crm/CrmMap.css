@@ -88,26 +88,45 @@
   stroke: rgba(255, 255, 255, 0.25);
   stroke-width: 2;
 }
-.crm-map__node[data-sphere='business'] .crm-map__ring {
-  stroke: #d0d0d0;
+.crm-map__node[data-sphere='business'] .crm-map__ring,
+.crm-map__node[data-sphere='business'] .crm-map__disc {
+  stroke: #3b82f6;
+  fill: #3b82f6;
 }
-.crm-map__node[data-sphere='content'] .crm-map__ring {
-  stroke: #c8c8c8;
+.crm-map__node[data-sphere='content'] .crm-map__ring,
+.crm-map__node[data-sphere='content'] .crm-map__disc {
+  stroke: #a855f7;
+  fill: #a855f7;
 }
-.crm-map__node[data-sphere='tech'] .crm-map__ring {
-  stroke: #c8c8c8;
+.crm-map__node[data-sphere='tech'] .crm-map__ring,
+.crm-map__node[data-sphere='tech'] .crm-map__disc {
+  stroke: #22c55e;
+  fill: #22c55e;
 }
-.crm-map__node[data-sphere='beauty'] .crm-map__ring {
-  stroke: #c8c8c8;
+.crm-map__node[data-sphere='beauty'] .crm-map__ring,
+.crm-map__node[data-sphere='beauty'] .crm-map__disc {
+  stroke: #ec4899;
+  fill: #ec4899;
 }
-.crm-map__node[data-sphere='health'] .crm-map__ring {
-  stroke: #ffffff;
+.crm-map__node[data-sphere='health'] .crm-map__ring,
+.crm-map__node[data-sphere='health'] .crm-map__disc {
+  stroke: #ef4444;
+  fill: #ef4444;
 }
-.crm-map__node[data-sphere='education'] .crm-map__ring {
-  stroke: #d0d0d0;
+.crm-map__node[data-sphere='education'] .crm-map__ring,
+.crm-map__node[data-sphere='education'] .crm-map__disc {
+  stroke: #f59e0b;
+  fill: #f59e0b;
 }
-.crm-map__node[data-sphere='art'] .crm-map__ring {
-  stroke: #c8c8c8;
+.crm-map__node[data-sphere='art'] .crm-map__ring,
+.crm-map__node[data-sphere='art'] .crm-map__disc {
+  stroke: #eab308;
+  fill: #eab308;
+}
+.crm-map__node[data-sphere='other'] .crm-map__ring,
+.crm-map__node[data-sphere='other'] .crm-map__disc {
+  stroke: #94a3b8;
+  fill: #94a3b8;
 }
 .crm-map__node.is-picked .crm-map__ring,
 .crm-map__node:focus-visible .crm-map__ring {

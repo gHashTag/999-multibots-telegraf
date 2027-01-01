@@ -208,6 +208,44 @@ export function paidSlotDue(
 }
 
 /**
+ * SPEND GATES for the factory's paid layers: a tick that spends is gated
+ * OFF where 0/unset means off (owner rule, AUTOPILOT_AUDIT 2027-01-01).
+ *
+ * Why the default must be off: the only production launcher of the autopilot
+ * is the supervised child spawned in render-server.ts, and it spawns with NO
+ * argv flags. Any switch decided by "flag absent, var not equal to '0'" is
+ * therefore a paying switch on every deploy where the var is unset -- which is
+ * exactly what the default-ON inversion of `withImage` did: the daemon began
+ * paying the image provider from the channel's purse the moment it started.
+ *
+ * Both layers are now opt-in:
+ *   AUTOPILOT_IMAGE=1 / --with-image  -> paid engraving layer
+ *   AUTOPILOT_VIDEO=1 / --with-video  -> paid b-roll video layer
+ * An explicit --no-image / --no-video wins over everything.
+ */
+export function imageSpendWanted(
+  argv: string[],
+  env: Record<string, string | undefined>
+): boolean {
+  if (argv.includes('--no-image')) return false
+  return argv.includes('--with-image') || env.AUTOPILOT_IMAGE === '1'
+}
+
+/**
+ * Video modes: 'always' -- every post (the old --with-video behaviour),
+ * 'daily' -- one paid slot on the last post of the day (the old default),
+ * 'off' -- default: the daemon pays for no video at all.
+ */
+export function videoSpendMode(
+  argv: string[],
+  env: Record<string, string | undefined>
+): 'always' | 'daily' | 'off' {
+  if (argv.includes('--no-video')) return 'off'
+  if (argv.includes('--with-video')) return 'always'
+  return env.AUTOPILOT_VIDEO === '1' ? 'daily' : 'off'
+}
+
+/**
  * A short-lived pool, or null when there is no database to talk to.
  *
  * `await import('pg')` INSIDE the function, not at the top: this package is
@@ -227,6 +265,49 @@ export function paidSlotDue(
  * on a plain local Postgres, where a silent file-fallback would look exactly
  * like a working database.
  */
+export interface TopicLocaleText {
+  title: string
+  subtitle: string
+  lesson: string
+}
+
+/**
+ * Hashtags for one post: two constants plus the topic's own tags, capped at
+ * five (the publisher's reach rule), and UNIQUE — the queue repeats 't27' as
+ * a topic tag, and the caption printed '#t27 #t27' for every topic until this
+ * gate. First occurrence wins; '#' is added only when missing.
+ */
+export function postHashtags(tags: string[]): string[] {
+  const out: string[] = []
+  for (const raw of ['#TrinityS3AI', '#t27', ...tags]) {
+    const tag = raw.startsWith('#') ? raw : `#${raw}`
+    if (!out.includes(tag)) out.push(tag)
+  }
+  return out.slice(0, 5)
+}
+
+/**
+ * Language split per channel (owner rule 2027-01-01): Telegram in Russian,
+ * X in English. The queue carries English at the top level and an optional
+ * `ru` block per topic; channelTick captions with `ru`, X drafts keep
+ * English. A topic without a complete `ru.title` falls back to English —
+ * the queue is hand-written and a machine-translation fallback would publish
+ * words nobody wrote.
+ */
+export function topicLocale(
+  topic: TopicLocaleText & { ru?: Partial<TopicLocaleText> },
+  lang: 'ru' | 'en'
+): TopicLocaleText {
+  if (lang === 'ru' && topic.ru?.title) {
+    return {
+      title: topic.ru.title,
+      subtitle: topic.ru.subtitle ?? topic.subtitle,
+      lesson: topic.ru.lesson ?? topic.lesson,
+    }
+  }
+  return { title: topic.title, subtitle: topic.subtitle, lesson: topic.lesson }
+}
+
 export async function openDb(): Promise<{
   db: Db
   close(): Promise<void>

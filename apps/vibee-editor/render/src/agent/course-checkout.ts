@@ -231,10 +231,23 @@ export type CheckoutConfig =
       secret: Buffer
     }
 
-/** On with all three Robokassa values and course keys; nothing else needed. */
+/**
+ * The owner's off switch: PAY_ENABLED=0/false/no/off closes the shop without
+ * touching any secret. Unset (or empty) is also off: a forgotten variable
+ * must never leave the shop open. An explicit off value (0/false/no/off)
+ * closes it; any other non-empty value keeps the old rule (keys present = on).
+ */
+export function payEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = String(env.PAY_ENABLED ?? '').trim()
+  if (!v) return false
+  return !/^(0|false|no|off)$/i.test(v)
+}
+
+/** On with PAY_ENABLED not off, all three Robokassa values and course keys. */
 export function checkoutConfig(
   env: NodeJS.ProcessEnv = process.env
 ): CheckoutConfig {
+  if (!payEnabled(env)) return { on: false }
   const login = String(
     env.ROBOKASSA_MERCHANT_LOGIN || env.MERCHANT_LOGIN || ''
   ).trim()
@@ -332,32 +345,19 @@ export function paymentUrl(
   },
   env: NodeJS.ProcessEnv = process.env
 ): string {
-  const base = publicBase(env)
-  const back = `${base}/api/course/checkout/return?order=${o.orderId}`
-  const sig: PaymentSignatureInput = {
-    login: cfg.login,
-    outSum: String(o.rub),
-    invId: String(o.invId),
-    resultUrl2: `${base}/api/course/checkout/result`,
-    successUrl2: back,
-    successUrl2Method: 'GET',
-    failUrl2: back,
-    failUrl2Method: 'GET',
-    pass1: cfg.pass1,
-  }
+  // The bot's proven formula (src/scenes/getRuBillWizard/helper.ts):
+  // MD5(MerchantLogin:OutSum:InvId:Password#1), upper-case, and ResultURL
+  // outside the signature. Robokassa answered error 29 to the longer
+  // documented base that put ResultUrl2/SuccessUrl2 inside the hash.
+  const resultUrl = `${publicBase(env)}/api/course/checkout/result`
+  const sig = md5(`${cfg.login}:${o.rub}:${o.invId}:${cfg.pass1}`).toUpperCase()
   const q = new URLSearchParams({
     MerchantLogin: cfg.login,
-    OutSum: sig.outSum,
-    InvId: sig.invId,
+    OutSum: String(o.rub),
+    InvId: String(o.invId),
     Description: `t27 club: ${CLUB_DAYS} days of course access`,
-    Email: o.email,
-    Culture: o.lang,
-    ResultUrl2: sig.resultUrl2!,
-    SuccessUrl2: sig.successUrl2!,
-    SuccessUrl2Method: 'GET',
-    FailUrl2: sig.failUrl2!,
-    FailUrl2Method: 'GET',
-    SignatureValue: paymentSignature(sig),
+    SignatureValue: sig,
+    ResultURL: resultUrl,
   })
   if (cfg.test) q.set('IsTest', '1')
   return `${ROBOKASSA_URL}?${q.toString()}`
@@ -713,12 +713,14 @@ function tonTransfer(
   const address = cfg.on ? cfg.address : ''
   const nano = BigInt(String(row.ton_nano ?? '0'))
   const comment = String(row.ton_code ?? '')
+  const network = cfg.on ? cfg.network : 'mainnet'
   return {
     address,
     amount: nanoToTon(nano),
     nano: nano.toString(),
     comment,
-    link: address ? tonLink(address, nano, comment) : null,
+    network,
+    link: address ? tonLink(address, nano, comment, network) : null,
     expiresAt: row.expires_at
       ? new Date(row.expires_at as string | Date).toISOString()
       : null,

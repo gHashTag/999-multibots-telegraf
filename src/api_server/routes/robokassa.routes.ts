@@ -149,6 +149,54 @@ async function handlePaymentSuccess(req: any, res: any) {
       InvId,
     })
 
+    // Счета сайта (t27.ai) имеют InvId >= 1_900_000_000 и живут в render,
+    // а не в payments_v2. Если такой счёт дошёл до бота, кабинет Robokassa
+    // указывает на адрес бота вместо https://app.t27.ai/api/course/checkout/result.
+    // Бот не обрабатывает такие счета и отвечает OK, чтобы Robokassa не
+    // повторяла уведомление; сам счёт обрабатывается render'ом.
+    const SITE_INV_MIN = 1_900_000_000
+    if (Number(InvId) >= SITE_INV_MIN) {
+      // Счета сайта (t27.ai) хранятся в render, не в payments_v2. Если такое
+      // уведомление пришло на бота, кабинет Robokassa указывает на адрес бота.
+      // Бот НЕ отвечает OK сам: он пересылает уведомление на render и возвращает
+      // его ответ. Иначе Robokassa пометит уведомление принятым и не повторит
+      // его, а сайт ключ не выдаст. При недоступности render возвращается ошибка,
+      // чтобы Robokassa повторила попытку.
+      const target = 'https://app.t27.ai/api/course/checkout/result'
+      logger.info('ℹ️ Site order InvId, forwarding to render', { InvId })
+      try {
+        const method = String(req.method || 'POST').toUpperCase()
+        let r: Response
+        if (method === 'GET') {
+          const qs = new URLSearchParams(
+            req.query && typeof req.query === 'object' ? req.query : {}
+          ).toString()
+          r = await fetch(qs ? `${target}?${qs}` : target, { method: 'GET' })
+        } else {
+          const body = new URLSearchParams(
+            req.body && typeof req.body === 'object' ? req.body : {}
+          ).toString()
+          r = await fetch(target, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body,
+          })
+        }
+        const text = await r.text()
+        logger.info('✅ Forwarded site InvId to render', {
+          InvId,
+          status: r.status,
+        })
+        return res.status(r.status).send(text)
+      } catch (e) {
+        logger.error('❌ Failed to forward site InvId to render', {
+          InvId,
+          error: e instanceof Error ? e.message : String(e),
+        })
+        return res.status(502).send('forward failed')
+      }
+    }
+
     // Находим платеж в базе данных
     const { data: payment, error } = await getPaymentByInvId(InvId)
 

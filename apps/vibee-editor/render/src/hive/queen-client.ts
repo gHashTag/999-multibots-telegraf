@@ -44,9 +44,12 @@
  * break can forge a whole message.
  */
 
-export const QUEEN_BASE =
-  process.env.QUEEN_BASE_URL ||
-  'https://trios-agent-server-production.up.railway.app'
+/**
+ * No default: the hosted Queen is gone, and a token must never travel to an
+ * address nobody of us holds. Unset means not configured, and nothing is sent.
+ */
+export const queenBase = (): string => process.env.QUEEN_BASE_URL ?? ''
+const NOT_CONFIGURED = 'the Queen is not configured'
 
 /**
  * How long to wait for her.
@@ -58,10 +61,12 @@ export const QUEEN_BASE =
 const TIMEOUT_MS = 6000
 
 async function ask<T>(path: string): Promise<T> {
+  const base = queenBase()
+  if (!base) throw new Error(NOT_CONFIGURED)
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
   try {
-    const res = await fetch(`${QUEEN_BASE}${path}`, { signal: stop.signal })
+    const res = await fetch(`${base}${path}`, { signal: stop.signal })
     if (!res.ok) throw new Error(`the Queen answered ${res.status}`)
     return (await res.json()) as T
   } finally {
@@ -343,10 +348,12 @@ export async function queenMove(
   token: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<QueenMoveAnswer> {
+  const base = queenBase()
+  if (!base) throw new Error(NOT_CONFIGURED)
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
   try {
-    const res = await fetchImpl(`${QUEEN_BASE}/queen/move`, {
+    const res = await fetchImpl(`${base}/queen/move`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

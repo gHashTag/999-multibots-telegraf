@@ -14,6 +14,7 @@ import { isAdmin } from '@/config/admin'
 import { useLanguage } from '@/hooks/useLanguage'
 import type { ApiError } from '@/lib/apiFetch'
 import * as api from '@/lib/passport'
+import { checkoutOffer } from '@/lib/checkout'
 import { passportPng } from '@/lib/passportImage'
 import {
   soulPreview,
@@ -63,6 +64,25 @@ export function PassportPage() {
   const [draft, setDraft] = useState('')
   const [whole, setWhole] = useState(false)
   const [copied, setCopied] = useState(false)
+  // THE flag, read from the server: the pay link is drawn only when payments
+  // are switched on. Off is the default, and a server that cannot be reached
+  // keeps it off -- this screen never decides the flag on its own.
+  const [payOpen, setPayOpen] = useState(false)
+  useEffect(() => {
+    let live = true
+    const read = async () => {
+      try {
+        const offer = await checkoutOffer()
+        if (live) setPayOpen(offer.on === true)
+      } catch {
+        if (live) setPayOpen(false)
+      }
+    }
+    void read()
+    return () => {
+      live = false
+    }
+  }, [])
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [voice, setVoice] = useState<Blob | null>(null)
   const panels = useRef<Partial<Record<PassportStep, HTMLElement | null>>>({})
@@ -607,14 +627,18 @@ export function PassportPage() {
                 : t.planOff}
           </p>
           {club.paid ? (
-            <p className="pass-note">{t.planManage}</p>
+            <div className="pass-row">
+              {payOpen && <KitLink to="/pay">{t.planPay}</KitLink>}
+            </div>
           ) : (
             !club.active && (
               <div className="pass-row">
                 <KitLink to="/profile">{t.planJoin}</KitLink>
+                {payOpen && <KitLink to="/pay">{t.planPay}</KitLink>}
               </div>
             )
           )}
+          {club.paid && <p className="pass-note">{t.planManage}</p>}
         </section>
       )}
 

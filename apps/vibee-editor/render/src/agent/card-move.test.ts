@@ -1,6 +1,11 @@
 import { PassThrough } from 'node:stream'
 import { describe, expect, it, vi } from 'vitest'
 
+// The Queen has no default address; this one is never reached (fetch is a double).
+vi.hoisted(() => {
+  process.env.QUEEN_BASE_URL = 'https://queen.example.test'
+})
+
 const forget = vi.fn()
 vi.mock('../hive/queen-client', async () => {
   const real = await vi.importActual<typeof import('../hive/queen-client')>(

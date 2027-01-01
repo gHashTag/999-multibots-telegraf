@@ -176,7 +176,7 @@ const server = createServer((req, res) => {
   }
   const route = isKeysPath(path)
     ? keysRoute(req, res)
-    : path === '/mcp'
+    : path === '/mcp' || path.startsWith('/mcp/')
       ? handleMcp(req, res, { ...road, upstream, promo, files }).then(
           () => true
         )

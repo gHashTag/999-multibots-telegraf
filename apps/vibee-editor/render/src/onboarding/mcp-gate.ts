@@ -8,6 +8,12 @@
  * the render server's rule: the hash of an agent key, or a present person.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { TOOL_GROUPS } from '../../../packages/vibee-atoms/src/agent-packages'
+import * as GROUPS from '../../../packages/vibee-atoms/src/spec/tool-groups.gen'
+import {
+  answersHere,
+  groupShown,
+} from '../../../packages/vibee-atoms/src/spec/tool-groups.logic'
 import { DOOR_IDS } from '../../../packages/vibee-atoms/src/welcome-doors'
 import { keyHash } from '../agent/agent-keys'
 import { crewDoor, crewName, type CrewAnswer } from '../crew/routes'
@@ -46,6 +52,12 @@ const BOT = {
   description: 'The bot, as @name. Bots only: a person is refused.',
 }
 const TOOLS = [
+  {
+    name: 'groups',
+    description:
+      'The tools of this server by groups, each at its own address /mcp/<group> with the same key: connect one or several instead of the whole list.',
+    inputSchema: { type: 'object', properties: {} },
+  },
   {
     name: 'bot_walk',
     description:
@@ -175,7 +187,21 @@ const TOOLS = [
     },
   },
 ]
+export const GATE_TOOL_ROWS: readonly { name: string }[] = TOOLS
 export const GATE_TOOLS: readonly string[] = TOOLS.map(t => t.name)
+
+/** The group a tool lives in; '' for a name the spec does not know. */
+const homeOf = (tool: string): string =>
+  TOOL_GROUPS.find(g => g.tools.includes(tool))?.id ?? ''
+
+const groupList = (isAdmin: boolean) =>
+  TOOL_GROUPS.filter(g => groupShown(g.admin, isAdmin)).map(g => ({
+    id: g.id,
+    title: g.title,
+    about: g.about,
+    url: `${GROUPS.MCP_BASE}/${g.id}`,
+    tools: g.tools.length,
+  }))
 
 const botName = (raw: unknown): string => {
   const name = String(raw ?? '')
@@ -196,6 +222,8 @@ async function run(
   deps: GateDeps
 ): Promise<unknown> {
   const telegram = deps.telegram ?? withTelegram
+  if (name === 'groups')
+    return { all: GROUPS.MCP_BASE, groups: groupList(await deps.isAdmin(who)) }
   if (name === 'bot_walk') {
     const bot = botName(args.bot)
     const steps = stepsOf(args.steps)
@@ -306,11 +334,52 @@ export async function handleMcp(
     chunks.push(chunk as Buffer)
   }
   const body = Buffer.concat(chunks)
+  // /mcp is the whole list; /mcp/<group> is a narrower view of the same door.
+  // Judged by the parsed path, "." and ".." resolved; the raw one goes nowhere.
+  const raw = req.url ?? ''
+  const url = raw.startsWith('/') ? new URL('http://x' + raw) : null
+  const group = TOOL_GROUPS.find(g => url?.pathname === `/mcp/${g.id}`)
+  const asked = group?.id ?? null
+  const answerJson = (status: number, value: object) => {
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    })
+    res.end(JSON.stringify(value))
+  }
+  if (!url || (!group && url.pathname !== '/mcp'))
+    return answerJson(404, {
+      error: 'unknown_group',
+      all: GROUPS.MCP_BASE,
+      groups: groupList(false),
+    })
   let rpc: any = null
   try {
     rpc = JSON.parse(body.toString('utf8'))
   } catch {
     // Not ours to judge: the render server answers it in its own words.
+  }
+
+  if (asked !== null && req.method === 'POST') {
+    // A group lets through only what it has read itself: no batch, no unread body.
+    if (typeof rpc?.method !== 'string')
+      return answerJson(400, {
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32600, message: 'Invalid JSON-RPC request' },
+      })
+    const name = String(rpc.params?.name)
+    const home = homeOf(name)
+    if (rpc.method === 'tools/call' && !answersHere(asked, home))
+      return answerJson(200, {
+        jsonrpc: '2.0',
+        id: rpc.id ?? null,
+        error: {
+          code: -32602,
+          message: `The tool «${name.slice(0, 80)}» is not in the group «${asked}». Call it at ${GROUPS.MCP_BASE}${home ? `/${home}` : ''}.`,
+          data: { code: 'wrong_group' },
+        },
+      })
   }
 
   if (rpc?.method === 'tools/call' && GATE_TOOLS.includes(rpc.params?.name)) {
@@ -350,7 +419,8 @@ export async function handleMcp(
   for (const [k, v] of Object.entries(req.headers))
     if (v !== undefined && !DROP.has(k))
       headers.set(k, Array.isArray(v) ? v.join(', ') : v)
-  const answer = await fetch(deps.upstream + (req.url ?? '/mcp'), {
+  // The render server knows one address only, and only that one is asked for.
+  const answer = await fetch(`${deps.upstream}/mcp${url.search}`, {
     method: req.method,
     headers,
     ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body }),
@@ -367,6 +437,27 @@ export async function handleMcp(
       }
     } catch {
       // An answer of another shape goes through as it is.
+    }
+  }
+  if (asked !== null && answer.ok && rpc?.method === 'tools/list') {
+    try {
+      const listed = JSON.parse(out.toString('utf8'))
+      listed.result.tools = listed.result.tools.filter((t: any) =>
+        answersHere(asked, homeOf(t.name))
+      )
+      out = Buffer.from(JSON.stringify(listed))
+    } catch {
+      // A list that cannot be narrowed is not handed out under a group.
+      return answerJson(502, { error: 'bad_upstream_list' })
+    }
+  }
+  if (asked !== null && answer.ok && rpc?.method === 'initialize') {
+    try {
+      const hello = JSON.parse(out.toString('utf8'))
+      hello.result.serverInfo.name = GROUPS.SERVER_PREFIX + asked
+      out = Buffer.from(JSON.stringify(hello))
+    } catch {
+      // A refusal or another shape goes through as it is.
     }
   }
   answer.headers.forEach((v, k) => {

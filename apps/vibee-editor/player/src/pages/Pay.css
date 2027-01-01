@@ -1,0 +1,106 @@
+/* The pay screen: one column of methods, the server's numbers, nothing else. */
+.pay {
+  --pay-line: var(--vibee-border, #343434);
+  --pay-muted: var(--vibee-text-secondary, #b5b5b5);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px 56px;
+  color: var(--vibee-text, #f4f4f6);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pay :is(a, button, input):focus-visible {
+  outline: 2px solid var(--vibee-accent, #f8f8f8);
+  outline-offset: 3px;
+}
+.pay__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-underline-offset: 4px;
+}
+.pay__heading h1 {
+  margin: 8px 0 4px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+.pay__heading p {
+  margin: 0 0 20px;
+  color: var(--pay-muted);
+}
+.pay__method {
+  border-top: 1px solid var(--pay-line);
+  padding: 18px 0 22px;
+}
+.pay__method h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.pay__method p {
+  margin: 0 0 12px;
+  color: var(--pay-muted);
+}
+.pay__method.is-off {
+  opacity: 0.65;
+}
+.pay__form {
+  display: grid;
+  gap: 12px;
+}
+.pay__field {
+  display: grid;
+  gap: 6px;
+}
+.pay__field span {
+  font-size: 13px;
+  color: var(--pay-muted);
+}
+.pay__field small {
+  font-size: 12px;
+  color: var(--pay-muted);
+}
+.pay__transfer {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.pay__transfer div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 10px;
+  align-items: baseline;
+}
+.pay__transfer dt {
+  font-size: 13px;
+  color: var(--pay-muted);
+}
+.pay__transfer dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pay__mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.pay__message,
+.pay__note {
+  margin: 0 0 16px;
+}
+.pay__message.is-error {
+  border: 1px solid var(--pay-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.pay__message.is-paid {
+  color: var(--vibee-text, #f4f4f6);
+  border: 1px solid var(--pay-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.pay__quiet {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pay-muted);
+  overflow-wrap: anywhere;
+}
