@@ -46,7 +46,7 @@ import {
   postHashtags,
 } from '../src/autopilot-state'
 import { deliverToChannel } from '../src/channel-delivery'
-import { draftTick } from '../src/draft-delivery'
+import { draftTick, draftSender } from '../src/draft-delivery'
 import { readFaceSourceFile } from '../src/face-source'
 import {
   assetStillThere,
@@ -1100,7 +1100,17 @@ async function once() {
       log(`падение витка: ${String(e).slice(0, 300)}`)
     }
     await channelTick()
-    await withDb(db => draftTick({ db, log, env: process.env }))
+    await withDb(db =>
+      draftTick({
+        db,
+        log,
+        env: process.env,
+        // Delivery to the owner's DM. draftSender refuses any chat that is
+        // not OWNER_TELEGRAM_ID, so a drafts row can only ever message the
+        // owner, never a third party.
+        send: draftSender(process.env),
+      })
+    )
   } finally {
     виток_идёт = false
   }
