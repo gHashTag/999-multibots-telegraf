@@ -352,7 +352,6 @@
   background-color: var(--kit-field);
   border: 1px solid var(--kit-line);
   border-radius: var(--kit-field-radius);
-  padding-inline: 20px;
   box-shadow: none;
 }
 
