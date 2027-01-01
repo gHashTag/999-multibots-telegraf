@@ -234,9 +234,10 @@ export const SELECT_PENDING = `SELECT id, name, video_url, description, created_
     WHERE telegram_id = $1 AND is_public = TRUE AND deleted_at IS NULL
       AND video_url IS NOT NULL
       AND template_settings->>'tg_posted_at' IS NULL
-      AND COALESCE((template_settings->>'tg_post_attempts')::int, 0) < $2
+      AND ($2::timestamptz IS NULL OR created_at >= $2::timestamptz)
+      AND COALESCE((template_settings->>'tg_post_attempts')::int, 0) < $3
     ORDER BY created_at ASC
-    LIMIT $3`
+    LIMIT $4`
 
 /** How many are waiting in total -- the denominator behind "skipped N". */
 export const COUNT_PENDING = `SELECT count(*)::int AS n
@@ -244,7 +245,8 @@ export const COUNT_PENDING = `SELECT count(*)::int AS n
     WHERE telegram_id = $1 AND is_public = TRUE AND deleted_at IS NULL
       AND video_url IS NOT NULL
       AND template_settings->>'tg_posted_at' IS NULL
-      AND COALESCE((template_settings->>'tg_post_attempts')::int, 0) < $2`
+      AND ($2::timestamptz IS NULL OR created_at >= $2::timestamptz)
+      AND COALESCE((template_settings->>'tg_post_attempts')::int, 0) < $3`
 
 /**
  * The day quota, counted from the ledger rather than from a counter file: the
@@ -268,6 +270,20 @@ export const MARK_ATTEMPT = `UPDATE public_templates
       SET template_settings = COALESCE(template_settings, '{}'::jsonb) || jsonb_build_object(
             'tg_post_attempts', COALESCE((template_settings->>'tg_post_attempts')::int, 0) + 1)
     WHERE id = $1`
+
+/* First run with a positive quota must not republish old reels: existing rows
+ * have no tg_posted_at. Record the enable moment in tg_autopilot_state and
+ * deliver only reels newer than it. */
+export const TG_STATE_TABLE = `CREATE TABLE IF NOT EXISTS tg_autopilot_state (
+     owner text PRIMARY KEY,
+     enabled_at timestamptz NOT NULL DEFAULT now()
+   )`
+
+export const ENABLE_TG_STATE = `INSERT INTO tg_autopilot_state (owner, enabled_at)
+     VALUES ($1, now())
+     ON CONFLICT (owner) DO NOTHING`
+
+export const READ_TG_ENABLED_AT = `SELECT enabled_at FROM tg_autopilot_state WHERE owner = $1`
 
 /**
  * Channel caption: title, the first line of the description, and the way back
@@ -384,9 +400,24 @@ export async function deliverToChannel(opts: {
       return outcome({ ...base, dryRun: true, reason })
     }
 
-    const pendingRes = await db.query(COUNT_PENDING, [cfg.owner, MAX_ATTEMPTS])
-    const pending = Number(pendingRes?.rows?.[0]?.n) || 0
+    // FIRST-RUN GUARD: on the first run with a positive quota, record when
+    // channel delivery was enabled. Rows older than that moment are skipped so
+    // the existing backlog is not republished. When the quota is 0 nothing is
+    // sent anyway, so no enabled_at is recorded and every row stays eligible.
+    let enabledAt: string | null = null
+    if (cfg.maxPerDay > 0) {
+      await db.query(TG_STATE_TABLE)
+      await db.query(ENABLE_TG_STATE, [cfg.owner])
+      const enabledRes = await db.query(READ_TG_ENABLED_AT, [cfg.owner])
+      enabledAt = enabledRes?.rows?.[0]?.enabled_at ?? null
+    }
 
+    const pendingRes = await db.query(COUNT_PENDING, [
+      cfg.owner,
+      enabledAt,
+      MAX_ATTEMPTS,
+    ])
+    const pending = Number(pendingRes?.rows?.[0]?.n) || 0
     const missing = [
       !cfg.token && ENV_NAMES.token[0],
       !cfg.chatId && ENV_NAMES.chatId[0],
@@ -429,7 +460,7 @@ export async function deliverToChannel(opts: {
 
     const cap = Math.min(cfg.maxPerRun, allowance)
     const rows = (
-      await db.query(SELECT_PENDING, [cfg.owner, MAX_ATTEMPTS, cap])
+      await db.query(SELECT_PENDING, [cfg.owner, enabledAt, MAX_ATTEMPTS, cap])
     )?.rows as PendingReel[]
     if (!rows?.length) {
       const reason = 'канал: новых рилсов нет — всё донесено'
