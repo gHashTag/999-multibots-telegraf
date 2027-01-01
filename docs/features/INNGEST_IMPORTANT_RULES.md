@@ -121,7 +121,7 @@ const correctUrl = `https://inn.gs/e/${eventKey}` // ✓
 
 ```bash
 # Добавьте в .env:
-INNGEST_EVENT_KEY_RENDER=n6DddAUg5idycTbtQGP7lXn6FCoIDc...
+INNGEST_EVENT_KEY_RENDER=<redacted: read from Infisical>
 ```
 
 ### Симптом: 500 Internal Server Error
@@ -288,9 +288,9 @@ railway logs --service render-v3-production --tail
 | Что              | URL/Значение                                            |
 | ---------------- | ------------------------------------------------------- |
 | Inngest API      | `https://inn.gs/e/{KEY}` ✅                             |
-| BOT Event Key    | `akoHhkQS3NGSQhDzcosD7o-0dGSJ9...`                      |
-| RENDER Event Key | `n6DddAUg5idycTbtQGP7lXn6FCoIDc...`                     |
-| Signing Key      | `signkey-prod-e2c2d07a9d030695...`                      |
+| BOT Event Key    | <redacted: read from Infisical>                         |
+| RENDER Event Key | <redacted: read from Infisical>                         |
+| Signing Key      | <redacted: read from Infisical>                         |
 | Render Server    | `https://render-v3-production.up.render-server (local)` |
 | Event BOT        | `ai-reels/generate`                                     |
 | Event RENDER     | `render/avatar-video`                                   |
