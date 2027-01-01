@@ -23,12 +23,14 @@ const BONUS_STARS_AMOUNT = 50000
 
 async function main() {
   console.log('🚀 Starting user management for Telegram ID:', TELEGRAM_ID)
-  console.log('=' .repeat(80))
+  console.log('='.repeat(80))
 
   // Import required modules (these will be available on production server)
   const { supabase } = require('./dist/core/supabase/client.js')
   const { getUserBalance } = require('./dist/core/supabase/getUserBalance.js')
-  const { getUserDetailsSubscription } = require('./dist/core/supabase/getUserDetailsSubscription.js')
+  const {
+    getUserDetailsSubscription,
+  } = require('./dist/core/supabase/getUserDetailsSubscription.js')
 
   try {
     // STEP 1: Check user existence in users table
@@ -67,16 +69,25 @@ async function main() {
     console.log('✅ User Details:')
     console.log('   - Exists:', userDetails.isExist)
     console.log('   - Balance:', userDetails.stars, 'stars')
-    console.log('   - Subscription Type:', userDetails.subscriptionType || 'NONE')
+    console.log(
+      '   - Subscription Type:',
+      userDetails.subscriptionType || 'NONE'
+    )
     console.log('   - Subscription Active:', userDetails.isSubscriptionActive)
-    console.log('   - Subscription Start Date:', userDetails.subscriptionStartDate || 'N/A')
+    console.log(
+      '   - Subscription Start Date:',
+      userDetails.subscriptionStartDate || 'N/A'
+    )
 
     // STEP 4: Determine if actions are needed
     console.log('\n🔍 STEP 4: Analyzing user status...')
     const needsSubscription = !userDetails.isSubscriptionActive
     const needsBalance = currentBalance < MIN_BALANCE_THRESHOLD
 
-    console.log('   - Needs NEUROTESTER subscription:', needsSubscription ? 'YES' : 'NO')
+    console.log(
+      '   - Needs NEUROTESTER subscription:',
+      needsSubscription ? 'YES' : 'NO'
+    )
     console.log('   - Needs balance top-up:', needsBalance ? 'YES' : 'NO')
 
     let actionsPerformed = []
@@ -85,40 +96,48 @@ async function main() {
     if (needsSubscription) {
       console.log('\n⚡ STEP 5a: Granting NEUROTESTER subscription...')
 
-      const { data: subscriptionResult, error: subscriptionError } = await supabase
-        .from('payments_v2')
-        .insert({
-          telegram_id: TELEGRAM_ID,
-          amount: 0,
-          stars: 0,
-          currency: 'RUB',
-          status: 'COMPLETED',
-          type: 'MONEY_INCOME',
-          subscription_type: 'NEUROTESTER',
-          payment_method: 'Manual Admin Grant',
-          bot_name: 'neuro_blogger_bot',
-          inv_id: `manual-neurotester-${Date.now()}`,
-          description: `Manual NEUROTESTER subscription granted by admin for user ${TELEGRAM_ID}`,
-          payment_date: new Date().toISOString(),
-          is_system_payment: true,
-          category: 'BONUS'
-        })
-        .select()
+      const { data: subscriptionResult, error: subscriptionError } =
+        await supabase
+          .from('payments_v2')
+          .insert({
+            telegram_id: TELEGRAM_ID,
+            amount: 0,
+            stars: 0,
+            currency: 'RUB',
+            status: 'COMPLETED',
+            type: 'MONEY_INCOME',
+            subscription_type: 'NEUROTESTER',
+            payment_method: 'Manual Admin Grant',
+            bot_name: 'neuro_blogger_bot',
+            inv_id: `manual-neurotester-${Date.now()}`,
+            description: `Manual NEUROTESTER subscription granted by admin for user ${TELEGRAM_ID}`,
+            payment_date: new Date().toISOString(),
+            is_system_payment: true,
+            category: 'BONUS',
+          })
+          .select()
 
       if (subscriptionError) {
-        console.error('❌ Error granting subscription:', subscriptionError.message)
+        console.error(
+          '❌ Error granting subscription:',
+          subscriptionError.message
+        )
       } else {
         console.log('✅ NEUROTESTER subscription granted successfully!')
         console.log('   Transaction ID:', subscriptionResult[0]?.id)
         actionsPerformed.push('NEUROTESTER subscription granted')
       }
     } else {
-      console.log('\n✓ STEP 5a: User already has active subscription, skipping...')
+      console.log(
+        '\n✓ STEP 5a: User already has active subscription, skipping...'
+      )
     }
 
     // STEP 6: Add stars if balance is low
     if (needsBalance) {
-      console.log(`\n⚡ STEP 5b: Adding ${BONUS_STARS_AMOUNT} stars to balance...`)
+      console.log(
+        `\n⚡ STEP 5b: Adding ${BONUS_STARS_AMOUNT} stars to balance...`
+      )
 
       const { data: starsResult, error: starsError } = await supabase
         .from('payments_v2')
@@ -135,7 +154,7 @@ async function main() {
           description: `Manual admin grant of ${BONUS_STARS_AMOUNT} stars for user ${TELEGRAM_ID}`,
           payment_date: new Date().toISOString(),
           is_system_payment: true,
-          category: 'BONUS'
+          category: 'BONUS',
         })
         .select()
 
@@ -157,21 +176,43 @@ async function main() {
 
     console.log('✅ Updated User Status:')
     console.log('   - Balance:', updatedBalance, 'stars')
-    console.log('   - Subscription Type:', updatedDetails.subscriptionType || 'NONE')
-    console.log('   - Subscription Active:', updatedDetails.isSubscriptionActive)
-    console.log('   - Subscription Start Date:', updatedDetails.subscriptionStartDate || 'N/A')
+    console.log(
+      '   - Subscription Type:',
+      updatedDetails.subscriptionType || 'NONE'
+    )
+    console.log(
+      '   - Subscription Active:',
+      updatedDetails.isSubscriptionActive
+    )
+    console.log(
+      '   - Subscription Start Date:',
+      updatedDetails.subscriptionStartDate || 'N/A'
+    )
 
     // STEP 8: Final report
     console.log('\n' + '='.repeat(80))
     console.log('📊 FINAL REPORT - User 691324065')
     console.log('='.repeat(80))
-    console.log('🎯 Actions Performed:', actionsPerformed.length > 0 ? actionsPerformed.join(', ') : 'None (user already has full access)')
+    console.log(
+      '🎯 Actions Performed:',
+      actionsPerformed.length > 0
+        ? actionsPerformed.join(', ')
+        : 'None (user already has full access)'
+    )
     console.log('💰 Final Balance:', updatedBalance, 'stars')
     console.log('📋 Subscription:', updatedDetails.subscriptionType || 'NONE')
-    console.log('✅ Subscription Active:', updatedDetails.isSubscriptionActive ? 'YES' : 'NO')
-    console.log('🚀 User has full access:', updatedDetails.isSubscriptionActive && updatedBalance >= MIN_BALANCE_THRESHOLD ? 'YES ✓' : 'NO ✗')
+    console.log(
+      '✅ Subscription Active:',
+      updatedDetails.isSubscriptionActive ? 'YES' : 'NO'
+    )
+    console.log(
+      '🚀 User has full access:',
+      updatedDetails.isSubscriptionActive &&
+        updatedBalance >= MIN_BALANCE_THRESHOLD
+        ? 'YES ✓'
+        : 'NO ✗'
+    )
     console.log('='.repeat(80))
-
   } catch (error) {
     console.error('\n❌ CRITICAL ERROR:', error.message)
     console.error('Stack:', error.stack)

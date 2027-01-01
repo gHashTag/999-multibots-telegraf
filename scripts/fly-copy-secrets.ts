@@ -12,7 +12,7 @@ const secretsToSet = [
   'BOT_TOKEN_4',
   'BOT_TOKEN_5',
   'BOT_TOKEN_6',
-  'BOT_TOKEN_7',  // Gaia bot
+  'BOT_TOKEN_7', // Gaia bot
   'BOT_TOKEN_8',
   'BOT_TOKEN_9',
   'BOT_TOKEN_10',
@@ -55,7 +55,9 @@ const secretsToSet = [
   'BFL_WEBHOOK_SECRET',
 ]
 
-async function loadSecretsFromInfisical(env: 'dev' | 'prod'): Promise<Record<string, string>> {
+async function loadSecretsFromInfisical(
+  env: 'dev' | 'prod'
+): Promise<Record<string, string>> {
   const clientId = process.env.INFISICAL_CLIENT_ID
   const clientSecret = process.env.INFISICAL_CLIENT_SECRET
   const projectId = process.env.INFISICAL_PROJECT_ID
@@ -65,7 +67,7 @@ async function loadSecretsFromInfisical(env: 'dev' | 'prod'): Promise<Record<str
   }
 
   const client = new InfisicalSDK({
-    siteUrl: process.env.INFISICAL_SITE_URL || 'https://app.infisical.com'
+    siteUrl: process.env.INFISICAL_SITE_URL || 'https://app.infisical.com',
   })
 
   await client.auth().universalAuth.login({ clientId, clientSecret })
@@ -73,7 +75,7 @@ async function loadSecretsFromInfisical(env: 'dev' | 'prod'): Promise<Record<str
   const result = await client.secrets().listSecrets({
     projectId,
     environment: env,
-    secretPath: '/'
+    secretPath: '/',
   })
 
   const secrets: Record<string, string> = {}
@@ -89,13 +91,19 @@ async function copySecretsToFly() {
 
   // Load from both environments
   const [devSecrets, prodSecrets] = await Promise.all([
-    loadSecretsFromInfisical('dev').catch(e => (console.log('⚠️ Dev secrets failed:', e), {})),
-    loadSecretsFromInfisical('prod').catch(e => (console.log('⚠️ Prod secrets failed:', e), {}))
+    loadSecretsFromInfisical('dev').catch(
+      e => (console.log('⚠️ Dev secrets failed:', e), {})
+    ),
+    loadSecretsFromInfisical('prod').catch(
+      e => (console.log('⚠️ Prod secrets failed:', e), {})
+    ),
   ])
 
   // Merge: dev takes priority, prod as fallback
   const allSecrets = { ...prodSecrets, ...devSecrets }
-  console.log(`📊 Dev: ${Object.keys(devSecrets).length}, Prod: ${Object.keys(prodSecrets).length}, Total: ${Object.keys(allSecrets).length}\n`)
+  console.log(
+    `📊 Dev: ${Object.keys(devSecrets).length}, Prod: ${Object.keys(prodSecrets).length}, Total: ${Object.keys(allSecrets).length}\n`
+  )
 
   // Collect requested secrets
   const secrets: Record<string, string> = {}
@@ -125,7 +133,8 @@ async function copySecretsToFly() {
 
   for (const [key, value] of Object.entries(secrets)) {
     try {
-      const result = await Bun.$`flyctl secrets set ${key}=${value} --app 999-multibots-v2`.quiet()
+      const result =
+        await Bun.$`flyctl secrets set ${key}=${value} --app 999-multibots-v2`.quiet()
 
       if (result.exitCode === 0) {
         console.log(`✅ ${key}: добавлен в Fly.io`)

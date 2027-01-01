@@ -5,7 +5,10 @@ declare module 't27-mcp' {
     description: string
     inputSchema: Record<string, unknown>
   }>
-  export function call(name: string, args: Record<string, unknown>): Promise<string>
+  export function call(
+    name: string,
+    args: Record<string, unknown>
+  ): Promise<string>
 }
 
 declare module 't27-mcp/service' {

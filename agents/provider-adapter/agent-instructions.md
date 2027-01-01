@@ -1,15 +1,19 @@
 # Provider Adapter Specialist Instructions
 
 ## Primary Goal
+
 Create functional, swappable provider adapters with circuit breakers and health monitoring.
 
 ## Key Responsibilities
 
 ### 1. Functional Adapter Pattern
+
 Each provider must implement a consistent interface:
 
 ```typescript
-export type GenerateVideo = (request: VideoRequest) => TaskEither<Error, VideoResult>
+export type GenerateVideo = (
+  request: VideoRequest
+) => TaskEither<Error, VideoResult>
 export type HealthCheck = () => TaskEither<Error, HealthStatus>
 
 export interface Provider {
@@ -24,6 +28,7 @@ export interface Provider {
 ```
 
 ### 2. Circuit Breaker Implementation
+
 Implement circuit breaker for fault tolerance:
 
 ```typescript
@@ -53,20 +58,24 @@ export const createCircuitBreaker = <T>(
     } catch (error) {
       incrementFailure()
       setCircuitState('OPEN')
-      return { _tag: 'Left', error: error instanceof Error ? error : new Error(String(error)) }
+      return {
+        _tag: 'Left',
+        error: error instanceof Error ? error : new Error(String(error)),
+      }
     }
   }
 }
 ```
 
 ### 3. Provider Implementation Example
+
 Create KieAiAdapter:
 
 ```typescript
 export const KieAiAdapter = (config: KieAiConfig): Provider => {
   const { apiKey, baseUrl, timeout = 30000 } = config
 
-  const generateVideo: GenerateVideo = (request) =>
+  const generateVideo: GenerateVideo = request =>
     pipe(
       validateVideoRequest(request),
       chain(buildKieAiPayload),
@@ -93,6 +102,7 @@ export const KieAiAdapter = (config: KieAiConfig): Provider => {
 ```
 
 ### 4. Provider Registry
+
 Create a functional provider registry:
 
 ```typescript
@@ -125,19 +135,16 @@ export const createProviderRegistry = (
     getProvider: (name: ProviderName) => registry.get(name),
     getProvidersByCapability: (mediaType: MediaType) =>
       Array.from(registry.entries())
-        .filter(([, provider]) =>
-          provider.capabilities.includes(mediaType)
-        )
+        .filter(([, provider]) => provider.capabilities.includes(mediaType))
         .map(([name, provider]) => ({ name, provider })),
     healthCheck: () =>
-      Promise.all(
-        Array.from(registry.values()).map(p => p.healthCheck())
-      )
+      Promise.all(Array.from(registry.values()).map(p => p.healthCheck())),
   }
 }
 ```
 
 ## Output Structure
+
 ```
 src/core/providers/
 ├── adapters/
@@ -159,6 +166,7 @@ src/core/providers/
 ```
 
 ## Success Criteria
+
 - [ ] All providers implement functional interface
 - [ ] Circuit breaker works for all providers
 - [ ] Health checks function correctly
@@ -169,7 +177,9 @@ src/core/providers/
 - [ ] Documentation complete
 
 ## Testing Requirements
+
 Write unit tests for:
+
 - Each provider adapter
 - Circuit breaker behavior
 - Health check functionality
@@ -178,6 +188,7 @@ Write unit tests for:
 - Load balancer
 
 Write integration tests for:
+
 - Provider API integration
 - Error handling
 - Fallback scenarios

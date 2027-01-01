@@ -1,21 +1,21 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
-import './BottomSheet.css';
+import { useRef, useEffect, useCallback, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
+import './BottomSheet.css'
 
 export interface BottomSheetProps {
-  isOpen: boolean;
-  onClose: () => void;
-  title?: string;
-  children: React.ReactNode;
+  isOpen: boolean
+  onClose: () => void
+  title?: string
+  children: React.ReactNode
   /** Стартовая высота. Дальше человек управляет ею сам — ручкой. */
-  height?: 'half' | 'full';
+  height?: 'half' | 'full'
 }
 
 /** Насколько нужно протянуть, чтобы состояние переключилось. */
-const DRAG_THRESHOLD = 60;
+const DRAG_THRESHOLD = 60
 /** Протяжка вниз из нижнего состояния на столько — закрыть. */
-const CLOSE_THRESHOLD = 100;
+const CLOSE_THRESHOLD = 100
 
 /**
  * Ступени. Их ДВЕ, а не три.
@@ -24,7 +24,7 @@ const CLOSE_THRESHOLD = 100;
  * full и half, вернуться в peek было нечем, а видно в ней почти ничего —
  * ровно то, что владелец описал словами «нижнее меню плохо видно».
  */
-const ORDER: Array<'half' | 'full'> = ['half', 'full'];
+const ORDER: Array<'half' | 'full'> = ['half', 'full']
 
 export function BottomSheet({
   isOpen,
@@ -33,11 +33,11 @@ export function BottomSheet({
   children,
   height = 'half',
 }: BottomSheetProps) {
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const startY = useRef(0);
-  const currentY = useRef(0);
-  const isDragging = useRef(false);
-  const moved = useRef(false);
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const startY = useRef(0)
+  const currentY = useRef(0)
+  const isDragging = useRef(false)
+  const moved = useRef(false)
 
   /**
    * Высота — состояние, а не константа.
@@ -51,55 +51,55 @@ export function BottomSheet({
    * экран, протяжка вверх раскрывает, вниз — складывает и на нижней ступени
    * закрывает.
    */
-  const [detent, setDetent] = useState<'half' | 'full'>(height);
+  const [detent, setDetent] = useState<'half' | 'full'>(height)
 
   // Каждое новое открытие начинается со стартовой высоты, а не с той, на
   // которой человек закрыл лист в прошлый раз.
   useEffect(() => {
-    if (isOpen) setDetent(height);
-  }, [isOpen, height]);
+    if (isOpen) setDetent(height)
+  }, [isOpen, height])
 
   const expand = useCallback(() => {
-    setDetent(d => ORDER[Math.min(ORDER.indexOf(d) + 1, ORDER.length - 1)]);
-  }, []);
+    setDetent(d => ORDER[Math.min(ORDER.indexOf(d) + 1, ORDER.length - 1)])
+  }, [])
 
   const collapse = useCallback(() => {
     setDetent(d => {
-      const i = ORDER.indexOf(d);
+      const i = ORDER.indexOf(d)
       if (i <= 0) {
-        onClose();
-        return d;
+        onClose()
+        return d
       }
-      return ORDER[i - 1];
-    });
-  }, [onClose]);
+      return ORDER[i - 1]
+    })
+  }, [onClose])
 
   /** Тап по ручке: полный экран и обратно. */
   const handleHandleClick = useCallback(() => {
-    if (moved.current) return; // это была протяжка, а не тап
-    setDetent(d => (d === 'full' ? 'half' : 'full'));
-  }, []);
+    if (moved.current) return // это была протяжка, а не тап
+    setDetent(d => (d === 'full' ? 'half' : 'full'))
+  }, [])
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    startY.current = e.touches[0].clientY;
-    currentY.current = e.touches[0].clientY;
-    isDragging.current = true;
-    moved.current = false;
-    if (sheetRef.current) sheetRef.current.style.transition = 'none';
-  }, []);
+    startY.current = e.touches[0].clientY
+    currentY.current = e.touches[0].clientY
+    isDragging.current = true
+    moved.current = false
+    if (sheetRef.current) sheetRef.current.style.transition = 'none'
+  }, [])
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!isDragging.current) return;
-    currentY.current = e.touches[0].clientY;
-    const deltaY = currentY.current - startY.current;
-    if (Math.abs(deltaY) > 4) moved.current = true;
+    if (!isDragging.current) return
+    currentY.current = e.touches[0].clientY
+    const deltaY = currentY.current - startY.current
+    if (Math.abs(deltaY) > 4) moved.current = true
 
     // Вверх лист не уезжает физически — вверх он РАСТЁТ, это делает смена
     // ступени на отпускании. За пальцем следует только движение вниз.
     if (deltaY > 0 && sheetRef.current) {
-      sheetRef.current.style.transform = `translateY(${deltaY}px)`;
+      sheetRef.current.style.transform = `translateY(${deltaY}px)`
     }
-  }, []);
+  }, [])
 
   /**
    * Сброс перетаскивания. Вынесен отдельно, потому что нужен ДВУМ событиям.
@@ -110,56 +110,56 @@ export function BottomSheet({
    * меняет высоту рывком вместо плавного хода.
    */
   const resetDrag = useCallback(() => {
-    isDragging.current = false;
+    isDragging.current = false
     if (sheetRef.current) {
-      sheetRef.current.style.transition = '';
+      sheetRef.current.style.transition = ''
       // transform снимается ВСЕГДА. Раньше при закрытии свайпом он оставался
       // уехавшим вниз, и следующее открытие рисовало лист за краем экрана —
       // визуально «панель больше не открывается».
-      sheetRef.current.style.transform = '';
+      sheetRef.current.style.transform = ''
     }
-    startY.current = 0;
-    currentY.current = 0;
-  }, []);
+    startY.current = 0
+    currentY.current = 0
+  }, [])
 
   const handleTouchEnd = useCallback(() => {
-    const deltaY = currentY.current - startY.current;
-    resetDrag();
+    const deltaY = currentY.current - startY.current
+    resetDrag()
 
     if (deltaY <= -DRAG_THRESHOLD) {
-      expand();
+      expand()
     } else if (deltaY >= CLOSE_THRESHOLD && detent === ORDER[0]) {
-      onClose();
+      onClose()
     } else if (deltaY >= DRAG_THRESHOLD) {
-      collapse();
+      collapse()
     }
-  }, [detent, expand, collapse, onClose, resetDrag]);
+  }, [detent, expand, collapse, onClose, resetDrag])
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose();
-    };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [isOpen, onClose]);
+      if (e.key === 'Escape' && isOpen) onClose()
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [isOpen, onClose])
 
   // Внутри Telegram скроллит #root, а не body (styles/telegram.css), поэтому
   // блокировка только body не работала: фон продолжал ехать под открытым
   // листом. Ставим класс на html и глушим оба.
   useEffect(() => {
-    const html = document.documentElement;
+    const html = document.documentElement
     if (isOpen) {
-      html.classList.add('sheet-open');
-      document.body.style.overflow = 'hidden';
+      html.classList.add('sheet-open')
+      document.body.style.overflow = 'hidden'
     } else {
-      html.classList.remove('sheet-open');
-      document.body.style.overflow = '';
+      html.classList.remove('sheet-open')
+      document.body.style.overflow = ''
     }
     return () => {
-      html.classList.remove('sheet-open');
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+      html.classList.remove('sheet-open')
+      document.body.style.overflow = ''
+    }
+  }, [isOpen])
 
   /**
    * Портал в body. Без него z-index — обещание, а не гарантия: .page-transition
@@ -192,7 +192,11 @@ export function BottomSheet({
           onTouchEnd={handleTouchEnd}
           onTouchCancel={resetDrag}
           onClick={handleHandleClick}
-          aria-label={detent === 'full' ? 'Свернуть панель' : 'Раскрыть панель на весь экран'}
+          aria-label={
+            detent === 'full'
+              ? 'Свернуть панель'
+              : 'Раскрыть панель на весь экран'
+          }
           aria-expanded={detent === 'full'}
         >
           <span className="bottomsheet-handle-bar" />
@@ -215,7 +219,7 @@ export function BottomSheet({
       </div>
     </>,
     document.body
-  );
+  )
 }
 
-export default BottomSheet;
+export default BottomSheet

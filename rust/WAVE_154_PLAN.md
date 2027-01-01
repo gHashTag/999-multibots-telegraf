@@ -11,6 +11,7 @@
 **Problem:** 4 handlers in `SILVER-RING-SN00` call `msg.text().unwrap().to_string()` without checking if the message actually contains text. If the user sends a photo, sticker, or voice message while in these states, the bot panics.
 
 **Files:**
+
 - `SILVER-RING-SN00/src/instagram_scraping.rs:24`
 - `SILVER-RING-SN00/src/instagram_parser.rs:25`
 - `SILVER-RING-SN00/src/neuro_coder.rs:27`
@@ -25,6 +26,7 @@
 **Problem:** Most AI providers (`openai`, `fal`, `hedra`, `kie`, `elevenlabs`, `midjourney`, `heygen`) implement `cancel()` as a silent no-op returning `Ok(())`. This misleads callers into believing resources were freed while upstream providers continue charging.
 
 **Files:**
+
 - `SILVER-RING-AI00/src/providers/{openai,fal,hedra,kie,elevenlabs,midjourney,heygen}.rs`
 
 **Fix:** Replace `Ok(())` with a clear `AppError::Ai(AiError::Provider { ... })` stating that cancellation is not supported by the provider.
@@ -46,6 +48,7 @@
 **Problem:** `morphing.rs` and `train_flux_model.rs` use `state.images.clone().unwrap_or_default()`. An empty images list bypasses the `images.len() >= N` guard in some code paths and can cause downstream failures.
 
 **Files:**
+
 - `SILVER-RING-SN00/src/morphing.rs:41,111,166`
 - `SILVER-RING-SN00/src/train_flux_model.rs:40`
 

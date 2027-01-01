@@ -11,6 +11,7 @@
 **Problem:** `rings/SILVER-RING-DB00/src/repository.rs` lines 294 and 314 called `active.balance.unwrap()` inside SeaORM ActiveModel updates. If a user row has `balance = NULL` (migrated from an old schema or corrupted), the worker thread panics, leaving jobs stuck.
 
 **Fix:** Extracted `user.balance` **before** converting the model into an ActiveModel:
+
 ```rust
 let current_balance = user.balance;
 let mut active: u::ActiveModel = user.into();
@@ -42,9 +43,11 @@ active.balance = Set(current_balance - amount);
 **Problem:** 34 callback-query handlers in `SILVER-RING-SN00/src/` called `q.chat_id().unwrap()`. Callback queries sent from inline keyboards in channels or from older Telegram clients may lack a chat context, causing dispatcher task panics.
 
 **Files fixed (34 files):**
+
 - `avatar_brain.rs`, `ai_photoshop.rs`, `ai_reels.rs`, `ai_cover.rs`, `cancel_predictions.rs`, `avatar_transform.rs`, `digital_avatar_body.rs`, `face_swap.rs`, `flux_kontext.rs`, `chat_with_avatar.rs`, `fal_render.rs`, `image_upscaler.rs`, `heygen_render.rs`, `hedra_render.rs`, `improve_prompt.rs`, `image_to_prompt.rs`, `image_to_video.rs`, `morphing.rs`, `music_generation.rs`, `remove_bg.rs`, `payment.rs`, `subscription.rs`, `neuro_photo.rs`, `lip_sync.rs`, `text_to_video.rs`, `text_to_speech.rs`, `size.rs`, `video_transcription.rs`, `voice_avatar.rs`, `text_to_image.rs`, `train_flux_model.rs`, `video_duration.rs`, `select_model.rs`, `voice_training.rs`
 
 **Fix:** Replaced all occurrences with:
+
 ```rust
 let chat_id = match q.chat_id() {
     Some(id) => id,
@@ -61,6 +64,7 @@ let chat_id = match q.chat_id() {
 **Problem:** SN00 message handlers accepted arbitrarily long text strings and forwarded them to downstream AI providers or the DB without truncation, risking DoS, high API bills, and DB column overflows.
 
 **Files fixed (9 handlers):**
+
 - `text_to_image.rs` (prompt step)
 - `text_to_video.rs` (prompt step)
 - `music_generation.rs` (prompt step)
@@ -72,6 +76,7 @@ let chat_id = match q.chat_id() {
 - `instagram_parser.rs` (profile URL)
 
 **Fix:** Added a uniform guard after text extraction:
+
 ```rust
 if text.len() > 4000 {
     let err = if lang.is_russian() { "❌ Текст слишком длинный. Максимум 4000 символов." }
@@ -90,6 +95,7 @@ if text.len() > 4000 {
 **Problem:** AI provider error response bodies used `unwrap_or_default()`, silently dropping error content. HeyGen status parsing also silently defaulted missing status fields.
 
 **Files fixed:**
+
 - `fal.rs` (2 error body reads) — replaced `unwrap_or_default()` with `unwrap_or_else` that logs and formats a readable placeholder.
 - `heygen.rs` (status field) — replaced `data.status.unwrap_or_default()` with `ok_or_else(...)?` returning a clear `AiError::InvalidResponse`.
 - `heygen.rs` (avatars list) — replaced `unwrap_or_default()` with `ok_or_else(...)?` so missing data surfaces as an explicit error.
@@ -136,8 +142,8 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 ## Three Cooperation Options for Next Wave
 
-| Option | Focus | Effort | Security Impact |
-|--------|-------|--------|-----------------|
-| **A. Background task supervision** | Add `JoinHandle` monitoring with panic-aware respawn loops for all `tokio::spawn` sites in `main.rs` | Medium | High — prevents silent bot death after panics |
-| **B. reqwest builder expect + remaining input guards** | Replace all `build().unwrap_or_default()` with `expect()` in provider constructors; extend 4000-char guard to remaining ~20 handlers | Medium | Medium — closes silent config failure paths and paste-bomb vectors |
-| **C. Repository defensive guards** | Add `NOT NULL` assertions and `CHECK` constraints on `users.balance`, transaction enums, and generation status fields at the DB boundary | Medium | High — prevents NULL corruption from ever reaching Rust code |
+| Option                                                 | Focus                                                                                                                                    | Effort | Security Impact                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
+| **A. Background task supervision**                     | Add `JoinHandle` monitoring with panic-aware respawn loops for all `tokio::spawn` sites in `main.rs`                                     | Medium | High — prevents silent bot death after panics                      |
+| **B. reqwest builder expect + remaining input guards** | Replace all `build().unwrap_or_default()` with `expect()` in provider constructors; extend 4000-char guard to remaining ~20 handlers     | Medium | Medium — closes silent config failure paths and paste-bomb vectors |
+| **C. Repository defensive guards**                     | Add `NOT NULL` assertions and `CHECK` constraints on `users.balance`, transaction enums, and generation status fields at the DB boundary | Medium | High — prevents NULL corruption from ever reaching Rust code       |

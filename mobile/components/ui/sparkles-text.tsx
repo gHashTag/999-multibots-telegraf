@@ -1,9 +1,9 @@
-"use client"
+'use client'
 
-import { CSSProperties, useEffect, useState } from "react"
-import { motion } from "framer-motion"
+import { CSSProperties, useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 
-import { cn } from "../../lib/utils"
+import { cn } from '../../lib/utils'
 
 interface Sparkle {
   id: string
@@ -51,7 +51,7 @@ interface SparklesTextProps {
 
 export const SparklesText: React.FC<SparklesTextProps> = ({
   children,
-  colors = { first: "var(--brand-color)", second: "var(--brand-color)" },
+  colors = { first: 'var(--brand-color)', second: 'var(--brand-color)' },
   className,
   sparklesCount = 10,
   ...props
@@ -76,8 +76,8 @@ export const SparklesText: React.FC<SparklesTextProps> = ({
     }
 
     const updateStars = () => {
-      setSparkles((currentSparkles) =>
-        currentSparkles.map((star) => {
+      setSparkles(currentSparkles =>
+        currentSparkles.map(star => {
           if (star.lifespan <= 0) {
             return generateStar()
           } else {
@@ -95,16 +95,16 @@ export const SparklesText: React.FC<SparklesTextProps> = ({
 
   return (
     <span
-      className={cn("relative inline-block", className)}
+      className={cn('relative inline-block', className)}
       {...props}
       style={
         {
-          "--sparkles-first-color": `${colors.first}`,
-          "--sparkles-second-color": `${colors.second}`,
+          '--sparkles-first-color': `${colors.first}`,
+          '--sparkles-second-color': `${colors.second}`,
         } as CSSProperties
       }
     >
-      {sparkles.map((sparkle) => (
+      {sparkles.map(sparkle => (
         <Sparkle key={sparkle.id} {...sparkle} />
       ))}
       <strong>{children}</strong>

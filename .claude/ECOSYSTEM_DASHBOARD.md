@@ -7,16 +7,19 @@
 ## 📊 Component Status
 
 ### Skills (19 total)
+
 - 🟢 Operational: 18
 - 🟡 Degraded: 1
 - 🔴 Failed: 0
 
 ### Agents (18 total)
+
 - 🟢 Operational: 18
 - 🟡 Degraded: 0
 - 🔴 Failed: 0
 
 ### Commands (5 total)
+
 - 🟢 Available: 5
 
 ## 📈 Performance Metrics
@@ -28,8 +31,8 @@
 
 ## 🚨 Alerts & Warnings
 
-⚠️  **telegram-scenes-master**: Duplicate skill detected
-   → Action: Review and potentially remove
+⚠️ **telegram-scenes-master**: Duplicate skill detected
+→ Action: Review and potentially remove
 
 ## 🔧 Quick Actions
 

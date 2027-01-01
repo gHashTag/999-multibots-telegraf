@@ -3,31 +3,31 @@
 // Animated button with long-press menu
 // ===============================
 
-import { useState, useCallback, memo } from 'react';
-import { createPortal } from 'react-dom';
-import { Plus, Loader2, Check } from 'lucide-react';
-import { useLongPress } from '@/hooks/useLongPress';
-import { useLanguage } from '@/hooks/useLanguage';
-import './AddToTimelineButton.css';
+import { useState, useCallback, memo } from 'react'
+import { createPortal } from 'react-dom'
+import { Plus, Loader2, Check } from 'lucide-react'
+import { useLongPress } from '@/hooks/useLongPress'
+import { useLanguage } from '@/hooks/useLanguage'
+import './AddToTimelineButton.css'
 
-type ButtonState = 'idle' | 'adding' | 'done';
-type AddOption = 'start' | 'end' | 'playhead' | 'replace';
+type ButtonState = 'idle' | 'adding' | 'done'
+type AddOption = 'start' | 'end' | 'playhead' | 'replace'
 
 interface AddToTimelineButtonProps {
   /** Called when quick add (tap) */
-  onAdd: (option: AddOption) => void | Promise<void>;
+  onAdd: (option: AddOption) => void | Promise<void>
   /** Called on hover start (for ghost preview) */
-  onHoverStart?: () => void;
+  onHoverStart?: () => void
   /** Called on hover end */
-  onHoverEnd?: () => void;
+  onHoverEnd?: () => void
   /** Size variant */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg'
   /** Additional CSS class */
-  className?: string;
+  className?: string
   /** Whether to show long-press menu */
-  showMenu?: boolean;
+  showMenu?: boolean
   /** Is there a selected item to replace */
-  hasSelection?: boolean;
+  hasSelection?: boolean
 }
 
 export const AddToTimelineButton = memo(function AddToTimelineButton({
@@ -39,80 +39,89 @@ export const AddToTimelineButton = memo(function AddToTimelineButton({
   showMenu = true,
   hasSelection = false,
 }: AddToTimelineButtonProps) {
-  const { t } = useLanguage();
-  const [state, setState] = useState<ButtonState>('idle');
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const { t } = useLanguage()
+  const [state, setState] = useState<ButtonState>('idle')
+  const [menuPosition, setMenuPosition] = useState<{
+    x: number
+    y: number
+  } | null>(null)
 
   const handleQuickAdd = useCallback(async () => {
-    if (state !== 'idle') return;
+    if (state !== 'idle') return
 
-    setState('adding');
+    setState('adding')
     try {
-      await onAdd('playhead');
-      setState('done');
+      await onAdd('playhead')
+      setState('done')
       // Haptic feedback
       if ('vibrate' in navigator) {
-        navigator.vibrate(50);
+        navigator.vibrate(50)
       }
-      setTimeout(() => setState('idle'), 500);
+      setTimeout(() => setState('idle'), 500)
     } catch {
-      setState('idle');
+      setState('idle')
     }
-  }, [onAdd, state]);
+  }, [onAdd, state])
 
-  const handleMenuSelect = useCallback(async (option: AddOption) => {
-    setMenuPosition(null);
-    if (state !== 'idle') return;
+  const handleMenuSelect = useCallback(
+    async (option: AddOption) => {
+      setMenuPosition(null)
+      if (state !== 'idle') return
 
-    setState('adding');
-    try {
-      await onAdd(option);
-      setState('done');
-      if ('vibrate' in navigator) {
-        navigator.vibrate(50);
+      setState('adding')
+      try {
+        await onAdd(option)
+        setState('done')
+        if ('vibrate' in navigator) {
+          navigator.vibrate(50)
+        }
+        setTimeout(() => setState('idle'), 500)
+      } catch {
+        setState('idle')
       }
-      setTimeout(() => setState('idle'), 500);
-    } catch {
-      setState('idle');
-    }
-  }, [onAdd, state]);
+    },
+    [onAdd, state]
+  )
 
-  const handleLongPress = useCallback((e: React.TouchEvent | React.MouseEvent) => {
-    const target = e.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
+  const handleLongPress = useCallback(
+    (e: React.TouchEvent | React.MouseEvent) => {
+      const target = e.currentTarget as HTMLElement
+      const rect = target.getBoundingClientRect()
 
-    // Position menu below the button
-    setMenuPosition({
-      x: rect.left + rect.width / 2,
-      y: rect.bottom + 8,
-    });
-  }, []);
+      // Position menu below the button
+      setMenuPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.bottom + 8,
+      })
+    },
+    []
+  )
 
   const longPressHandlers = useLongPress({
     threshold: 500,
     onLongPress: showMenu ? handleLongPress : () => {},
     onClick: handleQuickAdd,
-  });
+  })
 
   const closeMenu = useCallback(() => {
-    setMenuPosition(null);
-  }, []);
+    setMenuPosition(null)
+  }, [])
 
   // Size classes
   const sizeClasses = {
     sm: 'add-btn--sm',
     md: 'add-btn--md',
     lg: 'add-btn--lg',
-  };
+  }
 
   // Icon sizes
   const iconSizes = {
     sm: 12,
     md: 16,
     lg: 20,
-  };
+  }
 
-  const Icon = state === 'adding' ? Loader2 : state === 'done' ? Check : Plus;
+  const Icon = state === 'adding' ? Loader2 : state === 'done' ? Check : Plus
 
   return (
     <>
@@ -120,9 +129,9 @@ export const AddToTimelineButton = memo(function AddToTimelineButton({
         className={`add-timeline-btn ${sizeClasses[size]} add-btn--${state} ${className}`}
         {...longPressHandlers}
         onMouseEnter={onHoverStart}
-        onMouseLeave={(e) => {
-          onHoverEnd?.();
-          longPressHandlers.onMouseLeave(e);
+        onMouseLeave={e => {
+          onHoverEnd?.()
+          longPressHandlers.onMouseLeave(e)
         }}
         disabled={state !== 'idle'}
         title={t('generate.addToTimeline')}
@@ -141,27 +150,33 @@ export const AddToTimelineButton = memo(function AddToTimelineButton({
         />
       )}
     </>
-  );
-});
+  )
+})
 
 // ===============================
 // AddMenuPopup Component
 // ===============================
 
 interface AddMenuPopupProps {
-  x: number;
-  y: number;
-  onSelect: (option: AddOption) => void;
-  onClose: () => void;
-  hasSelection?: boolean;
+  x: number
+  y: number
+  onSelect: (option: AddOption) => void
+  onClose: () => void
+  hasSelection?: boolean
 }
 
-function AddMenuPopup({ x, y, onSelect, onClose, hasSelection }: AddMenuPopupProps) {
-  const { t } = useLanguage();
+function AddMenuPopup({
+  x,
+  y,
+  onSelect,
+  onClose,
+  hasSelection,
+}: AddMenuPopupProps) {
+  const { t } = useLanguage()
 
   // Adjust position to stay within viewport
-  const adjustedX = Math.min(x, window.innerWidth - 160);
-  const adjustedY = Math.min(y, window.innerHeight - 200);
+  const adjustedX = Math.min(x, window.innerWidth - 160)
+  const adjustedY = Math.min(y, window.innerHeight - 200)
 
   return createPortal(
     <>
@@ -177,10 +192,7 @@ function AddMenuPopup({ x, y, onSelect, onClose, hasSelection }: AddMenuPopupPro
           transform: 'translateX(-50%)',
         }}
       >
-        <button
-          className="add-menu-item"
-          onClick={() => onSelect('start')}
-        >
+        <button className="add-menu-item" onClick={() => onSelect('start')}>
           {t('timeline.addToStart') || 'Add to Start'}
         </button>
 
@@ -191,10 +203,7 @@ function AddMenuPopup({ x, y, onSelect, onClose, hasSelection }: AddMenuPopupPro
           {t('timeline.addAtPlayhead') || 'Add at Playhead'}
         </button>
 
-        <button
-          className="add-menu-item"
-          onClick={() => onSelect('end')}
-        >
+        <button className="add-menu-item" onClick={() => onSelect('end')}>
           {t('timeline.addToEnd') || 'Add to End'}
         </button>
 
@@ -212,5 +221,5 @@ function AddMenuPopup({ x, y, onSelect, onClose, hasSelection }: AddMenuPopupPro
       </div>
     </>,
     document.body
-  );
+  )
 }

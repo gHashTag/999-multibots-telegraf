@@ -1,13 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       screens: {
-        'xs': '480px',
+        xs: '480px',
         '3xl': '1920px',
       },
       colors: {
@@ -17,7 +14,7 @@ export default {
         'vibee-amber': '#f59e0b',
         'vibee-amber-light': '#fbbf24',
         'vibee-amber-dark': '#d97706',
-      }
+      },
     },
   },
   plugins: [],

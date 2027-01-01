@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Three foundational gaps in the web-tier security posture were closed.  All HTTP responses now carry a restrictive `Content-Security-Policy` and a `Referrer-Policy` that prevents URL leakage.  Webhook secrets are stored in zeroising `SecretString` containers.  Sanitized error responses carry `Cache-Control: no-cache, no-store, must-revalidate` so browsers and CDNs do not retain 4xx/5xx bodies.
+Three foundational gaps in the web-tier security posture were closed. All HTTP responses now carry a restrictive `Content-Security-Policy` and a `Referrer-Policy` that prevents URL leakage. Webhook secrets are stored in zeroising `SecretString` containers. Sanitized error responses carry `Cache-Control: no-cache, no-store, must-revalidate` so browsers and CDNs do not retain 4xx/5xx bodies.
 
 ---
 
@@ -16,7 +16,7 @@ Three foundational gaps in the web-tier security posture were closed.  All HTTP 
 
 **File:** `rings/BRONZE-RING-SRV/src/router.rs`
 
-**Weakness:** The `edge_hardening` Axum middleware injected `X-Frame-Options` and `X-Content-Type-Options`, but omitted `Content-Security-Policy` and `Referrer-Policy`.  An attacker who discovered an XSS vector or who could coax a user into clicking a crafted link could exfiltrate sensitive URL parameters (including signed tokens) to third-partyreferrers, or embed the application in a click-jacking frame.
+**Weakness:** The `edge_hardening` Axum middleware injected `X-Frame-Options` and `X-Content-Type-Options`, but omitted `Content-Security-Policy` and `Referrer-Policy`. An attacker who discovered an XSS vector or who could coax a user into clicking a crafted link could exfiltrate sensitive URL parameters (including signed tokens) to third-partyreferrers, or embed the application in a click-jacking frame.
 
 **Remediation:** Extended `edge_hardening` to inject:
 
@@ -43,9 +43,10 @@ Also added the same headers plus `Cache-Control: no-cache, no-store, must-revali
 
 **File:** `rings/BRONZE-RING-SRV/src/router.rs`, `rings/BRONZE-RING-SRV/src/webhooks.rs`, `rings/BRONZE-RING-SRV/Cargo.toml`
 
-**Weakness:** `AppState.webhook_secrets` was a `HashMap<String, String>`.  Webhook secrets loaded from environment variables lived in plaintext heap allocations with no zeroisation on drop.  A core dump, swap file, or memory-scraping incident could recover these high-entropy signing keys.
+**Weakness:** `AppState.webhook_secrets` was a `HashMap<String, String>`. Webhook secrets loaded from environment variables lived in plaintext heap allocations with no zeroisation on drop. A core dump, swap file, or memory-scraping incident could recover these high-entropy signing keys.
 
 **Remediation:**
+
 1. Added `secrecy = "0.8"` to `Cargo.toml`.
 2. Changed `AppState.webhook_secrets` to `HashMap<String, SecretString>`.
 3. Updated `load_webhook_secret` to return `Option<SecretString>`:
@@ -68,7 +69,7 @@ Also added the same headers plus `Cache-Control: no-cache, no-store, must-revali
 
 **File:** `rings/BRONZE-RING-SRV/src/router.rs`
 
-**Weakness:** `build_sanitized_response` constructed opaque 4xx/5xx bodies but did not set `Cache-Control`.  Reverse proxies or browsers could cache these error pages, making it harder to recover from transient failures and potentially exposing stale error details.
+**Weakness:** `build_sanitized_response` constructed opaque 4xx/5xx bodies but did not set `Cache-Control`. Reverse proxies or browsers could cache these error pages, making it harder to recover from transient failures and potentially exposing stale error details.
 
 **Remediation:** Added to `build_sanitized_response`:
 

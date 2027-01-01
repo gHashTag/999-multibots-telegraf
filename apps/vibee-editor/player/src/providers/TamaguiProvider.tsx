@@ -13,9 +13,7 @@ interface TamaguiProviderProps {
 export function TamaguiProvider({ children }: TamaguiProviderProps) {
   return (
     <TamaguiProviderCore config={config} defaultTheme="dark">
-      <Theme name="dark">
-        {children}
-      </Theme>
+      <Theme name="dark">{children}</Theme>
     </TamaguiProviderCore>
   )
 }

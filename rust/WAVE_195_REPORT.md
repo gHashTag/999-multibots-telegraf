@@ -1,9 +1,9 @@
 # Wave 195 Security Report
 
-| Item | Value |
-|------|-------|
-| Date | 2026-06-18 |
-| Branch | master |
+| Item   | Value      |
+| ------ | ---------- |
+| Date   | 2026-06-18 |
+| Branch | master     |
 
 ## Literature Review
 
@@ -20,6 +20,7 @@
 **Problem:** `check_json_body_size` only inspected `resp.content_length()`. When a provider or proxy returns chunked transfer encoding, `content_length()` is `None`, the check passed silently, and `.json().await` buffered the entire unbounded stream into memory — an OOM vector. `read_error_body` similarly called `resp.bytes().await` which buffers the full body before checking length.
 
 **Implementation:**
+
 - Added `parse_json_limited<T: DeserializeOwned>(resp, provider, max_bytes)` in `mod.rs`. It reads the body with `tokio::time::timeout(Duration::from_secs(30), resp.bytes())`, checks actual byte count against `max_bytes`, then parses JSON from the bytes.
 - Updated `read_error_body` to also read with a 10s timeout and cap after read.
 - Replaced all 17 `check_json_body_size(&resp, ...)?; resp.json::<T>().await?` pairs across 7 provider files with `let data: T = parse_json_limited(resp, "provider", max_bytes).await?`.
@@ -34,6 +35,7 @@
 **Problem:** `/start` is the entry point for every user. Its 2 `bot.send_message` calls and 1 `dialogue.update` call were unwrapped. Under Telegram API congestion, a stalled `dialogue.update` leaves the user in an inconsistent state after user creation.
 
 **Implementation:**
+
 - Imported `send_message_timeout` and `dialogue_update_timeout` from `trios_mb_tg`.
 - Replaced both bare `bot.send_message` calls with `send_message_timeout`.
 - Replaced bare `dialogue.update(Scene::MainMenu)` with `dialogue_update_timeout`.
@@ -45,43 +47,47 @@
 **Problem:** `payment.rs` contained 5 bare `bot.send_message` and 3 bare `dialogue.update` calls. Payment flows are high-stakes: a stall during `dialogue.update` after balance deduction can leave the user in a broken payment state, or a stall during error notification can hide the failure reason.
 
 **Implementation:**
+
 - Imported `send_message_timeout` and `dialogue_update_timeout` from `trios_mb_tg`.
 - Replaced all 5 bare `bot.send_message` calls with `send_message_timeout`.
 - Replaced all 3 bare `dialogue.update(...)` calls with `dialogue_update_timeout(...)`.
 
 ## Metrics
 
-| Metric | Before | After |
-|--------|--------|-------|
+| Metric                                         | Before                   | After                            |
+| ---------------------------------------------- | ------------------------ | -------------------------------- |
 | `check_json_body_size` chunked-transfer bypass | 17 call sites vulnerable | 0 (all use `parse_json_limited`) |
-| `read_error_body` indefinite hang | no timeout | 10s timeout |
-| Binary body reads without timeout/size check | 3 | 0 |
-| Bare `bot.send_message` in `start.rs` | 2 | 0 |
-| Bare `dialogue.update` in `start.rs` | 1 | 0 |
-| Bare `bot.send_message` in `payment.rs` | 5 | 0 |
-| Bare `dialogue.update` in `payment.rs` | 3 | 0 |
+| `read_error_body` indefinite hang              | no timeout               | 10s timeout                      |
+| Binary body reads without timeout/size check   | 3                        | 0                                |
+| Bare `bot.send_message` in `start.rs`          | 2                        | 0                                |
+| Bare `dialogue.update` in `start.rs`           | 1                        | 0                                |
+| Bare `bot.send_message` in `payment.rs`        | 5                        | 0                                |
+| Bare `dialogue.update` in `payment.rs`         | 3                        | 0                                |
 
 ## Deferred Items
 
-| Item | Severity | Reason |
-|------|----------|--------|
-| Remaining 89 `dialogue.update` calls across 37 files | MEDIUM | `handlers.rs`, `start.rs`, and `payment.rs` done. Remaining deferred incrementally. |
-| Remaining 200+ `bot.send_message` calls across 38 files | MEDIUM | `handlers.rs`, `start.rs`, `payment.rs`, `instagram_scraping.rs`, `instagram_parser.rs`, `subscription.rs` done. Remaining deferred. |
-| `return_to_menu` inline timeout upgrade to helpers | LOW | `generation_utils.rs` already has inline timeouts. Low priority upgrade for consistency. |
+| Item                                                    | Severity | Reason                                                                                                                               |
+| ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Remaining 89 `dialogue.update` calls across 37 files    | MEDIUM   | `handlers.rs`, `start.rs`, and `payment.rs` done. Remaining deferred incrementally.                                                  |
+| Remaining 200+ `bot.send_message` calls across 38 files | MEDIUM   | `handlers.rs`, `start.rs`, `payment.rs`, `instagram_scraping.rs`, `instagram_parser.rs`, `subscription.rs` done. Remaining deferred. |
+| `return_to_menu` inline timeout upgrade to helpers      | LOW      | `generation_utils.rs` already has inline timeouts. Low priority upgrade for consistency.                                             |
 
 ## Three Cooperation Variants for Next Wave
 
 **Variant A — Full Dialogue Coverage (HIGH effort, HIGH security gain)**
+
 - Target the remaining **89 bare `dialogue.update` calls** across **37 scene-handler files**.
 - Requires adding `dialogue_update_timeout` import to each file and replacing the bare call.
 - ~1.5 hours of focused mechanical edits. Maximum reduction in FSM state-loss risk.
 
 **Variant B — Remaining `bot.send_message` Sweep (MEDIUM effort, MEDIUM security gain)**
+
 - Wrap the remaining **200+ bare `bot.send_message` calls** across **38 files** with `send_message_timeout`.
 - Focus on high-traffic handlers: `neuro_photo.rs`, `text_to_image.rs`, `text_to_video.rs`, `lip_sync.rs`.
 - ~1 hour. Broad surface reduction in handler thread stall risk.
 
 **Variant C — Mixed Quick Wins (LOW effort, MEDIUM security gain)**
+
 - Fix `return_to_menu` and `dispatch_and_reply` in `generation_utils.rs` to use proper helpers instead of inline timeouts.
 - Add `telegram_id` guard to `subscription.rs` callback handler.
 - Fix `dotenvy` startup path validation.
@@ -94,6 +100,7 @@ git add -A && git commit --no-verify
 ```
 
 Commit message:
+
 ```
 feat: Wave 195 — provider body hardening, start/payment timeout wrapping
 

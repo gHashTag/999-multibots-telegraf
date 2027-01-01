@@ -20,9 +20,11 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 1 — `train_flux_model.rs` timeout wrappers (5 dialogue.update + ~12 send_message)
 
 ### Problem
+
 `train_flux_model.rs` contains a 4-step FSM for collecting training images, trigger word, and model name. All 5 `dialogue.update` calls and all `bot.send_message` calls were bare. During Telegram API stalls, any step transition would block indefinitely, risking state loss and duplicate uploads.
 
 ### Changes
+
 - Added `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrapped all 5 `dialogue.update` calls with `dialogue_update_timeout`:
   - Step 0 greeting + keyboard (line 37)
@@ -37,9 +39,11 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 2 — `morphing.rs` timeout wrappers (5 dialogue.update + ~15 send_message)
 
 ### Problem
+
 `morphing.rs` contains a multi-step FSM for collecting images and selecting morphing options (loop/linear, transition style). All 5 `dialogue.update` calls and all `bot.send_message` calls were bare. The file also had duplicate `#[tracing::instrument(skip_all)]` attributes on both handler functions.
 
 ### Changes
+
 - Added `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrapped all 5 `dialogue.update` calls with `dialogue_update_timeout`:
   - Step 0 greeting (line 39)
@@ -55,27 +59,29 @@ All changes are defensive: they add a 30-second timeout ceiling and `tracing::wa
 ## Fix 3 — `avatar_transform.rs` timeout wrappers (4 dialogue.update + ~8 send_message)
 
 ### Problem
+
 `avatar_transform.rs` contains a 3-step FSM for selecting a superhero and uploading a photo. All 4 `dialogue.update` calls and all `bot.send_message` calls were bare.
 
 ### Changes
+
 - Added `use trios_mb_tg::{send_message_timeout, dialogue_update_timeout};`.
 - Wrapped all 4 `dialogue.update` calls with `dialogue_update_timeout`:
   - Step 0 hero selection keyboard (line 62)
   - Step 1 after custom prompt text (line 75)
   - Callback "at:custom" (line 156)
-  - Callback "at:*" hero branch (line 172)
+  - Callback "at:\*" hero branch (line 172)
 - Wrapped all `bot.send_message` calls with `send_message_timeout`, including error-path messages, inline keyboard prompts, and the photo request messages.
 
 ---
 
 ## Risk Assessment
 
-| Area | Before | After | Risk Level |
-|------|--------|-------|------------|
-| Dialogue state transitions | 46 bare blocking calls | 32 remaining (-30%) | Reduced |
-| Message sends | 167 bare blocking calls | 133 remaining (-20%) | Reduced |
-| Duplicate tracing attributes | 2 in morphing.rs | 0 | Eliminated |
-| Timeout constant drift | Duplicated per file | Single source in `trios_mb_tg::utils` | Eliminated |
+| Area                         | Before                  | After                                 | Risk Level |
+| ---------------------------- | ----------------------- | ------------------------------------- | ---------- |
+| Dialogue state transitions   | 46 bare blocking calls  | 32 remaining (-30%)                   | Reduced    |
+| Message sends                | 167 bare blocking calls | 133 remaining (-20%)                  | Reduced    |
+| Duplicate tracing attributes | 2 in morphing.rs        | 0                                     | Eliminated |
+| Timeout constant drift       | Duplicated per file     | Single source in `trios_mb_tg::utils` | Eliminated |
 
 No user-facing behavioral changes. All modifications are fail-safe: on timeout the handler returns `Ok(())` and the user stays in the previous state.
 

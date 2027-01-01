@@ -26,7 +26,7 @@ const expectedDirs = [
   'broadcast',
   'render',
   'render/helpers',
-  'existing'
+  'existing',
 ]
 
 let dirsPassed = true
@@ -40,7 +40,11 @@ for (const dir of expectedDirs) {
   }
 }
 
-console.log(dirsPassed ? '\n✅ Directory structure is correct\n' : '\n❌ Some directories missing\n')
+console.log(
+  dirsPassed
+    ? '\n✅ Directory structure is correct\n'
+    : '\n❌ Some directories missing\n'
+)
 
 // Test 2: Check for external dependencies
 console.log('🌐 Test 2: Checking for external dependencies...')
@@ -49,26 +53,37 @@ const externalPatterns = [
   '999-agents.site',
   'SERVER_API_URL',
   'axios.post.*999-agents',
-  'axios.get.*999-agents'
+  'axios.get.*999-agents',
 ]
 
 let hasExternalDeps = false
 for (const pattern of externalPatterns) {
   try {
-    const result = execSync(`grep -r "${pattern}" ${FUNCTIONS_DIR} 2>/dev/null | wc -l`, { encoding: 'utf8' })
+    const result = execSync(
+      `grep -r "${pattern}" ${FUNCTIONS_DIR} 2>/dev/null | wc -l`,
+      { encoding: 'utf8' }
+    )
     const count = parseInt(result.trim())
     if (count > 0) {
       console.log(`  ⚠️  Found ${count} references to: ${pattern}`)
       hasExternalDeps = true
 
       // Show first 3 occurrences
-      const occurrences = execSync(`grep -r "${pattern}" ${FUNCTIONS_DIR} 2>/dev/null | head -3`, { encoding: 'utf8' })
+      const occurrences = execSync(
+        `grep -r "${pattern}" ${FUNCTIONS_DIR} 2>/dev/null | head -3`,
+        { encoding: 'utf8' }
+      )
       if (occurrences) {
         console.log('     Examples:')
-        occurrences.split('\n').filter(l => l).forEach(line => {
-          const [file, ...rest] = line.split(':')
-          console.log(`     - ${path.basename(file)}: ${rest.join(':').trim().substring(0, 60)}...`)
-        })
+        occurrences
+          .split('\n')
+          .filter(l => l)
+          .forEach(line => {
+            const [file, ...rest] = line.split(':')
+            console.log(
+              `     - ${path.basename(file)}: ${rest.join(':').trim().substring(0, 60)}...`
+            )
+          })
       }
     } else {
       console.log(`  ✅ No references to: ${pattern}`)
@@ -79,7 +94,11 @@ for (const pattern of externalPatterns) {
   }
 }
 
-console.log(!hasExternalDeps ? '\n✅ No external dependencies found\n' : '\n⚠️  Some external dependencies remain\n')
+console.log(
+  !hasExternalDeps
+    ? '\n✅ No external dependencies found\n'
+    : '\n⚠️  Some external dependencies remain\n'
+)
 
 // Test 3: Count migrated functions
 console.log('📊 Test 3: Counting migrated functions...')
@@ -93,13 +112,15 @@ const categories = {
   payments: 0,
   broadcast: 0,
   render: 0,
-  existing: 0
+  existing: 0,
 }
 
 for (const category of Object.keys(categories)) {
   const categoryPath = path.join(FUNCTIONS_DIR, category)
   if (fs.existsSync(categoryPath)) {
-    const files = fs.readdirSync(categoryPath).filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts'))
+    const files = fs
+      .readdirSync(categoryPath)
+      .filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts'))
     categories[category] = files.length
     console.log(`  ${category}: ${files.length} functions`)
   }
@@ -112,16 +133,19 @@ console.log(`\n  Total: ${totalFunctions} functions migrated`)
 console.log('\n🔗 Test 4: Checking critical imports...')
 
 const requiredImports = {
-  'inngestClient': 'Inngest client',
+  inngestClient: 'Inngest client',
   '@/core': 'Core modules',
   '@/utils': 'Utility modules',
-  '@/interfaces': 'Interfaces'
+  '@/interfaces': 'Interfaces',
 }
 
-let importsPassed = true
+const importsPassed = true
 for (const [importPath, description] of Object.entries(requiredImports)) {
   try {
-    const result = execSync(`grep -r "from.*${importPath}" ${FUNCTIONS_DIR} 2>/dev/null | wc -l`, { encoding: 'utf8' })
+    const result = execSync(
+      `grep -r "from.*${importPath}" ${FUNCTIONS_DIR} 2>/dev/null | wc -l`,
+      { encoding: 'utf8' }
+    )
     const count = parseInt(result.trim())
     if (count > 0) {
       console.log(`  ✅ ${description} (${importPath}): ${count} imports`)
@@ -140,7 +164,7 @@ try {
   console.log('  Running: npm run build:nocheck...')
   execSync('npm run build:nocheck', {
     encoding: 'utf8',
-    stdio: 'pipe'
+    stdio: 'pipe',
   })
   console.log('  ✅ TypeScript compilation successful')
 } catch (e: any) {
@@ -163,7 +187,7 @@ const summary = {
   '✅ Directory Structure': dirsPassed,
   '✅ No External Dependencies': !hasExternalDeps,
   '✅ Functions Migrated': totalFunctions + ' total',
-  '✅ Imports Updated': importsPassed ? 'Yes' : 'Partial'
+  '✅ Imports Updated': importsPassed ? 'Yes' : 'Partial',
 }
 
 for (const [key, value] of Object.entries(summary)) {

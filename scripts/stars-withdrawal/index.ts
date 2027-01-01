@@ -30,29 +30,75 @@ const colors = {
 
 function printHeader(): void {
   console.log('\n')
-  console.log(colors.cyan + '╔════════════════════════════════════════════════════════════╗' + colors.reset)
-  console.log(colors.cyan + '║' + colors.bright + '       TELEGRAM STARS WITHDRAWAL TOOL                      ' + colors.cyan + '║' + colors.reset)
-  console.log(colors.cyan + '║' + colors.reset + '       Автоматизация вывода Stars с ботов                   ' + colors.cyan + '║' + colors.reset)
-  console.log(colors.cyan + '╚════════════════════════════════════════════════════════════╝' + colors.reset)
+  console.log(
+    colors.cyan +
+      '╔════════════════════════════════════════════════════════════╗' +
+      colors.reset
+  )
+  console.log(
+    colors.cyan +
+      '║' +
+      colors.bright +
+      '       TELEGRAM STARS WITHDRAWAL TOOL                      ' +
+      colors.cyan +
+      '║' +
+      colors.reset
+  )
+  console.log(
+    colors.cyan +
+      '║' +
+      colors.reset +
+      '       Автоматизация вывода Stars с ботов                   ' +
+      colors.cyan +
+      '║' +
+      colors.reset
+  )
+  console.log(
+    colors.cyan +
+      '╚════════════════════════════════════════════════════════════╝' +
+      colors.reset
+  )
   console.log('')
 }
 
 function printUsage(): void {
   console.log(colors.yellow + 'Использование:' + colors.reset)
   console.log('')
-  console.log('  bun run scripts/stars-withdrawal ' + colors.green + 'check' + colors.reset)
+  console.log(
+    '  bun run scripts/stars-withdrawal ' +
+      colors.green +
+      'check' +
+      colors.reset
+  )
   console.log('    Проверить балансы всех 11 ботов')
   console.log('')
-  console.log('  bun run scripts/stars-withdrawal ' + colors.green + 'withdraw' + colors.reset)
+  console.log(
+    '  bun run scripts/stars-withdrawal ' +
+      colors.green +
+      'withdraw' +
+      colors.reset
+  )
   console.log('    Вывести Stars со всех готовых ботов')
   console.log('')
-  console.log('  bun run scripts/stars-withdrawal ' + colors.green + 'check @bot_name' + colors.reset)
+  console.log(
+    '  bun run scripts/stars-withdrawal ' +
+      colors.green +
+      'check @bot_name' +
+      colors.reset
+  )
   console.log('    Проверить баланс конкретного бота')
   console.log('')
-  console.log('  bun run scripts/stars-withdrawal ' + colors.green + 'withdraw @bot_name' + colors.reset)
+  console.log(
+    '  bun run scripts/stars-withdrawal ' +
+      colors.green +
+      'withdraw @bot_name' +
+      colors.reset
+  )
   console.log('    Вывести Stars с конкретного бота')
   console.log('')
-  console.log(colors.yellow + 'Переменные окружения (добавить в .env):' + colors.reset)
+  console.log(
+    colors.yellow + 'Переменные окружения (добавить в .env):' + colors.reset
+  )
   console.log('  TG_API_ID       - API ID из my.telegram.org')
   console.log('  TG_API_HASH     - API Hash из my.telegram.org')
   console.log('  TG_PHONE        - Номер телефона владельца ботов')
@@ -77,8 +123,10 @@ function validateConfig(): boolean {
   }
 
   if (missing.length > 0) {
-    console.log(colors.red + '❌ Отсутствуют переменные окружения:' + colors.reset)
-    missing.forEach((v) => console.log(`   - ${v}`))
+    console.log(
+      colors.red + '❌ Отсутствуют переменные окружения:' + colors.reset
+    )
+    missing.forEach(v => console.log(`   - ${v}`))
     console.log('')
     console.log('Добавьте их в .env файл или установите напрямую.')
     console.log('')
@@ -106,7 +154,9 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
-  console.log(colors.blue + '🔐 Инициализация MTProto клиента...' + colors.reset)
+  console.log(
+    colors.blue + '🔐 Инициализация MTProto клиента...' + colors.reset
+  )
 
   // Создать клиент
   const client = new TelegramMTProtoClient({
@@ -119,7 +169,9 @@ async function main(): Promise<void> {
     await client.authorize(MTPROTO_CONFIG.phone, MTPROTO_CONFIG.password)
     console.log(colors.green + '✅ Авторизация успешна' + colors.reset)
   } catch (error: any) {
-    console.log(colors.red + '❌ Ошибка авторизации: ' + error.message + colors.reset)
+    console.log(
+      colors.red + '❌ Ошибка авторизации: ' + error.message + colors.reset
+    )
     process.exit(1)
   }
 
@@ -139,12 +191,21 @@ async function main(): Promise<void> {
 
       case 'withdraw':
         if (target) {
-          const result = await service.withdrawFromBot(target, MTPROTO_CONFIG.password)
+          const result = await service.withdrawFromBot(
+            target,
+            MTPROTO_CONFIG.password
+          )
           if (result.success) {
-            console.log(colors.green + `\n✅ Вывод инициирован с @${target}` + colors.reset)
+            console.log(
+              colors.green +
+                `\n✅ Вывод инициирован с @${target}` +
+                colors.reset
+            )
             console.log(`   Завершите на Fragment: ${result.url}`)
           } else {
-            console.log(colors.red + `\n❌ Ошибка: ${result.error}` + colors.reset)
+            console.log(
+              colors.red + `\n❌ Ошибка: ${result.error}` + colors.reset
+            )
           }
         } else {
           await service.withdrawFromAllBots(MTPROTO_CONFIG.password)
@@ -152,7 +213,9 @@ async function main(): Promise<void> {
         break
 
       default:
-        console.log(colors.red + `❌ Неизвестная команда: ${command}` + colors.reset)
+        console.log(
+          colors.red + `❌ Неизвестная команда: ${command}` + colors.reset
+        )
         console.log('')
         printUsage()
         process.exit(1)
@@ -169,7 +232,7 @@ async function main(): Promise<void> {
 }
 
 // Запуск
-main().catch((error) => {
+main().catch(error => {
   console.error('Fatal error:', error)
   process.exit(1)
 })

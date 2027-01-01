@@ -18,20 +18,24 @@ test/mcp/
 ## Возможности MCP
 
 ### 1. Управление Events
+
 - `send_event` - Отправка событий для триггера функций
 - `list_events` - Список отправленных событий
 
 ### 2. Управление Functions
+
 - `list_functions` - Список всех зарегистрированных функций
 - `invoke_function` - Прямой вызов функции
 - `get_function_runs` - История запусков функции
 
 ### 3. Мониторинг Runs
+
 - `get_run_status` - Статус выполнения функции
 - `poll_run_status` - Polling до завершения
 - `get_run_logs` - Логи выполнения
 
 ### 4. Документация
+
 - `grep_docs` - Поиск по документации
 - `read_doc` - Чтение документации
 - `list_docs` - Список документов
@@ -89,17 +93,17 @@ await mcp.call('send_event', {
   name: 'test/simple',
   data: {
     message: 'Hello from MCP',
-    userId: 'test-123'
-  }
-});
+    userId: 'test-123',
+  },
+})
 ```
 
 ### Список Функций
 
 ```typescript
 // Получить все зарегистрированные функции
-const result = await mcp.call('list_functions', {});
-console.log(result.functions);
+const result = await mcp.call('list_functions', {})
+console.log(result.functions)
 ```
 
 ### Проверка Статуса
@@ -108,16 +112,16 @@ console.log(result.functions);
 // Отправить событие
 const event = await mcp.call('send_event', {
   name: 'render/start',
-  data: { templateId: 1, userId: 123 }
-});
+  data: { templateId: 1, userId: 123 },
+})
 
 // Poll до завершения
 const result = await mcp.call('poll_run_status', {
   run_id: event.run_id,
-  timeout: 30000
-});
+  timeout: 30000,
+})
 
-console.log(result.status, result.output);
+console.log(result.status, result.output)
 ```
 
 ### Прямой Вызов Функции
@@ -126,13 +130,14 @@ console.log(result.status, result.output);
 // Напрямую вызвать функцию (минуя event system)
 const result = await mcp.call('invoke_function', {
   function_id: 'testSimpleFunction',
-  data: { message: 'Direct invocation' }
-});
+  data: { message: 'Direct invocation' },
+})
 ```
 
 ## Тестируемые Функции
 
 ### ✅ Content Functions (6)
+
 - analyzeCompetitorReels
 - extractTopContent
 - findCompetitors
@@ -141,42 +146,52 @@ const result = await mcp.call('invoke_function', {
 - generateScenarioClips
 
 ### ✅ Render Functions (3)
+
 - render
 - renderAvatarVideo
 - renderRiddle
 
 ### ✅ Training Functions (2)
+
 - modelTrainingV2
 - morphImages
 
 ### ✅ Generation Functions (1)
+
 - neuroImageGeneration
 
 ### ✅ Payment Functions (1)
+
 - paymentProcessing
 
 ### ✅ Broadcast Functions (1)
+
 - broadcastMessage
 
 ### ✅ Instagram Functions (2)
+
 - instagramScraper-v2
 - instagramScraper-v2-simple
 
 ### ✅ Monitoring Functions (2)
+
 - criticalErrorMonitor
 - logMonitor
 
 ### ✅ Existing Functions (3)
+
 - generateAIReelsFunction
 - generateAdvancedLoopingVideoFunction
 - generateModelTrainingFunction
 
 ### ✅ Test Functions (3)
+
 - testSimpleFunction
 - testSimpleMessageFunction
 - testAdvancedLoopFunction
 
 ### ✅ Callback Functions (1)
+
 - aiReelsCallbackFunction
 
 **ИТОГО: 25 функций с полным покрытием**
@@ -261,19 +276,22 @@ npm run dev
 ## Best Practices
 
 1. **Всегда запускай Dev Server перед тестами**
+
    ```bash
    npx inngest-cli@latest dev
    ```
 
 2. **Используй polling для длительных операций**
+
    ```typescript
-   await mcp.call('poll_run_status', { run_id, timeout: 60000 });
+   await mcp.call('poll_run_status', { run_id, timeout: 60000 })
    ```
 
 3. **Проверяй ошибки в логах**
+
    ```typescript
-   const run = await mcp.call('get_run_status', { run_id });
-   if (run.error) console.error(run.error);
+   const run = await mcp.call('get_run_status', { run_id })
+   if (run.error) console.error(run.error)
    ```
 
 4. **Изолируй тесты**
@@ -283,8 +301,8 @@ npm run dev
 
 5. **Используй моки для внешних сервисов**
    ```typescript
-   vi.mock('axios');
-   vi.mock('@supabase/supabase-js');
+   vi.mock('axios')
+   vi.mock('@supabase/supabase-js')
    ```
 
 ## Monitoring
@@ -294,6 +312,7 @@ npm run dev
 Открой в браузере: http://127.0.0.1:8288
 
 Доступны:
+
 - Список функций
 - История запусков
 - Логи в реальном времени

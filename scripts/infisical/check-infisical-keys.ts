@@ -12,7 +12,8 @@ config({ path: path.join(process.cwd(), '.env') })
 async function checkInfisicalKeys() {
   console.log('🔐 [CHECK] Проверка ключей из Infisical...\n')
 
-  const { initInfisical, getSecretsStats, getSecret, getSecretOrDefault } = await import('../src/core/infisical')
+  const { initInfisical, getSecretsStats, getSecret, getSecretOrDefault } =
+    await import('../src/core/infisical')
 
   try {
     // Инициализация Infisical
@@ -33,7 +34,7 @@ async function checkInfisicalKeys() {
       'GROK_API_KEY',
       'GLM_API_KEY',
       'DEEPSEEK_API_KEY',
-      'OPENAI_API_KEY'
+      'OPENAI_API_KEY',
     ]
 
     console.log('🔍 Проверка ключей AI сервисов:\n')
@@ -56,7 +57,9 @@ async function checkInfisicalKeys() {
     // Показываем все ключи, содержащие "HEYGEN" в названии
     console.log('\n🔍 Поиск ключей HeyGen в Infisical:\n')
     const allKeys = stats.secretKeys
-    const heygenKeys = allKeys.filter(key => key.toUpperCase().includes('HEYGEN'))
+    const heygenKeys = allKeys.filter(key =>
+      key.toUpperCase().includes('HEYGEN')
+    )
 
     if (heygenKeys.length > 0) {
       console.log(`  Найдено ${heygenKeys.length} ключей HeyGen:`)
@@ -77,9 +80,11 @@ async function checkInfisicalKeys() {
     }
 
     console.log('\n✅ Проверка завершена!')
-
   } catch (error) {
-    console.error('❌ Ошибка:', error instanceof Error ? error.message : String(error))
+    console.error(
+      '❌ Ошибка:',
+      error instanceof Error ? error.message : String(error)
+    )
     process.exit(1)
   }
 }

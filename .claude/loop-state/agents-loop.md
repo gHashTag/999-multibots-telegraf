@@ -282,6 +282,7 @@ to it; make the logic in .t27 so it is more reliable." Also found and closed a
 security hole in hdl_run.
 
 Shipped (all merged to main):
+
 - #3048 hdl_run hole: the forbidden-task list was matched against the source
   as WRITTEN, but a Verilog macro pastes a name together after that check
   (`define SYS(a) $``a` then `SYS(fopen)` -> $fopen, reproduced reading a file
@@ -311,10 +312,12 @@ Shipped (all merged to main):
   and only parse + spec-status run here.
 
 New tri command:
+
 - `tri code [--lang ts|js] FILE` (bin/helpers/code.sh) — runs TS/JS through the
   SAME code_run the coder uses; needs Deno on PATH (image has it).
 
 Anomaly watch / not mine:
+
 - render `isolated-reader` fails on clean main too (worker-thread heap
   ceiling); untouched here. Named in every PR that runs the full render suite.
 
@@ -322,7 +325,7 @@ Anomaly watch / not mine:
 
 - #3056 the coder codes by the t27 laws: SOUL.md + T27-CONSTITUTION (L1-L7)
   woven into the coder contract (test/assert brace-form, the empty-test trap,
-  ASCII, phi footer, gen/ not hand-edited, Closes #N, no new *.sh, seal + NOW,
+  ASCII, phi footer, gen/ not hand-edited, Closes #N, no new \*.sh, seal + NOW,
   spec-status IMPLEMENTED). coder-t27-rules.test.ts pins each law. Live in prod.
 - #3058 code_run gains PYTHON: unshare -rn (no network) + nobody + empty env +
   prlimit (CPU/AS/fsize), python -I -S -B. Verified against real python: net
@@ -334,12 +337,12 @@ Anomaly watch / not mine:
 - t27#4840: cleared the two gates that were mine -- the seal
   (.trinity/seals/automation_automation::agent_conversations.json via
   `TRI_T27C=<t27c> ./scripts/tri seal ... --save`) and the NOW entry
-  (docs/now/2026-09-26-*.md, NOT the frozen docs/NOW.md). now-sync-gate wants a
+  (docs/now/2026-09-26-\*.md, NOT the frozen docs/NOW.md). now-sync-gate wants a
   docs/now/<date>-<slug>.md with a # heading and a - bullet in [yesterday..
   tomorrow] UTC. The rest of t27 CI is repo-wide baseline (zig full build).
 - LESSON: a true live coder run needs render, which is network-blocked from the
   session container (curl -> 000). Prove the path locally instead: `tri code
-  --lang ts|py`, and t27c spec-status on a demo spec -> IMPLEMENTED.
+--lang ts|py`, and t27c spec-status on a demo spec -> IMPLEMENTED.
 
 ## tick 14 -- "почему пчёлы молчат?" (owner, 2026-09-26, board app.t27.ai/queen)
 
@@ -350,7 +353,7 @@ blocked from the session, so all of this is via Railway MCP on project 999):
   gHashTag/BrowserOS@fix/queen-worker-provider-and-prompt-size, subdir
   trios/agent-server) ticks every ~30-60s (round 365+).
 - Every round: `Queen tick decided chosen=null refusal="nothing to choose"
-  candidates=496`; `canStartAnother running=0 freeSlots=4`. She has 4 idle
+candidates=496`; `canStartAnother running=0 freeSlots=4`. She has 4 idle
   slots and 496 open issues and picks NONE. Per queen-tick.ts's own comments
   (~L825) this is NOT a scheduler bug: 496 open != 496 eligible; a candidate is
   dropped if already claimed, not a delegatable spec (no acceptanceCriteria),

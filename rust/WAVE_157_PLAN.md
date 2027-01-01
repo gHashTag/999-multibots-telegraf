@@ -33,6 +33,7 @@
 ## Phase 3: CRITICAL — Duplicate Payment Processing (Idempotency)
 
 **Files:**
+
 - `rings/BRONZE-RING-SRV/src/payment_webhooks.rs`
 - `rings/SILVER-RING-PY00/src/services/payment_processor.rs`
 
@@ -47,6 +48,7 @@
 ## Phase 4: CRITICAL — TOCTOU in Balance Deduction
 
 **Files:**
+
 - `rings/SILVER-RING-DB00/src/repository.rs` (`deduct_balance`)
 - `rings/SILVER-RING-SN00/src/generation_utils.rs` (`dispatch_and_reply`)
 - `rings/SILVER-RING-SN00/src/face_swap.rs`, `hedra_render.rs`, `music_generation.rs`, `ai_reels.rs`

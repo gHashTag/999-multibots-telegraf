@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Header } from '@/components/Header';
-import { FeedPanel } from '@/components/Panels/FeedPanel';
-import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import { useSetAtom } from 'jotai';
-import { loadFeedAtom } from '@/atoms';
-import './Feed.css';
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Header } from '@/components/Header'
+import { FeedPanel } from '@/components/Panels/FeedPanel'
+import { usePullToRefresh } from '@/hooks/usePullToRefresh'
+import { useSetAtom } from 'jotai'
+import { loadFeedAtom } from '@/atoms'
+import './Feed.css'
 
 export function FeedPage() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const loadFeed = useSetAtom(loadFeedAtom);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null)
+  const loadFeed = useSetAtom(loadFeedAtom)
+  const [isRefreshing, setIsRefreshing] = useState(false)
 
   const handleRefresh = useCallback(async () => {
-    setIsRefreshing(true);
-    await loadFeed(true);
-    setIsRefreshing(false);
-  }, [loadFeed]);
+    setIsRefreshing(true)
+    await loadFeed(true)
+    setIsRefreshing(false)
+  }, [loadFeed])
 
   /*
    * АДРЕС С УКАЗАНИЕМ ПОСТА ДОЛЖЕН ВЕСТИ К ПОСТУ.
@@ -29,19 +29,19 @@ export function FeedPage() {
    * автором, и «ролик не найден» на чужой ссылке пугает сильнее, чем просто
    * лента.
    */
-  const [параметры] = useSearchParams();
-  const искомый = параметры.get('post');
-  const [неНайден, setНеНайден] = useState(false);
+  const [параметры] = useSearchParams()
+  const искомый = параметры.get('post')
+  const [неНайден, setНеНайден] = useState(false)
   useEffect(() => {
-    if (!искомый) return;
-    let попыток = 0;
+    if (!искомый) return
+    let попыток = 0
     const таймер = window.setInterval(() => {
-      const карточка = document.querySelector(`[data-feed-id="${искомый}"]`);
+      const карточка = document.querySelector(`[data-feed-id="${искомый}"]`)
       if (карточка) {
-        карточка.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        window.clearInterval(таймер);
+        карточка.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        window.clearInterval(таймер)
       } else if (++попыток > 20) {
-        window.clearInterval(таймер);
+        window.clearInterval(таймер)
         /*
          * НЕ НАШЛИ — СКАЖЕМ, А НЕ ПРОМОЛЧИМ.
          *
@@ -53,17 +53,17 @@ export function FeedPage() {
          * поэтому формулировка честно покрывает оба случая и предлагает
          * действие вместо приговора.
          */
-        setНеНайден(true);
+        setНеНайден(true)
       }
-    }, 250);
-    return () => window.clearInterval(таймер);
-  }, [искомый]);
+    }, 250)
+    return () => window.clearInterval(таймер)
+  }, [искомый])
 
   usePullToRefresh({
     containerRef,
     onRefresh: handleRefresh,
     isRefreshing,
-  });
+  })
 
   return (
     <div className="feed-page">
@@ -83,7 +83,7 @@ export function FeedPage() {
         </section>
       </main>
     </div>
-  );
+  )
 }
 
-export default FeedPage;
+export default FeedPage

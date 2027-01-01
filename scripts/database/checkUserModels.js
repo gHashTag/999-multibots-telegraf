@@ -20,7 +20,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
 async function checkUser(telegramId) {
   console.log(`🔍 Проверяем пользователя: ${telegramId}`)
-  console.log('=' .repeat(60))
+  console.log('='.repeat(60))
 
   // 1. Проверяем пользователя
   console.log('\n1️⃣ Проверка пользователя:')
@@ -40,7 +40,9 @@ async function checkUser(telegramId) {
   } else {
     console.log(`✅ Пользователь найден (${users.length} записей):`)
     users.forEach((user, idx) => {
-      console.log(`  ${idx + 1}. ID: ${user.id}, Имя: ${user.first_name}, Username: ${user.username}, Создан: ${user.created_at}`)
+      console.log(
+        `  ${idx + 1}. ID: ${user.id}, Имя: ${user.first_name}, Username: ${user.username}, Создан: ${user.created_at}`
+      )
     })
   }
 
@@ -48,7 +50,9 @@ async function checkUser(telegramId) {
   console.log('\n2️⃣ Проверка моделей:')
   const { data: models, error: modelsError } = await supabase
     .from('model_trainings')
-    .select('id, api, status, model_name, trigger_word, model_url, bot_name, created_at')
+    .select(
+      'id, api, status, model_name, trigger_word, model_url, bot_name, created_at'
+    )
     .eq('telegram_id', telegramId)
     .order('created_at', { ascending: false })
     .limit(10)
@@ -63,12 +67,18 @@ async function checkUser(telegramId) {
   } else {
     console.log(`✅ Найдено ${models.length} моделей:`)
     models.forEach((model, idx) => {
-      console.log(`  ${idx + 1}. API: ${model.api}, Статус: ${model.status}, Имя: ${model.model_name}, Бот: ${model.bot_name}, Создано: ${model.created_at}`)
+      console.log(
+        `  ${idx + 1}. API: ${model.api}, Статус: ${model.status}, Имя: ${model.model_name}, Бот: ${model.bot_name}, Создано: ${model.created_at}`
+      )
     })
 
     // Группируем по API
-    const bflModels = models.filter(m => m.api === 'bfl' && m.status === 'SUCCESS')
-    const replicateModels = models.filter(m => m.api === 'replicate' && m.status === 'SUCCESS')
+    const bflModels = models.filter(
+      m => m.api === 'bfl' && m.status === 'SUCCESS'
+    )
+    const replicateModels = models.filter(
+      m => m.api === 'replicate' && m.status === 'SUCCESS'
+    )
 
     console.log(`\n📊 Сводка:`)
     console.log(`  - BFL модели (SUCCESS): ${bflModels.length}`)
@@ -92,14 +102,18 @@ async function checkUser(telegramId) {
   } else {
     console.log(`✅ Найдено ${subscriptions.length} платежей:`)
     subscriptions.forEach((sub, idx) => {
-      console.log(`  ${idx + 1}. Тип: ${sub.subscription_type}, Статус: ${sub.status}, Дата: ${sub.payment_date}`)
+      console.log(
+        `  ${idx + 1}. Тип: ${sub.subscription_type}, Статус: ${sub.status}, Дата: ${sub.payment_date}`
+      )
     })
   }
 
   // 4. Проверяем баланс через функцию getUserBalance
   console.log('\n4️⃣ Проверка баланса:')
   try {
-    const { getUserBalance } = await import('../src/core/supabase/getUserBalance.ts')
+    const { getUserBalance } = await import(
+      '../src/core/supabase/getUserBalance.ts'
+    )
     const balance = await getUserBalance(telegramId)
     console.log(`✅ Баланс: ${balance} звезд`)
   } catch (balError) {

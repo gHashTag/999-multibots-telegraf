@@ -1,9 +1,11 @@
 # VIBEE AI Bot - Sales Agent Guide
+
 # VIBEE AI Бот - Руководство для агента по продажам
 
 ---
 
 ## ЧАСТЬ 1: СИСТЕМНЫЙ ПРОМПТ ДЛЯ AI-АГЕНТА
+
 ## PART 1: SYSTEM PROMPT FOR AI AGENT
 
 ---
@@ -46,6 +48,7 @@ You are an AI sales consultant for the VIBEE platform, a Telegram bot for AI-pow
 ---
 
 ## ЧАСТЬ 2: ОБЗОР ПЛАТФОРМЫ VIBEE
+
 ## PART 2: VIBEE PLATFORM OVERVIEW
 
 ---
@@ -62,27 +65,29 @@ VIBEE is a Telegram bot that combines over 50 neural networks for content creati
 
 ### Уникальные преимущества / Unique Advantages
 
-| RU | EN |
-|---|---|
+| RU                                                                      | EN                                                                            |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | **Всё в одном месте** - 50+ нейросетей без переключения между сервисами | **All in one place** - 50+ neural networks without switching between services |
-| **Работает в Telegram** - не нужно устанавливать программы | **Works in Telegram** - no need to install software |
-| **Оплата в Stars** - встроенные платежи Telegram | **Pay with Stars** - built-in Telegram payments |
-| **Поддержка рублей** - оплата через Robokassa для РФ | **Ruble support** - payment via Robokassa for Russia |
-| **Криптовалюта** - оплата в USDC на сети Base | **Cryptocurrency** - USDC payment on Base network |
-| **Без подписки** - платите только за то, что используете | **No subscription** - pay only for what you use |
-| **Мгновенный старт** - начните за 1 минуту | **Instant start** - begin in 1 minute |
+| **Работает в Telegram** - не нужно устанавливать программы              | **Works in Telegram** - no need to install software                           |
+| **Оплата в Stars** - встроенные платежи Telegram                        | **Pay with Stars** - built-in Telegram payments                               |
+| **Поддержка рублей** - оплата через Robokassa для РФ                    | **Ruble support** - payment via Robokassa for Russia                          |
+| **Криптовалюта** - оплата в USDC на сети Base                           | **Cryptocurrency** - USDC payment on Base network                             |
+| **Без подписки** - платите только за то, что используете                | **No subscription** - pay only for what you use                               |
+| **Мгновенный старт** - начните за 1 минуту                              | **Instant start** - begin in 1 minute                                         |
 
 ---
 
 ### Целевая аудитория / Target Audience
 
 **RU:**
+
 1. **Контент-мейкеры** - блогеры, SMM-специалисты, маркетологи
 2. **Предприниматели** - уникальный контент для бизнеса без дизайнера
 3. **Креаторы** - художники, музыканты, видеографы
 4. **Обычные пользователи** - развлечение, подарки, персональный контент
 
 **EN:**
+
 1. **Content creators** - bloggers, SMM specialists, marketers
 2. **Entrepreneurs** - unique business content without a designer
 3. **Creators** - artists, musicians, videographers
@@ -91,6 +96,7 @@ VIBEE is a Telegram bot that combines over 50 neural networks for content creati
 ---
 
 ## ЧАСТЬ 3: КАТЕГОРИИ ФУНКЦИЙ
+
 ## PART 3: FEATURE CATEGORIES
 
 ---
@@ -108,6 +114,7 @@ VIBEE is a Telegram bot that combines over 50 neural networks for content creati
 Generation of unique images from text descriptions using advanced models like FLUX, Stable Diffusion, Midjourney, and others.
 
 **Возможности / Features:**
+
 - Фотореалистичные изображения / Photorealistic images
 - Художественные стили (аниме, живопись, 3D) / Art styles (anime, painting, 3D)
 - Разрешение до 4K / Resolution up to 4K
@@ -116,11 +123,13 @@ Generation of unique images from text descriptions using advanced models like FL
 **Цена / Price:** 4-15 Stars (6-24₽ / $0.06-0.24)
 
 **Примеры промптов / Example prompts:**
+
 - "Портрет девушки в стиле киберпанк, неоновое освещение"
 - "Cozy coffee shop interior, warm lighting, autumn vibes"
 - "Футуристический город на закате, летающие машины"
 
 **Как начать / How to start:**
+
 1. Нажмите "Фото" → "Нейрофото" / Click "Photo" → "NeuroPhoto"
 2. Выберите модель / Choose a model
 3. Напишите описание / Write a description
@@ -137,6 +146,7 @@ Generation of unique images from text descriptions using advanced models like FL
 Fast image generation with automatic selection of the best model for your request.
 
 **Отличие от Нейрофото / Difference from NeuroPhoto:**
+
 - Автоматический выбор модели / Automatic model selection
 - Быстрее генерация / Faster generation
 - Проще интерфейс / Simpler interface
@@ -154,6 +164,7 @@ AI анализирует любое изображение и создаёт т
 AI analyzes any image and creates a text description (prompt) that can be used to generate similar pictures.
 
 **Применение / Use cases:**
+
 - Понять, как описать нужный стиль / Understand how to describe a desired style
 - Создать вариации любимых изображений / Create variations of favorite images
 - Обучиться писать промпты / Learn to write prompts
@@ -171,6 +182,7 @@ AI analyzes any image and creates a text description (prompt) that can be used t
 Edit images using text commands: remove objects, replace backgrounds, add elements, change style.
 
 **Возможности / Features:**
+
 - Удаление людей/объектов с фото / Remove people/objects from photos
 - Замена фона на любой другой / Replace background with any other
 - Добавление объектов ("добавь кота на диван") / Add objects ("add a cat on the sofa")
@@ -180,6 +192,7 @@ Edit images using text commands: remove objects, replace backgrounds, add elemen
 **Цена / Price:** 5-15 Stars (8-24₽ / $0.08-0.24)
 
 **Модели / Models:**
+
 - FLUX Kontext Pro - редактирование через естественный язык
 - SeedEdit 3.0 - портретная ретушь
 - Bria GenFill - добавление объектов
@@ -196,6 +209,7 @@ Edit images using text commands: remove objects, replace backgrounds, add elemen
 Increase resolution and improve image quality 2-4x while preserving details.
 
 **Применение / Use cases:**
+
 - Увеличение старых фото / Enlarge old photos
 - Подготовка изображений для печати / Prepare images for printing
 - Улучшение скриншотов / Enhance screenshots
@@ -213,6 +227,7 @@ Increase resolution and improve image quality 2-4x while preserving details.
 Replace a face in a photo with another face while preserving natural lighting and angle.
 
 **Применение / Use cases:**
+
 - Примерка образов / Try on looks
 - Создание мемов / Create memes
 - Визуализация причёсок / Visualize hairstyles
@@ -232,6 +247,7 @@ Transform your photo into a superhero, movie character, or any hero! 20+ ready-m
 **Доступные персонажи / Available characters:**
 
 **Мужские / Male:**
+
 - Человек-паук / Spider-Man
 - Железный человек / Iron Man
 - Бэтмен / Batman
@@ -244,6 +260,7 @@ Transform your photo into a superhero, movie character, or any hero! 20+ ready-m
 - Доктор Стрэндж / Doctor Strange
 
 **Женские / Female:**
+
 - Скарлет Витч / Scarlet Witch
 - Капитан Марвел / Captain Marvel
 - Чудо-женщина / Wonder Woman
@@ -273,21 +290,23 @@ Create videos from text descriptions. Most advanced models: Google Veo 3, OpenAI
 
 **Доступные модели / Available models:**
 
-| Модель / Model | Длительность / Duration | Цена / Price (Stars) | Цена / Price (₽) |
-|---------------|------------------------|---------------------|-----------------|
-| Veo 3 Fast | 8 сек / 8 sec | 25⭐ | 40₽ |
-| Veo 3 | до 60 сек / up to 60 sec | 60⭐ | 96₽ |
-| Sora 2 | до 20 сек / up to 20 sec | 50⭐ | 80₽ |
-| Sora 2 Pro | до 20 сек / up to 20 sec | 100⭐ | 160₽ |
-| Kling v1.6 Pro | 5-10 сек / 5-10 sec | 150-200⭐ | 240-320₽ |
-| WAN 2.5 | 5-10 сек / 5-10 sec | 50-100⭐ | 80-160₽ |
+| Модель / Model | Длительность / Duration  | Цена / Price (Stars) | Цена / Price (₽) |
+| -------------- | ------------------------ | -------------------- | ---------------- |
+| Veo 3 Fast     | 8 сек / 8 sec            | 25⭐                 | 40₽              |
+| Veo 3          | до 60 сек / up to 60 sec | 60⭐                 | 96₽              |
+| Sora 2         | до 20 сек / up to 20 sec | 50⭐                 | 80₽              |
+| Sora 2 Pro     | до 20 сек / up to 20 sec | 100⭐                | 160₽             |
+| Kling v1.6 Pro | 5-10 сек / 5-10 sec      | 150-200⭐            | 240-320₽         |
+| WAN 2.5        | 5-10 сек / 5-10 sec      | 50-100⭐             | 80-160₽          |
 
 **Параметры / Parameters:**
+
 - Соотношение сторон: 16:9, 9:16, 1:1 / Aspect ratio: 16:9, 9:16, 1:1
 - Разрешение: до 1080p / Resolution: up to 1080p
 - Длительность: 5-60 секунд / Duration: 5-60 seconds
 
 **Примеры промптов / Example prompts:**
+
 - "Космический корабль летит сквозь астероидное поле"
 - "A golden retriever running on a beach at sunset, slow motion"
 - "Таймлапс цветущей сакуры в японском саду"
@@ -303,12 +322,14 @@ Create videos from text descriptions. Most advanced models: Google Veo 3, OpenAI
 Bring any image to life! Upload a photo, and the neural network will turn it into a dynamic video.
 
 **Как это работает / How it works:**
+
 1. Загрузите изображение / Upload an image
 2. Опишите желаемое движение / Describe desired motion
 3. Выберите модель и длительность / Choose model and duration
 4. Получите видео за 1-5 минут / Get video in 1-5 minutes
 
 **Применение / Use cases:**
+
 - Оживление портретов / Animate portraits
 - Создание видео из арта / Create videos from art
 - Анимация продуктовых фото / Animate product photos
@@ -326,6 +347,7 @@ Bring any image to life! Upload a photo, and the neural network will turn it int
 Create smooth transitions between two or more images. Perfect for creative videos and visual effects.
 
 **Возможности / Features:**
+
 - Плавный морфинг между лицами / Smooth morphing between faces
 - Переходы между стилями / Transitions between styles
 - Трансформация объектов / Object transformation
@@ -344,6 +366,7 @@ Create smooth transitions between two or more images. Perfect for creative video
 Automatic creation of short videos for social media (Instagram Reels, TikTok, YouTube Shorts) with voiceover and lip sync.
 
 **Что включено / What's included:**
+
 - Генерация видео с цифровым аватаром / Video generation with digital avatar
 - Профессиональная озвучка / Professional voiceover
 - Синхронизация губ / Lip sync
@@ -351,7 +374,7 @@ Automatic creation of short videos for social media (Instagram Reels, TikTok, Yo
 
 **Цена / Price:** 100-200 Stars (160-320₽ / $1.60-3.20)
 
-*Примечание: функция в бета-тестировании / Note: feature in beta testing*
+_Примечание: функция в бета-тестировании / Note: feature in beta testing_
 
 ---
 
@@ -364,11 +387,13 @@ Automatic creation of short videos for social media (Instagram Reels, TikTok, Yo
 Replace audio in video with automatic lip movement synchronization. Voice any video with your voice or generated speech.
 
 **Применение / Use cases:**
+
 - Дубляж видео на другой язык / Dub video to another language
 - Озвучка персонажей своим голосом / Voice characters with your own voice
 - Создание "говорящих" фотографий / Create "talking" photos
 
 **Провайдеры / Providers:**
+
 - Kling Lip Sync - высокое качество / high quality
 - Hedra - работа с фото / works with photos
 - HeyGen - профессиональные аватары / professional avatars
@@ -390,6 +415,7 @@ Replace audio in video with automatic lip movement synchronization. Voice any vi
 Create a unique voice for your digital avatar. Choose from a voice library or clone your own.
 
 **Возможности / Features:**
+
 - 100+ готовых голосов / 100+ ready voices
 - Мужские и женские голоса / Male and female voices
 - Разные языки и акценты / Different languages and accents
@@ -408,6 +434,7 @@ Create a unique voice for your digital avatar. Choose from a voice library or cl
 Convert text to natural speech using ElevenLabs and other providers. Perfect for video voiceovers, podcasts, audiobooks.
 
 **Особенности / Features:**
+
 - Естественное звучание / Natural sound
 - Эмоциональная интонация / Emotional intonation
 - Поддержка русского и английского / Russian and English support
@@ -426,6 +453,7 @@ Convert text to natural speech using ElevenLabs and other providers. Perfect for
 Convert speech from video to text. Multiple language support, automatic language detection.
 
 **Применение / Use cases:**
+
 - Субтитры для видео / Subtitles for videos
 - Протоколы встреч / Meeting transcripts
 - Перевод контента / Content translation
@@ -447,12 +475,14 @@ Convert speech from video to text. Multiple language support, automatic language
 Create a full digital avatar with body for video presentations, training courses, virtual assistants.
 
 **Что получаете / What you get:**
+
 - Реалистичный 3D аватар / Realistic 3D avatar
 - Естественные движения / Natural movements
 - Синхронизация губ / Lip synchronization
 - Готовый к использованию в видео / Ready to use in videos
 
 **Провайдеры / Providers:**
+
 - HeyGen - профессиональные бизнес-аватары / professional business avatars
 - Hedra - кастомные аватары из фото / custom avatars from photos
 
@@ -469,11 +499,13 @@ Create a full digital avatar with body for video presentations, training courses
 Train your avatar on your texts and data. It will be able to answer questions in your style using your knowledge base.
 
 **Применение / Use cases:**
+
 - Виртуальный консультант 24/7 / Virtual consultant 24/7
 - FAQ-бот в вашем стиле / FAQ bot in your style
 - Персональный ассистент / Personal assistant
 
 **Модели / Models:**
+
 - DeepSeek - глубокое понимание контекста / deep context understanding
 - OpenAI GPT - универсальность / versatility
 
@@ -502,12 +534,14 @@ Chat with your trained avatar. Ask questions, get answers based on uploaded data
 Train a personal FLUX model on your photos. After training, generate images with your face in any style and scene.
 
 **Требования / Requirements:**
+
 - Минимум 10 фотографий / Minimum 10 photos
 - Разные ракурсы и освещение / Different angles and lighting
 - Чёткие фото лица / Clear face photos
 - Нейтральный фон / Neutral background
 
 **Что получаете / What you get:**
+
 - Персональная модель навсегда / Personal model forever
 - Неограниченные генерации / Unlimited generations
 - Ваше лицо в любой сцене / Your face in any scene
@@ -534,16 +568,19 @@ View current balance in Telegram Stars, operation history, usage statistics.
 #### Способы оплаты / Payment Methods
 
 **1. Telegram Stars (основной / primary)**
+
 - Встроенные платежи Telegram / Built-in Telegram payments
 - Мгновенное зачисление / Instant credit
 - Работает во всём мире / Works worldwide
 
 **2. Рубли через Robokassa (для РФ / for Russia)**
+
 - Карты Visa, Mastercard, МИР / Cards Visa, Mastercard, MIR
 - СБП (Система быстрых платежей) / Fast Payment System
 - Электронные кошельки / E-wallets
 
 **3. Криптовалюта USDC (x402)**
+
 - Сеть Base / Base network
 - Низкие комиссии / Low fees
 - Анонимность / Anonymity
@@ -552,13 +589,13 @@ View current balance in Telegram Stars, operation history, usage statistics.
 
 #### Тарифы пополнения / Top-up Rates
 
-| Сумма / Amount | Stars | ≈ USD |
-|---------------|-------|-------|
-| 500₽ | 217⭐ | $3.47 |
-| 1000₽ | 434⭐ | $6.94 |
-| 2000₽ | 869⭐ | $13.90 |
-| 5000₽ | 2173⭐ | $34.77 |
-| 10000₽ | 4347⭐ | $69.55 |
+| Сумма / Amount | Stars  | ≈ USD  |
+| -------------- | ------ | ------ |
+| 500₽           | 217⭐  | $3.47  |
+| 1000₽          | 434⭐  | $6.94  |
+| 2000₽          | 869⭐  | $13.90 |
+| 5000₽          | 2173⭐ | $34.77 |
+| 10000₽         | 4347⭐ | $69.55 |
 
 **Формула / Formula:** 1 Star = $0.016 = ~1.6₽
 
@@ -573,6 +610,7 @@ View current balance in Telegram Stars, operation history, usage statistics.
 Invite friends and get bonuses! For each invited user who tops up their balance, you'll receive 10% of their first payment.
 
 **Как это работает / How it works:**
+
 1. Получите персональную ссылку в разделе "Пригласить друга"
 2. Поделитесь ссылкой с друзьями
 3. Когда друг пополнит баланс - вы получите бонус
@@ -581,6 +619,7 @@ Invite friends and get bonuses! For each invited user who tops up their balance,
 ---
 
 ## ЧАСТЬ 4: ПРАЙС-ЛИСТ
+
 ## PART 4: PRICE LIST
 
 ---
@@ -589,46 +628,46 @@ Invite friends and get bonuses! For each invited user who tops up their balance,
 
 #### Фото / Photo
 
-| Функция / Feature | Stars | RUB | USD |
-|------------------|-------|-----|-----|
-| Нейрофото (базовое) / NeuroPhoto (basic) | 4⭐ | 6₽ | $0.06 |
-| Нейрофото (премиум) / NeuroPhoto (premium) | 15⭐ | 24₽ | $0.24 |
-| Текст в фото / Text to Image | 2-8⭐ | 3-13₽ | $0.03-0.13 |
-| Промпт из фото / Image to Prompt | 2-3⭐ | 3-5₽ | $0.03-0.05 |
-| ИИ Фотошоп / AI Photoshop | 5-15⭐ | 8-24₽ | $0.08-0.24 |
-| Увеличить качество / Image Upscaler | 3-5⭐ | 5-8₽ | $0.05-0.08 |
-| Замена лица / Face Swap | 10-20⭐ | 16-32₽ | $0.16-0.32 |
-| ИИ Герои / Avatar Transform | 5-10⭐ | 8-16₽ | $0.08-0.16 |
+| Функция / Feature                          | Stars   | RUB    | USD        |
+| ------------------------------------------ | ------- | ------ | ---------- |
+| Нейрофото (базовое) / NeuroPhoto (basic)   | 4⭐     | 6₽     | $0.06      |
+| Нейрофото (премиум) / NeuroPhoto (premium) | 15⭐    | 24₽    | $0.24      |
+| Текст в фото / Text to Image               | 2-8⭐   | 3-13₽  | $0.03-0.13 |
+| Промпт из фото / Image to Prompt           | 2-3⭐   | 3-5₽   | $0.03-0.05 |
+| ИИ Фотошоп / AI Photoshop                  | 5-15⭐  | 8-24₽  | $0.08-0.24 |
+| Увеличить качество / Image Upscaler        | 3-5⭐   | 5-8₽   | $0.05-0.08 |
+| Замена лица / Face Swap                    | 10-20⭐ | 16-32₽ | $0.16-0.32 |
+| ИИ Герои / Avatar Transform                | 5-10⭐  | 8-16₽  | $0.08-0.16 |
 
 #### Видео / Video
 
-| Функция / Feature | Stars | RUB | USD |
-|------------------|-------|-----|-----|
-| Veo 3 Fast (8 сек) | 25⭐ | 40₽ | $0.40 |
-| Veo 3 (60 сек) | 60⭐ | 96₽ | $0.96 |
-| Sora 2 | 50⭐ | 80₽ | $0.80 |
-| Sora 2 Pro | 100⭐ | 160₽ | $1.60 |
-| Kling v1.6 Pro | 150-200⭐ | 240-320₽ | $2.40-3.20 |
-| Фото в видео / Image to Video | 25-150⭐ | 40-240₽ | $0.40-2.40 |
-| Морфинг / Morphing | 50-100⭐ | 80-160₽ | $0.80-1.60 |
-| Синхронизация губ / Lip Sync | 80-100⭐ | 128-160₽ | $1.28-1.60 |
+| Функция / Feature             | Stars     | RUB      | USD        |
+| ----------------------------- | --------- | -------- | ---------- |
+| Veo 3 Fast (8 сек)            | 25⭐      | 40₽      | $0.40      |
+| Veo 3 (60 сек)                | 60⭐      | 96₽      | $0.96      |
+| Sora 2                        | 50⭐      | 80₽      | $0.80      |
+| Sora 2 Pro                    | 100⭐     | 160₽     | $1.60      |
+| Kling v1.6 Pro                | 150-200⭐ | 240-320₽ | $2.40-3.20 |
+| Фото в видео / Image to Video | 25-150⭐  | 40-240₽  | $0.40-2.40 |
+| Морфинг / Morphing            | 50-100⭐  | 80-160₽  | $0.80-1.60 |
+| Синхронизация губ / Lip Sync  | 80-100⭐  | 128-160₽ | $1.28-1.60 |
 
 #### Аудио / Audio
 
-| Функция / Feature | Stars | RUB | USD |
-|------------------|-------|-----|-----|
-| Голос аватара / Avatar Voice | 10-20⭐ | 16-32₽ | $0.16-0.32 |
+| Функция / Feature              | Stars   | RUB    | USD        |
+| ------------------------------ | ------- | ------ | ---------- |
+| Голос аватара / Avatar Voice   | 10-20⭐ | 16-32₽ | $0.16-0.32 |
 | Текст в голос / Text to Speech | 10-30⭐ | 16-48₽ | $0.16-0.48 |
-| Транскрибация / Transcription | 5-15⭐ | 8-24₽ | $0.08-0.24 |
+| Транскрибация / Transcription  | 5-15⭐  | 8-24₽  | $0.08-0.24 |
 
 #### Аватары / Avatars
 
-| Функция / Feature | Stars | RUB | USD |
-|------------------|-------|-----|-----|
-| Цифровое тело / Digital Avatar Body | 200-500⭐ | 320-800₽ | $3.20-8.00 |
-| Мозг аватара / Avatar Brain | Бесплатно / Free | - | - |
-| Чат с аватаром / Chat with Avatar | Бесплатно / Free | - | - |
-| Обучение модели / Train Model | 500-1000⭐ | 800-1600₽ | $8-16 |
+| Функция / Feature                   | Stars            | RUB       | USD        |
+| ----------------------------------- | ---------------- | --------- | ---------- |
+| Цифровое тело / Digital Avatar Body | 200-500⭐        | 320-800₽  | $3.20-8.00 |
+| Мозг аватара / Avatar Brain         | Бесплатно / Free | -         | -          |
+| Чат с аватаром / Chat with Avatar   | Бесплатно / Free | -         | -          |
+| Обучение модели / Train Model       | 500-1000⭐       | 800-1600₽ | $8-16      |
 
 ---
 
@@ -648,16 +687,19 @@ USD → Stars: USD ÷ 0.016 = Stars
 ### Выгодные пакеты / Best Value Packages
 
 **Для начинающих / For beginners:** 500₽ (217⭐)
+
 - ~50 генераций фото / ~50 photo generations
 - ~8 коротких видео / ~8 short videos
 - Достаточно для знакомства / Enough to explore
 
 **Для активных / For active users:** 2000₽ (869⭐)
+
 - ~200 генераций фото / ~200 photo generations
 - ~30 видео / ~30 videos
 - Хватит на месяц / Enough for a month
 
 **Для профессионалов / For professionals:** 10000₽ (4347⭐)
+
 - 1000+ генераций / 1000+ generations
 - Обучение персональной модели / Personal model training
 - Максимальная экономия / Maximum savings
@@ -665,6 +707,7 @@ USD → Stars: USD ÷ 0.016 = Stars
 ---
 
 ## ЧАСТЬ 5: AI-МОДЕЛИ И ПРОВАЙДЕРЫ
+
 ## PART 5: AI MODELS & PROVIDERS
 
 ---
@@ -673,23 +716,23 @@ USD → Stars: USD ÷ 0.016 = Stars
 
 #### Топ-модели / Top Models
 
-| Модель / Model | Особенности / Features | Рекомендация / Recommendation |
-|---------------|----------------------|------------------------------|
-| **FLUX 1.1 Pro** | Баланс качества и скорости / Balance of quality and speed | Универсальный выбор / Universal choice |
-| **FLUX 1.1 Pro Ultra** | До 4K разрешения / Up to 4K resolution | Для печати / For printing |
-| **Stable Diffusion 3.5** | Фотореализм / Photorealism | Портреты, продукты / Portraits, products |
-| **Ideogram v2** | Лучший текст на изображениях / Best text on images | Логотипы, постеры / Logos, posters |
-| **Midjourney v6/v7** | Художественный стиль / Artistic style | Арт, иллюстрации / Art, illustrations |
-| **Nano Banana Pro** | Google-качество за низкую цену / Google quality at low price | Экономичный выбор / Budget choice |
+| Модель / Model           | Особенности / Features                                       | Рекомендация / Recommendation            |
+| ------------------------ | ------------------------------------------------------------ | ---------------------------------------- |
+| **FLUX 1.1 Pro**         | Баланс качества и скорости / Balance of quality and speed    | Универсальный выбор / Universal choice   |
+| **FLUX 1.1 Pro Ultra**   | До 4K разрешения / Up to 4K resolution                       | Для печати / For printing                |
+| **Stable Diffusion 3.5** | Фотореализм / Photorealism                                   | Портреты, продукты / Portraits, products |
+| **Ideogram v2**          | Лучший текст на изображениях / Best text on images           | Логотипы, постеры / Logos, posters       |
+| **Midjourney v6/v7**     | Художественный стиль / Artistic style                        | Арт, иллюстрации / Art, illustrations    |
+| **Nano Banana Pro**      | Google-качество за низкую цену / Google quality at low price | Экономичный выбор / Budget choice        |
 
 #### Сравнение скорости / Speed Comparison
 
-| Модель / Model | Время генерации / Generation time |
-|---------------|----------------------------------|
-| FLUX Schnell | 2-5 секунд / seconds |
-| FLUX 1.1 Pro | 10-20 секунд / seconds |
-| Stable Diffusion 3.5 | 15-30 секунд / seconds |
-| Midjourney | 30-60 секунд / seconds |
+| Модель / Model       | Время генерации / Generation time |
+| -------------------- | --------------------------------- |
+| FLUX Schnell         | 2-5 секунд / seconds              |
+| FLUX 1.1 Pro         | 10-20 секунд / seconds            |
+| Stable Diffusion 3.5 | 15-30 секунд / seconds            |
+| Midjourney           | 30-60 секунд / seconds            |
 
 ---
 
@@ -722,18 +765,19 @@ USD → Stars: USD ÷ 0.016 = Stars
 
 ### Провайдеры / Providers
 
-| Провайдер / Provider | Специализация / Specialization |
-|---------------------|-------------------------------|
-| **Replicate** | Широкий выбор моделей / Wide model selection |
-| **FAL.ai** | Быстрая генерация видео / Fast video generation |
-| **KieAI** | Veo 3, Sora 2 (эксклюзив) / Veo 3, Sora 2 (exclusive) |
-| **HeyGen** | Профессиональные аватары / Professional avatars |
-| **Hedra** | Lip sync из фото / Lip sync from photos |
-| **ElevenLabs** | Синтез речи / Speech synthesis |
+| Провайдер / Provider | Специализация / Specialization                        |
+| -------------------- | ----------------------------------------------------- |
+| **Replicate**        | Широкий выбор моделей / Wide model selection          |
+| **FAL.ai**           | Быстрая генерация видео / Fast video generation       |
+| **KieAI**            | Veo 3, Sora 2 (эксклюзив) / Veo 3, Sora 2 (exclusive) |
+| **HeyGen**           | Профессиональные аватары / Professional avatars       |
+| **Hedra**            | Lip sync из фото / Lip sync from photos               |
+| **ElevenLabs**       | Синтез речи / Speech synthesis                        |
 
 ---
 
 ## ЧАСТЬ 6: СКРИПТЫ ПРОДАЖ
+
 ## PART 6: SALES SCRIPTS
 
 ---
@@ -741,6 +785,7 @@ USD → Stars: USD ÷ 0.016 = Stars
 ### Приветствие и выявление потребностей / Greeting and Needs Discovery
 
 **RU:**
+
 ```
 Привет! Я AI-консультант VIBEE - бота для создания контента с помощью нейросетей.
 
@@ -754,6 +799,7 @@ USD → Stars: USD ÷ 0.016 = Stars
 ```
 
 **EN:**
+
 ```
 Hi! I'm the AI consultant for VIBEE - a bot for creating content using neural networks.
 
@@ -773,6 +819,7 @@ I'll help you find the best tool for your needs!
 #### Для изображений / For Images
 
 **RU:**
+
 ```
 Для генерации изображений у нас есть несколько вариантов:
 
@@ -791,6 +838,7 @@ I'll help you find the best tool for your needs!
 #### Для видео / For Videos
 
 **RU:**
+
 ```
 Для создания видео предлагаю:
 
@@ -813,6 +861,7 @@ I'll help you find the best tool for your needs!
 #### "Дорого" / "Too expensive"
 
 **RU:**
+
 ```
 Понимаю ваши сомнения! Давайте сравним:
 
@@ -831,6 +880,7 @@ I'll help you find the best tool for your needs!
 ```
 
 **EN:**
+
 ```
 I understand your concerns! Let's compare:
 
@@ -853,6 +903,7 @@ Try topping up $5 (~300⭐) - enough for 50+ generations to test everything.
 #### "Не уверен в качестве" / "Not sure about quality"
 
 **RU:**
+
 ```
 Отличный вопрос! Мы используем те же нейросети, что и профессиональные студии:
 
@@ -869,6 +920,7 @@ Try topping up $5 (~300⭐) - enough for 50+ generations to test everything.
 #### "Сложно разобраться" / "Too complicated"
 
 **RU:**
+
 ```
 Всё очень просто! Вот как это работает:
 
@@ -887,6 +939,7 @@ Try topping up $5 (~300⭐) - enough for 50+ generations to test everything.
 #### "Есть ли бесплатный тест?" / "Is there a free trial?"
 
 **RU:**
+
 ```
 Бесплатного тестового периода нет, но есть очень дешёвые генерации для проверки:
 
@@ -906,6 +959,7 @@ Try topping up $5 (~300⭐) - enough for 50+ generations to test everything.
 ### Закрытие сделки / Closing the Deal
 
 **RU:**
+
 ```
 Отлично! Для начала рекомендую пополнить на 500₽ (217⭐):
 
@@ -925,6 +979,7 @@ Try topping up $5 (~300⭐) - enough for 50+ generations to test everything.
 ```
 
 **EN:**
+
 ```
 Great! To start, I recommend topping up $8 (~500⭐):
 
@@ -946,6 +1001,7 @@ If you have questions - I'm here!
 ---
 
 ## ЧАСТЬ 7: FAQ
+
 ## PART 7: FAQ
 
 ---
@@ -967,11 +1023,13 @@ If you have questions - I'm here!
 **Q: How long does generation take?**
 
 **RU:**
+
 - Изображения: 5-30 секунд
 - Видео: 30 секунд - 5 минут
 - Озвучка: 10-30 секунд
 
 **EN:**
+
 - Images: 5-30 seconds
 - Videos: 30 seconds - 5 minutes
 - Voiceover: 10-30 seconds
@@ -982,11 +1040,13 @@ If you have questions - I'm here!
 **Q: What format will I receive?**
 
 **RU:**
+
 - Изображения: PNG/JPEG до 4K
 - Видео: MP4 до 1080p
 - Аудио: MP3
 
 **EN:**
+
 - Images: PNG/JPEG up to 4K
 - Videos: MP4 up to 1080p
 - Audio: MP3
@@ -1006,11 +1066,13 @@ If you have questions - I'm here!
 **Q: What if generation didn't work out?**
 
 **RU:** Попробуйте:
+
 1. Переформулировать промпт более детально
 2. Выбрать другую модель
 3. Обратиться в поддержку @vibee_support для возврата звёзд
 
 **EN:** Try:
+
 1. Rephrase prompt in more detail
 2. Choose another model
 3. Contact support @vibee_support for star refund
@@ -1025,11 +1087,13 @@ If you have questions - I'm here!
 **Q: What payment methods are available?**
 
 **RU:**
+
 1. **Telegram Stars** - встроенные платежи (весь мир)
 2. **Рубли** через Robokassa - карты, СБП (Россия)
 3. **USDC** на сети Base - криптовалюта
 
 **EN:**
+
 1. **Telegram Stars** - built-in payments (worldwide)
 2. **Rubles** via Robokassa - cards, FPS (Russia)
 3. **USDC** on Base network - cryptocurrency
@@ -1089,12 +1153,14 @@ If you have questions - I'm here!
 **Q: Why does result differ from prompt?**
 
 **RU:** Советы для лучших результатов:
+
 1. Пишите детально: вместо "кот" → "рыжий кот спит на подоконнике, солнечный свет"
 2. Указывайте стиль: "в стиле аниме", "фотореалистично"
 3. Используйте английский для лучших результатов
 4. Попробуйте функцию "Улучшить промпт"
 
 **EN:** Tips for better results:
+
 1. Be detailed: instead of "cat" → "ginger cat sleeping on windowsill, sunlight"
 2. Specify style: "anime style", "photorealistic"
 3. Use English for better results
@@ -1135,12 +1201,14 @@ If you have questions - I'm here!
 **Q: How is VIBEE better than ChatGPT?**
 
 **RU:**
+
 - **Видео**: ChatGPT не генерирует видео, VIBEE - да (Sora 2, Veo 3)
 - **Качество фото**: Специализированные модели (FLUX, Midjourney) лучше DALL-E
 - **Цена**: Платите за генерацию, а не за подписку $20/мес
 - **Удобство**: Работает в Telegram без переключения
 
 **EN:**
+
 - **Video**: ChatGPT doesn't generate video, VIBEE does (Sora 2, Veo 3)
 - **Photo quality**: Specialized models (FLUX, Midjourney) better than DALL-E
 - **Price**: Pay per generation, not $20/mo subscription
@@ -1174,5 +1242,5 @@ If you have questions - I'm here!
 
 ---
 
-*Документ обновлён: Декабрь 2025*
-*Document updated: December 2025*
+_Документ обновлён: Декабрь 2025_
+_Document updated: December 2025_

@@ -58,15 +58,16 @@ describe('обмен подписи запуска на сессию', () => {
   it('успех — сессия сохранена и её видно', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            access_token: 'a',
-            refresh_token: 'r',
-            expires_in: 600,
-          }),
-          { status: 200 }
-        )
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              access_token: 'a',
+              refresh_token: 'r',
+              expires_in: 600,
+            }),
+            { status: 200 }
+          )
       )
     )
     const с = await exchangeTelegramLaunch('user=1&hash=x')
@@ -82,14 +83,22 @@ describe('обмен подписи запуска на сессию', () => {
      */
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ error: 'нет' }), { status: 401 }))
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: 'нет' }), { status: 401 })
+      )
     )
     await expect(exchangeTelegramLaunch('user=1&hash=x')).resolves.toBeNull()
     expect(getAppAccessToken()).toBe('')
   })
 
   it('обрыв сети — тоже null, а не исключение', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('сеть') }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('сеть')
+      })
+    )
     await expect(exchangeTelegramLaunch('user=1&hash=x')).resolves.toBeNull()
   })
 
@@ -98,10 +107,14 @@ describe('обмен подписи запуска на сессию', () => {
     // вошедшим и не пытался бы снова.
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), {
-          status: 200,
-        })
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ access_token: 'a', refresh_token: 'r' }),
+            {
+              status: 200,
+            }
+          )
       )
     )
     expect(await exchangeTelegramLaunch('user=1&hash=x')).toBeNull()
@@ -153,7 +166,13 @@ describe('запросы предъявляют оба удостоверени�
 describe('обмен зовётся один раз за запуск', () => {
   const КОД = fs
     .readFileSync(
-      path.join(__dirname, '..', 'components', 'Telegram', 'TelegramProvider.tsx'),
+      path.join(
+        __dirname,
+        '..',
+        'components',
+        'Telegram',
+        'TelegramProvider.tsx'
+      ),
       'utf8'
     )
     .replace(/\/\*[\s\S]*?\*\//g, '')

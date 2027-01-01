@@ -6,14 +6,14 @@ registers with.
 
 ## 1. What is exposed today
 
-| Surface | Auth today | Risk |
-|---|---|---|
-| Inngest server GraphQL `POST <public-railway-url>/v0/gql` | **none** | read *and* write: `runs`, `apps`, event payloads (user ids, texts), plus mutations (`invokeFunction`, `cancelRun`, `rerun`) reachable by anyone who knows the URL |
-| Inngest server UI `/` | none | same data as above, visually |
-| Inngest server event ingest `/e/<key>` | event key | expected; keep `INNGEST_EVENT_KEY` secret |
-| Inngest server MCP `/mcp` | `Authorization: Bearer <INNGEST_SIGNING_KEY>` | fine as long as the signing key stays private |
-| App `POST /api/inngest` (serve handler) | Inngest request signature (`INNGEST_SIGNING_KEY`) | fine — unsigned calls get 401 from the SDK |
-| App `GET /api/inngest/functions/status` (this PR) | none, **read-only**, 30 s cache, CORS allow-list | exposes function ids, run counts, last error ids — no payloads, no mutations |
+| Surface                                                   | Auth today                                        | Risk                                                                                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inngest server GraphQL `POST <public-railway-url>/v0/gql` | **none**                                          | read _and_ write: `runs`, `apps`, event payloads (user ids, texts), plus mutations (`invokeFunction`, `cancelRun`, `rerun`) reachable by anyone who knows the URL |
+| Inngest server UI `/`                                     | none                                              | same data as above, visually                                                                                                                                      |
+| Inngest server event ingest `/e/<key>`                    | event key                                         | expected; keep `INNGEST_EVENT_KEY` secret                                                                                                                         |
+| Inngest server MCP `/mcp`                                 | `Authorization: Bearer <INNGEST_SIGNING_KEY>`     | fine as long as the signing key stays private                                                                                                                     |
+| App `POST /api/inngest` (serve handler)                   | Inngest request signature (`INNGEST_SIGNING_KEY`) | fine — unsigned calls get 401 from the SDK                                                                                                                        |
+| App `GET /api/inngest/functions/status` (this PR)         | none, **read-only**, 30 s cache, CORS allow-list  | exposes function ids, run counts, last error ids — no payloads, no mutations                                                                                      |
 
 The probe on 2026-09-09 used the unauthenticated GraphQL endpoint to enumerate
 runs for all 28 functions from outside Railway. That is the gap this document
@@ -62,7 +62,7 @@ Do these in order; each step is reversible.
      `serveHost` to `serve()` from either name, so the registered app URL is
      always the public origin regardless of who sends the sync `PUT`.
    - **Precedence (verified 2026-09-09):** Infisical copies every secret into
-     `process.env` at boot and *overwrote* `INNGEST_BASE_URL` with the public
+     `process.env` at boot and _overwrote_ `INNGEST_BASE_URL` with the public
      Inngest URL, so a Railway-side value alone had no effect. Topology keys
      (`INNGEST_SERVE_ORIGIN`, `BASE_WEBHOOK_URL`, `INNGEST_BASE_URL`,
      `INNGEST_GQL_URL`) are now platform-owned — see

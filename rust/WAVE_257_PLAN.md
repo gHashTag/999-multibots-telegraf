@@ -35,6 +35,7 @@ Replace with `truncate_for_log(&e.to_string(), 1024)` before logging.
 ---
 
 **Verification:**
+
 - `cargo check -p trios-mb-payment --target aarch64-apple-darwin`
 - `cargo check -p trios-mb-jobs --target aarch64-apple-darwin`
 

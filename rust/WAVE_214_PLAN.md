@@ -36,6 +36,7 @@
 **Weakness:** `InfisicalStore.client_secret` is the OAuth client secret for the secret-management backend itself. It is stored as a plain `String`, only protected by a hand-written `Debug` redaction. A core dump or swap file could expose the credential that protects all other secrets.
 
 **Remediation:**
+
 1. Change `InfisicalStore.client_secret` to `secrecy::SecretString`.
 2. Update `InfisicalStore::new` to accept and wrap the secret.
 3. Expose the raw value only at the HTTP JSON boundary via `.expose_secret()`.
@@ -46,6 +47,7 @@
 ---
 
 ## Deferred Items (MEDIUM/LOW)
+
 - `AppConfig.database_url` SecretString migration (requires DB connection refactoring).
 - `BotConfig.token` SecretString migration (requires SeaORM entity changes).
 - Additional log-sanitization audit across all `tracing` statements.

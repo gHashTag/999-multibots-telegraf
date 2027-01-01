@@ -11,6 +11,7 @@
 **Problem:** 4 handlers in `SILVER-RING-SN00` called `msg.text().unwrap().to_string()` without checking if the message actually contains text. If a user sends a photo, sticker, or voice message while in these states, the bot panics.
 
 **Files fixed:**
+
 - `SILVER-RING-SN00/src/instagram_scraping.rs:24`
 - `SILVER-RING-SN00/src/instagram_parser.rs:25`
 - `SILVER-RING-SN00/src/neuro_coder.rs:27`
@@ -27,6 +28,7 @@
 **Problem:** 6 AI providers implemented `cancel()` as a silent no-op returning `Ok(())`. This misleads callers into believing resources were freed while upstream providers continue charging.
 
 **Files fixed:**
+
 - `SILVER-RING-AI00/src/providers/openai.rs`
 - `SILVER-RING-AI00/src/providers/fal.rs`
 - `SILVER-RING-AI00/src/providers/hedra.rs`
@@ -60,6 +62,7 @@
 **Problem:** `morphing.rs` and `train_flux_model.rs` used `state.images.clone().unwrap_or_default()` at dispatch points. An empty images list could bypass the `images.len() >= N` guard in some callback paths and cause downstream failures.
 
 **Files fixed:**
+
 - `SILVER-RING-SN00/src/morphing.rs:166`
 - `SILVER-RING-SN00/src/train_flux_model.rs:89`
 
@@ -74,6 +77,7 @@
 **Problem:** 15 handlers extracted `file_id` from photos with `photos.last().map(|p| p.file.id.clone()).unwrap_or_default()`. An empty `file_id` string gets stored in state and passed to downstream providers, causing cryptic errors.
 
 **Files fixed (15 occurrences across 14 files):**
+
 - `SILVER-RING-SN00/src/image_to_video.rs`
 - `SILVER-RING-SN00/src/flux_kontext.rs`
 - `SILVER-RING-SN00/src/remove_bg.rs`
@@ -132,8 +136,8 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 ## Three Cooperation Options for Next Wave
 
-| Option | Focus | Effort | Security Impact |
-|--------|-------|--------|-----------------|
-| **A. Audio & Document file_id guards** | Extend Phase 5 pattern to voice, document, and sticker handlers | Medium | High — prevents empty file_id injection across all media types |
-| **B. Real provider cancellation** | Implement actual HTTP cancel for Fal, KIE, ElevenLabs where APIs support it | High | Medium — reduces cloud costs and improves UX |
-| **C. State machine validation + serde guards** | Add `Validate` derives to all scene states; fail-closed on deserialization | Medium | High — defense-in-depth for state corruption |
+| Option                                         | Focus                                                                       | Effort | Security Impact                                                |
+| ---------------------------------------------- | --------------------------------------------------------------------------- | ------ | -------------------------------------------------------------- |
+| **A. Audio & Document file_id guards**         | Extend Phase 5 pattern to voice, document, and sticker handlers             | Medium | High — prevents empty file_id injection across all media types |
+| **B. Real provider cancellation**              | Implement actual HTTP cancel for Fal, KIE, ElevenLabs where APIs support it | High   | Medium — reduces cloud costs and improves UX                   |
+| **C. State machine validation + serde guards** | Add `Validate` derives to all scene states; fail-closed on deserialization  | Medium | High — defense-in-depth for state corruption                   |

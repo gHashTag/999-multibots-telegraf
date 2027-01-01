@@ -10,43 +10,43 @@
 Все существующие таблицы, все колонки со значениями вида `http(s)://`,
 разложенные по хостам, выборка проверена HEAD-запросами.
 
-| | |
-|---|---:|
-| **чужих ссылок** | **29 813** |
-| своих (Supabase Storage) | 1 418 |
+|                          |            |
+| ------------------------ | ---------: |
+| **чужих ссылок**         | **29 813** |
+| своих (Supabase Storage) |      1 418 |
 
 То есть 95 % сохранённых адресов ведут наружу.
 
 ## Где именно
 
-| колонка | чужих | своих |
-|---|---:|---:|
-| **`prompts_history.media_url`** | **26 791** | 0 |
-| `assets.public_url` | 1 496 | 0 |
-| `users.photo_url` | 658 | 1 357 |
-| `model_trainings.zip_url` | 174 | 10 |
-| `instagram_apify_reels.url` | 149 | 0 |
-| `instagram_apify_reels.video_url` | 147 | 0 |
-| `instagram_apify_reels.thumbnail_url` | 147 | 0 |
-| `model_trainings.cancel_url` | 120 | 0 |
-| `model_trainings.weights` | 101 | 0 |
-| `payments_v2.invoice_url` | 16 | 0 |
+| колонка                               |      чужих | своих |
+| ------------------------------------- | ---------: | ----: |
+| **`prompts_history.media_url`**       | **26 791** |     0 |
+| `assets.public_url`                   |      1 496 |     0 |
+| `users.photo_url`                     |        658 | 1 357 |
+| `model_trainings.zip_url`             |        174 |    10 |
+| `instagram_apify_reels.url`           |        149 |     0 |
+| `instagram_apify_reels.video_url`     |        147 |     0 |
+| `instagram_apify_reels.thumbnail_url` |        147 |     0 |
+| `model_trainings.cancel_url`          |        120 |     0 |
+| `model_trainings.weights`             |        101 |     0 |
+| `payments_v2.invoice_url`             |         16 |     0 |
 
 ## Живы или мертвы
 
-| хост | ссылок | проверка |
-|---|---:|---|
-| `replicate.delivery` | 25 624 | **мертво** |
-| бывшие адреса нашего же ai-server (`*.vm.elestio.app`) | 2 337 | **мертво** |
-| `via.placeholder.com` | 372 | **мертво** |
-| `api.telegram.org` | 264 | **мертво** — файловые ссылки Telegram живут около часа |
-| `tempfile.aiquickdraw.com` | 171 | **мертво** |
-| `delivery-us1.bfl.ai` | 132 | **мертво** |
-| dev-туннели (`*.ngrok.app`, `*.lhr.life`) | 109 | **мертво** |
-| CDN инстаграма (`scontent-*`, `*.fbcdn.net`) | ~90 | **мертво** |
-| `v3b.fal.media` | 79 | живо |
-| `instagram.com` (страницы, не файлы) | 149 | живо |
-| `auth.robokassa.ru` | 16 | живо |
+| хост                                                   | ссылок | проверка                                               |
+| ------------------------------------------------------ | -----: | ------------------------------------------------------ |
+| `replicate.delivery`                                   | 25 624 | **мертво**                                             |
+| бывшие адреса нашего же ai-server (`*.vm.elestio.app`) |  2 337 | **мертво**                                             |
+| `via.placeholder.com`                                  |    372 | **мертво**                                             |
+| `api.telegram.org`                                     |    264 | **мертво** — файловые ссылки Telegram живут около часа |
+| `tempfile.aiquickdraw.com`                             |    171 | **мертво**                                             |
+| `delivery-us1.bfl.ai`                                  |    132 | **мертво**                                             |
+| dev-туннели (`*.ngrok.app`, `*.lhr.life`)              |    109 | **мертво**                                             |
+| CDN инстаграма (`scontent-*`, `*.fbcdn.net`)           |    ~90 | **мертво**                                             |
+| `v3b.fal.media`                                        |     79 | живо                                                   |
+| `instagram.com` (страницы, не файлы)                   |    149 | живо                                                   |
+| `auth.robokassa.ru`                                    |     16 | живо                                                   |
 
 Отдельно стоит отметить три вида:
 

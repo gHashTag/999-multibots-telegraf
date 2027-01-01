@@ -56,9 +56,7 @@ export async function postStarPaid(payload: string): Promise<{
   to_telegram_id?: string
   amount?: number
 }> {
-  const target = new URL(
-    'https://app.t27.ai/api/star-paid'
-  )
+  const target = new URL('https://app.t27.ai/api/star-paid')
   const r = await fetch(target, {
     method: 'POST',
     headers: {
@@ -96,9 +94,7 @@ export async function postStarsCredit(payment: {
   telegramId: string
   amount: number
 }): Promise<{ ok: boolean; credited?: boolean; reason?: string }> {
-  const target = new URL(
-    'https://app.t27.ai/api/stars/credit'
-  )
+  const target = new URL('https://app.t27.ai/api/stars/credit')
   const r = await fetch(target, {
     method: 'POST',
     headers: {

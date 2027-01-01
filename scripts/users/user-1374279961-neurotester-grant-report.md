@@ -1,4 +1,5 @@
 # NEUROTESTER Subscription Grant Report
+
 ## User: 1374279961 (@bastet_soul)
 
 **Date**: 2025-10-27
@@ -10,6 +11,7 @@
 ## USER STATUS (BEFORE)
 
 ### User Profile
+
 - **Telegram ID**: 1374279961
 - **Username**: @bastet_soul
 - **Full Name**: Екатерина Баст
@@ -20,6 +22,7 @@
 - **VIP Status**: false
 
 ### Payment History (Recent 5 Transactions)
+
 1. **2025-10-27 10:16:41** - NEUROPHOTO subscription via Robokassa (1110 RUB / 476 stars) - COMPLETED
 2. **2025-10-27 09:38:48** - Neuro Photo generation (7.5 stars) - COMPLETED
 3. **2025-10-27 09:14:46** - Neuro Photo generation (7.5 stars) - COMPLETED
@@ -29,6 +32,7 @@
 **Current Balance**: ~389 stars (approximate, after recent generations)
 
 **Previous Subscriptions**:
+
 - NEUROPHOTO (purchased 2x on 2025-10-27)
 
 ---
@@ -36,6 +40,7 @@
 ## EXECUTED COMMANDS
 
 ### 1. Check User Status
+
 ```bash
 curl -s "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/users?telegram_id=eq.1374279961&select=*" \
   -H "apikey: [SERVICE_ROLE_KEY]" \
@@ -43,6 +48,7 @@ curl -s "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/users?telegram_id=eq.1
 ```
 
 ### 2. Check Payment History
+
 ```bash
 curl -s "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2?telegram_id=eq.1374279961&select=*&order=payment_date.desc&limit=5" \
   -H "apikey: [SERVICE_ROLE_KEY]" \
@@ -50,6 +56,7 @@ curl -s "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2?telegram_i
 ```
 
 ### 3. Grant NEUROTESTER Subscription (EXECUTED SUCCESSFULLY)
+
 ```bash
 curl -s -X POST "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2" \
   -H "apikey: [SERVICE_ROLE_KEY]" \
@@ -73,6 +80,7 @@ curl -s -X POST "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2" \
 ```
 
 **Result**: Payment record created successfully
+
 - **Payment ID**: 17290
 - **Invoice ID**: manual-neurotester-1761567139
 - **Timestamp**: 2025-10-27T12:12:19+00:00
@@ -82,6 +90,7 @@ curl -s -X POST "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2" \
 ## USER STATUS (AFTER)
 
 ### New Payment Record in Database
+
 ```json
 {
   "id": 17290,
@@ -89,7 +98,7 @@ curl -s -X POST "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2" \
   "payment_date": "2025-10-27T12:12:19+00:00",
   "amount": 0,
   "description": "Manual NEUROTESTER grant by admin for user 1374279961",
-  "stars": 0.00,
+  "stars": 0.0,
   "currency": "RUB",
   "inv_id": "manual-neurotester-1761567139",
   "status": "COMPLETED",
@@ -104,6 +113,7 @@ curl -s -X POST "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2" \
 ```
 
 ### Subscription Status
+
 - **NEUROTESTER**: GRANTED (payment_date: 2025-10-27T12:12:19)
 - **NEUROPHOTO**: ACTIVE (2 payments on 2025-10-27)
 - **Subscription End Date**: 2025-11-26 (30 days from grant)
@@ -113,6 +123,7 @@ curl -s -X POST "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2" \
 ## CRITICAL ISSUE: BOT CONTAINER CRASH
 
 ### Error Details
+
 The Docker container `999-multibots` is crashing on startup with the following error:
 
 ```
@@ -125,17 +136,20 @@ Error: telegraf: Unsupported scene
 **Root Cause**: One or more Telegraf scene wizards are not properly configured or exported.
 
 **Impact**:
+
 - Database changes are successful and persistent
 - Bot is NOT running, user cannot interact with it
 - User will have NEUROTESTER access once bot is fixed and restarted
 
 ### Required Fix
+
 1. Identify the problematic scene in `/app/dist/registerCommands.js:50`
 2. Ensure all scenes in the Stage array are properly exported WizardScene instances
 3. Check for scenes that might be undefined or incorrectly imported
 4. Rebuild Docker container after fixing
 
 ### Temporary Workaround
+
 The subscription is in the database and will be recognized once the bot starts successfully. The user data is intact.
 
 ---
@@ -143,6 +157,7 @@ The subscription is in the database and will be recognized once the bot starts s
 ## VERIFICATION
 
 ### Database Verification (Successful)
+
 ```bash
 # Latest 3 payments show NEUROTESTER at the top
 ssh -i ~/.ssh/zomro root@212.86.115.30 'curl -s "https://yuukfqcsdhkyxegfwlcb.supabase.co/rest/v1/payments_v2?telegram_id=eq.1374279961&select=*&order=payment_date.desc&limit=3" ...'
@@ -151,6 +166,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'curl -s "https://yuukfqcsdhkyxegfwlcb.su
 Result: NEUROTESTER subscription record exists and is marked COMPLETED
 
 ### Bot Status (Failed)
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker ps -a | grep 999-multibots'
 ```
@@ -162,6 +178,7 @@ Result: Container is in `Restarting` state due to Telegraf scene error
 ## SUMMARY
 
 ### SUCCESSFUL ACTIONS
+
 1. User 1374279961 (@bastet_soul) verified in database
 2. Previous payment history analyzed (NEUROPHOTO subscriptions, photo generations)
 3. NEUROTESTER subscription payment record created (Payment ID: 17290)
@@ -169,6 +186,7 @@ Result: Container is in `Restarting` state due to Telegraf scene error
 5. Subscription end date: 2025-11-26 (30 days from grant)
 
 ### PENDING ACTIONS
+
 1. Fix Telegraf scene registration error in `/app/dist/registerCommands.js`
 2. Rebuild Docker container: `docker build --no-cache -t 999-multibots .`
 3. Restart container: `docker run -d --name 999-multibots ...`
@@ -176,6 +194,7 @@ Result: Container is in `Restarting` state due to Telegraf scene error
 5. Test user can access NEUROTESTER features
 
 ### CONFIRMATION
+
 - **DATABASE**: NEUROTESTER access GRANTED
 - **BOT AVAILABILITY**: BLOCKED (scene error)
 - **USER IMPACT**: Subscription is ready, bot needs restart
@@ -192,6 +211,7 @@ Result: Container is in `Restarting` state due to Telegraf scene error
 ---
 
 ## FILES USED
+
 - **SSH Key**: `~/.ssh/zomro`
 - **Server**: root@212.86.115.30
 - **Project Path**: `/root/bot-farm`

@@ -31,10 +31,7 @@
  */
 
 /** The minimum a sender must offer: a recipient and a text. */
-export type Sender = (
-  telegramId: string,
-  text: string
-) => Promise<unknown>
+export type Sender = (telegramId: string, text: string) => Promise<unknown>
 
 /**
  * Имя устройства приходит СНАРУЖИ, от клиента, и попадает в сообщение.
@@ -49,9 +46,7 @@ export function safeDeviceName(raw: unknown): string {
     .replace(/[<>&]/g, '')
     .trim()
   if (!cleaned) return 'без имени' // cyrillic-ok: shown to the person
-  return cleaned.length > 40
-    ? `${cleaned.slice(0, 40)}…`
-    : cleaned
+  return cleaned.length > 40 ? `${cleaned.slice(0, 40)}…` : cleaned
 }
 
 /**

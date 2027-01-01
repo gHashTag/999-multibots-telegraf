@@ -137,11 +137,13 @@ npm run start:all
 ### Пример 1: Проверить статус
 
 **Ты пишешь:**
+
 ```
 /status
 ```
 
 **Бот отвечает:**
+
 ```
 🟢 Статус Мониторинга
 
@@ -164,11 +166,13 @@ npm run start:all
 ### Пример 2: Просмотр ошибок
 
 **Ты пишешь:**
+
 ```
 /errors
 ```
 
 **Бот отвечает:**
+
 ```
 🚨 Последние 3 ошибок:
 
@@ -188,6 +192,7 @@ npm run start:all
 ```
 
 **С кнопками:**
+
 - 🔧 Auto-Fix All
 - 📊 Показать графики
 
@@ -196,6 +201,7 @@ npm run start:all
 **Нажимаешь:** 🔧 Auto-Fix All
 
 **Бот спрашивает:**
+
 ```
 🔧 Auto-Fix: 2 ошибок
 
@@ -212,6 +218,7 @@ npm run start:all
 **Нажимаешь:** ✅ Да, исправить
 
 **Бот выполняет:**
+
 ```
 🔧 Начинаю auto-fix процесс...
 
@@ -239,11 +246,13 @@ https://github.com/your-repo/pull/123
 ### Пример 4: Чат с AI
 
 **Ты пишешь:**
+
 ```
 /chat
 ```
 
 **Бот отвечает:**
+
 ```
 💬 Режим чата активирован
 
@@ -257,11 +266,13 @@ https://github.com/your-repo/pull/123
 ```
 
 **Ты пишешь:**
+
 ```
 Почему так много ошибок MODULE_NOT_FOUND?
 ```
 
 **Бот анализирует и отвечает:**
+
 ```
 🤖 Анализ ошибок MODULE_NOT_FOUND:
 
@@ -287,11 +298,13 @@ https://github.com/your-repo/pull/123
 Бот понимает обычные фразы:
 
 **Ты пишешь:**
+
 ```
 Как дела?
 ```
 
 **Бот:**
+
 ```
 🟢 Статус Мониторинга
 
@@ -300,22 +313,26 @@ https://github.com/your-repo/pull/123
 ```
 
 **Ты пишешь:**
+
 ```
 Покажи ошибки
 ```
 
 **Бот:**
+
 ```
 🚨 Последние 10 ошибок:
 ...
 ```
 
 **Ты пишешь:**
+
 ```
 Запусти мониторинг
 ```
 
 **Бот:**
+
 ```
 🚀 Запускаю мониторинг...
 ✅ Мониторинг запущен!
@@ -335,9 +352,11 @@ Severity: critical
 Время: 15:30:45
 
 ```
+
 Cannot find module '@/services/video'
-    at Function.Module._resolveFilename
-    at Function.Module._load
+at Function.Module.\_resolveFilename
+at Function.Module.\_load
+
 ```
 
 Что делать?
@@ -382,20 +401,24 @@ Score: 0.85
 ### Уровни уведомлений:
 
 **Critical Only** (по умолчанию)
+
 - Только критичные ошибки
 - Anomaly detection
 - Threshold exceeded
 - Auto-fix результаты
 
 **All Errors**
+
 - Все типы ошибок
 - Включая warnings и info
 
 **Mute Anomalies**
+
 - Отключить уведомления об anomaly
 - Только критичные ошибки
 
 **Weekly Report**
+
 - Еженедельный отчет
 - Статистика за неделю
 
@@ -418,8 +441,8 @@ Score: 0.85
 ```typescript
 // Встроенная проверка
 if (userId !== ADMIN_ID) {
-  await ctx.reply('❌ Unauthorized');
-  return;
+  await ctx.reply('❌ Unauthorized')
+  return
 }
 ```
 
@@ -539,23 +562,27 @@ ssh root@212.86.115.30 'docker logs 999-multibots --tail 1'
 ### Бот не отвечает
 
 **Проверка 1: Бот запущен?**
+
 ```bash
 ps aux | grep telegram-bot
 ```
 
 **Проверка 2: Правильный токен?**
+
 ```bash
 echo $MONITOR_BOT_TOKEN
 # Должен показать токен вида: 1234567890:ABC...
 ```
 
 **Проверка 3: Правильный ID?**
+
 ```bash
 echo $ADMIN_TELEGRAM_ID
 # Должен показать число вида: 123456789
 ```
 
 **Перезапуск:**
+
 ```bash
 cd .claude/mcp-servers/autonomous-monitor
 npm run start:bot
@@ -564,6 +591,7 @@ npm run start:bot
 ### Уведомления не приходят
 
 **Проверка подписки на события:**
+
 ```typescript
 // В telegram-bot.ts должны быть:
 monitor.on('error_detected', async (error) => { ... });
@@ -571,6 +599,7 @@ monitor.on('anomaly_detected', async (anomaly) => { ... });
 ```
 
 **Проверка мониторинга:**
+
 ```bash
 # В Telegram
 /status
@@ -579,6 +608,7 @@ monitor.on('anomaly_detected', async (anomaly) => { ... });
 ```
 
 **Запустить мониторинг:**
+
 ```bash
 /monitor_start
 ```
@@ -586,12 +616,14 @@ monitor.on('anomaly_detected', async (anomaly) => { ... });
 ### Кнопки не работают
 
 **Проверка callback handlers:**
+
 ```typescript
 bot.action('autofix_all', async (ctx) => { ... });
 bot.action(/^approve_(.+)$/, async (ctx) => { ... });
 ```
 
 **Очистить старые updates:**
+
 ```bash
 # Перезапустить бота
 pkill -f telegram-bot
@@ -605,11 +637,11 @@ npm run start:bot
 Для полноценного AI-чата можно интегрировать Claude API:
 
 ```typescript
-import Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk'
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
-});
+})
 
 async function chatWithAI(message: string, context: any): Promise<string> {
   const systemPrompt = `
@@ -621,19 +653,16 @@ async function chatWithAI(message: string, context: any): Promise<string> {
 - Metrics: ${JSON.stringify(monitor.getStatus().metrics)}
 
 Анализируй вопросы пользователя и давай полезные рекомендации.
-  `;
+  `
 
   const response = await anthropic.messages.create({
     model: 'claude-3-5-sonnet-20241022',
     max_tokens: 1024,
     system: systemPrompt,
-    messages: [
-      ...context.history || [],
-      { role: 'user', content: message }
-    ]
-  });
+    messages: [...(context.history || []), { role: 'user', content: message }],
+  })
 
-  return response.content[0].text;
+  return response.content[0].text
 }
 ```
 
@@ -642,11 +671,13 @@ async function chatWithAI(message: string, context: any): Promise<string> {
 ## 📚 Дополнительно
 
 ### Документация
+
 - **Quick Start**: `AUTONOMOUS_MONITOR_QUICKSTART.md`
 - **Enhanced Features**: `ENHANCED_AUTONOMOUS_MONITOR.md`
 - **System Summary**: `AUTONOMOUS_SYSTEM_SUMMARY.md`
 
 ### Исходники
+
 - **Telegram Bot**: `.claude/mcp-servers/autonomous-monitor/telegram-bot.ts`
 - **MCP Server**: `.claude/mcp-servers/autonomous-monitor/server.ts`
 - **Enhanced Server**: `.claude/mcp-servers/autonomous-monitor/enhanced-server.ts`

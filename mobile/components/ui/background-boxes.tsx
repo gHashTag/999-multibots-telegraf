@@ -1,21 +1,28 @@
-"use client";
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { cn } from "../../lib/utils";
+'use client'
+import React, { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { cn } from '../../lib/utils'
 
-export const BackgroundBoxes = ({ className, ...rest }: { className?: string }) => {
-  const rows = new Array(150).fill(1);
-  const cols = new Array(100).fill(1);
+export const BackgroundBoxes = ({
+  className,
+  ...rest
+}: {
+  className?: string
+}) => {
+  const rows = new Array(150).fill(1)
+  const cols = new Array(100).fill(1)
 
   // Безопасное получение --brand-color только на клиенте
-  const [brandColor, setBrandColor] = useState('#f6ff00'); // Fallback yellow
+  const [brandColor, setBrandColor] = useState('#f6ff00') // Fallback yellow
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const color = getComputedStyle(document.documentElement).getPropertyValue('--brand-color').trim();
-      if (color) setBrandColor(color);
+      const color = getComputedStyle(document.documentElement)
+        .getPropertyValue('--brand-color')
+        .trim()
+      if (color) setBrandColor(color)
     }
-  }, []);
+  }, [])
 
   const colors = [
     brandColor,
@@ -24,11 +31,11 @@ export const BackgroundBoxes = ({ className, ...rest }: { className?: string }) 
     brandColor,
     brandColor,
     brandColor,
-  ];
+  ]
 
   const getRandomColor = () => {
-    return colors[Math.floor(Math.random() * colors.length)];
-  };
+    return colors[Math.floor(Math.random() * colors.length)]
+  }
 
   return (
     <div
@@ -36,8 +43,8 @@ export const BackgroundBoxes = ({ className, ...rest }: { className?: string }) 
         transform: `translate(-40%,-60%) skewX(-48deg) skewY(14deg) scale(0.675) rotate(0deg) translateZ(0)`,
       }}
       className={cn(
-        "absolute -top-1/4 left-1/4 z-0 flex h-full w-full -translate-x-1/2 -translate-y-1/2 p-4",
-        className,
+        'absolute -top-1/4 left-1/4 z-0 flex h-full w-full -translate-x-1/2 -translate-y-1/2 p-4',
+        className
       )}
       {...rest}
     >
@@ -62,5 +69,5 @@ export const BackgroundBoxes = ({ className, ...rest }: { className?: string }) 
         </motion.div>
       ))}
     </div>
-  );
-};
+  )
+}

@@ -5,6 +5,7 @@
 ## Selected Fixes
 
 ### 1. Telegram API Timeout Helpers (HIGH)
+
 **File:** `rings/SILVER-RING-TG00/src/utils.rs` (new module)
 
 All `bot.send_message`, `bot.answer_callback_query`, and `dialogue.update` calls are awaited directly without timeout. If Telegram API stalls, the handler hangs indefinitely, blocking the dispatcher worker.
@@ -12,6 +13,7 @@ All `bot.send_message`, `bot.answer_callback_query`, and `dialogue.update` calls
 **Fix:** Create a `utils.rs` module with `send_message_timeout`, `answer_callback_query_timeout`, and `update_dialogue_timeout` wrappers using `tokio::time::timeout(Duration::from_secs(30), ...)`. Apply to the most critical call sites in generation handlers and the cancel-predictions stub.
 
 ### 2. NavigationRouter TTL Eviction (MEDIUM)
+
 **File:** `rings/SILVER-RING-TG00/src/navigation.rs`
 
 `NavigationRouter` stores per-chat scene history in a `HashMap<i64, Vec<SceneId>>`. Entries for inactive chats are never removed, causing unbounded memory growth.
@@ -19,6 +21,7 @@ All `bot.send_message`, `bot.answer_callback_query`, and `dialogue.update` calls
 **Fix:** Add `last_accessed: HashMap<i64, Instant>` to track activity. Add `evict_inactive(threshold: Duration)` method that removes chats idle longer than the threshold (default 24 hours). Wire it into a periodic background task or call it on every Nth `enter()`.
 
 ### 3. Cancel-Predictions Stub Honesty (LOW)
+
 **File:** `rings/SILVER-RING-SN00/src/cancel_predictions.rs`
 
 The handler sends a confirmation message ("All active generations cancelled") but performs no actual cancellation. This misleads users into believing work was stopped while providers continue charging.
@@ -26,6 +29,7 @@ The handler sends a confirmation message ("All active generations cancelled") bu
 **Fix:** Change the message to an honest "Cancellation is not yet supported" and return `AppError::Ai(AiError::Provider { ... })` to signal the limitation upstream.
 
 ### 4. Remove `bypass_payment_check` Unused Flag (LOW)
+
 **File:** `rings/GOLD-RING-PR00/src/payment.rs`
 
 `DirectPaymentRequest` contains a `bypass_payment_check: Option<bool>` field that is never consumed anywhere. It is a dangerous toggle in the shared schema that could be accidentally used in future code.

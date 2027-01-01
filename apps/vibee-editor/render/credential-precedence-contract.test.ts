@@ -56,7 +56,10 @@ const КЛИЕНТ = безКомментариев(
 /** Заголовки в том порядке, в каком их спрашивает `authenticate`. */
 function порядокНаСервере(): string[] {
   const от = СЕРВЕР.indexOf('export function authenticate')
-  expect(от, 'authenticate не найдена — проверка была бы пустой').toBeGreaterThan(0)
+  expect(
+    от,
+    'authenticate не найдена — проверка была бы пустой'
+  ).toBeGreaterThan(0)
   const тело = СЕРВЕР.slice(от)
   const найдено: string[] = []
   for (const м of тело.matchAll(
@@ -135,10 +138,9 @@ describe('договор проверяется целиком, а не по п�
       п.indexOf('authorization') < п.indexOf('x-telegram-init-data')
 
     const от = КЛИЕНТ.indexOf('if (initData) {')
-    const клиентМолчитОBearer = !КЛИЕНТ.slice(
-      от,
-      КЛИЕНТ.indexOf('} else {', от)
-    ).includes('Authorization')
+    const клиентМолчитОBearer = !КЛИЕНТ
+      .slice(от, КЛИЕНТ.indexOf('} else {', от))
+      .includes('Authorization')
 
     expect(
       сессияРаньшеПодписи && клиентМолчитОBearer,

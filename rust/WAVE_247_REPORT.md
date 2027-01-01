@@ -19,6 +19,7 @@ Wave 247 hardens CORS origin validation, removes server-time fingerprinting from
 `build_cors()` accepted origins from `FRONTEND_URL` without validating that they have a proper scheme (`http://` or `https://`). A value like `example.com` without a scheme would be accepted as-is, which could lead to unexpected CORS behavior or origin spoofing.
 
 **Changes:**
+
 - Added a scheme check before adding each origin: `if !(o.starts_with("http://") || o.starts_with("https://")) { ... }`
 - Logs a warning and skips origins that lack a valid scheme.
 
@@ -32,6 +33,7 @@ Wave 247 hardens CORS origin validation, removes server-time fingerprinting from
 `health_check()` returned a precise timestamp (`chrono::Utc::now().to_rfc3339()`) in the JSON body. This leaked the exact server time, which is a form of information disclosure and can aid timing attacks or version fingerprinting.
 
 **Changes:**
+
 - Removed the `timestamp` field from the health check response.
 - Kept only the `status` field, which is sufficient for health monitoring.
 
@@ -45,6 +47,7 @@ Wave 247 hardens CORS origin validation, removes server-time fingerprinting from
 `get_balance` returned a bare `0.0` sentinel value for non-existent users. This magic number appeared in both the warning log and the return value but lacked a named constant, making it unclear whether this was a real balance or a sentinel.
 
 **Changes:**
+
 - Added `const MISSING_USER_BALANCE_SENTINEL: f64 = 0.0;`
 - Replaced the bare `0.0` in the warning log and return value with the named constant.
 - Updated the warning log message to say "returning sentinel" instead of "returning 0.0 sentinel".
@@ -67,12 +70,15 @@ Zero errors, zero warnings.
 ## Cooperation Variants for Next Wave
 
 ### Variant A — CORS origin wildcard rejection
+
 Reject origins containing `*` (wildcards) in `build_cors()`.
 
 ### Variant B — Health check response size limit
+
 Add a `DefaultBodyLimit` or response-size cap to the health check endpoints.
 
 ### Variant C — DB repository error message sanitization
+
 Audit `repository.rs` error messages returned to callers for potential info disclosure.
 
 ---

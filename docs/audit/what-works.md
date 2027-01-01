@@ -216,8 +216,8 @@ Telegram update → вложения → зрение/слух модели
 - [ ] Счёт Robokassa на минимальную сумму: дошёл ли платёж до `payments_v2` и
       начислился ли он.
 - [ ] После всех платежей: `select inv_id, count(distinct telegram_id) from
-    payments_v2 where payment_method='Robokassa' group by 1 having count(distinct
-    telegram_id) > 1` — любая строка означает уже случившееся столкновение номеров.
+  payments_v2 where payment_method='Robokassa' group by 1 having count(distinct
+  telegram_id) > 1` — любая строка означает уже случившееся столкновение номеров.
 
 **Блок 5. Мини-апп вдвоём**
 

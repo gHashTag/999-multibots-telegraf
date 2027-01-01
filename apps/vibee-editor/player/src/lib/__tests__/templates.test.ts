@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { TemplateService } from '../templates';
+import { describe, it, expect, beforeEach } from 'vitest'
+import { TemplateService } from '../templates'
 
 describe('TemplateService', () => {
   beforeEach(() => {
-    localStorage.clear();
-  });
+    localStorage.clear()
+  })
 
   describe('saveTemplate', () => {
     it('should save a template and return id', () => {
@@ -17,13 +17,13 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational' as const,
         tags: ['ai', 'tech'],
-      };
+      }
 
-      const id = TemplateService.saveTemplate(template);
+      const id = TemplateService.saveTemplate(template)
 
-      expect(id).toBeTruthy();
-      expect(typeof id).toBe('string');
-    });
+      expect(id).toBeTruthy()
+      expect(typeof id).toBe('string')
+    })
 
     it('should store template in localStorage', () => {
       const template = {
@@ -35,14 +35,14 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational' as const,
         tags: ['ai', 'tech'],
-      };
+      }
 
-      TemplateService.saveTemplate(template);
-      const templates = TemplateService.getAll();
+      TemplateService.saveTemplate(template)
+      const templates = TemplateService.getAll()
 
-      expect(templates).toHaveLength(1);
-      expect(templates[0].name).toBe('Test Template');
-    });
+      expect(templates).toHaveLength(1)
+      expect(templates[0].name).toBe('Test Template')
+    })
 
     it('should add metadata to template', () => {
       const template = {
@@ -54,23 +54,23 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational' as const,
         tags: ['ai', 'tech'],
-      };
+      }
 
-      const id = TemplateService.saveTemplate(template);
-      const saved = TemplateService.getById(id);
+      const id = TemplateService.saveTemplate(template)
+      const saved = TemplateService.getById(id)
 
-      expect(saved).toBeTruthy();
-      expect(saved?.id).toBe(id);
-      expect(saved?.createdAt).toBeTruthy();
-      expect(saved?.usageCount).toBe(0);
-    });
-  });
+      expect(saved).toBeTruthy()
+      expect(saved?.id).toBe(id)
+      expect(saved?.createdAt).toBeTruthy()
+      expect(saved?.usageCount).toBe(0)
+    })
+  })
 
   describe('getAll', () => {
     it('should return empty array when no templates', () => {
-      const templates = TemplateService.getAll();
-      expect(templates).toEqual([]);
-    });
+      const templates = TemplateService.getAll()
+      expect(templates).toEqual([])
+    })
 
     it('should return all templates', () => {
       TemplateService.saveTemplate({
@@ -82,7 +82,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
       TemplateService.saveTemplate({
         name: 'Template 2',
@@ -93,12 +93,12 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'entertaining',
         tags: ['ml'],
-      });
+      })
 
-      const templates = TemplateService.getAll();
-      expect(templates).toHaveLength(2);
-    });
-  });
+      const templates = TemplateService.getAll()
+      expect(templates).toHaveLength(2)
+    })
+  })
 
   describe('getById', () => {
     it('should return template by id', () => {
@@ -111,19 +111,19 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
-      const template = TemplateService.getById(id);
-      expect(template).toBeTruthy();
-      expect(template?.id).toBe(id);
-      expect(template?.name).toBe('Test Template');
-    });
+      const template = TemplateService.getById(id)
+      expect(template).toBeTruthy()
+      expect(template?.id).toBe(id)
+      expect(template?.name).toBe('Test Template')
+    })
 
     it('should return undefined for non-existent id', () => {
-      const template = TemplateService.getById('non-existent-id');
-      expect(template).toBeUndefined();
-    });
-  });
+      const template = TemplateService.getById('non-existent-id')
+      expect(template).toBeUndefined()
+    })
+  })
 
   describe('deleteTemplate', () => {
     it('should delete template by id', () => {
@@ -136,14 +136,14 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
-      expect(TemplateService.getById(id)).toBeTruthy();
+      expect(TemplateService.getById(id)).toBeTruthy()
 
-      TemplateService.deleteTemplate(id);
+      TemplateService.deleteTemplate(id)
 
-      expect(TemplateService.getById(id)).toBeUndefined();
-    });
+      expect(TemplateService.getById(id)).toBeUndefined()
+    })
 
     it('should not affect other templates', () => {
       const id1 = TemplateService.saveTemplate({
@@ -155,7 +155,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
       const id2 = TemplateService.saveTemplate({
         name: 'Template 2',
@@ -166,14 +166,14 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'entertaining',
         tags: ['ml'],
-      });
+      })
 
-      TemplateService.deleteTemplate(id1);
+      TemplateService.deleteTemplate(id1)
 
-      expect(TemplateService.getById(id1)).toBeUndefined();
-      expect(TemplateService.getById(id2)).toBeTruthy();
-    });
-  });
+      expect(TemplateService.getById(id1)).toBeUndefined()
+      expect(TemplateService.getById(id2)).toBeTruthy()
+    })
+  })
 
   describe('updateTemplate', () => {
     it('should update template fields', () => {
@@ -186,27 +186,27 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
       TemplateService.updateTemplate(id, {
         name: 'Updated Name',
         description: 'Updated description',
-      });
+      })
 
-      const template = TemplateService.getById(id);
-      expect(template?.name).toBe('Updated Name');
-      expect(template?.description).toBe('Updated description');
-      expect(template?.topic).toBe('AI'); // Unchanged
-    });
+      const template = TemplateService.getById(id)
+      expect(template?.name).toBe('Updated Name')
+      expect(template?.description).toBe('Updated description')
+      expect(template?.topic).toBe('AI') // Unchanged
+    })
 
     it('should not update non-existent template', () => {
       const result = TemplateService.updateTemplate('non-existent', {
         name: 'New Name',
-      });
+      })
 
-      expect(result).toBe(false);
-    });
-  });
+      expect(result).toBe(false)
+    })
+  })
 
   describe('incrementUsage', () => {
     it('should increment usage count', () => {
@@ -219,20 +219,20 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
-      let template = TemplateService.getById(id);
-      expect(template?.usageCount).toBe(0);
+      let template = TemplateService.getById(id)
+      expect(template?.usageCount).toBe(0)
 
-      TemplateService.incrementUsage(id);
-      template = TemplateService.getById(id);
-      expect(template?.usageCount).toBe(1);
+      TemplateService.incrementUsage(id)
+      template = TemplateService.getById(id)
+      expect(template?.usageCount).toBe(1)
 
-      TemplateService.incrementUsage(id);
-      template = TemplateService.getById(id);
-      expect(template?.usageCount).toBe(2);
-    });
-  });
+      TemplateService.incrementUsage(id)
+      template = TemplateService.getById(id)
+      expect(template?.usageCount).toBe(2)
+    })
+  })
 
   describe('search', () => {
     beforeEach(() => {
@@ -245,7 +245,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai', 'tutorial', 'beginner'],
-      });
+      })
 
       TemplateService.saveTemplate({
         name: 'ML Advanced',
@@ -256,7 +256,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ml', 'advanced', 'neural-networks'],
-      });
+      })
 
       TemplateService.saveTemplate({
         name: 'Cooking Tips',
@@ -267,43 +267,43 @@ describe('TemplateService', () => {
         niche: 'lifestyle',
         style: 'entertaining',
         tags: ['cooking', 'food', 'recipes'],
-      });
-    });
+      })
+    })
 
     it('should search by name', () => {
-      const results = TemplateService.search('AI');
-      expect(results).toHaveLength(1);
-      expect(results[0].name).toBe('AI Tutorial');
-    });
+      const results = TemplateService.search('AI')
+      expect(results).toHaveLength(1)
+      expect(results[0].name).toBe('AI Tutorial')
+    })
 
     it('should search by description', () => {
-      const results = TemplateService.search('experts');
-      expect(results).toHaveLength(1);
-      expect(results[0].name).toBe('ML Advanced');
-    });
+      const results = TemplateService.search('experts')
+      expect(results).toHaveLength(1)
+      expect(results[0].name).toBe('ML Advanced')
+    })
 
     it('should search by tags', () => {
-      const results = TemplateService.search('cooking');
-      expect(results).toHaveLength(1);
-      expect(results[0].name).toBe('Cooking Tips');
-    });
+      const results = TemplateService.search('cooking')
+      expect(results).toHaveLength(1)
+      expect(results[0].name).toBe('Cooking Tips')
+    })
 
     it('should be case-insensitive', () => {
-      const results = TemplateService.search('ai');
-      expect(results).toHaveLength(1);
-      expect(results[0].name).toBe('AI Tutorial');
-    });
+      const results = TemplateService.search('ai')
+      expect(results).toHaveLength(1)
+      expect(results[0].name).toBe('AI Tutorial')
+    })
 
     it('should return empty array for no matches', () => {
-      const results = TemplateService.search('nonexistent');
-      expect(results).toHaveLength(0);
-    });
+      const results = TemplateService.search('nonexistent')
+      expect(results).toHaveLength(0)
+    })
 
     it('should return all templates for empty query', () => {
-      const results = TemplateService.search('');
-      expect(results).toHaveLength(3);
-    });
-  });
+      const results = TemplateService.search('')
+      expect(results).toHaveLength(3)
+    })
+  })
 
   describe('getPopular', () => {
     it('should return templates sorted by usage', () => {
@@ -316,7 +316,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
       const id2 = TemplateService.saveTemplate({
         name: 'Template 2',
@@ -327,7 +327,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'entertaining',
         tags: ['ml'],
-      });
+      })
 
       const id3 = TemplateService.saveTemplate({
         name: 'Template 3',
@@ -338,19 +338,19 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['dl'],
-      });
+      })
 
       // Use templates in different amounts
-      TemplateService.incrementUsage(id2);
-      TemplateService.incrementUsage(id2);
-      TemplateService.incrementUsage(id2);
-      TemplateService.incrementUsage(id3);
+      TemplateService.incrementUsage(id2)
+      TemplateService.incrementUsage(id2)
+      TemplateService.incrementUsage(id2)
+      TemplateService.incrementUsage(id3)
 
-      const popular = TemplateService.getPopular(2);
-      expect(popular).toHaveLength(2);
-      expect(popular[0].id).toBe(id2); // Most used
-      expect(popular[1].id).toBe(id3); // Second most used
-    });
+      const popular = TemplateService.getPopular(2)
+      expect(popular).toHaveLength(2)
+      expect(popular[0].id).toBe(id2) // Most used
+      expect(popular[1].id).toBe(id3) // Second most used
+    })
 
     it('should limit results to specified count', () => {
       for (let i = 0; i < 5; i++) {
@@ -363,13 +363,13 @@ describe('TemplateService', () => {
           niche: 'tech',
           style: 'educational',
           tags: ['ai'],
-        });
+        })
       }
 
-      const popular = TemplateService.getPopular(3);
-      expect(popular).toHaveLength(3);
-    });
-  });
+      const popular = TemplateService.getPopular(3)
+      expect(popular).toHaveLength(3)
+    })
+  })
 
   describe('exportTemplates', () => {
     it('should export templates as JSON string', () => {
@@ -382,16 +382,16 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
-      const exported = TemplateService.exportTemplates();
-      expect(typeof exported).toBe('string');
-      
-      const parsed = JSON.parse(exported);
-      expect(Array.isArray(parsed)).toBe(true);
-      expect(parsed).toHaveLength(1);
-    });
-  });
+      const exported = TemplateService.exportTemplates()
+      expect(typeof exported).toBe('string')
+
+      const parsed = JSON.parse(exported)
+      expect(Array.isArray(parsed)).toBe(true)
+      expect(parsed).toHaveLength(1)
+    })
+  })
 
   describe('importTemplates', () => {
     it('should import templates from JSON string', () => {
@@ -409,16 +409,16 @@ describe('TemplateService', () => {
           createdAt: Date.now(),
           usageCount: 5,
         },
-      ];
+      ]
 
-      const json = JSON.stringify(templates);
-      TemplateService.importTemplates(json);
+      const json = JSON.stringify(templates)
+      TemplateService.importTemplates(json)
 
-      const imported = TemplateService.getAll();
-      expect(imported).toHaveLength(1);
-      expect(imported[0].name).toBe('Imported Template');
-      expect(imported[0].usageCount).toBe(5);
-    });
+      const imported = TemplateService.getAll()
+      expect(imported).toHaveLength(1)
+      expect(imported[0].name).toBe('Imported Template')
+      expect(imported[0].usageCount).toBe(5)
+    })
 
     it('should replace existing templates on import', () => {
       TemplateService.saveTemplate({
@@ -430,7 +430,7 @@ describe('TemplateService', () => {
         niche: 'tech',
         style: 'educational',
         tags: ['ai'],
-      });
+      })
 
       const newTemplates = [
         {
@@ -446,13 +446,13 @@ describe('TemplateService', () => {
           createdAt: Date.now(),
           usageCount: 0,
         },
-      ];
+      ]
 
-      TemplateService.importTemplates(JSON.stringify(newTemplates));
+      TemplateService.importTemplates(JSON.stringify(newTemplates))
 
-      const templates = TemplateService.getAll();
-      expect(templates).toHaveLength(1);
-      expect(templates[0].name).toBe('New Template');
-    });
-  });
-});
+      const templates = TemplateService.getAll()
+      expect(templates).toHaveLength(1)
+      expect(templates[0].name).toBe('New Template')
+    })
+  })
+})

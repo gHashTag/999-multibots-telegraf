@@ -3,8 +3,8 @@
 // Composite atom combining all template properties
 // ===============================
 
-import { atom } from 'jotai';
-import { atomWithStorage } from 'jotai/utils';
+import { atom } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
 import {
   backgroundVideosAtom,
   currentMusicUrlAtom,
@@ -53,10 +53,10 @@ import {
   fullscreenFaceScaleAtom,
   fullscreenIsCircleAtom,
   fullscreenBorderRadiusAtom,
-} from '@vibee/atoms';
+} from '@vibee/atoms'
 
 // Re-export derived atoms from @vibee/atoms for local access
-export { currentMusicUrlAtom, currentMusicVolumeAtom, lipSyncVideoUrlAtom };
+export { currentMusicUrlAtom, currentMusicVolumeAtom, lipSyncVideoUrlAtom }
 
 // Re-export all avatar atoms from @vibee/atoms for backward compatibility
 export {
@@ -89,53 +89,56 @@ export {
   fullscreenFaceScaleAtom,
   fullscreenIsCircleAtom,
   fullscreenBorderRadiusAtom,
-};
+}
 
 // Re-export type for backward compatibility
-export type { AvatarModeSettings };
+export type { AvatarModeSettings }
 
 // ===============================
 // Primitive Template Props Atoms
 // ===============================
 
-export const lipSyncVideoAtom = atom('/lipsync/lipsync.mp4');
+export const lipSyncVideoAtom = atom('/lipsync/lipsync.mp4')
 
 export const coverImageAtom = atomWithStorage(
   STORAGE_KEYS.coverImage,
   '/covers/poster.jpeg'
-);
+)
 
 export const backgroundMusicAtom = atomWithStorage(
   STORAGE_KEYS.backgroundMusic,
   '/audio/music/bgmusic.mp3'
-);
+)
 
 export const musicVolumeAtom = atomWithStorage(
   STORAGE_KEYS.musicVolume,
   DEFAULT_MUSIC_VOLUME
-);
+)
 
 export const coverDurationAtom = atomWithStorage(
   STORAGE_KEYS.coverDuration,
   DEFAULT_COVER_DURATION
-);
+)
 
 export const vignetteStrengthAtom = atomWithStorage(
   STORAGE_KEYS.vignetteStrength,
   DEFAULT_VIGNETTE_STRENGTH
-);
+)
 
 export const colorCorrectionAtom = atomWithStorage(
   STORAGE_KEYS.colorCorrection,
   DEFAULT_COLOR_CORRECTION
-);
+)
 
 // ===============================
 // Captions Atoms
 // ===============================
 
 // Captions data - PERSISTED to survive page refresh (default: demo transcript)
-export const captionsAtom = atomWithStorage<CaptionItem[]>(STORAGE_KEYS.captions, DEFAULT_CAPTIONS);
+export const captionsAtom = atomWithStorage<CaptionItem[]>(
+  STORAGE_KEYS.captions,
+  DEFAULT_CAPTIONS
+)
 
 // Caption style (persisted)
 export const captionStyleAtom = atomWithStorage<CaptionStyle>(
@@ -152,9 +155,9 @@ export const captionStyleAtom = atomWithStorage<CaptionStyle>(
     fontFamily: CAPTION_DEFAULTS.fontFamily,
     animation: 'pop', // Default caption animation (pop-in effect)
   }
-);
+)
 
-export const showCaptionsAtom = atomWithStorage(STORAGE_KEYS.showCaptions, true);
+export const showCaptionsAtom = atomWithStorage(STORAGE_KEYS.showCaptions, true)
 
 // ===============================
 // Force Refresh Atom
@@ -164,7 +167,7 @@ export const showCaptionsAtom = atomWithStorage(STORAGE_KEYS.showCaptions, true)
  * forceRefreshAtom - Used to force re-render when atomWithStorage
  * doesn't trigger React subscriptions properly via editorStore.set()
  */
-export const forceRefreshAtom = atom(0);
+export const forceRefreshAtom = atom(0)
 
 // ===============================
 // Composite templateProps Atom
@@ -177,7 +180,7 @@ export const forceRefreshAtom = atom(0);
  */
 export const templatePropsAtom = atom((get): LipSyncMainProps => {
   // Subscribe to forceRefresh to ensure re-render when agent updates props
-  get(forceRefreshAtom);
+  get(forceRefreshAtom)
 
   return {
     lipSyncVideo: get(lipSyncVideoAtom),
@@ -221,8 +224,8 @@ export const templatePropsAtom = atom((get): LipSyncMainProps => {
     avatarBorderColor2: get(avatarBorderColor2Atom),
     avatarBorderWidth: get(avatarBorderWidthAtom),
     avatarBorderIntensity: get(avatarBorderIntensityAtom),
-  };
-});
+  }
+})
 
 // ===============================
 // Update Template Prop Action
@@ -270,24 +273,20 @@ const propAtomMap = {
   avatarBorderColor2: avatarBorderColor2Atom,
   avatarBorderWidth: avatarBorderWidthAtom,
   avatarBorderIntensity: avatarBorderIntensityAtom,
-} as const;
+} as const
 
 // Extract valid keys from the map (type-safe)
-export type TemplatePropKey = keyof typeof propAtomMap;
+export type TemplatePropKey = keyof typeof propAtomMap
 
 export const updateTemplatePropAtom = atom(
   null,
-  (
-    _get,
-    set,
-    { key, value }: { key: TemplatePropKey; value: unknown }
-  ) => {
-    const propAtom = propAtomMap[key];
+  (_get, set, { key, value }: { key: TemplatePropKey; value: unknown }) => {
+    const propAtom = propAtomMap[key]
     if (propAtom) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      set(propAtom as any, value);
+      set(propAtom as any, value)
     } else {
-      console.warn(`[updateTemplateProp] Unknown key: ${String(key)}`);
+      console.warn(`[updateTemplateProp] Unknown key: ${String(key)}`)
     }
   }
-);
+)

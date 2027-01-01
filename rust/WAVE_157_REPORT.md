@@ -27,6 +27,7 @@ Wave 157 closes 7 categories of critical and high-severity issues discovered thr
 **Problem:** Three methods (`dequeue`, `update_status`, `retry_stuck`) constructed raw SQL strings using `format!` with manual single-quote escaping for user-controlled values (`job_types`, `error` messages, `status`, `id`, `older_than_secs`). Manual escaping is insufficient and represents a genuine SQL injection vector.
 
 **Fix:**
+
 - `dequeue()`: Dynamic `IN` clause now uses generated `$1, $2, ...` placeholders with bound `Value` objects. Empty `job_types` slice returns `None` early.
 - `update_status()`: Replaced string interpolation with `Statement::from_sql_and_values` using `$1, $2, $3` placeholders for `status`, `error`, and `id`.
 - `retry_stuck()`: Parameterized `INTERVAL '$1 seconds'` with a bound integer value.
@@ -42,6 +43,7 @@ Wave 157 closes 7 categories of critical and high-severity issues discovered thr
 **Problem:** `verify_callback` extracted `InvId` and `OutSum` from callback parameters but never verified the `SignatureValue`. Anyone could forge a payment completion callback and credit arbitrary balances.
 
 **Fix:**
+
 - Added `verify_callback_signature()` method that reconstructs the HMAC-SHA256 signature using `password2` and performs a constant-time hex comparison against the provided `SignatureValue`.
 - `verify_callback` now extracts `SignatureValue` and rejects callbacks with mismatched signatures via `AppError::Validation`.
 
@@ -52,12 +54,14 @@ Wave 157 closes 7 categories of critical and high-severity issues discovered thr
 ## Phase 3: CRITICAL — Duplicate Payment Processing
 
 **Files:**
+
 - `rings/BRONZE-RING-SRV/src/payment_webhooks.rs`
 - `rings/SILVER-RING-PY00/src/services/payment_processor.rs`
 
 **Problem:** Both the HTTP webhook handler and the internal payment processor updated transaction status and credited balance without checking if the transaction was already completed. Payment providers routinely send duplicate callbacks, which would credit users multiple times.
 
 **Fix:**
+
 - `payment_webhooks.rs`: Before updating status or adding balance, loads the transaction via `get_transaction()`. If `status == Completed`, returns `"OK"` immediately with an info log.
 - `payment_processor.rs`: `verify_and_complete()` now checks `tx.status == PaymentStatus::Completed` and returns the existing transaction early.
 
@@ -72,6 +76,7 @@ Wave 157 closes 7 categories of critical and high-severity issues discovered thr
 **Problem:** `deduct_balance` read the user row, checked `balance >= amount` in application code, then issued a separate `UPDATE`. Between the `SELECT` and `UPDATE`, concurrent requests could interleave and cause overdrafts (negative balances). `add_balance` had a similar lost-update problem.
 
 **Fix:**
+
 - `deduct_balance`: Replaced with atomic SQL: `UPDATE users SET balance = balance - $1 WHERE telegram_id = $2 AND balance >= $1`. Returns `true` only if `rows_affected() > 0`.
 - `add_balance`: Replaced with atomic SQL: `UPDATE users SET balance = balance + $1 WHERE telegram_id = $2`. Eliminates lost updates under concurrent additions.
 
@@ -94,12 +99,14 @@ Wave 157 closes 7 categories of critical and high-severity issues discovered thr
 ## Phase 6: MEDIUM — Information Disclosure
 
 **Files:**
+
 - `rings/BRONZE-RING-SRV/src/payment_webhooks.rs`
 - `rings/BRONZE-RING-SRV/src/webhooks.rs`
 
 **Problem:** Raw parse errors and gateway verification details were returned directly in HTTP response bodies, leaking internal implementation details to external callers.
 
 **Fix:**
+
 - `payment_webhooks.rs`: All error responses now return generic messages (`"ERROR: invalid amount"`, `"ERROR: verification failed"`) while actual errors are logged internally.
 - `webhooks.rs`: `parse_uuid` now returns `"Invalid UUID"` without forwarding the underlying parse error.
 
@@ -147,6 +154,7 @@ Wave 157 closes 7 categories of critical and high-severity issues discovered thr
 ## Skill Update
 
 Four new patterns added to the Wave Research Loop skill:
+
 - **sql-injection-parameterized-queries** — Never use `format!` for SQL; always use `$N` placeholders with bound values
 - **payment-signature-verification** — Every payment callback must verify cryptographic signatures before mutating state
 - **payment-idempotency-guard** — Load transaction before update; return early if already completed
@@ -154,4 +162,4 @@ Four new patterns added to the Wave Research Loop skill:
 
 ---
 
-*Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>*
+_Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>_

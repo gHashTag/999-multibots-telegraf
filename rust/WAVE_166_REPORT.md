@@ -11,28 +11,30 @@
 Wave 166 delivers two CRITICAL fixes, two HIGH fixes, and one MEDIUM fix, all targeting the Axum HTTP edge layer.
 
 **CRITICAL:**
+
 1. Security headers middleware — every response now carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Strict-Transport-Security`.
 2. Request timeout layer — `TimeoutLayer::new(Duration::from_secs(30))` caps total request duration, preventing slowloris and hung-upstream stalls.
 
-**HIGH:**
-3. Health endpoint cache control — `Cache-Control: no-cache, no-store, must-revalidate` on both health responses prevents stale "ok" caching during outages.
-4. Info-disclosure prevention — `edge_hardening` middleware replaces all 4xx response bodies (except 429) with a generic `"Bad Request"` text, eliminating leaked field names from deserialization errors.
+**HIGH:** 3. Health endpoint cache control — `Cache-Control: no-cache, no-store, must-revalidate` on both health responses prevents stale "ok" caching during outages. 4. Info-disclosure prevention — `edge_hardening` middleware replaces all 4xx response bodies (except 429) with a generic `"Bad Request"` text, eliminating leaked field names from deserialization errors.
 
-**MEDIUM:**
-5. `tracing::instrument` consistency — `robokassa_callback` already had `#[tracing::instrument]` from Wave 161; verified no regression.
+**MEDIUM:** 5. `tracing::instrument` consistency — `robokassa_callback` already had `#[tracing::instrument]` from Wave 161; verified no regression.
 
 ---
 
 ## Phase 1 — CRITICAL: Security Headers Middleware
 
 ### 1.1 Problem
+
 The Axum router emitted responses with no security headers. Browsers could:
+
 - MIME-sniff responses (`X-Content-Type-Options` absent).
 - Embed endpoints in cross-origin iframes (`X-Frame-Options` absent).
 - Fall back to HTTP after HTTPS (`Strict-Transport-Security` absent).
 
 ### 1.2 Fix
+
 Added `edge_hardening` middleware via `axum::middleware::from_fn` that injects:
+
 - `X-Content-Type-Options: nosniff` — prevents MIME-sniffing.
 - `X-Frame-Options: DENY` — prevents clickjacking via framing.
 - `Strict-Transport-Security: max-age=63072000; includeSubDomains` — 2-year HSTS with subdomain coverage.
@@ -46,9 +48,11 @@ Applied to both `create_router` and `create_router_with_payments`.
 ## Phase 2 — CRITICAL: Request Timeout Layer
 
 ### 2.1 Problem
+
 No global request timeout existed. A slowloris-style attack or a hung upstream callback could hold connections indefinitely, exhausting Tokio worker threads and memory.
 
 ### 2.2 Fix
+
 Added `tower_http::timeout::TimeoutLayer::new(Duration::from_secs(30))` to the router layer stack. Requests exceeding 30 seconds are aborted with `408 Request Timeout`. This is generous enough for webhook processing while preventing indefinite stalls.
 
 **File:** `rings/BRONZE-RING-SRV/src/router.rs`
@@ -58,13 +62,17 @@ Added `tower_http::timeout::TimeoutLayer::new(Duration::from_secs(30))` to the r
 ## Phase 3 — HIGH: Health Endpoint Cache Control
 
 ### 3.1 Problem
+
 `health_check` and `health_check_with_db` returned JSON with no `Cache-Control` header. Reverse proxies or CDNs could cache the "ok" response, serving stale healthy status during actual outages.
 
 ### 3.2 Fix
+
 Both handlers now return:
+
 ```
 Cache-Control: no-cache, no-store, must-revalidate
 ```
+
 as an explicit header tuple before the JSON body.
 
 **File:** `rings/BRONZE-RING-SRV/src/health.rs`
@@ -74,10 +82,13 @@ as an explicit header tuple before the JSON body.
 ## Phase 4 — HIGH: Info-Disclosure Prevention
 
 ### 4.1 Problem
+
 Axum's default `Json` extractor rejection includes internal field names in the 422 body (e.g., "missing field `signature_value` at line 1 column 123"). An attacker probing webhook endpoints could enumerate struct fields and internal layout.
 
 ### 4.2 Fix
+
 The `edge_hardening` middleware inspects every response status. For client-error codes (400-499) except 429:
+
 - Discards the original body.
 - Replaces it with plain text `"Bad Request"`.
 - Preserves the original status code (so legitimate 401/403/415 semantics remain).
@@ -116,10 +127,10 @@ This defense is broad — it catches `Json` deserialization failures, `Form` par
 ## Metrics
 
 | Severity | Count | Files |
-|----------|-------|-------|
-| CRITICAL | 2 | 1 |
-| HIGH | 2 | 2 |
-| MEDIUM | 1 | 1 |
+| -------- | ----- | ----- |
+| CRITICAL | 2     | 1     |
+| HIGH     | 2     | 2     |
+| MEDIUM   | 1     | 1     |
 
 Total: **5 fixes, 3 files touched**
 
@@ -155,4 +166,4 @@ Total: **5 fixes, 3 files touched**
 
 ---
 
-*Wave 166 complete. Ready for Wave 167.*
+_Wave 166 complete. Ready for Wave 167._

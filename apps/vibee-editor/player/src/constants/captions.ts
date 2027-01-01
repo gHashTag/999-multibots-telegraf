@@ -3,7 +3,7 @@
  * All caption-related components should import from here
  */
 
-import { BRAND_COLORS } from '@vibee/atoms';
+import { BRAND_COLORS } from '@vibee/atoms'
 
 export const CAPTION_DEFAULTS = {
   fontSize: 70,
@@ -16,6 +16,6 @@ export const CAPTION_DEFAULTS = {
   fontFamily: '"Inter", "Arial", sans-serif',
   showShadow: true,
   maxWords: 1, // One word at a time
-} as const;
+} as const
 
-export type CaptionDefaults = typeof CAPTION_DEFAULTS;
+export type CaptionDefaults = typeof CAPTION_DEFAULTS

@@ -29,6 +29,7 @@ Wave 174 eliminates hardcoded Telegram admin/staff IDs from source code, redacts
 `SUPER_ADMIN_ID` (i64), `HAIM_GROUP_STAFF_IDS`, and `METAMUSE_STAFF_IDS` were hardcoded literals in source. This leaks internal identities and allows trivial recompilation bypass.
 
 **Fix:**
+
 - Replaced constants with `std::sync::LazyLock`-backed env-var reads.
 - `SUPER_ADMIN_ID` is loaded from `SUPER_ADMIN_ID` env var. If missing or non-numeric, the module **panics** at first access with a clear fatal message.
 - Staff lists are loaded from comma-separated env vars (`HAIM_GROUP_STAFF_IDS`, `METAMUSE_STAFF_IDS`). If unset, they default to empty Vecs.
@@ -51,6 +52,7 @@ The handler logged `message = %truncate_for_log(&user_message, 200)`, leaking up
 Email validation only checked `contains('@') && contains('.')`, accepting malformed addresses like `a@b`, `@example.com`, `user@.com`, `..@..`.
 
 **Fix:** Implemented `validate_email` with RFC 5322-like checks without adding a regex dependency:
+
 - Overall length ≤ 254
 - Exactly one `@`
 - Local part non-empty and ≤ 64

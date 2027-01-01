@@ -1,5 +1,5 @@
-import { useLanguage } from '@/hooks/useLanguage';
-import './Testimonials.css';
+import { useLanguage } from '@/hooks/useLanguage'
+import './Testimonials.css'
 
 const testimonials = [
   {
@@ -34,7 +34,7 @@ const testimonials = [
     quote: 'testimonials.quote4',
     rating: 5,
   },
-];
+]
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -53,11 +53,11 @@ function StarRating({ rating }: { rating: number }) {
         </svg>
       ))}
     </div>
-  );
+  )
 }
 
 export function Testimonials() {
-  const { t } = useLanguage();
+  const { t } = useLanguage()
 
   return (
     <section className="testimonials">
@@ -89,7 +89,9 @@ export function Testimonials() {
                 </div>
                 <div className="testimonial-author-info">
                   <span className="testimonial-name">{testimonial.name}</span>
-                  <span className="testimonial-role">{t(testimonial.role)}</span>
+                  <span className="testimonial-role">
+                    {t(testimonial.role)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -97,5 +99,5 @@ export function Testimonials() {
         </div>
       </div>
     </section>
-  );
+  )
 }

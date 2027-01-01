@@ -1,11 +1,13 @@
 # WAVE 228 REPORT
 
 ## Summary
+
 Three maintainability and input-validation fixes applied: named timeout constants in the AI orchestrator, empty-prompt guard in music generation, and voice-training audio duration enforcement. All changes compile cleanly and existing tests pass.
 
 ---
 
 ## Fix 1 — Named timeout constants in `orchestrator.rs`
+
 **Severity:** MEDIUM  
 **Category:** CWE-547 (Use of Hard-coded, Security-relevant Constants)
 
@@ -14,6 +16,7 @@ Three maintainability and input-validation fixes applied: named timeout constant
 **File:** `rings/SILVER-RING-AI00/src/orchestrator.rs`
 
 **Change:** Added module-level constants:
+
 - `DISPATCH_TIMEOUT_SECS: u64 = 120`
 - `CHECK_STATUS_TIMEOUT_SECS: u64 = 30`
 - `GET_RESULT_TIMEOUT_SECS: u64 = 30`
@@ -25,6 +28,7 @@ Replaced inline `Duration::from_secs(...)` with the named constants and updated 
 ---
 
 ## Fix 2 — Empty-prompt guard in `music_generation.rs`
+
 **Severity:** MEDIUM  
 **Category:** CWE-20 (Improper Input Validation)
 
@@ -39,6 +43,7 @@ Replaced inline `Duration::from_secs(...)` with the named constants and updated 
 ---
 
 ## Fix 3 — Voice training duration enforcement in `voice_training.rs`
+
 **Severity:** MEDIUM-HIGH  
 **Category:** CWE-20 (Improper Input Validation)
 
@@ -47,6 +52,7 @@ The handler told users to upload audio "30 sec – 3 min" but the code accepted 
 **File:** `rings/SILVER-RING-SN00/src/voice_training.rs`
 
 **Change:**
+
 - Added `MIN_VOICE_TRAINING_DURATION: u32 = 30` and `MAX_VOICE_TRAINING_DURATION: u32 = 180`.
 - Changed audio ingestion to extract `audio.duration.seconds()` (or `voice.duration.seconds()`).
 - Added a guard that rejects files outside the range with a localized error showing the exact bounds.
@@ -56,6 +62,7 @@ The handler told users to upload audio "30 sec – 3 min" but the code accepted 
 ---
 
 ## Verification
+
 ```bash
 $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo check -p trios-mb-ai -p trios-mb-scenes
    Finished dev profile [unoptimized + debuginfo] target(s) in 7.17s
@@ -68,6 +75,7 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ---
 
 ## Deferred Items
+
 - Magic-number timeouts in `providers/mod.rs` (10s, 30s), `elevenlabs.rs` (30s), `openai.rs` (30s), `main.rs` (5s)
 - Webhook handler owned-method migration (requires retaining `GenerationResult` through match arms)
 - `database_url` SecretString migration
@@ -80,10 +88,13 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ## Three Cooperation Variants for Wave 229
 
 ### Variant A — Magic-number timeout extraction across remaining AI providers
+
 `providers/mod.rs` (10s, 30s), `elevenlabs.rs` (30s), and `openai.rs` (30s) still contain bare `Duration::from_secs(N)` literals. Systematically extracting them to named constants would complete the timeout-hardening of the AI provider layer.
 
 ### Variant B — Webhook handler owned-method migration
+
 Replicate and KIE webhook handlers use non-owned `update_generation_status` and `get_generation` without user-scoping. Refactoring the match arms to retain `GenerationResult` and then calling `update_generation_status_owned(generation_id, gen.telegram_id, ...)` adds defense-in-depth ownership checks. Six call sites across `webhooks.rs` need migration.
 
 ### Variant C — Media file size validation in `lip_sync.rs` + `ai_cover.rs` + `hedra_render.rs`
+
 These handlers accept video, audio, and voice files without enforcing file size or duration limits. `lip_sync.rs` accepts video + audio + voice; `ai_cover.rs` accepts audio; `hedra_render.rs` accepts voice. Adding per-media-type caps prevents oversized uploads from wasting provider quota and bandwidth.

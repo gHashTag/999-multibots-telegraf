@@ -53,7 +53,10 @@ export const loadServerTemplatesAtom = atom(null, async (get, set) => {
     const data = await apiFetch<{ templates?: ServerTemplate[] }>(
       `${RENDER_URL}/templates`
     )
-    set(serverTemplatesAtom, Array.isArray(data?.templates) ? data.templates : [])
+    set(
+      serverTemplatesAtom,
+      Array.isArray(data?.templates) ? data.templates : []
+    )
   } catch (e) {
     // Причина показывается человеку: молчаливый пустой список неотличим от
     // «шаблонов нет», и чинить такое вслепую невозможно.

@@ -1,5 +1,5 @@
 ---
-description: "Launch intelligent Vibe swarm with auto-detection of required agents"
+description: 'Launch intelligent Vibe swarm with auto-detection of required agents'
 argument-hint: "<complex task or 'analyze' for codebase analysis>"
 ---
 
@@ -47,6 +47,7 @@ Auto-detect and launch the optimal combination of Vibe agents for: **$ARGUMENTS*
 When task is "analyze" or unspecified, launch comprehensive codebase audit:
 
 ### Phase 1: Discovery (5 parallel agents)
+
 ```
 Launch simultaneously:
 1. vibe-code-reviewer    → "Scan for code quality issues in src/"
@@ -57,6 +58,7 @@ Launch simultaneously:
 ```
 
 ### Phase 2: Specialized Analysis (3 parallel agents)
+
 ```
 Launch after Phase 1:
 1. vibe-tdd          → "Analyze test coverage gaps"
@@ -65,7 +67,9 @@ Launch after Phase 1:
 ```
 
 ### Phase 3: Synthesis
+
 Combine all findings into prioritized report:
+
 - Critical issues (must fix)
 - High priority (should fix soon)
 - Medium priority (technical debt)
@@ -74,12 +78,14 @@ Combine all findings into prioritized report:
 ## Execution Protocol
 
 ### For Simple Tasks (1-2 agents needed)
+
 ```
 Use Task tool ONCE with primary agent
 Include support context in prompt
 ```
 
 ### For Medium Tasks (3-4 agents needed)
+
 ```
 Use Task tool 3-4 times in SINGLE message (parallel)
 Each agent gets isolated scope
@@ -87,6 +93,7 @@ Collect and synthesize results
 ```
 
 ### For Complex Tasks (5+ agents needed)
+
 ```
 Phase 1: Launch 5 discovery agents in parallel
 Wait for completion
@@ -98,19 +105,24 @@ Present prioritized action plan
 ## Agent Communication Protocol
 
 Each agent prompt MUST include:
+
 ```markdown
 ## Context
+
 - Project: 999-multibots-telegraf (Telegram bot platform)
 - Stack: TypeScript, Telegraf, Supabase, Inngest
 - Your role: [specific agent role]
 
 ## Your Task
+
 [Specific isolated task]
 
 ## Output Format
+
 Save findings to: .claude/swarm-outputs/[agent-name]-[timestamp].md
 
 ## Constraints
+
 - DO NOT modify files another agent might be editing
 - Focus ONLY on your assigned scope
 - Return summary max 500 words

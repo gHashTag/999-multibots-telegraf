@@ -1,6 +1,7 @@
 # Цены KieAI для экрана «ИИ» — состояние на 01.09.2026
 
 ## Задача
+
 На экране генерации не видно стоимости. Причина: в `KieModels.swift`
 `struct Модель` не имеет поля цены — каталог порождён перебором на
 ДОСТУПНОСТЬ, а не на стоимость. Что не спросили, того и нет.
@@ -35,10 +36,18 @@
 ## Рабочий разбор (проверен на 20 строках)
 
 ```js
-[...document.body.innerText.matchAll(
-  /^([a-z0-9][a-z0-9._\/-]+),\s*(chat|video|image|music|audio)([^\n]*)\n[\s\S]{0,140}?\n\s*(\d+(?:\.\d+)?)\s*\n\s*per ([a-z ]+)\s*\n\s*\$([0-9.]+)/gmi
-)].map(m => ({id:m[1], mod:m[2], variant:m[3].trim(),
-              credits:+m[4], unit:m[5].trim(), usd:+m[6]}))
+;[
+  ...document.body.innerText.matchAll(
+    /^([a-z0-9][a-z0-9._\/-]+),\s*(chat|video|image|music|audio)([^\n]*)\n[\s\S]{0,140}?\n\s*(\d+(?:\.\d+)?)\s*\n\s*per ([a-z ]+)\s*\n\s*\$([0-9.]+)/gim
+  ),
+].map(m => ({
+  id: m[1],
+  mod: m[2],
+  variant: m[3].trim(),
+  credits: +m[4],
+  unit: m[5].trim(),
+  usd: +m[6],
+}))
 ```
 
 ## Следующий шаг (самый дешёвый из оставшихся)

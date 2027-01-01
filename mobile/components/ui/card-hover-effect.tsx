@@ -1,10 +1,10 @@
-"use client"
+'use client'
 
-import { cn } from "../../lib/utils"
-import { AnimatePresence, motion } from "framer-motion"
-import Link from "next/link"
-import { useState } from "react"
-import { GlowingEffect } from "./glowing-effect"
+import { cn } from '../../lib/utils'
+import { AnimatePresence, motion } from 'framer-motion'
+import Link from 'next/link'
+import { useState } from 'react'
+import { GlowingEffect } from './glowing-effect'
 
 export const HoverEffect = ({
   items,
@@ -18,20 +18,20 @@ export const HoverEffect = ({
   }[]
   className?: string
 }) => {
-  let [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
 
   return (
     <div
       className={cn(
-        "grid grid-cols-1 md:grid-cols-2  lg:grid-cols-3  py-10",
+        'grid grid-cols-1 md:grid-cols-2  lg:grid-cols-3  py-10',
         className
       )}
     >
       {items.map((item, idx) => {
-        const Component = item.link ? Link : "div"
+        const Component = item.link ? Link : 'div'
         return (
           <Component
-            href={item?.link || ""}
+            href={item?.link || ''}
             key={item?.link || idx}
             className="relative group  block p-2 h-full w-full"
             onMouseEnter={() => setHoveredIndex(idx)}
@@ -83,7 +83,7 @@ export const Card = ({
       borderWidth={2}
       variant="default"
       className={cn(
-        "rounded-2xl h-full w-full overflow-hidden bg-[#141210] border border-brand/20 dark:border-brand/[0.2] group-hover:border-brand relative z-20",
+        'rounded-2xl h-full w-full overflow-hidden bg-[#141210] border border-brand/20 dark:border-brand/[0.2] group-hover:border-brand relative z-20',
         className
       )}
     >
@@ -102,7 +102,7 @@ export const CardIcon = ({
   children: React.ReactNode
 }) => {
   return (
-    <div className={cn("mb-4 flex items-center justify-center", className)}>
+    <div className={cn('mb-4 flex items-center justify-center', className)}>
       {children}
     </div>
   )
@@ -116,7 +116,12 @@ export const CardTitle = ({
   children: React.ReactNode
 }) => {
   return (
-    <h4 className={cn("text-white font-bold tracking-wide mb-2 text-lg md:text-xl", className)}>
+    <h4
+      className={cn(
+        'text-white font-bold tracking-wide mb-2 text-lg md:text-xl',
+        className
+      )}
+    >
       {children}
     </h4>
   )
@@ -132,7 +137,7 @@ export const CardDescription = ({
   return (
     <p
       className={cn(
-        "text-gray-300 tracking-wide leading-relaxed text-sm",
+        'text-gray-300 tracking-wide leading-relaxed text-sm',
         className
       )}
     >

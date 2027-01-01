@@ -1,9 +1,9 @@
-"use client"
+'use client'
 
-import React, { useEffect, useRef, useState } from "react"
-import { CardContainer, CardBody, CardItem } from "./card-3d"
-import { Check } from "lucide-react"
-import { cn } from "../../lib/utils"
+import React, { useEffect, useRef, useState } from 'react'
+import { CardContainer, CardBody, CardItem } from './card-3d'
+import { Check } from 'lucide-react'
+import { cn } from '../../lib/utils'
 
 interface Card3DData {
   icon: React.ReactNode
@@ -39,7 +39,8 @@ export function Carousel3D({
       autoScrollTimer.current = setInterval(() => {
         if (!isPaused && scrollContainerRef.current) {
           const container = scrollContainerRef.current
-          const cardWidth = container.querySelector(".card-item")?.clientWidth || 0
+          const cardWidth =
+            container.querySelector('.card-item')?.clientWidth || 0
           const gap = 24 // 1.5rem gap
           const scrollAmount = cardWidth + gap
 
@@ -49,7 +50,7 @@ export function Carousel3D({
           // Scroll to next card
           container.scrollTo({
             left: scrollAmount * nextIndex,
-            behavior: "smooth",
+            behavior: 'smooth',
           })
 
           setCurrentIndex(nextIndex)
@@ -87,7 +88,7 @@ export function Carousel3D({
 
     if (Math.abs(diff) > swipeThreshold && scrollContainerRef.current) {
       const container = scrollContainerRef.current
-      const cardWidth = container.querySelector(".card-item")?.clientWidth || 0
+      const cardWidth = container.querySelector('.card-item')?.clientWidth || 0
       const gap = 24
       const scrollAmount = cardWidth + gap
 
@@ -96,7 +97,7 @@ export function Carousel3D({
         const nextIndex = Math.min(currentIndex + 1, cards.length - 1)
         container.scrollTo({
           left: scrollAmount * nextIndex,
-          behavior: "smooth",
+          behavior: 'smooth',
         })
         setCurrentIndex(nextIndex)
       } else {
@@ -104,7 +105,7 @@ export function Carousel3D({
         const prevIndex = Math.max(currentIndex - 1, 0)
         container.scrollTo({
           left: scrollAmount * prevIndex,
-          behavior: "smooth",
+          behavior: 'smooth',
         })
         setCurrentIndex(prevIndex)
       }
@@ -129,14 +130,14 @@ export function Carousel3D({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={cn(
-          "flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory",
-          "scrollbar-hide", // Hide scrollbar
-          "pb-6 px-8 md:px-12 lg:px-16" // Padding for scroll and sides
+          'flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory',
+          'scrollbar-hide', // Hide scrollbar
+          'pb-6 px-8 md:px-12 lg:px-16' // Padding for scroll and sides
         )}
         style={{
-          scrollbarWidth: "none", // Firefox
-          msOverflowStyle: "none", // IE/Edge
-          scrollPaddingInline: "2rem", // Proper snap padding
+          scrollbarWidth: 'none', // Firefox
+          msOverflowStyle: 'none', // IE/Edge
+          scrollPaddingInline: '2rem', // Proper snap padding
         }}
       >
         {cards.map((card, index) => (
@@ -168,7 +169,9 @@ export function Carousel3D({
                   <div className="text-brand drop-shadow-[0_0_10px_rgba(198,169,76,0.6)] text-2xl md:text-3xl">
                     {card.icon}
                   </div>
-                  <h3 className="text-lg md:text-xl font-bold text-white">{card.title}</h3>
+                  <h3 className="text-lg md:text-xl font-bold text-white">
+                    {card.title}
+                  </h3>
                 </CardItem>
 
                 {/* Benefits list */}
@@ -180,7 +183,9 @@ export function Carousel3D({
                         className="flex items-start gap-2 text-gray-300"
                       >
                         <Check className="w-5 h-5 text-brand shrink-0 mt-0.5 drop-shadow-[0_0_8px_rgba(198,169,76,0.5)]" />
-                        <span className="text-sm md:text-base leading-relaxed">{item}</span>
+                        <span className="text-sm md:text-base leading-relaxed">
+                          {item}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -199,11 +204,12 @@ export function Carousel3D({
             onClick={() => {
               if (scrollContainerRef.current) {
                 const container = scrollContainerRef.current
-                const cardWidth = container.querySelector(".card-item")?.clientWidth || 0
+                const cardWidth =
+                  container.querySelector('.card-item')?.clientWidth || 0
                 const gap = 24
                 container.scrollTo({
                   left: (cardWidth + gap) * index,
-                  behavior: "smooth",
+                  behavior: 'smooth',
                 })
                 setCurrentIndex(index)
                 setIsPaused(true)
@@ -211,10 +217,10 @@ export function Carousel3D({
               }
             }}
             className={cn(
-              "w-2 h-2 rounded-full transition-all",
+              'w-2 h-2 rounded-full transition-all',
               currentIndex === index
-                ? "bg-brand w-8"
-                : "bg-gray-600 hover:bg-gray-400"
+                ? 'bg-brand w-8'
+                : 'bg-gray-600 hover:bg-gray-400'
             )}
             aria-label={`Go to card ${index + 1}`}
           />

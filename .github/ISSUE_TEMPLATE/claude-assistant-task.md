@@ -7,17 +7,20 @@ assignees: ''
 ---
 
 ## 🎯 Task Description
+
 <!-- Clearly describe what needs to be done -->
 
 **Task Type:**
+
 - [ ] 🆕 New feature implementation
 - [ ] 🐛 Bug fix
 - [ ] 📚 Documentation update
-- [ ] 🔧 Code refactoring  
+- [ ] 🔧 Code refactoring
 - [ ] 🧪 Testing
 - [ ] ⚙️ Configuration/Setup
 
 ## 📋 Requirements
+
 <!-- List specific requirements and acceptance criteria -->
 
 - [ ] Requirement 1
@@ -25,6 +28,7 @@ assignees: ''
 - [ ] Requirement 3
 
 ## 🔗 Context & Resources
+
 <!-- Provide relevant context, links, or resources -->
 
 - Related files:
@@ -34,6 +38,7 @@ assignees: ''
 ## 🚨 **IMPORTANT: AI Assistant Rules**
 
 ### 🔄 **MANDATORY: One Task = One PR**
+
 When you start working on this task:
 
 1. ✅ **Create a NEW branch** specifically for this task
@@ -41,6 +46,7 @@ When you start working on this task:
 3. ❌ **DON'T reuse existing or closed PRs**
 
 ### 🏷️ **Branch Naming Required:**
+
 ```bash
 git checkout -b type/task-description
 
@@ -52,6 +58,7 @@ git checkout -b test/add-integration-tests
 ```
 
 ### 📝 **Workflow Checklist:**
+
 - [ ] Read task requirements carefully
 - [ ] Create appropriately named branch
 - [ ] Implement solution with tests
@@ -60,6 +67,7 @@ git checkout -b test/add-integration-tests
 - [ ] Link PR back to this issue
 
 ## 🧪 Testing Requirements
+
 <!-- Specify how the task should be tested -->
 
 - [ ] Unit tests required
@@ -68,11 +76,13 @@ git checkout -b test/add-integration-tests
 - [ ] No testing required
 
 **Test scenarios:**
-1. 
-2. 
-3. 
+
+1.
+2.
+3.
 
 ## ✅ Definition of Done
+
 <!-- Criteria for considering this task complete -->
 
 - [ ] Code implemented and working
@@ -82,6 +92,7 @@ git checkout -b test/add-integration-tests
 - [ ] PR merged to main
 
 ## 📚 Additional Notes
+
 <!-- Any additional context or considerations -->
 
 ---
@@ -89,6 +100,7 @@ git checkout -b test/add-integration-tests
 **🤖 For AI Assistants:** Remember to follow our workflow rules strictly. Each task gets its own branch and PR. This helps maintain clean git history and makes code review easier for everyone!
 
 **📖 Resources:**
+
 - [Contributing Guide](../CONTRIBUTING.md)
 - [Branch Naming Guide](../.github/BRANCH_NAMING_GUIDE.md)
 - [PR Template](../.github/pull_request_template.md)

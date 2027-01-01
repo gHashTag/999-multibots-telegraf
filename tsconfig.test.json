@@ -18,6 +18,11 @@
     // tsc не находил его и падал с TS2688, не дойдя до самих файлов.
     "typeRoots": ["./node_modules/@types", "./node_modules"]
   },
-  "include": ["src/**/*.ts", "src/**/*.test.ts", "src/__tests__/**/*.ts", "node_modules/vitest/globals.d.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.test.ts",
+    "src/__tests__/**/*.ts",
+    "node_modules/vitest/globals.d.ts"
+  ],
   "exclude": ["dist", "apps"]
 }

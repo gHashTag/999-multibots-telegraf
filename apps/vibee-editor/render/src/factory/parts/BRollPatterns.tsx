@@ -10,17 +10,17 @@ import type {
   BRollAnimation,
   BRollSegment,
   BRollConfig,
-} from '../types';
+} from '../types'
 
 // ============================================================
 // Pattern Configuration
 // ============================================================
 
 interface PatternConfig {
-  name: string;
-  description: string;
+  name: string
+  description: string
   /** Best use case */
-  bestFor: string;
+  bestFor: string
 }
 
 export const BROLL_PATTERNS: Record<BRollPattern, PatternConfig> = {
@@ -34,7 +34,7 @@ export const BROLL_PATTERNS: Record<BRollPattern, PatternConfig> = {
     description: 'Equal spacing between B-roll segments',
     bestFor: 'Consistent pacing and storytelling',
   },
-  'progressive': {
+  progressive: {
     name: 'Progressive',
     description: 'Increasing frequency toward the end',
     bestFor: 'Building energy and excitement',
@@ -44,7 +44,7 @@ export const BROLL_PATTERNS: Record<BRollPattern, PatternConfig> = {
     description: 'Weighted random timing for variety',
     bestFor: 'Dynamic and unpredictable content',
   },
-};
+}
 
 // ============================================================
 // Animation Sequence
@@ -59,7 +59,7 @@ export const DEFAULT_ANIMATIONS: BRollAnimation[] = [
   'pan-right',
   'pan-left',
   'rotate-zoom',
-];
+]
 
 /**
  * Get blend mode for segment index
@@ -70,9 +70,9 @@ function getBlendMode(index: number): 'normal' | 'screen' | 'overlay' {
     'normal',
     'normal',
     'normal',
-    'screen',  // Only occasional screen blend
-  ];
-  return modes[index % modes.length];
+    'screen', // Only occasional screen blend
+  ]
+  return modes[index % modes.length]
 }
 
 /**
@@ -80,8 +80,8 @@ function getBlendMode(index: number): 'normal' | 'screen' | 'overlay' {
  * Lower opacity (0.5-0.65) for cleaner text readability
  */
 function getOpacity(index: number): number {
-  const opacities = [0.5, 0.55, 0.6, 0.65];  // Much lower for text readability
-  return opacities[index % opacities.length];
+  const opacities = [0.5, 0.55, 0.6, 0.65] // Much lower for text readability
+  return opacities[index % opacities.length]
 }
 
 // ============================================================
@@ -89,13 +89,13 @@ function getOpacity(index: number): number {
 // ============================================================
 
 interface PatternInput {
-  totalFrames: number;
-  fps: number;
-  segmentDurationFrames: number;
-  gapDurationFrames: number;
-  videoUrls: string[];
-  hookEndFrame?: number; // End of hook section
-  ctaStartFrame?: number; // Start of CTA section
+  totalFrames: number
+  fps: number
+  segmentDurationFrames: number
+  gapDurationFrames: number
+  videoUrls: string[]
+  hookEndFrame?: number // End of hook section
+  ctaStartFrame?: number // Start of CTA section
 }
 
 // ============================================================
@@ -111,15 +111,15 @@ export function generateBRollSegments(
 ): BRollSegment[] {
   switch (pattern) {
     case 'hook-content-cta':
-      return generateHookContentCta(input);
+      return generateHookContentCta(input)
     case 'even-distribution':
-      return generateEvenDistribution(input);
+      return generateEvenDistribution(input)
     case 'progressive':
-      return generateProgressive(input);
+      return generateProgressive(input)
     case 'random-weighted':
-      return generateRandomWeighted(input);
+      return generateRandomWeighted(input)
     default:
-      return generateEvenDistribution(input);
+      return generateEvenDistribution(input)
   }
 }
 
@@ -141,14 +141,14 @@ function generateHookContentCta(input: PatternInput): BRollSegment[] {
     gapDurationFrames,
     videoUrls,
     hookEndFrame = fps * 3, // Default 3 seconds
-  } = input;
+  } = input
 
-  const ctaStartFrame = totalFrames - fps * 5; // Last 5 seconds
-  const segments: BRollSegment[] = [];
+  const ctaStartFrame = totalFrames - fps * 5 // Last 5 seconds
+  const segments: BRollSegment[] = []
 
   // Content section: regular B-roll
-  let currentFrame = hookEndFrame + gapDurationFrames;
-  let videoIndex = 0;
+  let currentFrame = hookEndFrame + gapDurationFrames
+  let videoIndex = 0
 
   while (currentFrame + segmentDurationFrames < ctaStartFrame) {
     segments.push({
@@ -158,13 +158,13 @@ function generateHookContentCta(input: PatternInput): BRollSegment[] {
       videoUrl: videoUrls[videoIndex % videoUrls.length],
       opacity: getOpacity(videoIndex),
       blendMode: getBlendMode(videoIndex),
-    });
+    })
 
-    currentFrame += segmentDurationFrames + gapDurationFrames;
-    videoIndex++;
+    currentFrame += segmentDurationFrames + gapDurationFrames
+    videoIndex++
   }
 
-  return segments;
+  return segments
 }
 
 // ============================================================
@@ -175,29 +175,25 @@ function generateHookContentCta(input: PatternInput): BRollSegment[] {
  * Equal spacing between B-roll segments throughout the video
  */
 function generateEvenDistribution(input: PatternInput): BRollSegment[] {
-  const {
-    totalFrames,
-    segmentDurationFrames,
-    gapDurationFrames,
-    videoUrls,
-  } = input;
+  const { totalFrames, segmentDurationFrames, gapDurationFrames, videoUrls } =
+    input
 
-  const segments: BRollSegment[] = [];
-  const totalSegmentTime = segmentDurationFrames + gapDurationFrames;
+  const segments: BRollSegment[] = []
+  const totalSegmentTime = segmentDurationFrames + gapDurationFrames
 
   // Calculate how many segments fit
   const numSegments = Math.floor(
     (totalFrames - gapDurationFrames) / totalSegmentTime
-  );
+  )
 
-  if (numSegments === 0) return segments;
+  if (numSegments === 0) return segments
 
   // Calculate spacing to distribute evenly
-  const totalUsedFrames = numSegments * segmentDurationFrames;
-  const totalGapFrames = totalFrames - totalUsedFrames;
-  const gapPerSegment = Math.floor(totalGapFrames / (numSegments + 1));
+  const totalUsedFrames = numSegments * segmentDurationFrames
+  const totalGapFrames = totalFrames - totalUsedFrames
+  const gapPerSegment = Math.floor(totalGapFrames / (numSegments + 1))
 
-  let currentFrame = gapPerSegment;
+  let currentFrame = gapPerSegment
 
   for (let i = 0; i < numSegments; i++) {
     segments.push({
@@ -207,12 +203,12 @@ function generateEvenDistribution(input: PatternInput): BRollSegment[] {
       videoUrl: videoUrls[i % videoUrls.length],
       opacity: getOpacity(i),
       blendMode: getBlendMode(i),
-    });
+    })
 
-    currentFrame += segmentDurationFrames + gapPerSegment;
+    currentFrame += segmentDurationFrames + gapPerSegment
   }
 
-  return segments;
+  return segments
 }
 
 // ============================================================
@@ -224,25 +220,24 @@ function generateEvenDistribution(input: PatternInput): BRollSegment[] {
  * Creates building energy and excitement
  */
 function generateProgressive(input: PatternInput): BRollSegment[] {
-  const {
-    totalFrames,
-    fps,
-    segmentDurationFrames,
-    videoUrls,
-  } = input;
+  const { totalFrames, fps, segmentDurationFrames, videoUrls } = input
 
-  const segments: BRollSegment[] = [];
+  const segments: BRollSegment[] = []
 
   // Start with longer gaps, progressively shorter
-  const initialGap = fps * 6; // 6 seconds initial gap
-  const minGap = fps * 1; // 1 second minimum gap
-  const numSegments = Math.min(8, videoUrls.length * 2); // Max 8 segments
+  const initialGap = fps * 6 // 6 seconds initial gap
+  const minGap = fps * 1 // 1 second minimum gap
+  const numSegments = Math.min(8, videoUrls.length * 2) // Max 8 segments
 
-  let currentFrame = initialGap;
-  let currentGap = initialGap;
-  const gapReduction = (initialGap - minGap) / numSegments;
+  let currentFrame = initialGap
+  let currentGap = initialGap
+  const gapReduction = (initialGap - minGap) / numSegments
 
-  for (let i = 0; i < numSegments && currentFrame + segmentDurationFrames < totalFrames; i++) {
+  for (
+    let i = 0;
+    i < numSegments && currentFrame + segmentDurationFrames < totalFrames;
+    i++
+  ) {
     segments.push({
       startFrame: currentFrame,
       durationFrames: segmentDurationFrames,
@@ -250,14 +245,14 @@ function generateProgressive(input: PatternInput): BRollSegment[] {
       videoUrl: videoUrls[i % videoUrls.length],
       opacity: getOpacity(i),
       blendMode: getBlendMode(i),
-    });
+    })
 
     // Decrease gap for next segment
-    currentGap = Math.max(minGap, currentGap - gapReduction);
-    currentFrame += segmentDurationFrames + currentGap;
+    currentGap = Math.max(minGap, currentGap - gapReduction)
+    currentFrame += segmentDurationFrames + currentGap
   }
 
-  return segments;
+  return segments
 }
 
 // ============================================================
@@ -275,56 +270,60 @@ function generateRandomWeighted(input: PatternInput): BRollSegment[] {
     segmentDurationFrames,
     gapDurationFrames,
     videoUrls,
-  } = input;
+  } = input
 
-  const segments: BRollSegment[] = [];
+  const segments: BRollSegment[] = []
 
   // Seed based on video duration for reproducibility
-  let seed = totalFrames;
+  let seed = totalFrames
   const seededRandom = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    return seed / 0x7fffffff;
-  };
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff
+    return seed / 0x7fffffff
+  }
 
   // Define weighted zones (more B-roll in middle)
   const zones = [
     { start: 0, end: 0.2, weight: 0.3 }, // Beginning: 30% chance
     { start: 0.2, end: 0.7, weight: 0.5 }, // Middle: 50% chance
     { start: 0.7, end: 1.0, weight: 0.2 }, // End: 20% chance
-  ];
+  ]
 
   // Generate potential positions
-  const potentialPositions: number[] = [];
-  const step = segmentDurationFrames + gapDurationFrames;
+  const potentialPositions: number[] = []
+  const step = segmentDurationFrames + gapDurationFrames
 
-  for (let frame = gapDurationFrames; frame + segmentDurationFrames < totalFrames; frame += step) {
-    const progress = frame / totalFrames;
+  for (
+    let frame = gapDurationFrames;
+    frame + segmentDurationFrames < totalFrames;
+    frame += step
+  ) {
+    const progress = frame / totalFrames
 
     // Find current zone and apply weight
     for (const zone of zones) {
       if (progress >= zone.start && progress < zone.end) {
         if (seededRandom() < zone.weight) {
-          potentialPositions.push(frame);
+          potentialPositions.push(frame)
         }
-        break;
+        break
       }
     }
   }
 
   // Shuffle positions for randomness
   for (let i = potentialPositions.length - 1; i > 0; i--) {
-    const j = Math.floor(seededRandom() * (i + 1));
-    [potentialPositions[i], potentialPositions[j]] = [
+    const j = Math.floor(seededRandom() * (i + 1))
+    ;[potentialPositions[i], potentialPositions[j]] = [
       potentialPositions[j],
       potentialPositions[i],
-    ];
+    ]
   }
 
   // Create segments from positions (limit to available videos)
-  const maxSegments = Math.min(potentialPositions.length, videoUrls.length * 2);
+  const maxSegments = Math.min(potentialPositions.length, videoUrls.length * 2)
   const selectedPositions = potentialPositions
     .slice(0, maxSegments)
-    .sort((a, b) => a - b);
+    .sort((a, b) => a - b)
 
   for (let i = 0; i < selectedPositions.length; i++) {
     segments.push({
@@ -334,10 +333,10 @@ function generateRandomWeighted(input: PatternInput): BRollSegment[] {
       videoUrl: videoUrls[i % videoUrls.length],
       opacity: getOpacity(i),
       blendMode: getBlendMode(i),
-    });
+    })
   }
 
-  return segments;
+  return segments
 }
 
 // ============================================================
@@ -359,14 +358,17 @@ export function createBRollConfig(
     gapDuration: gapDurationSec,
     videos,
     animations: DEFAULT_ANIMATIONS,
-  };
+  }
 }
 
 /**
  * Calculate total B-roll time in a video
  */
-export function calculateBRollTime(segments: BRollSegment[], fps: number): number {
-  return segments.reduce((total, seg) => total + seg.durationFrames / fps, 0);
+export function calculateBRollTime(
+  segments: BRollSegment[],
+  fps: number
+): number {
+  return segments.reduce((total, seg) => total + seg.durationFrames / fps, 0)
 }
 
 /**
@@ -378,11 +380,10 @@ export function getActiveSegment(
 ): BRollSegment | null {
   return (
     segments.find(
-      (seg) =>
-        frame >= seg.startFrame &&
-        frame < seg.startFrame + seg.durationFrames
+      seg =>
+        frame >= seg.startFrame && frame < seg.startFrame + seg.durationFrames
     ) || null
-  );
+  )
 }
 
 /**
@@ -394,19 +395,19 @@ export function isInTransition(
   transitionFrames: number = 15
 ): boolean {
   for (const seg of segments) {
-    const segEnd = seg.startFrame + seg.durationFrames;
+    const segEnd = seg.startFrame + seg.durationFrames
     if (frame >= segEnd && frame < segEnd + transitionFrames) {
-      return true;
+      return true
     }
     if (frame >= seg.startFrame - transitionFrames && frame < seg.startFrame) {
-      return true;
+      return true
     }
   }
-  return false;
+  return false
 }
 
 // ============================================================
 // Exports
 // ============================================================
 
-export default generateBRollSegments;
+export default generateBRollSegments

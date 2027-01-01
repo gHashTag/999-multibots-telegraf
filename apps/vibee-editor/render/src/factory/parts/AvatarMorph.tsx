@@ -10,7 +10,7 @@
  * Based on LipSyncMain.tsx original implementation.
  */
 
-import React from 'react';
+import React from 'react'
 import {
   AbsoluteFill,
   Video,
@@ -19,32 +19,32 @@ import {
   interpolate,
   Easing,
   staticFile,
-} from 'remotion';
-import { DEFAULT_AVATAR_CONFIG, DEFAULT_COLOR_CORRECTION } from '@vibee/atoms';
+} from 'remotion'
+import { DEFAULT_AVATAR_CONFIG, DEFAULT_COLOR_CORRECTION } from '@vibee/atoms'
 
-import type { BRollSegment } from '../types';
+import type { BRollSegment } from '../types'
 
 // ============================================================
 // Constants (from LipSyncMain)
 // ============================================================
 
 // Super-smooth Bezier curve
-const SMOOTH_EASING = Easing.bezier(0.4, 0, 0.2, 1);
+const SMOOTH_EASING = Easing.bezier(0.4, 0, 0.2, 1)
 
 // ============================================================
 // Types
 // ============================================================
 
 export interface AvatarMorphProps {
-  lipSyncVideo: string;
-  segments: BRollSegment[];
+  lipSyncVideo: string
+  segments: BRollSegment[]
   // Circle positioning (dynamic)
-  circleSizePercent?: number; // Size as % of height (default: 25.2)
-  circleBottomPercent?: number; // Bottom offset as % (default: 15)
-  circleLeftPx?: number; // Left offset in pixels (default: 40)
+  circleSizePercent?: number // Size as % of height (default: 25.2)
+  circleBottomPercent?: number // Bottom offset as % (default: 15)
+  circleLeftPx?: number // Left offset in pixels (default: 40)
   // Visual options
-  glassMorphism?: boolean;
-  colorCorrection?: number;
+  glassMorphism?: boolean
+  colorCorrection?: number
 }
 
 // ============================================================
@@ -53,15 +53,15 @@ export interface AvatarMorphProps {
 
 function resolveMediaPath(path: string): string {
   if (path.startsWith('{{') && path.endsWith('}}')) {
-    return staticFile('/lipsync/lipsync.mp4');
+    return staticFile('/lipsync/lipsync.mp4')
   }
   if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path;
+    return path
   }
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    return path;
+    return path
   }
-  return staticFile(path.startsWith('/') ? path : `/${path}`);
+  return staticFile(path.startsWith('/') ? path : `/${path}`)
 }
 
 // ============================================================
@@ -77,27 +77,27 @@ export const AvatarMorph: React.FC<AvatarMorphProps> = ({
   glassMorphism = true,
   colorCorrection = DEFAULT_COLOR_CORRECTION,
 }) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames, width, height } = useVideoConfig();
+  const frame = useCurrentFrame()
+  const { fps, durationInFrames, width, height } = useVideoConfig()
 
   // ============================================================
   // Calculate Avatar1 State (main avatar morph)
   // ============================================================
 
-  const targetCircleScale = circleSizePercent / 100;
-  const morphDuration = fps * 1.2; // 1.2 sec for morphing
-  const extendedCrossfade = fps * 1.5; // 1.5 sec for opacity
+  const targetCircleScale = circleSizePercent / 100
+  const morphDuration = fps * 1.2 // 1.2 sec for morphing
+  const extendedCrossfade = fps * 1.5 // 1.5 sec for opacity
 
   // Default state: fullscreen
-  let avatarScale = 1.0;
-  let avatarCrossfadeOpacity = 1.0;
-  let isBgActive = false;
+  let avatarScale = 1.0
+  let avatarCrossfadeOpacity = 1.0
+  let isBgActive = false
 
   for (const segment of segments) {
-    const segmentFrame = frame - segment.startFrame;
+    const segmentFrame = frame - segment.startFrame
 
     if (segmentFrame >= 0 && segmentFrame < segment.durationFrames) {
-      isBgActive = true;
+      isBgActive = true
 
       // Ultra-smooth transform: 100% → 75% → 25.2% → 75% → 100%
       const targetScale = interpolate(
@@ -116,7 +116,7 @@ export const AvatarMorph: React.FC<AvatarMorphProps> = ({
           extrapolateRight: 'clamp',
           easing: SMOOTH_EASING,
         }
-      );
+      )
 
       // Crossfade opacity: 1.0 → 0.75 → 0.25 → 0.25 → 0.75 → 1.0
       avatarCrossfadeOpacity = interpolate(
@@ -135,21 +135,20 @@ export const AvatarMorph: React.FC<AvatarMorphProps> = ({
           extrapolateRight: 'clamp',
           easing: SMOOTH_EASING,
         }
-      );
+      )
 
-      avatarScale = Math.min(avatarScale, targetScale);
+      avatarScale = Math.min(avatarScale, targetScale)
     }
   }
-
 
   // ============================================================
   // Calculated Styles
   // ============================================================
 
-  const circleSize = height * targetCircleScale;
-  const circleMargin = 60;
-  const circleBottomOffset = circleMargin + height * (circleBottomPercent / 100);
-  const circleLeftOffset = circleLeftPx;
+  const circleSize = height * targetCircleScale
+  const circleMargin = 60
+  const circleBottomOffset = circleMargin + height * (circleBottomPercent / 100)
+  const circleLeftOffset = circleLeftPx
 
   // Border radius: 50% (circle) → 0% (fullscreen)
   const avatarBorderRadius = interpolate(
@@ -161,7 +160,7 @@ export const AvatarMorph: React.FC<AvatarMorphProps> = ({
       extrapolateRight: 'clamp',
       easing: SMOOTH_EASING,
     }
-  );
+  )
 
   // Glass opacity based on border radius
   const glassOpacity = interpolate(
@@ -173,10 +172,10 @@ export const AvatarMorph: React.FC<AvatarMorphProps> = ({
       extrapolateRight: 'clamp',
       easing: SMOOTH_EASING,
     }
-  );
+  )
 
   // Cinematic filter
-  const cinematicFilter = `brightness(${colorCorrection * 0.95}) contrast(1.15) saturate(1.3)`;
+  const cinematicFilter = `brightness(${colorCorrection * 0.95}) contrast(1.15) saturate(1.3)`
 
   // ============================================================
   // Render
@@ -270,7 +269,7 @@ export const AvatarMorph: React.FC<AvatarMorphProps> = ({
 
       {/* Avatar2 removed - using single morphing avatar only */}
     </>
-  );
-};
+  )
+}
 
-export default AvatarMorph;
+export default AvatarMorph

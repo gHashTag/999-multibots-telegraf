@@ -20,13 +20,13 @@
  */
 export function resolveMediaPath(path: string): string {
   // Empty path
-  if (!path) return '';
+  if (!path) return ''
 
   // External URLs - use as-is
   if (path.includes('://')) {
-    return path;
+    return path
   }
 
   // Local paths - return as-is for Vite proxy
-  return path;
+  return path
 }

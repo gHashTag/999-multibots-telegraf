@@ -11,6 +11,7 @@ chmod +x scripts/run-user-management-production.sh
 ```
 
 This will automatically:
+
 1. ✅ Upload the management script to production server
 2. ✅ Execute all 5 tasks on production server (212.86.115.30)
 3. ✅ Display detailed results and verification
@@ -55,21 +56,27 @@ Local Machine
 ## Files Created
 
 ### 1. Production Script
+
 **Path**: `/Users/playra/999-agents-telegraf/scripts/manage-user-5781166218-production.js`
+
 - Standalone Node.js script
 - Works with production environment
 - Uses Supabase client from production codebase
 - Includes all 5 tasks with detailed logging
 
 ### 2. Deployment Script
+
 **Path**: `/Users/playra/999-agents-telegraf/scripts/run-user-management-production.sh`
+
 - Bash script for automatic deployment
 - Handles SSH connection and file transfer
 - Executes script on production server
 - Displays formatted results
 
 ### 3. Report Template
+
 **Path**: `/Users/playra/999-agents-telegraf/scripts/user-5781166218-report.md`
+
 - Comprehensive documentation
 - Database query references
 - Success criteria checklist
@@ -80,10 +87,12 @@ Local Machine
 ## Detailed Task Breakdown
 
 ### Task 1: User Existence Check
+
 **Query**: `users` table
 **Fields**: id, telegram_id, username, first_name, last_name, bot_name, created_at, subscription
 
 **Expected Output**:
+
 ```
 ✅ User FOUND:
    - ID: [database_id]
@@ -96,9 +105,11 @@ Local Machine
 ```
 
 ### Task 2: Balance Verification
+
 **Method**: RPC function `get_user_balance('5781166218')`
 
 **Expected Output**:
+
 ```
 ✅ Balance: [X,XXX.X] ⭐ stars
 
@@ -109,10 +120,12 @@ Local Machine
 ```
 
 ### Task 3: Subscription Status
+
 **Priority**: NEUROTESTER → NEUROVIDEO → NEUROPHOTO
 **Duration**: 30 days (except NEUROTESTER = permanent)
 
 **Expected Output** (if has subscription):
+
 ```
 ✅ ACTIVE SUBSCRIPTION FOUND
    - Subscription: NEUROVIDEO
@@ -121,14 +134,17 @@ Local Machine
 ```
 
 **Expected Output** (if no subscription):
+
 ```
 ❌ NO ACTIVE SUBSCRIPTION
 ```
 
 ### Task 4: Grant NEUROVIDEO
+
 **Condition**: Only if no active subscription found
 
 **Database Insert**:
+
 ```sql
 INSERT INTO payments_v2 (...)
 VALUES (
@@ -143,6 +159,7 @@ VALUES (
 ```
 
 **Expected Output**:
+
 ```
 ✅ NEUROVIDEO subscription granted successfully!
    - Record ID: [id]
@@ -150,9 +167,11 @@ VALUES (
 ```
 
 ### Task 5: Access Verification
+
 **Action**: Re-check subscription status
 
 **Expected Output** (success):
+
 ```
 ✅ VERIFICATION SUCCESSFUL
    - Subscription: NEUROVIDEO
@@ -203,6 +222,7 @@ node scripts/manage-user-5781166218.js
 ## Expected Results Summary
 
 ### Success Case (User has no active subscription)
+
 ```
 ╔════════════════════════════════════════════════════════════════╗
 ║                        SUMMARY REPORT                          ║
@@ -217,6 +237,7 @@ node scripts/manage-user-5781166218.js
 ```
 
 ### Success Case (User already has subscription)
+
 ```
 ╔════════════════════════════════════════════════════════════════╗
 ║                        SUMMARY REPORT                          ║
@@ -235,6 +256,7 @@ node scripts/manage-user-5781166218.js
 ## Troubleshooting
 
 ### Error: SSH Key Not Found
+
 ```bash
 # Check SSH key exists
 ls -la ~/.ssh/zomro
@@ -243,6 +265,7 @@ ls -la ~/.ssh/zomro
 ```
 
 ### Error: Permission Denied
+
 ```bash
 # Verify SSH key permissions
 chmod 600 ~/.ssh/zomro
@@ -252,6 +275,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30
 ```
 
 ### Error: Script Upload Failed
+
 ```bash
 # Check script exists
 ls -la scripts/manage-user-5781166218-production.js
@@ -262,6 +286,7 @@ scp -i ~/.ssh/zomro scripts/manage-user-5781166218-production.js \
 ```
 
 ### Error: Node.js Not Found
+
 ```bash
 # On server, check Node.js
 ssh -i ~/.ssh/zomro root@212.86.115.30 'node --version'
@@ -270,6 +295,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 'node --version'
 ```
 
 ### Error: Supabase Connection Failed
+
 ```bash
 # Check environment variables on server
 ssh -i ~/.ssh/zomro root@212.86.115.30 \
@@ -285,6 +311,7 @@ ssh -i ~/.ssh/zomro root@212.86.115.30 \
 After execution, you can verify the results:
 
 ### Check User Record
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 << 'EOF'
 cd /root/bot-farm
@@ -297,6 +324,7 @@ EOF
 ```
 
 ### Check Subscription
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 << 'EOF'
 cd /root/bot-farm
@@ -314,6 +342,7 @@ EOF
 ```
 
 ### Check Balance
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 << 'EOF'
 cd /root/bot-farm
@@ -337,6 +366,7 @@ After successful script execution:
    - Check for any error messages
 
 2. **✅ Monitor Logs**
+
    ```bash
    ssh -i ~/.ssh/zomro root@212.86.115.30 \
      'docker logs 999-multibots --tail 100 | grep 5781166218'

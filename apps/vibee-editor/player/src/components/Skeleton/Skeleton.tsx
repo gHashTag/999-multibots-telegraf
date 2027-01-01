@@ -1,11 +1,11 @@
-import './Skeleton.css';
+import './Skeleton.css'
 
 interface SkeletonProps {
-  width?: number | string;
-  height?: number | string;
-  borderRadius?: number | string;
-  className?: string;
-  variant?: 'rectangular' | 'circular' | 'text';
+  width?: number | string
+  height?: number | string
+  borderRadius?: number | string
+  className?: string
+  variant?: 'rectangular' | 'circular' | 'text'
 }
 
 export function Skeleton({
@@ -18,24 +18,20 @@ export function Skeleton({
   const style: React.CSSProperties = {
     width: typeof width === 'number' ? `${width}px` : width,
     height: typeof height === 'number' ? `${height}px` : height,
-    borderRadius: variant === 'circular'
-      ? '50%'
-      : typeof borderRadius === 'number'
-        ? `${borderRadius}px`
-        : borderRadius,
-  };
+    borderRadius:
+      variant === 'circular'
+        ? '50%'
+        : typeof borderRadius === 'number'
+          ? `${borderRadius}px`
+          : borderRadius,
+  }
 
-  return (
-    <div
-      className={`skeleton ${variant} ${className}`}
-      style={style}
-    />
-  );
+  return <div className={`skeleton ${variant} ${className}`} style={style} />
 }
 
 // Preset components for common use cases
 export function SkeletonAvatar({ size = 48 }: { size?: number }) {
-  return <Skeleton width={size} height={size} variant="circular" />;
+  return <Skeleton width={size} height={size} variant="circular" />
 }
 
 export function SkeletonText({
@@ -43,12 +39,14 @@ export function SkeletonText({
   height = 16,
   lines = 1,
 }: {
-  width?: number | string;
-  height?: number;
-  lines?: number;
+  width?: number | string
+  height?: number
+  lines?: number
 }) {
   if (lines === 1) {
-    return <Skeleton width={width} height={height} borderRadius={4} variant="text" />;
+    return (
+      <Skeleton width={width} height={height} borderRadius={4} variant="text" />
+    )
   }
 
   return (
@@ -63,7 +61,7 @@ export function SkeletonText({
         />
       ))}
     </div>
-  );
+  )
 }
 
 export function SkeletonCard() {
@@ -81,5 +79,5 @@ export function SkeletonCard() {
         <SkeletonText lines={2} />
       </div>
     </div>
-  );
+  )
 }

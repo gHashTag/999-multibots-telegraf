@@ -170,7 +170,11 @@ describe('one sweep', () => {
      * delete.
      */
     const pool = poolWith([dbRow({ cdp_endpoint: 'http://pod.internal:9223' })])
-    await sweepIdleSessions(pool, driverThat(async () => {}), NOW)
+    await sweepIdleSessions(
+      pool,
+      driverThat(async () => {}),
+      NOW
+    )
     expect(pool.order).toEqual([
       'tenant:pod.internal:9223=tg-900000001',
       'delete:tg-900000001',
@@ -179,7 +183,11 @@ describe('one sweep', () => {
 
   it('reaps a session with no bridge without inventing a tenant', async () => {
     const pool = poolWith([dbRow({ cdp_endpoint: null })])
-    await sweepIdleSessions(pool, driverThat(async () => {}), NOW)
+    await sweepIdleSessions(
+      pool,
+      driverThat(async () => {}),
+      NOW
+    )
     expect(pool.order).toEqual(['delete:tg-900000001'])
   })
 

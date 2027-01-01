@@ -1,13 +1,13 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react'
 
 interface UseSwipeGestureOptions {
-  containerRef: React.RefObject<HTMLElement | null>;
-  onSwipeLeft?: () => void;
-  onSwipeRight?: () => void;
-  onSwipeUp?: () => void;
-  onSwipeDown?: () => void;
-  threshold?: number;
-  enabled?: boolean;
+  containerRef: React.RefObject<HTMLElement | null>
+  onSwipeLeft?: () => void
+  onSwipeRight?: () => void
+  onSwipeUp?: () => void
+  onSwipeDown?: () => void
+  threshold?: number
+  enabled?: boolean
 }
 
 export function useSwipeGesture({
@@ -19,65 +19,73 @@ export function useSwipeGesture({
   threshold = 50,
   enabled = true,
 }: UseSwipeGestureOptions) {
-  const startX = useRef(0);
-  const startY = useRef(0);
-  const isSwiping = useRef(false);
+  const startX = useRef(0)
+  const startY = useRef(0)
+  const isSwiping = useRef(false)
 
-  const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (!enabled) return;
+  const handleTouchStart = useCallback(
+    (e: TouchEvent) => {
+      if (!enabled) return
 
-    startX.current = e.touches[0].clientX;
-    startY.current = e.touches[0].clientY;
-    isSwiping.current = true;
-  }, [enabled]);
+      startX.current = e.touches[0].clientX
+      startY.current = e.touches[0].clientY
+      isSwiping.current = true
+    },
+    [enabled]
+  )
 
-  const handleTouchEnd = useCallback((e: TouchEvent) => {
-    if (!enabled || !isSwiping.current) return;
+  const handleTouchEnd = useCallback(
+    (e: TouchEvent) => {
+      if (!enabled || !isSwiping.current) return
 
-    const endX = e.changedTouches[0].clientX;
-    const endY = e.changedTouches[0].clientY;
+      const endX = e.changedTouches[0].clientX
+      const endY = e.changedTouches[0].clientY
 
-    const diffX = endX - startX.current;
-    const diffY = endY - startY.current;
+      const diffX = endX - startX.current
+      const diffY = endY - startY.current
 
-    const absDiffX = Math.abs(diffX);
-    const absDiffY = Math.abs(diffY);
+      const absDiffX = Math.abs(diffX)
+      const absDiffY = Math.abs(diffY)
 
-    // Determine if horizontal or vertical swipe
-    if (absDiffX > absDiffY && absDiffX > threshold) {
-      // Horizontal swipe
-      if (diffX > 0) {
-        onSwipeRight?.();
-      } else {
-        onSwipeLeft?.();
+      // Determine if horizontal or vertical swipe
+      if (absDiffX > absDiffY && absDiffX > threshold) {
+        // Horizontal swipe
+        if (diffX > 0) {
+          onSwipeRight?.()
+        } else {
+          onSwipeLeft?.()
+        }
+
+        // Haptic feedback
+        if ('vibrate' in navigator) {
+          navigator.vibrate(10)
+        }
+      } else if (absDiffY > absDiffX && absDiffY > threshold) {
+        // Vertical swipe
+        if (diffY > 0) {
+          onSwipeDown?.()
+        } else {
+          onSwipeUp?.()
+        }
       }
 
-      // Haptic feedback
-      if ('vibrate' in navigator) {
-        navigator.vibrate(10);
-      }
-    } else if (absDiffY > absDiffX && absDiffY > threshold) {
-      // Vertical swipe
-      if (diffY > 0) {
-        onSwipeDown?.();
-      } else {
-        onSwipeUp?.();
-      }
-    }
-
-    isSwiping.current = false;
-  }, [enabled, threshold, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown]);
+      isSwiping.current = false
+    },
+    [enabled, threshold, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown]
+  )
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container || !enabled) return;
+    const container = containerRef.current
+    if (!container || !enabled) return
 
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('touchstart', handleTouchStart, {
+      passive: true,
+    })
+    container.addEventListener('touchend', handleTouchEnd, { passive: true })
 
     return () => {
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [containerRef, enabled, handleTouchStart, handleTouchEnd]);
+      container.removeEventListener('touchstart', handleTouchStart)
+      container.removeEventListener('touchend', handleTouchEnd)
+    }
+  }, [containerRef, enabled, handleTouchStart, handleTouchEnd])
 }

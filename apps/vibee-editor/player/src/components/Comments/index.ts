@@ -1,1 +1,1 @@
-export { Comments, type Comment } from './Comments';
+export { Comments, type Comment } from './Comments'

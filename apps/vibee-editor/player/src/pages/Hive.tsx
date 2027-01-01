@@ -35,6 +35,7 @@ import {
   type OpenCard,
 } from '@/lib/cardChat'
 import { CardChat } from '@/components/Queen/CardChat'
+import HudMap from '../app-shell/HudMap'
 import './Hive.css'
 
 /**
@@ -114,6 +115,13 @@ export const BOARD_GRACE_MS = 8000
 /** How often the frame's address and drawing are read. */
 const WATCH_MS = 400
 
+/** Native shell only behind an explicit flag: ?shell=native in dev, or the
+ *  VITE_NATIVE_SHELL=1 build flag. Never on by default in a release build. */
+function nativeShell(search: string, dev: boolean): boolean {
+  if (dev && new URLSearchParams(search).get('shell') === 'native') return true
+  return import.meta.env.VITE_NATIVE_SHELL === '1'
+}
+
 export default function HivePage() {
   const { lang, t } = useLanguage()
   const [loaded, setLoaded] = useState(false)
@@ -122,6 +130,8 @@ export default function HivePage() {
   const [missing, setMissing] = useState(false)
   const loadedAt = useRef<number | null>(null)
   const location = useLocation()
+  const dev = import.meta.env.DEV
+  const native = nativeShell(location.search, dev)
   const navigate = useNavigate()
   // The view the address asked for (/game/kanban), read once: after that the
   // board changes its own views inside the frame and the address follows it.
@@ -350,6 +360,34 @@ export default function HivePage() {
       <div className="hive-page">
         <div className="hive-stage">
           <p className="hive-loading">{t('hive.stuck')}</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Native assembly only behind the flag: the moved HUD renders the map
+  // directly (no iframe, no cross-origin load). Default stays the frame.
+  if (native) {
+    return (
+      <div className="hive-page">
+        <div className="hive-stage">
+          <a
+            className="hive-out"
+            href={outside}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            {t('hive.openOutside')}
+          </a>
+          <HudMap />
+          {card && (
+            <CardChat
+              key={card.number}
+              card={card}
+              onClose={() => openCard(null)}
+              onResolved={setCard}
+            />
+          )}
         </div>
       </div>
     )

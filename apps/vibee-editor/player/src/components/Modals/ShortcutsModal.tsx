@@ -1,11 +1,11 @@
-import { memo } from 'react';
-import { X } from 'lucide-react';
-import { useLanguage } from '@/hooks/useLanguage';
-import './ShortcutsModal.css';
+import { memo } from 'react'
+import { X } from 'lucide-react'
+import { useLanguage } from '@/hooks/useLanguage'
+import './ShortcutsModal.css'
 
 interface ShortcutsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen: boolean
+  onClose: () => void
 }
 
 const SHORTCUTS = [
@@ -68,16 +68,19 @@ const SHORTCUTS = [
       { keys: ['?'], descKey: 'shortcut.showShortcuts' },
     ],
   },
-];
+]
 
-export const ShortcutsModal = memo(function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
-  const { t } = useLanguage();
+export const ShortcutsModal = memo(function ShortcutsModal({
+  isOpen,
+  onClose,
+}: ShortcutsModalProps) {
+  const { t } = useLanguage()
 
-  if (!isOpen) return null;
+  if (!isOpen) return null
 
   return (
     <div className="shortcuts-modal-overlay" onClick={onClose}>
-      <div className="shortcuts-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="shortcuts-modal" onClick={e => e.stopPropagation()}>
         <div className="shortcuts-modal-header">
           <h2>{t('shortcuts.title')}</h2>
           <button className="shortcuts-close-btn" onClick={onClose}>
@@ -86,7 +89,7 @@ export const ShortcutsModal = memo(function ShortcutsModal({ isOpen, onClose }: 
         </div>
 
         <div className="shortcuts-modal-content">
-          {SHORTCUTS.map((section) => (
+          {SHORTCUTS.map(section => (
             <div key={section.categoryKey} className="shortcuts-section">
               <h3 className="shortcuts-category">{t(section.categoryKey)}</h3>
               <div className="shortcuts-list">
@@ -102,7 +105,9 @@ export const ShortcutsModal = memo(function ShortcutsModal({ isOpen, onClose }: 
                         </span>
                       ))}
                     </div>
-                    <span className="shortcut-description">{t(shortcut.descKey)}</span>
+                    <span className="shortcut-description">
+                      {t(shortcut.descKey)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -111,5 +116,5 @@ export const ShortcutsModal = memo(function ShortcutsModal({ isOpen, onClose }: 
         </div>
       </div>
     </div>
-  );
-});
+  )
+})

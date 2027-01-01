@@ -9,11 +9,13 @@
 ## Результаты Запуска
 
 ### Команда:
+
 ```bash
 npx vitest run src/inngest_app/test/unit --config src/inngest_app/test/vitest.config.ts
 ```
 
 ### Результат:
+
 ```
 Test Files:  9 (все запустились)
 Tests:       139 (все обнаружены)
@@ -27,6 +29,7 @@ Duration:    1.97s
 ### 1. Path Aliases не Разрешались ❌ → ✅
 
 **Проблема:**
+
 ```
 Error: Cannot find package '@/inngest_app/client'
 Error: Cannot find package '@/utils/logger'
@@ -34,6 +37,7 @@ Error: Cannot find package '@/utils/logger'
 
 **Решение:**
 Добавлены path aliases в `vitest.config.ts`:
+
 ```typescript
 resolve: {
   alias: {
@@ -49,6 +53,7 @@ resolve: {
 ### 2. Include Pattern Некорректный ❌ → ✅
 
 **Проблема:**
+
 ```
 No test files found
 include: test/**/*.test.ts
@@ -56,6 +61,7 @@ include: test/**/*.test.ts
 
 **Решение:**
 Изменен pattern в `vitest.config.ts`:
+
 ```typescript
 // Было:
 include: ['test/**/*.test.ts'],
@@ -67,6 +73,7 @@ include: ['**/*.test.ts'],
 ### 3. Тесты Используют Устаревший API ⚠️
 
 **Проблема:**
+
 ```
 TypeError: Cannot read properties of undefined (reading 'handler')
 TypeError: modelTrainingV2.handler is not a function
@@ -77,6 +84,7 @@ TypeError: modelTrainingV2.handler is not a function
 Новый Inngest API использует другую структуру.
 
 **Статус:**
+
 - ✅ **Функции загружаются корректно**
 - ✅ **Path aliases работают**
 - ⚠️ **Тесты нужно обновить под новый Inngest API**
@@ -88,6 +96,7 @@ TypeError: modelTrainingV2.handler is not a function
 Обнаружены следующие тестовые файлы:
 
 ### Unit Tests (`src/inngest_app/test/unit/`)
+
 1. ✅ `callback.test.ts` - AI Reels Callback
 2. ✅ `content-functions.test.ts` - Content Functions (6 функций)
 3. ✅ `existing-functions.test.ts` - Existing Functions
@@ -99,9 +108,11 @@ TypeError: modelTrainingV2.handler is not a function
 9. ✅ `training-functions.test.ts` - Training Functions (3 функции)
 
 ### Integration Tests
+
 - `src/inngest_app/test/integration/workflow-integration.test.ts`
 
 ### MCP Tests
+
 - `src/inngest_app/test/mcp/mcp-tools.test.ts`
 - `src/inngest_app/test/mcp/function-invocation.test.ts`
 
@@ -110,11 +121,13 @@ TypeError: modelTrainingV2.handler is not a function
 ## Текущий Статус Функций
 
 ### ✅ Функции Работают:
+
 - Все 25 функций загружаются без ошибок
 - Server работает на http://localhost:3000
 - Health check возвращает 25 functions
 
 ### ⚠️ Тесты Требуют Обновления:
+
 - Старый API: `function.handler({ event, step, logger })`
 - Новый API: Inngest functions используют другую структуру
 
@@ -123,26 +136,33 @@ TypeError: modelTrainingV2.handler is not a function
 ## Inngest Test Framework
 
 ### Установлено:
+
 ```bash
 npm install --save-dev @inngest/test
 ```
 
 ### Документация:
+
 - https://www.inngest.com/docs/ai-dev-tools/mcp
 - https://jsr.io/@inngest/test
 
 ### Использование:
+
 ```typescript
 import { InngestTestEngine } from '@inngest/test'
 
 const testEngine = new InngestTestEngine({
   client: inngest,
-  functions: [/* all functions */],
+  functions: [
+    /* all functions */
+  ],
 })
 
 // Execute function
 const result = await testEngine.execute(myFunction, {
-  data: { /* test data */ },
+  data: {
+    /* test data */
+  },
 })
 ```
 
@@ -185,13 +205,13 @@ const result = await testEngine.execute(myFunction, {
 
 ## Итого
 
-| Аспект | Статус | Примечание |
-|--------|--------|------------|
-| Функции загружаются | ✅ | Все 25 работают |
-| Path aliases | ✅ | Настроены правильно |
-| Vitest config | ✅ | Исправлен |
-| Test discovery | ✅ | 139 тестов найдено |
-| Test execution | ⚠️ | API несовместимость |
-| @inngest/test | ✅ | Установлен |
+| Аспект              | Статус | Примечание          |
+| ------------------- | ------ | ------------------- |
+| Функции загружаются | ✅     | Все 25 работают     |
+| Path aliases        | ✅     | Настроены правильно |
+| Vitest config       | ✅     | Исправлен           |
+| Test discovery      | ✅     | 139 тестов найдено  |
+| Test execution      | ⚠️     | API несовместимость |
+| @inngest/test       | ✅     | Установлен          |
 
 **Вывод:** Функции работают правильно, тесты требуют обновления под новый Inngest API.

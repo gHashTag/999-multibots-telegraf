@@ -22,17 +22,17 @@
 `mcp-server.ts` сопоставляет идентификатор функции с именем события. Ни одна
 строка не совпадала с действительностью:
 
-| в карте было | функция подписана на |
-|---|---|
-| `render/riddle` | `render-riddle` |
-| `render/start` | `render` |
-| `render/avatar` | `render/avatar-video` |
-| `training/model.v2` | `model/training.v2.requested` |
-| `training/morph` | `morph/images.requested` |
-| `generation/neuro-image` | `neuro/photo.generate` |
-| `payment/process` | `payment/process-ai-server` |
-| `broadcast/message` | `broadcast/send-message` |
-| `ai-reels/callback` | `ai-reels-callback` |
+| в карте было             | функция подписана на          |
+| ------------------------ | ----------------------------- |
+| `render/riddle`          | `render-riddle`               |
+| `render/start`           | `render`                      |
+| `render/avatar`          | `render/avatar-video`         |
+| `training/model.v2`      | `model/training.v2.requested` |
+| `training/morph`         | `morph/images.requested`      |
+| `generation/neuro-image` | `neuro/photo.generate`        |
+| `payment/process`        | `payment/process-ai-server`   |
+| `broadcast/message`      | `broadcast/send-message`      |
+| `ai-reels/callback`      | `ai-reels-callback`           |
 
 **MCP-сервер не мог запустить ни одну функцию из тех, что перечисляет**, и
 сообщал об успехе. Исправлено.
@@ -105,13 +105,13 @@ return { success: true, message: '🚀 Анализ конкурентов за�
 События, которые шлют, но подписчика нет. Перечислены в списке исключений
 теста — с причинами, чтобы молчание не выглядело как норма:
 
-| событие | откуда | статус |
-|---|---|---|
-| `instagram/scrape-similar-users` | `instagramScraper-v2.ts:1821` | подписчик не заведён |
-| `telegram/send-admin-notification` | `kieAiWebhookMonitor.ts:55` | уведомления админам теряются |
-| `neuro/photo.failed` | `neuroImageGeneration.ts:458` | отказы генерации никто не обрабатывает |
-| `render/execute` | `render/steps.ts:1475` | потребитель в отдельном рендер-сервере |
-| `test/hello.world` | демо | подписчик не нужен |
+| событие                            | откуда                        | статус                                 |
+| ---------------------------------- | ----------------------------- | -------------------------------------- |
+| `instagram/scrape-similar-users`   | `instagramScraper-v2.ts:1821` | подписчик не заведён                   |
+| `telegram/send-admin-notification` | `kieAiWebhookMonitor.ts:55`   | уведомления админам теряются           |
+| `neuro/photo.failed`               | `neuroImageGeneration.ts:458` | отказы генерации никто не обрабатывает |
+| `render/execute`                   | `render/steps.ts:1475`        | потребитель в отдельном рендер-сервере |
+| `test/hello.world`                 | демо                          | подписчик не нужен                     |
 
 ## Проверка
 

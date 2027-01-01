@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { motion } from "framer-motion"
+import { motion } from 'framer-motion'
 
 interface BorderBeamProps {
   size?: number
@@ -12,8 +12,8 @@ interface BorderBeamProps {
 export const BorderBeam = ({
   size = 200,
   duration = 15,
-  colorFrom = "#a855f7",
-  colorTo = "#ec4899",
+  colorFrom = '#a855f7',
+  colorTo = '#ec4899',
 }: BorderBeamProps) => {
   return (
     <motion.div
@@ -23,12 +23,12 @@ export const BorderBeam = ({
         backgroundSize: `${size}% 100%`,
       }}
       animate={{
-        backgroundPosition: ["0% 0%", "200% 0%"],
+        backgroundPosition: ['0% 0%', '200% 0%'],
       }}
       transition={{
         duration,
         repeat: Infinity,
-        ease: "linear",
+        ease: 'linear',
       }}
     />
   )

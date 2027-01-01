@@ -41,6 +41,7 @@
 **Problem:** Multiple log lines emitted raw attacker-controlled strings (webhook payload IDs, task IDs, result URLs, inv IDs) without `truncate_for_log`. Within the 2 MiB body limit, an attacker could inject multi-megabyte strings into log streams, causing log bloat and potential downstream ingestion failures.
 
 **Fix:** Wrapped attacker-controlled fields with `truncate_for_log`:
+
 - `webhooks.rs:89` — `parse_uuid` warning: `input = %truncate_for_log(s, 256)`.
 - `webhooks.rs:183` — Replicate URL rejection: `url = %truncate_for_log(url, 256)`.
 - `webhooks.rs:256` — Kie.ai webhook received: `task_id = %truncate_for_log(..., 256)`.

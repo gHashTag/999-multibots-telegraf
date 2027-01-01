@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Two timing side-channels and one secret-exposure-window widening were eliminated.  The webhook secret verification function no longer performs an explicit length check before `subtle::ConstantTimeEq::ct_eq`, closing a timing attack that leaks the secret length.  The same anti-pattern was removed from the Robokassa signature verifier.  The webhook verifier now accepts `SecretString` by reference, so the raw secret is exposed only inside the comparison body rather than in the caller's stack frame.
+Two timing side-channels and one secret-exposure-window widening were eliminated. The webhook secret verification function no longer performs an explicit length check before `subtle::ConstantTimeEq::ct_eq`, closing a timing attack that leaks the secret length. The same anti-pattern was removed from the Robokassa signature verifier. The webhook verifier now accepts `SecretString` by reference, so the raw secret is exposed only inside the comparison body rather than in the caller's stack frame.
 
 ---
 
@@ -27,6 +27,7 @@ Two timing side-channels and one secret-exposure-window widening were eliminated
 `subtle::ConstantTimeEq::ct_eq` for slices already handles different lengths by returning `Choice(0)`. The explicit length check added a redundant branch that amplified the timing signal.
 
 **Remediation:**
+
 ```rust
 // BEFORE (vulnerable)
 if expected.len() != provided.len() {
@@ -50,6 +51,7 @@ let eq = expected_raw.as_bytes().ct_eq(provided.as_bytes());
 **File:** `rings/SILVER-RING-PY00/src/robokassa.rs`
 
 **Weakness:** `verify_callback_signature` repeated the same anti-pattern:
+
 ```rust
 if expected.len() != signature_value.len() {
     return Err(AppError::Validation("Robokassa callback signature mismatch".into()));
@@ -85,6 +87,7 @@ if let Err((status, msg)) = verify_webhook_secret(&headers, replicate_secret) {
 The raw `str` reference remained in the caller's stack frame for the remainder of the async handler. If the task panics, is cancelled, or is dumped, the plaintext secret is recoverable.
 
 **Remediation:**
+
 1. Changed `verify_webhook_secret` signature to accept `&SecretString`:
    ```rust
    fn verify_webhook_secret(headers: &HeaderMap, expected: &SecretString) -> Result<(), (StatusCode, String)>

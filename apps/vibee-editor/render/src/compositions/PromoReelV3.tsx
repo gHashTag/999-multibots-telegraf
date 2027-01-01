@@ -1,4 +1,4 @@
-import React from 'react';
+import React from 'react'
 import {
   AbsoluteFill,
   Audio,
@@ -8,9 +8,9 @@ import {
   spring,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
-import { z } from 'zod';
-import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded';
+} from 'remotion'
+import { z } from 'zod'
+import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded'
 
 /**
  * PromoReelV3 — промо в стиле рилсов владельца (Vibee Reel 01).
@@ -27,7 +27,7 @@ import { loadFont as loadUnbounded } from '@remotion/google-fonts/Unbounded';
 const { fontFamily: unbounded } = loadUnbounded('normal', {
   weights: ['700', '900'],
   subsets: ['cyrillic', 'latin'],
-});
+})
 
 const SceneSchema = z.object({
   src: z.string(),
@@ -35,13 +35,13 @@ const SceneSchema = z.object({
   durationInFrames: z.number(),
   /** Сдвиг внутри исходника, чтобы не повторять одну и ту же секунду. */
   startFrom: z.number().optional(),
-});
+})
 
 const CaptionSchema = z.object({
   text: z.string(),
   from: z.number(),
   durationInFrames: z.number(),
-});
+})
 
 export const PromoReelV3Schema = z.object({
   scenes: z.array(SceneSchema),
@@ -52,25 +52,25 @@ export const PromoReelV3Schema = z.object({
   ctaFrom: z.number(),
   ctaText: z.string(),
   botHandle: z.string(),
-});
+})
 
-type Props = z.infer<typeof PromoReelV3Schema>;
+type Props = z.infer<typeof PromoReelV3Schema>
 
-const FADE = 8;
+const FADE = 8
 
-const Clip: React.FC<{ src: string; startFrom?: number; durationInFrames: number }> = ({
-  src,
-  startFrom,
-  durationInFrames,
-}) => {
-  const frame = useCurrentFrame();
+const Clip: React.FC<{
+  src: string
+  startFrom?: number
+  durationInFrames: number
+}> = ({ src, startFrom, durationInFrames }) => {
+  const frame = useCurrentFrame()
   // Кросс-фейд по краям: резкая склейка на 30 fps читается как брак.
   const opacity = Math.min(
     interpolate(frame, [0, FADE], [0, 1], { extrapolateRight: 'clamp' }),
     interpolate(frame, [durationInFrames - FADE, durationInFrames], [1, 0], {
       extrapolateLeft: 'clamp',
     })
-  );
+  )
   return (
     <AbsoluteFill style={{ opacity }}>
       <OffthreadVideo
@@ -80,18 +80,24 @@ const Clip: React.FC<{ src: string; startFrom?: number; durationInFrames: number
         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
       />
     </AbsoluteFill>
-  );
-};
+  )
+}
 
 /** Титр в нижней трети: жёлтый капс, чёрная обводка — как в его рилсе. */
 const Caption: React.FC<{ text: string }> = ({ text }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame, fps, config: { damping: 16, stiffness: 170 } });
+  const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
+  const s = spring({ frame, fps, config: { damping: 16, stiffness: 170 } })
   // Длинная фраза — мельче кегль: иначе три строки поверх лица.
-  const size = text.length > 22 ? 62 : text.length > 14 ? 72 : 84;
+  const size = text.length > 22 ? 62 : text.length > 14 ? 72 : 84
   return (
-    <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 300 }}>
+    <AbsoluteFill
+      style={{
+        justifyContent: 'flex-end',
+        alignItems: 'center',
+        paddingBottom: 300,
+      }}
+    >
       <div
         style={{
           maxWidth: 900,
@@ -115,13 +121,16 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
         {text}
       </div>
     </AbsoluteFill>
-  );
-};
+  )
+}
 
-const Cta: React.FC<{ text: string; botHandle: string }> = ({ text, botHandle }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame, fps, config: { damping: 14 } });
+const Cta: React.FC<{ text: string; botHandle: string }> = ({
+  text,
+  botHandle,
+}) => {
+  const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
+  const s = spring({ frame, fps, config: { damping: 14 } })
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
       <AbsoluteFill style={{ background: `rgba(0,0,0,${0.55 * s})` }} />
@@ -158,8 +167,8 @@ const Cta: React.FC<{ text: string; botHandle: string }> = ({ text, botHandle })
         </div>
       </div>
     </AbsoluteFill>
-  );
-};
+  )
+}
 
 export const PromoReelV3: React.FC<Props> = ({
   scenes,
@@ -174,7 +183,11 @@ export const PromoReelV3: React.FC<Props> = ({
   <AbsoluteFill style={{ background: '#000' }}>
     {scenes.map((s, i) => (
       <Sequence key={i} from={s.from} durationInFrames={s.durationInFrames}>
-        <Clip src={s.src} startFrom={s.startFrom} durationInFrames={s.durationInFrames} />
+        <Clip
+          src={s.src}
+          startFrom={s.startFrom}
+          durationInFrames={s.durationInFrames}
+        />
       </Sequence>
     ))}
 
@@ -191,4 +204,4 @@ export const PromoReelV3: React.FC<Props> = ({
     <Audio src={voiceover} />
     <Audio src={music} volume={musicVolume} />
   </AbsoluteFill>
-);
+)

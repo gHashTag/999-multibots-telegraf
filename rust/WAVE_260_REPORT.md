@@ -12,6 +12,7 @@
 **Pattern:** All `f64` fields that deserialize from untrusted provider JSON must reject `NaN` and `Infinity` at the deserialization boundary.
 
 Added a `deserialize_finite_f64` helper (and `deserialize_option_finite_f64` for `Option<f64>`) to `lib.rs` and annotated six fields across four files:
+
 - `fal.rs`: `FalLora.scale`
 - `kie.rs`: `TaskStatusData.duration`, `WebhookResponse.duration`
 - `providers.rs`: `VideoStatusResponse.duration`
@@ -27,6 +28,7 @@ Added a `deserialize_finite_f64` helper (and `deserialize_option_finite_f64` for
 **Pattern:** All `String` fields that deserialize from untrusted provider JSON must have length caps to prevent OOM and log buffer exhaustion.
 
 Added `deserialize_string_max_4096`, `deserialize_string_max_1024`, `deserialize_string_max_256`, and their `Option` variants to `lib.rs`. Annotated 14 fields:
+
 - `providers.rs`: `HedraGenerateRequest.image_url`, `audio_url` (max 4096)
 - `providers.rs`: `HedraGenerateResponse.video_url` (max 4096), `status` (max 256), `error` (max 1024)
 - `providers.rs`: `Avatar.avatar_id` (max 256), `avatar_name` (max 256)

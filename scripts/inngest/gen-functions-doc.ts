@@ -36,7 +36,11 @@ type Fn = {
   control: string
   notes: string[]
 }
-type Manifest = { version: number; app: { id: string; slug_format: string }; functions: Fn[] }
+type Manifest = {
+  version: number
+  app: { id: string; slug_format: string }
+  functions: Fn[]
+}
 
 const manifest: Manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'))
 
@@ -61,7 +65,8 @@ function card(f: Fn): string {
   lines.push(`### ${f.id}`)
   lines.push('')
   lines.push(`- **Slug:** \`${manifest.app.id}-${f.id}\``)
-  if (f.legacy_id && f.legacy_id !== f.id) lines.push(`- **Legacy id:** \`${f.legacy_id}\``)
+  if (f.legacy_id && f.legacy_id !== f.id)
+    lines.push(`- **Legacy id:** \`${f.legacy_id}\``)
   lines.push(`- **Control:** \`${f.control}\``)
   lines.push(`- **Domain:** ${f.domain}`)
   lines.push(`- **Trigger:** ${triggerCell(f).replace(' <br>', '; ')}`)
@@ -69,8 +74,12 @@ function card(f: Fn): string {
   lines.push(`- **Retries:** ${retriesCell(f)}`)
   lines.push(`- **onFailure:** ${f.on_failure}`)
   lines.push(`- **Guard:** ${f.guard}`)
-  lines.push(`- **Side effects:** ${f.side_effects.length ? f.side_effects.map(code).join(', ') : '—'}`)
-  lines.push(`- **Steps:** ${f.steps.length ? f.steps.map(code).join(' → ') : '—'}`)
+  lines.push(
+    `- **Side effects:** ${f.side_effects.length ? f.side_effects.map(code).join(', ') : '—'}`
+  )
+  lines.push(
+    `- **Steps:** ${f.steps.length ? f.steps.map(code).join(' → ') : '—'}`
+  )
   lines.push(
     `- **Probe 2026-09-09:** safe=${f.safe_probe ? 'yes' : 'no'}, result=${f.probe_result || '—'}, deployed=${f.deployed_2026_09_09 ? 'yes' : 'no'}; probe suite expects: ${f.probe_expect || '—'}`
   )
@@ -86,25 +95,41 @@ function render(): string {
   const served = manifest.functions.filter(f => f.control === 'spec+code')
   const unregistered = manifest.functions.filter(f => f.control !== 'spec+code')
   const out: string[] = []
-  out.push('<!-- GENERATED FILE — do not edit. Source: src/inngest_app/functions.manifest.json -->')
+  out.push(
+    '<!-- GENERATED FILE — do not edit. Source: src/inngest_app/functions.manifest.json -->'
+  )
   out.push('<!-- Regenerate: bun run scripts/inngest/gen-functions-doc.ts -->')
   out.push('')
   out.push('# Inngest functions')
   out.push('')
-  out.push(`App id: \`${manifest.app.id}\` · slug format: \`${manifest.app.slug_format}\` · manifest v${manifest.version}`)
+  out.push(
+    `App id: \`${manifest.app.id}\` · slug format: \`${manifest.app.slug_format}\` · manifest v${manifest.version}`
+  )
   out.push('')
-  out.push(`Served functions: **${served.length}** · code-only/unregistered: **${unregistered.length}**`)
+  out.push(
+    `Served functions: **${served.length}** · code-only/unregistered: **${unregistered.length}**`
+  )
   out.push('')
-  out.push('Every served function listens to its canonical event **and** its legacy event,')
-  out.push('so existing senders keep working. New code must send the canonical name')
+  out.push(
+    'Every served function listens to its canonical event **and** its legacy event,'
+  )
+  out.push(
+    'so existing senders keep working. New code must send the canonical name'
+  )
   out.push('(`INNGEST_EVENTS` in `src/inngest_app/client.ts`).')
   out.push('')
-  out.push('Live status: `GET /api/inngest/functions/status` (read-only, 30 s cache) or the')
-  out.push('MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.')
+  out.push(
+    'Live status: `GET /api/inngest/functions/status` (read-only, 30 s cache) or the'
+  )
+  out.push(
+    'MCP tools `inngest_health`, `inngest_functions`, `inngest_failed_runs`.'
+  )
   out.push('')
   out.push('## Served functions (control = spec+code)')
   out.push('')
-  out.push('| id | trigger | retries | onFailure | guard | side effects | file |')
+  out.push(
+    '| id | trigger | retries | onFailure | guard | side effects | file |'
+  )
   out.push('|---|---|---|---|---|---|---|')
   for (const f of served) {
     out.push(
@@ -117,7 +142,9 @@ function render(): string {
   out.push('| id | file | why |')
   out.push('|---|---|---|')
   for (const f of unregistered) {
-    out.push(`| \`${f.id}\` | \`${f.file.replace('src/inngest_app/functions/', '')}\` | ${f.notes.join('; ')} |`)
+    out.push(
+      `| \`${f.id}\` | \`${f.file.replace('src/inngest_app/functions/', '')}\` | ${f.notes.join('; ')} |`
+    )
   }
   out.push('')
   out.push('## Function cards')
@@ -133,12 +160,16 @@ const content = render()
 if (process.argv.includes('--check')) {
   const current = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : ''
   if (current !== content) {
-    console.error('docs/inngest/functions.md is stale — run: bun run scripts/inngest/gen-functions-doc.ts')
+    console.error(
+      'docs/inngest/functions.md is stale — run: bun run scripts/inngest/gen-functions-doc.ts'
+    )
     process.exit(1)
   }
   console.log('docs/inngest/functions.md is up to date')
 } else {
   fs.mkdirSync(path.dirname(OUT), { recursive: true })
   fs.writeFileSync(OUT, content)
-  console.log(`wrote ${path.relative(ROOT, OUT)} (${manifest.functions.length} functions)`)
+  console.log(
+    `wrote ${path.relative(ROOT, OUT)} (${manifest.functions.length} functions)`
+  )
 }

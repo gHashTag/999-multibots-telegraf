@@ -21,7 +21,9 @@ Date: 2026-06-16
 ## Selected Fixes (3 items)
 
 ### Fix 1: `deny_unknown_fields` on provider response structs
+
 **Files:**
+
 - `rings/SILVER-RING-AI00/src/providers/openai.rs` — `ChatMessage`, `ChatResponse`, `ChatChoice`, `ImageResponse`, `ImageData`
 - `rings/SILVER-RING-AI00/src/providers/fal.rs` — `QueueResponse`, `StatusResponse`, `FalResultResponse`, `FalImage`
 - `rings/SILVER-RING-AI00/src/providers/replicate.rs` — `PredictionResponse`, `PredictionUrls`
@@ -33,7 +35,9 @@ Date: 2026-06-16
 Add `#[serde(deny_unknown_fields)]` to all structs that derive `Deserialize`.
 
 ### Fix 2: `telegram_id` sentinel guards in callback handlers
+
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/generation_utils.rs` — `load_lang_cb` (central helper used by many callbacks)
 - `rings/SILVER-RING-SN00/src/select_model.rs` — `handle_select_model_callback`
 - `rings/SILVER-RING-SN00/src/text_to_image.rs` — `handle_text_to_image_callback`
@@ -49,9 +53,11 @@ Add `#[serde(deny_unknown_fields)]` to all structs that derive `Deserialize`.
 Add `if tid <= 0 { tracing::warn!(...); return Ok(()); }` at the top of each callback handler before any DB call.
 
 ### Fix 3: `tracing::instrument` on key scene handlers
+
 **Files:** 20 key scene handlers across `SILVER-RING-SN00/src/*.rs`
 
 Add `#[tracing::instrument(skip_all)]` to the most critical handlers:
+
 - `start.rs` — `handle_start`
 - `payment.rs` — `handle_payment_msg`, `handle_payment_callback`
 - `balance.rs` — `handle_balance`

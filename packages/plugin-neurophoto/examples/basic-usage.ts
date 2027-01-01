@@ -5,8 +5,8 @@
  * into your ElizaOS Telegram bot.
  */
 
-import { Character } from '@elizaos/core';
-import { neurophotoPlugin } from '@999-agents/plugin-neurophoto';
+import { Character } from '@elizaos/core'
+import { neurophotoPlugin } from '@999-agents/plugin-neurophoto'
 
 /**
  * Basic character configuration with neurophoto plugin
@@ -43,10 +43,7 @@ You can generate images using the /neurophoto command.`,
       'Help users craft better image prompts',
       'Explain what makes a good prompt',
     ],
-    chat: [
-      'Be friendly and enthusiastic about art',
-      'Use emojis sparingly 🎨',
-    ],
+    chat: ['Be friendly and enthusiastic about art', 'Use emojis sparingly 🎨'],
   },
 
   // 🎨 Add the neurophoto plugin
@@ -97,9 +94,9 @@ You can generate images using the /neurophoto command.`,
       },
     ],
   ],
-};
+}
 
-export default character;
+export default character
 
 /**
  * Usage:

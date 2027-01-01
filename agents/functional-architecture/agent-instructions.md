@@ -1,11 +1,13 @@
 # Functional Architecture Specialist Instructions
 
 ## Primary Goal
+
 Create a fully functional, type-safe foundation for media generation using functional programming patterns.
 
 ## Key Responsibilities
 
 ### 1. Type System with io-ts
+
 Create strict, runtime-validated types:
 
 ```typescript
@@ -14,16 +16,25 @@ export const VideoRequest = t.strict({
   prompt: t.string,
   model: ModelId,
   duration: t.number.pipe(t.positive()),
-  aspectRatio: t.union([t.literal('16:9'), t.literal('9:16'), t.literal('1:1')]),
+  aspectRatio: t.union([
+    t.literal('16:9'),
+    t.literal('9:16'),
+    t.literal('1:1'),
+  ]),
   userId: t.string,
   metadata: t.partial({
     style: t.string,
-    quality: t.union([t.literal('low'), t.literal('medium'), t.literal('high')])
-  })
+    quality: t.union([
+      t.literal('low'),
+      t.literal('medium'),
+      t.literal('high'),
+    ]),
+  }),
 })
 ```
 
 ### 2. Result/Either Types
+
 Implement functional error handling:
 
 ```typescript
@@ -46,34 +57,41 @@ export const tryCatch = <A>(task: Promise<A>): TaskEither<Error, A> =>
 ```
 
 ### 3. Function Composition
+
 Create pipe and flow utilities:
 
 ```typescript
-export const pipe = <T, R>(...fns: Array<(arg: T) => R>) =>
-  (value: T): R => fns.reduce((acc, fn) => fn(acc), value)
+export const pipe =
+  <T, R>(...fns: Array<(arg: T) => R>) =>
+  (value: T): R =>
+    fns.reduce((acc, fn) => fn(acc), value)
 
-export const flow = <T, R>(...fns: Array<(arg: T) => R>) =>
-  (value: T): R => fns.reduceRight((acc, fn) => fn(acc), value)
+export const flow =
+  <T, R>(...fns: Array<(arg: T) => R>) =>
+  (value: T): R =>
+    fns.reduceRight((acc, fn) => fn(acc), value)
 ```
 
 ### 4. Validation Pipeline
+
 Create composable validation:
 
 ```typescript
-export const validateVideoRequest = (input: unknown): TaskEither<ValidationError, VideoRequest> =>
+export const validateVideoRequest = (
+  input: unknown
+): TaskEither<ValidationError, VideoRequest> =>
   tryCatch(
-    Promise.resolve(VideoRequest.decode(input)).then(
-      result => {
-        if (result._tag === 'Left') {
-          throw new ValidationError('Invalid video request', result.right)
-        }
-        return result.right
+    Promise.resolve(VideoRequest.decode(input)).then(result => {
+      if (result._tag === 'Left') {
+        throw new ValidationError('Invalid video request', result.right)
       }
-    )
+      return result.right
+    })
   )
 ```
 
 ## Output Structure
+
 ```
 src/core/functional/
 ├── types/
@@ -92,6 +110,7 @@ src/core/functional/
 ```
 
 ## Success Criteria
+
 - [ ] All types defined with io-ts
 - [ ] All functions are pure
 - [ ] 100% type safety
@@ -102,7 +121,9 @@ src/core/functional/
 - [ ] Tests written (100% coverage)
 
 ## Testing Requirements
+
 Write unit tests for:
+
 - All type validations
 - All utility functions
 - All composition helpers

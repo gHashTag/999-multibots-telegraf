@@ -1,11 +1,13 @@
 # Test Engineering Specialist Instructions
 
 ## Primary Goal
+
 Achieve 100% test coverage for all functional code with property-based testing.
 
 ## Key Responsibilities
 
 ### 1. Unit Testing with Vitest
+
 Create comprehensive unit tests:
 
 ```typescript
@@ -42,6 +44,7 @@ describe('KieAiAdapter', () => {
 ```
 
 ### 2. Property-Based Testing with fast-check
+
 Implement property-based tests:
 
 ```typescript
@@ -54,13 +57,13 @@ const fcVideoRequest = fc.record({
   prompt: fc.string({ minLength: 1, maxLength: 1000 }),
   model: fcModelId,
   duration: fc.integer({ min: 1, max: 60 }),
-  userId: fc.string({ minLength: 1 })
+  userId: fc.string({ minLength: 1 }),
 })
 
 describe('KieAiAdapter - Property Tests', () => {
   it('should always return Success or Failure for any valid request', async () => {
     await fc.assert(
-      fc.asyncProperty(fcVideoRequest, async (request) => {
+      fc.asyncProperty(fcVideoRequest, async request => {
         const adapter = KieAiAdapter(testConfig)
         const result = await adapter.generateVideo(request)()
 
@@ -72,16 +75,17 @@ describe('KieAiAdapter - Property Tests', () => {
 ```
 
 ### 3. Mock Providers
+
 Create mock providers for testing:
 
 ```typescript
 export const createMockProvider = (config: MockProviderConfig): Provider => {
   const { name, latency = 0, failureRate = 0 } = config
 
-  const generateVideo: GenerateVideo = (request) =>
+  const generateVideo: GenerateVideo = request =>
     pipe(
       validateVideoRequest(request),
-      chain(async (validated) => {
+      chain(async validated => {
         // Simulate latency
         if (latency > 0) {
           await new Promise(resolve => setTimeout(resolve, latency))
@@ -99,8 +103,8 @@ export const createMockProvider = (config: MockProviderConfig): Provider => {
             taskId: `mock-task-${Date.now()}`,
             provider: name,
             duration: validated.duration,
-            metadata: {}
-          }
+            metadata: {},
+          },
         }
       })
     )
@@ -115,6 +119,7 @@ export const createMockProvider = (config: MockProviderConfig): Provider => {
 ```
 
 ### 4. Integration Testing
+
 Test complete pipelines:
 
 ```typescript
@@ -137,6 +142,7 @@ describe('Video Generation Pipeline - Integration', () => {
 ```
 
 ### 5. Performance Benchmarks
+
 Create performance tests:
 
 ```typescript
@@ -168,6 +174,7 @@ describe('Performance Benchmarks', () => {
 ```
 
 ## Output Structure
+
 ```
 tests/
 ├── unit/
@@ -199,13 +206,16 @@ tests/
 ```
 
 ## Coverage Requirements
+
 - **Unit Tests**: 100% lines, branches, functions
 - **Integration Tests**: 90%+ of code paths
 - **Property Tests**: All critical functions
 - **E2E Tests**: All user flows
 
 ## Test Configuration
+
 Configure Vitest and Jest:
+
 ```typescript
 // vitest.config.ts
 import { defineConfig } from 'vitest/config'
@@ -221,11 +231,11 @@ export default defineConfig({
           branches: 100,
           functions: 100,
           lines: 100,
-          statements: 100
-        }
-      }
+          statements: 100,
+        },
+      },
     },
-    setupFiles: ['./tests/setup.ts']
-  }
+    setupFiles: ['./tests/setup.ts'],
+  },
 })
 ```

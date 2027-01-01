@@ -3,7 +3,13 @@
 // ===============================
 
 import { atom } from 'jotai'
-import type { ConnectionState, UserPresence, ItemLock, SyncConflict, QueuedChange } from './types'
+import type {
+  ConnectionState,
+  UserPresence,
+  ItemLock,
+  SyncConflict,
+  QueuedChange,
+} from './types'
 
 // ===============================
 // Connection State
@@ -52,9 +58,9 @@ export const cleanupStaleCursorsAtom = atom(null, (get, set) => {
   set(remoteCursorsAtom, cursors)
 })
 
-export const activeCollaboratorsAtom = atom((get) => {
+export const activeCollaboratorsAtom = atom(get => {
   const cursors = get(remoteCursorsAtom)
-  return Array.from(cursors.values()).filter((c) => c.isActive)
+  return Array.from(cursors.values()).filter(c => c.isActive)
 })
 
 // ===============================
@@ -63,11 +69,12 @@ export const activeCollaboratorsAtom = atom((get) => {
 
 export const itemLocksAtom = atom<Map<string, ItemLock>>(new Map())
 
-export const isItemLockedAtom = atom((get) => {
+export const isItemLockedAtom = atom(get => {
   const locks = get(itemLocksAtom)
-  const clientId = typeof window !== 'undefined'
-    ? localStorage.getItem('vibee-client-id')
-    : null
+  const clientId =
+    typeof window !== 'undefined'
+      ? localStorage.getItem('vibee-client-id')
+      : null
 
   return (itemId: string): boolean => {
     const lock = locks.get(itemId)
@@ -78,36 +85,30 @@ export const isItemLockedAtom = atom((get) => {
   }
 })
 
-export const getItemLockAtom = atom((get) => {
+export const getItemLockAtom = atom(get => {
   const locks = get(itemLocksAtom)
   return (itemId: string) => locks.get(itemId)
 })
 
-export const setItemLockAtom = atom(
-  null,
-  (get, set, lock: ItemLock) => {
-    const locks = new Map(get(itemLocksAtom))
-    locks.set(lock.itemId, lock)
-    set(itemLocksAtom, locks)
-  }
-)
+export const setItemLockAtom = atom(null, (get, set, lock: ItemLock) => {
+  const locks = new Map(get(itemLocksAtom))
+  locks.set(lock.itemId, lock)
+  set(itemLocksAtom, locks)
+})
 
-export const removeItemLockAtom = atom(
-  null,
-  (get, set, itemId: string) => {
-    const locks = new Map(get(itemLocksAtom))
-    locks.delete(itemId)
-    set(itemLocksAtom, locks)
-  }
-)
+export const removeItemLockAtom = atom(null, (get, set, itemId: string) => {
+  const locks = new Map(get(itemLocksAtom))
+  locks.delete(itemId)
+  set(itemLocksAtom, locks)
+})
 
 // ===============================
 // Conflicts
 // ===============================
 
 export const syncConflictsAtom = atom<SyncConflict[]>([])
-export const hasConflictsAtom = atom((get) =>
-  get(syncConflictsAtom).some((c) => !c.resolved)
+export const hasConflictsAtom = atom(get =>
+  get(syncConflictsAtom).some(c => !c.resolved)
 )
 
 export const addConflictAtom = atom(
@@ -125,13 +126,20 @@ export const addConflictAtom = atom(
 
 export const resolveConflictAtom = atom(
   null,
-  (get, set, { conflictId, resolution }: {
-    conflictId: string
-    resolution: 'local' | 'remote' | 'merge'
-  }) => {
+  (
+    get,
+    set,
+    {
+      conflictId,
+      resolution,
+    }: {
+      conflictId: string
+      resolution: 'local' | 'remote' | 'merge'
+    }
+  ) => {
     set(
       syncConflictsAtom,
-      get(syncConflictsAtom).map((c) =>
+      get(syncConflictsAtom).map(c =>
         c.id === conflictId ? { ...c, resolved: true } : c
       )
     )
@@ -140,7 +148,10 @@ export const resolveConflictAtom = atom(
 )
 
 export const clearResolvedConflictsAtom = atom(null, (get, set) => {
-  set(syncConflictsAtom, get(syncConflictsAtom).filter((c) => !c.resolved))
+  set(
+    syncConflictsAtom,
+    get(syncConflictsAtom).filter(c => !c.resolved)
+  )
 })
 
 // ===============================
@@ -152,7 +163,7 @@ export const isOnlineAtom = atom(
   typeof navigator !== 'undefined' ? navigator.onLine : true
 )
 
-export const offlineQueueLengthAtom = atom((get) => get(offlineQueueAtom).length)
+export const offlineQueueLengthAtom = atom(get => get(offlineQueueAtom).length)
 
 export const addToOfflineQueueAtom = atom(
   null,
@@ -167,12 +178,12 @@ export const addToOfflineQueueAtom = atom(
   }
 )
 
-export const removeFromOfflineQueueAtom = atom(
-  null,
-  (get, set, id: string) => {
-    set(offlineQueueAtom, get(offlineQueueAtom).filter((c) => c.id !== id))
-  }
-)
+export const removeFromOfflineQueueAtom = atom(null, (get, set, id: string) => {
+  set(
+    offlineQueueAtom,
+    get(offlineQueueAtom).filter(c => c.id !== id)
+  )
+})
 
 export const clearOfflineQueueAtom = atom(null, (_get, set) => {
   set(offlineQueueAtom, [])

@@ -56,19 +56,19 @@
 
 ## Полный список из тринадцати
 
-| функция | что это значит |
-|---|---|
-| `training/checkStuckTrainings` | **сторож зависших обучений**, расписание раз в 30 минут. Именно он чинил бы те 17 |
-| `welcomeAvatarGeneration` | `createUserScene:188` шлёт ей событие — приветственные аватары не генерируются |
-| `instagram/instagramScraper-v2` | закомментирована; парсинг выключен целиком |
-| `training/voiceTrainingRVC` | обучение голоса не подключено |
-| `training/generateModelTraining` | старая копия обучения моделей |
-| `existing/handleModelTrainingCompleted` | обработчик завершения обучения |
-| `webhookHealthGuard` | сторож вебхуков |
-| `kieAiWebhookMonitor` | монитор вебхуков KieAI |
-| `neuroImageGeneration` | старая копия; живёт `generation/neuroImageGeneration` |
-| `morphImages` | старая копия; живёт `training/morphImages` |
-| `testSimpleFunction`, `testSimpleMessageFunction`, `testAdvancedLoopFunction` | демо |
+| функция                                                                       | что это значит                                                                    |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `training/checkStuckTrainings`                                                | **сторож зависших обучений**, расписание раз в 30 минут. Именно он чинил бы те 17 |
+| `welcomeAvatarGeneration`                                                     | `createUserScene:188` шлёт ей событие — приветственные аватары не генерируются    |
+| `instagram/instagramScraper-v2`                                               | закомментирована; парсинг выключен целиком                                        |
+| `training/voiceTrainingRVC`                                                   | обучение голоса не подключено                                                     |
+| `training/generateModelTraining`                                              | старая копия обучения моделей                                                     |
+| `existing/handleModelTrainingCompleted`                                       | обработчик завершения обучения                                                    |
+| `webhookHealthGuard`                                                          | сторож вебхуков                                                                   |
+| `kieAiWebhookMonitor`                                                         | монитор вебхуков KieAI                                                            |
+| `neuroImageGeneration`                                                        | старая копия; живёт `generation/neuroImageGeneration`                             |
+| `morphImages`                                                                 | старая копия; живёт `training/morphImages`                                        |
+| `testSimpleFunction`, `testSimpleMessageFunction`, `testAdvancedLoopFunction` | демо                                                                              |
 
 Из них две — не «старые копии», а **потерянная работа**:
 

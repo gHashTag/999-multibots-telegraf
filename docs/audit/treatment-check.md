@@ -14,15 +14,15 @@
 
 ## Результат: всё семь правок исполняются
 
-| что чинил | зовут |
-|---|---|
-| причина возврата (`refundUser`) | 15 мест, включая `CancelButtonService` |
-| правда о возврате (`refundAndTell`) | 4 визарда |
-| исход генерации (`savePrompt`) | 14 сервисов |
-| признак записи видео (`saveVideoUrlToSupabase`) | 5 мест |
-| проверка признака (`saveVideoUrlHelper`) | `generateImageToVideo`, `generateTextToVideo` |
-| награда за приглашение (`rewardInviter`) | `createUserScene` |
-| промо: отказ закрытый (`processPromoLink`) | `createUserScene` |
+| что чинил                                       | зовут                                         |
+| ----------------------------------------------- | --------------------------------------------- |
+| причина возврата (`refundUser`)                 | 15 мест, включая `CancelButtonService`        |
+| правда о возврате (`refundAndTell`)             | 4 визарда                                     |
+| исход генерации (`savePrompt`)                  | 14 сервисов                                   |
+| признак записи видео (`saveVideoUrlToSupabase`) | 5 мест                                        |
+| проверка признака (`saveVideoUrlHelper`)        | `generateImageToVideo`, `generateTextToVideo` |
+| награда за приглашение (`rewardInviter`)        | `createUserScene`                             |
+| промо: отказ закрытый (`processPromoLink`)      | `createUserScene`                             |
 
 Цепочка для видео прослежена целиком, до точки входа:
 

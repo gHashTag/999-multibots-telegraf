@@ -13,6 +13,7 @@
 **Files:** ~30 files in `SILVER-RING-SN00/src/`
 
 **Fix:** Add an early-return guard immediately after the `tid` extraction:
+
 ```rust
 let tid = msg.from.as_ref().map(|u| u.id.0 as i64).unwrap_or(0);
 if tid == 0 {

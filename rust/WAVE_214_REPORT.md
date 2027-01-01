@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Three infrastructure hygiene gaps were closed.  Sanitized error responses now carry `Strict-Transport-Security` to prevent downgrade attacks.  The Replicate webhook handler truncates the `weights` field before logging, closing a log-flooding vector.  The Infisical secret-management backend now stores its own OAuth `client_secret` in a `SecretString` that zeroises on drop.
+Three infrastructure hygiene gaps were closed. Sanitized error responses now carry `Strict-Transport-Security` to prevent downgrade attacks. The Replicate webhook handler truncates the `weights` field before logging, closing a log-flooding vector. The Infisical secret-management backend now stores its own OAuth `client_secret` in a `SecretString` that zeroises on drop.
 
 ---
 
@@ -16,12 +16,14 @@ Three infrastructure hygiene gaps were closed.  Sanitized error responses now ca
 
 **File:** `rings/BRONZE-RING-SRV/src/router.rs`
 
-**Weakness:** `build_sanitized_response` set CSP, Referrer-Policy, X-Frame-Options, X-Content-Type-Options, and Cache-Control on 4xx/5xx fallback responses, but omitted `Strict-Transport-Security`.  A client that first hits an error path (404, 500, etc.) would not receive the HSTS pin, leaving a downgrade window if a subsequent request arrived over plain HTTP.
+**Weakness:** `build_sanitized_response` set CSP, Referrer-Policy, X-Frame-Options, X-Content-Type-Options, and Cache-Control on 4xx/5xx fallback responses, but omitted `Strict-Transport-Security`. A client that first hits an error path (404, 500, etc.) would not receive the HSTS pin, leaving a downgrade window if a subsequent request arrived over plain HTTP.
 
 **Remediation:** Added:
+
 ```rust
 .header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 ```
+
 to `build_sanitized_response`.
 
 **Impact:** Error responses now enforce HTTPS for the domain and all subdomains for one year, consistent with the success-path `edge_hardening`middleware.
@@ -34,9 +36,10 @@ to `build_sanitized_response`.
 
 **File:** `rings/BRONZE-RING-SRV/src/webhooks.rs`
 
-**Weakness:** The Replicate webhook handler interpolated `weights = %weights` directly from the JSON payload.  A malicious or compromised provider could embed arbitrarily large strings in the `weights` field, causing log-buffer exhaustion and audit-trail corruption.
+**Weakness:** The Replicate webhook handler interpolated `weights = %weights` directly from the JSON payload. A malicious or compromised provider could embed arbitrarily large strings in the `weights` field, causing log-buffer exhaustion and audit-trail corruption.
 
 **Remediation:** Wrapped the value with `truncate_for_log`:
+
 ```rust
 let weights_truncated = trios_mb_types::truncate_for_log(&weights, 256);
 tracing::info!(
@@ -56,9 +59,10 @@ tracing::info!(
 
 **File:** `rings/SILVER-RING-SC00/src/store.rs`
 
-**Weakness:** `InfisicalStore.client_secret` is the OAuth client secret for the secret-management backend.  Stored as plain `String`, it relied only on a hand-written `Debug` redaction.  A core dump, swap file, or memory-scraping incident could recover the credential that protects every other secret in thesystem.
+**Weakness:** `InfisicalStore.client_secret` is the OAuth client secret for the secret-management backend. Stored as plain `String`, it relied only on a hand-written `Debug` redaction. A core dump, swap file, or memory-scraping incident could recover the credential that protects every other secret in thesystem.
 
 **Remediation:**
+
 1. Added `secrecy = "0.8"` to `SILVER-RING-SC00/Cargo.toml`.
 2. Changed `client_secret` from `String` to `secrecy::SecretString`.
 3. Updated `InfisicalStore::new` to wrap the secret:

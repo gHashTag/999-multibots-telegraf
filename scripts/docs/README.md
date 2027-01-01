@@ -10,7 +10,9 @@ npm run deploy
 ## Доступные скрипты
 
 ### [`deploy.sh`](deploy.sh)
+
 🚀 **Автоматическое развертывание в продакшн**
+
 - Коммитит изменения
 - Пушит в production branch
 - Принудительно пересобирает Docker БЕЗ кеша
@@ -18,6 +20,7 @@ npm run deploy
 - Проверяет результат
 
 **Использование:**
+
 ```bash
 npm run deploy
 # или
@@ -38,6 +41,7 @@ npm run deploy
 ## 🚨 Важно
 
 **При изменении TypeScript/JavaScript кода ВСЕГДА используйте:**
+
 ```bash
 npm run deploy
 ```

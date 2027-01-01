@@ -1,1 +1,1 @@
-export { LogViewer } from './LogViewer';
+export { LogViewer } from './LogViewer'

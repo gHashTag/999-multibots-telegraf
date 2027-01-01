@@ -18,7 +18,6 @@ import { test, expect } from '@playwright/test'
 const ZIG_SERVER = 'http://localhost:3333'
 
 test.describe('Real AI Integration — Direct API Tests', () => {
-
   // ============================================================
   // Health Check
   // ============================================================
@@ -37,7 +36,9 @@ test.describe('Real AI Integration — Direct API Tests', () => {
   // Audio Generation - Real Cartesia Sonic-3
   // ============================================================
 
-  test('should generate real audio via Cartesia Sonic-3', async ({ request }) => {
+  test('should generate real audio via Cartesia Sonic-3', async ({
+    request,
+  }) => {
     const response = await request.post(`${ZIG_SERVER}/generate/audio`, {
       data: {
         text: 'Hello world, this is a test.',
@@ -90,7 +91,9 @@ test.describe('Real AI Integration — Direct API Tests', () => {
   // Image Generation - Real xAI Grok Imagine
   // ============================================================
 
-  test('should generate real image via xAI Grok Imagine', async ({ request }) => {
+  test('should generate real image via xAI Grok Imagine', async ({
+    request,
+  }) => {
     const response = await request.post(`${ZIG_SERVER}/generate/image`, {
       data: {
         prompt: 'A red sunset over mountains',
@@ -105,7 +108,9 @@ test.describe('Real AI Integration — Direct API Tests', () => {
     expect(body.url || body.image).toBeTruthy()
   })
 
-  test('should handle image generation error for empty prompt', async ({ request }) => {
+  test('should handle image generation error for empty prompt', async ({
+    request,
+  }) => {
     const response = await request.post(`${ZIG_SERVER}/generate/image`, {
       data: {
         prompt: '',

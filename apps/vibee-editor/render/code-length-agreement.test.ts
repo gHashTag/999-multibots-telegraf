@@ -35,18 +35,29 @@ import { PAIRING } from './session-store'
 
 const КОРЕНЬ = path.join(__dirname, '..', '..', '..')
 
-const читать = (...ч: string[]) => fs.readFileSync(path.join(КОРЕНЬ, ...ч), 'utf8')
+const читать = (...ч: string[]) =>
+  fs.readFileSync(path.join(КОРЕНЬ, ...ч), 'utf8')
 
 /** Код без комментариев: рассказ о правиле — не правило. */
 const безКомментариев = (s: string) =>
   s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
-const IOS_ВХОД = безКомментариев(читать('apps', 'vibee-ios', 'Vibee', 'SignIn.swift'))
+const IOS_ВХОД = безКомментариев(
+  читать('apps', 'vibee-ios', 'Vibee', 'SignIn.swift')
+)
 const IOS_ЛИЧНОСТЬ = безКомментариев(
   читать('apps', 'vibee-ios', 'Vibee', 'Identity.swift')
 )
 const МИНИАПП = безКомментариев(
-  читать('apps', 'vibee-editor', 'player', 'src', 'components', 'Profile', 'PairWithApp.tsx')
+  читать(
+    'apps',
+    'vibee-editor',
+    'player',
+    'src',
+    'components',
+    'Profile',
+    'PairWithApp.tsx'
+  )
 )
 const БОТ = безКомментариев(читать('src', 'commands', 'appLoginCommand.ts'))
 
@@ -84,7 +95,10 @@ describe('клиенты не держат собственную копию д�
      */
     const мин = Number(/минимумЦифрКода = (\d+)/.exec(IOS_ЛИЧНОСТЬ)?.[1])
     const макс = Number(/максимумЦифрКода = (\d+)/.exec(IOS_ЛИЧНОСТЬ)?.[1])
-    expect(Number.isFinite(мин) && Number.isFinite(макс), 'границы не найдены').toBe(true)
+    expect(
+      Number.isFinite(мин) && Number.isFinite(макс),
+      'границы не найдены'
+    ).toBe(true)
     expect(PAIRING.DIGITS).toBeGreaterThanOrEqual(мин)
     expect(PAIRING.DIGITS).toBeLessThanOrEqual(макс)
   })

@@ -3,7 +3,9 @@
  * Запуск: node add_bonus_stars.js
  */
 
-const { updateUserBalance } = require('./dist/core/supabase/updateUserBalance.js')
+const {
+  updateUserBalance,
+} = require('./dist/core/supabase/updateUserBalance.js')
 const { PaymentType } = require('./dist/interfaces/payments.interface.js')
 
 // Пользователь которому добавляем звезды
@@ -33,7 +35,9 @@ async function addBonusStars() {
 
     if (result) {
       console.log('✅ УСПЕШНО! Бонусные звезды добавлены!')
-      console.log(`💎 Пользователь ${TELEGRAM_ID} получил ${BONUS_AMOUNT} звезд`)
+      console.log(
+        `💎 Пользователь ${TELEGRAM_ID} получил ${BONUS_AMOUNT} звезд`
+      )
       console.log('\n🎉 Готово!')
     } else {
       console.log('❌ ОШИБКА! Не удалось добавить бонусные звезды')

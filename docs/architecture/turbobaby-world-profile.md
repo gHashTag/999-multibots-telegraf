@@ -9,11 +9,11 @@ and our TS.**
 
 ## Layers
 
-| Layer | What it holds | Where it comes from |
-| --- | --- | --- |
-| Core (reused) | agent runtime and tool registry; team `bot-agent-team`; CRM office `bot-office-crm`; spec bank `agent-spec-bank`; provider chain (free z.ai); media on Kie | this repo |
-| World contracts (imported, not copied) | `specs/turbobaby/`: availability, pricing_honesty, rental_terms, deposit_tiers, market_profile, bike_catalog, ride_game, plus the agent card | `gHashTag/turbobaby-user-bot` |
-| World profile (new, thin) | world id, which core capabilities are on, market reference, price authority, forbidden fields, data scope | one spec, `world-profile.t27` |
+| Layer                                  | What it holds                                                                                                                                              | Where it comes from           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Core (reused)                          | agent runtime and tool registry; team `bot-agent-team`; CRM office `bot-office-crm`; spec bank `agent-spec-bank`; provider chain (free z.ai); media on Kie | this repo                     |
+| World contracts (imported, not copied) | `specs/turbobaby/`: availability, pricing_honesty, rental_terms, deposit_tiers, market_profile, bike_catalog, ride_game, plus the agent card               | `gHashTag/turbobaby-user-bot` |
+| World profile (new, thin)              | world id, which core capabilities are on, market reference, price authority, forbidden fields, data scope                                                  | one spec, `world-profile.t27` |
 
 ## What the core gains (useful to every bot, not only this one)
 

@@ -18,13 +18,13 @@
 
 Шесть из них — с прямым враньём человеку:
 
-| место | что говорилось |
-|---|---|
-| `lipSyncWizard/index.ts` | «Ошибка при обработке. Средства возвращены.» |
-| `lipSyncWizard/ai-reels-wizard.ts` | «Средства возвращены: N ⭐» |
-| `lipSyncWizard/veed-fabric-wizard.ts` ×2 | «Средства возвращены.» |
-| `voiceTrainingWizard/index.ts` | «Ошибка загрузки аудио. Средства возвращены.» |
-| `plan_b/generateImageToPrompt.ts` | «Средства возвращены из-за ошибки.» |
+| место                                    | что говорилось                                |
+| ---------------------------------------- | --------------------------------------------- |
+| `lipSyncWizard/index.ts`                 | «Ошибка при обработке. Средства возвращены.»  |
+| `lipSyncWizard/ai-reels-wizard.ts`       | «Средства возвращены: N ⭐»                   |
+| `lipSyncWizard/veed-fabric-wizard.ts` ×2 | «Средства возвращены.»                        |
+| `voiceTrainingWizard/index.ts`           | «Ошибка загрузки аудио. Средства возвращены.» |
+| `plan_b/generateImageToPrompt.ts`        | «Средства возвращены из-за ошибки.»           |
 
 Отказ здесь не выдуманный: `updateUserBalance` отклоняет начисление, если у
 человека нет строки в `users`. Таких плательщиков 44 (`ghost-payers.md`). То

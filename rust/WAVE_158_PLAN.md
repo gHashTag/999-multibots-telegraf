@@ -13,6 +13,7 @@
 **Problem:** Since Wave 157 made `deduct_balance` atomic (`UPDATE ... WHERE balance >=`), the separate `check_balance` call is redundant and creates a race window. Concurrent requests can pass `check_balance` but fail `deduct_balance`, leading to confusing user experience.
 
 **Files affected:**
+
 - `generation_utils.rs` (dispatch_and_reply)
 - `face_swap.rs`
 - `voice_training.rs`
@@ -39,6 +40,7 @@
 **Problem:** Replicate and Kie.ai webhook endpoints accept arbitrary POST requests with no signature or authentication. An attacker can forge generation status updates by guessing UUIDs.
 
 **Fix:**
+
 - Add shared-secret token validation to both webhook handlers
 - Read token from `REPLICATE_WEBHOOK_SECRET` and `KIE_WEBHOOK_SECRET` env vars
 - Return `401 Unauthorized` for missing/invalid signatures
@@ -63,6 +65,7 @@
 **Problem:** No rate limiting on any endpoint. Webhooks and payment callbacks are vulnerable to replay/DoS attacks.
 
 **Fix:** Add `tower_governor` rate-limiting layer with per-IP limits:
+
 - Webhooks: 30 req/min per IP
 - Payment callbacks: 10 req/min per IP
 - Health: 60 req/min per IP

@@ -1,17 +1,20 @@
 # WAVE 224 REPORT
 
 ## Summary
+
 Three reliability and observability hardening fixes applied across all remaining AI providers (HeyGen, ElevenLabs, KIE, Fal, Replicate, Hedra) and Telegram scene handlers (handlers.rs, invite.rs). All changes compile cleanly and existing tests pass.
 
 ---
 
 ## Fix 1 — Provider HTTP `.send()` timeout across all remaining AI providers
+
 **Severity:** HIGH  
 **Category:** CWE-1088 (Synchronous Access of Remote Resource without Timeout)
 
 Six AI provider files contained unbounded `.send().await` calls that could hang indefinitely during stalled TLS negotiation, connection-pool exhaustion, or unresponsive provider APIs. This created a cascading failure risk: a single slow provider could starve the orchestrator retry loop and eventually the entire Tokio worker pool.
 
 **Files touched:**
+
 - `rings/SILVER-RING-AI00/src/providers/heygen.rs` — 3 calls wrapped (`create_avatar_video`, `check_video_status`, `list_avatars`)
 - `rings/SILVER-RING-AI00/src/providers/elevenlabs.rs` — 4 calls wrapped (`text_to_speech_raw`, `list_voices`, `add_voice`, `get_character_balance`)
 - `rings/SILVER-RING-AI00/src/providers/kie.rs` — 2 calls wrapped (`send_request`, `check_task_status`)
@@ -28,12 +31,14 @@ Six AI provider files contained unbounded `.send().await` calls that could hang 
 ---
 
 ## Fix 2 — DB timeout wrapping in `handlers.rs` and `invite.rs`
+
 **Severity:** MEDIUM  
 **Category:** CWE-1088
 
 Two scene handler files still issued bare DB calls without `tokio::time::timeout`. If the connection pool hung, the bot interaction thread would stall indefinitely.
 
 **Files touched:**
+
 - `rings/SILVER-RING-SN00/src/handlers.rs` — wrapped `db.get_balance()` and `db.get_referral_count()`
 - `rings/SILVER-RING-SN00/src/invite.rs` — wrapped `db.get_referral_count()`
 
@@ -44,6 +49,7 @@ Two scene handler files still issued bare DB calls without `tokio::time::timeout
 ---
 
 ## Fix 3 — `#[tracing::instrument]` on KIE submit helpers
+
 **Severity:** LOW (observability)  
 **Category:** Security logging / incident response
 
@@ -58,6 +64,7 @@ The KIE provider's `submit_video`, `submit_sora`, and `submit_image` helpers wer
 ---
 
 ## Verification
+
 ```bash
 $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo check -p trios-mb-ai -p trios-mb-scenes
    Finished dev profile [unoptimized + debuginfo] target(s) in 11.36s
@@ -70,6 +77,7 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ---
 
 ## Deferred Items
+
 - Other provider helpers still lack `#[tracing::instrument]` in ElevenLabs, Fal, Replicate, Hedra, HeyGen.
 - `std::env::var("FRONTEND_URL").map(...).unwrap_or_default()` in `router.rs:50` still silently swallows a missing env var.
 - DB timeout wrapping should be extended to any remaining scene handlers that were not audited in this wave.
@@ -79,17 +87,21 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ## Three Cooperation Variants for Wave 225
 
 ### Variant A — `#[tracing::instrument]` gap closure across ElevenLabs, Fal, Replicate, Hedra, HeyGen
+
 These providers have internal helpers (`text_to_speech_raw`, `queue_submission`, `create_prediction`, `create_animation`, `create_avatar_video`) that already carry `#[tracing::instrument]`, but some lesser-used helpers (`extract_output_url`, `poll_until_done`) or batch-level methods may still lack it. A systematic audit would close the last observability gaps.
 
 ### Variant B — Replace `unwrap_or_default()` on `FRONTEND_URL` in `router.rs` with explicit logging
+
 `router.rs:50` uses `std::env::var("FRONTEND_URL").map(...).unwrap_or_default();` which silently yields an empty `Vec<String>` when the env var is missing. Adding a `tracing::warn!` when the env var is absent makes configuration drift visible to operators.
 
 ### Variant C — DB timeout wrapping in remaining payment handler modules
+
 `payment.rs` and other modules in `SILVER-RING-SN00` may still contain bare DB calls that were not audited in this wave. A systematic grep for `db\.` followed by `.await` without `tokio::time::timeout` would surface the remaining gaps.
 
 ---
 
-*Sources:*
+_Sources:_
+
 - [CWE-1088](https://cwe.mitre.org/data/definitions/1088.html)
 - [CWE-410](https://cwe.mitre.org/data/definitions/410.html)
 - [OWASP ASVS V14.7](https://github.com/OWASP/ASVS/issues/1778)

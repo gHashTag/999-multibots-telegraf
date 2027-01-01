@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-16  
 **Focus:** Overflow guards, secret-store resilience, DB maintenance safety, error-handling hygiene  
-**Literature:** Microsoft *Async Rust: From Futures to Production* Ch.13 (supervisor loops), Stripe API precision docs (minor units), OWASP API Security Top 10 2023 (Broken Object Level Authorization, Excessive Data Exposure).
+**Literature:** Microsoft _Async Rust: From Futures to Production_ Ch.13 (supervisor loops), Stripe API precision docs (minor units), OWASP API Security Top 10 2023 (Broken Object Level Authorization, Excessive Data Exposure).
 
 ---
 
@@ -25,6 +25,7 @@ Wave 171 closes the overflow gap in the TON gateway (missed in Wave 170), harden
 ## Phase 2: InfisicalStore Reqwest Hardening (P0)
 
 **Weakness:** `InfisicalStore::new` uses `reqwest::Client::new()` with:
+
 - No request timeout (can hang forever on slow Infisical API)
 - No connect_timeout (can hang forever on TCP handshake)
 - Default redirect policy (follows up to 10 redirects, enabling SSRF if the Infisical API is ever compromised or DNS-hijacked)
@@ -52,6 +53,7 @@ Wave 171 closes the overflow gap in the TON gateway (missed in Wave 170), harden
 **Fix:** Replace `unwrap_or(0.0)` with explicit `match` that propagates the error, logs it, and returns a localized "service temporarily unavailable" message.
 
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/balance.rs`
 - `rings/SILVER-RING-SN00/src/generation_utils.rs`
 - `rings/SILVER-RING-SN00/src/handlers.rs`

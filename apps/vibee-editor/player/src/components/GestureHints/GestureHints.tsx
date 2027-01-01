@@ -3,24 +3,29 @@
 // First-time user tutorial hints
 // ===============================
 
-import { useState, useEffect, useCallback } from 'react';
-import { useAtom } from 'jotai';
-import { atomWithStorage } from 'jotai/utils';
+import { useState, useEffect, useCallback } from 'react'
+import { useAtom } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
 import {
-  ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
-  Heart, X, Hand
-} from 'lucide-react';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import './GestureHints.css';
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  X,
+  Hand,
+} from 'lucide-react'
+import { useReducedMotion } from '@/hooks/useReducedMotion'
+import './GestureHints.css'
 
 // Track which hints have been shown
 interface HintsSeen {
-  swipeUp: boolean;
-  swipeDown: boolean;
-  doubleTap: boolean;
-  longPress: boolean;
-  swipeRight: boolean;
-  pullToRefresh: boolean;
+  swipeUp: boolean
+  swipeDown: boolean
+  doubleTap: boolean
+  longPress: boolean
+  swipeRight: boolean
+  pullToRefresh: boolean
 }
 
 const defaultHintsSeen: HintsSeen = {
@@ -30,28 +35,37 @@ const defaultHintsSeen: HintsSeen = {
   longPress: false,
   swipeRight: false,
   pullToRefresh: false,
-};
-
-export const hintsSeenAtom = atomWithStorage<HintsSeen>('vibee-hints-seen', defaultHintsSeen);
-
-// Reset all hints (for testing)
-export const resetHintsAtom = atomWithStorage<boolean>('vibee-hints-reset', false);
-
-type HintType = keyof HintsSeen;
-
-interface GestureHintProps {
-  type: HintType;
-  onDismiss?: () => void;
-  delay?: number; // ms before showing
-  duration?: number; // ms before auto-hide (0 = manual dismiss)
 }
 
-const HINT_CONFIG: Record<HintType, {
-  icon: React.ReactNode;
-  animation: string;
-  title: string;
-  description: string;
-}> = {
+export const hintsSeenAtom = atomWithStorage<HintsSeen>(
+  'vibee-hints-seen',
+  defaultHintsSeen
+)
+
+// Reset all hints (for testing)
+export const resetHintsAtom = atomWithStorage<boolean>(
+  'vibee-hints-reset',
+  false
+)
+
+type HintType = keyof HintsSeen
+
+interface GestureHintProps {
+  type: HintType
+  onDismiss?: () => void
+  delay?: number // ms before showing
+  duration?: number // ms before auto-hide (0 = manual dismiss)
+}
+
+const HINT_CONFIG: Record<
+  HintType,
+  {
+    icon: React.ReactNode
+    animation: string
+    title: string
+    description: string
+  }
+> = {
   swipeUp: {
     icon: <ChevronUp size={32} />,
     animation: 'hint-swipe-up',
@@ -88,7 +102,7 @@ const HINT_CONFIG: Record<HintType, {
     title: 'Pull Down',
     description: 'Refresh feed',
   },
-};
+}
 
 export function GestureHint({
   type,
@@ -96,40 +110,40 @@ export function GestureHint({
   delay = 500,
   duration = 4000,
 }: GestureHintProps) {
-  const [hintsSeen, setHintsSeen] = useAtom(hintsSeenAtom);
-  const [visible, setVisible] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
+  const [hintsSeen, setHintsSeen] = useAtom(hintsSeenAtom)
+  const [visible, setVisible] = useState(false)
+  const prefersReducedMotion = useReducedMotion()
 
-  const config = HINT_CONFIG[type];
+  const config = HINT_CONFIG[type]
 
   useEffect(() => {
     // Don't show if already seen or reduced motion
-    if (hintsSeen[type] || prefersReducedMotion) return;
+    if (hintsSeen[type] || prefersReducedMotion) return
 
     const showTimer = setTimeout(() => {
-      setVisible(true);
-    }, delay);
+      setVisible(true)
+    }, delay)
 
-    return () => clearTimeout(showTimer);
-  }, [type, hintsSeen, delay, prefersReducedMotion]);
+    return () => clearTimeout(showTimer)
+  }, [type, hintsSeen, delay, prefersReducedMotion])
 
   useEffect(() => {
-    if (!visible || duration === 0) return;
+    if (!visible || duration === 0) return
 
     const hideTimer = setTimeout(() => {
-      handleDismiss();
-    }, duration);
+      handleDismiss()
+    }, duration)
 
-    return () => clearTimeout(hideTimer);
-  }, [visible, duration]);
+    return () => clearTimeout(hideTimer)
+  }, [visible, duration])
 
   const handleDismiss = useCallback(() => {
-    setVisible(false);
-    setHintsSeen(prev => ({ ...prev, [type]: true }));
-    onDismiss?.();
-  }, [type, setHintsSeen, onDismiss]);
+    setVisible(false)
+    setHintsSeen(prev => ({ ...prev, [type]: true }))
+    onDismiss?.()
+  }, [type, setHintsSeen, onDismiss])
 
-  if (!visible) return null;
+  if (!visible) return null
 
   return (
     <div className={`gesture-hint ${config.animation}`} onClick={handleDismiss}>
@@ -137,33 +151,35 @@ export function GestureHint({
         <div className="gesture-hint__icon">{config.icon}</div>
         <div className="gesture-hint__text">
           <span className="gesture-hint__title">{config.title}</span>
-          <span className="gesture-hint__description">{config.description}</span>
+          <span className="gesture-hint__description">
+            {config.description}
+          </span>
         </div>
       </div>
       <button className="gesture-hint__close">
         <X size={16} />
       </button>
     </div>
-  );
+  )
 }
 
 // Compound hints for feed
 export function FeedGestureHints() {
-  const [hintsSeen] = useAtom(hintsSeenAtom);
-  const [currentHint, setCurrentHint] = useState<HintType | null>(null);
+  const [hintsSeen] = useAtom(hintsSeenAtom)
+  const [currentHint, setCurrentHint] = useState<HintType | null>(null)
 
   useEffect(() => {
     // Show hints in sequence
     if (!hintsSeen.swipeUp) {
-      setCurrentHint('swipeUp');
+      setCurrentHint('swipeUp')
     } else if (!hintsSeen.doubleTap) {
-      setCurrentHint('doubleTap');
+      setCurrentHint('doubleTap')
     } else {
-      setCurrentHint(null);
+      setCurrentHint(null)
     }
-  }, [hintsSeen]);
+  }, [hintsSeen])
 
-  if (!currentHint) return null;
+  if (!currentHint) return null
 
   return (
     <GestureHint
@@ -172,7 +188,7 @@ export function FeedGestureHints() {
         // Next hint will be shown automatically
       }}
     />
-  );
+  )
 }
 
 // Visual swipe indicator overlay
@@ -180,37 +196,37 @@ export function SwipeIndicator({
   direction,
   visible,
 }: {
-  direction: 'up' | 'down' | 'left' | 'right';
-  visible: boolean;
+  direction: 'up' | 'down' | 'left' | 'right'
+  visible: boolean
 }) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useReducedMotion()
 
-  if (!visible || prefersReducedMotion) return null;
+  if (!visible || prefersReducedMotion) return null
 
   const icons = {
     up: <ChevronUp size={40} />,
     down: <ChevronDown size={40} />,
     left: <ChevronLeft size={40} />,
     right: <ChevronRight size={40} />,
-  };
+  }
 
   return (
     <div className={`swipe-indicator swipe-indicator--${direction}`}>
       {icons[direction]}
     </div>
-  );
+  )
 }
 
 // Tutorial overlay for first-time users
 export function OnboardingGestures({ onComplete }: { onComplete: () => void }) {
-  const [step, setStep] = useState(0);
-  const [, setHintsSeen] = useAtom(hintsSeenAtom);
+  const [step, setStep] = useState(0)
+  const [, setHintsSeen] = useAtom(hintsSeenAtom)
 
-  const steps: HintType[] = ['swipeUp', 'doubleTap', 'longPress'];
+  const steps: HintType[] = ['swipeUp', 'doubleTap', 'longPress']
 
   const handleNext = () => {
     if (step < steps.length - 1) {
-      setStep(step + 1);
+      setStep(step + 1)
     } else {
       // Mark all as seen
       setHintsSeen({
@@ -220,12 +236,12 @@ export function OnboardingGestures({ onComplete }: { onComplete: () => void }) {
         longPress: true,
         swipeRight: true,
         pullToRefresh: true,
-      });
-      onComplete();
+      })
+      onComplete()
     }
-  };
+  }
 
-  const config = HINT_CONFIG[steps[step]];
+  const config = HINT_CONFIG[steps[step]]
 
   return (
     <div className="onboarding-gestures">
@@ -254,5 +270,5 @@ export function OnboardingGestures({ onComplete }: { onComplete: () => void }) {
         </button>
       </div>
     </div>
-  );
+  )
 }

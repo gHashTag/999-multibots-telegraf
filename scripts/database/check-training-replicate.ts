@@ -77,7 +77,10 @@ async function checkTrainingStatus() {
     console.log('\n🔗 Прямая ссылка:')
     console.log(`   https://replicate.com/trainings/${trainingId}`)
   } catch (error) {
-    console.error('❌ Ошибка:', error instanceof Error ? error.message : String(error))
+    console.error(
+      '❌ Ошибка:',
+      error instanceof Error ? error.message : String(error)
+    )
     process.exit(1)
   }
 }
@@ -88,4 +91,3 @@ checkTrainingStatus()
     console.error('Fatal error:', err)
     process.exit(1)
   })
-

@@ -32,9 +32,11 @@
 ---
 
 ## Compilation target
+
 `aarch64-apple-darwin`
 
 ## Cooperation variants for Wave 260
+
 1. **Provider DTO deserialization hardening** — Add `is_finite()` and length-cap guards to `f64` and `String` fields in `GOLD-RING-PR00/src/fal.rs`, `kie.rs`, `providers.rs`, and `replicate.rs` DTOs that accept untrusted provider JSON.
 2. **Webhook secret rotation support** — Load secondary env vars (`REPLICATE_WEBHOOK_SECRET_OLD`, `KIE_WEBHOOK_SECRET_OLD`) and accept a webhook if either secret matches, enabling zero-downtime rotation.
 3. **ChatMessage.role enum validation** — Replace the raw `String` `role` field in `openai.rs` `ChatMessage` with a strongly-typed enum (`System`, `User`, `Assistant`) to prevent injection of unexpected roles.

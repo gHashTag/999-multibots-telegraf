@@ -6,10 +6,10 @@
  * Отдельная точка входа по той же причине, что у блога и промо: основной
  * граф тянет @vibee/atoms → jotai, нуару это не нужно.
  */
-import React from 'react';
-import { registerRoot, Composition } from 'remotion';
-import { getVideoMetadata } from '@remotion/media-utils';
-import { NoirReel, NoirReelSchema } from './compositions/NoirReel';
+import React from 'react'
+import { registerRoot, Composition } from 'remotion'
+import { getVideoMetadata } from '@remotion/media-utils'
+import { NoirReel, NoirReelSchema } from './compositions/NoirReel'
 
 const Root: React.FC = () =>
   React.createElement(Composition, {
@@ -25,20 +25,20 @@ const Root: React.FC = () =>
     calculateMetadata: async ({
       props,
     }: {
-      props: { lipSyncVideo?: string; endCardTailSec?: number };
+      props: { lipSyncVideo?: string; endCardTailSec?: number }
     }) => {
-      if (!props.lipSyncVideo) return {};
+      if (!props.lipSyncVideo) return {}
       try {
-        const meta = await getVideoMetadata(props.lipSyncVideo);
+        const meta = await getVideoMetadata(props.lipSyncVideo)
         // Хвост по умолчанию 0: OffthreadVideo за пределами своего файла —
         // это ошибка кадра, а финальная карточка и так живёт в тишине после
         // последнего слова (озвучка кончается раньше дорожки).
-        const tail = props.endCardTailSec ?? 0;
+        const tail = props.endCardTailSec ?? 0
         return {
           durationInFrames: Math.round((meta.durationInSeconds + tail) * 30),
-        };
+        }
       } catch {
-        return {};
+        return {}
       }
     },
     defaultProps: {
@@ -55,6 +55,6 @@ const Root: React.FC = () =>
         sub: 'оплата в боте · @t27ai_bot',
       },
     },
-  });
+  })
 
-registerRoot(Root);
+registerRoot(Root)

@@ -25,8 +25,18 @@ interface BlogData {
 }
 
 const MONTHS_RU = [
-  'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
-  'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
 ]
 
 function formatDate(pubDate: string): string {
@@ -69,7 +79,8 @@ export function BlogPage() {
         <header className="blog-header">
           <h1 className="blog-title">Блог</h1>
           <p className="blog-subtitle">
-            {data?.description || 'Measured results and the methods behind them'}
+            {data?.description ||
+              'Measured results and the methods behind them'}
           </p>
         </header>
 
@@ -94,7 +105,9 @@ export function BlogPage() {
                   rel="noopener noreferrer"
                   className="blog-item-link"
                 >
-                  <span className="blog-item-date">{formatDate(item.pubDate)}</span>
+                  <span className="blog-item-date">
+                    {formatDate(item.pubDate)}
+                  </span>
                   <span className="blog-item-title">{item.title}</span>
                   {item.description && (
                     <span className="blog-item-description">

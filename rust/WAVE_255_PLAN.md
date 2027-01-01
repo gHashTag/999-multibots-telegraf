@@ -11,6 +11,7 @@
 `err_str = e.to_string()` at line 337 is passed to `queue.update_status(job_id, status, Some(&err_str))`. Even though the DB layer truncates to `MAX_ERROR_LEN = 1024`, defense-in-depth requires truncation at the worker boundary to prevent oversized strings from traversing the async boundary.
 
 Replace with:
+
 ```rust
 let err_str = trios_mb_types::truncate_for_log(&e.to_string(), 1024);
 ```
@@ -36,6 +37,7 @@ Add `is_finite()` guard on `tx.amount` before `add_balance`, matching the patter
 ---
 
 **Verification:**
+
 - `cargo check -p trios-mb-jobs --target aarch64-apple-darwin`
 - `cargo check -p trios-mb-payment --target aarch64-apple-darwin`
 - `cargo check -p trios-mb-server --target aarch64-apple-darwin`

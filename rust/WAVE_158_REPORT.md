@@ -9,6 +9,7 @@
 ## Executive Summary
 
 Wave 158 closes four distinct vulnerability classes:
+
 1. **TOCTOU race in balance operations** — eliminated by removing `check_balance` + `deduct_balance` pairs and making deduction atomic.
 2. **Missing webhook authentication** — added `X-Webhook-Secret` header verification with constant-time comparison for Replicate and Kie.ai webhooks.
 3. **Unbounded queue-worker I/O hangs** — all `JobQueue` operations wrapped in `tokio::time::timeout(30s)`.
@@ -21,6 +22,7 @@ Wave 158 closes four distinct vulnerability classes:
 **Problem:** 14 generation handlers called `check_balance(cost)` followed by `deduct_balance(cost)`. The gap between check and deduct creates a TOCTOU race: concurrent requests can pass the check, then all deduct simultaneously, causing negative balances or over-commit.
 
 **Fix:**
+
 - Removed `check_balance` function and all its call sites from `generation_utils.rs`.
 - Changed `deduct_balance` to return `Result<f64, String>`:
   - `Ok(remaining_balance)` on success
@@ -29,6 +31,7 @@ Wave 158 closes four distinct vulnerability classes:
 - Reordered state mutations in all 14 handlers to happen **after** successful deduction.
 
 **Files touched:**
+
 - `rings/SILVER-RING-SN00/src/generation_utils.rs`
 - `rings/SILVER-RING-SN00/src/face_swap.rs`
 - `rings/SILVER-RING-SN00/src/voice_training.rs`
@@ -51,12 +54,14 @@ Wave 158 closes four distinct vulnerability classes:
 **Problem:** Replicate and Kie.ai webhook endpoints accepted any JSON payload. An attacker could forge completion/failure notifications and pollute generation statuses or result URLs.
 
 **Fix:**
+
 - Added `verify_webhook_secret(headers, env_var)` helper in `webhooks.rs`.
 - Reads `X-Webhook-Secret` header and compares with `REPLICATE_WEBHOOK_SECRET` / `KIE_WEBHOOK_SECRET` env vars.
 - Uses constant-time byte-wise XOR comparison to prevent timing attacks.
 - Length mismatch is rejected before the constant-time loop to avoid leaking timing via short-circuit.
 
 **Files touched:**
+
 - `rings/BRONZE-RING-SRV/src/webhooks.rs`
 
 ---
@@ -66,11 +71,13 @@ Wave 158 closes four distinct vulnerability classes:
 **Problem:** `JobQueue` I/O in `worker.rs` had no timeout. A stuck DB connection or deadlock would hang the worker loop indefinitely, blocking all job processing.
 
 **Fix:**
+
 - Introduced `QUEUE_IO_TIMEOUT = Duration::from_secs(30)` constant.
 - Wrapped `queue.dequeue()`, `queue.update_status()`, `queue.get()`, and `queue.retry_stuck()` in `tokio::time::timeout(...)`.
 - On timeout, logs at `tracing::error!` level and `continue`s the loop so the worker survives transient stalls.
 
 **Files touched:**
+
 - `rings/SILVER-RING-JB00/src/worker.rs`
 
 ---
@@ -80,6 +87,7 @@ Wave 158 closes four distinct vulnerability classes:
 **Problem:** Public webhook and health endpoints had no rate limiting, making them trivial DoS vectors.
 
 **Fix:**
+
 - Added `tower_governor = "0.4"` to workspace and `BRONZE-RING-SRV` dependencies.
 - Added `rate_limit_layer(per_second, burst_size)` builder in `router.rs`.
 - Applied to both `create_router` and `create_router_with_payments`:
@@ -87,6 +95,7 @@ Wave 158 closes four distinct vulnerability classes:
 - Layer ordering: `CORS` → `Governor` → `DefaultBodyLimit` → `with_state`.
 
 **Files touched:**
+
 - `rust/Cargo.toml`
 - `rings/BRONZE-RING-SRV/Cargo.toml`
 - `rings/BRONZE-RING-SRV/src/router.rs`
@@ -98,6 +107,7 @@ Wave 158 closes four distinct vulnerability classes:
 **Problem:** Replicate and Kie.ai webhook payloads could contain arbitrary URLs. Storing a malicious URL (e.g., `file://`, `http://localhost:8080/internal`, `http://169.254.169.254/`) could lead to SSRF when the URL is later fetched or passed to downstream systems.
 
 **Fix:**
+
 - Added `validate_result_url(url: &str) -> Result<(), String>` in `webhooks.rs`.
 - Enforces:
   - Non-empty URL
@@ -108,6 +118,7 @@ Wave 158 closes four distinct vulnerability classes:
 - On validation failure, logs at `tracing::warn!` and skips DB update.
 
 **Files touched:**
+
 - `rings/BRONZE-RING-SRV/src/webhooks.rs`
 
 ---
@@ -136,20 +147,23 @@ Wave 158 closes four distinct vulnerability classes:
 ## Cooperation Options for Wave 159
 
 **Option A — Deep Webhook Security**
+
 - Implement HMAC-SHA256 payload signature verification (not just static secret header)
 - Add webhook replay protection with idempotency keys / nonce window
 - Add webhook event logging table for audit trail
 
 **Option B — Worker Reliability & Observability**
+
 - Add DLQ (dead-letter queue) for jobs that fail max retries
 - Add worker heartbeat / health endpoint with queue depth metrics
 - Implement exponential backoff for retry with jitter
 
 **Option C — API Abuse Hardening**
+
 - Add API-key or JWT authentication middleware to protect non-webhook routes
 - Implement stricter per-user rate limits in addition to per-IP
 - Add request fingerprinting / anomaly detection for suspicious patterns
 
 ---
 
-*End of Wave 158 Report*
+_End of Wave 158 Report_

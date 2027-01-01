@@ -18,14 +18,14 @@ import type {
   BRollPattern,
   TalkingHeadProps,
   AxisWeights,
-} from './types';
+} from './types'
 
 import {
   AVATAR_ABBREVIATIONS,
   HOOK_ABBREVIATIONS,
   CAPTION_ABBREVIATIONS,
   BROLL_ABBREVIATIONS,
-} from './types';
+} from './types'
 
 // ============================================================
 // Types
@@ -33,43 +33,45 @@ import {
 
 export interface GeneratorOptions {
   /** Maximum number of variants to generate */
-  limit?: number;
+  limit?: number
   /** Minimum priority score (0-100) to include */
-  minPriority?: number;
+  minPriority?: number
   /** Specific axes to vary (others use default) */
-  varyAxes?: Array<'avatarPosition' | 'hookStyle' | 'captionStyle' | 'bRollPattern'>;
+  varyAxes?: Array<
+    'avatarPosition' | 'hookStyle' | 'captionStyle' | 'bRollPattern'
+  >
   /** Seed for deterministic random (for reproducibility) */
-  seed?: number;
+  seed?: number
 }
 
 export interface GeneratorResult {
   /** Generated variants */
-  variants: TemplateVariant[];
+  variants: TemplateVariant[]
   /** Total possible combinations (before filtering) */
-  totalPossible: number;
+  totalPossible: number
   /** Combinations after exclusion filtering */
-  afterExclusions: number;
+  afterExclusions: number
   /** Final count after priority/limit filtering */
-  finalCount: number;
+  finalCount: number
   /** Statistics about the generation */
-  stats: GeneratorStats;
+  stats: GeneratorStats
 }
 
 export interface GeneratorStats {
   /** Average priority score */
-  avgPriority: number;
+  avgPriority: number
   /** Highest priority score */
-  maxPriority: number;
+  maxPriority: number
   /** Lowest priority score */
-  minPriority: number;
+  minPriority: number
   /** Distribution by avatar position */
-  byAvatarPosition: Record<string, number>;
+  byAvatarPosition: Record<string, number>
   /** Distribution by hook style */
-  byHookStyle: Record<string, number>;
+  byHookStyle: Record<string, number>
   /** Distribution by caption style */
-  byCaptionStyle: Record<string, number>;
+  byCaptionStyle: Record<string, number>
   /** Distribution by B-roll pattern */
-  byBRollPattern: Record<string, number>;
+  byBRollPattern: Record<string, number>
 }
 
 // ============================================================
@@ -87,42 +89,42 @@ export function generateVariations(
     limit = 100,
     minPriority = 0,
     varyAxes = ['avatarPosition', 'hookStyle', 'captionStyle', 'bRollPattern'],
-  } = options;
+  } = options
 
   // Get axis values and weights
-  const axes = template.axes;
+  const axes = template.axes
 
   // Determine which values to iterate over
   const avatarPositions = varyAxes.includes('avatarPosition')
     ? axes.avatarPosition.values
-    : [axes.avatarPosition.default];
+    : [axes.avatarPosition.default]
 
   const hookStyles = varyAxes.includes('hookStyle')
     ? axes.hookStyle.values
-    : [axes.hookStyle.default];
+    : [axes.hookStyle.default]
 
   const captionStyles = varyAxes.includes('captionStyle')
     ? axes.captionStyle.values
-    : [axes.captionStyle.default];
+    : [axes.captionStyle.default]
 
   const bRollPatterns = varyAxes.includes('bRollPattern')
     ? axes.bRollPattern.values
-    : [axes.bRollPattern.default];
+    : [axes.bRollPattern.default]
 
   // Calculate total possible combinations
   const totalPossible =
     avatarPositions.length *
     hookStyles.length *
     captionStyles.length *
-    bRollPatterns.length;
+    bRollPatterns.length
 
   // Generate all combinations
   const allCombinations: Array<{
-    avatarPosition: AvatarPosition;
-    hookStyle: HookStyle;
-    captionStyle: CaptionStyle;
-    bRollPattern: BRollPattern;
-  }> = [];
+    avatarPosition: AvatarPosition
+    hookStyle: HookStyle
+    captionStyle: CaptionStyle
+    bRollPattern: BRollPattern
+  }> = []
 
   for (const avatarPosition of avatarPositions) {
     for (const hookStyle of hookStyles) {
@@ -133,7 +135,7 @@ export function generateVariations(
             hookStyle,
             captionStyle,
             bRollPattern,
-          });
+          })
         }
       }
     }
@@ -141,13 +143,13 @@ export function generateVariations(
 
   // Filter out excluded combinations
   const validCombinations = allCombinations.filter(
-    (combo) => !isExcluded(combo, template.excludeCombinations)
-  );
+    combo => !isExcluded(combo, template.excludeCombinations)
+  )
 
-  const afterExclusions = validCombinations.length;
+  const afterExclusions = validCombinations.length
 
   // Calculate priority scores
-  const scoredCombinations = validCombinations.map((combo) => ({
+  const scoredCombinations = validCombinations.map(combo => ({
     ...combo,
     priority: calculatePriority(combo, {
       avatarPosition: axes.avatarPosition.weight,
@@ -155,36 +157,38 @@ export function generateVariations(
       captionStyle: axes.captionStyle.weight,
       bRollPattern: axes.bRollPattern.weight,
     }),
-  }));
+  }))
 
   // Filter by minimum priority
   const filteredByPriority = scoredCombinations.filter(
-    (combo) => combo.priority >= minPriority
-  );
+    combo => combo.priority >= minPriority
+  )
 
   // Sort by priority (descending)
-  filteredByPriority.sort((a, b) => b.priority - a.priority);
+  filteredByPriority.sort((a, b) => b.priority - a.priority)
 
   // Limit results
-  const limitedCombinations = filteredByPriority.slice(0, limit);
+  const limitedCombinations = filteredByPriority.slice(0, limit)
 
   // Generate variants
-  const variants: TemplateVariant[] = limitedCombinations.map((combo, index) => ({
-    id: generateVariantId(template.id, combo),
-    templateId: template.id,
-    name: generateVariantName(combo),
-    axes: {
-      avatarPosition: combo.avatarPosition,
-      hookStyle: combo.hookStyle,
-      captionStyle: combo.captionStyle,
-      bRollPattern: combo.bRollPattern,
-    },
-    priority: combo.priority,
-    props: generateProps(template, combo),
-  }));
+  const variants: TemplateVariant[] = limitedCombinations.map(
+    (combo, index) => ({
+      id: generateVariantId(template.id, combo),
+      templateId: template.id,
+      name: generateVariantName(combo),
+      axes: {
+        avatarPosition: combo.avatarPosition,
+        hookStyle: combo.hookStyle,
+        captionStyle: combo.captionStyle,
+        bRollPattern: combo.bRollPattern,
+      },
+      priority: combo.priority,
+      props: generateProps(template, combo),
+    })
+  )
 
   // Calculate statistics
-  const stats = calculateStats(variants);
+  const stats = calculateStats(variants)
 
   return {
     variants,
@@ -192,7 +196,7 @@ export function generateVariations(
     afterExclusions,
     finalCount: variants.length,
     stats,
-  };
+  }
 }
 
 // ============================================================
@@ -200,18 +204,18 @@ export function generateVariations(
 // ============================================================
 
 interface Combination {
-  avatarPosition: AvatarPosition;
-  hookStyle: HookStyle;
-  captionStyle: CaptionStyle;
-  bRollPattern: BRollPattern;
+  avatarPosition: AvatarPosition
+  hookStyle: HookStyle
+  captionStyle: CaptionStyle
+  bRollPattern: BRollPattern
 }
 
 interface ExclusionRule {
-  avatarPosition?: AvatarPosition[];
-  hookStyle?: HookStyle[];
-  captionStyle?: CaptionStyle[];
-  bRollPattern?: BRollPattern[];
-  reason?: string;
+  avatarPosition?: AvatarPosition[]
+  hookStyle?: HookStyle[]
+  captionStyle?: CaptionStyle[]
+  bRollPattern?: BRollPattern[]
+  reason?: string
 }
 
 /**
@@ -220,42 +224,45 @@ interface ExclusionRule {
 function isExcluded(combo: Combination, rules: ExclusionRule[]): boolean {
   for (const rule of rules) {
     if (matchesExclusionRule(combo, rule)) {
-      return true;
+      return true
     }
   }
-  return false;
+  return false
 }
 
 /**
  * Check if combination matches an exclusion rule
  */
-function matchesExclusionRule(combo: Combination, rule: ExclusionRule): boolean {
+function matchesExclusionRule(
+  combo: Combination,
+  rule: ExclusionRule
+): boolean {
   // A rule matches if ALL specified conditions match
-  const conditions: boolean[] = [];
+  const conditions: boolean[] = []
 
   if (rule.avatarPosition && rule.avatarPosition.length > 0) {
-    conditions.push(rule.avatarPosition.includes(combo.avatarPosition));
+    conditions.push(rule.avatarPosition.includes(combo.avatarPosition))
   }
 
   if (rule.hookStyle && rule.hookStyle.length > 0) {
-    conditions.push(rule.hookStyle.includes(combo.hookStyle));
+    conditions.push(rule.hookStyle.includes(combo.hookStyle))
   }
 
   if (rule.captionStyle && rule.captionStyle.length > 0) {
-    conditions.push(rule.captionStyle.includes(combo.captionStyle));
+    conditions.push(rule.captionStyle.includes(combo.captionStyle))
   }
 
   if (rule.bRollPattern && rule.bRollPattern.length > 0) {
-    conditions.push(rule.bRollPattern.includes(combo.bRollPattern));
+    conditions.push(rule.bRollPattern.includes(combo.bRollPattern))
   }
 
   // If no conditions, rule doesn't apply
   if (conditions.length === 0) {
-    return false;
+    return false
   }
 
   // Rule matches if ALL conditions are true
-  return conditions.every((c) => c);
+  return conditions.every(c => c)
 }
 
 // ============================================================
@@ -265,22 +272,19 @@ function matchesExclusionRule(combo: Combination, rule: ExclusionRule): boolean 
 /**
  * Calculate priority score (0-100) based on axis weights
  */
-function calculatePriority(
-  combo: Combination,
-  weights: AxisWeights
-): number {
+function calculatePriority(combo: Combination, weights: AxisWeights): number {
   // Get individual weights (default to 10 if not specified)
-  const avatarWeight = weights.avatarPosition?.[combo.avatarPosition] ?? 10;
-  const hookWeight = weights.hookStyle?.[combo.hookStyle] ?? 10;
-  const captionWeight = weights.captionStyle?.[combo.captionStyle] ?? 10;
-  const bRollWeight = weights.bRollPattern?.[combo.bRollPattern] ?? 10;
+  const avatarWeight = weights.avatarPosition?.[combo.avatarPosition] ?? 10
+  const hookWeight = weights.hookStyle?.[combo.hookStyle] ?? 10
+  const captionWeight = weights.captionStyle?.[combo.captionStyle] ?? 10
+  const bRollWeight = weights.bRollPattern?.[combo.bRollPattern] ?? 10
 
   // Weighted average (equal axis importance)
-  const totalWeight = avatarWeight + hookWeight + captionWeight + bRollWeight;
-  const maxPossible = 100 * 4; // If all axes had weight 100
+  const totalWeight = avatarWeight + hookWeight + captionWeight + bRollWeight
+  const maxPossible = 100 * 4 // If all axes had weight 100
 
   // Normalize to 0-100 scale
-  return Math.round((totalWeight / maxPossible) * 100);
+  return Math.round((totalWeight / maxPossible) * 100)
 }
 
 // ============================================================
@@ -291,18 +295,15 @@ function calculatePriority(
  * Generate unique variant ID
  * Format: TH_{avatar}_{hook}_{caption}_{broll}
  */
-function generateVariantId(
-  templateId: string,
-  combo: Combination
-): string {
-  const prefix = templateId.startsWith('talking-head') ? 'TH' : 'V';
+function generateVariantId(templateId: string, combo: Combination): string {
+  const prefix = templateId.startsWith('talking-head') ? 'TH' : 'V'
 
-  const avatarAbbr = AVATAR_ABBREVIATIONS[combo.avatarPosition] || 'unk';
-  const hookAbbr = HOOK_ABBREVIATIONS[combo.hookStyle] || 'unk';
-  const captionAbbr = CAPTION_ABBREVIATIONS[combo.captionStyle] || 'unk';
-  const brollAbbr = BROLL_ABBREVIATIONS[combo.bRollPattern] || 'unk';
+  const avatarAbbr = AVATAR_ABBREVIATIONS[combo.avatarPosition] || 'unk'
+  const hookAbbr = HOOK_ABBREVIATIONS[combo.hookStyle] || 'unk'
+  const captionAbbr = CAPTION_ABBREVIATIONS[combo.captionStyle] || 'unk'
+  const brollAbbr = BROLL_ABBREVIATIONS[combo.bRollPattern] || 'unk'
 
-  return `${prefix}_${avatarAbbr}_${hookAbbr}_${captionAbbr}_${brollAbbr}`;
+  return `${prefix}_${avatarAbbr}_${hookAbbr}_${captionAbbr}_${brollAbbr}`
 }
 
 /**
@@ -314,9 +315,9 @@ function generateVariantName(combo: Combination): string {
     formatAxisValue(combo.hookStyle),
     formatAxisValue(combo.captionStyle),
     formatAxisValue(combo.bRollPattern),
-  ];
+  ]
 
-  return parts.join(' + ');
+  return parts.join(' + ')
 }
 
 /**
@@ -325,8 +326,8 @@ function generateVariantName(combo: Combination): string {
 function formatAxisValue(value: string): string {
   return value
     .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
 }
 
 // ============================================================
@@ -340,7 +341,7 @@ function generateProps(
   template: Template,
   combo: Combination
 ): Partial<TalkingHeadProps> {
-  const defaultProps = template.defaultProps;
+  const defaultProps = template.defaultProps
 
   return {
     // Media (from defaults/placeholders)
@@ -380,7 +381,7 @@ function generateProps(
     captionFontSize: defaultProps.captionFontSize ?? 48,
     captionFontColor: defaultProps.captionFontColor ?? '#ffffff',
     captionHighlightColor: defaultProps.captionHighlightColor ?? '#FFD700',
-  };
+  }
 }
 
 // ============================================================
@@ -400,26 +401,26 @@ function calculateStats(variants: TemplateVariant[]): GeneratorStats {
       byHookStyle: {},
       byCaptionStyle: {},
       byBRollPattern: {},
-    };
+    }
   }
 
-  const priorities = variants.map((v) => v.priority);
+  const priorities = variants.map(v => v.priority)
 
   // Distribution counters
-  const byAvatarPosition: Record<string, number> = {};
-  const byHookStyle: Record<string, number> = {};
-  const byCaptionStyle: Record<string, number> = {};
-  const byBRollPattern: Record<string, number> = {};
+  const byAvatarPosition: Record<string, number> = {}
+  const byHookStyle: Record<string, number> = {}
+  const byCaptionStyle: Record<string, number> = {}
+  const byBRollPattern: Record<string, number> = {}
 
   for (const variant of variants) {
     byAvatarPosition[variant.axes.avatarPosition] =
-      (byAvatarPosition[variant.axes.avatarPosition] ?? 0) + 1;
+      (byAvatarPosition[variant.axes.avatarPosition] ?? 0) + 1
     byHookStyle[variant.axes.hookStyle] =
-      (byHookStyle[variant.axes.hookStyle] ?? 0) + 1;
+      (byHookStyle[variant.axes.hookStyle] ?? 0) + 1
     byCaptionStyle[variant.axes.captionStyle] =
-      (byCaptionStyle[variant.axes.captionStyle] ?? 0) + 1;
+      (byCaptionStyle[variant.axes.captionStyle] ?? 0) + 1
     byBRollPattern[variant.axes.bRollPattern] =
-      (byBRollPattern[variant.axes.bRollPattern] ?? 0) + 1;
+      (byBRollPattern[variant.axes.bRollPattern] ?? 0) + 1
   }
 
   return {
@@ -432,7 +433,7 @@ function calculateStats(variants: TemplateVariant[]): GeneratorStats {
     byHookStyle,
     byCaptionStyle,
     byBRollPattern,
-  };
+  }
 }
 
 // ============================================================
@@ -446,7 +447,7 @@ export function getVariantById(
   variants: TemplateVariant[],
   id: string
 ): TemplateVariant | undefined {
-  return variants.find((v) => v.id === id);
+  return variants.find(v => v.id === id)
 }
 
 /**
@@ -457,7 +458,7 @@ export function filterByAxis(
   axis: 'avatarPosition' | 'hookStyle' | 'captionStyle' | 'bRollPattern',
   value: string
 ): TemplateVariant[] {
-  return variants.filter((v) => v.axes[axis] === value);
+  return variants.filter(v => v.axes[axis] === value)
 }
 
 /**
@@ -467,9 +468,7 @@ export function getTopVariants(
   variants: TemplateVariant[],
   n: number
 ): TemplateVariant[] {
-  return [...variants]
-    .sort((a, b) => b.priority - a.priority)
-    .slice(0, n);
+  return [...variants].sort((a, b) => b.priority - a.priority).slice(0, n)
 }
 
 /**
@@ -481,36 +480,36 @@ export function sampleVariants(
   seed?: number
 ): TemplateVariant[] {
   if (count >= variants.length) {
-    return [...variants];
+    return [...variants]
   }
 
   // Seeded random for reproducibility
-  let currentSeed = seed ?? Date.now();
+  let currentSeed = seed ?? Date.now()
   const seededRandom = () => {
-    currentSeed = (currentSeed * 1103515245 + 12345) & 0x7fffffff;
-    return currentSeed / 0x7fffffff;
-  };
+    currentSeed = (currentSeed * 1103515245 + 12345) & 0x7fffffff
+    return currentSeed / 0x7fffffff
+  }
 
   // Weighted selection based on priority
-  const totalWeight = variants.reduce((sum, v) => sum + v.priority, 0);
-  const selected: TemplateVariant[] = [];
-  const remaining = [...variants];
+  const totalWeight = variants.reduce((sum, v) => sum + v.priority, 0)
+  const selected: TemplateVariant[] = []
+  const remaining = [...variants]
 
   while (selected.length < count && remaining.length > 0) {
-    const rand = seededRandom() * totalWeight;
-    let cumulative = 0;
+    const rand = seededRandom() * totalWeight
+    let cumulative = 0
 
     for (let i = 0; i < remaining.length; i++) {
-      cumulative += remaining[i].priority;
+      cumulative += remaining[i].priority
       if (rand <= cumulative) {
-        selected.push(remaining[i]);
-        remaining.splice(i, 1);
-        break;
+        selected.push(remaining[i])
+        remaining.splice(i, 1)
+        break
       }
     }
   }
 
-  return selected;
+  return selected
 }
 
 /**
@@ -522,24 +521,24 @@ export function estimateRenderCost(
   fps: number = 30,
   costPerMinute: number = 0.02 // Lambda cost estimate
 ): {
-  totalFrames: number;
-  totalMinutes: number;
-  estimatedCost: number;
+  totalFrames: number
+  totalMinutes: number
+  estimatedCost: number
 } {
-  const framesPerVariant = durationSeconds * fps;
-  const totalFrames = variants.length * framesPerVariant;
-  const totalMinutes = (totalFrames / fps) / 60;
-  const estimatedCost = totalMinutes * costPerMinute;
+  const framesPerVariant = durationSeconds * fps
+  const totalFrames = variants.length * framesPerVariant
+  const totalMinutes = totalFrames / fps / 60
+  const estimatedCost = totalMinutes * costPerMinute
 
   return {
     totalFrames,
     totalMinutes,
     estimatedCost: Math.round(estimatedCost * 100) / 100,
-  };
+  }
 }
 
 // ============================================================
 // Exports
 // ============================================================
 
-export default generateVariations;
+export default generateVariations

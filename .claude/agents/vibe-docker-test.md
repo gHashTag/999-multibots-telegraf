@@ -22,6 +22,7 @@ proactive: true
 ## 🎯 Core Capabilities
 
 Агент предоставляет:
+
 - 👁️ **Eyes**: Мониторинг контейнеров, логов, метрик в реальном времени
 - ✋ **Hands**: Выполнение команд внутри контейнеров
 - 🔍 **Inspection**: Health checks, resource usage, network debugging

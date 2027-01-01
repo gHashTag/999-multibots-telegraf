@@ -61,7 +61,9 @@ describe('каталог называет форму, а не только яр�
       path.join(__dirname, 'render-server.ts'),
       'utf8'
     )
-    expect(сервер).toMatch(/TEMPLATE_CARDS\.filter\(t => byId\.has\(t\.id\)\)\.map/)
+    expect(сервер).toMatch(
+      /TEMPLATE_CARDS\.filter\(t => byId\.has\(t\.id\)\)\.map/
+    )
     expect(сервер).toContain('...t,')
   })
 })

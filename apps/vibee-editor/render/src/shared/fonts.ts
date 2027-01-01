@@ -9,12 +9,17 @@
 // Types
 // ============================================================
 
-export type FontCategory = 'sans-serif' | 'serif' | 'monospace' | 'display' | 'handwriting';
+export type FontCategory =
+  | 'sans-serif'
+  | 'serif'
+  | 'monospace'
+  | 'display'
+  | 'handwriting'
 
 export interface CyrillicFont {
-  id: string;
-  name: string;
-  category: FontCategory;
+  id: string
+  name: string
+  category: FontCategory
 }
 
 // ============================================================
@@ -52,7 +57,7 @@ export const POPULAR_FONTS: CyrillicFont[] = [
   { id: 'PlayfairDisplay', name: 'Playfair Display', category: 'serif' },
   { id: 'Cormorant', name: 'Cormorant', category: 'serif' },
   { id: 'Alice', name: 'Alice', category: 'serif' },
-];
+]
 
 // ============================================================
 // All Fonts (complete list for dropdown)
@@ -77,7 +82,11 @@ export const ALL_CYRILLIC_FONTS: CyrillicFont[] = [
   { id: 'DidactGothic', name: 'Didact Gothic', category: 'sans-serif' },
   { id: 'Exo2', name: 'Exo 2', category: 'sans-serif' },
   { id: 'Finlandica', name: 'Finlandica', category: 'sans-serif' },
-  { id: 'FiraSansCondensed', name: 'Fira Sans Condensed', category: 'sans-serif' },
+  {
+    id: 'FiraSansCondensed',
+    name: 'Fira Sans Condensed',
+    category: 'sans-serif',
+  },
   { id: 'FjallaOne', name: 'Fjalla One', category: 'sans-serif' },
   { id: 'Geist', name: 'Geist', category: 'sans-serif' },
   { id: 'GolosText', name: 'Golos Text', category: 'sans-serif' },
@@ -88,7 +97,11 @@ export const ALL_CYRILLIC_FONTS: CyrillicFont[] = [
   { id: 'Jura', name: 'Jura', category: 'sans-serif' },
   { id: 'LibreFranklin', name: 'Libre Franklin', category: 'sans-serif' },
   { id: 'MerriweatherSans', name: 'Merriweather Sans', category: 'sans-serif' },
-  { id: 'MontserratAlternates', name: 'Montserrat Alternates', category: 'sans-serif' },
+  {
+    id: 'MontserratAlternates',
+    name: 'Montserrat Alternates',
+    category: 'sans-serif',
+  },
   { id: 'Mulish', name: 'Mulish', category: 'sans-serif' },
   { id: 'NotoSans', name: 'Noto Sans', category: 'sans-serif' },
   { id: 'NunitoSans', name: 'Nunito Sans', category: 'sans-serif' },
@@ -108,7 +121,11 @@ export const ALL_CYRILLIC_FONTS: CyrillicFont[] = [
   { id: 'TikTokSans', name: 'TikTok Sans', category: 'sans-serif' },
   { id: 'UbuntuCondensed', name: 'Ubuntu Condensed', category: 'sans-serif' },
   { id: 'UbuntuSans', name: 'Ubuntu Sans', category: 'sans-serif' },
-  { id: 'WixMadeforDisplay', name: 'Wix Madefor Display', category: 'sans-serif' },
+  {
+    id: 'WixMadeforDisplay',
+    name: 'Wix Madefor Display',
+    category: 'sans-serif',
+  },
   { id: 'YanoneKaffeesatz', name: 'Yanone Kaffeesatz', category: 'sans-serif' },
 
   // Serif
@@ -189,12 +206,12 @@ export const ALL_CYRILLIC_FONTS: CyrillicFont[] = [
   { id: 'Pangolin', name: 'Pangolin', category: 'handwriting' },
   { id: 'ShantellSans', name: 'Shantell Sans', category: 'handwriting' },
   { id: 'Underdog', name: 'Underdog', category: 'handwriting' },
-];
+]
 
 // Deduplicated list
 export const UNIQUE_FONTS: CyrillicFont[] = ALL_CYRILLIC_FONTS.filter(
-  (font, index, self) => index === self.findIndex((f) => f.id === font.id)
-);
+  (font, index, self) => index === self.findIndex(f => f.id === font.id)
+)
 
 // ============================================================
 // Helper Functions
@@ -204,41 +221,41 @@ export const UNIQUE_FONTS: CyrillicFont[] = ALL_CYRILLIC_FONTS.filter(
  * Get font by ID
  */
 export function getFontById(fontId: string): CyrillicFont | undefined {
-  return UNIQUE_FONTS.find((f) => f.id === fontId);
+  return UNIQUE_FONTS.find(f => f.id === fontId)
 }
 
 /**
  * Get fonts by category
  */
 export function getFontsByCategory(category: FontCategory): CyrillicFont[] {
-  return UNIQUE_FONTS.filter((f) => f.category === category);
+  return UNIQUE_FONTS.filter(f => f.category === category)
 }
 
 /**
  * Search fonts by name or ID
  */
 export function searchFonts(query: string): CyrillicFont[] {
-  const lowerQuery = query.toLowerCase();
+  const lowerQuery = query.toLowerCase()
   return UNIQUE_FONTS.filter(
-    (f) =>
+    f =>
       f.name.toLowerCase().includes(lowerQuery) ||
       f.id.toLowerCase().includes(lowerQuery)
-  );
+  )
 }
 
 /**
  * Check if font is in popular list
  */
 export function isPopularFont(fontId: string): boolean {
-  return POPULAR_FONTS.some((f) => f.id === fontId);
+  return POPULAR_FONTS.some(f => f.id === fontId)
 }
 
 /**
  * Get default font ID
  */
-export const DEFAULT_FONT_ID = 'Montserrat';
+export const DEFAULT_FONT_ID = 'Montserrat'
 
 /**
  * Total number of available fonts
  */
-export const TOTAL_FONTS = UNIQUE_FONTS.length;
+export const TOTAL_FONTS = UNIQUE_FONTS.length

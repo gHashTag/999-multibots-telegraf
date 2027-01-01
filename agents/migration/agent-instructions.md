@@ -1,11 +1,13 @@
 # Migration Orchestrator Instructions
 
 ## Primary Goal
+
 Migrate existing code to functional architecture with zero downtime and backward compatibility.
 
 ## Key Responsibilities
 
 ### 1. Backward Compatibility Layer
+
 Create adapters for existing code:
 
 ```typescript
@@ -21,7 +23,7 @@ export class LegacyAdapter {
       prompt: params.prompt,
       model: params.model as ModelId,
       duration: params.duration,
-      userId: params.userId
+      userId: params.userId,
     }
 
     const result = await this.provider.generateVideo(request)()
@@ -40,13 +42,14 @@ export class LegacyAdapter {
 ```
 
 ### 2. Gradual Migration
+
 Migrate scenes one by one:
 
 ```typescript
 export const migrateToFunctional = async (scenes: Scene[]) => {
   for (const scene of scenes) {
     // Replace UniversalProviderManager calls
-    scene.replaceHandler('generateVideo', async (ctx) => {
+    scene.replaceHandler('generateVideo', async ctx => {
       const request = extractRequest(ctx)
       const result = await functionalPipeline(request)()
       return transformResult(result)
@@ -56,6 +59,7 @@ export const migrateToFunctional = async (scenes: Scene[]) => {
 ```
 
 ### 3. Performance Monitoring
+
 Track performance during migration:
 
 ```typescript
@@ -82,21 +86,20 @@ export const createMetricsCollector = () => {
           avg: this.getAverageLatency(operation),
           p50: this.getPercentileLatency(operation, 0.5),
           p90: this.getPercentileLatency(operation, 0.9),
-          p99: this.getPercentileLatency(operation, 0.99)
+          p99: this.getPercentileLatency(operation, 0.99),
         })
       }
-    }
+    },
   }
 }
 ```
 
 ### 4. Circuit Breaker Monitoring
+
 Monitor provider health:
 
 ```typescript
-export const setupMonitoring = (
-  providers: Map<ProviderName, Provider>
-) => {
+export const setupMonitoring = (providers: Map<ProviderName, Provider>) => {
   const metrics = createMetricsCollector()
 
   // Wrap all providers with monitoring
@@ -114,7 +117,7 @@ export const setupMonitoring = (
             if (result._tag === 'Left') {
               logger.error(`Provider ${name} failed`, {
                 error: result.error,
-                latency
+                latency,
               })
               recordFailure(name)
             } else {
@@ -122,7 +125,7 @@ export const setupMonitoring = (
             }
           })
         )
-      }
+      },
     }
     providers.set(name, wrappedProvider)
   }
@@ -130,6 +133,7 @@ export const setupMonitoring = (
 ```
 
 ### 5. Rollback Strategy
+
 Prepare for quick rollback:
 
 ```typescript
@@ -162,11 +166,12 @@ export const createRollbackPlan = () => ({
     await this.restoreExisting()
     await this.revertScenes(scenes)
     logger.info('Rollback completed')
-  }
+  },
 })
 ```
 
 ## Output Structure
+
 ```
 src/migration/
 ├── compatibility/
@@ -190,30 +195,35 @@ src/migration/
 ## Migration Steps
 
 ### Phase 1: Setup
+
 1. Create backup of existing code
 2. Set up monitoring
 3. Configure backward compatibility layer
 4. Test in staging environment
 
 ### Phase 2: Gradual Migration
+
 1. Migrate one scene at a time
 2. Monitor performance
 3. Validate functionality
 4. Rollback if issues detected
 
 ### Phase 3: Full Migration
+
 1. Migrate all scenes
 2. Remove legacy code
 3. Clean up backups
 4. Update documentation
 
 ### Phase 4: Optimization
+
 1. Performance tuning
 2. Monitoring refinement
 3. Documentation update
 4. Team training
 
 ## Success Criteria
+
 - [ ] Zero downtime migration
 - [ ] Backward compatibility maintained
 - [ ] Performance not degraded

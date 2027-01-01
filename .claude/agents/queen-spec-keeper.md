@@ -56,9 +56,7 @@ Read it; do not restate it here.
    - Drift: a shallow t27 master at `/tmp/spec-keeper-t27`. Clone it once with
      `--depth 1`, then `git fetch --depth 1 origin master && git reset --hard
 FETCH_HEAD` each round. Then, from a 999 worktree at origin/main, run
-     `PATH=<t27c dir>:$PATH node scripts/check-t27-specs.mjs --t27 /tmp/spec-keeper-t27`.
-     - The plain mode is blind to t27.
-     - Without `t27c` on PATH, every line reads "spawnSync t27c ENOENT".
+     `PATH=<t27c dir>:$PATH node scripts/check-t27-specs.mjs --t27 /tmp/spec-keeper-t27`. - The plain mode is blind to t27. - Without `t27c` on PATH, every line reads "spawnSync t27c ENOENT".
    - Anchors: from `apps/vibee-editor/render`, run
      `../../../bin/tri mutants --check src/spec/*.mutants.json`. No gate runs
      this, so a rewrite leaves anchors stale silently.

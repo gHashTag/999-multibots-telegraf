@@ -33,9 +33,11 @@
 ---
 
 ## Compilation target
+
 `aarch64-apple-darwin`
 
 ## Cooperation variants for Wave 259
+
 1. **Provider DTO deserialization hardening** — Add `is_finite()` validation and length caps to `f64` and `String` fields in `GOLD-RING-PR00` provider DTOs that accept untrusted JSON (e.g., `FalLora.scale`, `TaskStatusData.duration`).
 2. **Webhook secret rotation support** — Load secondary env vars (`REPLICATE_WEBHOOK_SECRET_OLD`, `KIE_WEBHOOK_SECRET_OLD`) and accept a webhook if either secret matches, enabling zero-downtime rotation.
 3. **Raw error sanitization in payment_webhooks.rs** — Apply `truncate_for_log` to the raw Robokassa verification error before logging, preventing potential info disclosure from payment-gateway internals.

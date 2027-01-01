@@ -1,11 +1,13 @@
 # WAVE 225 REPORT
 
 ## Summary
+
 Three reliability and configuration-visibility hardening fixes applied across Telegram startup/settings handlers and the server router. All changes compile cleanly and existing tests pass.
 
 ---
 
 ## Fix 1 — DB timeout wrapping in `start.rs`
+
 **Severity:** HIGH  
 **Category:** CWE-1088 (Synchronous Access of Remote Resource without Timeout)
 
@@ -20,12 +22,14 @@ The `/start` handler is the first interaction for every new user. Its `db.get_us
 ---
 
 ## Fix 2 — DB timeout wrapping in `balance.rs`, `change_language.rs`, `subscription.rs`, `select_model.rs`
+
 **Severity:** MEDIUM  
 **Category:** CWE-1088
 
 Four additional scene handlers issued bare DB calls without timeouts. Under connection-pool pressure, any of these could stall the bot dispatcher.
 
 **Files touched:**
+
 - `rings/SILVER-RING-SN00/src/balance.rs` — wrapped `db.get_balance()`
 - `rings/SILVER-RING-SN00/src/change_language.rs` — wrapped `db.update_user_language()`
 - `rings/SILVER-RING-SN00/src/subscription.rs` — wrapped `db.check_subscription()`
@@ -38,6 +42,7 @@ Four additional scene handlers issued bare DB calls without timeouts. Under conn
 ---
 
 ## Fix 3 — Replace silent `unwrap_or_default()` on `FRONTEND_URL` in `router.rs`
+
 **Severity:** LOW-MEDIUM (observability)  
 **Category:** CWE-547 (Use of Hard-coded, Security-relevant Constants)
 
@@ -52,6 +57,7 @@ Four additional scene handlers issued bare DB calls without timeouts. Under conn
 ---
 
 ## Verification
+
 ```bash
 $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo check -p trios-mb-scenes -p trios-mb-server
    Finished dev profile [unoptimized + debuginfo] target(s) in 12.83s
@@ -64,6 +70,7 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ---
 
 ## Deferred Items
+
 - Other `std::env::var(...).unwrap_or_default()` patterns across `BRONZE-RING-SRV` should be audited and replaced with explicit `match` + logging.
 - `payment.rs` and other un-audited scene modules may still contain bare DB calls.
 - `tracing::instrument` gaps may remain on lesser-used handlers in `BRONZE-RING-SRV`.
@@ -73,17 +80,21 @@ $ CARGO_BUILD_TARGET=aarch64-apple-darwin cargo test -p trios-mb-ai
 ## Three Cooperation Variants for Wave 226
 
 ### Variant A — Systematic audit of `unwrap_or_default()` on `std::env::var` across `BRONZE-RING-SRV`
+
 Multiple env-var reads in `BRONZE-RING-SRV` use `.unwrap_or_default()` or `.unwrap_or(...)` to silently fall back to defaults. Replacing them with explicit `match` + logging would make all configuration drift visible at startup.
 
 ### Variant B — `tracing::instrument` gap closure on remaining `BRONZE-RING-SRV` handlers
+
 Billing, referrals, documents, teams, and marketplace handlers may still lack `#[tracing::instrument]`. Adding spans to every `pub async fn` Axum handler would make the full server trace visible in distributed tracing.
 
 ### Variant C — DB timeout wrapping in `payment.rs` and remaining un-audited scene modules
+
 `payment.rs` and any other scene modules not yet audited may still contain bare DB calls. A systematic grep for `db\.<method>\(.*\)\.await` without `tokio::time::timeout` would surface the remaining gaps.
 
 ---
 
-*Sources:*
+_Sources:_
+
 - [CWE-1088](https://cwe.mitre.org/data/definitions/1088.html)
 - [CWE-547](https://cwe.mitre.org/data/definitions/547.html)
 - [OWASP ASVS V14.7](https://github.com/OWASP/ASVS/issues/1778)

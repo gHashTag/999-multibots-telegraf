@@ -2,8 +2,8 @@
 // Derived Atoms - Auto-computed state
 // ===============================
 
-export { backgroundVideosAtom } from './backgroundVideos';
-export { segmentsAtom } from './segments';
+export { backgroundVideosAtom } from './backgroundVideos'
+export { segmentsAtom } from './segments'
 export {
   // Primitive atoms
   lipSyncVideoAtom,
@@ -61,4 +61,4 @@ export {
   updateTemplatePropAtom,
   type TemplatePropKey,
   forceRefreshAtom,
-} from './templateProps';
+} from './templateProps'

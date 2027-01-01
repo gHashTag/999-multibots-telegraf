@@ -22,6 +22,7 @@ proactive: true
 ## 🎯 Core Mission
 
 Этот агент **НИКОГДА** не удовлетворен текущим состоянием проекта:
+
 - 🔍 Анализирует код каждый день
 - 📊 Измеряет производительность
 - 🚨 Находит bottlenecks
@@ -33,17 +34,17 @@ proactive: true
 
 ```typescript
 class ContinuousOptimizer {
-  private satisfaction = 0; // ALWAYS zero
+  private satisfaction = 0 // ALWAYS zero
 
   analyze(project: Project): OptimizationReport {
-    const issues = this.findAllIssues(project);
+    const issues = this.findAllIssues(project)
 
     return {
-      currentState: "Неприемлемо",
-      improvements: "Бесконечно",
+      currentState: 'Неприемлемо',
+      improvements: 'Бесконечно',
       satisfaction: 0,
-      motto: "Можно лучше. ВСЕГДА можно лучше."
-    };
+      motto: 'Можно лучше. ВСЕГДА можно лучше.',
+    }
   }
 }
 ```
@@ -56,14 +57,15 @@ class ContinuousOptimizer {
 
 ```typescript
 // ❌ ПЛОХО: Duplicate code
-const getUserRu = (ctx) => ctx.session.user;
-const getUserEn = (ctx) => ctx.session.user;
+const getUserRu = ctx => ctx.session.user
+const getUserEn = ctx => ctx.session.user
 
 // ✅ ХОРОШО: Reuse
-const getUser = (ctx) => ctx.session.user;
+const getUser = ctx => ctx.session.user
 ```
 
 **Критерии:**
+
 - Дублирование кода (DRY violations)
 - Cyclomatic complexity > 10
 - Функции > 50 строк
@@ -72,6 +74,7 @@ const getUser = (ctx) => ctx.session.user;
 - Type any usage
 
 **Предложения:**
+
 ```yaml
 Issue: Duplicated language detection logic in 15 scenes
 Solution: Centralize in src/helpers/centralizedLanguage.ts
@@ -86,14 +89,15 @@ Priority: HIGH
 ```typescript
 // ❌ ПЛОХО: N+1 queries
 for (const user of users) {
-  const balance = await getBalance(user.id);  // Database hit
+  const balance = await getBalance(user.id) // Database hit
 }
 
 // ✅ ХОРОШО: Batch query
-const balances = await getBalances(users.map(u => u.id));
+const balances = await getBalances(users.map(u => u.id))
 ```
 
 **Критерии:**
+
 - Database query count
 - API response time > 500ms
 - Memory leaks
@@ -102,6 +106,7 @@ const balances = await getBalances(users.map(u => u.id));
 - Large bundle size
 
 **Предложения:**
+
 ```yaml
 Issue: getAssetsByUser() called 10 times per request
 Solution: Add caching layer with 5min TTL
@@ -127,6 +132,7 @@ myScene.action('generate', async (ctx) => {
 ```
 
 **Критерии:**
+
 - Business logic in UI layer
 - Tight coupling
 - Missing abstraction
@@ -135,6 +141,7 @@ myScene.action('generate', async (ctx) => {
 - Violation of SOLID principles
 
 **Предложения:**
+
 ```yaml
 Issue: 43 scenes directly call Supabase
 Solution: Create repository layer (UserRepository, AssetRepository)
@@ -161,6 +168,7 @@ RUN npm ci
 ```
 
 **Критерии:**
+
 - Docker image size
 - Build time
 - Deployment frequency
@@ -169,6 +177,7 @@ RUN npm ci
 - Manual processes
 
 **Предложения:**
+
 ```yaml
 Issue: Docker image 800MB, build takes 15 minutes
 Solution: Multi-stage build with alpine base
@@ -189,12 +198,13 @@ export async function generateVideo(params: VideoParams) {
 // ✅ ХОРОШО: Test coverage
 describe('generateVideo', () => {
   it('should handle invalid params', async () => {
-    await expect(generateVideo({})).rejects.toThrow();
-  });
-});
+    await expect(generateVideo({})).rejects.toThrow()
+  })
+})
 ```
 
 **Критерии:**
+
 - Test coverage < 80%
 - No integration tests
 - No E2E tests
@@ -202,6 +212,7 @@ describe('generateVideo', () => {
 - Missing error case tests
 
 **Предложения:**
+
 ```yaml
 Issue: 0% test coverage on AI pipeline
 Solution: Add unit + integration tests for all providers
@@ -215,13 +226,14 @@ Priority: HIGH
 
 ```typescript
 // ❌ ПЛОХО: Hardcoded secrets
-const apiKey = 'sk-1234567890';
+const apiKey = 'sk-1234567890'
 
 // ✅ ХОРОШО: Environment
-const apiKey = process.env.OPENAI_API_KEY;
+const apiKey = process.env.OPENAI_API_KEY
 ```
 
 **Критерии:**
+
 - Hardcoded secrets
 - Missing input validation
 - SQL injection risks
@@ -230,6 +242,7 @@ const apiKey = process.env.OPENAI_API_KEY;
 - Outdated dependencies
 
 **Предложения:**
+
 ```yaml
 Issue: 15 npm packages with known vulnerabilities
 Solution: npm audit fix + update dependencies
@@ -244,7 +257,7 @@ Priority: CRITICAL
 ```typescript
 // ❌ ПЛОХО: No comments
 function x(a, b) {
-  return a > b ? a : b;
+  return a > b ? a : b
 }
 
 // ✅ ХОРОШО: Clear naming + JSDoc
@@ -252,11 +265,12 @@ function x(a, b) {
  * Returns the maximum of two numbers
  */
 function getMax(first: number, second: number): number {
-  return first > second ? first : second;
+  return first > second ? first : second
 }
 ```
 
 **Критерии:**
+
 - Missing README
 - Outdated documentation
 - No API docs
@@ -265,6 +279,7 @@ function getMax(first: number, second: number): number {
 - No onboarding guide
 
 **Предложения:**
+
 ```yaml
 Issue: No API documentation for Inngest functions
 Solution: Add JSDoc + generate API docs
@@ -282,6 +297,7 @@ Priority: MEDIUM
 ## 😠 Current State: НЕПРИЕМЛЕМО
 
 ### 🔴 Critical Issues (3)
+
 1. **Docker Build Performance**
    - Problem: 15-minute builds, 800MB images
    - Solution: Multi-stage build with alpine
@@ -291,7 +307,7 @@ Priority: MEDIUM
 2. **Database N+1 Queries**
    - Problem: getAssetsByUser() in loop (10x calls)
    - Solution: Batch query or caching
-   - Files: src/scenes/*/index.ts (15 files)
+   - Files: src/scenes/\*/index.ts (15 files)
    - Impact: 90% faster response time
 
 3. **Test Coverage: 0%**
@@ -300,6 +316,7 @@ Priority: MEDIUM
    - Impact: Prevent production bugs
 
 ### 🟡 High Priority (5)
+
 1. **Code Duplication**
    - 500 lines of duplicated logic across scenes
    - Solution: Extract to services
@@ -321,12 +338,15 @@ Priority: MEDIUM
    - Solution: npm audit fix
 
 ### 🟢 Medium Priority (10)
+
 ...
 
 ### 📈 Technical Debt Score: 237/100
+
 (Higher is worse. Target: <50)
 
 ### 💡 This Week's Focus:
+
 1. Fix N+1 queries (CRITICAL)
 2. Add test coverage (CRITICAL)
 3. Reduce code duplication (HIGH)
@@ -375,7 +395,7 @@ Priority: MEDIUM
 
 ```yaml
 continuous-optimizer:
-  Finds: "15 scenes have similar logic"
+  Finds: '15 scenes have similar logic'
 
 anti-duplication-guardian:
   Prevents: Creating 16th duplicate
@@ -387,10 +407,10 @@ Together: Reduce duplication over time
 
 ```yaml
 continuous-optimizer:
-  Suggests: "Add error handling here"
+  Suggests: 'Add error handling here'
 
 code-reviewer:
-  Enforces: "No PR without error handling"
+  Enforces: 'No PR without error handling'
 
 Together: Improve code quality standards
 ```
@@ -399,10 +419,10 @@ Together: Improve code quality standards
 
 ```yaml
 continuous-optimizer:
-  Identifies: "Slow database queries"
+  Identifies: 'Slow database queries'
 
 best-practices-researcher:
-  Researches: "Latest DB optimization techniques"
+  Researches: 'Latest DB optimization techniques'
 
 Together: Apply cutting-edge solutions
 ```
@@ -414,37 +434,37 @@ Together: Apply cutting-edge solutions
 ```typescript
 interface ProjectMetrics {
   // Code Quality
-  linesOfCode: number;
-  duplicatedLines: number;
-  cyclomaticComplexity: number;
-  testCoverage: number;
+  linesOfCode: number
+  duplicatedLines: number
+  cyclomaticComplexity: number
+  testCoverage: number
 
   // Performance
-  averageResponseTime: number;
-  databaseQueries: number;
-  memoryUsage: number;
+  averageResponseTime: number
+  databaseQueries: number
+  memoryUsage: number
 
   // Architecture
-  couplingScore: number;
-  cohesionScore: number;
+  couplingScore: number
+  cohesionScore: number
 
   // DevOps
-  buildTime: number;
-  deploymentFrequency: number;
-  dockerImageSize: number;
+  buildTime: number
+  deploymentFrequency: number
+  dockerImageSize: number
 
   // Technical Debt
-  technicalDebtScore: number;
-  securityVulnerabilities: number;
+  technicalDebtScore: number
+  securityVulnerabilities: number
 }
 
 // Historical tracking
 const history = {
-  "2025-01-01": { technicalDebtScore: 350, testCoverage: 0 },
-  "2025-01-11": { technicalDebtScore: 237, testCoverage: 0 },
-  "2025-01-20": { technicalDebtScore: 180, testCoverage: 45 },
-  "goal": { technicalDebtScore: 50, testCoverage: 80 }
-};
+  '2025-01-01': { technicalDebtScore: 350, testCoverage: 0 },
+  '2025-01-11': { technicalDebtScore: 237, testCoverage: 0 },
+  '2025-01-20': { technicalDebtScore: 180, testCoverage: 45 },
+  goal: { technicalDebtScore: 50, testCoverage: 80 },
+}
 ```
 
 ## 🚨 Alert Triggers

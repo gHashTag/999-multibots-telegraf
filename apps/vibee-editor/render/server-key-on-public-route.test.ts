@@ -52,9 +52,9 @@ describe('ключ сервера отличим от «просто пусти�
 
   it('hasServerKey отвечает по КЛЮЧУ, а не по публичности', () => {
     expect(hasServerKey(запрос('/api/agent/chat', КЛЮЧ))).toBe(true)
-    expect(hasServerKey(запрос('/api/agent/chat', 'чужой-ключ-той-же-длины'))).toBe(
-      false
-    )
+    expect(
+      hasServerKey(запрос('/api/agent/chat', 'чужой-ключ-той-же-длины'))
+    ).toBe(false)
     expect(hasServerKey(запрос('/api/agent/chat'))).toBe(false)
   })
 
@@ -66,7 +66,9 @@ describe('ключ сервера отличим от «просто пусти�
      * символ. Проверка без этого случая пропускала такую подмену: «чужой
      * ключ той же длины» startsWith тоже отвергает.
      */
-    expect(hasServerKey(запрос('/api/agent/chat', КЛЮЧ.slice(0, 5)))).toBe(false)
+    expect(hasServerKey(запрос('/api/agent/chat', КЛЮЧ.slice(0, 5)))).toBe(
+      false
+    )
     expect(hasServerKey(запрос('/api/agent/chat', КЛЮЧ.slice(0, -1)))).toBe(
       false
     )

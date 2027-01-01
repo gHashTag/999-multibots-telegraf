@@ -13,6 +13,7 @@
 **Problem:** `handle_avatar_transform_msg` step 2 accepted a photo via `msg.photo()` without checking file size. A user could upload an oversized image, causing OOM or storage exhaustion.
 
 **Solution:**
+
 - Added `const MAX_AVATAR_TRANSFORM_PHOTO_BYTES: u64 = 20 * 1024 * 1024;`
 - In step 2, after extracting the photo, checked `photo.file.size as u64 > MAX_AVATAR_TRANSFORM_PHOTO_BYTES`
 - Returns a localized error (RU/EN) if the limit is exceeded.
@@ -28,6 +29,7 @@
 **Problem:** `handle_morphing_msg` step 1 accepted multiple photos via `msg.photo()` without checking file size. It already limited the count to `MAX_MORPHING_IMAGES` (10), but each individual image could be arbitrarily large, compounding the storage risk.
 
 **Solution:**
+
 - Added `const MAX_MORPHING_PHOTO_BYTES: u64 = 20 * 1024 * 1024;`
 - In step 1, after extracting the photo, checked `photo.file.size as u64 > MAX_MORPHING_PHOTO_BYTES`
 - Returns a localized error (RU/EN) if the limit is exceeded.
@@ -43,6 +45,7 @@
 **Problem:** `handle_image_to_prompt_msg` step 1 accepted a photo via `msg.photo()` without checking file size. Same DoS/storage risk as other photo handlers.
 
 **Solution:**
+
 - Added `const MAX_IMAGE_TO_PROMPT_PHOTO_BYTES: u64 = 20 * 1024 * 1024;`
 - In step 1, after extracting the photo, checked `photo.file.size as u64 > MAX_IMAGE_TO_PROMPT_PHOTO_BYTES`
 - Returns a localized error (RU/EN) if the limit is exceeded.
@@ -60,10 +63,13 @@
 ## Cooperation Variants for Next Wave
 
 ### Variant A — Finish remaining photo handler size caps
+
 Add size caps to `digital_avatar_body.rs`, `flux_kontext.rs`, `image_to_video.rs`, and `train_flux_model.rs`.
 
 ### Variant B — Provider base URL externalization
+
 Audit `heygen.rs`, `hedra.rs`, `elevenlabs.rs` for hardcoded `base_url` strings that should be externalized to env vars.
 
 ### Variant C — Multi-photo batch size hardening in `train_flux_model.rs`
+
 Add per-image size caps in `train_flux_model.rs` (currently only limits count to 20, not individual file sizes).

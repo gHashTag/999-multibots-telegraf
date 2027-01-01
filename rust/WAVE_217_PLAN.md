@@ -34,6 +34,7 @@
 **Severity:** MEDIUM
 **File:** `rings/BRONZE-RING-SRV/src/webhooks.rs`
 **Weakness:** `verify_webhook_secret` performs constant-time comparison of webhook secrets — a security-critical operation. It is not decorated with `#[tracing::instrument]`. While failures are logged by callers, there is no dedicated span for the verification itself. This makes it impossible to:
+
 - Detect timing-attack probes (repeated requests with invalid secrets)
 - Correlate secret verification latency with other operations
 - Audit webhook authentication events in distributed traces
@@ -45,6 +46,7 @@
 ---
 
 ## Deferred Items
+
 - Hash-then-compare for variable-length webhook secrets (defense-in-depth).
 - Bulkhead semaphore per provider in orchestrator dispatch.
 - Retry-budget sliding window for provider failures.

@@ -10,6 +10,7 @@
 **File:** `rings/SILVER-RING-DB00/src/repository.rs`
 
 Replaced the last two bare `map_err(|e| AppError::Db(...Query(e.to_string())))` patterns with `sanitize_db_error("<op>", e)` in:
+
 - `get_generated_images_count` → `"get_generated_images_count"`
 - `get_referral_count` → `"get_referral_count"`
 
@@ -24,6 +25,7 @@ Replaced the last two bare `map_err(|e| AppError::Db(...Query(e.to_string())))` 
 **File:** `rings/BRONZE-RING-SRV/src/payment_webhooks.rs`
 
 Added a digit-only format check after the length check:
+
 ```rust
 if !form.inv_id.chars().all(|c| c.is_ascii_digit()) {
     tracing::warn!(...);

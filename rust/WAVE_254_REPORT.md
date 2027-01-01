@@ -12,6 +12,7 @@
 The Replicate webhook handler logs `payload.id` and `payload.status` before validating them. A malicious or malfunctioning provider could send multi-kilobyte strings in these fields, causing log buffer exhaustion or disk-space DoS.
 
 Replaced bare `%payload.id` / `%payload.status` with `truncate_for_log(..., 256)` in:
+
 - `#[tracing::instrument]` field: `id = %truncate_for_log(&payload.id, 256)`
 - Initial `tracing::info!`: both `id` and `status` truncated
 - `output_weights` branch `tracing::info!`: `id` truncated
@@ -30,6 +31,7 @@ Replaced bare `%payload.id` / `%payload.status` with `truncate_for_log(..., 256)
 The Kie webhook handler logged `payload.task_id` in `#[tracing::instrument]` before validating it as a UUID.
 
 Replaced bare `?payload.task_id` with `truncate_for_log(payload.task_id.as_deref().unwrap_or(""), 256)` in:
+
 - `#[tracing::instrument]` field
 - Duplicate-event `tracing::info!`
 - Idempotency error `tracing::error!`

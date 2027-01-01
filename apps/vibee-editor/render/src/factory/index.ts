@@ -15,10 +15,10 @@
  */
 
 // Types
-export * from './types';
+export * from './types'
 
 // Schemas
-export * from './schemas';
+export * from './schemas'
 
 // Variation Generator
 export {
@@ -31,28 +31,28 @@ export {
   type GeneratorOptions,
   type GeneratorResult,
   type GeneratorStats,
-} from './VariationGenerator';
+} from './VariationGenerator'
 
 // Factory Component
 export {
   FactoryTalkingHead,
   FactoryTalkingHeadSchema,
   type FactoryTalkingHeadProps,
-} from './TemplateFactory';
+} from './TemplateFactory'
 
 // Composable Parts
-export * from './parts';
+export * from './parts'
 
 // Template loader
-import talkingHeadTemplate from './templates/talking-head.json';
-import type { TemplateDefinition } from './types';
-import { validateTemplate } from './schemas';
+import talkingHeadTemplate from './templates/talking-head.json'
+import type { TemplateDefinition } from './types'
+import { validateTemplate } from './schemas'
 
 /**
  * Available template IDs
  */
-export const TEMPLATE_IDS = ['talking-head'] as const;
-export type TemplateId = (typeof TEMPLATE_IDS)[number];
+export const TEMPLATE_IDS = ['talking-head'] as const
+export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
 /**
  * Load a template by ID
@@ -60,46 +60,46 @@ export type TemplateId = (typeof TEMPLATE_IDS)[number];
 export function loadTemplate(id: TemplateId): TemplateDefinition {
   const templates: Record<TemplateId, unknown> = {
     'talking-head': talkingHeadTemplate,
-  };
+  }
 
-  const data = templates[id];
+  const data = templates[id]
   if (!data) {
-    throw new Error(`Template not found: ${id}`);
+    throw new Error(`Template not found: ${id}`)
   }
 
-  const result = validateTemplate(data);
+  const result = validateTemplate(data)
   if (!result.success) {
-    throw new Error(`Invalid template ${id}: ${result.error.message}`);
+    throw new Error(`Invalid template ${id}: ${result.error.message}`)
   }
 
-  return result.data as TemplateDefinition;
+  return result.data as TemplateDefinition
 }
 
 /**
  * List all available templates
  */
 export function listTemplates(): TemplateId[] {
-  return [...TEMPLATE_IDS];
+  return [...TEMPLATE_IDS]
 }
 
 /**
  * Get template metadata without full validation
  */
 export function getTemplateInfo(id: TemplateId): {
-  id: string;
-  name: string;
-  description: string;
-  version: string;
+  id: string
+  name: string
+  description: string
+  version: string
 } {
   const templates: Record<TemplateId, typeof talkingHeadTemplate> = {
     'talking-head': talkingHeadTemplate,
-  };
+  }
 
-  const data = templates[id];
+  const data = templates[id]
   return {
     id: data.id,
     name: data.name,
     description: data.description,
     version: data.version,
-  };
+  }
 }

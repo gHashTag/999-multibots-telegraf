@@ -192,9 +192,7 @@ async function remoteAgentSent(
   msgId: number,
   timeoutMs = 3000
 ): Promise<'agent' | 'not-agent' | 'unknown'> {
-  const base =
-    process.env.RENDER_BASE_URL ||
-    'https://app.t27.ai'
+  const base = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
   const key = process.env.RENDER_API_KEY || ''
   if (!key) return 'unknown'
   try {

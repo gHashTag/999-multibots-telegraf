@@ -17,10 +17,7 @@ const РАЗДЕЛ = fs.readFileSync(
   path.join(__dirname, 'ProfilePending.tsx'),
   'utf8'
 )
-const ВКЛАДКИ = fs.readFileSync(
-  path.join(__dirname, 'ProfileTabs.tsx'),
-  'utf8'
-)
+const ВКЛАДКИ = fs.readFileSync(path.join(__dirname, 'ProfileTabs.tsx'), 'utf8')
 
 describe('раздел «ждут одобрения» подключён, а не только написан', () => {
   it('вкладка есть в порядке СВОЕГО профиля и отрисовывает раздел', () => {

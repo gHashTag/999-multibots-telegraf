@@ -23,11 +23,13 @@ const КОРЕНЬ = __dirname
 
 function собратьИсходники(каталог: string, собрано: string[] = []): string[] {
   for (const имя of fs.readdirSync(каталог)) {
-    if (имя === 'node_modules' || имя === 'dist' || имя.startsWith('.')) continue
+    if (имя === 'node_modules' || имя === 'dist' || имя.startsWith('.'))
+      continue
     const полный = path.join(каталог, имя)
     const инфо = fs.statSync(полный)
     if (инфо.isDirectory()) собратьИсходники(полный, собрано)
-    else if (имя.endsWith('.ts') && !имя.endsWith('.test.ts')) собрано.push(полный)
+    else if (имя.endsWith('.ts') && !имя.endsWith('.test.ts'))
+      собрано.push(полный)
   }
   return собрано
 }
@@ -91,9 +93,11 @@ describe('схема входа не описывает того, чего не�
   it('колонка NOT NULL без умолчания обязана заполняться вставкой', () => {
     const беда: string[] = []
     for (const [имя, колонки] of таблицы()) {
-      const вставки = [...ВЕСЬ_КОД.matchAll(
-        new RegExp(`INSERT INTO ${имя} \\(([^)]*)\\)`, 'g')
-      )].map(m => m[1])
+      const вставки = [
+        ...ВЕСЬ_КОД.matchAll(
+          new RegExp(`INSERT INTO ${имя} \\(([^)]*)\\)`, 'g')
+        ),
+      ].map(m => m[1])
       if (!вставки.length) continue
       const заполняемые = new Set(
         вставки.flatMap(в => в.split(',').map(c => c.trim()))
@@ -120,7 +124,9 @@ describe('записи о запусках не копятся вечно', () =
      * дублировать его здесь значило бы делать вид, что проверено дважды.
      */
     const код = ХРАНИЛИЩЕ.replace(/\/\*[\s\S]*?\*\//g, '')
-    const опрос = код.slice(код.indexOf('export async function pollRevocations'))
+    const опрос = код.slice(
+      код.indexOf('export async function pollRevocations')
+    )
     expect(опрос).toContain('DELETE FROM app_launch_families')
   })
 })

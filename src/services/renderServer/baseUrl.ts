@@ -41,8 +41,7 @@
 export const SIGN_IN_ONLY_HOSTS: readonly string[] = ['auth.t27.ai']
 
 /** vibee-render's own Railway domain in project 999 (Railway, 2026-09-24). */
-export const RENDER_RAILWAY_DOMAIN =
-  'https://app.t27.ai'
+export const RENDER_RAILWAY_DOMAIN = 'https://app.t27.ai'
 
 /**
  * Scheme added, trailing slashes dropped. Railway puts a BARE host in

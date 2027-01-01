@@ -12,8 +12,8 @@ If you see incorrect assets or broken template thumbnails, your localStorage may
 4. Copy and paste this code:
 
 ```javascript
-(function resetEditorStorage() {
-  console.log('🔄 Resetting VIBEE Editor storage...');
+;(function resetEditorStorage() {
+  console.log('🔄 Resetting VIBEE Editor storage...')
   const keys = [
     '@vibee/assets-v1',
     '@vibee/templates-v1',
@@ -21,13 +21,13 @@ If you see incorrect assets or broken template thumbnails, your localStorage may
     '@vibee/template-settings-v1',
     '@vibee/tracks-v1',
     '@vibee/render-session-v1',
-  ];
+  ]
   keys.forEach(key => {
-    localStorage.removeItem(key);
-    console.log(`✅ Removed: ${key}`);
-  });
-  console.log('🎉 Storage reset complete! Refresh the page.');
-})();
+    localStorage.removeItem(key)
+    console.log(`✅ Removed: ${key}`)
+  })
+  console.log('🎉 Storage reset complete! Refresh the page.')
+})()
 ```
 
 5. Press Enter
@@ -48,6 +48,7 @@ If you see incorrect assets or broken template thumbnails, your localStorage may
 ## After Reset
 
 You should see:
+
 - ✅ Correct background thumbnails in the Templates panel
 - ✅ Backgrounds in /backgrounds/business/ directory (00.mp4, 01.mp4, 02.mp4, 03.mp4, 04.mp4)
 - ✅ Default lipsync video: /lipsync/lipsync.mp4

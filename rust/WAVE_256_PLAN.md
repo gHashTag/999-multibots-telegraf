@@ -11,6 +11,7 @@
 Currently only `is_super_admin` explicitly rejects `user_id == 0` (the sentinel). If someone accidentally configures `"HAIM_GROUP_STAFF_IDS=0,123"`, then `is_staff(0)` and `is_admin(0)` would return true, granting privileges to the sentinel value.
 
 Add `if user_id == SUPER_ADMIN_SENTINEL { return false; }` to:
+
 - `is_admin`
 - `is_staff`
 - `has_parsing_access`
@@ -44,6 +45,7 @@ Add a length cap (`MAX_TRANSACTION_ID_LEN = 256`) after extracting `hash`.
 ---
 
 **Verification:**
+
 - `cargo check -p trios-mb-tg --target aarch64-apple-darwin`
 - `cargo check -p trios-mb-payment --target aarch64-apple-darwin`
 

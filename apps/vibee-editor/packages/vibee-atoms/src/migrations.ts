@@ -27,7 +27,9 @@ export function migrateStorageKey(
 ): void {
   const oldValue = storage.getItem(migration.from)
   if (oldValue && typeof oldValue === 'string') {
-    const newValue = migration.transform ? migration.transform(oldValue) : oldValue
+    const newValue = migration.transform
+      ? migration.transform(oldValue)
+      : oldValue
     storage.setItem(migration.to, newValue)
     storage.removeItem(migration.from)
   }
@@ -40,7 +42,9 @@ export async function migrateStorageKeyAsync(
 ): Promise<void> {
   const oldValue = await storage.getItem(migration.from)
   if (oldValue && typeof oldValue === 'string') {
-    const newValue = migration.transform ? migration.transform(oldValue) : oldValue
+    const newValue = migration.transform
+      ? migration.transform(oldValue)
+      : oldValue
     await storage.setItem(migration.to, newValue)
     await storage.removeItem(migration.from)
   }
@@ -48,23 +52,27 @@ export async function migrateStorageKeyAsync(
 
 // Run all migrations synchronously
 export function runAllMigrations(storage: StorageAdapter): void {
-  KEY_MIGRATIONS.forEach((migration) => migrateStorageKey(storage, migration))
+  KEY_MIGRATIONS.forEach(migration => migrateStorageKey(storage, migration))
 }
 
 // Run all migrations asynchronously
-export async function runAllMigrationsAsync(storage: StorageAdapter): Promise<void> {
+export async function runAllMigrationsAsync(
+  storage: StorageAdapter
+): Promise<void> {
   for (const migration of KEY_MIGRATIONS) {
     await migrateStorageKeyAsync(storage, migration)
   }
 }
 
 // Create a storage wrapper that auto-migrates
-export function createMigratingStorage(storage: StorageAdapter): StorageAdapter {
+export function createMigratingStorage(
+  storage: StorageAdapter
+): StorageAdapter {
   // Run migrations on first access
   let migrated = false
 
   return {
-    getItem: (key) => {
+    getItem: key => {
       if (!migrated) {
         runAllMigrations(storage)
         migrated = true

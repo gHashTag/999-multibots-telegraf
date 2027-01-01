@@ -2,7 +2,12 @@
 // @vibee/atoms - Sync Types
 // ===============================
 
-export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error'
+export type ConnectionState =
+  | 'disconnected'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'error'
 
 export type SyncMessageType =
   | 'state_update'

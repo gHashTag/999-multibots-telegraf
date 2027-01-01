@@ -1,7 +1,7 @@
-import { createPortal } from 'react-dom';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { volumePopupItemIdAtom, getItemByIdAtom, updateItemAtom } from '@/atoms';
-import { DEFAULT_MUSIC_VOLUME } from '@vibee/atoms';
+import { createPortal } from 'react-dom'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { volumePopupItemIdAtom, getItemByIdAtom, updateItemAtom } from '@/atoms'
+import { DEFAULT_MUSIC_VOLUME } from '@vibee/atoms'
 
 /**
  * VolumePopup - Universal volume control for video, avatar, and audio tracks
@@ -10,52 +10,60 @@ import { DEFAULT_MUSIC_VOLUME } from '@vibee/atoms';
  * Updates volume via updateItemAtom.
  */
 export function VolumePopup() {
-  const volumePopupItemId = useAtomValue(volumePopupItemIdAtom);
-  const setVolumePopupItemId = useSetAtom(volumePopupItemIdAtom);
-  const getItemById = useAtomValue(getItemByIdAtom);
-  const updateItem = useSetAtom(updateItemAtom);
+  const volumePopupItemId = useAtomValue(volumePopupItemIdAtom)
+  const setVolumePopupItemId = useSetAtom(volumePopupItemIdAtom)
+  const getItemById = useAtomValue(getItemByIdAtom)
+  const updateItem = useSetAtom(updateItemAtom)
 
-  if (!volumePopupItemId) return null;
+  if (!volumePopupItemId) return null
 
-  const item = getItemById(volumePopupItemId);
-  if (!item) return null;
+  const item = getItemById(volumePopupItemId)
+  if (!item) return null
 
-  const volume = (item as any).volume ?? 1;
-  const itemType = item.type;
+  const volume = (item as any).volume ?? 1
+  const itemType = item.type
 
   // Header based on type
-  const headerText = itemType === 'audio'
-    ? 'Music Volume'
-    : itemType === 'avatar'
-      ? 'Avatar Volume'
-      : 'Video Volume';
+  const headerText =
+    itemType === 'audio'
+      ? 'Music Volume'
+      : itemType === 'avatar'
+        ? 'Avatar Volume'
+        : 'Video Volume'
 
   // Presets based on type
-  const presets = itemType === 'audio'
-    ? [
-        { label: 'Mute', value: 0 },
-        { label: `${Math.round(DEFAULT_MUSIC_VOLUME * 100)}%`, value: DEFAULT_MUSIC_VOLUME },
-        { label: '15%', value: 0.15 },
-      ]
-    : [
-        { label: 'Mute', value: 0 },
-        { label: '50%', value: 0.5 },
-        { label: '100%', value: 1 },
-      ];
+  const presets =
+    itemType === 'audio'
+      ? [
+          { label: 'Mute', value: 0 },
+          {
+            label: `${Math.round(DEFAULT_MUSIC_VOLUME * 100)}%`,
+            value: DEFAULT_MUSIC_VOLUME,
+          },
+          { label: '15%', value: 0.15 },
+        ]
+      : [
+          { label: 'Mute', value: 0 },
+          { label: '50%', value: 0.5 },
+          { label: '100%', value: 1 },
+        ]
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    updateItem({ itemId: volumePopupItemId, updates: { volume: parseFloat(e.target.value) } });
-  };
+    updateItem({
+      itemId: volumePopupItemId,
+      updates: { volume: parseFloat(e.target.value) },
+    })
+  }
 
   const setVolume = (value: number) => {
-    updateItem({ itemId: volumePopupItemId, updates: { volume: value } });
-  };
+    updateItem({ itemId: volumePopupItemId, updates: { volume: value } })
+  }
 
-  const closePopup = () => setVolumePopupItemId(null);
+  const closePopup = () => setVolumePopupItemId(null)
 
   return createPortal(
     <div className="volume-popup-overlay" onClick={closePopup}>
-      <div className="volume-popup" onClick={(e) => e.stopPropagation()}>
+      <div className="volume-popup" onClick={e => e.stopPropagation()}>
         <div className="volume-popup-header">{headerText}</div>
         <div className="volume-popup-content">
           <input
@@ -67,16 +75,18 @@ export function VolumePopup() {
             onChange={handleVolumeChange}
             className="volume-popup-slider"
           />
-          <span className="volume-popup-value">{Math.round(volume * 100)}%</span>
+          <span className="volume-popup-value">
+            {Math.round(volume * 100)}%
+          </span>
         </div>
         <div className="volume-popup-presets">
-          {presets.map((preset) => (
+          {presets.map(preset => (
             <button
               key={preset.label}
               type="button"
               onClick={() => {
-                setVolume(preset.value);
-                closePopup();
+                setVolume(preset.value)
+                closePopup()
               }}
             >
               {preset.label}
@@ -86,5 +96,5 @@ export function VolumePopup() {
       </div>
     </div>,
     document.body
-  );
+  )
 }

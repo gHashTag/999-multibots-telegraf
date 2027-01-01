@@ -11,7 +11,7 @@
  * a single entry point for rendering template variations.
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo } from 'react'
 import {
   AbsoluteFill,
   Sequence,
@@ -22,16 +22,12 @@ import {
   Img,
   interpolate,
   Easing,
-} from 'remotion';
-import { z } from 'zod';
-import { resolveMediaPath } from '../shared/mediaPath';
+} from 'remotion'
+import { z } from 'zod'
+import { resolveMediaPath } from '../shared/mediaPath'
 
-import type {
-  TalkingHeadProps,
-  BRollSegment,
-  AvatarPosition,
-} from './types';
-import { TalkingHeadPropsSchema } from './schemas';
+import type { TalkingHeadProps, BRollSegment, AvatarPosition } from './types'
+import { TalkingHeadPropsSchema } from './schemas'
 
 import {
   AvatarLayoutAdapter,
@@ -39,41 +35,38 @@ import {
   supportsMorphing,
   isSplitLayout,
   getContentArea,
-} from './parts/AvatarLayouts';
+} from './parts/AvatarLayouts'
 
-import { HookRenderer } from './parts/HookStyles';
+import { HookRenderer } from './parts/HookStyles'
 
-import {
-  generateBRollSegments,
-  getActiveSegment,
-} from './parts/BRollPatterns';
+import { generateBRollSegments, getActiveSegment } from './parts/BRollPatterns'
 
-import { AvatarMorph } from './parts/AvatarMorph';
+import { AvatarMorph } from './parts/AvatarMorph'
 
 // ============================================================
 // Schema Export
 // ============================================================
 
-export const FactoryTalkingHeadSchema = TalkingHeadPropsSchema;
+export const FactoryTalkingHeadSchema = TalkingHeadPropsSchema
 
 // ============================================================
 // Props Type
 // ============================================================
 
-export type FactoryTalkingHeadProps = z.infer<typeof FactoryTalkingHeadSchema>;
+export type FactoryTalkingHeadProps = z.infer<typeof FactoryTalkingHeadSchema>
 
 // ============================================================
 // Main Component
 // ============================================================
 
-export const FactoryTalkingHead: React.FC<FactoryTalkingHeadProps> = (props) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames, width, height } = useVideoConfig();
+export const FactoryTalkingHead: React.FC<FactoryTalkingHeadProps> = props => {
+  const frame = useCurrentFrame()
+  const { fps, durationInFrames, width, height } = useVideoConfig()
 
   // Calculate timing - skip hook if no text provided
-  const effectiveHookDuration = props.hookText ? props.hookDuration : 0;
-  const hookEndFrame = effectiveHookDuration * fps;
-  const mainStartFrame = hookEndFrame;
+  const effectiveHookDuration = props.hookText ? props.hookDuration : 0
+  const hookEndFrame = effectiveHookDuration * fps
+  const mainStartFrame = hookEndFrame
 
   // Generate B-roll segments
   const bRollSegments = useMemo(() => {
@@ -84,7 +77,7 @@ export const FactoryTalkingHead: React.FC<FactoryTalkingHeadProps> = (props) => 
       gapDurationFrames: props.bRollGapDuration * fps,
       videoUrls: props.backgroundVideos,
       hookEndFrame,
-    });
+    })
   }, [
     props.bRollPattern,
     props.bRollDuration,
@@ -93,43 +86,48 @@ export const FactoryTalkingHead: React.FC<FactoryTalkingHeadProps> = (props) => 
     durationInFrames,
     fps,
     hookEndFrame,
-  ]);
+  ])
 
   // Calculate morph state for avatar
   const morphState = useMemo(() => {
     if (!supportsMorphing(props.avatarPosition)) {
-      return 0;
+      return 0
     }
 
     // Morph based on B-roll segments
-    const activeSegment = getActiveSegment(bRollSegments, frame);
-    const transitionFrames = fps * 1.2; // 1.2 second transition
+    const activeSegment = getActiveSegment(bRollSegments, frame)
+    const transitionFrames = fps * 1.2 // 1.2 second transition
 
     if (activeSegment) {
       // Shrink when B-roll is active
-      const segmentProgress = (frame - activeSegment.startFrame) / transitionFrames;
-      return Math.min(1, segmentProgress) * 0; // Stay small during B-roll
+      const segmentProgress =
+        (frame - activeSegment.startFrame) / transitionFrames
+      return Math.min(1, segmentProgress) * 0 // Stay small during B-roll
     }
 
     // Check if transitioning into or out of a segment
     for (const seg of bRollSegments) {
       // Transitioning into segment (shrink)
-      if (frame >= seg.startFrame - transitionFrames && frame < seg.startFrame) {
-        const progress = (frame - (seg.startFrame - transitionFrames)) / transitionFrames;
-        return 1 - progress; // 1 -> 0 (fullscreen -> circle)
+      if (
+        frame >= seg.startFrame - transitionFrames &&
+        frame < seg.startFrame
+      ) {
+        const progress =
+          (frame - (seg.startFrame - transitionFrames)) / transitionFrames
+        return 1 - progress // 1 -> 0 (fullscreen -> circle)
       }
 
       // Transitioning out of segment (grow)
-      const segEnd = seg.startFrame + seg.durationFrames;
+      const segEnd = seg.startFrame + seg.durationFrames
       if (frame >= segEnd && frame < segEnd + transitionFrames) {
-        const progress = (frame - segEnd) / transitionFrames;
-        return progress; // 0 -> 1 (circle -> fullscreen)
+        const progress = (frame - segEnd) / transitionFrames
+        return progress // 0 -> 1 (circle -> fullscreen)
       }
     }
 
     // Default: fullscreen when no B-roll
-    return 1;
-  }, [frame, bRollSegments, props.avatarPosition, fps]);
+    return 1
+  }, [frame, bRollSegments, props.avatarPosition, fps])
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#000000' }}>
@@ -209,26 +207,28 @@ export const FactoryTalkingHead: React.FC<FactoryTalkingHeadProps> = (props) => 
       {/* Background Music */}
       {props.backgroundMusic && (
         <Audio
-          src={resolveMediaPath(props.backgroundMusic, { resolvePlaceholders: true })}
+          src={resolveMediaPath(props.backgroundMusic, {
+            resolvePlaceholders: true,
+          })}
           volume={props.musicVolume}
         />
       )}
     </AbsoluteFill>
-  );
-};
+  )
+}
 
 // ============================================================
 // Avatar Layer Component
 // ============================================================
 
 interface AvatarLayerProps {
-  lipSyncVideo: string;
-  position: AvatarPosition;
-  morphState: number;
-  circleSizePercent: number;
-  circleBottomPercent: number;
-  circleLeftPx: number;
-  glassMorphism: boolean;
+  lipSyncVideo: string
+  position: AvatarPosition
+  morphState: number
+  circleSizePercent: number
+  circleBottomPercent: number
+  circleLeftPx: number
+  glassMorphism: boolean
 }
 
 const AvatarLayer: React.FC<AvatarLayerProps> = ({
@@ -237,13 +237,13 @@ const AvatarLayer: React.FC<AvatarLayerProps> = ({
   morphState,
   glassMorphism,
 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
 
   // Glass morphism effect
   const glassRotation = interpolate(frame, [0, fps * 10], [0, 360], {
     extrapolateRight: 'extend',
-  });
+  })
 
   return (
     <AvatarLayoutAdapter
@@ -280,21 +280,21 @@ const AvatarLayer: React.FC<AvatarLayerProps> = ({
         }}
       />
     </AvatarLayoutAdapter>
-  );
-};
+  )
+}
 
 // ============================================================
 // B-Roll Layer Component
 // ============================================================
 
 interface BRollLayerProps {
-  segments: BRollSegment[];
-  frame: number;
-  fps: number;
-  colorCorrection: number;
-  avatarPosition: AvatarPosition;
-  width: number;
-  height: number;
+  segments: BRollSegment[]
+  frame: number
+  fps: number
+  colorCorrection: number
+  avatarPosition: AvatarPosition
+  width: number
+  height: number
 }
 
 const BRollLayer: React.FC<BRollLayerProps> = ({
@@ -306,31 +306,36 @@ const BRollLayer: React.FC<BRollLayerProps> = ({
   width,
   height,
 }) => {
-  const activeSegment = getActiveSegment(segments, frame);
+  const activeSegment = getActiveSegment(segments, frame)
 
   if (!activeSegment) {
-    return null;
+    return null
   }
 
-  const transitionFrames = fps * 0.5;
-  const segmentFrame = frame - activeSegment.startFrame;
+  const transitionFrames = fps * 0.5
+  const segmentFrame = frame - activeSegment.startFrame
 
   // Fade in/out
   const opacity = interpolate(
     segmentFrame,
-    [0, transitionFrames, activeSegment.durationFrames - transitionFrames, activeSegment.durationFrames],
+    [
+      0,
+      transitionFrames,
+      activeSegment.durationFrames - transitionFrames,
+      activeSegment.durationFrames,
+    ],
     [0, activeSegment.opacity, activeSegment.opacity, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
+  )
 
   // Animation transform
   const transform = getAnimationTransform(
     activeSegment.animation,
     segmentFrame / activeSegment.durationFrames
-  );
+  )
 
   // Content area for split layouts
-  const contentArea = getContentArea(avatarPosition, width, height);
+  const contentArea = getContentArea(avatarPosition, width, height)
 
   const style: React.CSSProperties = {
     position: 'absolute',
@@ -348,12 +353,14 @@ const BRollLayer: React.FC<BRollLayerProps> = ({
       : {
           inset: 0,
         }),
-  };
+  }
 
   return (
     <div style={style}>
       <Video
-        src={resolveMediaPath(activeSegment.videoUrl, { resolvePlaceholders: true })}
+        src={resolveMediaPath(activeSegment.videoUrl, {
+          resolvePlaceholders: true,
+        })}
         style={{
           width: '100%',
           height: '100%',
@@ -362,8 +369,8 @@ const BRollLayer: React.FC<BRollLayerProps> = ({
         muted
       />
     </div>
-  );
-};
+  )
+}
 
 function getAnimationTransform(
   animation: BRollSegment['animation'],
@@ -371,17 +378,17 @@ function getAnimationTransform(
 ): string {
   switch (animation) {
     case 'zoom-in':
-      return `scale(${1 + progress * 0.2})`;
+      return `scale(${1 + progress * 0.2})`
     case 'zoom-out':
-      return `scale(${1.2 - progress * 0.2})`;
+      return `scale(${1.2 - progress * 0.2})`
     case 'pan-right':
-      return `translateX(${-10 + progress * 20}%)`;
+      return `translateX(${-10 + progress * 20}%)`
     case 'pan-left':
-      return `translateX(${10 - progress * 20}%)`;
+      return `translateX(${10 - progress * 20}%)`
     case 'rotate-zoom':
-      return `scale(${1 + progress * 0.1}) rotate(${progress * 3}deg)`;
+      return `scale(${1 + progress * 0.1}) rotate(${progress * 3}deg)`
     default:
-      return 'none';
+      return 'none'
   }
 }
 
@@ -390,8 +397,8 @@ function getAnimationTransform(
 // ============================================================
 
 interface EffectsLayerProps {
-  vignetteStrength: number;
-  filmGrainOpacity: number;
+  vignetteStrength: number
+  filmGrainOpacity: number
 }
 
 const EffectsLayer: React.FC<EffectsLayerProps> = ({
@@ -435,27 +442,27 @@ const EffectsLayer: React.FC<EffectsLayerProps> = ({
         />
       )}
     </>
-  );
-};
+  )
+}
 
 // ============================================================
 // Caption Layer Component
 // ============================================================
 
 interface CaptionLayerProps {
-  style: string;
+  style: string
   captions: Array<{
-    text: string;
-    startFrame: number;
-    endFrame: number;
-    highlight?: string;
-  }>;
-  position: 'top' | 'center' | 'bottom';
-  fontSize: number;
-  fontColor: string;
-  highlightColor: string;
-  frame: number;
-  fps: number;
+    text: string
+    startFrame: number
+    endFrame: number
+    highlight?: string
+  }>
+  position: 'top' | 'center' | 'bottom'
+  fontSize: number
+  fontColor: string
+  highlightColor: string
+  frame: number
+  fps: number
 }
 
 const CaptionLayer: React.FC<CaptionLayerProps> = ({
@@ -468,22 +475,22 @@ const CaptionLayer: React.FC<CaptionLayerProps> = ({
 }) => {
   // Find active caption
   const activeCaption = captions.find(
-    (c) => frame >= c.startFrame && frame < c.endFrame
-  );
+    c => frame >= c.startFrame && frame < c.endFrame
+  )
 
   if (!activeCaption) {
-    return null;
+    return null
   }
 
-  const progress = (frame - activeCaption.startFrame) / (activeCaption.endFrame - activeCaption.startFrame);
+  const progress =
+    (frame - activeCaption.startFrame) /
+    (activeCaption.endFrame - activeCaption.startFrame)
 
   // Fade in/out
-  const opacity = interpolate(
-    progress,
-    [0, 0.1, 0.9, 1],
-    [0, 1, 1, 0],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
+  const opacity = interpolate(progress, [0, 0.1, 0.9, 1], [0, 1, 1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  })
 
   // Always center captions to avoid overlap with avatar circle
   const positionStyle: React.CSSProperties = {
@@ -494,9 +501,9 @@ const CaptionLayer: React.FC<CaptionLayerProps> = ({
     justifyContent: 'center',
     alignItems: 'center',
     padding: '0 40px',
-    top: '45%',  // Slightly above center to clear avatar
+    top: '45%', // Slightly above center to clear avatar
     transform: 'translateY(-50%)',
-  };
+  }
 
   return (
     <div style={positionStyle}>
@@ -505,9 +512,9 @@ const CaptionLayer: React.FC<CaptionLayerProps> = ({
           opacity,
           padding: '16px 32px',
           borderRadius: 16,
-          backgroundColor: 'rgba(0,0,0,0.85)',  // Darker for better readability
+          backgroundColor: 'rgba(0,0,0,0.85)', // Darker for better readability
           maxWidth: 900,
-          backdropFilter: 'blur(8px)',  // Glass effect
+          backdropFilter: 'blur(8px)', // Glass effect
           boxShadow: '0 4px 30px rgba(0,0,0,0.5)',
         }}
       >
@@ -518,24 +525,29 @@ const CaptionLayer: React.FC<CaptionLayerProps> = ({
             color: fontColor,
             textAlign: 'center',
             display: 'block',
-            textShadow: '0 2px 10px rgba(0,0,0,0.9), 0 4px 20px rgba(0,0,0,0.5)',
+            textShadow:
+              '0 2px 10px rgba(0,0,0,0.9), 0 4px 20px rgba(0,0,0,0.5)',
           }}
         >
           {activeCaption.highlight
-            ? renderHighlightedText(activeCaption.text, activeCaption.highlight, highlightColor)
+            ? renderHighlightedText(
+                activeCaption.text,
+                activeCaption.highlight,
+                highlightColor
+              )
             : activeCaption.text}
         </span>
       </div>
     </div>
-  );
-};
+  )
+}
 
 function renderHighlightedText(
   text: string,
   highlight: string,
   highlightColor: string
 ): React.ReactNode {
-  const parts = text.split(new RegExp(`(${highlight})`, 'gi'));
+  const parts = text.split(new RegExp(`(${highlight})`, 'gi'))
   return parts.map((part, i) =>
     part.toLowerCase() === highlight.toLowerCase() ? (
       <span key={i} style={{ color: highlightColor }}>
@@ -544,11 +556,11 @@ function renderHighlightedText(
     ) : (
       part
     )
-  );
+  )
 }
 
 // ============================================================
 // Default Export
 // ============================================================
 
-export default FactoryTalkingHead;
+export default FactoryTalkingHead

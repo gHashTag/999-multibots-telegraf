@@ -1,5 +1,5 @@
-import { useLanguage } from '@/hooks/useLanguage';
-import './CreatorShowcase.css';
+import { useLanguage } from '@/hooks/useLanguage'
+import './CreatorShowcase.css'
 
 // Mock data for creators
 const creators = [
@@ -30,18 +30,24 @@ const creators = [
     reels: 203,
     quote: 'creatorShowcase.quote3',
   },
-];
+]
 
 export function CreatorShowcase() {
-  const { t } = useLanguage();
+  const { t } = useLanguage()
 
   return (
     <section className="creator-showcase">
       <div className="creator-showcase-container">
         <div className="creator-showcase-header">
-          <span className="creator-showcase-badge">{t('creatorShowcase.badge')}</span>
-          <h2 className="creator-showcase-title">{t('creatorShowcase.title')}</h2>
-          <p className="creator-showcase-subtitle">{t('creatorShowcase.subtitle')}</p>
+          <span className="creator-showcase-badge">
+            {t('creatorShowcase.badge')}
+          </span>
+          <h2 className="creator-showcase-title">
+            {t('creatorShowcase.title')}
+          </h2>
+          <p className="creator-showcase-subtitle">
+            {t('creatorShowcase.subtitle')}
+          </p>
         </div>
 
         <div className="creator-showcase-grid">
@@ -65,13 +71,19 @@ export function CreatorShowcase() {
 
               <div className="creator-stats">
                 <div className="creator-stat">
-                  <span className="creator-stat-value">{creator.followers}</span>
-                  <span className="creator-stat-label">{t('creatorShowcase.followers')}</span>
+                  <span className="creator-stat-value">
+                    {creator.followers}
+                  </span>
+                  <span className="creator-stat-label">
+                    {t('creatorShowcase.followers')}
+                  </span>
                 </div>
                 <div className="creator-stat-divider" />
                 <div className="creator-stat">
                   <span className="creator-stat-value">{creator.reels}</span>
-                  <span className="creator-stat-label">{t('creatorShowcase.reels')}</span>
+                  <span className="creator-stat-label">
+                    {t('creatorShowcase.reels')}
+                  </span>
                 </div>
               </div>
 
@@ -83,5 +95,5 @@ export function CreatorShowcase() {
         </div>
       </div>
     </section>
-  );
+  )
 }

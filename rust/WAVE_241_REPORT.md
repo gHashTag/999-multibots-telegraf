@@ -13,6 +13,7 @@
 **Problem:** `KieProvider::new` used bare `Duration::from_secs(N)` literals (60, 10, 90).
 
 **Solution:**
+
 - Added named constants:
   - `REQWEST_TIMEOUT: Duration = Duration::from_secs(60);`
   - `REQWEST_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);`
@@ -30,6 +31,7 @@
 **Problem:** `ReplicateProvider::new` used bare `Duration::from_secs(N)` literals (120, 10, 90).
 
 **Solution:**
+
 - Added named constants:
   - `REQWEST_TIMEOUT: Duration = Duration::from_secs(120);`
   - `REQWEST_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);`
@@ -47,6 +49,7 @@
 **Problem:** `text_to_speech` hardcoded `"alloy"` as default voice and `"tts-1"` as the model name. These required code redeploys to rotate.
 
 **Solution:**
+
 - Added `std::sync::LazyLock<String>` constants:
   - `OPENAI_DEFAULT_TTS_VOICE` → env var `OPENAI_DEFAULT_TTS_VOICE` → default `"alloy"`
   - `OPENAI_DEFAULT_TTS_MODEL` → env var `OPENAI_DEFAULT_TTS_MODEL` → default `"tts-1"`
@@ -65,10 +68,13 @@
 ## Cooperation Variants for Next Wave
 
 ### Variant A — Final reqwest timeout extraction
+
 Apply the same named-constant pattern to `midjourney.rs` (the last remaining provider).
 
 ### Variant B — Provider constructor consolidation
+
 Extract the near-identical reqwest client builder blocks across all providers into a shared helper function in `providers/mod.rs`.
 
 ### Variant C — Scene handler input validation sweep
+
 Audit all scene handlers for any remaining missing `text.trim().is_empty()` guards or missing media size validation.

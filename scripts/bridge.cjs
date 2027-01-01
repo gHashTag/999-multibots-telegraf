@@ -49,9 +49,7 @@ const green = s => wrap(32, s)
 const yellow = s => wrap(33, s)
 const bold = s => wrap(1, s)
 
-const BASE =
-  process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+const BASE = process.env.RENDER_BASE_URL || 'https://app.t27.ai'
 const MINI_APP = /t27\.ai|railway\.app/i
 
 /** How many checks run at once. Enough to be fast, few enough to be polite. */

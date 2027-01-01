@@ -2,7 +2,7 @@
 
 /**
  * EMERGENCY FIX SCRIPT FOR USER 321330903
- * 
+ *
  * This script:
  * 1. Checks current subscription status for user 321330903
  * 2. Implements immediate hotfix to grant access
@@ -21,13 +21,13 @@ const TARGET_USER_ID = '321330903'
 
 async function main() {
   console.log('🚨 EMERGENCY FIX SCRIPT FOR USER 321330903')
-  console.log('=' .repeat(50))
+  console.log('='.repeat(50))
 
   try {
     // Step 1: Check current status
     console.log('📊 Step 1: Checking current subscription status...')
     const currentStatus = await getUserDetailsSubscription(TARGET_USER_ID)
-    
+
     console.log('Current status:', {
       isExist: currentStatus.isExist,
       stars: currentStatus.stars,
@@ -50,7 +50,9 @@ async function main() {
     } else {
       console.log(`📋 Found ${payments?.length || 0} payments:`)
       payments?.forEach((payment, index) => {
-        console.log(`  ${index + 1}. ${payment.created_at} - ${payment.subscription_type} - ${payment.status} - ${payment.amount}`)
+        console.log(
+          `  ${index + 1}. ${payment.created_at} - ${payment.subscription_type} - ${payment.status} - ${payment.amount}`
+        )
       })
     }
 
@@ -73,7 +75,7 @@ async function main() {
     // Step 4: Apply hotfix
     if (!currentStatus.isSubscriptionActive) {
       console.log('🔧 Step 4: APPLYING EMERGENCY HOTFIX...')
-      
+
       // Create a NEUROTESTER subscription (permanent access)
       try {
         const hotfixPayment = await createSuccessfulPayment({
@@ -90,7 +92,7 @@ async function main() {
             hotfix_reason: 'User paid but cannot access bot',
             fixed_by: 'emergency_script',
             fixed_at: new Date().toISOString(),
-            original_issue: 'доступ будет недоступен'
+            original_issue: 'доступ будет недоступен',
           },
           inv_id: `hotfix_${TARGET_USER_ID}_${Date.now()}`,
           stars: 999,
@@ -100,13 +102,13 @@ async function main() {
 
         if (hotfixPayment) {
           console.log('✅ Emergency payment record created:', hotfixPayment.id)
-          
+
           // Now manually update subscription_type to NEUROTESTER
           const { error: updateError } = await supabase
             .from('payments_v2')
-            .update({ 
+            .update({
               subscription_type: SubscriptionType.NEUROTESTER,
-              payment_date: new Date().toISOString()
+              payment_date: new Date().toISOString(),
             })
             .eq('id', hotfixPayment.id)
 
@@ -139,7 +141,7 @@ async function main() {
             metadata: {
               emergency_fix: true,
               reason: 'User access issue',
-              fixed_at: new Date().toISOString()
+              fixed_at: new Date().toISOString(),
             },
             currency: Currency.RUB,
             inv_id: `emergency_${Date.now()}`,
@@ -162,7 +164,7 @@ async function main() {
     // Step 5: Verify fix
     console.log('🔍 Step 5: Verifying fix...')
     const newStatus = await getUserDetailsSubscription(TARGET_USER_ID)
-    
+
     console.log('New status after fix:', {
       isExist: newStatus.isExist,
       stars: newStatus.stars,
@@ -178,13 +180,12 @@ async function main() {
       console.log(`✅ Status: ACTIVE`)
       console.log(`✅ Balance: ${newStatus.stars} stars`)
     } else {
-      console.log('❌ FIX FAILED - User still doesn\'t have active subscription')
+      console.log("❌ FIX FAILED - User still doesn't have active subscription")
       console.log('Manual intervention required!')
     }
 
-    console.log('=' .repeat(50))
+    console.log('='.repeat(50))
     console.log('🏁 Emergency fix script completed')
-
   } catch (error) {
     console.error('💥 Critical error in fix script:', error)
     process.exit(1)

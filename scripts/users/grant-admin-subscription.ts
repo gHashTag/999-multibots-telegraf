@@ -13,7 +13,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 const USER_TELEGRAM_ID = '1047716284'
 
 async function grantAdminSubscription() {
-  console.log('🚀 Granting admin privileges and subscription to user:', USER_TELEGRAM_ID)
+  console.log(
+    '🚀 Granting admin privileges and subscription to user:',
+    USER_TELEGRAM_ID
+  )
 
   try {
     // 1. Check if user exists
@@ -38,7 +41,7 @@ async function grantAdminSubscription() {
           telegram_id: USER_TELEGRAM_ID,
           first_name: 'Admin',
           created_at: new Date().toISOString(),
-          is_premium: true
+          is_premium: true,
         })
         .select()
         .single()
@@ -73,7 +76,7 @@ async function grantAdminSubscription() {
         .update({
           is_active: true,
           end_date: endDate.toISOString(),
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .eq('id', existingSub.id)
 
@@ -89,7 +92,7 @@ async function grantAdminSubscription() {
           is_active: true,
           start_date: new Date().toISOString(),
           end_date: endDate.toISOString(),
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
         })
 
       if (insertError) throw insertError
@@ -100,7 +103,7 @@ async function grantAdminSubscription() {
     const usageTypes = [
       { type: 'video_generation', daily_limit: 1000, monthly_limit: 30000 },
       { type: 'image_to_video', daily_limit: 1000, monthly_limit: 30000 },
-      { type: 'text_to_video', daily_limit: 1000, monthly_limit: 30000 }
+      { type: 'text_to_video', daily_limit: 1000, monthly_limit: 30000 },
     ]
 
     for (const usage of usageTypes) {
@@ -119,27 +122,27 @@ async function grantAdminSubscription() {
             monthly_limit: usage.monthly_limit,
             daily_count: 0,
             monthly_count: 0,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
           .eq('id', existingUsage.id)
       } else {
-        await supabase
-          .from('user_usage')
-          .insert({
-            user_id: userId,
-            usage_type: usage.type,
-            daily_limit: usage.daily_limit,
-            monthly_limit: usage.monthly_limit,
-            daily_count: 0,
-            monthly_count: 0,
-            created_at: new Date().toISOString()
-          })
+        await supabase.from('user_usage').insert({
+          user_id: userId,
+          usage_type: usage.type,
+          daily_limit: usage.daily_limit,
+          monthly_limit: usage.monthly_limit,
+          daily_count: 0,
+          monthly_count: 0,
+          created_at: new Date().toISOString(),
+        })
       }
     }
 
     console.log('✅ Usage rights granted')
-    console.log('🎉 Successfully granted admin privileges and NeuroVideo subscription to user:', USER_TELEGRAM_ID)
-
+    console.log(
+      '🎉 Successfully granted admin privileges and NeuroVideo subscription to user:',
+      USER_TELEGRAM_ID
+    )
   } catch (error) {
     console.error('❌ Error granting subscription:', error)
     process.exit(1)

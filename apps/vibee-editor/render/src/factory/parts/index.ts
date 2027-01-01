@@ -12,13 +12,10 @@ export {
   getDefaultSize,
   isSplitLayout,
   getContentArea,
-} from './AvatarLayouts';
+} from './AvatarLayouts'
 
 // Hook Styles
-export {
-  HookRenderer,
-  HOOK_STYLES,
-} from './HookStyles';
+export { HookRenderer, HOOK_STYLES } from './HookStyles'
 
 // Caption Styles
 export {
@@ -30,7 +27,7 @@ export {
   isCaptionStyleCompatible,
   getRecommendedCaptionStyle,
   createDefaultCaptionConfig,
-} from './CaptionStyles';
+} from './CaptionStyles'
 
 // B-Roll Patterns
 export {
@@ -41,7 +38,7 @@ export {
   calculateBRollTime,
   getActiveSegment,
   isInTransition,
-} from './BRollPatterns';
+} from './BRollPatterns'
 
 // Avatar Morph (premium morphing with Avatar2)
-export { AvatarMorph, type AvatarMorphProps } from './AvatarMorph';
+export { AvatarMorph, type AvatarMorphProps } from './AvatarMorph'

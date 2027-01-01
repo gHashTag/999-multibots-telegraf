@@ -1,8 +1,8 @@
-import type { LipSyncMainProps } from '@vibee/atoms';
-import { RENDER_URL } from '../config';
+import type { LipSyncMainProps } from '@vibee/atoms'
+import { RENDER_URL } from '../config'
 
 // Render server URL — where render jobs are submitted.
-export const RENDER_SERVER_URL = RENDER_URL;
+export const RENDER_SERVER_URL = RENDER_URL
 
 // Where the bundled media in public/ is actually served from: this app itself.
 // Absolute so the render server, which runs elsewhere, can fetch the same URL.
@@ -12,39 +12,46 @@ export const RENDER_SERVER_URL = RENDER_URL;
 // media at it produces "File NOT found: /workspace/render/public/..." in its
 // logs while the editor silently shows nothing.
 export const MEDIA_ORIGIN =
-  typeof window !== 'undefined' ? window.location.origin : RENDER_URL;
+  typeof window !== 'undefined' ? window.location.origin : RENDER_URL
 
 /**
  * Convert relative paths to absolute URLs for render server
  * Used for both preview and export to ensure media loads correctly
  */
 export function toAbsoluteUrl(path: string): string {
-  if (!path) return path;
+  if (!path) return path
 
   // Don't touch blob URLs - they can't be accessed by render server
   if (path.startsWith('blob:')) {
-    console.warn('[Media] Skipping blob URL (not accessible by render server):', path);
-    return path;
+    console.warn(
+      '[Media] Skipping blob URL (not accessible by render server):',
+      path
+    )
+    return path
   }
 
   // In dev mode, keep relative paths - Vite serves from public/ directly
   if (import.meta.env.DEV) {
     // Already absolute URL - return as-is
     if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path;
+      return path
     }
     // Relative paths served by Vite dev server
-    return path;
+    return path
   }
 
   // Already absolute URL
   if (path.startsWith('http://') || path.startsWith('https://')) {
     // Replace localhost URLs with this app's public origin
-    if (path.includes('localhost:3000') || path.includes('localhost:5174') || path.includes('localhost:3333')) {
-      const relativePath = path.replace(/https?:\/\/localhost:\d+/, '');
-      return `${MEDIA_ORIGIN}${relativePath}`;
+    if (
+      path.includes('localhost:3000') ||
+      path.includes('localhost:5174') ||
+      path.includes('localhost:3333')
+    ) {
+      const relativePath = path.replace(/https?:\/\/localhost:\d+/, '')
+      return `${MEDIA_ORIGIN}${relativePath}`
     }
-    return path;
+    return path
   }
 
   // Пути рендер-сервера резолвятся против НЕГО, а не против редактора.
@@ -53,8 +60,12 @@ export function toAbsoluteUrl(path: string): string {
   // готовый файл. Оба живут на рендер-сервере. Склейка с origin редактора
   // давала 404 на его собственном nginx: человек загружал файл, получал
   // «успех» и пустое место вместо ассета.
-  if (path.startsWith('/s3/') || path.startsWith('/renders/') || path.startsWith('/hls/')) {
-    return `${RENDER_SERVER_URL}${path}`;
+  if (
+    path.startsWith('/s3/') ||
+    path.startsWith('/renders/') ||
+    path.startsWith('/hls/')
+  ) {
+    return `${RENDER_SERVER_URL}${path}`
   }
 
   // Relative path — resolve against THIS app's origin, not the render server's.
@@ -66,23 +77,27 @@ export function toAbsoluteUrl(path: string): string {
   // could serve them back. The render server fetches them over HTTPS like any
   // other absolute URL.
   if (path.startsWith('/')) {
-    return `${MEDIA_ORIGIN}${path}`;
+    return `${MEDIA_ORIGIN}${path}`
   }
 
-  return `${MEDIA_ORIGIN}/${path}`;
+  return `${MEDIA_ORIGIN}/${path}`
 }
 
 /**
  * Convert LipSyncMainProps media paths to absolute URLs
  */
-export function convertPropsToAbsoluteUrls(props: LipSyncMainProps): LipSyncMainProps {
+export function convertPropsToAbsoluteUrls(
+  props: LipSyncMainProps
+): LipSyncMainProps {
   return {
     ...props,
     lipSyncVideo: toAbsoluteUrl(props.lipSyncVideo),
     coverImage: toAbsoluteUrl(props.coverImage),
-    backgroundMusic: props.backgroundMusic ? toAbsoluteUrl(props.backgroundMusic) : '',
+    backgroundMusic: props.backgroundMusic
+      ? toAbsoluteUrl(props.backgroundMusic)
+      : '',
     backgroundVideos: props.backgroundVideos
       .filter(url => !url.startsWith('blob:'))
       .map(toAbsoluteUrl),
-  };
+  }
 }

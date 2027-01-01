@@ -64,7 +64,10 @@ describe('переход на свой профиль', () => {
     vi.unstubAllGlobals()
   })
 
-  const показать = async (username: string | undefined, ответСервера: unknown) => {
+  const показать = async (
+    username: string | undefined,
+    ответСервера: unknown
+  ) => {
     const store = createStore()
     store.set(userAtom, пользователь(username))
     store.set(myProfileAtom, null)
@@ -128,7 +131,10 @@ describe('переход на свой профиль', () => {
     const store = createStore()
     store.set(userAtom, пользователь(undefined))
     store.set(myProfileAtom, null)
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {}))
+    )
     root = createRoot(host)
     await act(async () => {
       root!.render(

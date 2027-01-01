@@ -19,6 +19,7 @@ Wave 152 addresses 19 silent DB error drops across SILVER-RING-SN00 handlers, ha
 **Problem:** 19 `let _ =` patterns silently dropped DB errors for balance deductions, language updates, model selection, subscription renewals, and refund operations. Users could be charged without service delivery, or refunds could fail without any log signal.
 
 **Fix:**
+
 - Replaced all `let _ = db.deduct_balance(...)` with `if !deduct_balance(...)` + user-facing error message + return to menu.
 - Replaced `let _ = db.update_user_language(...)` with `if let Err(e)` + `tracing::error!`.
 - Replaced `let _ = db.add_balance(...)` in refund paths with `if let Err(e)` + `tracing::error!` at CRITICAL level.
@@ -47,6 +48,7 @@ Wave 152 addresses 19 silent DB error drops across SILVER-RING-SN00 handlers, ha
 **Problem:** `allow_request()` and `record_failure()` called `.lock().unwrap()` on a `std::sync::Mutex`. If any thread panicked while holding the lock, all subsequent calls would panic, permanently disabling circuit-breaker protection.
 
 **Fix:** Replaced `lock().unwrap()` with `match self.last_failure.lock()`:
+
 - `Ok(guard)` — normal path.
 - `Err(poisoned)` — log an error, recover the inner data with `into_inner()`, reset the circuit breaker state to closed, and allow the request.
 
@@ -73,6 +75,7 @@ Wave 152 addresses 19 silent DB error drops across SILVER-RING-SN00 handlers, ha
 **Problem:** `AiOrchestrator::dispatch()` had no global timeout. If all providers were slow but not failing (e.g., hung TCP connections), the retry loop could run indefinitely, starving Tokio worker threads.
 
 **Fix:**
+
 - Wrapped the dispatch retry logic into a new private `dispatch_inner()` method.
 - Wrapped the call in `tokio::time::timeout(Duration::from_secs(120), ...)` inside the trait `dispatch()` method.
 - On timeout, returns `AiError::AllProvidersFailed`.
@@ -116,15 +119,18 @@ cargo check --target aarch64-apple-darwin
 ## Cooperation Variants for Wave 153
 
 **Variant A: Deep Defence**
+
 - Add `#[tracing::instrument]` to all remaining async HTTP handlers in BRONZE-RING-SRV.
 - Replace remaining `unwrap_or_default()` on `telegram_id` extractions with early-return guards.
 - Add `tokio::time::timeout` to all provider `check_status` and `get_result` trait methods.
 
 **Variant B: Observability First**
+
 - Add Prometheus counters for: circuit breaker state transitions, provider error body read failures, balance deduction failures, orchestrator timeouts.
 - Build a Grafana dashboard JSON with panels for each metric.
 
 **Variant C: Penetration Simulation**
+
 - Write a chaos binary that simulates: DB connection drops during balance deduction, poisoned mutex scenarios, hung provider responses to test the 120s orchestrator timeout, and malformed webhook payloads.
 - Integrate the chaos binary into CI with `cargo test`.
 

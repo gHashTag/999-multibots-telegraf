@@ -1,17 +1,17 @@
-import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
-import theme from '../../theme';
+import React from 'react'
+import { View, StyleSheet, ViewStyle } from 'react-native'
+import theme from '../../theme'
 
 interface GlowCardProps {
-  children: React.ReactNode;
-  style?: ViewStyle;
-  glowColor?: string;
+  children: React.ReactNode
+  style?: ViewStyle
+  glowColor?: string
 }
 
 export const GlowCard: React.FC<GlowCardProps> = ({
   children,
   style,
-  glowColor = theme.colors.brand.DEFAULT
+  glowColor = theme.colors.brand.DEFAULT,
 }) => {
   return (
     <View style={[styles.container, style]}>
@@ -19,12 +19,10 @@ export const GlowCard: React.FC<GlowCardProps> = ({
       <View style={[styles.glowLayer, { shadowColor: glowColor }]} />
 
       {/* Card Content */}
-      <View style={styles.cardContent}>
-        {children}
-      </View>
+      <View style={styles.cardContent}>{children}</View>
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -51,4 +49,4 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
     overflow: 'hidden',
   },
-});
+})

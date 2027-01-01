@@ -11,6 +11,7 @@
 ### ✨ Что добавлено:
 
 #### 1. **Fal.ai Service**
+
 ```typescript
 // Новый сервис для fal.ai
 class FalService extends Service {
@@ -22,6 +23,7 @@ class FalService extends Service {
 ```
 
 #### 2. **LoRA Configuration**
+
 ```typescript
 // Настройки LoRA
 {
@@ -32,19 +34,22 @@ class FalService extends Service {
 ```
 
 #### 3. **Dual Provider Support**
+
 ```typescript
 // Выбор провайдера
-IMAGE_PROVIDER=fal       // LoRA поддержка
+IMAGE_PROVIDER = fal // LoRA поддержка
 // или
-IMAGE_PROVIDER=replicate // Базовые модели
+IMAGE_PROVIDER = replicate // Базовые модели
 ```
 
 #### 4. **Vertical Format (9:16)**
+
 - Размер по умолчанию: 768x1365
 - Идеально для Instagram/TikTok/Stories
 - Вертикальная ориентация для соцсетей
 
 #### 5. **Auto Trigger Word**
+
 ```
 Пользователь: "нарисуй меня на пляже"
 ↓
@@ -54,6 +59,7 @@ LoRA активирована!
 ```
 
 #### 6. **Enhanced Metadata**
+
 ```typescript
 {
   loraUsed: 'URL к LoRA',
@@ -67,36 +73,40 @@ LoRA активирована!
 ### 🔧 Технические изменения:
 
 **Новые файлы**:
+
 1. `src/services/falService.ts` - Fal.ai integration
 2. `LORA_GUIDE.md` - Полное руководство по LoRA
 
 **Изменённые файлы**:
+
 1. `src/types/index.ts` - Добавлены LoRAConfig, FalServiceConfig
 2. `src/actions/generateImage.ts` - Поддержка dual providers
 3. `src/index.ts` - Добавлен FalService
 4. `.env.example` - Новые fal.ai настройки
 
 **Новые зависимости**:
+
 - `@fal-ai/client`: ^1.7.2
 
 ---
 
 ### 📊 Было vs Стало:
 
-| Критерий | v0.1.1 | v0.2.0 |
-|----------|--------|--------|
-| **Providers** | 1 (Replicate) | 2 (Replicate + Fal.ai) |
-| **LoRA Support** | ❌ | ✅ |
-| **Personalization** | ❌ | ✅ NEURO_SAGE |
-| **Aspect Ratio** | 1:1 | 9:16 (вертикально) |
-| **Trigger Words** | ❌ | ✅ Авто |
-| **Services** | 1 | 2 |
+| Критерий            | v0.1.1        | v0.2.0                 |
+| ------------------- | ------------- | ---------------------- |
+| **Providers**       | 1 (Replicate) | 2 (Replicate + Fal.ai) |
+| **LoRA Support**    | ❌            | ✅                     |
+| **Personalization** | ❌            | ✅ NEURO_SAGE          |
+| **Aspect Ratio**    | 1:1           | 9:16 (вертикально)     |
+| **Trigger Words**   | ❌            | ✅ Авто                |
+| **Services**        | 1             | 2                      |
 
 ---
 
 ### 🎯 Использование:
 
 **Setup**:
+
 ```bash
 # .env
 IMAGE_PROVIDER=fal
@@ -105,6 +115,7 @@ FAL_LORA_TRIGGER=NEURO_SAGE
 ```
 
 **Usage**:
+
 ```
 нарисуй меня на пляже
 создай изображение меня в офисе
@@ -112,6 +123,7 @@ FAL_LORA_TRIGGER=NEURO_SAGE
 ```
 
 **Result**:
+
 ```
 ✅ Изображение готово!
 
@@ -151,6 +163,7 @@ FAL_LORA_TRIGGER=NEURO_SAGE
 ### ✨ Что добавлено:
 
 #### 1. **Улучшенный validate()**
+
 ```typescript
 // Было: Только строгие ключевые слова
 'нейрофото', '/neurophoto', 'draw'
@@ -164,7 +177,9 @@ FAL_LORA_TRIGGER=NEURO_SAGE
 ```
 
 #### 2. **Расширенные примеры для LLM**
+
 Добавлено 6 примеров conversations:
+
 - Прямая команда `/neurophoto`
 - Естественный запрос "создай изображение..."
 - Вопрос "покажи как выглядит..."
@@ -172,6 +187,7 @@ FAL_LORA_TRIGGER=NEURO_SAGE
 - Разные формулировки
 
 #### 3. **Улучшенный description**
+
 ```typescript
 description: `Генерирует AI-изображения с помощью Flux/SDXL моделей.
 Используй когда пользователь:
@@ -183,6 +199,7 @@ description: `Генерирует AI-изображения с помощью F
 ```
 
 #### 4. **Красивый вывод модели**
+
 ```typescript
 // Было:
 🤖 Модель: black-forest-labs/flux-schnell
@@ -193,6 +210,7 @@ description: `Генерирует AI-изображения с помощью F
 ```
 
 Теперь показывает:
+
 - Красивое название с emoji
 - Полный ID модели для технических деталей
 
@@ -201,17 +219,20 @@ description: `Генерирует AI-изображения с помощью F
 Создано 3 новых файла:
 
 **`QUICK_START.md`** - Быстрый старт за 30 секунд
+
 - Основные команды
 - Примеры
 - Советы
 
 **`USAGE_GUIDE.md`** - Полное руководство
+
 - Все способы использования
 - Описание моделей
 - Алгоритм работы
 - Советы для лучших результатов
 
 **`MODELS_CHEATSHEET.md`** - Шпаргалка по моделям
+
 - Сравнение всех моделей
 - Когда какую использовать
 - Примеры промптов
@@ -226,6 +247,7 @@ description: `Генерирует AI-изображения с помощью F
 **Строки изменены**: ~80 строк
 
 **Основные изменения**:
+
 1. Функция `validate()` - расширена с 10 до 20+ триггеров
 2. Добавлены intent-based триггеры (естественный язык)
 3. Расширены `examples` с 3 до 6
@@ -236,20 +258,21 @@ description: `Генерирует AI-изображения с помощью F
 
 ### 📊 Было vs Стало:
 
-| Критерий | v0.1.0 | v0.1.1 |
-|----------|--------|--------|
-| **Триггеров** | 10 | 20+ |
-| **Examples** | 3 | 6 |
-| **Языков** | 2 | 2 (улучшено) |
-| **Intent recognition** | ❌ | ✅ |
-| **Model display** | Простой | Красивый |
-| **Документации** | 1 файл | 4 файла |
+| Критерий               | v0.1.0  | v0.1.1       |
+| ---------------------- | ------- | ------------ |
+| **Триггеров**          | 10      | 20+          |
+| **Examples**           | 3       | 6            |
+| **Языков**             | 2       | 2 (улучшено) |
+| **Intent recognition** | ❌      | ✅           |
+| **Model display**      | Простой | Красивый     |
+| **Документации**       | 1 файл  | 4 файла      |
 
 ---
 
 ### 🎯 Результаты:
 
 **Теперь работают запросы**:
+
 ```
 ✅ нарисуй кота
 ✅ создай изображение города
@@ -262,6 +285,7 @@ description: `Генерирует AI-изображения с помощью F
 ```
 
 **Раньше работали только**:
+
 ```
 ✅ /neurophoto описание
 ✅ нейрофото описание

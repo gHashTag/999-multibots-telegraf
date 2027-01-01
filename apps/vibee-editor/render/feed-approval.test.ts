@@ -17,10 +17,7 @@ import type { IncomingMessage } from 'http'
  * работа автопилота исчезает молча. Поэтому пара: скрытая публикация плюс
  * `GET /api/feed/pending`, единственное место, где своё скрытое видно.
  */
-const СЕРВЕР = fs.readFileSync(
-  path.join(__dirname, 'render-server.ts'),
-  'utf8'
-)
+const СЕРВЕР = fs.readFileSync(path.join(__dirname, 'render-server.ts'), 'utf8')
 const ИНСТРУМЕНТЫ = fs.readFileSync(
   path.join(__dirname, 'src', 'agent', 'tools.ts'),
   'utf8'
@@ -76,7 +73,9 @@ describe('агент публикует скрыто, человек — вид�
      * Иначе одобрение не значило бы ничего: в ленте пусто, а подписчики
      * канала ролик уже увидели. Ждать должны ВСЕ витрины.
      */
-    expect(СЕРВЕР).toMatch(/data\.post_to_telegram && data\.is_public !== false/)
+    expect(СЕРВЕР).toMatch(
+      /data\.post_to_telegram && data\.is_public !== false/
+    )
   })
 
   it('маршрут сверяется с ПУТЁМ, а не со всем адресом', () => {
@@ -139,7 +138,10 @@ describe('агент публикует скрыто, человек — вид�
     const начало = СЕРВЕР.indexOf("req.url === '/api/feed/approve'")
     const конец = СЕРВЕР.indexOf("'/api/feed/publish'", начало)
     expect(начало, 'маршрут одобрения не найден').toBeGreaterThan(-1)
-    expect(конец, 'граница окна не найдена — срез снова до конца файла').toBeGreaterThan(начало)
+    expect(
+      конец,
+      'граница окна не найдена — срез снова до конца файла'
+    ).toBeGreaterThan(начало)
     const блок = СЕРВЕР.slice(начало, конец)
     // `telegram_id = $2` в условии, а не проверка после выборки: иначе чужой
     // пост открывался бы по номеру.
@@ -155,7 +157,9 @@ describe('лента показывает шаблоны, а не каждую �
      * композиции. Сорок три карточки подряд были одним шаблоном с разным
      * текстом — витрина обещала разнообразие, которого нет.
      */
-    expect(СЕРВЕР).toMatch(/pt\.id = \(\s*\n\s*SELECT MAX\(p2\.id\) FROM public_templates p2/)
+    expect(СЕРВЕР).toMatch(
+      /pt\.id = \(\s*\n\s*SELECT MAX\(p2\.id\) FROM public_templates p2/
+    )
     expect(СЕРВЕР).toMatch(/p2\.template_settings->>'compositionId'/)
   })
 
@@ -165,7 +169,9 @@ describe('лента показывает шаблоны, а не каждую �
   })
 
   it('профиль отдаёт композицию, иначе группировать нечем', () => {
-    expect(СЕРВЕР).toMatch(/pt\.template_settings->>'compositionId' AS composition_id/)
+    expect(СЕРВЕР).toMatch(
+      /pt\.template_settings->>'compositionId' AS composition_id/
+    )
     expect(СЕРВЕР).toContain('compositionId: row.composition_id || null')
   })
 })

@@ -5,7 +5,12 @@
  */
 
 import { TelegramMTProtoClient } from './mtproto-client'
-import { BOTS, MIN_WITHDRAWAL_AMOUNT, WITHDRAWAL_DELAY_MS, type BotConfig } from './config'
+import {
+  BOTS,
+  MIN_WITHDRAWAL_AMOUNT,
+  WITHDRAWAL_DELAY_MS,
+  type BotConfig,
+} from './config'
 
 // Динамический импорт open (ESM модуль)
 const openBrowser = async (url: string) => {
@@ -96,7 +101,7 @@ export class StarsWithdrawalService {
   async withdrawFromAllBots(password: string): Promise<WithdrawalResult[]> {
     // Сначала проверяем балансы
     const balances = await this.checkAllBalances()
-    const ready = balances.filter((b) => b.readyToWithdraw)
+    const ready = balances.filter(b => b.readyToWithdraw)
 
     if (ready.length === 0) {
       console.log('\n⚠️  Нет ботов готовых к выводу')
@@ -115,7 +120,11 @@ export class StarsWithdrawalService {
         console.log(`\n🔄 Инициирую вывод с @${bot.username}...`)
         console.log(`   Сумма: ${bot.withdrawable} Stars`)
 
-        const url = await this.client.withdrawStars(bot.username, bot.withdrawable, password)
+        const url = await this.client.withdrawStars(
+          bot.username,
+          bot.withdrawable,
+          password
+        )
 
         console.log(`✅ Получена ссылка на Fragment`)
         console.log(`   URL: ${url}`)
@@ -125,7 +134,9 @@ export class StarsWithdrawalService {
           await openBrowser(url)
           console.log(`🌐 Открыто в браузере`)
         } catch (e) {
-          console.log(`⚠️  Не удалось открыть браузер. Откройте ссылку вручную.`)
+          console.log(
+            `⚠️  Не удалось открыть браузер. Откройте ссылку вручную.`
+          )
         }
 
         results.push({
@@ -158,7 +169,9 @@ export class StarsWithdrawalService {
    * Проверить баланс конкретного бота
    */
   async checkBotBalance(username: string): Promise<BotBalance> {
-    const bot = BOTS.find((b) => b.username === username || `@${b.username}` === username)
+    const bot = BOTS.find(
+      b => b.username === username || `@${b.username}` === username
+    )
 
     if (!bot) {
       throw new Error(`Бот ${username} не найден в конфигурации`)
@@ -172,7 +185,8 @@ export class StarsWithdrawalService {
       total: balance.total,
       withdrawable: balance.withdrawable,
       canWithdraw: balance.canWithdraw,
-      readyToWithdraw: balance.withdrawable >= MIN_WITHDRAWAL_AMOUNT && balance.canWithdraw,
+      readyToWithdraw:
+        balance.withdrawable >= MIN_WITHDRAWAL_AMOUNT && balance.canWithdraw,
       usdValue: balance.usdValue,
     }
 
@@ -184,7 +198,10 @@ export class StarsWithdrawalService {
   /**
    * Вывести с конкретного бота
    */
-  async withdrawFromBot(username: string, password: string): Promise<WithdrawalResult> {
+  async withdrawFromBot(
+    username: string,
+    password: string
+  ): Promise<WithdrawalResult> {
     const balance = await this.checkBotBalance(username)
 
     if (!balance.readyToWithdraw) {
@@ -195,7 +212,11 @@ export class StarsWithdrawalService {
       }
     }
 
-    const url = await this.client.withdrawStars(username, balance.withdrawable, password)
+    const url = await this.client.withdrawStars(
+      username,
+      balance.withdrawable,
+      password
+    )
 
     try {
       await openBrowser(url)
@@ -229,7 +250,9 @@ export class StarsWithdrawalService {
     } else if (!bot.canWithdraw) {
       console.log(`   ⏳ Ожидание 21 дня`)
     } else if (bot.withdrawable < MIN_WITHDRAWAL_AMOUNT) {
-      console.log(`   ⚠️  Нужно ещё ${MIN_WITHDRAWAL_AMOUNT - bot.withdrawable} Stars`)
+      console.log(
+        `   ⚠️  Нужно ещё ${MIN_WITHDRAWAL_AMOUNT - bot.withdrawable} Stars`
+      )
     }
 
     console.log('')
@@ -237,9 +260,12 @@ export class StarsWithdrawalService {
 
   private printSummary(results: BotBalance[]): void {
     const totalStars = results.reduce((sum, b) => sum + b.total, 0)
-    const withdrawableStars = results.reduce((sum, b) => sum + b.withdrawable, 0)
-    const readyCount = results.filter((b) => b.readyToWithdraw).length
-    const errorCount = results.filter((b) => b.error).length
+    const withdrawableStars = results.reduce(
+      (sum, b) => sum + b.withdrawable,
+      0
+    )
+    const readyCount = results.filter(b => b.readyToWithdraw).length
+    const errorCount = results.filter(b => b.error).length
 
     console.log('\n' + '='.repeat(60))
     console.log('                      ИТОГО')
@@ -255,8 +281,8 @@ export class StarsWithdrawalService {
   }
 
   private printWithdrawalSummary(results: WithdrawalResult[]): void {
-    const successful = results.filter((r) => r.success).length
-    const failed = results.filter((r) => !r.success).length
+    const successful = results.filter(r => r.success).length
+    const failed = results.filter(r => !r.success).length
 
     console.log('\n' + '='.repeat(60))
     console.log('                ИТОГИ ВЫВОДА')
@@ -275,6 +301,6 @@ export class StarsWithdrawalService {
   }
 
   private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms))
+    return new Promise(resolve => setTimeout(resolve, ms))
   }
 }

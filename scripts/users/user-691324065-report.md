@@ -25,16 +25,19 @@ This report details the automated check and management of user with Telegram ID 
 ## SSH Commands Used
 
 ### Step 1: Connect to Production Server
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30
 ```
 
 ### Step 2: Navigate to Project Directory
+
 ```bash
 cd /root/bot-farm
 ```
 
 ### Step 3: Execute User Management Script
+
 ```bash
 node scripts/check-user-691324065.js
 ```
@@ -44,6 +47,7 @@ node scripts/check-user-691324065.js
 ## Automated Actions
 
 ### Subscription Grant (if needed)
+
 ```javascript
 await supabase.from('payments_v2').insert({
   telegram_id: '691324065',
@@ -59,11 +63,12 @@ await supabase.from('payments_v2').insert({
   description: 'Manual NEUROTESTER subscription granted by admin',
   payment_date: new Date().toISOString(),
   is_system_payment: true,
-  category: 'BONUS'
+  category: 'BONUS',
 })
 ```
 
 ### Balance Top-up (if needed)
+
 ```javascript
 await supabase.from('payments_v2').insert({
   telegram_id: '691324065',
@@ -78,7 +83,7 @@ await supabase.from('payments_v2').insert({
   description: 'Manual admin grant of 50000 stars',
   payment_date: new Date().toISOString(),
   is_system_payment: true,
-  category: 'BONUS'
+  category: 'BONUS',
 })
 ```
 
@@ -87,6 +92,7 @@ await supabase.from('payments_v2').insert({
 ## Manual Verification Commands
 
 ### Check User in Database
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "
 const { supabase } = require(\"./dist/core/supabase/client.js\");
@@ -105,6 +111,7 @@ const { supabase } = require(\"./dist/core/supabase/client.js\");
 ```
 
 ### Check Balance
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "
 const { getUserBalance } = require(\"./dist/core/supabase/getUserBalance.js\");
@@ -117,6 +124,7 @@ const { getUserBalance } = require(\"./dist/core/supabase/getUserBalance.js\");
 ```
 
 ### Check Subscription
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "
 const { getUserDetailsSubscription } = require(\"./dist/core/supabase/getUserDetailsSubscription.js\");
@@ -129,6 +137,7 @@ const { getUserDetailsSubscription } = require(\"./dist/core/supabase/getUserDet
 ```
 
 ### Check Payment History
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'cd /root/bot-farm && node -e "
 const { supabase } = require(\"./dist/core/supabase/client.js\");
@@ -152,12 +161,14 @@ const { supabase } = require(\"./dist/core/supabase/client.js\");
 ## Expected Results
 
 ### Before Actions
+
 - **User Exists**: TBD
 - **Current Balance**: TBD stars
 - **Subscription Type**: TBD
 - **Subscription Active**: TBD
 
 ### After Actions
+
 - **User Exists**: YES ✓
 - **Current Balance**: ≥ 50,000 stars ✓
 - **Subscription Type**: NEUROTESTER ✓
@@ -180,6 +191,7 @@ const { supabase } = require(\"./dist/core/supabase/client.js\");
 ## Database Schema Reference
 
 ### `users` table
+
 ```sql
 - id: bigint (primary key)
 - telegram_id: text (unique, indexed)
@@ -191,6 +203,7 @@ const { supabase } = require(\"./dist/core/supabase/client.js\");
 ```
 
 ### `payments_v2` table
+
 ```sql
 - id: bigint (primary key)
 - telegram_id: text (indexed)
@@ -214,19 +227,25 @@ const { supabase } = require(\"./dist/core/supabase/client.js\");
 ## Troubleshooting
 
 ### User Not Found in Database
+
 **Solution**: User may need to start the bot first. Ask user to send `/start` command.
 
 ### Balance Not Updating
+
 **Solution**: Check `getUserBalance()` function and ensure `get_user_balance` SQL function is working.
 
 ### Subscription Not Activating
+
 **Solution**: Verify payment record in `payments_v2` has:
+
 - `status: 'COMPLETED'`
 - `subscription_type: 'NEUROTESTER'`
 - Valid `payment_date`
 
 ### Access Still Denied After Grant
+
 **Solution**:
+
 1. Check bot is using latest code with MODE logic
 2. Restart bot if needed
 3. Verify RLS policies allow user access

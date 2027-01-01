@@ -19,8 +19,7 @@ import path from 'node:path'
  * утверждения опираются: «токен привязан к устройству» меняет решение о том,
  * сколько он живёт и что делать при краже.
  */
-const ЧИТАТЬ = (о: string) =>
-  fs.readFileSync(path.join(__dirname, о), 'utf8')
+const ЧИТАТЬ = (о: string) => fs.readFileSync(path.join(__dirname, о), 'utf8')
 /** Без комментариев: рассказ о снятом обещании обязан остаться в коде. */
 const БЕЗ_ПРОЗЫ = (s: string) =>
   s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
@@ -56,7 +55,7 @@ describe('записанный ключ устройства теперь раб
   )
 
   it('обмен требует совпадения, если ключ у сессии записан', () => {
-    expect(БЛОК).toContain('const записанный = String(s.device_pubkey ?? \'\')')
+    expect(БЛОК).toContain("const записанный = String(s.device_pubkey ?? '')")
     expect(БЛОК).toMatch(/if \(записанный\)/)
     expect(БЛОК).toContain('deviceThumbprint(body)')
   })

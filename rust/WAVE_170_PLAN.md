@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-16  
 **Focus:** Financial precision at gateway boundaries, deserialization hardening, background task supervision, batch query safety  
-**Literature:** Microsoft *Async Rust: From Futures to Production* Ch.13 (supervisor loops, `JoinSet`), Stripe API precision docs (minor units), OWASP Deserialization Cheat Sheet.
+**Literature:** Microsoft _Async Rust: From Futures to Production_ Ch.13 (supervisor loops, `JoinSet`), Stripe API precision docs (minor units), OWASP Deserialization Cheat Sheet.
 
 ---
 

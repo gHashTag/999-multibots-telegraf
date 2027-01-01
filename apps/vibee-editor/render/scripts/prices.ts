@@ -12,7 +12,8 @@ const цены = модельныеЦены()
 const строки = Object.entries(цены).sort((a, b) => a[1] - b[1])
 console.log('моделей с ценой:', строки.length)
 for (const [ид, токены] of строки) {
-  const единица = (ЕДИНИЦА_ЦЕНЫ as Record<string, string>)[ид.replace('kie/', '')] ?? ''
+  const единица =
+    (ЕДИНИЦА_ЦЕНЫ as Record<string, string>)[ид.replace('kie/', '')] ?? ''
   console.log(
     String(токены).padStart(5),
     посекунднаяМодель(ид) ? '/с' : '  ',

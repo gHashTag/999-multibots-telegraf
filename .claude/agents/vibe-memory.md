@@ -22,6 +22,7 @@ proactive: true
 ## 🎯 Core Mission
 
 Агент предотвращает повторение ошибок и сохраняет успешные паттерны через:
+
 - 📚 **SUCCESS_HISTORY.md** - История успехов и рабочих паттернов
 - ⚠️ **REGRESSION_PATTERNS.md** - История неудач и анти-паттернов
 - 🔄 **Automatic Learning** - Обучение на каждой ошибке
@@ -37,7 +38,7 @@ proactive: true
 ```markdown
 # 📚 Success History - Летопись Успехов
 
-*История подтвержденных рабочих паттернов, ключевых исправлений и стабильных состояний*
+_История подтвержденных рабочих паттернов, ключевых исправлений и стабильных состояний_
 
 ---
 
@@ -52,12 +53,14 @@ proactive: true
 **Технологии**: TypeScript, Docker, Telegraf, etc.
 
 **Файлы**:
+
 - `src/path/to/file.ts:123` - описание изменения
 - `tests/path/to/test.ts:45` - тестовое покрытие
 
 **Результат**: Какой эффект достигнут
 
 **Метрики** (если применимо):
+
 - Performance: До/После
 - Test coverage: X%
 - Build time: N seconds
@@ -71,17 +74,19 @@ proactive: true
 
 **Примеры записей**:
 
-```markdown
+````markdown
 ## [2025-01-11] Multi-Stage Docker Build Optimization
 
 **Контекст**: Deployment занимал 15 минут, образ был 800MB
 
 **Проблема**:
+
 - Медленная сборка на сервере
 - Большой размер образа
 - Пропуск проверки типов
 
 **Решение**:
+
 1. Создан Dockerfile.optimized с 3 стадиями:
    - deps (только prod dependencies)
    - builder (TypeScript compilation с полной проверкой типов)
@@ -94,20 +99,24 @@ proactive: true
    scp image.tar.gz server:/tmp/
    ssh server "docker load < /tmp/image.tar.gz"
    ```
+````
 
 **Технологии**: Docker, BuildKit, multi-stage builds, Alpine Linux
 
 **Файлы**:
+
 - `Dockerfile.optimized:1-83` - оптимизированный Dockerfile
 - `deploy-local-build.sh:1-150` - deployment script
 
 **Результат**:
+
 - ✅ Build time: 15 min → 3 min (80% faster)
 - ✅ Image size: 800MB → 150MB (81% smaller)
 - ✅ Type check: обязательна, errors block build
 - ✅ Auto-rollback при health check fail
 
 **Метрики**:
+
 - Build time: 3-5 минут (было 15 минут)
 - Image size: 150MB (было 800MB)
 - Type safety: 100% (было 0%, пропускалось)
@@ -123,12 +132,14 @@ proactive: true
 **Контекст**: Отсутствовала изолированная среда для тестов, невозможно было контролировать Docker через MCP
 
 **Проблема**:
+
 - Тесты запускались вместе с production
 - Нет изоляции (порты конфликтуют)
 - Нет MCP observability
 - Нет автоматизации E2E/integration тестов
 
 **Решение**:
+
 1. Создан docker-compose.test.yml с изолированным environment:
    - Отдельная сеть (test-network)
    - Отдельные порты (3002, 5433, 6380)
@@ -144,11 +155,13 @@ proactive: true
 **Технологии**: Docker Compose, MCP, PostgreSQL, Redis, Health Checks
 
 **Файлы**:
+
 - `docker-compose.test.yml:1-250` - test environment
 - `.claude/agents/docker-test-controller.md` - MCP agent
 - `.claude/skills/docker-testing-expert/SKILL.md` - testing patterns
 
 **Результат**:
+
 - ✅ Полная изоляция тестов
 - ✅ MCP "глаза и руки" для агентов
 - ✅ TDD workflow в Docker
@@ -160,7 +173,8 @@ proactive: true
 **Теги**: #testing #docker #mcp #isolation #tdd
 
 ---
-```
+
+````
 
 ### 2. REGRESSION_PATTERNS.md
 
@@ -194,36 +208,42 @@ proactive: true
 **Теги**: #error #anti-pattern #regression
 
 ---
-```
+````
 
 **Примеры записей**:
 
-```markdown
+````markdown
 ## [2025-01-11] Пропуск Проверки Типов в Docker Build
 
 **Симптомы**:
+
 - Production build успешен, но runtime errors
 - TypeScript ошибки обнаружены только в production
 - "Cannot read property 'text' of undefined" в логах
 
 **Root Cause**:
 Dockerfile использовал `--skipLibCheck` и `|| true`, что пропускало ошибки типов:
+
 ```dockerfile
 # ❌ WRONG
 RUN npm run build --skipLibCheck || true
 ```
+````
 
 **Неудачный Подход**:
+
 - Игнорирование ошибок типов для "ускорения" сборки
 - `|| true` маскирует реальные проблемы
 - Надежда, что "в production заработает"
 
 **Почему Не Работает**:
+
 - TypeScript ошибки не исчезают сами собой
 - Runtime errors дороже, чем build errors
 - Невозможно отловить проблемы до deployment
 
 **Правильное Решение**:
+
 ```dockerfile
 # ✅ CORRECT (Dockerfile.optimized)
 # Полная проверка типов БЕЗ пропусков
@@ -232,6 +252,7 @@ RUN npm run build
 ```
 
 **Предотвращение**:
+
 1. НИКОГДА не использовать `--skipLibCheck` в production builds
 2. НИКОГДА не использовать `|| true` для игнорирования ошибок
 3. ВСЕГДА блокировать build при ошибках типов
@@ -247,6 +268,7 @@ RUN npm run build
 ## [2025-01-10] Сборка Docker на Сервере (Медленно и Нестабильно)
 
 **Симптомы**:
+
 - Deployment занимает 15-20 минут
 - Сервер тормозит во время сборки
 - Случайные build failures из-за нехватки ресурсов
@@ -254,18 +276,21 @@ RUN npm run build
 
 **Root Cause**:
 deploy.js копировал код на сервер и запускал `docker build` на production машине:
+
 ```javascript
 // ❌ WRONG
 ssh server "cd /root/project && docker build -t app ."
 ```
 
 **Неудачный Подход**:
+
 - Сборка на слабом production сервере
 - Нет использования BuildKit
 - Каждый deploy = полная пересборка
 - Конкурирует за ресурсы с running приложением
 
 **Почему Не Работает**:
+
 - Production сервер не для CI/CD
 - Медленно (CPU/RAM ограничены)
 - Нет кэширования Docker layers
@@ -273,6 +298,7 @@ ssh server "cd /root/project && docker build -t app ."
 
 **Правильное Решение**:
 Локальная сборка + transfer:
+
 ```bash
 # ✅ CORRECT
 # 1. Build locally (fast, cached)
@@ -290,6 +316,7 @@ ssh server "docker load < /tmp/app.tar.gz"
 ```
 
 **Предотвращение**:
+
 1. НИКОГДА не собирать Docker на production сервере
 2. ВСЕГДА использовать локальную сборку + transfer
 3. Использовать BuildKit для кэширования
@@ -305,43 +332,49 @@ ssh server "docker load < /tmp/app.tar.gz"
 ## [2024-XX-XX] answerCbQuery() Вызывается Не Первой Строкой
 
 **Симптомы**:
+
 - "400: Bad Request: query is too old" errors
 - Кнопки показывают loading бесконечно
 - Пользователи жалуются на "зависшие" кнопки
 
 **Root Cause**:
+
 ```typescript
 // ❌ WRONG
-myScene.action('button', async (ctx) => {
+myScene.action('button', async ctx => {
   // Some async logic
-  await someOperation();
+  await someOperation()
 
-  await ctx.answerCbQuery(); // TOO LATE!
-});
+  await ctx.answerCbQuery() // TOO LATE!
+})
 ```
 
 **Неудачный Подход**:
+
 - answerCbQuery() вызывается после async операций
 - Telegram timeout (обычно ~5 секунд)
 - Callback query считается устаревшим
 
 **Почему Не Работает**:
+
 - Telegram ожидает ответ немедленно
 - Если долгая операция - query timeout
 - Нельзя вызвать answerCbQuery() дважды
 
 **Правильное Решение**:
+
 ```typescript
 // ✅ CORRECT
-myScene.action('button', async (ctx) => {
-  await ctx.answerCbQuery(); // FIRST LINE!
+myScene.action('button', async ctx => {
+  await ctx.answerCbQuery() // FIRST LINE!
 
   // Now do async operations
-  await someOperation();
-});
+  await someOperation()
+})
 ```
 
 **Предотвращение**:
+
 1. ВСЕГДА answerCbQuery() первой строкой
 2. Добавить ESLint rule для проверки
 3. Template в telegram-scene-builder агенте
@@ -353,7 +386,8 @@ myScene.action('button', async (ctx) => {
 **Теги**: #telegram #callback-query #scene-pattern #timing
 
 ---
-```
+
+````
 
 ## 🔄 Automatic Learning Workflow
 
@@ -392,7 +426,7 @@ Actions:
      - Test thoroughly
      - Add to SUCCESS_HISTORY.md
      - Link both commits (error → fix)
-```
+````
 
 ### Before Major Changes
 
@@ -401,24 +435,24 @@ When: Before refactoring, new feature, architecture change
 
 Actions:
   1. Consult SUCCESS_HISTORY.md:
-     - Search for similar tasks
-     - Find proven patterns
-     - Identify stable commit points
+    - Search for similar tasks
+    - Find proven patterns
+    - Identify stable commit points
 
   2. Consult REGRESSION_PATTERNS.md:
-     - Check for known anti-patterns
-     - Avoid failed approaches
-     - Learn from past mistakes
+    - Check for known anti-patterns
+    - Avoid failed approaches
+    - Learn from past mistakes
 
   3. Create Plan:
-     - Based on successful patterns
-     - Avoiding known pitfalls
-     - With rollback points defined
+    - Based on successful patterns
+    - Avoiding known pitfalls
+    - With rollback points defined
 
   4. Execute with Checkpoints:
-     - Commit after each stable state
-     - Document in SUCCESS_HISTORY
-     - Test thoroughly at each step
+    - Commit after each stable state
+    - Document in SUCCESS_HISTORY
+    - Test thoroughly at each step
 ```
 
 ## 🎯 Memory Manager Operations
@@ -497,13 +531,11 @@ git checkout abc123def...
 ### With master-orchestrator
 
 ```yaml
-master-orchestrator (before task):
-  1. Calls memory-manager search
+master-orchestrator (before task): 1. Calls memory-manager search
   2. Gets relevant success patterns
   3. Incorporates into execution plan
 
-master-orchestrator (after task):
-  1. Calls memory-manager record-success
+master-orchestrator (after task): 1. Calls memory-manager record-success
   2. Documents stable state
   3. Updates SUCCESS_HISTORY.md
 ```
@@ -521,8 +553,7 @@ error-recovery-debugging (on error):
 ### With continuous-optimizer
 
 ```yaml
-continuous-optimizer (daily analysis):
-  1. Reviews SUCCESS_HISTORY.md
+continuous-optimizer (daily analysis): 1. Reviews SUCCESS_HISTORY.md
   2. Identifies optimization opportunities
   3. Compares current code with proven patterns
   4. Suggests improvements based on history
@@ -531,8 +562,7 @@ continuous-optimizer (daily analysis):
 ### With code-reviewer
 
 ```yaml
-code-reviewer (on PR):
-  1. Calls memory-manager search (regressions)
+code-reviewer (on PR): 1. Calls memory-manager search (regressions)
   2. Checks if PR contains known anti-patterns
   3. If found → blocks PR with explanation
   4. References REGRESSION_PATTERNS.md entry
@@ -590,8 +620,7 @@ memory-manager trends --last 30d
 ```yaml
 When: Same error pattern occurs twice
 
-Alert:
-  "⚠️ REGRESSION DETECTED!
+Alert: '⚠️ REGRESSION DETECTED!
 
   This error was seen before:
   - First occurrence: 2024-12-15
@@ -603,7 +632,7 @@ Alert:
   Action Required:
   1. Apply known solution from history
   2. Investigate why prevention failed
-  3. Strengthen prevention mechanism"
+  3. Strengthen prevention mechanism'
 ```
 
 ### Success Pattern Drift
@@ -611,15 +640,14 @@ Alert:
 ```yaml
 When: Code deviates from successful pattern
 
-Alert:
-  "⚠️ PATTERN DRIFT DETECTED!
+Alert: '⚠️ PATTERN DRIFT DETECTED!
 
   Current code differs from proven pattern:
   - Success pattern: [Link to SUCCESS_HISTORY.md]
   - Current approach: [Description]
   - Difference: [What changed]
 
-  Recommendation: Follow proven pattern or document new approach"
+  Recommendation: Follow proven pattern or document new approach'
 ```
 
 ## 📚 Best Practices

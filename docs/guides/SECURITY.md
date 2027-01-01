@@ -15,23 +15,27 @@ If you discover a security vulnerability in this project, please follow these st
 ## Security Controls
 
 ### Access Control
+
 - All API endpoints are protected with authentication
 - Bot tokens and API keys are stored as environment variables
-- Sensitive operations require admin privileges 
+- Sensitive operations require admin privileges
 
 ### Data Protection
+
 - All secrets are stored encrypted at rest
 - Communication uses HTTPS/TLS
 - Sensitive data is not logged
 - Regular security scans are performed
 
 ### Code Security
+
 - Dependencies are regularly updated
 - Security advisories are monitored
 - Code undergoes security review before deployment
 - Pre-commit hooks check for secrets
 
-### Infrastructure Security  
+### Infrastructure Security
+
 - Production systems are hardened
 - Access logs are maintained
 - Regular backups are performed
@@ -40,18 +44,21 @@ If you discover a security vulnerability in this project, please follow these st
 ## Security Practices
 
 ### Secret Management
+
 - No secrets in code/git history
 - Secrets rotation policy
 - Access to secrets is logged
 - Secure secret distribution process
 
 ### Secure Development
+
 - Security training for developers
 - Code review focuses on security
 - Static analysis tools
 - Security testing in CI/CD
 
 ### Incident Response
+
 1. Immediate assessment
 2. Contain the issue
 3. Fix vulnerabilities
@@ -59,7 +66,9 @@ If you discover a security vulnerability in this project, please follow these st
 5. Security improvements
 
 ### Security Updates
+
 Security patches will be released:
+
 - Critical: Within 24 hours
 - High: Within 48 hours
 - Medium: Within 1 week

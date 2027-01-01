@@ -80,7 +80,9 @@ describe('hive roles', () => {
       expect(v.role).toBe('bee')
       expect(v.bots).toEqual([])
       expect(canSeePerson(v, '777')).toBe(false)
-      expect(canSeePerson(v, ''), 'an empty caller sees an empty person').toBe(false)
+      expect(canSeePerson(v, ''), 'an empty caller sees an empty person').toBe(
+        false
+      )
     }
   })
 
@@ -126,9 +128,9 @@ describe('hive roles', () => {
      */
     expect(botFilter(await visibilityOf('100', source({})))).toBeNull()
     expect(botFilter(await visibilityOf('777', source({})))).toEqual([])
-    expect(botFilter(await visibilityOf('200', source({ '200': ['b'] })))).toEqual([
-      'b',
-    ])
+    expect(
+      botFilter(await visibilityOf('200', source({ '200': ['b'] })))
+    ).toEqual(['b'])
   })
 
   it('an empty bot name does not pass as "any"', async () => {

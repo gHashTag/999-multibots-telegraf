@@ -10,6 +10,7 @@
 **File:** `rings/SILVER-RING-DB00/src/repository.rs`
 
 Replaced bare `map_err(|e| AppError::Db(...Query(e.to_string())))` with `sanitize_db_error("<op>", e)` in:
+
 - `create_generation` (insert) → `"create_generation"`
 - `update_generation_status` (find_by_id + update) → `"update_generation_status"`
 - `get_generation` (find_by_id) → `"get_generation"`
@@ -25,6 +26,7 @@ Replaced bare `map_err(|e| AppError::Db(...Query(e.to_string())))` with `sanitiz
 **File:** `rings/SILVER-RING-DB00/src/repository.rs`
 
 Replaced bare error mapping in:
+
 - `save_prompt` (insert) → `"save_prompt"`
 - `get_prompt` (one) → `"get_prompt"`
 - `check_subscription` (one) → `"check_subscription"`
@@ -39,6 +41,7 @@ Replaced bare error mapping in:
 **File:** `rings/SILVER-RING-DB00/src/repository.rs`
 
 Replaced bare error mapping in:
+
 - `record_webhook_event` (execute) → `"record_webhook_event"`
 - `has_webhook_event` (count) → `"has_webhook_event"`
 - `get_transactions_by_telegram_id` (cursor resolve + all) → `"get_transactions_by_telegram_id_cursor"` / `"get_transactions_by_telegram_id"`

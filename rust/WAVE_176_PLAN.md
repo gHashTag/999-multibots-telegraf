@@ -21,13 +21,17 @@ Date: 2026-06-16
 ## Selected Fixes (3 items)
 
 ### Fix 1: NavigationRouter max entry cap
+
 **File:** `rings/SILVER-RING-TG00/src/navigation.rs`
+
 - Add `MAX_NAVIGATION_ENTRIES: usize = 50_000`.
 - On every `enter()`, after `last_accessed.insert`, check if `self.history.len() > MAX_NAVIGATION_ENTRIES`. If so, find the chat_id with the oldest `last_accessed` timestamp and remove both `history` and `last_accessed` entries.
 - Emit `tracing::warn!` when eviction occurs.
 
 ### Fix 2: f64 provider parameter is_finite() guards
+
 **Files:**
+
 - `rings/GOLD-RING-PR00/src/fal.rs` — `scale` and `guidance_scale`
 - `rings/GOLD-RING-PR00/src/replicate.rs` — `learning_rate`, `guidance_scale`
 - `rings/SILVER-RING-AI00/src/providers/elevenlabs.rs` — `stability`, `similarity_boost`, `style`
@@ -36,7 +40,9 @@ Date: 2026-06-16
 - Reject with `AppError::Validation` if any parameter is `NaN` or `Inf`.
 
 ### Fix 3: Input length caps on text handlers
+
 **Files:**
+
 - `rings/SILVER-RING-SN00/src/payment.rs` — cap `text.len()` before `parse::<f64>()`
 - `rings/SILVER-RING-SN00/src/neuro_coder.rs` — cap prompt length
 - `rings/SILVER-RING-SN00/src/tech_support.rs` — cap support message length

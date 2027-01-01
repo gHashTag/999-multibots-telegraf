@@ -4,9 +4,9 @@
  *
  *   npx remotion render src/index.promo2.ts PromoReelV2 out/promo-v2.mp4 --props=props.json
  */
-import React from 'react';
-import { registerRoot, Composition } from 'remotion';
-import { PromoReelV2, PromoReelV2Schema } from './compositions/PromoReelV2';
+import React from 'react'
+import { registerRoot, Composition } from 'remotion'
+import { PromoReelV2, PromoReelV2Schema } from './compositions/PromoReelV2'
 
 const Root: React.FC = () =>
   React.createElement(Composition, {
@@ -27,6 +27,6 @@ const Root: React.FC = () =>
       ctaFrom: 480,
       botHandle: '@neuro_blogger_bot',
     },
-  });
+  })
 
-registerRoot(Root);
+registerRoot(Root)

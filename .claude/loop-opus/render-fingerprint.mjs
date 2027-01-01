@@ -44,7 +44,10 @@ if (res.error) {
   process.exit(2)
 }
 
-console.log('отпечаток прода: ', res.compositions ?? 'ПОЛЕ ОТСУТСТВУЕТ (правка ещё не задеплоена)')
+console.log(
+  'отпечаток прода: ',
+  res.compositions ?? 'ПОЛЕ ОТСУТСТВУЕТ (правка ещё не задеплоена)'
+)
 console.log('поднят:          ', res.startedAt ?? '—')
 
 if (res.compositions == null) {

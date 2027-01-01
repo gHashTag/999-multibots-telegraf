@@ -14,11 +14,11 @@
 // ===============================
 
 // Re-export the bridge hook as useEditorStore
-export { useEditorStore, useLipSyncProps } from '@/atoms/bridge';
+export { useEditorStore, useLipSyncProps } from '@/atoms/bridge'
 
 // Re-export types
-export type { LipSyncMainProps } from './types';
-export type TabId = 'assets' | 'properties';
+export type { LipSyncMainProps } from './types'
+export type TabId = 'assets' | 'properties'
 
 // Re-export atoms for direct usage (optional, for components that want to migrate)
 export {
@@ -40,4 +40,4 @@ export {
   // History
   undoAtom,
   redoAtom,
-} from '@/atoms';
+} from '@/atoms'

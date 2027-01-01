@@ -1,12 +1,12 @@
-"use client"
+'use client'
 
-import { AnimatePresence, motion } from "framer-motion"
-import { useEffect, useState } from "react"
-import { cn } from "../../lib/utils"
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { cn } from '../../lib/utils'
 
 export const TextFlip = ({
-  text = "Build",
-  words = ["Amazing", "Beautiful", "Modern", "Fast"],
+  text = 'Build',
+  words = ['Amazing', 'Beautiful', 'Modern', 'Fast'],
   duration = 3000,
   className,
 }: {
@@ -19,14 +19,19 @@ export const TextFlip = ({
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => (prevIndex + 1) % words.length)
+      setCurrentIndex(prevIndex => (prevIndex + 1) % words.length)
     }, duration)
 
     return () => clearInterval(interval)
   }, [duration, words.length])
 
   return (
-    <div className={cn("flex items-center gap-2 md:gap-3 flex-wrap justify-center", className)}>
+    <div
+      className={cn(
+        'flex items-center gap-2 md:gap-3 flex-wrap justify-center',
+        className
+      )}
+    >
       <motion.span
         layoutId="subtext"
         className="text-lg font-semibold tracking-tight md:text-2xl text-white"
@@ -41,16 +46,16 @@ export const TextFlip = ({
         <AnimatePresence mode="popLayout">
           <motion.span
             key={currentIndex}
-            initial={{ y: -30, filter: "blur(8px)" }}
+            initial={{ y: -30, filter: 'blur(8px)' }}
             animate={{
               y: 0,
-              filter: "blur(0px)",
+              filter: 'blur(0px)',
             }}
-            exit={{ y: 40, filter: "blur(8px)", opacity: 0 }}
+            exit={{ y: 40, filter: 'blur(8px)', opacity: 0 }}
             transition={{
               duration: 0.4,
             }}
-            className={cn("inline-block whitespace-nowrap")}
+            className={cn('inline-block whitespace-nowrap')}
           >
             {words[currentIndex]}
           </motion.span>

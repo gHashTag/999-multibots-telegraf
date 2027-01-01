@@ -1,1 +1,1 @@
-export { InteractiveCanvas } from './InteractiveCanvas';
+export { InteractiveCanvas } from './InteractiveCanvas'

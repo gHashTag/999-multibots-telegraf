@@ -4,7 +4,9 @@ const supabaseUrl = process.env.SUPABASE_URL || ''
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || ''
 
 if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('❌ SUPABASE_URL или SUPABASE_SERVICE_KEY не найдены в переменных окружения')
+  console.error(
+    '❌ SUPABASE_URL или SUPABASE_SERVICE_KEY не найдены в переменных окружения'
+  )
   process.exit(1)
 }
 
@@ -66,7 +68,9 @@ async function checkUserNeuroModels(telegramId: string) {
     const successfulModels = models.filter(m => m.status === 'SUCCESS')
 
     if (successfulModels.length > 0) {
-      console.log(`\n✅ АКТИВНЫЕ МОДЕЛИ (статус SUCCESS): ${successfulModels.length}`)
+      console.log(
+        `\n✅ АКТИВНЫЕ МОДЕЛИ (статус SUCCESS): ${successfulModels.length}`
+      )
 
       successfulModels.forEach((model, index) => {
         console.log(`\n🎯 АКТИВНАЯ МОДЕЛЬ ${index + 1}:`)
@@ -103,7 +107,6 @@ async function checkUserNeuroModels(telegramId: string) {
     } else {
       console.log('   Записей о генерации нейрофото не найдено')
     }
-
   } catch (error) {
     console.error('❌ Критическая ошибка:', error)
   }
@@ -113,7 +116,9 @@ async function checkUserNeuroModels(telegramId: string) {
  * Проверяет и исправляет проблемы с моделями
  */
 async function fixUserNeuroModels(telegramId: string) {
-  console.log(`\n🔧 Попытка исправления моделей для пользователя: ${telegramId}`)
+  console.log(
+    `\n🔧 Попытка исправления моделей для пользователя: ${telegramId}`
+  )
 
   try {
     // Получаем модели пользователя
@@ -139,7 +144,9 @@ async function fixUserNeuroModels(telegramId: string) {
     // Проверяем trigger words
     console.log('\n1️⃣ ПРОВЕРКА TRIGGER WORDS:')
     models.forEach((model, index) => {
-      console.log(`   ${index + 1}. ${model.model_name}: "${model.trigger_word}"`)
+      console.log(
+        `   ${index + 1}. ${model.model_name}: "${model.trigger_word}"`
+      )
       if (!model.trigger_word || model.trigger_word.length < 3) {
         console.log(`      ⚠️  Trigger word слишком короткий или отсутствует!`)
       }
@@ -173,7 +180,6 @@ async function fixUserNeuroModels(telegramId: string) {
     console.log('   - Используйте фото с хорошим освещением')
     console.log('   - Убедитесь что лицо четко видно')
     console.log('   - Используйте разные ракурсы (5-10 фото)')
-
   } catch (error) {
     console.error('❌ Критическая ошибка при исправлении:', error)
   }

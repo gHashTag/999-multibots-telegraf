@@ -2,7 +2,8 @@ import { createTamagui, createTokens, createFont } from '@tamagui/core'
 
 // Font configuration
 const systemFont = createFont({
-  family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif',
+  family:
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif',
   size: {
     1: 11,
     2: 12,
@@ -269,7 +270,8 @@ export const config = createTamagui({
     heading: systemFont,
     body: systemFont,
     mono: createFont({
-      family: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
+      family:
+        'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
       size: systemFont.size,
       lineHeight: systemFont.lineHeight,
       weight: systemFont.weight,
@@ -290,7 +292,7 @@ export const config = createTamagui({
     desktop: { minWidth: 1024 },
     // Feature queries
     pointerCoarse: { pointer: 'coarse' }, // Touch devices
-    pointerFine: { pointer: 'fine' },     // Mouse devices
+    pointerFine: { pointer: 'fine' }, // Mouse devices
   },
   // Shorthands for faster typing
   shorthands: {

@@ -13,47 +13,50 @@
  * 5. First-frame JPEG preload
  */
 
-import { prefetch } from 'remotion';
-import { preloadVideo } from '@remotion/preload';
-import { selectOptimalFormats, getFormatInfo } from './formatSelector';
-import { behaviorTracker } from './behaviorTracker';
+import { prefetch } from 'remotion'
+import { preloadVideo } from '@remotion/preload'
+import { selectOptimalFormats, getFormatInfo } from './formatSelector'
+import { behaviorTracker } from './behaviorTracker'
 
 interface PrefetchResult {
-  url: string;
-  metadataLoaded: boolean;
-  cached: boolean;
-  prefetched: boolean;
-  firstFrameLoaded: boolean;
-  durationMs: number;
+  url: string
+  metadataLoaded: boolean
+  cached: boolean
+  prefetched: boolean
+  firstFrameLoaded: boolean
+  durationMs: number
 }
 
 interface PrefetchOptions {
-  rangeBytes?: number;       // Default: 1MB
-  preloadFirstFrame?: boolean;
-  checkCache?: boolean;
-  skipIfCached?: boolean;
+  rangeBytes?: number // Default: 1MB
+  preloadFirstFrame?: boolean
+  checkCache?: boolean
+  skipIfCached?: boolean
 }
 
 // Track active prefetches to avoid duplicates
-const activePrefetches = new Set<string>();
-const completedPrefetches = new Map<string, PrefetchResult>();
+const activePrefetches = new Set<string>()
+const completedPrefetches = new Map<string, PrefetchResult>()
 
 /**
  * Add preload link hint to document head
  */
-function addPreloadHint(url: string, type: 'video' | 'image' = 'video'): boolean {
-  if (!url || url.startsWith('blob:')) return false;
+function addPreloadHint(
+  url: string,
+  type: 'video' | 'image' = 'video'
+): boolean {
+  if (!url || url.startsWith('blob:')) return false
 
   // Check if hint already exists
-  const existingHint = document.querySelector(`link[href="${url}"]`);
-  if (existingHint) return true;
+  const existingHint = document.querySelector(`link[href="${url}"]`)
+  if (existingHint) return true
 
-  const link = document.createElement('link');
-  link.rel = 'prefetch';
-  link.href = url;
-  document.head.appendChild(link);
+  const link = document.createElement('link')
+  link.rel = 'prefetch'
+  link.href = url
+  document.head.appendChild(link)
 
-  return true;
+  return true
 }
 
 /**
@@ -62,29 +65,29 @@ function addPreloadHint(url: string, type: 'video' | 'image' = 'video'): boolean
 async function checkIndexedDBCache(url: string): Promise<boolean> {
   try {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('vibee-broll-cache', 1);
-      request.onerror = () => reject(new Error('Failed to open cache DB'));
-      request.onsuccess = () => resolve(request.result);
-    });
+      const request = indexedDB.open('vibee-broll-cache', 1)
+      request.onerror = () => reject(new Error('Failed to open cache DB'))
+      request.onsuccess = () => resolve(request.result)
+    })
 
-    const transaction = db.transaction('broll-blobs', 'readonly');
-    const store = transaction.objectStore('broll-blobs');
-    const index = store.index('url');
+    const transaction = db.transaction('broll-blobs', 'readonly')
+    const store = transaction.objectStore('broll-blobs')
+    const index = store.index('url')
 
-    return new Promise((resolve) => {
-      const request = index.get(url);
+    return new Promise(resolve => {
+      const request = index.get(url)
       request.onsuccess = () => {
-        const entry = request.result;
+        const entry = request.result
         if (entry && entry.expiresAt > Date.now()) {
-          resolve(true);
+          resolve(true)
         } else {
-          resolve(false);
+          resolve(false)
         }
-      };
-      request.onerror = () => resolve(false);
-    });
+      }
+      request.onerror = () => resolve(false)
+    })
   } catch {
-    return false;
+    return false
   }
 }
 
@@ -100,7 +103,7 @@ function getFirstFrameUrl(videoUrl: string): string {
     .replace(/_opt\.mp4$/, '.mp4')
     .replace(/\.av1\.mp4$/, '.mp4')
     .replace(/\.webm$/, '.mp4')
-    .replace(/\.mp4$/, '_first.jpg');
+    .replace(/\.mp4$/, '_first.jpg')
 }
 
 /**
@@ -115,90 +118,95 @@ export async function prefetchVideoParallel(
     preloadFirstFrame = true,
     checkCache = true,
     skipIfCached = true,
-  } = options;
+  } = options
 
   // Check if already prefetching or completed
   if (activePrefetches.has(url)) {
-    return completedPrefetches.get(url) || {
-      url,
-      metadataLoaded: false,
-      cached: false,
-      prefetched: false,
-      firstFrameLoaded: false,
-      durationMs: 0,
-    };
+    return (
+      completedPrefetches.get(url) || {
+        url,
+        metadataLoaded: false,
+        cached: false,
+        prefetched: false,
+        firstFrameLoaded: false,
+        durationMs: 0,
+      }
+    )
   }
 
-  const cached = completedPrefetches.get(url);
-  if (cached) return cached;
+  const cached = completedPrefetches.get(url)
+  if (cached) return cached
 
   // Mark as active
-  activePrefetches.add(url);
-  const startTime = performance.now();
+  activePrefetches.add(url)
+  const startTime = performance.now()
 
   // Build parallel promises
-  const promises: Promise<any>[] = [];
+  const promises: Promise<any>[] = []
 
   // 1. Range request for metadata + first keyframes
   promises.push(
     fetch(url, {
-      headers: { 'Range': `bytes=0-${rangeBytes}` },
+      headers: { Range: `bytes=0-${rangeBytes}` },
       priority: 'high',
     } as RequestInit).catch(() => null)
-  );
+  )
 
   // 2. Add preload link hint (synchronous)
-  const hintAdded = addPreloadHint(url, 'video');
-  promises.push(Promise.resolve(hintAdded));
+  const hintAdded = addPreloadHint(url, 'video')
+  promises.push(Promise.resolve(hintAdded))
 
   // 3. Check IndexedDB cache
   if (checkCache) {
-    promises.push(checkIndexedDBCache(url).catch(() => false));
+    promises.push(checkIndexedDBCache(url).catch(() => false))
   } else {
-    promises.push(Promise.resolve(false));
+    promises.push(Promise.resolve(false))
   }
 
   // 4. Preload first-frame JPEG
   if (preloadFirstFrame) {
-    const firstFrameUrl = getFirstFrameUrl(url);
+    const firstFrameUrl = getFirstFrameUrl(url)
     promises.push(
-      new Promise<boolean>((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(true);
-        img.onerror = () => resolve(false);
-        img.src = firstFrameUrl;
+      new Promise<boolean>(resolve => {
+        const img = new Image()
+        img.onload = () => resolve(true)
+        img.onerror = () => resolve(false)
+        img.src = firstFrameUrl
       })
-    );
-    addPreloadHint(firstFrameUrl, 'image');
+    )
+    addPreloadHint(firstFrameUrl, 'image')
   } else {
-    promises.push(Promise.resolve(false));
+    promises.push(Promise.resolve(false))
   }
 
   // Execute all in parallel
-  const results = await Promise.allSettled(promises);
+  const results = await Promise.allSettled(promises)
 
-  const metadataLoaded = results[0].status === 'fulfilled' && results[0].value !== null;
-  const isCached = results[2].status === 'fulfilled' && results[2].value === true;
-  const firstFrameLoaded = results[3].status === 'fulfilled' && results[3].value === true;
+  const metadataLoaded =
+    results[0].status === 'fulfilled' && results[0].value !== null
+  const isCached =
+    results[2].status === 'fulfilled' && results[2].value === true
+  const firstFrameLoaded =
+    results[3].status === 'fulfilled' && results[3].value === true
 
   // 5. Full prefetch (only if not cached)
-  let prefetched = false;
+  let prefetched = false
   if (!isCached || !skipIfCached) {
     try {
       // Use Remotion's preload API
-      preloadVideo(url);
+      preloadVideo(url)
 
       // Also use Remotion's prefetch for composition use
-      const prefetcher = prefetch(url);
+      const prefetcher = prefetch(url)
 
       // Don't await full prefetch - let it run in background
-      prefetched = true;
+      prefetched = true
     } catch {
-      prefetched = false;
+      prefetched = false
     }
   }
 
-  const durationMs = performance.now() - startTime;
+  const durationMs = performance.now() - startTime
 
   const result: PrefetchResult = {
     url,
@@ -207,13 +215,13 @@ export async function prefetchVideoParallel(
     prefetched,
     firstFrameLoaded,
     durationMs,
-  };
+  }
 
   // Store result and remove from active
-  completedPrefetches.set(url, result);
-  activePrefetches.delete(url);
+  completedPrefetches.set(url, result)
+  activePrefetches.delete(url)
 
-  return result;
+  return result
 }
 
 /**
@@ -222,76 +230,88 @@ export async function prefetchVideoParallel(
  */
 export async function prefetchVideosParallel(
   urls: string[],
-  options: PrefetchOptions & { maxConcurrent?: number; autoSelectFormat?: boolean } = {}
+  options: PrefetchOptions & {
+    maxConcurrent?: number
+    autoSelectFormat?: boolean
+  } = {}
 ): Promise<PrefetchResult[]> {
-  const { maxConcurrent = 3, autoSelectFormat = true, ...prefetchOptions } = options;
+  const {
+    maxConcurrent = 3,
+    autoSelectFormat = true,
+    ...prefetchOptions
+  } = options
 
-  const results: PrefetchResult[] = [];
-  const validUrls = urls.filter((url) => url && !url.startsWith('blob:'));
+  const results: PrefetchResult[] = []
+  const validUrls = urls.filter(url => url && !url.startsWith('blob:'))
 
   // Select optimal formats (VP9/WebM when available, optimized H.264 otherwise)
-  let urlsToFetch = validUrls;
+  let urlsToFetch = validUrls
   if (autoSelectFormat) {
     try {
-      const formatMap = await selectOptimalFormats(validUrls);
-      urlsToFetch = validUrls.map((url) => formatMap.get(url) || url);
+      const formatMap = await selectOptimalFormats(validUrls)
+      urlsToFetch = validUrls.map(url => formatMap.get(url) || url)
 
       // Log format selections
       for (let i = 0; i < validUrls.length; i++) {
         if (validUrls[i] !== urlsToFetch[i]) {
-          const info = getFormatInfo(urlsToFetch[i]);
-          console.log(`[Prefetch] ${validUrls[i]} → ${urlsToFetch[i]} (${info.codec})`);
+          const info = getFormatInfo(urlsToFetch[i])
+          console.log(
+            `[Prefetch] ${validUrls[i]} → ${urlsToFetch[i]} (${info.codec})`
+          )
         }
       }
     } catch (error) {
-      console.warn('[Prefetch] Format selection failed, using original URLs:', error);
+      console.warn(
+        '[Prefetch] Format selection failed, using original URLs:',
+        error
+      )
     }
   }
 
   // Process in batches
   for (let i = 0; i < urlsToFetch.length; i += maxConcurrent) {
-    const batch = urlsToFetch.slice(i, i + maxConcurrent);
+    const batch = urlsToFetch.slice(i, i + maxConcurrent)
     const batchResults = await Promise.all(
-      batch.map((url) => prefetchVideoParallel(url, prefetchOptions))
-    );
-    results.push(...batchResults);
+      batch.map(url => prefetchVideoParallel(url, prefetchOptions))
+    )
+    results.push(...batchResults)
   }
 
-  return results;
+  return results
 }
 
 /**
  * Clear prefetch tracking (for testing)
  */
 export function clearPrefetchCache(): void {
-  activePrefetches.clear();
-  completedPrefetches.clear();
+  activePrefetches.clear()
+  completedPrefetches.clear()
 }
 
 /**
  * Get prefetch stats
  */
 export function getPrefetchStats(): {
-  active: number;
-  completed: number;
-  cached: number;
+  active: number
+  completed: number
+  cached: number
 } {
-  const cached = [...completedPrefetches.values()].filter((r) => r.cached).length;
+  const cached = [...completedPrefetches.values()].filter(r => r.cached).length
   return {
     active: activePrefetches.size,
     completed: completedPrefetches.size,
     cached,
-  };
+  }
 }
 
 /**
  * Segment interface for behavior tracking
  */
 interface Segment {
-  id: string;
-  url: string;
-  startFrame: number;
-  endFrame: number;
+  id: string
+  url: string
+  startFrame: number
+  endFrame: number
 }
 
 /**
@@ -308,30 +328,33 @@ export async function smartPrefetch(
   options: PrefetchOptions & { maxConcurrent?: number } = {}
 ): Promise<PrefetchResult[]> {
   // Get ML-predicted segments in priority order
-  const priorityUrls = behaviorTracker.getPrefetchPriority(currentFrame, segments);
+  const priorityUrls = behaviorTracker.getPrefetchPriority(
+    currentFrame,
+    segments
+  )
 
   if (priorityUrls.length === 0) {
     // No prediction available, use sequential
     const sequential = segments
-      .filter((s) => s.startFrame > currentFrame)
+      .filter(s => s.startFrame > currentFrame)
       .sort((a, b) => a.startFrame - b.startFrame)
       .slice(0, 3)
-      .map((s) => s.url);
+      .map(s => s.url)
 
-    return prefetchVideosParallel(sequential, options);
+    return prefetchVideosParallel(sequential, options)
   }
 
-  console.log('[SmartPrefetch] Predicted priority:', priorityUrls);
+  console.log('[SmartPrefetch] Predicted priority:', priorityUrls)
 
   // Prefetch in priority order
-  return prefetchVideosParallel(priorityUrls, options);
+  return prefetchVideosParallel(priorityUrls, options)
 }
 
 /**
  * Track segment view for ML model
  */
 export function trackSegmentView(segment: Segment): void {
-  behaviorTracker.trackSegmentStart(segment);
+  behaviorTracker.trackSegmentStart(segment)
 }
 
 /**
@@ -342,7 +365,7 @@ export function trackSegmentComplete(
   watchedDuration: number,
   completed: boolean
 ): void {
-  behaviorTracker.trackSegmentEnd(segmentId, watchedDuration, completed);
+  behaviorTracker.trackSegmentEnd(segmentId, watchedDuration, completed)
 }
 
-export default prefetchVideoParallel;
+export default prefetchVideoParallel

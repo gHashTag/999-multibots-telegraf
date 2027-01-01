@@ -27,10 +27,10 @@ const STAGE_NAMES = {
   [SPEC.STAGE_SMOKE_FAILED]: 'smoke-failed',
 }
 
-const flag = (name) => {
+const flag = name => {
   // Facts arrive as --name=1 / --name=0 single tokens; an absent flag is a
   // probe that never ran (null -> given=false -> the spec fails it closed).
-  const tok = process.argv.find((a) => a.startsWith(`--${name}=`))
+  const tok = process.argv.find(a => a.startsWith(`--${name}=`))
   if (tok === undefined) return null
   return tok.slice(name.length + 3) === '1'
 }
@@ -59,5 +59,7 @@ const rollback = LOGIC.rollbackRequired(
   previousKept
 )
 
-console.log(`DEPLOY-GATE stage=${STAGE_NAMES[stage]} rollback=${rollback ? 'required' : 'no'}`)
+console.log(
+  `DEPLOY-GATE stage=${STAGE_NAMES[stage]} rollback=${rollback ? 'required' : 'no'}`
+)
 process.exit(stage === SPEC.STAGE_SHIPPED && !rollback ? 0 : 1)

@@ -31,6 +31,7 @@ def api_all(table, params=""):
 ## Key Queries
 
 ### Load all data
+
 ```python
 avatars = api_all("avatars", "select=telegram_id,bot_name")
 income = api_all("payments_v2", "select=telegram_id,bot_name,type,amount,stars,currency,payment_method,service_type,cost&type=eq.MONEY_INCOME")
@@ -38,11 +39,13 @@ outcome = api_all("payments_v2", "select=telegram_id,bot_name,type,amount,stars,
 ```
 
 ### Real payment methods (money goes to owner)
+
 ```python
 REAL = {'Telegram', 'Robokassa', 'TON_NATIVE', 'X402', 'CryptoBot'}
 ```
 
 ### Income calculation
+
 ```python
 # For RUB payments: use 'amount' field (real rubles)
 # For XTR payments: use 'stars' field
@@ -57,6 +60,7 @@ else:  # XTR, STARS
 ```
 
 ### Currency conversion
+
 ```python
 STAR_USD = 0.016    # 1 star = $0.016
 USD_RUB = 91        # 1 USD = 91 RUB
@@ -67,6 +71,7 @@ USD_RUB = 91        # 1 USD = 91 RUB
 ```
 
 ### Cost calculation
+
 ```python
 # MONEY_OUTCOME records: 'stars' field = cost in stars
 # Group by service_type for breakdown
@@ -84,11 +89,11 @@ cost_by_service[service_type] += stars
       Telegram Stars: {stars}⭐ = {stars*1.456}₽ = ${stars*0.016}
       Robokassa:                = {rub}₽          = ${rub/91}
       ИТОГО:                    = {total_rub}₽    = ${total_usd}
-   
+
    💸 СЕБЕСТОИМОСТЬ AI:
       {service}: {cost}⭐ = {cost*1.456}₽ = ${cost*0.016}
       ИТОГО:    {total_cost}⭐ = {cost_rub}₽ = ${cost_usd}
-   
+
    📊 ПРИБЫЛЬ: {profit_rub}₽ = ${profit_usd} ({margin}%)
    ⚠️  ДОЛГ:    {cost_rub}₽ = ${cost_usd}
 ```

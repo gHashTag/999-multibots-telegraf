@@ -550,10 +550,7 @@ export interface ReelDeps {
   workDir: string
   log: Log
   /** img2img. Injected because the still leg is already shipped elsewhere. */
-  editImage: (o: {
-    prompt: string
-    imageUrl: string
-  }) => Promise<{
+  editImage: (o: { prompt: string; imageUrl: string }) => Promise<{
     ok: boolean
     url?: string
     credits?: number | null

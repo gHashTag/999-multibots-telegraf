@@ -3,14 +3,14 @@ const https = require('https')
 const { URL } = require('url')
 
 console.log('🔍 АНАЛИЗ ОШИБКИ ROBOKASSA')
-console.log('=' .repeat(60))
+console.log('='.repeat(60))
 console.log('')
 
 // Ошибка из предыдущего ответа
 const errorInfo = {
   code: 29,
   message: 'No payment methods available',
-  description: 'Error code: 29'
+  description: 'Error code: 29',
 }
 
 console.log('📋 Информация об ошибке:')
@@ -62,7 +62,7 @@ console.log('   - Возможно включен тестовый режим')
 console.log('   - Для реальных платежей нужен рабочий режим')
 console.log('')
 
-console.log('=' .repeat(60))
+console.log('='.repeat(60))
 console.log('✅ ВЫВОД: Код генерируется ПРАВИЛЬНО!')
 console.log('❌ ПРОБЛЕМА: В настройках мерчанта Robokassa')
-console.log('=' .repeat(60))
+console.log('='.repeat(60))

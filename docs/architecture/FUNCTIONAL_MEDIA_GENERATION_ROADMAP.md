@@ -1,6 +1,7 @@
 # 🎯 FUNCTIONAL MEDIA GENERATION ARCHITECTURE ROADMAP
 
 ## 📋 Executive Summary
+
 **Цель**: Переписать архитектуру генерации медиа (видео, фото, аудио) в функциональном стиле с полным покрытием тестами
 **Статус**: 🚧 В работе
 **Приоритет**: 🔴 КРИТИЧНЫЙ
@@ -10,6 +11,7 @@
 ## 🎨 АРХИТЕКТУРНЫЙ ВИДЕНИЕ
 
 ### Целевое состояние:
+
 ```
 Functional Media Generation Pipeline
 ├── Core Types & Schemas (io-ts)
@@ -45,12 +47,14 @@ Functional Media Generation Pipeline
 ## 🔍 АНАЛИЗ ТЕКУЩЕГО СОСТОЯНИЯ
 
 ### ✅ Что уже есть:
+
 - `UniversalProviderManager` - базовая архитектура
 - `KieAiProvider` - видео провайдер
 - Функции генерации в разных модулях
 - Единичные тесты (например, `generateImageToVideo.test.ts`)
 
 ### ❌ Проблемы:
+
 1. **Классовая архитектура** вместо функциональной
 2. **Разрозненные провайдеры** по разным папкам
 3. **Смешанная ответственность** (логика + побочные эффекты)
@@ -65,8 +69,10 @@ Functional Media Generation Pipeline
 ## 🛠️ ROADMAP ВЫПОЛНЕНИЯ
 
 ### ЭТАП 1: Foundations (1 неделя)
+
 **Ответственный**: Functional Architecture Agent
 **Задачи**:
+
 - [ ] Создать типы с io-ts (VideoRequest, ImageRequest, AudioRequest)
 - [ ] Создать схемы валидации
 - [ ] Создать Result/Either типы для error handling
@@ -74,8 +80,10 @@ Functional Media Generation Pipeline
 - [ ] Настроить Jest + Vitest + ts-auto-mock для тестирования
 
 ### ЭТАП 2: Provider Adapters (2 недели)
+
 **Ответственный**: Provider Adapter Agent
 **Задачи**:
+
 - [ ] KieAiAdapter (функциональный стиль)
 - [ ] ReplicateAdapter
 - [ ] ElevenLabsAdapter
@@ -86,8 +94,10 @@ Functional Media Generation Pipeline
 - [ ] Health checks для каждого провайдера
 
 ### ЭТАП 3: Core Generation Functions (2 недели)
+
 **Ответственный**: Core Generation Agent
 **Задачи**:
+
 - [ ] videoGenerationPipeline (functional composition)
 - [ ] imageGenerationPipeline
 - [ ] audioGenerationPipeline
@@ -97,8 +107,10 @@ Functional Media Generation Pipeline
 - [ ] RateLimitingPipeline
 
 ### ЭТАП 4: Pipeline Composition (1 неделя)
+
 **Ответственный**: Pipeline Orchestrator Agent
 **Задачи**:
+
 - [ ] MediaPipeline (универсальный)
 - [ ] ProviderSelector (стратегия выбора)
 - [ ] FallbackStrategy
@@ -108,8 +120,10 @@ Functional Media Generation Pipeline
 - [ ] CachingLayer
 
 ### ЭТАП 5: Testing Infrastructure (2 недели)
+
 **Ответственный**: Test Engineering Agent
 **Задачи**:
+
 - [ ] Unit tests для всех функций (100% coverage)
 - [ ] Integration tests для провайдеров
 - [ ] Property-based tests с fast-check
@@ -120,8 +134,10 @@ Functional Media Generation Pipeline
 - [ ] E2E тесты с реальными провайдерами
 
 ### ЭТАП 6: Migration & Integration (1 неделя)
+
 **Ответственный**: Migration Agent
 **Задачи**:
+
 - [ ] Интеграция с существующими scene'ами
 - [ ] Миграция UniversalProviderManager
 - [ ] Обновление всех endpoints
@@ -134,6 +150,7 @@ Functional Media Generation Pipeline
 ## 📐 ФУНКЦИОНАЛЬНЫЕ ПРИНЦИПЫ
 
 ### 1. **Pure Functions**
+
 ```typescript
 // ❌ Impure
 class VideoProvider {
@@ -160,6 +177,7 @@ const generateVideo: GenerateVideo = (request, config) =>
 ```
 
 ### 2. **Function Composition**
+
 ```typescript
 const videoGenerationPipeline = pipe(
   validateInput,
@@ -171,6 +189,7 @@ const videoGenerationPipeline = pipe(
 ```
 
 ### 3. **Immutability**
+
 ```typescript
 // ❌ Mutable
 let result = await generate()
@@ -178,7 +197,7 @@ result.status = 'processed'
 return result
 
 // ✅ Immutable
-const generateAndProcess = (request) =>
+const generateAndProcess = request =>
   pipe(
     generate(request),
     map(result => ({ ...result, status: 'processed' }))
@@ -186,9 +205,10 @@ const generateAndProcess = (request) =>
 ```
 
 ### 4. **Type Safety**
+
 ```typescript
 // ❌ Weak typing
-function generateVideo(params: any): Promise<any> { }
+function generateVideo(params: any): Promise<any> {}
 
 // ✅ Strong typing
 import { Type } from 'io-ts'
@@ -196,13 +216,14 @@ import { Type } from 'io-ts'
 const VideoRequest = Type.strict({
   prompt: Type.string,
   model: ModelId,
-  duration: Type.number
+  duration: Type.number,
 })
 
 type VideoRequest = TypeOf<typeof VideoRequest>
 ```
 
 ### 5. **Error Handling**
+
 ```typescript
 // ❌ Exceptions
 try {
@@ -214,11 +235,7 @@ try {
 }
 
 // ✅ Result/Either
-pipe(
-  generate(),
-  mapLeft(handleError),
-  fold(sendError, returnSuccess)
-)
+pipe(generate(), mapLeft(handleError), fold(sendError, returnSuccess))
 ```
 
 ---
@@ -226,6 +243,7 @@ pipe(
 ## 🧪 ТЕСТИРОВАНИЕ СТРАТЕГИЯ
 
 ### 1. **Unit Tests (Jest)**
+
 - Pure functions - 100% coverage
 - Providers adapters - 100% coverage
 - Pipeline composition - 100% coverage
@@ -233,17 +251,20 @@ pipe(
 - Helpers - 100% coverage
 
 ### 2. **Integration Tests (Vitest)**
+
 - Provider API integration
 - Database integration
 - External service integration
 - Real provider testing (mocked)
 
 ### 3. **Property-Based Tests (fast-check)**
+
 - Generative testing for all functions
 - Invariant testing
 - Regression testing
 
 ### 4. **E2E Tests (Playwright)**
+
 - Full pipeline testing
 - Real provider flows
 - Error scenarios
@@ -254,16 +275,19 @@ pipe(
 ## 📊 МЕТРИКИ КАЧЕСТВА
 
 ### Code Coverage
+
 - **Unit Tests**: 100% lines, branches, functions
 - **Integration Tests**: 90%+ of code paths
 - **E2E Tests**: All critical user flows
 
 ### Performance
+
 - Pipeline latency: <100ms overhead
 - Provider response time: Real-time monitoring
 - Memory usage: <50MB per request
 
 ### Reliability
+
 - Circuit breaker activation: <1%
 - Provider failover: <5s
 - Error rate: <0.1%
@@ -356,6 +380,7 @@ src/
 ## 🎯 ДЕТАЛЬНЫЕ ЗАДАЧИ
 
 ### 1. Создать Type System
+
 ```typescript
 // Media Types
 export type MediaType = 'video' | 'image' | 'audio' | 'face-swap'
@@ -388,6 +413,7 @@ export type TaskEither<E, A> = () => Promise<Result<A, E>>
 ```
 
 ### 2. Create Provider Adapters
+
 ```typescript
 // KieAiAdapter
 export const KieAiAdapter = (config: KieAiConfig) => ({
@@ -399,8 +425,7 @@ export const KieAiAdapter = (config: KieAiConfig) => ({
       map(processKieAiResponse)
     ),
 
-  healthCheck: (): TaskEither<Error, HealthStatus> =>
-    callKieAiApi('/health')
+  healthCheck: (): TaskEither<Error, HealthStatus> => callKieAiApi('/health'),
 })
 
 // ReplicateAdapter
@@ -411,7 +436,7 @@ export const ReplicateAdapter = (config: ReplicateConfig) => ({
       chain(buildReplicatePayload),
       chain(callReplicateApi),
       map(processReplicateResponse)
-    )
+    ),
 })
 
 // ElevenLabsAdapter
@@ -422,63 +447,63 @@ export const ElevenLabsAdapter = (config: ElevenLabsConfig) => ({
       chain(buildElevenLabsPayload),
       chain(callElevenLabsApi),
       map(processElevenLabsResponse)
-    )
+    ),
 })
 ```
 
 ### 3. Create Pipeline Composition
+
 ```typescript
 // Video Pipeline
-export const videoGenerationPipeline = (
-  providers: ProviderRegistry,
-  config: PipelineConfig
-): MediaPipeline => (request) =>
-  pipe(
-    // Step 1: Validate
-    validateInput(request),
+export const videoGenerationPipeline =
+  (providers: ProviderRegistry, config: PipelineConfig): MediaPipeline =>
+  request =>
+    pipe(
+      // Step 1: Validate
+      validateInput(request),
 
-    // Step 2: Select Provider
-    chain(selectProvider(providers)),
+      // Step 2: Select Provider
+      chain(selectProvider(providers)),
 
-    // Step 3: Check Circuit Breaker
-    chain(checkCircuitBreaker),
+      // Step 3: Check Circuit Breaker
+      chain(checkCircuitBreaker),
 
-    // Step 4: Rate Limit
-    chain(rateLimit(config)),
+      // Step 4: Rate Limit
+      chain(rateLimit(config)),
 
-    // Step 5: Generate
-    chain(callProvider),
+      // Step 5: Generate
+      chain(callProvider),
 
-    // Step 6: Post-process
-    map(postProcess),
+      // Step 6: Post-process
+      map(postProcess),
 
-    // Step 7: Cache result
-    chain(cacheResult),
+      // Step 7: Cache result
+      chain(cacheResult),
 
-    // Step 8: Monitor
-    tap(monitorSuccess),
+      // Step 8: Monitor
+      tap(monitorSuccess),
 
-    // Step 9: Return
-    map(sendResponse)
-  )
+      // Step 9: Return
+      map(sendResponse)
+    )
 
 // Image Pipeline
-export const imageGenerationPipeline = (
-  providers: ProviderRegistry,
-  config: PipelineConfig
-): MediaPipeline => (request) =>
-  pipe(
-    validateInput(request),
-    chain(selectProvider(providers)),
-    chain(checkCircuitBreaker),
-    chain(callProvider),
-    map(postProcess),
-    chain(cacheResult),
-    map(sendResponse)
-  )
+export const imageGenerationPipeline =
+  (providers: ProviderRegistry, config: PipelineConfig): MediaPipeline =>
+  request =>
+    pipe(
+      validateInput(request),
+      chain(selectProvider(providers)),
+      chain(checkCircuitBreaker),
+      chain(callProvider),
+      map(postProcess),
+      chain(cacheResult),
+      map(sendResponse)
+    )
 ```
 
 ### 4. Create Provider Registry
+
 ```typescript
 export const createProviderRegistry = (
   providers: ProviderConfig[]
@@ -510,19 +535,16 @@ export const createProviderRegistry = (
     getProvider: (name: ProviderName) => registry.get(name),
     getProvidersByCapability: (mediaType: MediaType) =>
       Array.from(registry.entries())
-        .filter(([, provider]) =>
-          provider.capabilities.includes(mediaType)
-        )
+        .filter(([, provider]) => provider.capabilities.includes(mediaType))
         .map(([name, provider]) => ({ name, provider })),
     healthCheck: () =>
-      Promise.all(
-        Array.from(registry.values()).map(p => p.healthCheck())
-      )
+      Promise.all(Array.from(registry.values()).map(p => p.healthCheck())),
   }
 }
 ```
 
 ### 5. Create Tests
+
 ```typescript
 // Unit Test Example
 describe('KieAiAdapter', () => {
@@ -562,7 +584,7 @@ describe('Video Generation Pipeline', () => {
   it('should fallback to backup provider on failure', async () => {
     const providers = createProviderRegistry([
       failingProviderConfig,
-      backupProviderConfig
+      backupProviderConfig,
     ])
     const pipeline = videoGenerationPipeline(providers, testConfig)
 
@@ -577,7 +599,7 @@ describe('Video Generation Pipeline', () => {
 describe('Video Generation - Property Tests', () => {
   it('should always return Success or Failure', () => {
     fc.assert(
-      fc.property(fcArbitraryVideoRequest, async (request) => {
+      fc.property(fcArbitraryVideoRequest, async request => {
         const adapter = KieAiAdapter(testConfig)
         const result = await adapter.generateVideo(request)()
 
@@ -588,12 +610,16 @@ describe('Video Generation - Property Tests', () => {
 
   it('should handle timeouts gracefully', () => {
     fc.assert(
-      fc.property(fcArbitraryVideoRequest, fcArbitraryTimeout, async (request, timeout) => {
-        const adapter = KieAiAdapter({ ...testConfig, timeout })
-        const result = await adapter.generateVideo(request)()
+      fc.property(
+        fcArbitraryVideoRequest,
+        fcArbitraryTimeout,
+        async (request, timeout) => {
+          const adapter = KieAiAdapter({ ...testConfig, timeout })
+          const result = await adapter.generateVideo(request)()
 
-        return result._tag === 'Success' || result._tag === 'Failure'
-      })
+          return result._tag === 'Success' || result._tag === 'Failure'
+        }
+      )
     )
   })
 })
@@ -604,8 +630,10 @@ describe('Video Generation - Property Tests', () => {
 ## 🎓 ОБУЧЕНИЕ АГЕНТОВ
 
 ### Agent 1: Functional Architecture Agent
+
 **Ответственный за**: Foundations + Pipeline Composition
 **Обучение**:
+
 - Functional programming patterns in TypeScript
 - fp-ts library patterns
 - io-ts for type validation
@@ -614,8 +642,10 @@ describe('Video Generation - Property Tests', () => {
 - Immutability patterns
 
 ### Agent 2: Provider Adapter Agent
+
 **Ответственный за**: Provider Adapters
 **Обучение**:
+
 - Adapter pattern in functional style
 - API integration patterns
 - Error handling strategies
@@ -624,8 +654,10 @@ describe('Video Generation - Property Tests', () => {
 - Request/Response transformation
 
 ### Agent 3: Test Engineering Agent
+
 **Ответственный за**: Testing Infrastructure
 **Обучение**:
+
 - Jest best practices
 - Vitest advanced features
 - Property-based testing with fast-check
@@ -635,8 +667,10 @@ describe('Video Generation - Property Tests', () => {
 - Performance testing
 
 ### Agent 4: Migration Agent
+
 **Ответственный за**: Migration & Integration
 **Обучение**:
+
 - Migration patterns
 - Backward compatibility
 - Performance profiling
@@ -662,6 +696,7 @@ Week 13: Performance Optimization + Documentation
 ## 🎯 SUCCESS CRITERIA
 
 ### Code Quality
+
 - [ ] 100% unit test coverage
 - [ ] 90%+ integration test coverage
 - [ ] Zero runtime type errors
@@ -669,6 +704,7 @@ Week 13: Performance Optimization + Documentation
 - [ ] Immutable data structures
 
 ### Architecture
+
 - [ ] Providers are swappable
 - [ ] Pipeline is composable
 - [ ] Error handling is consistent
@@ -676,6 +712,7 @@ Week 13: Performance Optimization + Documentation
 - [ ] Performance is optimized
 
 ### Testing
+
 - [ ] Unit tests for all functions
 - [ ] Integration tests for all providers
 - [ ] Property-based tests for critical functions
@@ -683,6 +720,7 @@ Week 13: Performance Optimization + Documentation
 - [ ] Performance benchmarks
 
 ### Migration
+
 - [ ] Backward compatibility maintained
 - [ ] Zero downtime migration
 - [ ] Performance monitoring in place

@@ -3,15 +3,18 @@
 // Preview of item placement on timeline
 // ===============================
 
-import { memo } from 'react';
-import type { GhostPreview } from '@/atoms/timeline';
+import { memo } from 'react'
+import type { GhostPreview } from '@/atoms/timeline'
 
 interface GhostItemProps {
-  preview: GhostPreview;
-  pxPerFrame: number;
+  preview: GhostPreview
+  pxPerFrame: number
 }
 
-export const GhostItem = memo(function GhostItem({ preview, pxPerFrame }: GhostItemProps) {
+export const GhostItem = memo(function GhostItem({
+  preview,
+  pxPerFrame,
+}: GhostItemProps) {
   return (
     <div
       className={`ghost-item ghost-item--${preview.type}`}
@@ -20,5 +23,5 @@ export const GhostItem = memo(function GhostItem({ preview, pxPerFrame }: GhostI
         width: preview.durationInFrames * pxPerFrame,
       }}
     />
-  );
-});
+  )
+})

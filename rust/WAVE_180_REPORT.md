@@ -1,7 +1,7 @@
 # Wave 180 Security Report
 
 Date: 2026-06-16  
-Status: COMPLETE  
+Status: COMPLETE
 
 ## Overview
 
@@ -73,11 +73,11 @@ This wave extends three security patterns: strict deserialization on the core pr
 
 ## Literature Review
 
-| Topic | Reference |
-|-------|-----------|
-| Strict Deserialization for API Contracts | Nygard, *Release It!* 2nd Ed. — Integration Points chapter |
-| State Machine Consistency Under Memory Pressure | Kleppmann, *Designing Data-Intensive Applications* |
-| Observability at Service Boundaries | Google SRE Book, *Site Reliability Engineering* |
+| Topic                                           | Reference                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| Strict Deserialization for API Contracts        | Nygard, _Release It!_ 2nd Ed. — Integration Points chapter |
+| State Machine Consistency Under Memory Pressure | Kleppmann, _Designing Data-Intensive Applications_         |
+| Observability at Service Boundaries             | Google SRE Book, _Site Reliability Engineering_            |
 
 ## Patterns for next wave
 

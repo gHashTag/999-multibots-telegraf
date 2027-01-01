@@ -40,7 +40,11 @@ describe('подпись поста в канал', () => {
   it('вмещается в ограничение Telegram на подпись', () => {
     // sendVideo режет caption на 1024 символах — обрезанная ссылка не
     // открывается вовсе.
-    const long = generateDefaultCaption('Я'.repeat(300), 'О'.repeat(600), 'А'.repeat(100))
+    const long = generateDefaultCaption(
+      'Я'.repeat(300),
+      'О'.repeat(600),
+      'А'.repeat(100)
+    )
     expect(long.length).toBeLessThanOrEqual(1024)
   })
 })

@@ -6,17 +6,17 @@
  */
 
 // Re-export everything from shared fonts module
-export * from '../shared/fonts';
+export * from '../shared/fonts'
 
 // Import types
-import { DEFAULT_FONT_ID } from '../shared/fonts';
+import { DEFAULT_FONT_ID } from '../shared/fonts'
 
 // ============================================================
 // Font Loading (Remotion-specific)
 // ============================================================
 
 // Font cache for loaded fonts
-const fontCache: Map<string, string> = new Map();
+const fontCache: Map<string, string> = new Map()
 
 // Static imports for fonts that can be dynamically loaded
 // (webpack requires static import paths)
@@ -72,20 +72,20 @@ const FONT_LOADERS: Record<string, () => Promise<any>> = {
   RobotoSlab: () => import('@remotion/google-fonts/RobotoSlab'),
   PTMono: () => import('@remotion/google-fonts/PTMono'),
   UbuntuMono: () => import('@remotion/google-fonts/UbuntuMono'),
-};
+}
 
 /**
  * Get list of font IDs that can be loaded
  */
 export function getLoadableFontIds(): string[] {
-  return Object.keys(FONT_LOADERS);
+  return Object.keys(FONT_LOADERS)
 }
 
 /**
  * Check if a font can be loaded
  */
 export function canLoadFont(fontId: string): boolean {
-  return fontId in FONT_LOADERS;
+  return fontId in FONT_LOADERS
 }
 
 /**
@@ -95,38 +95,40 @@ export function canLoadFont(fontId: string): boolean {
 export async function loadCyrillicFont(fontId: string): Promise<string> {
   // Check cache first
   if (fontCache.has(fontId)) {
-    return fontCache.get(fontId)!;
+    return fontCache.get(fontId)!
   }
 
   // Get the loader for this font
-  const loader = FONT_LOADERS[fontId];
+  const loader = FONT_LOADERS[fontId]
 
   if (!loader) {
-    console.warn(`Font ${fontId} not found in loader map, using ${DEFAULT_FONT_ID}`);
-    return loadCyrillicFont(DEFAULT_FONT_ID);
+    console.warn(
+      `Font ${fontId} not found in loader map, using ${DEFAULT_FONT_ID}`
+    )
+    return loadCyrillicFont(DEFAULT_FONT_ID)
   }
 
   try {
-    const fontModule = await loader();
+    const fontModule = await loader()
 
     // Load the font with specific weights and subsets to avoid timeout
     if (fontModule.loadFont) {
       fontModule.loadFont('normal', {
         weights: ['400', '700', '900'],
         subsets: ['cyrillic', 'latin'],
-      });
+      })
     }
 
     // Get the font family string
-    const fontFamily = fontModule.fontFamily || fontId;
+    const fontFamily = fontModule.fontFamily || fontId
 
     // Cache it
-    fontCache.set(fontId, fontFamily);
+    fontCache.set(fontId, fontFamily)
 
-    return fontFamily;
+    return fontFamily
   } catch (error) {
-    console.warn(`Failed to load font ${fontId}:`, error);
+    console.warn(`Failed to load font ${fontId}:`, error)
     // Return fallback
-    return 'Montserrat, sans-serif';
+    return 'Montserrat, sans-serif'
   }
 }

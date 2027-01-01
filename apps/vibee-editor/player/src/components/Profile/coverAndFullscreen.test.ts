@@ -2,10 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
 
-const ШАПКА = fs.readFileSync(
-  path.join(__dirname, 'ProfileHeader.tsx'),
-  'utf8'
-)
+const ШАПКА = fs.readFileSync(path.join(__dirname, 'ProfileHeader.tsx'), 'utf8')
 const СЕТКА = fs.readFileSync(
   path.join(__dirname, 'ProfileTemplatesGrid.tsx'),
   'utf8'
@@ -24,7 +21,7 @@ describe('обложка делается по нажатию, а не всем 
   })
 
   it('нажатие уходит с личностью и на свой маршрут', () => {
-    expect(ШАПКА).toContain("`${API_BASE}/api/profile/cover`")
+    expect(ШАПКА).toContain('`${API_BASE}/api/profile/cover`')
     expect(ШАПКА).toContain('headers: authHeaders()')
   })
 
@@ -44,7 +41,9 @@ describe('плей открывает ролик на весь экран', () =
   it('после старта воспроизведения зовётся разворот', () => {
     // Плитка в сетке — превью размером с ноготь, а нажимают «плей» именно
     // чтобы разглядеть.
-    expect(СЕТКА).toMatch(/await video\.play\(\)[\s\S]{0,900}?void развернуть\(video\)/)
+    expect(СЕТКА).toMatch(
+      /await video\.play\(\)[\s\S]{0,900}?void развернуть\(video\)/
+    )
   })
 
   it('учтён iPhone, где работает только свой способ', () => {
@@ -95,7 +94,7 @@ describe('перевод SOUL — одним нажатием и в поле, а
 
   it('кнопка есть и зовёт свой маршрут с личностью', () => {
     expect(РЕДАКТОР).toContain('На английский')
-    expect(РЕДАКТОР).toContain("`${API_BASE}/api/soul/translate`")
+    expect(РЕДАКТОР).toContain('`${API_BASE}/api/soul/translate`')
     /*
      * ПРОВЕРКА БЫЛА ПЕРЕВЁРНУТА: она ТРЕБОВАЛА дефект.
      *
@@ -108,7 +107,9 @@ describe('перевод SOUL — одним нажатием и в поле, а
      * Тест при этом закреплял именно эту форму — то есть охранял поломку.
      */
     expect(РЕДАКТОР).not.toContain('...authHeaders()')
-    expect(РЕДАКТОР).toContain("authHeaders({ 'Content-Type': 'application/json' })")
+    expect(РЕДАКТОР).toContain(
+      "authHeaders({ 'Content-Type': 'application/json' })"
+    )
   })
 
   it('перевод кладётся в ПОЛЕ, а не сохраняется молча', () => {
@@ -135,7 +136,9 @@ describe('отладочный флаг объявляет себя', () => {
      * видят все. Кнопки и правда только у хозяина — хозяином его сделал флаг.
      */
     expect(СТРАНИЦА).toContain('profile-devflag')
-    expect(СТРАНИЦА).toMatch(/import\.meta\.env\.DEV &&\s*\n?\s*new URLSearchParams/)
+    expect(СТРАНИЦА).toMatch(
+      /import\.meta\.env\.DEV &&\s*\n?\s*new URLSearchParams/
+    )
   })
 
   it('полоса называет, как вернуться к гостевому виду', () => {

@@ -65,7 +65,7 @@ export class WebSocketManager {
         this.startPingInterval()
       }
 
-      this.ws.onmessage = (event) => {
+      this.ws.onmessage = event => {
         try {
           const msg = JSON.parse(event.data) as SyncMessage
 
@@ -81,7 +81,7 @@ export class WebSocketManager {
         }
       }
 
-      this.ws.onclose = (event) => {
+      this.ws.onclose = event => {
         this.stopPingInterval()
         this.onStateChange('disconnected')
 
@@ -90,7 +90,7 @@ export class WebSocketManager {
         }
       }
 
-      this.ws.onerror = (error) => {
+      this.ws.onerror = error => {
         console.error('[WebSocket] Error:', error)
         this.onError('Connection error')
         this.onStateChange('error')
@@ -114,7 +114,9 @@ export class WebSocketManager {
 
     setTimeout(() => {
       if (this.projectId) {
-        console.log(`[WebSocket] Reconnecting... attempt ${this.reconnectAttempts}`)
+        console.log(
+          `[WebSocket] Reconnecting... attempt ${this.reconnectAttempts}`
+        )
         this.connect(this.projectId)
       }
     }, this.reconnectDelay)
@@ -138,7 +140,9 @@ export class WebSocketManager {
     }
   }
 
-  send(message: Omit<SyncMessage, 'timestamp' | 'senderId' | 'projectId'>): void {
+  send(
+    message: Omit<SyncMessage, 'timestamp' | 'senderId' | 'projectId'>
+  ): void {
     const fullMessage: SyncMessage = {
       ...message,
       timestamp: Date.now(),

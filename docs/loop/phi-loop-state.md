@@ -11,6 +11,7 @@ self-recovery. Report inline.
 ## Chosen Pareto lever for tick 1
 
 Bind `automation/agent-conversations` (ratchet law: unbound list only shrinks).
+
 - Domain: render conversations — zero overlap with other writers'
   branches (`access-gate-t27`, `crm-sweep-gate-t27`, `dsh-*`).
 - Measured before: `scripts/t27-specs.json` unbound 11 → 10 after this tick.
@@ -22,8 +23,8 @@ Bind `automation/agent-conversations` (ratchet law: unbound list only shrinks).
    titles, TRINITY line in header block and as last line. `t27c check`:
    0 errors, 0 warnings.
 2. Synced to host: `apps/vibee-editor/render/src/spec/agent-conversations.t27`
-   + `.gen.ts`; logic regenerated: `.logic.ts` (3 fns lowered, 0 not) —
-   `baseSplits`, `idWellFormed`, `conversationAccepted`.
+   - `.gen.ts`; logic regenerated: `.logic.ts` (3 fns lowered, 0 not) —
+     `baseSplits`, `idWellFormed`, `conversationAccepted`.
 3. Host migrated: `apps/vibee-editor/render/src/agent/conversation.ts`
    imports `ID_MIN_LEN`, `ID_MAX_LEN`, `SEP` from `.gen` and `baseSplits`
    from `.logic`; no hand-written copies of the spec's fn.

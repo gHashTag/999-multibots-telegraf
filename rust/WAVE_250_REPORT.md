@@ -19,6 +19,7 @@ Wave 250 continues the DB error sanitization sweep, focusing on three critical o
 `run_migrations` returned raw database migration errors via `e.to_string()`, potentially leaking schema details at startup. Startup errors are particularly dangerous because they may be exposed in logs or crash reports before the application is fully initialized.
 
 **Changes:**
+
 - Replaced the raw error with `sanitize_db_error("run_migrations", e)`.
 
 ---
@@ -31,6 +32,7 @@ Wave 250 continues the DB error sanitization sweep, focusing on three critical o
 `add_balance` executes raw SQL to update user balances. On failure, the raw Postgres error was forwarded to callers, potentially leaking table names (`users`), column names (`balance`, `updated_at`), and SQL fragments.
 
 **Changes:**
+
 - Replaced the raw error with `sanitize_db_error("add_balance", e)`.
 
 ---
@@ -43,6 +45,7 @@ Wave 250 continues the DB error sanitization sweep, focusing on three critical o
 `create_transaction` inserts payment records into the database. On failure, raw constraint violation errors were forwarded to callers, potentially leaking table structure, constraint names, and column information.
 
 **Changes:**
+
 - Replaced the raw error with `sanitize_db_error("create_transaction", e)`.
 
 ---
@@ -62,12 +65,15 @@ Zero errors, zero warnings.
 ## Cooperation Variants for Next Wave
 
 ### Variant A — Remaining DB error sanitization sweep
+
 Apply `sanitize_db_error` to the remaining ~30 DB error sites in `repository.rs`.
 
 ### Variant B — Webhook payload status validation
+
 Add explicit validation for unexpected `status` values in Replicate webhook payloads.
 
 ### Variant C — Payment callback input hardening
+
 Add additional input validation (e.g., regex for inv_id format) in `robokassa_callback`.
 
 ---

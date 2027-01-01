@@ -383,8 +383,7 @@ describe('the memory calls from the bot', () => {
     const r = await mirrorDm(OWNER, '900000001', 'Pilot', msgs)
     expect(r).toEqual({ ok: true, fresh: 2, zep: 2 })
     expect(calls[0].url).toBe(
-      'https://app.t27.ai/api/crm/mirror?telegram_id=' +
-        OWNER
+      'https://app.t27.ai/api/crm/mirror?telegram_id=' + OWNER
     )
     expect(calls[0].method).toBe('POST')
     expect(calls[0].headers['X-Api-Key']).toBeTruthy()

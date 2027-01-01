@@ -1,26 +1,26 @@
 // Cache Service for Script Generation
 // Uses localStorage for client-side caching (Redis for server-side in future)
 
-import { CACHE_TTL } from '@vibee/atoms';
+import { CACHE_TTL } from '@vibee/atoms'
 
 interface CacheEntry<T> {
-  data: T;
-  timestamp: number;
-  ttl: number; // Time to live in milliseconds
+  data: T
+  timestamp: number
+  ttl: number // Time to live in milliseconds
 }
 
-const CACHE_PREFIX = 'vibee_script_cache_';
+const CACHE_PREFIX = 'vibee_script_cache_'
 
 export class CacheService {
   /**
    * Generate cache key from input parameters
    */
   static generateKey(input: {
-    topic: string;
-    niche: string;
-    style: string;
-    duration: number;
-    language: string;
+    topic: string
+    niche: string
+    style: string
+    duration: number
+    language: string
   }): string {
     const normalized = {
       topic: input.topic.toLowerCase().trim(),
@@ -28,19 +28,19 @@ export class CacheService {
       style: input.style,
       duration: input.duration,
       language: input.language,
-    };
-    
-    const str = JSON.stringify(normalized);
-    
-    // Simple hash for browser (no crypto module in browser)
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32bit integer
     }
-    
-    return CACHE_PREFIX + Math.abs(hash).toString(36);
+
+    const str = JSON.stringify(normalized)
+
+    // Simple hash for browser (no crypto module in browser)
+    let hash = 0
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i)
+      hash = (hash << 5) - hash + char
+      hash = hash & hash // Convert to 32bit integer
+    }
+
+    return CACHE_PREFIX + Math.abs(hash).toString(36)
   }
 
   /**
@@ -62,7 +62,7 @@ export class CacheService {
    * действующих записей не меняется.
    */
   private static withPrefix(key: string): string {
-    return key.startsWith(CACHE_PREFIX) ? key : CACHE_PREFIX + key;
+    return key.startsWith(CACHE_PREFIX) ? key : CACHE_PREFIX + key
   }
 
   /**
@@ -70,24 +70,24 @@ export class CacheService {
    */
   static get<T>(key: string): T | null {
     try {
-      const item = localStorage.getItem(this.withPrefix(key));
-      if (!item) return null;
+      const item = localStorage.getItem(this.withPrefix(key))
+      if (!item) return null
 
-      const entry: CacheEntry<T> = JSON.parse(item);
-      const now = Date.now();
+      const entry: CacheEntry<T> = JSON.parse(item)
+      const now = Date.now()
 
       // Check if expired
       if (now - entry.timestamp > entry.ttl) {
         // Тоже через withPrefix: читали префиксованный ключ, а удаляли сырой,
         // то есть протухшая запись оставалась лежать навсегда.
-        localStorage.removeItem(this.withPrefix(key));
-        return null;
+        localStorage.removeItem(this.withPrefix(key))
+        return null
       }
 
-      return entry.data;
+      return entry.data
     } catch (error) {
-      console.error('Cache get error:', error);
-      return null;
+      console.error('Cache get error:', error)
+      return null
     }
   }
 
@@ -100,17 +100,20 @@ export class CacheService {
         data,
         timestamp: Date.now(),
         ttl,
-      };
+      }
 
-      localStorage.setItem(this.withPrefix(key), JSON.stringify(entry));
+      localStorage.setItem(this.withPrefix(key), JSON.stringify(entry))
     } catch (error) {
-      console.error('Cache set error:', error);
+      console.error('Cache set error:', error)
       // If localStorage is full, clear old entries
       if (error instanceof Error && error.name === 'QuotaExceededError') {
-        this.clearOldEntries();
+        this.clearOldEntries()
         // Try again
         try {
-          localStorage.setItem(this.withPrefix(key), JSON.stringify({ data, timestamp: Date.now(), ttl }));
+          localStorage.setItem(
+            this.withPrefix(key),
+            JSON.stringify({ data, timestamp: Date.now(), ttl })
+          )
         } catch {
           // If still fails, ignore
         }
@@ -122,7 +125,7 @@ export class CacheService {
    * Delete specific cache entry (alias for clear)
    */
   static delete(key: string): void {
-    this.clear(key);
+    this.clear(key)
   }
 
   /**
@@ -131,12 +134,12 @@ export class CacheService {
   static clear(key?: string): void {
     try {
       if (key) {
-        localStorage.removeItem(this.withPrefix(key));
+        localStorage.removeItem(this.withPrefix(key))
       } else {
-        this.clearAll();
+        this.clearAll()
       }
     } catch (error) {
-      console.error('Cache clear error:', error);
+      console.error('Cache clear error:', error)
     }
   }
 
@@ -144,7 +147,7 @@ export class CacheService {
    * Check if key exists and is not expired
    */
   static has(key: string): boolean {
-    return this.get(key) !== null;
+    return this.get(key) !== null
   }
 
   /**
@@ -152,14 +155,14 @@ export class CacheService {
    */
   static clearAll(): void {
     try {
-      const keys = Object.keys(localStorage);
+      const keys = Object.keys(localStorage)
       keys.forEach(key => {
         if (key.startsWith(CACHE_PREFIX)) {
-          localStorage.removeItem(key);
+          localStorage.removeItem(key)
         }
-      });
+      })
     } catch (error) {
-      console.error('Cache clearAll error:', error);
+      console.error('Cache clearAll error:', error)
     }
   }
 
@@ -168,27 +171,27 @@ export class CacheService {
    */
   static clearOldEntries(): void {
     try {
-      const keys = Object.keys(localStorage);
-      const now = Date.now();
+      const keys = Object.keys(localStorage)
+      const now = Date.now()
 
       keys.forEach(key => {
         if (key.startsWith(CACHE_PREFIX)) {
           try {
-            const item = localStorage.getItem(key);
+            const item = localStorage.getItem(key)
             if (item) {
-              const entry: CacheEntry<unknown> = JSON.parse(item);
+              const entry: CacheEntry<unknown> = JSON.parse(item)
               if (now - entry.timestamp > entry.ttl) {
-                localStorage.removeItem(key);
+                localStorage.removeItem(key)
               }
             }
           } catch {
             // If parsing fails, remove the entry
-            localStorage.removeItem(key);
+            localStorage.removeItem(key)
           }
         }
-      });
+      })
     } catch (error) {
-      console.error('Cache clearOldEntries error:', error);
+      console.error('Cache clearOldEntries error:', error)
     }
   }
 
@@ -196,45 +199,47 @@ export class CacheService {
    * Get cache statistics
    */
   static getStats(): {
-    totalEntries: number;
-    totalSize: number;
-    oldestEntry: number | null;
-    newestEntry: number | null;
+    totalEntries: number
+    totalSize: number
+    oldestEntry: number | null
+    newestEntry: number | null
   } {
-    const keys = Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX));
-    let totalSize = 0;
-    let oldestEntry: number | null = null;
-    let newestEntry: number | null = null;
+    const keys = Object.keys(localStorage).filter(k =>
+      k.startsWith(CACHE_PREFIX)
+    )
+    let totalSize = 0
+    let oldestEntry: number | null = null
+    let newestEntry: number | null = null
 
     keys.forEach(key => {
       try {
-        const item = localStorage.getItem(key);
+        const item = localStorage.getItem(key)
         if (item) {
-          totalSize += item.length;
-          const entry: CacheEntry<unknown> = JSON.parse(item);
-          
+          totalSize += item.length
+          const entry: CacheEntry<unknown> = JSON.parse(item)
+
           if (oldestEntry === null || entry.timestamp < oldestEntry) {
-            oldestEntry = entry.timestamp;
+            oldestEntry = entry.timestamp
           }
           if (newestEntry === null || entry.timestamp > newestEntry) {
-            newestEntry = entry.timestamp;
+            newestEntry = entry.timestamp
           }
         }
       } catch {
         // Ignore parsing errors
       }
-    });
+    })
 
     return {
       totalEntries: keys.length,
       totalSize,
       oldestEntry,
       newestEntry,
-    };
+    }
   }
 }
 
 // Auto-cleanup on page load
 if (typeof window !== 'undefined') {
-  CacheService.clearOldEntries();
+  CacheService.clearOldEntries()
 }

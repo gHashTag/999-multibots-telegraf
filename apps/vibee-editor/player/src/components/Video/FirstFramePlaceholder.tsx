@@ -12,19 +12,19 @@
  * 3. Crossfade when video ready to play
  */
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 
 interface FirstFramePlaceholderProps {
-  videoUrl: string;
-  style?: React.CSSProperties;
-  className?: string;
-  muted?: boolean;
-  loop?: boolean;
-  startFrom?: number;
-  pauseWhenBuffering?: boolean;
-  onVideoReady?: () => void;
-  onFirstFrameVisible?: () => void;
-  volume?: number;
+  videoUrl: string
+  style?: React.CSSProperties
+  className?: string
+  muted?: boolean
+  loop?: boolean
+  startFrom?: number
+  pauseWhenBuffering?: boolean
+  onVideoReady?: () => void
+  onFirstFrameVisible?: () => void
+  volume?: number
 }
 
 /**
@@ -32,7 +32,7 @@ interface FirstFramePlaceholderProps {
  * Convention: /path/video.mp4 → /path/video_first.jpg
  */
 function getFirstFrameUrl(videoUrl: string): string {
-  if (!videoUrl || videoUrl.startsWith('blob:')) return '';
+  if (!videoUrl || videoUrl.startsWith('blob:')) return ''
 
   // Normalize to base video name: strip quality/format/optimization suffixes
   // bg00_opt.mp4 → bg00.mp4, bg00_720p.mp4 → bg00.mp4, bg00.av1.mp4 → bg00.mp4
@@ -42,9 +42,9 @@ function getFirstFrameUrl(videoUrl: string): string {
     .replace(/_1080p\.mp4$/, '.mp4')
     .replace(/_opt\.mp4$/, '.mp4')
     .replace(/\.av1\.mp4$/, '.mp4')
-    .replace(/\.webm$/, '.mp4');
+    .replace(/\.webm$/, '.mp4')
 
-  return cleanUrl.replace(/\.mp4$/, '_first.jpg');
+  return cleanUrl.replace(/\.mp4$/, '_first.jpg')
 }
 
 export const FirstFramePlaceholder: React.FC<FirstFramePlaceholderProps> = ({
@@ -59,52 +59,52 @@ export const FirstFramePlaceholder: React.FC<FirstFramePlaceholderProps> = ({
   onFirstFrameVisible,
   volume = 1,
 }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [videoLoaded, setVideoLoaded] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const [showVideo, setShowVideo] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [videoLoaded, setVideoLoaded] = useState(false)
+  const [imageLoaded, setImageLoaded] = useState(false)
+  const [imageError, setImageError] = useState(false)
+  const [showVideo, setShowVideo] = useState(false)
 
-  const firstFrameUrl = getFirstFrameUrl(videoUrl);
+  const firstFrameUrl = getFirstFrameUrl(videoUrl)
 
   // Handle image load
   const handleImageLoad = useCallback(() => {
-    setImageLoaded(true);
-    onFirstFrameVisible?.();
-  }, [onFirstFrameVisible]);
+    setImageLoaded(true)
+    onFirstFrameVisible?.()
+  }, [onFirstFrameVisible])
 
   // Handle image error (fallback to video)
   const handleImageError = useCallback(() => {
-    setImageError(true);
-    setShowVideo(true); // Show video immediately if no first frame
-  }, []);
+    setImageError(true)
+    setShowVideo(true) // Show video immediately if no first frame
+  }, [])
 
   // Handle video ready to play
   const handleCanPlay = useCallback(() => {
-    setVideoLoaded(true);
-    onVideoReady?.();
+    setVideoLoaded(true)
+    onVideoReady?.()
 
     // Crossfade to video after short delay
     requestAnimationFrame(() => {
-      setShowVideo(true);
-    });
-  }, [onVideoReady]);
+      setShowVideo(true)
+    })
+  }, [onVideoReady])
 
   // Set video start position
   useEffect(() => {
-    const video = videoRef.current;
+    const video = videoRef.current
     if (video && startFrom > 0) {
-      video.currentTime = startFrom / 30; // Assuming 30fps
+      video.currentTime = startFrom / 30 // Assuming 30fps
     }
-  }, [startFrom]);
+  }, [startFrom])
 
   // Set volume
   useEffect(() => {
-    const video = videoRef.current;
+    const video = videoRef.current
     if (video) {
-      video.volume = volume;
+      video.volume = volume
     }
-  }, [volume]);
+  }, [volume])
 
   const containerStyle: React.CSSProperties = {
     position: 'relative',
@@ -112,7 +112,7 @@ export const FirstFramePlaceholder: React.FC<FirstFramePlaceholderProps> = ({
     height: '100%',
     overflow: 'hidden',
     ...style,
-  };
+  }
 
   const mediaStyle: React.CSSProperties = {
     position: 'absolute',
@@ -121,10 +121,13 @@ export const FirstFramePlaceholder: React.FC<FirstFramePlaceholderProps> = ({
     width: '100%',
     height: '100%',
     objectFit: 'cover',
-  };
+  }
 
   return (
-    <div className={`first-frame-placeholder ${className}`} style={containerStyle}>
+    <div
+      className={`first-frame-placeholder ${className}`}
+      style={containerStyle}
+    >
       {/* First-frame JPEG placeholder */}
       {firstFrameUrl && !imageError && (
         <img
@@ -189,7 +192,7 @@ export const FirstFramePlaceholder: React.FC<FirstFramePlaceholderProps> = ({
         }
       `}</style>
     </div>
-  );
-};
+  )
+}
 
-export default FirstFramePlaceholder;
+export default FirstFramePlaceholder

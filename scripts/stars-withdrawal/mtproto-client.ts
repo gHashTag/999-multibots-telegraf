@@ -101,8 +101,13 @@ export class TelegramMTProtoClient {
         }
       }
     } catch (error: any) {
-      console.error('Ошибка sendCode:', error.error_message || error.message || error)
-      throw new Error(error.error_message || error.message || 'Ошибка авторизации')
+      console.error(
+        'Ошибка sendCode:',
+        error.error_message || error.message || error
+      )
+      throw new Error(
+        error.error_message || error.message || 'Ошибка авторизации'
+      )
     }
   }
 
@@ -177,7 +182,9 @@ export class TelegramMTProtoClient {
         total: Number(stats.status?.current_balance || 0),
         withdrawable: Number(stats.status?.available_balance || 0),
         canWithdraw: stats.status?.withdrawal_enabled ?? false,
-        usdValue: stats.usd_rate ? Number(stats.status?.available_balance || 0) * stats.usd_rate : undefined,
+        usdValue: stats.usd_rate
+          ? Number(stats.status?.available_balance || 0) * stats.usd_rate
+          : undefined,
       }
     } catch (error: any) {
       if (error.error_message === 'PEER_ID_INVALID') {
@@ -194,20 +201,27 @@ export class TelegramMTProtoClient {
    * @param password 2FA пароль
    * @returns URL на Fragment для завершения вывода
    */
-  async withdrawStars(botUsername: string, amount: number, password: string): Promise<string> {
+  async withdrawStars(
+    botUsername: string,
+    amount: number,
+    password: string
+  ): Promise<string> {
     const peer = await this.resolveBotPeer(botUsername)
     const srpParams = await this.getSRPParams(password)
 
-    const result = await this.api.call('payments.getStarsRevenueWithdrawalUrl', {
-      peer,
-      stars: amount,
-      password: {
-        _: 'inputCheckPasswordSRP',
-        srp_id: srpParams.srp_id,
-        A: srpParams.A,
-        M1: srpParams.M1,
-      },
-    })
+    const result = await this.api.call(
+      'payments.getStarsRevenueWithdrawalUrl',
+      {
+        peer,
+        stars: amount,
+        password: {
+          _: 'inputCheckPasswordSRP',
+          srp_id: srpParams.srp_id,
+          A: srpParams.A,
+          M1: srpParams.M1,
+        },
+      }
+    )
 
     return result.url
   }
@@ -252,8 +266,8 @@ export class TelegramMTProtoClient {
       output: process.stdout,
     })
 
-    return new Promise((resolve) => {
-      rl.question(question, (answer) => {
+    return new Promise(resolve => {
+      rl.question(question, answer => {
         rl.close()
         resolve(answer.trim())
       })

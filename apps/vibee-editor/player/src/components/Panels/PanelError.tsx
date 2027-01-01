@@ -1,22 +1,22 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { useLanguage } from '@/hooks/useLanguage';
-import './PanelError.css';
+import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { useLanguage } from '@/hooks/useLanguage'
+import './PanelError.css'
 
 interface PanelErrorProps {
-  onRetry?: () => void;
-  title?: string;
+  onRetry?: () => void
+  title?: string
 }
 
 export function PanelError({ onRetry, title }: PanelErrorProps) {
-  const { t } = useLanguage();
+  const { t } = useLanguage()
 
   const handleRetry = () => {
     if (onRetry) {
-      onRetry();
+      onRetry()
     } else {
-      window.location.reload();
+      window.location.reload()
     }
-  };
+  }
 
   return (
     <div className="panel-error">
@@ -26,13 +26,11 @@ export function PanelError({ onRetry, title }: PanelErrorProps) {
       <h3 className="panel-error__title">
         {title || t('error.panel_crashed')}
       </h3>
-      <p className="panel-error__desc">
-        {t('error.panel_desc')}
-      </p>
+      <p className="panel-error__desc">{t('error.panel_desc')}</p>
       <button className="panel-error__btn" onClick={handleRetry}>
         <RefreshCw size={16} />
         <span>{t('error.retry')}</span>
       </button>
     </div>
-  );
+  )
 }

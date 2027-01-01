@@ -20,7 +20,7 @@ This is a Node.js Telegram bot application built with TypeScript, focusing on AI
 │   ├── bot.ts                   # Main bot entry point
 │   ├── commands/                # Bot commands
 │   ├── scenes/                  # Conversation scenes/wizards
-│   ├── handlers/                # Message handlers  
+│   ├── handlers/                # Message handlers
 │   ├── services/                # External API integrations
 │   ├── core/                    # Core functionality
 │   │   ├── openai/             # OpenAI integration
@@ -35,7 +35,7 @@ This is a Node.js Telegram bot application built with TypeScript, focusing on AI
 │   └── utils/                   # Shared utilities
 ├── deployment/                   # Deployment configurations
 │   ├── docker/                 # Docker files
-│   ├── ansible/                # Ansible playbooks  
+│   ├── ansible/                # Ansible playbooks
 │   └── scripts/                # Deployment scripts
 ├── config/                      # Configuration files
 │   ├── nginx/                  # Nginx configurations
@@ -46,21 +46,25 @@ This is a Node.js Telegram bot application built with TypeScript, focusing on AI
 ## Key Components
 
 ### Bot Framework
+
 - **Telegraf**: Handles Telegram Bot API interactions
 - **Scenes**: Conversational workflows using Telegraf scenes
 - **Middlewares**: Authentication, subscription checks, logging
 
 ### AI Services Integration
+
 - **OpenAI**: Text generation, chat completion
 - **Replicate**: Image and video generation
 - **ElevenLabs**: Text-to-speech synthesis
 
 ### Database Layer
+
 - **Supabase**: PostgreSQL with real-time features
 - **User Management**: Profiles, subscriptions, usage tracking
 - **Payment Processing**: Transaction records, balance management
 
 ### Error Handling & Logging
+
 - **GlobalErrorHandler**: Centralized error processing
 - **Structured Logging**: JSON logs with correlation IDs
 - **Security Logging**: Separate audit trail

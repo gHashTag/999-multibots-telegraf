@@ -10,6 +10,7 @@
 ### ✅ Что УЖЕ Есть (Сильные Стороны)
 
 #### Skills (16 total):
+
 1. **master-orchestrator** - координация
 2. **project-knowledge-base** - знание проекта
 3. **telegram-scenes-ULTIMATE** - Telegram сцены (ZERO-ERROR)
@@ -28,6 +29,7 @@
 16. **telegram-scenes-master** - (дубликат?)
 
 #### Agents (19 total):
+
 1. **server-health-checker** - health check
 2. **deployment-manager** - OLD deploy (DEPRECATED)
 3. **devops-automation** - NEW deploy
@@ -57,6 +59,7 @@
 **Проблема**: Нет специалиста по безопасности
 
 **Что должно покрывать**:
+
 - Authentication & Authorization patterns
 - API key security (уже есть infisical, но нужны практики использования)
 - SQL injection prevention
@@ -68,12 +71,14 @@
 - Session security
 
 **Почему важно**:
+
 - Telegram bot работает с платежами
 - Множество AI API ключей
 - Данные пользователей в Supabase
 - Webhook endpoints от Robokassa, HeyGen, etc.
 
 **Use cases**:
+
 - Audit код на уязвимости
 - Review authentication flows
 - Check API key handling
@@ -88,6 +93,7 @@
 **Проблема**: Есть continuous-optimizer, но нет специализации на performance
 
 **Что должно покрывать**:
+
 - Database query optimization (N+1 проблемы)
 - API response time analysis
 - Memory leak detection
@@ -98,12 +104,14 @@
 - Webhook response time (<3s для Telegram)
 
 **Почему важно**:
+
 - 43+ Telegram scenes (много кода)
 - 10+ AI providers (external API calls)
 - Inngest functions (могут быть долгими)
 - Supabase queries (могут быть неоптимальными)
 
 **Use cases**:
+
 - Profile slow queries
 - Identify N+1 problems
 - Optimize image loading
@@ -118,6 +126,7 @@
 **Проблема**: Нет специализации на платежных системах
 
 **Что должно покрывать**:
+
 - Robokassa integration patterns
 - Telegram Stars payment
 - Balance management (deduction, refund)
@@ -129,12 +138,14 @@
 - Invoice generation
 
 **Почему важно**:
+
 - Критично для бизнеса (деньги!)
 - Robokassa webhooks требуют правильной обработки
 - Balance operations должны быть atomic
 - Нет права на ошибку в платежах
 
 **Существующий код**:
+
 ```
 src/handlers/paymentHandlers/
 src/webhooks/
@@ -143,6 +154,7 @@ src/price/
 ```
 
 **Use cases**:
+
 - Review payment flows
 - Ensure atomic balance updates
 - Validate webhook signatures
@@ -157,6 +169,7 @@ src/price/
 **Проблема**: 10+ AI providers, но нет единой специализации
 
 **Что должно покрывать**:
+
 - REST API client patterns
 - Error handling & retries
 - Rate limiting (per provider)
@@ -167,6 +180,7 @@ src/price/
 - Mock data для тестирования
 
 **AI Providers в проекте**:
+
 - HeyGen (avatar generation)
 - Sora 2 (video generation)
 - Fal.ai (image/video)
@@ -177,6 +191,7 @@ src/price/
 - ... и другие
 
 **Use cases**:
+
 - Integrate new AI provider
 - Handle API rate limits
 - Implement failover logic
@@ -191,6 +206,7 @@ src/price/
 **Проблема**: Telegram-specific UX patterns не документированы
 
 **Что должно покрывать**:
+
 - Button layout best practices
 - Message formatting (MarkdownV2)
 - Loading indicators (⏳ patterns)
@@ -201,11 +217,13 @@ src/price/
 - Menu navigation patterns
 
 **Почему важно**:
+
 - 43+ scenes = lots of UX decisions
 - User experience = retention
 - Telegram has specific limitations (buttons, message length)
 
 **Use cases**:
+
 - Design new wizard flow
 - Review button layouts
 - Improve error messages
@@ -220,6 +238,7 @@ src/price/
 **Проблема**: Есть docker-testing-expert, но нужна специализация на integration tests
 
 **Что должно покрывать**:
+
 - Integration test patterns (Telegram + Supabase + Inngest)
 - Mock external APIs (HeyGen, Sora, etc.)
 - Test data management
@@ -229,11 +248,13 @@ src/price/
 - CI/CD integration test suites
 
 **Почему важно**:
+
 - Сложная система (Bot + DB + Background Jobs + AI APIs)
 - Unit tests недостаточно
 - Нужны интеграционные тесты полных флоу
 
 **Use cases**:
+
 - Test complete wizard flow
 - Test payment process end-to-end
 - Test Inngest function integration
@@ -248,6 +269,7 @@ src/price/
 **Проблема**: Нет специализации на мониторинге production
 
 **Что должно покрывать**:
+
 - Application logging patterns
 - Error tracking (Sentry integration?)
 - Performance metrics (APM)
@@ -257,11 +279,13 @@ src/price/
 - Dashboard design
 
 **Почему важно**:
+
 - Production bugs нужно обнаруживать быстро
 - Нужен visibility в работу системы
 - Метрики для бизнес-решений
 
 **Use cases**:
+
 - Setup error tracking
 - Add performance monitoring
 - Create health dashboards
@@ -276,6 +300,7 @@ src/price/
 **Проблема**: Документация разбросана и не автоматизирована
 
 **Что должно покрывать**:
+
 - Auto-generate API docs from code
 - TypeScript interface documentation
 - Scene flow diagrams
@@ -284,11 +309,13 @@ src/price/
 - README updates
 
 **Почему важно**:
+
 - Большой проект (43+ scenes)
 - Документация устаревает
 - Onboarding новых разработчиков
 
 **Use cases**:
+
 - Generate API documentation
 - Update README automatically
 - Create architecture diagrams
@@ -303,6 +330,7 @@ src/price/
 **Проблема**: Supabase migrations не автоматизированы
 
 **Что должно покрывать**:
+
 - Migration patterns (Supabase)
 - Schema versioning
 - Rollback strategies
@@ -311,11 +339,13 @@ src/price/
 - Constraint management
 
 **Почему важно**:
+
 - 10+ tables в Supabase
 - Схема evolves со временем
 - Нужны безопасные migrations
 
 **Use cases**:
+
 - Create new migration
 - Rollback failed migration
 - Optimize database schema
@@ -330,6 +360,7 @@ src/price/
 **Проблема**: Multi-language support не структурирован
 
 **Что должно покрывать**:
+
 - i18n patterns (key-value structure)
 - Language detection (уже есть getUserLanguage_DB_ONLY)
 - Translation management
@@ -338,15 +369,18 @@ src/price/
 - Pluralization rules
 
 **Текущее состояние**:
+
 ```
 src/helpers/getUserLanguage_DB_ONLY.ts
 ```
 
 **Почему важно** (в будущем):
+
 - Расширение на другие рынки
 - Разные валюты (RUB, USD, EUR, etc.)
 
 **Use cases**:
+
 - Add new language
 - Translate wizard messages
 - Handle currency conversion
@@ -359,20 +393,24 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 ## 🎯 Приоритизация
 
 ### 🔴 CRITICAL (Создать ASAP):
+
 1. **Security Expert Skill** - платежи + персональные данные
 2. **Payment & Billing Expert Skill** - критично для бизнеса
 
 ### 🟡 HIGH (Создать скоро):
+
 3. **Performance Optimization Skill** - производительность важна
 4. **API Integration Specialist Skill** - 10+ providers
 5. **Telegram Bot UX Expert Skill** - user experience
 
 ### 🟢 MEDIUM (Можно отложить):
+
 6. **Integration Testing Specialist Skill** - качество важно
 7. **Monitoring & Observability Skill** - production visibility
 8. **Database Migration Expert Skill** - schema evolution
 
 ### 🔵 LOW (Backlog):
+
 9. **Documentation Generator Skill** - nice to have
 10. **Internationalization (i18n) Skill** - future expansion
 
@@ -381,6 +419,7 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 ## 🔄 Дублирующиеся Компоненты
 
 ### Обнаруженные дубликаты:
+
 1. **telegram-scenes-ULTIMATE** vs **telegram-scenes-master**
    - Решение: Удалить telegram-scenes-master (устаревший?)
 
@@ -392,6 +431,7 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 ## 💡 Рекомендации по Улучшению
 
 ### 1. Структура Skills
+
 ```
 .claude/skills/
 ├── core/           # Основные (orchestrator, knowledge-base)
@@ -405,7 +445,9 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 ```
 
 ### 2. Agent Roles Clarity
+
 Разделить агентов по ролям (из Cursor Rules):
+
 - **Requirer** - определяет требования
 - **Critic** - критикует и улучшает
 - **Tester** - тестирует
@@ -413,7 +455,9 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 - **Tooling** - DevOps, deployment
 
 ### 3. Sanskrit Wisdom Integration
+
 Добавить 🕉️ wisdom во все существующие Skills:
+
 - master-orchestrator
 - telegram-scenes-ULTIMATE
 - supabase-database
@@ -424,7 +468,9 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 - docker-testing-expert
 
 ### 4. Автоматизация
+
 Создать скрипты для:
+
 - Quality checks (уже есть в code-quality-guardian)
 - TDD cycle automation (уже есть в tdd-automation)
 - Git hooks installation (уже есть в git-workflow)
@@ -435,24 +481,25 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 
 ## 📊 Gap Analysis Summary
 
-| Category | Current Skills | Missing Skills | Priority |
-|----------|---------------|----------------|----------|
-| **Security** | infisical-secrets | security-expert | 🔴 CRITICAL |
-| **Payments** | - | payment-billing-expert | 🔴 CRITICAL |
-| **Performance** | continuous-optimizer | performance-optimization | 🟡 HIGH |
-| **API Integration** | ai-pipeline-orchestration | api-integration-specialist | 🟡 HIGH |
-| **Telegram UX** | telegram-scenes-ULTIMATE | telegram-bot-ux-expert | 🟡 HIGH |
-| **Testing** | docker-testing-expert, tdd-automation | integration-testing-specialist | 🟢 MEDIUM |
-| **Monitoring** | - | monitoring-observability | 🟢 MEDIUM |
-| **Database** | supabase-database | database-migration-expert | 🟢 MEDIUM |
-| **Documentation** | - | documentation-generator | 🟢 LOW |
-| **i18n** | - | internationalization | 🔵 LOW |
+| Category            | Current Skills                        | Missing Skills                 | Priority    |
+| ------------------- | ------------------------------------- | ------------------------------ | ----------- |
+| **Security**        | infisical-secrets                     | security-expert                | 🔴 CRITICAL |
+| **Payments**        | -                                     | payment-billing-expert         | 🔴 CRITICAL |
+| **Performance**     | continuous-optimizer                  | performance-optimization       | 🟡 HIGH     |
+| **API Integration** | ai-pipeline-orchestration             | api-integration-specialist     | 🟡 HIGH     |
+| **Telegram UX**     | telegram-scenes-ULTIMATE              | telegram-bot-ux-expert         | 🟡 HIGH     |
+| **Testing**         | docker-testing-expert, tdd-automation | integration-testing-specialist | 🟢 MEDIUM   |
+| **Monitoring**      | -                                     | monitoring-observability       | 🟢 MEDIUM   |
+| **Database**        | supabase-database                     | database-migration-expert      | 🟢 MEDIUM   |
+| **Documentation**   | -                                     | documentation-generator        | 🟢 LOW      |
+| **i18n**            | -                                     | internationalization           | 🔵 LOW      |
 
 ---
 
 ## 🚀 Next Steps
 
 ### Phase 1 (CRITICAL - Today/Tomorrow):
+
 1. ✅ Создать **task-tracker** skill (DONE)
 2. ✅ Создать **tdd-automation** skill (DONE)
 3. ✅ Создать **git-workflow** skill (DONE)
@@ -461,16 +508,19 @@ src/helpers/getUserLanguage_DB_ONLY.ts
 6. ⏸️ Создать **payment-billing-expert** skill
 
 ### Phase 2 (HIGH - This Week):
+
 7. Создать **performance-optimization** skill
 8. Создать **api-integration-specialist** skill
 9. Создать **telegram-bot-ux-expert** skill
 
 ### Phase 3 (MEDIUM - Next Week):
+
 10. Создать **integration-testing-specialist** skill
 11. Создать **monitoring-observability** skill
 12. Добавить 🕉️ Sanskrit wisdom во все существующие Skills
 
 ### Phase 4 (Backlog):
+
 13. Создать **database-migration-expert** skill
 14. Создать **documentation-generator** skill
 15. Cleanup duplicates (telegram-scenes-master, old deployment-manager)

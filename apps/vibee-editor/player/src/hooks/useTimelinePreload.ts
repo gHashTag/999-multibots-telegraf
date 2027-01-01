@@ -16,33 +16,33 @@
  * - Integration with useBRollCache for IndexedDB persistence
  */
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 
 interface TimelineSegment {
-  type: 'split' | 'fullscreen';
-  startFrame: number;
-  durationFrames: number;
-  bRollUrl?: string;
+  type: 'split' | 'fullscreen'
+  startFrame: number
+  durationFrames: number
+  bRollUrl?: string
 }
 
 interface PreloadPriority {
-  url: string;
-  priority: number;
-  startFrame: number;
-  secondsAway: number;
+  url: string
+  priority: number
+  startFrame: number
+  secondsAway: number
 }
 
 interface UseTimelinePreloadOptions {
-  fps?: number;
-  maxConcurrent?: number;
-  enabled?: boolean;
+  fps?: number
+  maxConcurrent?: number
+  enabled?: boolean
 }
 
 interface PreloadState {
-  loading: Set<string>;
-  loaded: Set<string>;
-  failed: Set<string>;
-  priorities: PreloadPriority[];
+  loading: Set<string>
+  loaded: Set<string>
+  failed: Set<string>
+  priorities: PreloadPriority[]
 }
 
 export function useTimelinePreload(
@@ -50,181 +50,192 @@ export function useTimelinePreload(
   currentFrame: number,
   options: UseTimelinePreloadOptions = {}
 ) {
-  const {
-    fps = 30,
-    maxConcurrent = 2,
-    enabled = true,
-  } = options;
+  const { fps = 30, maxConcurrent = 2, enabled = true } = options
 
-  const abortControllers = useRef<Map<string, AbortController>>(new Map());
+  const abortControllers = useRef<Map<string, AbortController>>(new Map())
 
   const [state, setState] = useState<PreloadState>({
     loading: new Set(),
     loaded: new Set(),
     failed: new Set(),
     priorities: [],
-  });
+  })
 
   // Calculate priority based on DeLoad paper research
   const calculatePriority = useCallback(
     (segment: TimelineSegment, currentFrame: number): number => {
-      const secondsAway = (segment.startFrame - currentFrame) / fps;
+      const secondsAway = (segment.startFrame - currentFrame) / fps
 
       // Already passed or currently playing - no preload needed
-      if (secondsAway < 0) return 0;
+      if (secondsAway < 0) return 0
 
       // Critical: < 3 seconds - MUST be ready
-      if (secondsAway < 3) return 100;
+      if (secondsAway < 3) return 100
 
       // High: 3-10 seconds - Should be buffering
-      if (secondsAway < 10) return 80;
+      if (secondsAway < 10) return 80
 
       // Medium: 10-30 seconds - Start prefetching
-      if (secondsAway < 30) return 50;
+      if (secondsAway < 30) return 50
 
       // Low: > 30 seconds - Background download
-      return 20;
+      return 20
     },
     [fps]
-  );
+  )
 
   // Get prioritized list of videos to preload
   const priorities = useMemo((): PreloadPriority[] => {
     return segments
-      .filter((s) => s.type === 'split' && s.bRollUrl && !s.bRollUrl.startsWith('blob:'))
-      .map((segment) => {
-        const priority = calculatePriority(segment, currentFrame);
-        const secondsAway = (segment.startFrame - currentFrame) / fps;
+      .filter(
+        s => s.type === 'split' && s.bRollUrl && !s.bRollUrl.startsWith('blob:')
+      )
+      .map(segment => {
+        const priority = calculatePriority(segment, currentFrame)
+        const secondsAway = (segment.startFrame - currentFrame) / fps
         return {
           url: segment.bRollUrl!,
           priority,
           startFrame: segment.startFrame,
           secondsAway,
-        };
+        }
       })
-      .filter((p) => p.priority > 0)
-      .sort((a, b) => b.priority - a.priority);
-  }, [segments, currentFrame, calculatePriority, fps]);
+      .filter(p => p.priority > 0)
+      .sort((a, b) => b.priority - a.priority)
+  }, [segments, currentFrame, calculatePriority, fps])
 
   // Preload a single video
   const preloadVideo = useCallback(
     async (url: string): Promise<boolean> => {
       if (state.loaded.has(url) || state.loading.has(url)) {
-        return true;
+        return true
       }
 
       // Create abort controller for this request
-      const controller = new AbortController();
-      abortControllers.current.set(url, controller);
+      const controller = new AbortController()
+      abortControllers.current.set(url, controller)
 
-      setState((prev) => ({
+      setState(prev => ({
         ...prev,
         loading: new Set([...prev.loading, url]),
-      }));
+      }))
 
       try {
         // Use Range request for progressive loading (DeLoad strategy)
         const response = await fetch(url, {
           signal: controller.signal,
-          headers: { 'Range': 'bytes=0-' }, // Full file
+          headers: { Range: 'bytes=0-' }, // Full file
           priority: 'high',
-        } as RequestInit);
+        } as RequestInit)
 
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
         // Stream the response to ensure it's cached by browser
-        const reader = response.body?.getReader();
+        const reader = response.body?.getReader()
         if (reader) {
           while (true) {
-            const { done } = await reader.read();
-            if (done) break;
+            const { done } = await reader.read()
+            if (done) break
           }
         }
 
-        setState((prev) => ({
+        setState(prev => ({
           ...prev,
-          loading: new Set([...prev.loading].filter((u) => u !== url)),
+          loading: new Set([...prev.loading].filter(u => u !== url)),
           loaded: new Set([...prev.loaded, url]),
-        }));
+        }))
 
-        return true;
+        return true
       } catch (error) {
         if ((error as Error).name === 'AbortError') {
           // Cancelled - not a failure
-          setState((prev) => ({
+          setState(prev => ({
             ...prev,
-            loading: new Set([...prev.loading].filter((u) => u !== url)),
-          }));
-          return false;
+            loading: new Set([...prev.loading].filter(u => u !== url)),
+          }))
+          return false
         }
 
-        console.warn('[TimelinePreload] Failed to preload:', url, error);
-        setState((prev) => ({
+        console.warn('[TimelinePreload] Failed to preload:', url, error)
+        setState(prev => ({
           ...prev,
-          loading: new Set([...prev.loading].filter((u) => u !== url)),
+          loading: new Set([...prev.loading].filter(u => u !== url)),
           failed: new Set([...prev.failed, url]),
-        }));
-        return false;
+        }))
+        return false
       } finally {
-        abortControllers.current.delete(url);
+        abortControllers.current.delete(url)
       }
     },
     [state.loaded, state.loading]
-  );
+  )
 
   // Main preloading effect
   useEffect(() => {
-    if (!enabled || priorities.length === 0) return;
+    if (!enabled || priorities.length === 0) return
 
     // Get top N videos by priority that aren't loaded/loading
     const toPreload = priorities
-      .filter((p) => !state.loaded.has(p.url) && !state.loading.has(p.url) && !state.failed.has(p.url))
-      .slice(0, maxConcurrent);
+      .filter(
+        p =>
+          !state.loaded.has(p.url) &&
+          !state.loading.has(p.url) &&
+          !state.failed.has(p.url)
+      )
+      .slice(0, maxConcurrent)
 
     // Start preloading
-    toPreload.forEach((p) => {
-      preloadVideo(p.url);
-    });
+    toPreload.forEach(p => {
+      preloadVideo(p.url)
+    })
 
     // Update priorities in state for debugging/monitoring
-    setState((prev) => ({
+    setState(prev => ({
       ...prev,
       priorities,
-    }));
-  }, [priorities, enabled, maxConcurrent, state.loaded, state.loading, state.failed, preloadVideo]);
+    }))
+  }, [
+    priorities,
+    enabled,
+    maxConcurrent,
+    state.loaded,
+    state.loading,
+    state.failed,
+    preloadVideo,
+  ])
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       // Abort all in-flight requests
       for (const controller of abortControllers.current.values()) {
-        controller.abort();
+        controller.abort()
       }
-      abortControllers.current.clear();
-    };
-  }, []);
+      abortControllers.current.clear()
+    }
+  }, [])
 
   // Cancel preload for a specific URL
   const cancelPreload = useCallback((url: string) => {
-    const controller = abortControllers.current.get(url);
+    const controller = abortControllers.current.get(url)
     if (controller) {
-      controller.abort();
-      abortControllers.current.delete(url);
+      controller.abort()
+      abortControllers.current.delete(url)
     }
-  }, []);
+  }, [])
 
   // Check if a URL is preloaded
   const isPreloaded = useCallback(
     (url: string): boolean => {
-      return state.loaded.has(url);
+      return state.loaded.has(url)
     },
     [state.loaded]
-  );
+  )
 
   // Get next video to play (highest priority)
   const getNextVideo = useCallback((): PreloadPriority | null => {
-    return priorities[0] || null;
-  }, [priorities]);
+    return priorities[0] || null
+  }, [priorities])
 
   return {
     // State
@@ -243,14 +254,15 @@ export function useTimelinePreload(
 
     // Stats
     stats: {
-      totalVideos: segments.filter((s) => s.type === 'split' && s.bRollUrl).length,
+      totalVideos: segments.filter(s => s.type === 'split' && s.bRollUrl)
+        .length,
       loadedCount: state.loaded.size,
       loadingCount: state.loading.size,
       failedCount: state.failed.size,
       nextVideo: priorities[0]?.url || null,
       nextVideoSecondsAway: priorities[0]?.secondsAway || null,
     },
-  };
+  }
 }
 
-export default useTimelinePreload;
+export default useTimelinePreload

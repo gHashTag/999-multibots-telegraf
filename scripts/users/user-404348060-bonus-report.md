@@ -13,17 +13,20 @@
 ## Current Status
 
 ### Balance
+
 - **Current Balance**: 1,059 stars ⭐
 - **Bonus to Award**: +100 stars ⭐
 - **Expected New Balance**: 1,159 stars ⭐
 
 ### Subscription
+
 - **Type**: NEUROVIDEO
 - **Status**: ACTIVE ✅
 - **Start Date**: 2025-10-24
 - **Expiration**: 2025-11-23
 
 ### User Profile
+
 - **Level**: 0
 - **XP**: 0
 - **Role**: student
@@ -35,12 +38,14 @@
 ## Bug Discovery Details
 
 ### Critical Bug Found
+
 **Location**: Neuro Photo wizard
 **Issue**: "Отмена" (Cancel) button malfunction
 **Severity**: Critical
 **Impact**: User experience disruption in photo generation workflow
 
 ### Bonus Award
+
 **Amount**: 100 stars
 **Reason**: Discovering critical Cancel button bug
 **Type**: Admin Bonus (MONEY_INCOME)
@@ -52,6 +57,7 @@
 ## Ready-to-Execute Commands
 
 ### 1. Check User Balance (Already executed)
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker exec 999-multibots node -e "
 const { getUserBalance } = require(\"/app/dist/core/supabase/getUserBalance.js\");
@@ -62,11 +68,13 @@ getUserBalance(\"404348060\").then(balance => {
 ```
 
 ### 2. Award 100 Stars Bonus (READY TO RUN)
+
 ```bash
 /Users/playra/999-agents-telegraf/scripts/award-bonus-404348060.sh
 ```
 
 Or run directly:
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker exec 999-multibots node -e "
 const { supabase } = require(\"/app/dist/core/supabase/index.js\");
@@ -99,6 +107,7 @@ awardBonus(\"404348060\").then(() => process.exit(0));"'
 ```
 
 ### 3. Verify New Balance After Award
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker exec 999-multibots node -e "
 const { getUserBalance } = require(\"/app/dist/core/supabase/getUserBalance.js\");
@@ -109,6 +118,7 @@ getUserBalance(\"404348060\").then(balance => {
 ```
 
 ### 4. Check Payment History
+
 ```bash
 ssh -i ~/.ssh/zomro root@212.86.115.30 'docker exec 999-multibots node -e "
 const { supabase } = require(\"/app/dist/core/supabase/index.js\");
@@ -132,6 +142,7 @@ checkPayments(\"404348060\").then(() => process.exit(0));"'
 ## Execution Steps
 
 1. **Execute bonus award script**:
+
    ```bash
    /Users/playra/999-agents-telegraf/scripts/award-bonus-404348060.sh
    ```
@@ -156,6 +167,7 @@ checkPayments(\"404348060\").then(() => process.exit(0));"'
 ## Database Record Details
 
 The bonus will be recorded as:
+
 ```json
 {
   "telegram_id": "404348060",

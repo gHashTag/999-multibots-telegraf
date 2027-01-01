@@ -10,10 +10,10 @@ import {
   State,
   HandlerCallback,
   ActionExample,
-} from '@elizaos/core';
-import { ReplicateService } from '../services/replicateService.js';
-import { FalService } from '../services/falService.js';
-import type { GenerateImageOptions } from '../types/index.js';
+} from '@elizaos/core'
+import { ReplicateService } from '../services/replicateService.js'
+import { FalService } from '../services/falService.js'
+import type { GenerateImageOptions } from '../types/index.js'
 
 export const generateImageAction: Action = {
   name: 'GENERATE_NEUROPHOTO',
@@ -37,15 +37,18 @@ export const generateImageAction: Action = {
    * Validate if this action should run
    * Returns true if message looks like image generation request
    */
-  validate: async (runtime: IAgentRuntime, message: Memory): Promise<boolean> => {
-    const text = message.content?.text?.toLowerCase();
+  validate: async (
+    runtime: IAgentRuntime,
+    message: Memory
+  ): Promise<boolean> => {
+    const text = message.content?.text?.toLowerCase()
 
-    if (!text) return false;
+    if (!text) return false
 
     // Direct command triggers (high priority)
-    const commands = ['/neurophoto', 'нейрофото', 'neurophoto'];
-    if (commands.some((cmd) => text.includes(cmd))) {
-      return true;
+    const commands = ['/neurophoto', 'нейрофото', 'neurophoto']
+    if (commands.some(cmd => text.includes(cmd))) {
+      return true
     }
 
     // Intent-based triggers (natural language)
@@ -67,9 +70,9 @@ export const generateImageAction: Action = {
       'show me how',
       'can you draw',
       'make an image',
-    ];
+    ]
 
-    return intents.some((intent) => text.includes(intent));
+    return intents.some(intent => text.includes(intent))
   },
 
   /**
@@ -83,22 +86,22 @@ export const generateImageAction: Action = {
     callback?: HandlerCallback
   ) => {
     try {
-      console.log('🎨 [NEUROPHOTO] Starting image generation...');
+      console.log('🎨 [NEUROPHOTO] Starting image generation...')
 
       // Extract prompt from message
-      const text = message.content?.text;
+      const text = message.content?.text
 
       if (!text) {
-        console.error('❌ [NEUROPHOTO] No text in message');
+        console.error('❌ [NEUROPHOTO] No text in message')
         await callback?.({
           text: '❌ Не удалось получить текст сообщения.',
-        });
+        })
         return {
           success: false,
           error: new Error('No text in message'),
-        };
+        }
       }
-      let prompt = text
+      const prompt = text
         .replace(/\/neurophoto/gi, '')
         .replace(/\/generate/gi, '')
         .replace(/нейрофото/gi, '')
@@ -108,11 +111,11 @@ export const generateImageAction: Action = {
         .replace(/generate image/gi, '')
         .replace(/create image/gi, '')
         .replace(/draw/gi, '')
-        .trim();
+        .trim()
 
       // Validate prompt
       if (!prompt || prompt.length < 3) {
-        console.log('❌ [NEUROPHOTO] Prompt too short');
+        console.log('❌ [NEUROPHOTO] Prompt too short')
 
         await callback?.({
           text: `❌ Пожалуйста, опишите какое изображение вы хотите создать.
@@ -123,72 +126,77 @@ export const generateImageAction: Action = {
 • /neurophoto портрет кота в космическом шлеме
 
 Минимальная длина описания: 3 символа.`,
-        });
+        })
 
         return {
           success: false,
           error: new Error('Промпт слишком короткий'),
-        };
+        }
       }
 
-      console.log(`📝 [NEUROPHOTO] Prompt: ${prompt}`);
+      console.log(`📝 [NEUROPHOTO] Prompt: ${prompt}`)
 
       // Determine which provider to use
-      const provider = runtime.getSetting('IMAGE_PROVIDER') || 'fal'; // Default to fal for LoRA support
+      const provider = runtime.getSetting('IMAGE_PROVIDER') || 'fal' // Default to fal for LoRA support
 
-      console.log(`🔌 [NEUROPHOTO] Using provider: ${provider}`);
+      console.log(`🔌 [NEUROPHOTO] Using provider: ${provider}`)
 
-      let service: ReplicateService | FalService;
+      let service: ReplicateService | FalService
 
       if (provider === 'fal') {
-        const falService = runtime.getService<FalService>('fal');
+        const falService = runtime.getService<FalService>('fal')
         if (!falService) {
-          console.error('❌ [NEUROPHOTO] Fal.ai service not found');
+          console.error('❌ [NEUROPHOTO] Fal.ai service not found')
 
           await callback?.({
             text: '❌ Сервис генерации изображений Fal.ai недоступен. Проверьте настройки FAL_KEY.',
-          });
+          })
 
           return {
             success: false,
             error: new Error('Fal.ai service not available'),
-          };
+          }
         }
-        service = falService;
+        service = falService
       } else {
-        const replicateService = runtime.getService<ReplicateService>('replicate');
+        const replicateService =
+          runtime.getService<ReplicateService>('replicate')
         if (!replicateService) {
-          console.error('❌ [NEUROPHOTO] Replicate service not found');
+          console.error('❌ [NEUROPHOTO] Replicate service not found')
 
           await callback?.({
             text: '❌ Сервис генерации изображений Replicate недоступен. Проверьте настройки REPLICATE_API_KEY.',
-          });
+          })
 
           return {
             success: false,
             error: new Error('Replicate service not available'),
-          };
+          }
         }
-        service = replicateService;
+        service = replicateService
       }
 
       // Send "generating" message
       await callback?.({
         text: '🎨 Генерирую изображение, это займёт 10-30 секунд...',
-      });
+      })
 
       // Prepare generation options
       const genOptions: GenerateImageOptions = {
         prompt,
         numImages: 1,
         aspectRatio: '9:16', // Default to vertical for social media
-      };
+      }
 
       // Generate image
-      const result = await service.generateImage(genOptions);
+      const result = await service.generateImage(genOptions)
 
-      if (!result.success || !result.imageUrls || result.imageUrls.length === 0) {
-        console.error('❌ [NEUROPHOTO] Generation failed:', result.error);
+      if (
+        !result.success ||
+        !result.imageUrls ||
+        result.imageUrls.length === 0
+      ) {
+        console.error('❌ [NEUROPHOTO] Generation failed:', result.error)
 
         await callback?.({
           text: `❌ Не удалось сгенерировать изображение.
@@ -199,35 +207,35 @@ export const generateImageAction: Action = {
 • Упростить описание
 • Использовать английский язык
 • Попробовать позже`,
-        });
+        })
 
         return {
           success: false,
           error: new Error(result.error || 'Generation failed'),
-        };
+        }
       }
 
-      console.log(`✅ [NEUROPHOTO] Generated ${result.imageUrls.length} images`);
-      console.log(`⏱️  [NEUROPHOTO] Time: ${result.metadata?.generationTime}ms`);
+      console.log(`✅ [NEUROPHOTO] Generated ${result.imageUrls.length} images`)
+      console.log(`⏱️  [NEUROPHOTO] Time: ${result.metadata?.generationTime}ms`)
 
       // Format model name for display
-      const modelName = result.metadata?.model || 'Unknown';
+      const modelName = result.metadata?.model || 'Unknown'
       const modelDisplay = modelName.includes('flux-schnell')
         ? 'Flux Schnell ⚡️'
         : modelName.includes('flux-pro')
-        ? 'Flux Pro 💎'
-        : modelName.includes('flux-lora')
-        ? 'Flux LoRA 🎭'
-        : modelName.includes('sdxl')
-        ? 'SDXL'
-        : modelName;
+          ? 'Flux Pro 💎'
+          : modelName.includes('flux-lora')
+            ? 'Flux LoRA 🎭'
+            : modelName.includes('sdxl')
+              ? 'SDXL'
+              : modelName
 
       // Calculate approximate cost for fal.ai (if used)
-      const isFal = provider === 'fal';
-      const width = 768;
-      const height = 1365;
-      const megapixels = (width * height) / 1000000;
-      const estimatedCost = isFal ? (megapixels * 0.035).toFixed(3) : null;
+      const isFal = provider === 'fal'
+      const width = 768
+      const height = 1365
+      const megapixels = (width * height) / 1000000
+      const estimatedCost = isFal ? (megapixels * 0.035).toFixed(3) : null
 
       // Build beautiful result message like Midjourney/DALL-E
       let resultText = `✨ **Изображение создано!**
@@ -236,21 +244,21 @@ export const generateImageAction: Action = {
 📝 **Промпт**
 ${prompt}
 
-🎨 **Детали генерации**`;
+🎨 **Детали генерации**`
 
       // Add LoRA info if used (like DALL-E shows provenance)
       if (result.metadata?.loraUsed) {
-        resultText += `\n├ 🎭 Персонализация: **${result.metadata.triggerWord}**`;
+        resultText += `\n├ 🎭 Персонализация: **${result.metadata.triggerWord}**`
       }
 
       resultText += `
 ├ 🤖 Модель: **${modelDisplay}**
 ├ 📐 Размер: **${width}×${height}** (9:16)
-├ ⏱ Время: **${Math.round((result.metadata?.generationTime || 0) / 1000)}с**`;
+├ ⏱ Время: **${Math.round((result.metadata?.generationTime || 0) / 1000)}с**`
 
       // Add cost estimate for fal.ai
       if (estimatedCost) {
-        resultText += `\n├ 💰 Стоимость: ~$${estimatedCost}`;
+        resultText += `\n├ 💰 Стоимость: ~$${estimatedCost}`
       }
 
       resultText += `
@@ -258,16 +266,16 @@ ${prompt}
 
 ━━━━━━━━━━━━━━━━━━━━
 🔍 **Техническая информация**
-Model ID: \`${modelName}\``;
+Model ID: \`${modelName}\``
 
       if (result.metadata?.loraUsed) {
-        resultText += `\nLoRA: \`${result.metadata.triggerWord}\``;
+        resultText += `\nLoRA: \`${result.metadata.triggerWord}\``
       }
 
       resultText += `
 Generated: ${new Date().toLocaleString('ru-RU')}
 
-_Создано с помощью AI • @999-agents_`;
+_Создано с помощью AI • @999-agents_`
 
       // Send result with image
       await callback?.({
@@ -279,7 +287,7 @@ _Создано с помощью AI • @999-agents_`;
           title: prompt,
           description: `Generated by ${modelDisplay}${result.metadata?.triggerWord ? ' with ' + result.metadata.triggerWord : ''}`,
         })),
-      });
+      })
 
       return {
         success: true,
@@ -290,18 +298,18 @@ _Создано с помощью AI • @999-agents_`;
           model: result.metadata?.model,
           generationTime: result.metadata?.generationTime,
         },
-      };
+      }
     } catch (error) {
-      console.error('❌ [NEUROPHOTO] Unexpected error:', error);
+      console.error('❌ [NEUROPHOTO] Unexpected error:', error)
 
       await callback?.({
         text: '❌ Произошла непредвиденная ошибка при генерации изображения. Попробуйте позже или обратитесь к администратору.',
-      });
+      })
 
       return {
         success: false,
         error: error instanceof Error ? error : new Error(String(error)),
-      };
+      }
     }
   },
 
@@ -328,7 +336,9 @@ _Создано с помощью AI • @999-agents_`;
     [
       {
         name: 'user',
-        content: { text: 'создай изображение футуристического города с летающими машинами' },
+        content: {
+          text: 'создай изображение футуристического города с летающими машинами',
+        },
       },
       {
         name: 'assistant',
@@ -395,4 +405,4 @@ _Создано с помощью AI • @999-agents_`;
       },
     ],
   ] as ActionExample[][],
-};
+}

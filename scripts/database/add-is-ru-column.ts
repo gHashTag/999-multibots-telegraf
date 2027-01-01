@@ -23,18 +23,18 @@ async function initInfisical(): Promise<Record<string, string>> {
   }
 
   const client = new InfisicalSDK({
-    siteUrl: 'https://app.infisical.com'
+    siteUrl: 'https://app.infisical.com',
   })
 
   await client.auth().universalAuth.login({
     clientId,
-    clientSecret
+    clientSecret,
   })
 
   const result = await client.secrets().listSecrets({
     projectId,
     environment: environment as 'dev' | 'staging' | 'prod',
-    secretPath: '/'
+    secretPath: '/',
   })
 
   const secrets: Record<string, string> = {}
@@ -51,10 +51,13 @@ async function addIsRuColumn() {
   console.log('✅ Infisical initialized')
 
   const SUPABASE_URL = secrets['SUPABASE_URL']
-  const SUPABASE_SERVICE_KEY = secrets['SUPABASE_SERVICE_KEY'] || secrets['SUPABASE_SERVICE_ROLE_KEY']
+  const SUPABASE_SERVICE_KEY =
+    secrets['SUPABASE_SERVICE_KEY'] || secrets['SUPABASE_SERVICE_ROLE_KEY']
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
-    console.error('❌ SUPABASE_URL or SUPABASE_SERVICE_KEY not found in Infisical')
+    console.error(
+      '❌ SUPABASE_URL or SUPABASE_SERVICE_KEY not found in Infisical'
+    )
     process.exit(1)
   }
 
@@ -78,7 +81,7 @@ async function addIsRuColumn() {
 
   // Try to add column via RPC
   const { error: alterError } = await supabase.rpc('execute_sql', {
-    query: `ALTER TABLE model_trainings ADD COLUMN IF NOT EXISTS is_ru BOOLEAN DEFAULT true;`
+    query: `ALTER TABLE model_trainings ADD COLUMN IF NOT EXISTS is_ru BOOLEAN DEFAULT true;`,
   })
 
   if (alterError) {

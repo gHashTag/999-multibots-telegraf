@@ -18,6 +18,7 @@
 Сильное: `check-user` бросает `NonRetriableError` (98); safe mode обрывает ДО списания (164–171); per-image шаги с индексными id `generate-image-${i}` / `notify-image-${i}` (239, 329); `retries: 3`, `onFailure` объявлен; есть тест `chargedGenerationFailureIsHonest.test.ts`, фиксирующий честное сообщение о списании, и `neuroImageDoubleCharge.test.ts`, ловящий второе списание.
 
 Слабое:
+
 - [P0] Списание до генерации без возврата: `process-payment` (173–224) снимает `totalCost` через `processBalanceOperation`; при падении генерации catch (400–456) лишь пишет пользователю, что звёзды списаны (418). Деньги ушли, результата нет, компенсации в коде нет.
 - [P0] Списание не идемпотентно: `processBalanceOperation` не получает `inv_id`/`operation_id` → повтор шага `process-payment` (сеть/таймаут после успешного UPDATE) = двойное списание (`processBalanceOperation.ts:169–181`, `updateUserBalance.ts` default `inv_id`).
 - [P1] В одном шаге `generate-image-${i}` (239–327) объединены `sendMessage` + `replicate.run` (блокирующий вызов, платный) + `saveFileLocally` + `savePrompt` + `pulse`. Ретрай шага повторяет оплаченный запрос к Replicate и дублирует сообщение.
@@ -40,6 +41,7 @@
 Сильное: `validate-input` (65–101) с `NonRetriableError` и фиксацией safe mode в результате шага; `notify-telegram` (284–319) бросает на не-2xx — закреплено тестом `aiReelsDeliveryWebhookThrows.test.ts`; `nonRetriableGuards.test.ts` покрывает guard.
 
 Слабое:
+
 - [P0] `rateLimit { limit: 5, period: '1m', key: 'event.data.telegramId' }` (46–59) — rateLimit в Inngest **отбрасывает** лишние события, а не ставит в очередь. Пользователь уже списан в `src/scenes/lipSyncWizard/ai-reels-inngest-wizard.ts:343–385` (`updateUserBalance` → `sendAIReelsEvent`) → 6-е событие за минуту = деньги списаны, работа не начата. Нужен `throttle` или `concurrency`.
 - [P1] `generate-lipsync-video` (135–170) и `generate-wan25-video` (173–217): создание платной задачи и опрос `waitForWAN25Task(taskId, 120000)` (`wan25-helpers.ts:98–197`, `setTimeout`-поллинг внутри шага) в одном шаге → ретрай пересоздаёт платную задачу. Разделить: `create-task` → `step.sleep`/`waitForEvent` → `poll`.
 - [P1] Нет возврата при неуспехе (catch 335–362), POST error-webhook выполняется вне шага (не durable); `errorResult` без `telegramId` (342–345) — route не сможет уведомить.
@@ -59,6 +61,7 @@
 Сильное: guard `NonRetriableError` на невалидный payload (194–203); `safeRecipient` (206); отправка видео вынесена в шаг `send-completed-video` (224); есть тест-шов `aiReelsCallbackOnFailure.test.ts`.
 
 Слабое:
+
 - [P1] Двойная доставка: комментарии (69, 94) ссылаются на дедуп #1242, но дедуп (`createVideoDeliveryClaimer`) живёт только в Express-route `ai-reels-callback.routes.ts:220–229`; в самой функции его нет. Любой повтор события = повторная отправка видео.
 - [P1] Нет проверки токена callback (route имеет `verifyCallbackToken`, строка 128; функция — нет). В боевом коде продюсеров события не найдено (только mcp-server/e2e) → функция фактически мёртвый путь, но открытый.
 - [P1] `TELEGRAM_BOT_TOKEN` читается на уровне модуля (40–42), `payload.bot_name` игнорируется → мультитенантный бот отправит от одного и того же бота (в route это уже починено, см. `aiReelsCallbackForwardsBot.test.ts`).
@@ -79,6 +82,7 @@
 Сильное: guard `NonRetriableError` (130–137); `concurrency.limit: 1` есть; шаги разделены по этапам.
 
 Слабое:
+
 - [P0] `download-video-clips` (201–213) вызывает `downloadFile(url)` из `@/helpers`, который возвращает `Buffer` (`src/helpers/downloadFile.ts:6`) и ничего не пишет в `videoPath` → последующая склейка всегда не находит файлы. Оплаченные клипы Replicate теряются детерминированно.
 - [P0] `generate-morphing-clips` (163–195): все N платных предсказаний в одном шаге, `waitForPrediction` — `do…while` с `setTimeout` без таймаута (41–76). Ретрай шага = повторная оплата всех N; зависание — бесконечное.
 - [P1] Собственный клиент `new Inngest({ id: 'bot-farm-kling-morph-v7', eventKey })` (13–17) вместо общего из `client.ts`; функция при этом регистрируется в общем приложении (`registerFunctions.ts:80/151`).
@@ -100,6 +104,7 @@
 Сильное: `check-user-exists` / `check-balance` до платных операций (73–94); `retries: 3`; поэтапные шаги; тест `pathSegmentGuard.test.ts` косвенно покрывает пути.
 
 Слабое:
+
 - [P0] Доставка сломана: `concatenate-all-videos` возвращает локальный путь как `video_url` (443); `deliver-result` передаёт его в `bot.telegram.sendVideo` как строку (506) → трактуется как URL/file_id и падает; fallback (543–547) отправляет пользователю локальный путь ФС «как ссылку». Платные Kling-генерации не доходят до пользователя.
 - [P0] `process-all-pairs` (178–269): все пары последовательно в одном шаге через `createKlingMorphingVideo` (`src/core/kling/index.ts:56–160`, `replicate.run` + fallback по моделям) → ретрай шага = повторная оплата всех пар.
 - [P1] Манифест объявляет `charges-balance`, но функция только проверяет баланс (77–94, хардкод 50 звёзд) и никогда не списывает. Либо расхождение манифеста, либо бесплатная работа за деньги владельца.
@@ -120,6 +125,7 @@
 Сильное: zod-валидация с `NonRetriableError` (51; `schemas.ts:163–175`); таймаут рендера 10 мин (`helpers/renderSteps.ts:229`) и `NonRetriableError` на ошибке рендера (233–241); `retries: 3`.
 
 Слабое:
+
 - [P0] `sendCallback` глотает ошибки (`renderSteps.ts:328–350`) → шаг `callback` никогда не падает, try/catch в `render.ts:93–101` мёртв; потеря callback = «оплачено, не доставлено» без сигнала.
 - [P1] `createJobFolder` делает `mkdir` без `-p` (`renderSteps.ts:99,104`) — ретрай шага упадёт на «exists».
 - [P1] Нет `concurrency` при единственном SSH-хосте; `server_url/port/user` берутся из события (доверие к payload).
@@ -139,6 +145,7 @@
 Сильное: zod (187); `create-job` с `Date.now/Math.random` внутри шага (204); `retries: 3`; `onFailure`.
 
 Слабое:
+
 - [P0] Пайплайн собран на заглушках: `@/services/hedra|heygen|elevenLabs|kieAI` резолвятся в `src/services/hedra.ts`, `heygen.ts`, `elevenLabs.ts`, `kieAI.ts` (stub). `generateSpeech` отдаёт 4-байтовый буфер (39–40), который загружается в **реальный** S3 (236–243); `transcribeAudioFromUrl` всегда бросает обычный `Error` → `generate-transcription` (350) ретраится 3 раза и функция всегда падает; `trigger-render` — заглушка с закомментированным POST (469–483). Манифест декларирует `paid-api, external-webhook`. Рядом лежат `src/services/hedra/index.ts` и т.п., бросающие «not implemented» — двусмысленность модулей. `tsc --noEmit` проходит, тест `no-fabricated-returns.test.ts` косвенно упоминает файл.
 - [P1] Секреты в событии: `eleven_labs_api_key`, `kie_api_key`, `avatar_settings.api_key` (219, 256, 378).
 - [P1] `generate-brolls-parallel` — N платных задач в одном шаге (371–397); `wait-brolls-completion` глотает ошибки по задачам (428–433) → частичный результат без сигнала.
@@ -157,6 +164,7 @@
 Сильное: zod (73) и safe mode (76) в начале; `preflight-render-capacity` (99–146) проверяет доступность Remotion и бросает `NonRetriableError` ДО платных шагов — хороший образец; параллельные шаги с индексными id `generate-broll-${index}` / `wait-broll-${index}` (321–348), закреплено ратчетом `inngestStepIdStaticInLoop.test.ts`; `createJob`/`loadTemplateJson` бросают `NonRetriableError`.
 
 Слабое:
+
 - [P0] Последний шаг `trigger-render` → `triggerRender` (`steps.ts:1464–1597`) отправляет событие `render/execute`, у которого нет подписчика (документировано в коде, 1526–1560), причём перед этим ищет сервер в таблице `render_servers`, которой по тому же комментарию нет → `throw new Error('No available render servers')` (1503) — обычная ошибка, ретраи 3 раза, потом падение. Итог: озвучка, аватар, транскрипция и N B-roll оплачены, видео не будет. Preflight проверяет Remotion, а триггер идёт в nexrender — две половины не соединены.
 - [P1] `wait-broll-${index}` → `waitForBrollResult` (`steps.ts:1355–1416`): `while (true)` с `setTimeout(5000)` без верхней границы внутри шага. Использовать `step.sleep` + лимит итераций или `waitForEvent`.
 - [P1] `inngest.send` внутри `step.run` (`steps.ts:1568`) вместо `step.sendEvent` — при ретрае шага событие уйдёт повторно.
@@ -177,6 +185,7 @@
 Сильное: `NonRetriableError` на отсутствие идентификаторов (139–145); бот берётся внутри шагов (155, 229, 313), не сериализуется; safe mode останавливает до платного шага (181–188); `reserve-gift-slot` в шаге — ретрай не съедает второй слот (210–212), покрыто `welcome-gift-budget.test.ts`; `select-hero` детерминирован через шаг; ветвление по `giftSlot.granted` детерминировано (225); `retries: 2`, `onFailure`, `concurrency` по `telegram_id`.
 
 Слабое:
+
 - [P1] Нет идемпотентности подарка на пользователя: продюсер `createUserScene.ts:200` шлёт событие без `id`, функция без `idempotency`. Повторный вход в сцену / повтор события = второй бесплатный платный запрос к SeeDream. `reserveWelcomeGiftSlot` — per-process breaker (`welcomeGiftBudget.ts:18–20`, ×replicas), не защита от дубля по пользователю.
 - [P1] `concurrency { limit: 5, key: telegram_id }` — по одному пользователю параллельно 5 подарков не нужно; глобального лимита на платный API нет.
 - [P2] `generate-image` (227–307) объединяет статус-сообщение, платную генерацию и `replyWithPhoto` — ошибки глотаются в `success:false` (намеренно, но исключает ретрай при временном сбое сети).
@@ -190,15 +199,15 @@
 
 ## Сводная таблица
 
-| id | P0 | P1 | P2 | Главное предложение |
-|---|---|---|---|---|
-| neuro-image-generate | 2 | 3 | 3 | Удалить как мёртвую (нет продюсера) или перевести на резерв→генерация→фиксация с `inv_id = event.id` |
-| reels-ai-generate | 1 | 3 | 1 | `rateLimit` → `throttle`/`concurrency`; разделить создание платной задачи и ожидание |
-| reels-ai-callback | 0 | 3 | 3 | Удалить дубликат route или добавить `createVideoDeliveryClaimer` и бота по `bot_name` |
-| reels-loop-generate | 2 | 4 | 1 | Записывать `Buffer` в `videoPath`; шаг на клип; общий клиент, без `bot_token` в событии |
-| morph-images-generate | 2 | 3 | 1 | `sendVideo({ source })`/S3 + cleanup после доставки; шаг на пару; согласовать манифест по списанию |
-| render-job-run | 1 | 3 | 1 | `sendCallback` должен бросать; `mkdir -p`; `concurrency` по серверу или снять путь |
-| render-avatar-video-run | 1 | 2 | 1 | Не регистрировать до замены stub-сервисов; ключи из env |
-| render-riddle-run | 1 | 4 | 1 | Соединить `trigger-render` с Remotion `/render` (или `step.sendEvent` на существующую функцию); `step.sleep` в поллинге |
-| welcome-avatar-generate | 0 | 2 | 2 | `idempotency: 'event.data.telegram_id'` + флаг в БД; `concurrency.limit: 1` |
-| **Итого** | **10** | **27** | **14** | |
+| id                      | P0     | P1     | P2     | Главное предложение                                                                                                     |
+| ----------------------- | ------ | ------ | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| neuro-image-generate    | 2      | 3      | 3      | Удалить как мёртвую (нет продюсера) или перевести на резерв→генерация→фиксация с `inv_id = event.id`                    |
+| reels-ai-generate       | 1      | 3      | 1      | `rateLimit` → `throttle`/`concurrency`; разделить создание платной задачи и ожидание                                    |
+| reels-ai-callback       | 0      | 3      | 3      | Удалить дубликат route или добавить `createVideoDeliveryClaimer` и бота по `bot_name`                                   |
+| reels-loop-generate     | 2      | 4      | 1      | Записывать `Buffer` в `videoPath`; шаг на клип; общий клиент, без `bot_token` в событии                                 |
+| morph-images-generate   | 2      | 3      | 1      | `sendVideo({ source })`/S3 + cleanup после доставки; шаг на пару; согласовать манифест по списанию                      |
+| render-job-run          | 1      | 3      | 1      | `sendCallback` должен бросать; `mkdir -p`; `concurrency` по серверу или снять путь                                      |
+| render-avatar-video-run | 1      | 2      | 1      | Не регистрировать до замены stub-сервисов; ключи из env                                                                 |
+| render-riddle-run       | 1      | 4      | 1      | Соединить `trigger-render` с Remotion `/render` (или `step.sendEvent` на существующую функцию); `step.sleep` в поллинге |
+| welcome-avatar-generate | 0      | 2      | 2      | `idempotency: 'event.data.telegram_id'` + флаг в БД; `concurrency.limit: 1`                                             |
+| **Итого**               | **10** | **27** | **14** |                                                                                                                         |

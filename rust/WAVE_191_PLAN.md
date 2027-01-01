@@ -1,9 +1,9 @@
 # Wave 191 Security Plan
 
-| Item | Value |
-|------|-------|
-| Date | 2026-06-16 |
-| Branch | master |
+| Item   | Value      |
+| ------ | ---------- |
+| Date   | 2026-06-16 |
+| Branch | master     |
 
 ## Literature Review
 
@@ -16,31 +16,37 @@
 ## Selected Fixes (exactly 3)
 
 ### Fix 1 — Provider success-path response body caps (HIGH)
+
 **Files:** `rings/SILVER-RING-AI00/src/providers/{fal,heygen,hedra,kie,openai,elevenlabs,replicate}.rs`
 
 **Problem:** All 8 AI providers read successful HTTP responses via `.json()` / `.json::<T>()` without first checking `resp.content_length()` against a cap. A compromised or misconfigured provider could stream a multi-gigabyte payload and cause an out-of-memory crash. Error bodies are already capped (64 KB); only the success path is unprotected.
 
 **Approach:**
+
 - Define `const MAX_PROVIDER_JSON_BYTES: u64 = 64_000_000` (64 MB) in `rings/SILVER-RING-AI00/src/lib.rs`.
 - Add a helper `check_content_length(resp: &Response, max: u64) -> Result<(), AppError>`.
 - Before every `.json()` call on a successful response, call the helper.
 - On `content_length() > max`, return `AppError::Ai(AiError::Provider { ... })` with a clear message.
 
 ### Fix 2 — Silent DB error elimination in webhook handlers (HIGH)
+
 **File:** `rings/BRONZE-RING-SRV/src/webhooks.rs`
 
 **Problem:** `replicate_webhook` and `kie_ai_webhook` both have success and failure paths that use `let _ = state.db.update_generation_status(...).await`. If the DB is temporarily unavailable, the webhook event is not persisted. Because the idempotency table was already written earlier in the same handler, a retry from the provider will be deduplicated and skipped, permanently leaving the generation in an inconsistent state.
 
 **Approach:**
+
 - Replace all 4 `let _ = state.db.update_generation_status(...)` patterns with explicit `if let Err(e) = ...` blocks.
 - Log at `error!` level with the webhook ID and generation ID.
 - Return HTTP 503 (or 500) on DB failure so the provider will retry. The idempotency check must happen **after** the DB update succeeds, or the idempotency record must be rolled back on DB failure.
 - Reorder: verify signature → parse payload → update generation status → record idempotency → return 200 OK.
 
 ### Fix 3 — Balance deduction state-validation guards (HIGH)
+
 **Files:** `rings/SILVER-RING-SN00/src/{ai_cover.rs,voice_training.rs,ai_reels.rs,music_generation.rs}`
 
 **Problem:** Four callback handlers (`ac:confirm`, `vt:confirm`, `ar:generate`, `mg:generate`) call `deduct_balance` before validating that the required state field is present:
+
 - `ai_cover.rs` — deducts without checking `state.audio_url`.
 - `voice_training.rs` — deducts without checking `state.audio_url`.
 - `ai_reels.rs` — deducts without checking `state.prompt`.
@@ -49,6 +55,7 @@
 If the user triggers the confirm callback without completing the prerequisite step (e.g., due to a stale inline keyboard or session timeout), balance is deducted but no generation job is created. The user loses money for no work.
 
 **Approach:**
+
 - Before each `deduct_balance` call in the callback handlers, add an explicit guard:
   ```rust
   let required = match state.required_field.as_ref() {

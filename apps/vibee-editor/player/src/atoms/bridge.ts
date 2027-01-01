@@ -3,12 +3,12 @@
 // Enables gradual migration of components
 // ===============================
 
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { useCallback, useMemo } from 'react';
-import type { PlayerRef } from '@remotion/player';
-import type React from 'react';
-import { produce } from 'immer';
-import { editorStore } from './Provider';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { useCallback, useMemo } from 'react'
+import type { PlayerRef } from '@remotion/player'
+import type React from 'react'
+import { produce } from 'immer'
+import { editorStore } from './Provider'
 
 // Import all atoms
 import {
@@ -72,7 +72,7 @@ import {
   updateTemplatePropAtom,
   lipSyncVideoAtom,
   updateDurationFromLipSyncAtom,
-} from './index';
+} from './index'
 
 import type {
   Track,
@@ -82,9 +82,9 @@ import type {
   LipSyncMainProps,
   MarkerColor,
   Segment,
-} from '@vibee/atoms';
-import { DEFAULT_FPS } from '@vibee/atoms';
-import type { EditorStore } from '@/store/types';
+} from '@vibee/atoms'
+import { DEFAULT_FPS } from '@vibee/atoms'
+import type { EditorStore } from '@/store/types'
 
 /**
  * useEditorStore - Zustand-compatible hook using Jotai atoms
@@ -98,152 +98,158 @@ import type { EditorStore } from '@/store/types';
  *   useEditorStore.setState() - Update state directly
  */
 interface UseEditorStore {
-  <T>(selector: (state: EditorStore) => T): T;
-  getState: () => EditorStore;
-  setState: (updater: ((state: EditorStore) => void) | Partial<EditorStore>) => void;
+  <T>(selector: (state: EditorStore) => T): T
+  getState: () => EditorStore
+  setState: (
+    updater: ((state: EditorStore) => void) | Partial<EditorStore>
+  ) => void
 }
 
-export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(selector: (state: EditorStore) => T): T {
+export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(
+  selector: (state: EditorStore) => T
+): T {
   // Get all state values
-  const project = useAtomValue(projectAtom);
-  const tracks = useAtomValue(tracksAtom);
-  const assets = useAtomValue(assetsAtom);
-  const currentFrame = useAtomValue(currentFrameAtom);
-  const isPlaying = useAtomValue(isPlayingAtom);
-  const isMuted = useAtomValue(isMutedAtom);
-  const volume = useAtomValue(volumeAtom);
-  const playbackRate = useAtomValue(playbackRateAtom);
-  const playerRef = useAtomValue(playerRefAtom);
-  const selectedItemIds = useAtomValue(selectedItemIdsAtom);
-  const selectionAnchor = useAtomValue(selectionAnchorAtom);
-  const clipboard = useAtomValue(clipboardAtom);
-  const sidebarTab = useAtomValue(sidebarTabAtom);
-  const canvasZoom = useAtomValue(canvasZoomAtom);
-  const timelineZoom = useAtomValue(timelineZoomAtom);
-  const snapSettings = useAtomValue(snapSettingsAtom);
-  const markers = useAtomValue(markersAtom);
-  const inPoint = useAtomValue(inPointAtom);
-  const outPoint = useAtomValue(outPointAtom);
-  const isExporting = useAtomValue(isExportingAtom);
-  const exportProgress = useAtomValue(exportProgressAtom);
-  const templateProps = useAtomValue(templatePropsAtom);
-  const canUndo = useAtomValue(canUndoAtom);
-  const canRedo = useAtomValue(canRedoAtom);
+  const project = useAtomValue(projectAtom)
+  const tracks = useAtomValue(tracksAtom)
+  const assets = useAtomValue(assetsAtom)
+  const currentFrame = useAtomValue(currentFrameAtom)
+  const isPlaying = useAtomValue(isPlayingAtom)
+  const isMuted = useAtomValue(isMutedAtom)
+  const volume = useAtomValue(volumeAtom)
+  const playbackRate = useAtomValue(playbackRateAtom)
+  const playerRef = useAtomValue(playerRefAtom)
+  const selectedItemIds = useAtomValue(selectedItemIdsAtom)
+  const selectionAnchor = useAtomValue(selectionAnchorAtom)
+  const clipboard = useAtomValue(clipboardAtom)
+  const sidebarTab = useAtomValue(sidebarTabAtom)
+  const canvasZoom = useAtomValue(canvasZoomAtom)
+  const timelineZoom = useAtomValue(timelineZoomAtom)
+  const snapSettings = useAtomValue(snapSettingsAtom)
+  const markers = useAtomValue(markersAtom)
+  const inPoint = useAtomValue(inPointAtom)
+  const outPoint = useAtomValue(outPointAtom)
+  const isExporting = useAtomValue(isExportingAtom)
+  const exportProgress = useAtomValue(exportProgressAtom)
+  const templateProps = useAtomValue(templatePropsAtom)
+  const canUndo = useAtomValue(canUndoAtom)
+  const canRedo = useAtomValue(canRedoAtom)
 
   // Action setters
-  const setProject = useSetAtom(projectAtom);
-  const setCurrentFrame = useSetAtom(currentFrameAtom);
-  const setIsPlaying = useSetAtom(isPlayingAtom);
-  const setIsMuted = useSetAtom(isMutedAtom);
-  const setVolume = useSetAtom(volumeAtom);
-  const setPlaybackRate = useSetAtom(playbackRateAtom);
-  const setPlayerRef = useSetAtom(playerRefAtom);
-  const setSidebarTab = useSetAtom(sidebarTabAtom);
-  const setCanvasZoom = useSetAtom(canvasZoomAtom);
-  const setTimelineZoom = useSetAtom(timelineZoomAtom);
-  const setSnapSettings = useSetAtom(snapSettingsAtom);
-  const setInPoint = useSetAtom(inPointAtom);
-  const setOutPoint = useSetAtom(outPointAtom);
+  const setProject = useSetAtom(projectAtom)
+  const setCurrentFrame = useSetAtom(currentFrameAtom)
+  const setIsPlaying = useSetAtom(isPlayingAtom)
+  const setIsMuted = useSetAtom(isMutedAtom)
+  const setVolume = useSetAtom(volumeAtom)
+  const setPlaybackRate = useSetAtom(playbackRateAtom)
+  const setPlayerRef = useSetAtom(playerRefAtom)
+  const setSidebarTab = useSetAtom(sidebarTabAtom)
+  const setCanvasZoom = useSetAtom(canvasZoomAtom)
+  const setTimelineZoom = useSetAtom(timelineZoomAtom)
+  const setSnapSettings = useSetAtom(snapSettingsAtom)
+  const setInPoint = useSetAtom(inPointAtom)
+  const setOutPoint = useSetAtom(outPointAtom)
 
   // Complex actions
-  const addTrack = useSetAtom(addTrackAtom);
-  const removeTrack = useSetAtom(removeTrackAtom);
-  const updateTrack = useSetAtom(updateTrackAtom);
-  const addItem = useSetAtom(addItemAtom);
-  const updateItem = useSetAtom(updateItemAtom);
-  const deleteItems = useSetAtom(deleteItemsAtom);
-  const moveItem = useSetAtom(moveItemAtom);
-  const resizeItem = useSetAtom(resizeItemAtom);
-  const splitItem = useSetAtom(splitItemAtom);
-  const duplicateItems = useSetAtom(duplicateItemsAtom);
-  const moveItemToTrack = useSetAtom(moveItemToTrackAtom);
-  const rippleDelete = useSetAtom(rippleDeleteAtom);
-  const reorderItems = useSetAtom(reorderItemsAtom);
-  const resetTracks = useSetAtom(resetTracksAtom);
-  const addAsset = useSetAtom(addAssetAtom);
-  const removeAsset = useSetAtom(removeAssetAtom);
-  const selectItems = useSetAtom(selectItemsAtom);
-  const clearSelection = useSetAtom(clearSelectionAtom);
-  const copyItems = useSetAtom(copyItemsAtom);
-  const addMarker = useSetAtom(addMarkerAtom);
-  const removeMarker = useSetAtom(removeMarkerAtom);
-  const clearInOutPoints = useSetAtom(clearInOutPointsAtom);
-  const setExporting = useSetAtom(setExportingAtom);
-  const play = useSetAtom(playAtom);
-  const pause = useSetAtom(pauseAtom);
-  const seekTo = useSetAtom(seekToAtom);
-  const undo = useSetAtom(undoAtom);
-  const redo = useSetAtom(redoAtom);
-  const loadCaptions = useSetAtom(loadCaptionsAtom);
-  const updateTemplateProp = useSetAtom(updateTemplatePropAtom);
-  const setLipSyncVideo = useSetAtom(lipSyncVideoAtom);
-  const updateDurationFromLipSync = useSetAtom(updateDurationFromLipSyncAtom);
+  const addTrack = useSetAtom(addTrackAtom)
+  const removeTrack = useSetAtom(removeTrackAtom)
+  const updateTrack = useSetAtom(updateTrackAtom)
+  const addItem = useSetAtom(addItemAtom)
+  const updateItem = useSetAtom(updateItemAtom)
+  const deleteItems = useSetAtom(deleteItemsAtom)
+  const moveItem = useSetAtom(moveItemAtom)
+  const resizeItem = useSetAtom(resizeItemAtom)
+  const splitItem = useSetAtom(splitItemAtom)
+  const duplicateItems = useSetAtom(duplicateItemsAtom)
+  const moveItemToTrack = useSetAtom(moveItemToTrackAtom)
+  const rippleDelete = useSetAtom(rippleDeleteAtom)
+  const reorderItems = useSetAtom(reorderItemsAtom)
+  const resetTracks = useSetAtom(resetTracksAtom)
+  const addAsset = useSetAtom(addAssetAtom)
+  const removeAsset = useSetAtom(removeAssetAtom)
+  const selectItems = useSetAtom(selectItemsAtom)
+  const clearSelection = useSetAtom(clearSelectionAtom)
+  const copyItems = useSetAtom(copyItemsAtom)
+  const addMarker = useSetAtom(addMarkerAtom)
+  const removeMarker = useSetAtom(removeMarkerAtom)
+  const clearInOutPoints = useSetAtom(clearInOutPointsAtom)
+  const setExporting = useSetAtom(setExportingAtom)
+  const play = useSetAtom(playAtom)
+  const pause = useSetAtom(pauseAtom)
+  const seekTo = useSetAtom(seekToAtom)
+  const undo = useSetAtom(undoAtom)
+  const redo = useSetAtom(redoAtom)
+  const loadCaptions = useSetAtom(loadCaptionsAtom)
+  const updateTemplateProp = useSetAtom(updateTemplatePropAtom)
+  const setLipSyncVideo = useSetAtom(lipSyncVideoAtom)
+  const updateDurationFromLipSync = useSetAtom(updateDurationFromLipSyncAtom)
 
   // Build the store-like object
   const store = useMemo((): EditorStore => {
     // Helper functions
     const getItemById = (itemId: string) => {
       for (const track of tracks) {
-        const item = track.items.find((i) => i.id === itemId);
-        if (item) return item;
+        const item = track.items.find(i => i.id === itemId)
+        if (item) return item
       }
-      return undefined;
-    };
+      return undefined
+    }
 
-    const getTrackById = (trackId: string) => tracks.find((t) => t.id === trackId);
-    const getAssetById = (assetId: string) => assets.find((a) => a.id === assetId);
+    const getTrackById = (trackId: string) => tracks.find(t => t.id === trackId)
+    const getAssetById = (assetId: string) => assets.find(a => a.id === assetId)
 
     const getSelectedItems = () => {
-      const items: TrackItem[] = [];
+      const items: TrackItem[] = []
       for (const track of tracks) {
         for (const item of track.items) {
           if (selectedItemIds.includes(item.id)) {
-            items.push(item);
+            items.push(item)
           }
         }
       }
-      return items;
-    };
+      return items
+    }
 
     const getSegmentsFromTimeline = (): Segment[] => {
-      const videoTrack = tracks.find((t) => t.type === 'video');
-      if (!videoTrack) return [];
+      const videoTrack = tracks.find(t => t.type === 'video')
+      if (!videoTrack) return []
 
-      const sortedItems = [...videoTrack.items].sort((a, b) => a.startFrame - b.startFrame);
-      const segments: Segment[] = [];
-      let lastEndFrame = 0;
+      const sortedItems = [...videoTrack.items].sort(
+        (a, b) => a.startFrame - b.startFrame
+      )
+      const segments: Segment[] = []
+      let lastEndFrame = 0
 
-      sortedItems.forEach((item) => {
+      sortedItems.forEach(item => {
         if (item.startFrame > lastEndFrame) {
           segments.push({
             type: 'fullscreen',
             startFrame: lastEndFrame,
             durationFrames: item.startFrame - lastEndFrame,
-          });
+          })
         }
 
-        const asset = assets.find((a) => a.id === item.assetId);
+        const asset = assets.find(a => a.id === item.assetId)
         segments.push({
           type: 'split',
           startFrame: item.startFrame,
           durationFrames: item.durationInFrames,
           bRollUrl: asset?.url,
           bRollType: asset?.type === 'image' ? 'image' : 'video',
-        });
+        })
 
-        lastEndFrame = item.startFrame + item.durationInFrames;
-      });
+        lastEndFrame = item.startFrame + item.durationInFrames
+      })
 
       if (lastEndFrame < project.durationInFrames) {
         segments.push({
           type: 'fullscreen',
           startFrame: lastEndFrame,
           durationFrames: project.durationInFrames - lastEndFrame,
-        });
+        })
       }
 
-      return segments;
-    };
+      return segments
+    }
 
     return {
       // State
@@ -271,7 +277,7 @@ export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(sel
       templateProps,
 
       // Actions - Project
-      setProject: (updates) => setProject((prev) => ({ ...prev, ...updates })),
+      setProject: updates => setProject(prev => ({ ...prev, ...updates })),
 
       // Actions - Playback
       setCurrentFrame,
@@ -296,31 +302,43 @@ export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(sel
       updateItem: (itemId, updates) => updateItem({ itemId, updates }),
       deleteItems,
       rippleDelete,
-      duplicateItems: (itemIds) => duplicateItems({ itemIds, fps: project.fps }),
-      copyItems: (itemIds) => {
-        const items = itemIds.map((id) => getItemById(id)).filter((i): i is TrackItem => !!i);
-        copyItems(items);
+      duplicateItems: itemIds => duplicateItems({ itemIds, fps: project.fps }),
+      copyItems: itemIds => {
+        const items = itemIds
+          .map(id => getItemById(id))
+          .filter((i): i is TrackItem => !!i)
+        copyItems(items)
       },
       pasteItems: () => {
         // TODO: implement paste
       },
-      moveItem: (itemId, newStartFrame) => moveItem({ itemId, newStartFrame, snapSettings }),
+      moveItem: (itemId, newStartFrame) =>
+        moveItem({ itemId, newStartFrame, snapSettings }),
       resizeItem: (itemId, newDuration) => resizeItem({ itemId, newDuration }),
       splitItem: (itemId, atFrame) => splitItem({ itemId, atFrame }),
-      moveItemToTrack: (itemId, newTrackId) => moveItemToTrack({ itemId, newTrackId }),
-      reorderItems: (trackId, activeId, overId) => reorderItems({ trackId, activeId, overId, fps: project.fps, coverDuration: templateProps.coverDuration }),
+      moveItemToTrack: (itemId, newTrackId) =>
+        moveItemToTrack({ itemId, newTrackId }),
+      reorderItems: (trackId, activeId, overId) =>
+        reorderItems({
+          trackId,
+          activeId,
+          overId,
+          fps: project.fps,
+          coverDuration: templateProps.coverDuration,
+        }),
 
       // Actions - Selection
-      selectItems: (itemIds, addToSelection) => selectItems({ itemIds, addToSelection }),
+      selectItems: (itemIds, addToSelection) =>
+        selectItems({ itemIds, addToSelection }),
       selectRange: () => {}, // TODO
       clearSelection,
       selectAll: () => {
-        const allIds = tracks.flatMap((t) => t.items.map((i) => i.id));
-        selectItems({ itemIds: allIds });
+        const allIds = tracks.flatMap(t => t.items.map(i => i.id))
+        selectItems({ itemIds: allIds })
       },
 
       // Actions - Assets
-      addAsset: (assetData) => addAsset(assetData),
+      addAsset: assetData => addAsset(assetData),
       removeAsset,
       cleanupOrphanedAssets: () => {}, // TODO
 
@@ -330,8 +348,9 @@ export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(sel
       setSidebarTab,
 
       // Actions - Snap
-      setSnapEnabled: (enabled) => setSnapSettings({ ...snapSettings, enabled }),
-      setSnapInterval: (interval) => setSnapSettings({ ...snapSettings, interval }),
+      setSnapEnabled: enabled => setSnapSettings({ ...snapSettings, enabled }),
+      setSnapInterval: interval =>
+        setSnapSettings({ ...snapSettings, interval }),
 
       // Actions - In/Out Points
       setInPoint,
@@ -339,20 +358,22 @@ export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(sel
       clearInOutPoints,
 
       // Actions - Markers
-      addMarker: (frame: number, name?: string, color?) => addMarker({ frame, name, color }),
+      addMarker: (frame: number, name?: string, color?) =>
+        addMarker({ frame, name, color }),
       removeMarker,
       updateMarker: () => {}, // TODO
       goToNextMarker: () => {
-        const next = markers.find((m) => m.frame > currentFrame);
-        if (next) setCurrentFrame(next.frame);
+        const next = markers.find(m => m.frame > currentFrame)
+        if (next) setCurrentFrame(next.frame)
       },
       goToPrevMarker: () => {
-        const prev = [...markers].reverse().find((m) => m.frame < currentFrame);
-        if (prev) setCurrentFrame(prev.frame);
+        const prev = [...markers].reverse().find(m => m.frame < currentFrame)
+        if (prev) setCurrentFrame(prev.frame)
       },
 
       // Actions - Export
-      setExporting: (exporting, progress) => setExporting({ exporting, progress }),
+      setExporting: (exporting, progress) =>
+        setExporting({ exporting, progress }),
 
       // Actions - Undo/Redo
       undo,
@@ -371,136 +392,198 @@ export const useEditorStore: UseEditorStore = function useEditorStoreImpl<T>(sel
       updateTemplateProp: (key, value) => {
         // Skip backgroundVideos - it's now auto-derived from tracks
         if (key === 'backgroundVideos') {
-          console.log('[updateTemplateProp] Ignoring backgroundVideos - now auto-derived');
-          return;
+          console.log(
+            '[updateTemplateProp] Ignoring backgroundVideos - now auto-derived'
+          )
+          return
         }
-        updateTemplateProp({ key: key as any, value });
+        updateTemplateProp({ key: key as any, value })
       },
       syncBackgroundVideosFromTimeline: () => {}, // No-op: backgroundVideos is now auto-derived!
       updateDurationFromLipSync: async () => updateDurationFromLipSync(),
       loadCaptions: async () => loadCaptions(),
-      resetToDefaults: () => resetTracks({ fps: DEFAULT_FPS, durationInFrames: 825 }),
-    };
+      resetToDefaults: () =>
+        resetTracks({ fps: DEFAULT_FPS, durationInFrames: 825 }),
+    }
   }, [
-    project, tracks, assets, currentFrame, isPlaying, isMuted, volume, playbackRate,
-    playerRef, selectedItemIds, selectionAnchor, clipboard, sidebarTab, canvasZoom,
-    timelineZoom, snapSettings, markers, inPoint, outPoint, isExporting, exportProgress,
-    templateProps, canUndo, canRedo,
+    project,
+    tracks,
+    assets,
+    currentFrame,
+    isPlaying,
+    isMuted,
+    volume,
+    playbackRate,
+    playerRef,
+    selectedItemIds,
+    selectionAnchor,
+    clipboard,
+    sidebarTab,
+    canvasZoom,
+    timelineZoom,
+    snapSettings,
+    markers,
+    inPoint,
+    outPoint,
+    isExporting,
+    exportProgress,
+    templateProps,
+    canUndo,
+    canRedo,
     // Actions
-    setProject, setCurrentFrame, setIsPlaying, setIsMuted, setVolume, setPlaybackRate,
-    setPlayerRef, setSidebarTab, setCanvasZoom, setTimelineZoom, setSnapSettings,
-    setInPoint, setOutPoint, addTrack, removeTrack, updateTrack, addItem, updateItem,
-    deleteItems, moveItem, resizeItem, splitItem, duplicateItems, moveItemToTrack,
-    rippleDelete, reorderItems, resetTracks, addAsset, removeAsset, selectItems,
-    clearSelection, copyItems, addMarker, removeMarker, clearInOutPoints, setExporting,
-    play, pause, seekTo, undo, redo, loadCaptions, updateTemplateProp, updateDurationFromLipSync,
-  ]);
+    setProject,
+    setCurrentFrame,
+    setIsPlaying,
+    setIsMuted,
+    setVolume,
+    setPlaybackRate,
+    setPlayerRef,
+    setSidebarTab,
+    setCanvasZoom,
+    setTimelineZoom,
+    setSnapSettings,
+    setInPoint,
+    setOutPoint,
+    addTrack,
+    removeTrack,
+    updateTrack,
+    addItem,
+    updateItem,
+    deleteItems,
+    moveItem,
+    resizeItem,
+    splitItem,
+    duplicateItems,
+    moveItemToTrack,
+    rippleDelete,
+    reorderItems,
+    resetTracks,
+    addAsset,
+    removeAsset,
+    selectItems,
+    clearSelection,
+    copyItems,
+    addMarker,
+    removeMarker,
+    clearInOutPoints,
+    setExporting,
+    play,
+    pause,
+    seekTo,
+    undo,
+    redo,
+    loadCaptions,
+    updateTemplateProp,
+    updateDurationFromLipSync,
+  ])
 
-  return selector(store);
+  return selector(store)
 }
 
 /**
  * useLipSyncProps - Backwards compatible hook
  */
 export function useLipSyncProps() {
-  return useAtomValue(templatePropsAtom);
+  return useAtomValue(templatePropsAtom)
 }
 
 // ===============================
 // Zustand-compatible getState/setState for non-React usage
 // ===============================
 
-const store = editorStore;
+const store = editorStore
 
 /**
  * getState - Get current state snapshot (Zustand-compatible)
  */
 function getState(): EditorStore {
-  const project = store.get(projectAtom);
-  const tracks = store.get(tracksAtom);
-  const assets = store.get(assetsAtom);
-  const currentFrame = store.get(currentFrameAtom);
-  const isPlaying = store.get(isPlayingAtom);
-  const isMuted = store.get(isMutedAtom);
-  const volume = store.get(volumeAtom);
-  const playbackRate = store.get(playbackRateAtom);
-  const playerRef = store.get(playerRefAtom);
-  const selectedItemIds = store.get(selectedItemIdsAtom);
-  const selectionAnchor = store.get(selectionAnchorAtom);
-  const clipboard = store.get(clipboardAtom);
-  const sidebarTab = store.get(sidebarTabAtom);
-  const canvasZoom = store.get(canvasZoomAtom);
-  const timelineZoom = store.get(timelineZoomAtom);
-  const snapSettings = store.get(snapSettingsAtom);
-  const markers = store.get(markersAtom);
-  const inPoint = store.get(inPointAtom);
-  const outPoint = store.get(outPointAtom);
-  const isExporting = store.get(isExportingAtom);
-  const exportProgress = store.get(exportProgressAtom);
-  const templateProps = store.get(templatePropsAtom);
+  const project = store.get(projectAtom)
+  const tracks = store.get(tracksAtom)
+  const assets = store.get(assetsAtom)
+  const currentFrame = store.get(currentFrameAtom)
+  const isPlaying = store.get(isPlayingAtom)
+  const isMuted = store.get(isMutedAtom)
+  const volume = store.get(volumeAtom)
+  const playbackRate = store.get(playbackRateAtom)
+  const playerRef = store.get(playerRefAtom)
+  const selectedItemIds = store.get(selectedItemIdsAtom)
+  const selectionAnchor = store.get(selectionAnchorAtom)
+  const clipboard = store.get(clipboardAtom)
+  const sidebarTab = store.get(sidebarTabAtom)
+  const canvasZoom = store.get(canvasZoomAtom)
+  const timelineZoom = store.get(timelineZoomAtom)
+  const snapSettings = store.get(snapSettingsAtom)
+  const markers = store.get(markersAtom)
+  const inPoint = store.get(inPointAtom)
+  const outPoint = store.get(outPointAtom)
+  const isExporting = store.get(isExportingAtom)
+  const exportProgress = store.get(exportProgressAtom)
+  const templateProps = store.get(templatePropsAtom)
 
   const getItemById = (itemId: string) => {
     for (const track of tracks) {
-      const item = track.items.find((i) => i.id === itemId);
-      if (item) return item;
+      const item = track.items.find(i => i.id === itemId)
+      if (item) return item
     }
-    return undefined;
-  };
+    return undefined
+  }
 
-  const getTrackById = (trackId: string) => tracks.find((t) => t.id === trackId);
-  const getAssetById = (assetId: string) => assets.find((a) => a.id === assetId);
+  const getTrackById = (trackId: string) => tracks.find(t => t.id === trackId)
+  const getAssetById = (assetId: string) => assets.find(a => a.id === assetId)
 
   const getSelectedItems = () => {
-    const items: TrackItem[] = [];
+    const items: TrackItem[] = []
     for (const track of tracks) {
       for (const item of track.items) {
         if (selectedItemIds.includes(item.id)) {
-          items.push(item);
+          items.push(item)
         }
       }
     }
-    return items;
-  };
+    return items
+  }
 
   const getSegmentsFromTimeline = (): Segment[] => {
-    const videoTrack = tracks.find((t) => t.type === 'video');
-    if (!videoTrack) return [];
+    const videoTrack = tracks.find(t => t.type === 'video')
+    if (!videoTrack) return []
 
-    const sortedItems = [...videoTrack.items].sort((a, b) => a.startFrame - b.startFrame);
-    const segments: Segment[] = [];
-    let lastEndFrame = 0;
+    const sortedItems = [...videoTrack.items].sort(
+      (a, b) => a.startFrame - b.startFrame
+    )
+    const segments: Segment[] = []
+    let lastEndFrame = 0
 
-    sortedItems.forEach((item) => {
+    sortedItems.forEach(item => {
       if (item.startFrame > lastEndFrame) {
         segments.push({
           type: 'fullscreen',
           startFrame: lastEndFrame,
           durationFrames: item.startFrame - lastEndFrame,
-        });
+        })
       }
 
-      const asset = assets.find((a) => a.id === item.assetId);
+      const asset = assets.find(a => a.id === item.assetId)
       segments.push({
         type: 'split',
         startFrame: item.startFrame,
         durationFrames: item.durationInFrames,
         bRollUrl: asset?.url,
         bRollType: asset?.type === 'image' ? 'image' : 'video',
-      });
+      })
 
-      lastEndFrame = item.startFrame + item.durationInFrames;
-    });
+      lastEndFrame = item.startFrame + item.durationInFrames
+    })
 
     if (lastEndFrame < project.durationInFrames) {
       segments.push({
         type: 'fullscreen',
         startFrame: lastEndFrame,
         durationFrames: project.durationInFrames - lastEndFrame,
-      });
+      })
     }
 
-    return segments;
-  };
+    return segments
+  }
 
   return {
     project,
@@ -531,48 +614,55 @@ function getState(): EditorStore {
     getAssetById,
     getSelectedItems,
     getSegmentsFromTimeline,
-  } as EditorStore;
+  } as EditorStore
 }
 
 /**
  * setState - Update state (Zustand-compatible)
  */
-function setState(updater: ((state: EditorStore) => void) | Partial<EditorStore>) {
+function setState(
+  updater: ((state: EditorStore) => void) | Partial<EditorStore>
+) {
   if (typeof updater === 'function') {
     // Immer-style updater
-    const currentState = getState();
-    const draft = produce(currentState, updater);
+    const currentState = getState()
+    const draft = produce(currentState, updater)
 
     // Apply changes to atoms (cast for atomWithStorage type compatibility)
     if (draft.tracks !== currentState.tracks) {
-      store.set(tracksAtom, draft.tracks as any);
+      store.set(tracksAtom, draft.tracks as any)
     }
     if (draft.assets !== currentState.assets) {
-      store.set(assetsAtom, draft.assets as any);
+      store.set(assetsAtom, draft.assets as any)
     }
     if (draft.project !== currentState.project) {
-      store.set(projectAtom, draft.project);
+      store.set(projectAtom, draft.project)
     }
     if (draft.currentFrame !== currentState.currentFrame) {
-      store.set(setCurrentFrameAtom, draft.currentFrame);
+      store.set(setCurrentFrameAtom, draft.currentFrame)
     }
     if (draft.isPlaying !== currentState.isPlaying) {
-      store.set(setIsPlayingAtom, draft.isPlaying);
+      store.set(setIsPlayingAtom, draft.isPlaying)
     }
     if (draft.selectedItemIds !== currentState.selectedItemIds) {
-      store.set(selectedItemIdsAtom as any, draft.selectedItemIds);
+      store.set(selectedItemIdsAtom as any, draft.selectedItemIds)
     }
   } else {
     // Partial update (cast for atomWithStorage type compatibility)
-    if (updater.tracks !== undefined) store.set(tracksAtom, updater.tracks as any);
-    if (updater.assets !== undefined) store.set(assetsAtom, updater.assets as any);
-    if (updater.project !== undefined) store.set(projectAtom, updater.project);
-    if (updater.currentFrame !== undefined) store.set(setCurrentFrameAtom, updater.currentFrame);
-    if (updater.isPlaying !== undefined) store.set(setIsPlayingAtom, updater.isPlaying);
-    if (updater.selectedItemIds !== undefined) store.set(selectedItemIdsAtom as any, updater.selectedItemIds);
+    if (updater.tracks !== undefined)
+      store.set(tracksAtom, updater.tracks as any)
+    if (updater.assets !== undefined)
+      store.set(assetsAtom, updater.assets as any)
+    if (updater.project !== undefined) store.set(projectAtom, updater.project)
+    if (updater.currentFrame !== undefined)
+      store.set(setCurrentFrameAtom, updater.currentFrame)
+    if (updater.isPlaying !== undefined)
+      store.set(setIsPlayingAtom, updater.isPlaying)
+    if (updater.selectedItemIds !== undefined)
+      store.set(selectedItemIdsAtom as any, updater.selectedItemIds)
   }
 }
 
 // Attach getState and setState to useEditorStore for Zustand compatibility
-useEditorStore.getState = getState;
-useEditorStore.setState = setState;
+useEditorStore.getState = getState
+useEditorStore.setState = setState

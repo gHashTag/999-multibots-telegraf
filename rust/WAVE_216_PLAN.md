@@ -44,6 +44,7 @@
 ---
 
 ## Deferred Items
+
 - Bulkhead semaphore per provider (architectural, not a immediate vulnerability)
 - Retry-budget sliding window for provider failures
 - Hash-based constant-time comparison for variable-length secrets (SHA-256 digest both sides first)

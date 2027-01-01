@@ -11,16 +11,19 @@
 **Описание:** Детальная проверка всех натренированных моделей пользователя через Supabase API.
 
 **Использование (локально):**
+
 ```bash
 bun run scripts/users/check-user-models.ts <telegram_id>
 ```
 
 **Пример:**
+
 ```bash
 bun run scripts/users/check-user-models.ts 5439920152
 ```
 
 **Что делает:**
+
 - Получает информацию о пользователе из таблицы `users`
 - Извлекает все модели из таблицы `model_trainings`
 - Показывает детальную информацию о каждой модели:
@@ -36,6 +39,7 @@ bun run scripts/users/check-user-models.ts 5439920152
 - История генераций с моделями
 
 **Требования:**
+
 - Infisical credentials в `.env`
 - Bun runtime
 - TypeScript окружение
@@ -47,22 +51,26 @@ bun run scripts/users/check-user-models.ts 5439920152
 **Описание:** Прямое выполнение проверки в Docker контейнере на production сервере.
 
 **Использование (на сервере):**
+
 ```bash
 ssh root@188.137.250.69
 docker exec 999-multibots node /root/999-agents-telegraf/scripts/users/check-models-prod.js <telegram_id>
 ```
 
 **Использование (локально через SSH):**
+
 ```bash
 ssh root@188.137.250.69 "docker exec 999-multibots node /root/999-agents-telegraf/scripts/users/check-models-prod.js 5439920152"
 ```
 
 **Что делает:**
+
 - Использует секреты из Docker environment (уже загружены через Infisical)
 - Выполняет те же проверки, что и TypeScript версия
 - Более быстрый запуск (без компиляции)
 
 **Требования:**
+
 - SSH доступ к production серверу
 - Docker контейнер должен быть запущен
 - Node.js в контейнере
@@ -74,22 +82,26 @@ ssh root@188.137.250.69 "docker exec 999-multibots node /root/999-agents-telegra
 **Описание:** Автоматизирует копирование скрипта и выполнение на сервере.
 
 **Использование:**
+
 ```bash
 chmod +x scripts/users/check-models-remote.sh
 ./scripts/users/check-models-remote.sh <telegram_id>
 ```
 
 **Пример:**
+
 ```bash
 ./scripts/users/check-models-remote.sh 5439920152
 ```
 
 **Что делает:**
+
 1. Копирует `check-models-prod.js` на сервер
 2. Выполняет скрипт в Docker контейнере
 3. Показывает результаты
 
 **Требования:**
+
 - SSH доступ к production серверу
 - `scp` и `ssh` команды
 
@@ -100,6 +112,7 @@ chmod +x scripts/users/check-models-remote.sh
 **Описание:** Набор готовых SQL запросов для выполнения в Supabase Dashboard.
 
 **Использование:**
+
 1. Открыть Supabase Dashboard
 2. Перейти в SQL Editor
 3. Скопировать нужный запрос из файла
@@ -107,6 +120,7 @@ chmod +x scripts/users/check-models-remote.sh
 5. Выполнить
 
 **Доступные запросы:**
+
 - Все модели пользователя
 - Статистика по статусам
 - Статистика по API
@@ -122,16 +136,19 @@ chmod +x scripts/users/check-models-remote.sh
 **Описание:** Выводит пользователя из застрявшей Telegram сцены.
 
 **Использование:**
+
 ```bash
 bun run scripts/users/force-exit-scene.ts <telegram_id>
 ```
 
 **Пример:**
+
 ```bash
 bun run scripts/users/force-exit-scene.ts 5732975798
 ```
 
 **Что делает:**
+
 - Получает информацию о пользователе
 - Определяет токен нужного бота
 - Отправляет инструкцию пользователю для выхода из сцены
@@ -142,24 +159,29 @@ bun run scripts/users/force-exit-scene.ts 5732975798
 ## 🎯 Быстрый старт для проверки пользователя 5439920152
 
 ### Вариант 1: Локально (TypeScript)
+
 ```bash
 bun run scripts/users/check-user-models.ts 5439920152
 ```
 
 ### Вариант 2: Через SSH wrapper (рекомендуется)
+
 ```bash
 chmod +x scripts/users/check-models-remote.sh
 ./scripts/users/check-models-remote.sh 5439920152
 ```
 
 ### Вариант 3: Прямой SSH
+
 ```bash
 ssh root@188.137.250.69 "docker exec 999-multibots node /root/999-agents-telegraf/scripts/users/check-models-prod.js 5439920152"
 ```
 
 ### Вариант 4: SQL в Supabase Dashboard
+
 1. Открыть: https://supabase.com/dashboard/project/YOUR_PROJECT/sql/new
 2. Вставить из `check-models-direct.sql`:
+
 ```sql
 SELECT * FROM model_trainings
 WHERE user_id = '5439920152' OR telegram_id = '5439920152'
@@ -226,25 +248,33 @@ ORDER BY created_at DESC;
 ## 🔧 Troubleshooting
 
 ### Ошибка: "SUPABASE_URL не найден"
+
 **Решение:** Убедитесь, что Infisical инициализирован и секреты загружены в `.env`:
+
 ```bash
 cat .env | grep INFISICAL
 ```
 
 ### Ошибка: "Permission denied" для .sh скрипта
+
 **Решение:** Дайте права на выполнение:
+
 ```bash
 chmod +x scripts/users/check-models-remote.sh
 ```
 
 ### Ошибка: "SSH connection refused"
+
 **Решение:** Проверьте доступ к серверу:
+
 ```bash
 ssh root@188.137.250.69 echo "OK"
 ```
 
 ### Ошибка: "Docker container not found"
+
 **Решение:** Проверьте, что контейнер запущен:
+
 ```bash
 ssh root@188.137.250.69 "docker ps | grep 999-multibots"
 ```

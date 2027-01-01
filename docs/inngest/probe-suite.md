@@ -7,8 +7,8 @@ Host: `src/inngest_app/probe/probeSuite.ts` (logic), `src/inngest_app/probe/inng
 ## What it is for
 
 The status endpoint (`GET /api/inngest/functions/status`, `docs/inngest/mcp.md`) says whether a
-function is *deployed* and what its recent runs did. It cannot say whether a function still
-*behaves* when it is triggered. The probe suite does: it invokes every served function with a
+function is _deployed_ and what its recent runs did. It cannot say whether a function still
+_behaves_ when it is triggered. The probe suite does: it invokes every served function with a
 payload that carries `e2e_test: true`, waits for the run, and compares where the run stopped with
 what the manifest says should happen.
 
@@ -17,33 +17,33 @@ this cannot be done from outside. The bot is inside that network, hence a bot co
 
 ## How to use
 
-| command | what happens |
-|---|---|
-| `/inngest_probe` | shows the plan — every function to be invoked, its payload, what is expected — and a **▶️ Запустить (safe mode)** button. Nothing is invoked yet. |
-| button | invokes the functions one by one, edits the message with `done/total`, then replaces it with the verdict table. |
-| `/inngest_probe status` | the read-only 24 h run summary (same data as the status endpoint). |
+| command                 | what happens                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/inngest_probe`        | shows the plan — every function to be invoked, its payload, what is expected — and a **▶️ Запустить (safe mode)** button. Nothing is invoked yet. |
+| button                  | invokes the functions one by one, edits the message with `done/total`, then replaces it with the verdict table.                                   |
+| `/inngest_probe status` | the read-only 24 h run summary (same data as the status endpoint).                                                                                |
 
 Admin only (`ADMIN_IDS`). One suite at a time; a second press while a suite runs is refused.
 A suite takes roughly one to three minutes: each probe is polled every 3 s with a budget of 120 s.
 
 ## What is sent, and what may not happen
 
-* Payload = the manifest's `safe_probe` object (a JSON string) with `e2e_test: true` forced on.
+- Payload = the manifest's `safe_probe` object (a JSON string) with `e2e_test: true` forced on.
   A `safe_probe` that tries to set the flag to `false` is overridden.
-* Every function's safe-mode branch (`src/inngest_app/safeMode.ts`) is what keeps the run
+- Every function's safe-mode branch (`src/inngest_app/safeMode.ts`) is what keeps the run
   harmless: it stops at the guard step (bad/unknown ids) or, for functions that have no guard,
   completes without charging, calling paid APIs, or messaging anyone except `ADMIN_CHAT_ID`.
-* The suite does not add new safety of its own — it *checks* the safety the functions claim:
+- The suite does not add new safety of its own — it _checks_ the safety the functions claim:
   a guarded function that **completes** on a probe payload is a `mismatch`, i.e. it acted on
   garbage, and that is the finding.
 
 ## Expectations (`probe_expect` in `functions.manifest.json`)
 
-| value | meaning | verdict `match` when |
-|---|---|---|
-| `FAILED-at-guard` | the guard rejects the probe payload | run `FAILED` and it failed **where the guard lives** (see "Where a guard lives"); guard `none`/`unknown`: any `FAILED` |
-| `COMPLETED` | the function has a safe-mode path that runs to the end | run `COMPLETED` |
-| `skip` | not invoked (no safe payload / paid path) | reported as `skipped`, never counted as a failure |
+| value             | meaning                                                | verdict `match` when                                                                                                   |
+| ----------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `FAILED-at-guard` | the guard rejects the probe payload                    | run `FAILED` and it failed **where the guard lives** (see "Where a guard lives"); guard `none`/`unknown`: any `FAILED` |
+| `COMPLETED`       | the function has a safe-mode path that runs to the end | run `COMPLETED`                                                                                                        |
+| `skip`            | not invoked (no safe payload / paid path)              | reported as `skipped`, never counted as a failure                                                                      |
 
 Other verdicts: `mismatch` (run ended somewhere else), `timeout` (no terminal status within the
 budget — the run may still finish; check `/inngest_probe status`), `invoke-error` (slug unknown to
@@ -65,9 +65,9 @@ Inngest's trace (verified on the production runs of 2026-09-09 19:11Z, e.g.
 `Attempt 0` child, and appends a synthetic top-level span named `function error`. A body failure
 produces **only** the `function error` span. So:
 
-* `step` guard → match when the first failed real step (own status or a failed attempt) is `guard`;
-* `body` guard → match when **no** real step failed and `function error` is present;
-* `none` → any `FAILED`.
+- `step` guard → match when the first failed real step (own status or a failed attempt) is `guard`;
+- `body` guard → match when **no** real step failed and `function error` is present;
+- `none` → any `FAILED`.
 
 The first deployed judge (mb#2325) compared the guard name against the deepest failed span
 (`Attempt 0`) and so reported 17 false `mismatch` lines at 19:11Z. Re-judging those 28 runs
@@ -93,10 +93,10 @@ window has a different event name and is ignored.
 
 ## Status (honesty)
 
-* First production run: 2026-09-09 19:11Z from the admin chat (28 invoked in 44 s, all terminal
+- First production run: 2026-09-09 19:11Z from the admin chat (28 invoked in 44 s, all terminal
   within the budget). Deployed judge said 17 `mismatch`; corrected judge (this PR) on the same
   runs: 28/28 `match`.
-* Witness of the merged judge (#2331) against production, 2026-09-10 03:19:17Z – 03:20:05Z:
+- Witness of the merged judge (#2331) against production, 2026-09-10 03:19:17Z – 03:20:05Z:
   `runProbeSuite` from `main` 224a87f, executed from an operator sandbox with `INNGEST_GQL_URL`
   pointed at the production Inngest server — 28 invoked, **28 `match`, 0 mismatch, 0 timeout,
   0 invoke-error, 0 skipped**, 48 s. Run ids and per-function verdicts:
@@ -104,22 +104,22 @@ window has a different event name and is ignored.
   process did not run it and no Telegram report was produced — the same code, a different
   process. The Telegram path (`/inngest_probe` → confirm button → report) is witnessed only by
   the 2026-09-09 19:11Z run with the old judge and by unit tests.
-* Witness 2026-09-13 02:18:45Z – 02:19:33Z against production (`runProbeSuite` from this branch,
+- Witness 2026-09-13 02:18:45Z – 02:19:33Z against production (`runProbeSuite` from this branch,
   operator sandbox, `INNGEST_GQL_URL` = production server): 28 invoked, **28 `match`, 0
   mismatch, 0 timeout, 0 invoke-error, 0 skipped**. File:
   `docs/inngest/witness/2026-09-13-probe-suite-02-17Z.json`. Same caveat as above: not the
   deployed bot process, no Telegram report.
-* Since this change the status route splits runs by origin: `lastRun` = newest run that was
+- Since this change the status route splits runs by origin: `lastRun` = newest run that was
   NOT invoked by hand (event/cron traffic, the health dot), `lastProbe` = newest invoked run
   with the manifest expectation and `asExpected` beside it (judged from the run STATUS only),
   `probeExpect` = the manifest contract. Before the split, every `/inngest_probe` painted the
   seventeen guarded functions red in the FUNCTIONS tab although they had failed exactly as
   expected (`specs/automation/inngest-functions-status.t27`, VERSION 2 in `gHashTag/t27`).
-* Unit tests drive the orchestrator with a fake Inngest (`src/__tests__/inngest/probeSuite.test.ts`)
+- Unit tests drive the orchestrator with a fake Inngest (`src/__tests__/inngest/probeSuite.test.ts`)
   and the command on a booted Telegraf bot (`src/__tests__/bot/inngestProbeCommand.test.ts`).
-* The 2026-09-09 manual probe (`probe_result` in the manifest, `PROBE_RESULT` on the t27 cards) is
+- The 2026-09-09 manual probe (`probe_result` in the manifest, `PROBE_RESULT` on the t27 cards) is
   history and is left as it was; `probe_expect` is the live contract.
-* `docs/inngest/functions.md` is generated (`npx tsx scripts/inngest/gen-functions-doc.ts`,
+- `docs/inngest/functions.md` is generated (`npx tsx scripts/inngest/gen-functions-doc.ts`,
   `--check` in CI) and now prints `probe suite expects: …` on every card.
 
 ## Two judge defects found by the mirror run of 2026-09-10 02:16Z

@@ -1,10 +1,10 @@
 # Wave 190 Security Report
 
-| Item | Value |
-|------|-------|
-| Date | 2026-06-16 |
-| Branch | master |
-| Commit | `TBD` |
+| Item   | Value      |
+| ------ | ---------- |
+| Date   | 2026-06-16 |
+| Branch | master     |
+| Commit | `TBD`      |
 
 ## Fix 1 — spawn_traced time-decay reset in BRONZE-RING-APP (HIGH)
 
@@ -21,6 +21,7 @@
 **Problem:** `return_to_menu` and `dispatch_and_reply` performed unbounded `bot.send_message(...)` and `dialogue.update(...)` calls. Under Telegram API congestion or network partition these futures could hang indefinitely, causing the entire handler to stall and the FSM dialogue state to remain stuck in a transient scene.
 
 **Change:**
+
 - Wrapped `bot.send_message(...).reply_markup(...)` and `dialogue.update(Scene::MainMenu)` in `return_to_menu` with `tokio::time::timeout(Duration::from_secs(30), ...)`.
 - Replaced 4 plain `bot.send_message` calls in `dispatch_and_reply` with `send_message_timeout`.
 - Wrapped 2 `dialogue.update(...)` calls in `dispatch_and_reply` with `tokio::time::timeout(Duration::from_secs(30), ...)`.
@@ -29,6 +30,7 @@
 ## Fix 3 — Distributed tracing on provider and payment methods (MEDIUM)
 
 **Files:**
+
 - `rings/SILVER-RING-AI00/src/providers/{elevenlabs,fal,hedra,heygen,kie,midjourney,openai,replicate}.rs`
 - `rings/SILVER-RING-AI00/src/orchestrator.rs`
 - `rings/SILVER-RING-PY00/src/{ton,x402,telegram_stars,robokassa}.rs`
@@ -36,6 +38,7 @@
 **Problem:** Critical async methods (generation dispatch, status checks, result retrieval, payment creation, webhook verification, refunds) lacked `tracing::instrument`. In production incidents, missing spans made it impossible to correlate latency spikes or errors with specific providers, payment gateways, or user requests.
 
 **Change:** Added `#[tracing::instrument(skip_all)]` before:
+
 - `generate`, `check_status`, `get_result` in all 8 AI provider implementations.
 - `dispatch`, `check_status`, `get_result` in the orchestrator trait implementation.
 - `create_payment`, `verify_callback`, `refund`, `get_payment_url` in all 4 payment gateway implementations.

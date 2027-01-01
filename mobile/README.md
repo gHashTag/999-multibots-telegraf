@@ -11,21 +11,25 @@ npm run mobile:install
 ## Запуск
 
 ### Expo Dev Server
+
 ```bash
 npm run mobile
 ```
 
 ### Android
+
 ```bash
 npm run mobile:android
 ```
 
 ### iOS
+
 ```bash
 npm run mobile:ios
 ```
 
 ### Web
+
 ```bash
 npm run mobile:web
 ```
@@ -52,6 +56,7 @@ mobile/
 ## Добавление иконок
 
 Поместите следующие файлы в папку `assets/`:
+
 - `icon.png` - иконка приложения (1024x1024)
 - `splash.png` - экран загрузки (1242x2436)
 - `adaptive-icon.png` - адаптивная иконка для Android (1024x1024)

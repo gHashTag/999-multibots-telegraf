@@ -24,38 +24,36 @@ describe('spec browser-session-gate.t27', () => {
 
   it('no verified initData refuses before anything else is checked', () => {
     expect(LOGIC.admitSession(true, false, true, false)).toBe(
-      SPEC.REFUSED_INIT_DATA_INVALID,
+      SPEC.REFUSED_INIT_DATA_INVALID
     )
   })
 
   it('an unapproved person gets no pod even with valid initData', () => {
     expect(LOGIC.admitSession(true, true, false, false)).toBe(
-      SPEC.REFUSED_NOT_APPROVED,
+      SPEC.REFUSED_NOT_APPROVED
     )
   })
 
   it('a person who already has a pod gets no second one', () => {
     expect(LOGIC.admitSession(true, true, true, true)).toBe(
-      SPEC.REFUSED_ALREADY_HAS_POD,
+      SPEC.REFUSED_ALREADY_HAS_POD
     )
   })
 
   it('a click while the person holds the wheel is refused', () => {
     expect(LOGIC.clickAllowed(true, true, false)).toBe(
-      SPEC.CLICK_REFUSED_WHEEL_PERSON,
+      SPEC.CLICK_REFUSED_WHEEL_PERSON
     )
   })
 
   it('a click on a different place than the permission was for is refused', () => {
     expect(LOGIC.clickAllowed(false, false, false)).toBe(
-      SPEC.CLICK_REFUSED_PLACE,
+      SPEC.CLICK_REFUSED_PLACE
     )
   })
 
   it('a stale permission opens nothing', () => {
-    expect(LOGIC.clickAllowed(false, true, true)).toBe(
-      SPEC.CLICK_REFUSED_STALE,
-    )
+    expect(LOGIC.clickAllowed(false, true, true)).toBe(SPEC.CLICK_REFUSED_STALE)
   })
 
   it('a fresh, place-matched click while the agent holds the wheel is allowed', () => {
@@ -104,12 +102,8 @@ describe('host binding: the render browser modules carry the gate', () => {
   // t27-plumbing: the contract lives in browser-session-gate.logic.ts; these
   // greps prove the one-pod-per-person law, the place guard and the wheel
   // lease did not drift in the render's browser broker.
-  const sessions = host(
-    'apps/vibee-editor/render/src/browser/sessions.ts',
-  )
-  const routes = host(
-    'apps/vibee-editor/render/src/browser/routes.ts',
-  )
+  const sessions = host('apps/vibee-editor/render/src/browser/sessions.ts')
+  const routes = host('apps/vibee-editor/render/src/browser/routes.ts')
   const wire = host('apps/vibee-editor/render/src/browser/wire.ts')
 
   it('one row per person: telegram_id is the primary key', () => {
@@ -146,9 +140,7 @@ describe('host binding: the render browser modules carry the gate', () => {
   })
 
   it('the approve route calls markAllowed', () => {
-    const server = host(
-      'apps/vibee-editor/render/render-server.ts',
-    )
+    const server = host('apps/vibee-editor/render/render-server.ts')
     expect(server).toContain('markAllowed')
     expect(server).toContain('/api/browser/approve')
   })

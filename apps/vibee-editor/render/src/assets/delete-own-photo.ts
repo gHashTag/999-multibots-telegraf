@@ -31,10 +31,7 @@
 
 /** Минимум, который нужен от пула: выполнить запрос и сказать число строк. */
 export interface ПулДляУдаления {
-  query(
-    sql: string,
-    params: unknown[]
-  ): Promise<{ rowCount?: number | null }>
+  query(sql: string, params: unknown[]): Promise<{ rowCount?: number | null }>
 }
 
 export type ИтогУдаления = 'удалено' | 'не найдено'

@@ -4,7 +4,9 @@ const supabaseUrl = process.env.SUPABASE_URL || ''
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || ''
 
 if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('❌ SUPABASE_URL или SUPABASE_SERVICE_KEY не найдены в переменных окружения')
+  console.error(
+    '❌ SUPABASE_URL или SUPABASE_SERVICE_KEY не найдены в переменных окружения'
+  )
   console.log('💡 Попробуйте запустить с загруженными переменными:')
   console.log('   source .env')
   console.log('   npx ts-node scripts/check-recent-neurophoto-generations.ts')
@@ -51,7 +53,9 @@ async function checkRecentNeuroPhotoGenerations() {
       console.log(`   Промпт: ${prompt.prompt.substring(0, 150)}...`)
 
       if (prompt.media_url) {
-        console.log(`   URL изображения: ${prompt.media_url.substring(0, 100)}...`)
+        console.log(
+          `   URL изображения: ${prompt.media_url.substring(0, 100)}...`
+        )
       }
 
       console.log('-'.repeat(100))
@@ -74,12 +78,18 @@ async function checkRecentNeuroPhotoGenerations() {
       })
 
     console.log('\n💡 ПОСЛЕДНИЕ 5 ПОЛЬЗОВАТЕЛЕЙ:')
-    const recentUsers = [...new Set(prompts.slice(0, 10).map(p => p.telegram_id).filter(Boolean))]
+    const recentUsers = [
+      ...new Set(
+        prompts
+          .slice(0, 10)
+          .map(p => p.telegram_id)
+          .filter(Boolean)
+      ),
+    ]
 
     recentUsers.forEach((userId, index) => {
       console.log(`   ${index + 1}. ${userId}`)
     })
-
   } catch (error) {
     console.error('❌ Критическая ошибка:', error)
   }
@@ -124,7 +134,6 @@ async function checkUserModels(telegramId: string) {
       console.log(`   Steps: ${model.steps}`)
       console.log('-'.repeat(100))
     })
-
   } catch (error) {
     console.error('❌ Критическая ошибка:', error)
   }

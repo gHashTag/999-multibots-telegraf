@@ -7,16 +7,16 @@ export type ErrorType =
   | 'parsing'
   | 'timeout'
   | 'server'
-  | 'unknown';
+  | 'unknown'
 
 export interface ErrorInfo {
-  type: ErrorType;
-  message: string;
-  userMessage: string;
-  userMessageRu: string;
-  action?: string;
-  actionRu?: string;
-  retryable: boolean;
+  type: ErrorType
+  message: string
+  userMessage: string
+  userMessageRu: string
+  action?: string
+  actionRu?: string
+  retryable: boolean
 }
 
 /**
@@ -48,29 +48,31 @@ export function parseError(error: unknown): ErrorInfo {
     return {
       type: 'network',
       message: error.message,
-      userMessage: 'Network connection failed. Please check your internet connection.',
+      userMessage:
+        'Network connection failed. Please check your internet connection.',
       userMessageRu: 'Ошибка сети. Проверьте подключение к интернету.',
       action: 'Check connection and try again',
       actionRu: 'Проверьте соединение и попробуйте снова',
       retryable: true,
-    };
+    }
   }
 
   // HTTP errors
   if (error instanceof Error) {
-    const message = error.message.toLowerCase();
+    const message = error.message.toLowerCase()
 
     // Rate limit (429)
     if (message.includes('429') || message.includes('rate limit')) {
       return {
         type: 'rate_limit',
         message: error.message,
-        userMessage: 'Too many requests. The AI service is temporarily rate-limited.',
+        userMessage:
+          'Too many requests. The AI service is temporarily rate-limited.',
         userMessageRu: 'Слишком много запросов. Сервис временно ограничен.',
         action: 'Please wait 1-2 minutes and try again',
         actionRu: 'Подождите 1-2 минуты и попробуйте снова',
         retryable: true,
-      };
+      }
     }
 
     // Timeout
@@ -83,7 +85,7 @@ export function parseError(error: unknown): ErrorInfo {
         action: 'Try with a shorter topic or simpler request',
         actionRu: 'Попробуйте с более короткой темой',
         retryable: true,
-      };
+      }
     }
 
     // Validation errors
@@ -96,7 +98,7 @@ export function parseError(error: unknown): ErrorInfo {
         action: 'Review your input and try again',
         actionRu: 'Проверьте введённые данные',
         retryable: false,
-      };
+      }
     }
 
     // Parsing errors
@@ -104,16 +106,21 @@ export function parseError(error: unknown): ErrorInfo {
       return {
         type: 'parsing',
         message: error.message,
-        userMessage: 'Failed to parse AI response. The response format was invalid.',
+        userMessage:
+          'Failed to parse AI response. The response format was invalid.',
         userMessageRu: 'Не удалось обработать ответ AI. Некорректный формат.',
         action: 'Try generating again',
         actionRu: 'Попробуйте сгенерировать снова',
         retryable: true,
-      };
+      }
     }
 
     // Server errors (5xx)
-    if (message.includes('500') || message.includes('503') || message.includes('server')) {
+    if (
+      message.includes('500') ||
+      message.includes('503') ||
+      message.includes('server')
+    ) {
       return {
         type: 'server',
         message: error.message,
@@ -122,7 +129,7 @@ export function parseError(error: unknown): ErrorInfo {
         action: 'Please try again in a few minutes',
         actionRu: 'Попробуйте через несколько минут',
         retryable: true,
-      };
+      }
     }
 
     // Generic error with message
@@ -132,7 +139,7 @@ export function parseError(error: unknown): ErrorInfo {
       userMessage: error.message,
       userMessageRu: error.message,
       retryable: true,
-    };
+    }
   }
 
   // Unknown error
@@ -144,7 +151,7 @@ export function parseError(error: unknown): ErrorInfo {
     action: 'Please try again',
     actionRu: 'Попробуйте снова',
     retryable: true,
-  };
+  }
 }
 
 /**
@@ -166,35 +173,36 @@ export function getErrorMessage(
   lang: 'ru' | 'en',
   { includeAction = true }: { includeAction?: boolean } = {}
 ): string {
-  const errorInfo = parseError(error);
-  const message = lang === 'ru' ? errorInfo.userMessageRu : errorInfo.userMessage;
-  const action = lang === 'ru' ? errorInfo.actionRu : errorInfo.action;
+  const errorInfo = parseError(error)
+  const message =
+    lang === 'ru' ? errorInfo.userMessageRu : errorInfo.userMessage
+  const action = lang === 'ru' ? errorInfo.actionRu : errorInfo.action
 
   if (action && includeAction) {
-    return `${message} ${action}`;
+    return `${message} ${action}`
   }
 
-  return message;
+  return message
 }
 
 export function shouldRetry(error: unknown): boolean {
-  const errorInfo = parseError(error);
-  return errorInfo.retryable;
+  const errorInfo = parseError(error)
+  return errorInfo.retryable
 }
 
 export function getRetryDelay(error: unknown): number {
-  const errorInfo = parseError(error);
+  const errorInfo = parseError(error)
 
   switch (errorInfo.type) {
     case 'rate_limit':
-      return 60000; // 1 minute
+      return 60000 // 1 minute
     case 'timeout':
-      return 5000; // 5 seconds
+      return 5000 // 5 seconds
     case 'server':
-      return 10000; // 10 seconds
+      return 10000 // 10 seconds
     case 'network':
-      return 3000; // 3 seconds
+      return 3000 // 3 seconds
     default:
-      return 2000; // 2 seconds
+      return 2000 // 2 seconds
   }
 }

@@ -7,6 +7,7 @@ Successfully restored **25 Inngest functions** out of 39 TypeScript files in `sr
 ## Created Stubs
 
 ### Services (5 new stubs)
+
 1. `src/services/hedra.ts` - Hedra avatar generation service
 2. `src/services/heygen.ts` - HeyGen avatar generation service
 3. `src/services/heygenService.ts` - Alternative HeyGen service
@@ -14,6 +15,7 @@ Successfully restored **25 Inngest functions** out of 39 TypeScript files in `sr
 5. `src/services/elevenLabs.ts` - ElevenLabs speech & transcription service
 
 ### Previously Created Stubs (4)
+
 - `src/core/instagram/` - Instagram database validation and schemas
 - `src/interfaces/scenario-clips.interface.ts` - Scenario clips interfaces
 - `src/interfaces/morphing.interface.ts` - Morphing interfaces
@@ -24,6 +26,7 @@ Successfully restored **25 Inngest functions** out of 39 TypeScript files in `sr
 ## Registered Functions (25)
 
 ### Content Functions (6)
+
 1. Analyze Competitor Reels
 2. Extract Top Content
 3. Find Instagram Competitors
@@ -32,40 +35,50 @@ Successfully restored **25 Inngest functions** out of 39 TypeScript files in `sr
 6. Generate Blogger Text Scenarios
 
 ### Instagram Functions (2)
+
 7. Instagram Scraper V2
 8. Instagram Reels Test Function
 
 ### Monitoring Functions (2)
+
 9. Critical Error Monitor
 10. Log Monitor & Reporter
 
 ### Training Functions (2)
+
 11. Model Training V2
 12. Morph Images
 
 ### Generation Functions (1)
+
 13. Neuro Image Generation
 
 ### Payment Functions (1)
+
 14. Payment Processing
 
 ### Broadcast Functions (1)
+
 15. Broadcast Message
 
 ### Callback Functions (1)
+
 16. AI Reels Callback Handler
 
 ### Render Functions (3)
+
 17. Render Workflow
 18. Render Avatar Video Workflow
 19. Render Riddle Workflow
 
 ### Existing Functions (3)
+
 20. AI Reels Generation
 21. Generate Kling Morphing Loop v7
 22. Model Training - Flux LoRA
 
 ### Test Functions (3)
+
 23. Test Simple Function
 24. Test Simple Message
 25. Test Advanced Loop
@@ -73,6 +86,7 @@ Successfully restored **25 Inngest functions** out of 39 TypeScript files in `sr
 ## Non-Working Functions (14)
 
 These are **helper/utility functions**, not Inngest event handlers:
+
 - `videoUploadHelper` - Helper function
 - `wan25Helpers` - Helper function
 - `createInstagramUser` - Helper function
@@ -84,9 +98,11 @@ These are **helper/utility functions**, not Inngest event handlers:
 ## Server Application
 
 ### File Created
+
 `src/inngest_app/all-functions-app.ts`
 
 ### Features
+
 - DEV mode Inngest client
 - Express server on port 3000
 - Inngest endpoint: `/api/inngest`
@@ -133,6 +149,7 @@ curl http://localhost:3000/health | jq .
 ```
 
 Returns:
+
 ```json
 {
   "status": "ok",
@@ -167,6 +184,7 @@ Returns:
 ## Next Steps
 
 To use in production:
+
 1. Replace stub implementations with real API integrations
 2. Add proper error handling to stubs
 3. Configure environment variables for external services

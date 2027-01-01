@@ -1,7 +1,7 @@
 /** Точка входа для PromoReelV3 (см. index.relaunch.ts — почему отдельная). */
-import React from 'react';
-import { registerRoot, Composition } from 'remotion';
-import { PromoReelV3, PromoReelV3Schema } from './compositions/PromoReelV3';
+import React from 'react'
+import { registerRoot, Composition } from 'remotion'
+import { PromoReelV3, PromoReelV3Schema } from './compositions/PromoReelV3'
 
 const Root: React.FC = () =>
   React.createElement(Composition, {
@@ -22,6 +22,6 @@ const Root: React.FC = () =>
       ctaText: '/START',
       botHandle: '@neuro_blogger_bot',
     },
-  });
+  })
 
-registerRoot(Root);
+registerRoot(Root)

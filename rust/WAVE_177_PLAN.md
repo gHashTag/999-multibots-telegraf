@@ -21,7 +21,9 @@ Date: 2026-06-16
 ## Selected Fixes (3 items)
 
 ### Fix 1: `deny_unknown_fields` on payment structs
+
 **File:** `rings/GOLD-RING-PR00/src/payment.rs`
+
 - Add `#[serde(deny_unknown_fields)]` to all structs that derive `Deserialize`:
   - `RobokassaCallback`
   - `TelegramPreCheckoutQuery`
@@ -35,13 +37,17 @@ Date: 2026-06-16
 - Keep `Serialize` untouched on outbound-only structs (`RobokassaPaymentUrl`, `TelegramStarsPayment`, `X402PaymentRequest`, `TonPaymentLink`) since they are not deserialized from external input. Actually, `X402PaymentRequest` and `DirectPaymentRequest` are also deserialized from API requests, so they get the attribute too.
 
 ### Fix 2: `telegram_id` sentinel guard in `handle_nav_callback`
+
 **File:** `rings/SILVER-RING-SN00/src/handlers.rs`
+
 - Extract `tid` from `q.from.id.0 as i64` at the top of `handle_nav_callback`.
 - Add `if tid <= 0 { tracing::warn!(...); return Ok(()); }` guard before any DB call or `enter_scene_greeting`.
 - Pass the validated `tid` to `load_lang_by_id` and `enter_scene_greeting`.
 
 ### Fix 3: `tracing::instrument` on core dispatcher functions
+
 **File:** `rings/SILVER-RING-SN00/src/handlers.rs`
+
 - Add `#[tracing::instrument(skip_all)]` to:
   - `handle_command`
   - `handle_nav_callback`

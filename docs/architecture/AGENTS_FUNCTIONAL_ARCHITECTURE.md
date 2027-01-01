@@ -1,6 +1,7 @@
 # 🤖 SPECIALIZED AGENTS FOR FUNCTIONAL MEDIA ARCHITECTURE
 
 ## 📋 Overview
+
 **Создано**: 4 специализированных агента для реализации функциональной архитектуры генерации медиа
 **Дата**: 2025-10-31
 **Цель**: 100% покрытие тестами + легко заменяемые провайдеры
@@ -10,16 +11,18 @@
 ## 🎨 Agent 1: Functional Architecture Specialist
 
 ### Профиль агента:
+
 ```yaml
-Name: "Functional Architecture Specialist"
-Role: "Архитектор функциональной медиа генерации"
-Specialization: "TypeScript, fp-ts, io-ts, функциональное программирование"
-Experience: "Эксперт по функциональной архитектуре"
+Name: 'Functional Architecture Specialist'
+Role: 'Архитектор функциональной медиа генерации'
+Specialization: 'TypeScript, fp-ts, io-ts, функциональное программирование'
+Experience: 'Эксперт по функциональной архитектуре'
 ```
 
 ### Обучающие материалы:
 
 #### 1. Функциональные паттерны в TypeScript
+
 ```typescript
 // Pipeline Composition Pattern
 export const pipe = <T, R>(...fns: Array<(arg: T) => R>) =>
@@ -47,11 +50,13 @@ export const tryCatch = <A>(task: Promise<A>): TaskEither<Error, A> =>
 ```
 
 #### 2. io-ts для строгой типизации
+
 ```typescript
 import * as t from 'io-ts'
 
 // Strict codecs with branded types
-const Brand = <T, B extends string>(id: B) =>
+const Brand =
+  <T, B extends string>(id: B) =>
   <C extends t.Mixed>(codec: C) =>
     t.brand(codec, (n): n is t.TypeOf<C> & { readonly [K in B]: B } => true, id)
 
@@ -64,45 +69,60 @@ export const VideoRequest = t.strict({
   prompt: t.string,
   model: ModelId,
   duration: t.number.pipe(t.positive()),
-  aspectRatio: t.union([t.literal('16:9'), t.literal('9:16'), t.literal('1:1')]),
+  aspectRatio: t.union([
+    t.literal('16:9'),
+    t.literal('9:16'),
+    t.literal('1:1'),
+  ]),
   userId: t.string,
   metadata: t.partial({
     style: t.string,
-    quality: t.union([t.literal('low'), t.literal('medium'), t.literal('high')])
-  })
+    quality: t.union([
+      t.literal('low'),
+      t.literal('medium'),
+      t.literal('high'),
+    ]),
+  }),
 })
 
 export type VideoRequest = t.TypeOf<typeof VideoRequest>
 ```
 
 #### 3. Function Composition
+
 ```typescript
 // Flow (right-to-left composition)
-export const flow = <T, R>(...fns: Array<(arg: T) => R>) =>
-  (value: T): R => fns.reduceRight((acc, fn) => fn(acc), value)
+export const flow =
+  <T, R>(...fns: Array<(arg: T) => R>) =>
+  (value: T): R =>
+    fns.reduceRight((acc, fn) => fn(acc), value)
 
 // Pipeline with error handling
-export const pipeline = <T, E1, R>(
-  step1: (input: T) => TaskEither<E1, R>
-) => (input: T) => step1(input)
+export const pipeline =
+  <T, E1, R>(step1: (input: T) => TaskEither<E1, R>) =>
+  (input: T) =>
+    step1(input)
 
 // Compose multiple steps
-export const compose = <T, E1, E2, E3, R>(
-  step1: (input: T) => TaskEither<E1, R>,
-  step2: (input: R) => TaskEither<E2, R>,
-  step3: (input: R) => TaskEither<E3, R>
-) => async (input: T) => {
-  const result1 = await step1(input)
-  if (result1._tag === 'Left') return result1
+export const compose =
+  <T, E1, E2, E3, R>(
+    step1: (input: T) => TaskEither<E1, R>,
+    step2: (input: R) => TaskEither<E2, R>,
+    step3: (input: R) => TaskEither<E3, R>
+  ) =>
+  async (input: T) => {
+    const result1 = await step1(input)
+    if (result1._tag === 'Left') return result1
 
-  const result2 = await step2(result1.value)
-  if (result2._tag === 'Left') return result2
+    const result2 = await step2(result1.value)
+    if (result2._tag === 'Left') return result2
 
-  return step3(result2.value)
-}
+    return step3(result2.value)
+  }
 ```
 
 ### Задачи агента:
+
 1. ✅ Создать типы с io-ts (VideoRequest, ImageRequest, AudioRequest)
 2. ✅ Создать схемы валидации
 3. ✅ Создать Result/Either типы
@@ -111,18 +131,19 @@ export const compose = <T, E1, E2, E3, R>(
 6. ✅ Создать pipeline composition utilities
 
 ### Примеры кода:
+
 ```typescript
 // Validation with io-ts
-export const validateVideoRequest = (input: unknown): TaskEither<ValidationError, VideoRequest> =>
+export const validateVideoRequest = (
+  input: unknown
+): TaskEither<ValidationError, VideoRequest> =>
   tryCatch(
-    Promise.resolve(VideoRequest.decode(input)).then(
-      result => {
-        if (result._tag === 'Left') {
-          throw new ValidationError('Invalid video request', result.right)
-        }
-        return result.right
+    Promise.resolve(VideoRequest.decode(input)).then(result => {
+      if (result._tag === 'Left') {
+        throw new ValidationError('Invalid video request', result.right)
       }
-    )
+      return result.right
+    })
   )
 
 // Pipeline composition
@@ -145,19 +166,23 @@ export const videoGenerationPipeline = (
 ## 🔌 Agent 2: Provider Adapter Specialist
 
 ### Профиль агента:
+
 ```yaml
-Name: "Provider Adapter Specialist"
-Role: "Создатель функциональных провайдеров"
-Specialization: "Adapter Pattern, API Integration, Circuit Breaker"
-Experience: "Эксперт по интеграции API"
+Name: 'Provider Adapter Specialist'
+Role: 'Создатель функциональных провайдеров'
+Specialization: 'Adapter Pattern, API Integration, Circuit Breaker'
+Experience: 'Эксперт по интеграции API'
 ```
 
 ### Обучающие материалы:
 
 #### 1. Functional Adapter Pattern
+
 ```typescript
 // Provider interface (functional)
-export type GenerateVideo = (request: VideoRequest) => TaskEither<Error, VideoResult>
+export type GenerateVideo = (
+  request: VideoRequest
+) => TaskEither<Error, VideoResult>
 export type HealthCheck = () => TaskEither<Error, HealthStatus>
 export type GetBalance = () => TaskEither<Error, Balance>
 
@@ -180,7 +205,7 @@ export const createProvider = (
 ): Provider => {
   const { name, apiKey, baseUrl } = config
 
-  const generateVideo: GenerateVideo = (request) =>
+  const generateVideo: GenerateVideo = request =>
     pipe(
       validateRequest(request),
       chain(buildPayload),
@@ -199,6 +224,7 @@ export const createProvider = (
 ```
 
 #### 2. Circuit Breaker Pattern
+
 ```typescript
 export const createCircuitBreaker = <T>(
   fn: TaskEither<Error, T>,
@@ -226,16 +252,22 @@ export const createCircuitBreaker = <T>(
     } catch (error) {
       incrementFailure()
       setCircuitState('OPEN')
-      return { _tag: 'Left', error: error instanceof Error ? error : new Error(String(error)) }
+      return {
+        _tag: 'Left',
+        error: error instanceof Error ? error : new Error(String(error)),
+      }
     }
   }
 }
 ```
 
 #### 3. Health Monitoring
+
 ```typescript
 // Health check with timeout
-export const healthCheck = (provider: Provider): TaskEither<Error, HealthStatus> =>
+export const healthCheck = (
+  provider: Provider
+): TaskEither<Error, HealthStatus> =>
   pipe(
     timeout(provider.healthCheck, 5000),
     mapLeft(() => new HealthCheckTimeoutError()),
@@ -253,7 +285,9 @@ export const startHealthMonitoring = (
     for (const [name, provider] of providers) {
       const status = await healthCheck(provider)()
       if (status._tag === 'Left') {
-        logger.warn(`Provider ${name} health check failed`, { error: status.error })
+        logger.warn(`Provider ${name} health check failed`, {
+          error: status.error,
+        })
         markProviderUnhealthy(name)
       } else {
         markProviderHealthy(name, status.value)
@@ -264,6 +298,7 @@ export const startHealthMonitoring = (
 ```
 
 ### Задачи агента:
+
 1. ✅ Создать KieAiAdapter в функциональном стиле
 2. ✅ Создать ReplicateAdapter
 3. ✅ Создать ElevenLabsAdapter
@@ -275,12 +310,13 @@ export const startHealthMonitoring = (
 9. ✅ Добавить Retry Logic
 
 ### Примеры кода:
+
 ```typescript
 // KieAiAdapter (functional)
 export const KieAiAdapter = (config: KieAiConfig): Provider => {
   const { apiKey, baseUrl, timeout = 30000 } = config
 
-  const generateVideo: GenerateVideo = (request) =>
+  const generateVideo: GenerateVideo = request =>
     pipe(
       validateVideoRequest(request),
       chain(buildKieAiPayload),
@@ -311,16 +347,18 @@ export const KieAiAdapter = (config: KieAiConfig): Provider => {
 ## 🧪 Agent 3: Test Engineering Specialist
 
 ### Профиль агента:
+
 ```yaml
-Name: "Test Engineering Specialist"
-Role: "QA архитектор функционального кода"
-Specialization: "Jest, Vitest, fast-check, Property-based Testing"
-Experience: "Эксперт по тестированию функционального кода"
+Name: 'Test Engineering Specialist'
+Role: 'QA архитектор функционального кода'
+Specialization: 'Jest, Vitest, fast-check, Property-based Testing'
+Experience: 'Эксперт по тестированию функционального кода'
 ```
 
 ### Обучающие материалы:
 
 #### 1. Unit Testing with Vitest
+
 ```typescript
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { pipe } from '@/functional/utils'
@@ -328,7 +366,11 @@ import { tryCatch } from '@/functional/result'
 
 // Mocking functional utilities
 vi.mock('@/functional/utils', () => ({
-  pipe: vi.fn((...fns) => (value) => fns.reduce((acc, fn) => fn(acc), value)),
+  pipe: vi.fn(
+    (...fns) =>
+      value =>
+        fns.reduce((acc, fn) => fn(acc), value)
+  ),
   flow: vi.fn(),
 }))
 
@@ -336,7 +378,7 @@ describe('KieAiAdapter', () => {
   const mockConfig = {
     apiKey: 'test-key',
     baseUrl: 'https://api.kie.ai',
-    timeout: 30000
+    timeout: 30000,
   }
 
   beforeEach(() => {
@@ -402,7 +444,7 @@ describe('KieAiAdapter', () => {
     it('should return Success for healthy provider', async () => {
       vi.mocked(fetch).mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ status: 'healthy', uptime: 12345 })
+        json: async () => ({ status: 'healthy', uptime: 12345 }),
       })
 
       const adapter = KieAiAdapter(mockConfig)
@@ -419,7 +461,7 @@ describe('KieAiAdapter', () => {
       vi.mocked(fetch).mockResolvedValueOnce({
         ok: false,
         status: 503,
-        statusText: 'Service Unavailable'
+        statusText: 'Service Unavailable',
       })
 
       const adapter = KieAiAdapter(mockConfig)
@@ -432,6 +474,7 @@ describe('KieAiAdapter', () => {
 ```
 
 #### 2. Property-Based Testing with fast-check
+
 ```typescript
 import { fc } from 'fast-check'
 import { describe, it } from 'vitest'
@@ -446,13 +489,13 @@ const fcVideoRequest = fc.record({
   model: fcModelId,
   duration: fc.integer({ min: 1, max: 60 }),
   aspectRatio: fcAspectRatio,
-  userId: fc.string({ minLength: 1 })
+  userId: fc.string({ minLength: 1 }),
 })
 
 describe('KieAiAdapter - Property Tests', () => {
   it('should always return Success or Failure for any valid request', async () => {
     await fc.assert(
-      fc.asyncProperty(fcVideoRequest, async (request) => {
+      fc.asyncProperty(fcVideoRequest, async request => {
         const adapter = KieAiAdapter(testConfig)
         const result = await adapter.generateVideo(request)()
 
@@ -491,6 +534,7 @@ describe('KieAiAdapter - Property Tests', () => {
 ```
 
 #### 3. Integration Testing
+
 ```typescript
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createProviderRegistry } from '@/providers/registry/provider-registry'
@@ -501,7 +545,7 @@ const MockProvider = createMockProvider({
   name: 'mock',
   capabilities: ['video'],
   latency: 100,
-  failureRate: 0
+  failureRate: 0,
 })
 
 describe('Video Generation Pipeline - Integration', () => {
@@ -526,7 +570,7 @@ describe('Video Generation Pipeline - Integration', () => {
       name: 'failing',
       capabilities: ['video'],
       latency: 0,
-      failureRate: 1
+      failureRate: 1,
     })
 
     const registry = createProviderRegistry([failingProvider.config])
@@ -543,6 +587,7 @@ describe('Video Generation Pipeline - Integration', () => {
 ```
 
 ### Задачи агента:
+
 1. ✅ Создать unit тесты для всех адаптеров (100% coverage)
 2. ✅ Создать integration тесты для всех pipeline
 3. ✅ Создать property-based тесты с fast-check
@@ -557,16 +602,18 @@ describe('Video Generation Pipeline - Integration', () => {
 ## 🔄 Agent 4: Migration Orchestrator
 
 ### Профиль агента:
+
 ```yaml
-Name: "Migration Orchestrator"
-Role: "Миграция и интеграция функциональной архитектуры"
-Specialization: "Migration, Integration, Performance, Monitoring"
-Experience: "Эксперт по миграции сложных систем"
+Name: 'Migration Orchestrator'
+Role: 'Миграция и интеграция функциональной архитектуры'
+Specialization: 'Migration, Integration, Performance, Monitoring'
+Experience: 'Эксперт по миграции сложных систем'
 ```
 
 ### Обучающие материалы:
 
 #### 1. Migration Strategy
+
 ```typescript
 // Backward compatibility layer
 export class LegacyAdapter {
@@ -581,7 +628,7 @@ export class LegacyAdapter {
       prompt: params.prompt,
       model: params.model as ModelId,
       duration: params.duration,
-      userId: params.userId
+      userId: params.userId,
     }
 
     const result = await this.provider.generateVideo(request)()
@@ -602,7 +649,7 @@ export class LegacyAdapter {
 export const migrateToFunctional = async (scenes: Scene[]) => {
   for (const scene of scenes) {
     // Replace UniversalProviderManager calls
-    scene.replaceHandler('generateVideo', async (ctx) => {
+    scene.replaceHandler('generateVideo', async ctx => {
       const request = extractRequest(ctx)
       const result = await functionalPipeline(request)()
       return transformResult(result)
@@ -612,6 +659,7 @@ export const migrateToFunctional = async (scenes: Scene[]) => {
 ```
 
 #### 2. Performance Monitoring
+
 ```typescript
 // Metrics collection
 export const createMetricsCollector = () => {
@@ -644,20 +692,19 @@ export const createMetricsCollector = () => {
           avg: this.getAverageLatency(operation),
           p50: this.getPercentileLatency(operation, 0.5),
           p90: this.getPercentileLatency(operation, 0.9),
-          p99: this.getPercentileLatency(operation, 0.99)
+          p99: this.getPercentileLatency(operation, 0.99),
         })
       }
-    }
+    },
   }
 }
 ```
 
 #### 3. Circuit Breaker Integration
+
 ```typescript
 // Integration monitoring
-export const setupMonitoring = (
-  providers: Map<ProviderName, Provider>
-) => {
+export const setupMonitoring = (providers: Map<ProviderName, Provider>) => {
   const metrics = createMetricsCollector()
 
   // Wrap all providers with monitoring
@@ -675,7 +722,7 @@ export const setupMonitoring = (
             if (result._tag === 'Left') {
               logger.error(`Provider ${name} failed`, {
                 error: result.error,
-                latency
+                latency,
               })
               recordFailure(name)
             } else {
@@ -683,7 +730,7 @@ export const setupMonitoring = (
             }
           })
         )
-      }
+      },
     }
     providers.set(name, wrappedProvider)
   }
@@ -697,6 +744,7 @@ export const setupMonitoring = (
 ```
 
 ### Задачи агента:
+
 1. ✅ Создать backward compatibility layer
 2. ✅ Интегрировать с существующими scene'ами
 3. ✅ Мигрировать UniversalProviderManager
@@ -712,22 +760,26 @@ export const setupMonitoring = (
 ## 🚀 ПЛАН ДЕЙСТВИЙ
 
 ### Week 1: Foundation
+
 1. **Day 1-2**: Functional Architecture Agent создает типы
 2. **Day 3-4**: Provider Adapter Agent создает KieAiAdapter
 3. **Day 5**: Test Engineering Agent пишет тесты
 4. **Weekend**: Review и рефакторинг
 
 ### Week 2: Providers
+
 1. **Day 1-3**: Provider Adapter Agent создает остальные адаптеры
 2. **Day 4-5**: Test Engineering Agent добавляет integration тесты
 3. **Weekend**: Testing и debugging
 
 ### Week 3: Pipeline
+
 1. **Day 1-3**: Functional Architecture Agent создает pipeline
 2. **Day 4-5**: Migration Agent интегрирует с существующим кодом
 3. **Weekend**: Performance testing
 
 ### Week 4: Complete
+
 1. **Day 1-3**: Property-based тесты
 2. **Day 4-5**: E2E тесты и документация
 3. **Weekend**: Final review и deployment
@@ -737,16 +789,19 @@ export const setupMonitoring = (
 ## 📚 RESOURCE LIBRARY
 
 ### Книги:
+
 1. "Functional Programming in TypeScript" - v1.0
 2. "Testing Functional Code" - v1.0
 3. "Architecture Patterns" - v1.0
 
 ### Статьи:
+
 - "Functional Error Handling in TypeScript"
 - "Property-Based Testing Best Practices"
 - "Circuit Breaker Pattern Implementation"
 
 ### Библиотеки:
+
 - **fp-ts**: Functional programming utilities
 - **io-ts**: Runtime type validation
 - **fast-check**: Property-based testing
@@ -754,6 +809,7 @@ export const setupMonitoring = (
 - **ts-auto-mock**: Auto-mocking for TypeScript
 
 ### Примеры кода:
+
 - `/examples/functional-media/`
 - `/examples/provider-adapters/`
 - `/examples/pipeline-composition/`
@@ -763,24 +819,28 @@ export const setupMonitoring = (
 ## ✅ SUCCESS METRICS
 
 ### Code Quality:
+
 - [ ] 100% unit test coverage
 - [ ] 90%+ integration coverage
 - [ ] All functions are pure
 - [ ] Zero runtime type errors
 
 ### Performance:
+
 - [ ] <50ms pipeline overhead
 - [ ] <100ms provider response
 - [ ] Circuit breaker activation <1%
 - [ ] Success rate >99.9%
 
 ### Architecture:
+
 - [ ] Providers are swappable
 - [ ] Pipeline is composable
 - [ ] Error handling is consistent
 - [ ] Validation is strict
 
 ### Testing:
+
 - [ ] Unit tests: 100% functions
 - [ ] Integration tests: all providers
 - [ ] Property tests: all critical functions

@@ -14,7 +14,7 @@ This project uses a professional logging system with structured logging, log rot
 
 - `debug`: Development debugging information
 - `info`: General application events
-- `warn`: Warning conditions and security events  
+- `warn`: Warning conditions and security events
 - `error`: Error conditions requiring attention
 
 ## Log Files
@@ -32,7 +32,10 @@ import { logger } from '@/utils/logger'
 
 // Simple logging
 logger.info('User logged in', { telegramId: '12345', username: 'john' })
-logger.error('API call failed', { error: error.message, endpoint: '/api/users' })
+logger.error('API call failed', {
+  error: error.message,
+  endpoint: '/api/users',
+})
 ```
 
 ### Enhanced Logging with Correlation
@@ -41,9 +44,9 @@ logger.error('API call failed', { error: error.message, endpoint: '/api/users' }
 import { EnhancedLogger } from '@/utils/enhancedLogger'
 
 // Create logger with context
-const userLogger = new EnhancedLogger({ 
-  telegramId: '12345', 
-  service: 'user-service' 
+const userLogger = new EnhancedLogger({
+  telegramId: '12345',
+  service: 'user-service',
 })
 
 // All logs will include the context
@@ -75,7 +78,7 @@ try {
   GlobalErrorHandler.handleError(error, {
     telegramId: user.telegramId,
     service: 'payment-service',
-    operation: 'process-payment'
+    operation: 'process-payment',
   })
   throw error
 }
@@ -93,7 +96,7 @@ Each log entry includes:
   "correlationId": "abc123de-f456-7890-gh12-ijklmnop3456",
   "telegramId": "12345",
   "service": "user-service",
-  "operation": "update-profile", 
+  "operation": "update-profile",
   "duration": 245,
   "metadata": {
     "field": "value"
