@@ -3176,6 +3176,14 @@ types:
   'pay.route': 'Course',
   'pay.pay_rub': 'Go to the payment page',
   'pay.pay_ton': 'Get the TON quote',
+  'pay.ton_open': 'Open in Tonkeeper',
+  'pay.ton_copy': 'Copy',
+  'pay.ton_network': 'Network',
+  'pay.ton_rate':
+    'About {rub} roubles at the rate {rate} roubles per dollar. The TON amount is fixed for {minutes} minutes.',
+  'pay.ton_testnet_note':
+    'Test network: send test TON from a testnet wallet only. The mainnet Tonkeeper link is not offered.',
+  'pay.ton_left': 'Time left: {minutes} min.',
   'pay.pay': 'Pay',
   'pay.working': 'One moment…',
   'pay.off': 'Not switched on',
@@ -6288,6 +6296,14 @@ types:
   'pay.route': 'Курс',
   'pay.pay_rub': 'Перейти к оплате',
   'pay.pay_ton': 'Получить котировку TON',
+  'pay.ton_open': 'Открыть в Tonkeeper',
+  'pay.ton_copy': 'Копировать',
+  'pay.ton_network': 'Сеть',
+  'pay.ton_rate':
+    'Примерно {rub} ₽ по курсу {rate} ₽ за доллар. Сумма в TON закреплена на {minutes} минут.',
+  'pay.ton_testnet_note':
+    'Тестовая сеть: отправляйте тестовые TON только с тестового кошелька. Ссылка Tonkeeper основной сети не предлагается.',
+  'pay.ton_left': 'Осталось времени: {minutes} мин.',
   'pay.pay': 'Заплатить',
   'pay.working': 'Один момент…',
   'pay.off': 'Не включено',

@@ -108,7 +108,7 @@ const TAG = /^[a-z0-9:_.-]{1,80}$/i
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 /** InvIds start high and stay in int32 (Robokassa's InvId, Postgres integer). */
 // t27-plumbing: a sequence start, kept clear of the bot's Date.now() InvIds
-const INV_START = 1_900_000_000
+export const INV_START = 1_900_000_000
 // t27-plumbing: the int32 ceiling of a Postgres integer column
 const INT32_MAX = 2_147_483_647
 
@@ -231,10 +231,38 @@ export type CheckoutConfig =
       secret: Buffer
     }
 
-/** On with all three Robokassa values and course keys; nothing else needed. */
+/**
+ * The owner's off switch: PAY_ENABLED=0/false/no/off closes the shop without
+ * touching any secret. Unset (or empty) is also off: a forgotten variable
+ * must never leave the shop open. An explicit off value (0/false/no/off)
+ * closes it; any other non-empty value keeps the old rule (keys present = on).
+ */
+/**
+ * An in-memory stop for the shop, set when the reconcile alarm sees a paid
+ * order without a key. It closes checkout at once and survives only this
+ * process; the env file still holds PAY_ENABLED, and a restart re-checks the
+ * counter before anything can be sold (reconcile sweep runs every 90 s).
+ */
+let payHalted: string | null = null
+export function haltPay(reason: string): void {
+  payHalted ??= reason
+}
+export function resetPayHaltForTests(): void {
+  payHalted = null
+}
+
+export function payEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (payHalted) return false
+  const v = String(env.PAY_ENABLED ?? '').trim()
+  if (!v) return false
+  return !/^(0|false|no|off)$/i.test(v)
+}
+
+/** On with PAY_ENABLED not off, all three Robokassa values and course keys. */
 export function checkoutConfig(
   env: NodeJS.ProcessEnv = process.env
 ): CheckoutConfig {
+  if (!payEnabled(env)) return { on: false }
   const login = String(
     env.ROBOKASSA_MERCHANT_LOGIN || env.MERCHANT_LOGIN || ''
   ).trim()
@@ -430,7 +458,10 @@ export interface CheckoutReply {
   location?: string
 }
 
-async function tell(deps: CheckoutDeps, text: string): Promise<void> {
+export async function tell(
+  deps: Pick<CheckoutDeps, 'tellOwner' | 'env'>,
+  text: string
+): Promise<void> {
   try {
     if (deps.tellOwner) {
       await deps.tellOwner(text)
@@ -571,7 +602,7 @@ export async function orderStatus(
  * The UPDATE writes only where no key is stored, so two deliveries cannot
  * leave two different keys.
  */
-async function fulfil(
+export async function fulfil(
   pool: Queryable,
   order: { inv_id: number; email: string },
   secret: Buffer | null,
@@ -645,7 +676,7 @@ export async function settle(
 }
 
 /** The owner's paid-club notice, the same words for every rail. */
-function paidNotice(
+export function paidNotice(
   won: {
     email: unknown
     route: unknown
@@ -702,12 +733,14 @@ function tonTransfer(
   const address = cfg.on ? cfg.address : ''
   const nano = BigInt(String(row.ton_nano ?? '0'))
   const comment = String(row.ton_code ?? '')
+  const network = cfg.on ? cfg.network : 'mainnet'
   return {
     address,
     amount: nanoToTon(nano),
     nano: nano.toString(),
     comment,
-    link: address ? tonLink(address, nano, comment) : null,
+    network,
+    link: address ? tonLink(address, nano, comment, network) : null,
     expiresAt: row.expires_at
       ? new Date(row.expires_at as string | Date).toISOString()
       : null,
