@@ -108,7 +108,7 @@ const TAG = /^[a-z0-9:_.-]{1,80}$/i
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 /** InvIds start high and stay in int32 (Robokassa's InvId, Postgres integer). */
 // t27-plumbing: a sequence start, kept clear of the bot's Date.now() InvIds
-const INV_START = 1_900_000_000
+export const INV_START = 1_900_000_000
 // t27-plumbing: the int32 ceiling of a Postgres integer column
 const INT32_MAX = 2_147_483_647
 
@@ -443,7 +443,10 @@ export interface CheckoutReply {
   location?: string
 }
 
-async function tell(deps: CheckoutDeps, text: string): Promise<void> {
+export async function tell(
+  deps: Pick<CheckoutDeps, 'tellOwner' | 'env'>,
+  text: string
+): Promise<void> {
   try {
     if (deps.tellOwner) {
       await deps.tellOwner(text)
@@ -584,7 +587,7 @@ export async function orderStatus(
  * The UPDATE writes only where no key is stored, so two deliveries cannot
  * leave two different keys.
  */
-async function fulfil(
+export async function fulfil(
   pool: Queryable,
   order: { inv_id: number; email: string },
   secret: Buffer | null,
@@ -658,7 +661,7 @@ export async function settle(
 }
 
 /** The owner's paid-club notice, the same words for every rail. */
-function paidNotice(
+export function paidNotice(
   won: {
     email: unknown
     route: unknown

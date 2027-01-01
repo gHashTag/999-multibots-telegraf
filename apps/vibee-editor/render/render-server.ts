@@ -128,6 +128,10 @@ import {
 import { CHAT_ROUTE } from './src/spec/course-chat.gen'
 import { isCheckoutPath, handleCheckout } from './src/agent/course-checkout'
 import {
+  reconcilePendingSiteOrders,
+  RECONCILE_INTERVAL_MS,
+} from './src/agent/course-reconcile'
+import {
   isAgentPackageSalePath,
   handleAgentPackageSale,
   sweepAgentPackageSales,
@@ -2703,6 +2707,29 @@ setInterval(
   },
   60 * 60 * 1000
 )
+
+/*
+ * SITE ORDERS PAID WITHOUT A NOTIFICATION (src/agent/course-reconcile.ts).
+ * The goal is the owner's laptop, not the result page: ask Robokassa's
+ * OpStateExt about every pending order of ours every 90 seconds, and mark it
+ * paid only when State.Code = 100 and the paid sum equals the frozen amount.
+ * The ResultURL notification keeps working beside this. One key at most:
+ * both paths end in the same claim-once UPDATE and fulfil().
+ */
+setInterval(() => {
+  void (async () => {
+    try {
+      const out = await reconcilePendingSiteOrders((await getPool()) as any, {
+        env: process.env,
+        actor: 'reconcile',
+      })
+      if (out.paid > 0)
+        console.log(`[reconcile] settled ${out.paid} order(s)`)
+    } catch (e) {
+      console.warn('[reconcile] sweep failed:', String(e).slice(0, 160))
+    }
+  })()
+}, RECONCILE_INTERVAL_MS).unref?.()
 
 /** Whether the backlog sweep has reported once since this process started. */
 let backlogSpoke = false
