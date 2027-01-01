@@ -247,6 +247,38 @@
 .room-page .chat-container {
   min-height: 0;
 }
+
+/* Persistent right sidebar on desktop: chat-main is a row so the workspace
+   sits beside the talk, not below it. On mobile it stays a block so the
+   workspace media query (max-width: 900px) turns it into a bottom sheet. */
+@media (min-width: 901px) {
+  .room-page .chat-main {
+    display: flex;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+  .room-page .chat-container {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+  }
+  .room-page .room-workspace {
+    flex: 0 0 min(380px, 38vw);
+    max-height: none;
+    height: auto;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .room-page .chat-main {
+    display: block;
+  }
+  .room-page .chat-container {
+    flex: none;
+    width: 100%;
+  }
+}
 .room-people .room-law {
   overflow-y: auto;
   max-height: 34dvh;
