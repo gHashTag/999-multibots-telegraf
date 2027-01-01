@@ -1,4 +1,21 @@
 // ETIMEDOUT AggregateError на fetch к api.replicate.com (витки №121/173):
+
+// STARTUP CHECK: log missing required env var names only (never values)
+// This runs at server start to fail fast before the keys screen loads
+function startupCheckMissingQueenVars(): void {
+  const required = [
+    'QUEEN_CONTRIBUTOR_PROXY_TOKEN',
+    'QUEEN_BASE_URL',
+    'OWNER_TELEGRAM_ID',
+    'META_TOKEN_KEY',
+  ]
+  const missing = required.filter(name => !process.env[name])
+  if (missing.length > 0) {
+    console.error('[startup] Missing required env vars: ' + missing.join(', '))
+  }
+}
+startupCheckMissingQueenVars()
+
 // undici первым пробует IPv6, в этой сети он чёрной дырой — таймаут.
 // IPv4-first лечит; curl работал, потому что резолвил иначе.
 import { configureEventTabs } from './src/topic-event-tabs'
@@ -259,6 +276,9 @@ import {
   getCompositions,
 } from '@remotion/renderer'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+// ESM (package.json "type":"module"): __dirname is not a global.
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
   hasServerKey,
   authenticate,
@@ -288,7 +308,7 @@ import {
 } from './src/image-chain'
 import { generateImageViaPollinations } from './src/pollinations-image'
 import fs from 'node:fs'
-import { randomUUID, createHmac, createHash } from 'node:crypto'
+import { randomUUID, createHmac, createHash, randomBytes } from 'node:crypto'
 import { execSync, execFileSync, spawn } from 'node:child_process'
 
 /**
@@ -9371,7 +9391,7 @@ const server = createServer(async (req, res) => {
         return c
       },
       случайныйКлюч: () =>
-        require('node:crypto').randomBytes(24).toString('base64url'),
+        randomBytes(24).toString('base64url'),
       выйтиВTelegram: async session => {
         const c: any = new TelegramClient(
           new StringSession(session),

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as SPEC from '../spec/kanban-card-chat.gen'
 
 vi.mock('../hive/queen-client', () => ({
-  QUEEN_BASE: 'https://queen.test',
+  queenBase: () => 'https://queen.test',
   queenIndex: async () => ({ repo: 'gHashTag/t27', cards: new Map() }),
 }))
 

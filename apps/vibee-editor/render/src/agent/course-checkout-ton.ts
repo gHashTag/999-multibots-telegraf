@@ -147,13 +147,13 @@ export function orderCode(): string {
   return `T27-${s}`
 }
 
-/** ton://transfer/<address>?amount=<nano>&text=<comment>. */
+/** The bot's Tonkeeper link: https://app.tonkeeper.com/transfer/<address>?amount=<nano>&text=<comment>. */
 export function tonLink(
   address: string,
   nano: bigint,
   comment: string
 ): string {
-  return `ton://transfer/${address}?amount=${nano.toString()}&text=${encodeURIComponent(comment)}`
+  return `https://app.tonkeeper.com/transfer/${address}?amount=${nano.toString()}&text=${encodeURIComponent(comment)}`
 }
 
 /** One incoming native-TON transfer, as the bot's reader shapes it. */

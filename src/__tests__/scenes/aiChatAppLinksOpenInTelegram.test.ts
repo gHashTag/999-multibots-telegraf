@@ -23,6 +23,22 @@ vi.mock('@/services/aiChatService', () => ({
     gpt4: { id: 'gpt4', label_ru: 'GPT-4', label_en: 'GPT-4' },
   },
   getModelLabel: vi.fn(() => 'GPT-4'),
+  CHAT_MODES: {
+    default: {
+      id: 'default',
+      label_ru: 'Default Chat',
+      label_en: 'Default Chat',
+      systemPrompt: 'default',
+      defaultModel: 'deepseek',
+    },
+    fpga: {
+      id: 'fpga',
+      label_ru: 'FPGA',
+      label_en: 'FPGA',
+      systemPrompt: 'fpga',
+      defaultModel: 'deepseek',
+    },
+  },
 }))
 vi.mock('@/services/chatMemoryService', () => ({
   loadHistory: vi.fn(async () => []),
@@ -76,7 +92,7 @@ function makeCtx(session: Record<string, unknown>) {
     enter: async () => {},
     current: { id: 'aiChatWizard' },
     state: {},
-    session: { cursor: 1 }, // run step 2 (conversationStep)
+    session: { cursor: 2 }, // run step 3 (conversationStep)
   }
   ctx.session = session
   return { ctx, sent }
@@ -93,7 +109,13 @@ describe("the AI chat's answer opens inside Telegram", () => {
 
   it('a bare app host in the answer becomes this bot’s t.me link', async () => {
     chat.mockResolvedValue('Open https://app.t27.ai/hive to see the board.')
-    const { ctx, sent } = makeCtx({})
+    const { ctx, sent } = makeCtx({
+      wizardData: {
+        selectedMode: 'default',
+        selectedModel: 'gpt4',
+        chatHistory: [],
+      },
+    })
     await run(ctx)
 
     const answer = sent.map(s => s.text).join('\n')
@@ -103,7 +125,13 @@ describe("the AI chat's answer opens inside Telegram", () => {
 
   it('the session history keeps what the person actually read', async () => {
     chat.mockResolvedValue('See app.t27.ai/club')
-    const { ctx } = makeCtx({})
+    const { ctx } = makeCtx({
+      wizardData: {
+        selectedMode: 'default',
+        selectedModel: 'gpt4',
+        chatHistory: [],
+      },
+    })
     await run(ctx)
 
     const history = (ctx.session.wizardData?.chatHistory ?? []) as Array<{
@@ -119,7 +147,13 @@ describe("the AI chat's answer opens inside Telegram", () => {
 
   it('an answer with no app URL is passed through untouched', async () => {
     chat.mockResolvedValue('The hive is the map of the game.')
-    const { ctx, sent } = makeCtx({})
+    const { ctx, sent } = makeCtx({
+      wizardData: {
+        selectedMode: 'default',
+        selectedModel: 'gpt4',
+        chatHistory: [],
+      },
+    })
     await run(ctx)
     expect(sent.map(s => s.text).join('\n')).toContain(
       'The hive is the map of the game.'
@@ -128,7 +162,13 @@ describe("the AI chat's answer opens inside Telegram", () => {
 
   it('a file on the app host stays a file link', async () => {
     chat.mockResolvedValue('Cover: https://app.t27.ai/covers/poster.jpeg')
-    const { ctx, sent } = makeCtx({})
+    const { ctx, sent } = makeCtx({
+      wizardData: {
+        selectedMode: 'default',
+        selectedModel: 'gpt4',
+        chatHistory: [],
+      },
+    })
     await run(ctx)
     expect(sent.map(s => s.text).join('\n')).toContain(
       'https://app.t27.ai/covers/poster.jpeg'

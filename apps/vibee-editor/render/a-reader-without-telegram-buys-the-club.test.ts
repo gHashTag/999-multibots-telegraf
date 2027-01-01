@@ -408,21 +408,12 @@ describe('making an order', () => {
     expect(q.OutSum).toBe('13430')
     expect(r.body?.rub).toBe(13430)
     expect(q.InvId).toBe('1900000000')
-    expect(q.Email).toBe('ann@mail.ru')
-    expect(q.Culture).toBe('ru')
     expect(q.IsTest).toBeUndefined()
-    const back = `https://render.example/api/course/checkout/return?order=${order}`
-    expect(q.SuccessUrl2).toBe(back)
-    expect(q.FailUrl2).toBe(back)
-    expect(q.SuccessUrl2Method).toBe('GET')
-    expect(q.ResultUrl2).toBe(
+    expect(q.ResultURL).toBe(
       'https://render.example/api/course/checkout/result'
     )
-    const enc = (s: string) => phpUrlencode(s)
     expect(q.SignatureValue).toBe(
-      md5(
-        `shop:13430:1900000000:${enc(q.ResultUrl2)}:${enc(back)}:GET:${enc(back)}:GET:${P1}`
-      ).toUpperCase()
+      md5(`shop:13430:1900000000:${P1}`).toUpperCase()
     )
     expect(h.pool.orders[0]).toMatchObject({
       rub: 13430,

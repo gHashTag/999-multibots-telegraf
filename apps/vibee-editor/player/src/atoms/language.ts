@@ -3146,6 +3146,51 @@ types:
 
   // Footer
   'token.footer.back': '← Back to Home',
+  'pay.title': 'Pay for the club',
+  'pay.back': 'Back',
+  'pay.lead':
+    'The club is one 30-day period of paid course access. Pay it in Telegram Stars, in roubles, or in TON. There is no card form on this page: a rouble payment opens the payment page of our provider, and a TON payment is a plain transfer to our own wallet.',
+  'pay.loading': 'Loading the price…',
+  'pay.retry': 'Try again',
+  'pay.not_configured':
+    'Rouble and TON payments are not switched on on the server yet. Telegram Stars work today.',
+  'pay.closed':
+    'Payments are switched off on the server. This page opens when the owner turns them on.',
+  'pay.stars_title': 'Telegram Stars',
+  'pay.stars_desc':
+    'One invoice inside Telegram: {stars} Stars for {days} days. This is the only method that works inside the mini app.',
+  'pay.stars_pay': 'Pay with Stars',
+  'pay.rub_title': 'Roubles',
+  'pay.rub_desc':
+    '{rub} roubles at the rate of {rateDate}. The amount is fixed when the order is made. Russian-language readers only.',
+  'pay.ton_title': 'TON',
+  'pay.ton_desc':
+    '{amount} TON to our own wallet, with the order code {comment} as the transfer comment. The quote stands for {minutes} minutes.',
+  'pay.ton_address': 'Wallet',
+  'pay.ton_comment': 'Transfer comment',
+  'pay.ton_expires': 'Quote valid until',
+  'pay.ton_off': 'TON payment is not switched on on the server.',
+  'pay.email': 'Your email',
+  'pay.email_note':
+    'The key is issued to this email; the receipt goes to the same address. We do not store a card number — we never see one.',
+  'pay.route': 'Course',
+  'pay.pay_rub': 'Go to the payment page',
+  'pay.pay_ton': 'Get the TON quote',
+  'pay.pay': 'Pay',
+  'pay.working': 'One moment…',
+  'pay.off': 'Not switched on',
+  'pay.usdc_note':
+    'USDC on Base is not offered: the server cannot yet confirm a transfer on its own, so it would take your money without being able to open the club.',
+  'pay.paid': 'Paid. Your access is open.',
+  'pay.pending': 'Waiting for the payment to appear…',
+  'pay.expired': 'The quote expired. Ask for a new one.',
+  'pay.error.off': 'This method is not switched on on the server.',
+  'pay.error.lang': 'Roubles are offered to Russian-language readers only.',
+  'pay.error.bad_email': 'Check the email address.',
+  'pay.error.bad_route': 'Check the course.',
+  'pay.error.no_rate': 'The price could not be read right now. Try again.',
+  'pay.error.busy': 'The order could not be made. Try again.',
+  'pay.error.network': 'The server did not answer. Try again.',
 }
 
 const ru: Translations = {
@@ -6213,6 +6258,51 @@ types:
 
   // Footer
   'token.footer.back': '← Вернуться на главную',
+  'pay.title': 'Оплата клуба',
+  'pay.back': 'Назад',
+  'pay.lead':
+    'Клуб — это один оплаченный период доступа к курсу, 30 дней. Заплатить можно звёздами Telegram, в рублях или в TON. Формы для карты на этой странице нет: оплата в рублях открывает страницу платёжного сервиса, оплата в TON — это обычный перевод на наш кошелёк.',
+  'pay.loading': 'Загружаю цену…',
+  'pay.retry': 'Попробовать ещё раз',
+  'pay.not_configured':
+    'Рубли и TON на сервере ещё не включены. Звёзды Telegram работают уже сегодня.',
+  'pay.closed':
+    'Оплата на сервере выключена. Страница откроется, когда владелец её включит.',
+  'pay.stars_title': 'Звёзды Telegram',
+  'pay.stars_desc':
+    'Один счёт прямо в Telegram: {stars} звёзд на {days} дней. Это единственный способ, который работает внутри мини-приложения.',
+  'pay.stars_pay': 'Заплатить звёздами',
+  'pay.rub_title': 'Рубли',
+  'pay.rub_desc':
+    '{rub} рублей по курсу на {rateDate}. Сумма закрепляется за заказом в момент создания. Только для русскоязычных читателей.',
+  'pay.ton_title': 'TON',
+  'pay.ton_desc':
+    '{amount} TON на наш кошелёк, комментарием перевода — код заказа {comment}. Котировка держится {minutes} минут.',
+  'pay.ton_address': 'Кошелёк',
+  'pay.ton_comment': 'Комментарий перевода',
+  'pay.ton_expires': 'Котировка действительна до',
+  'pay.ton_off': 'Оплата в TON на сервере ещё не включена.',
+  'pay.email': 'Ваш email',
+  'pay.email_note':
+    'На этот email выдаётся ключ, на него же приходит чек. Номер карты мы не храним и не видим.',
+  'pay.route': 'Курс',
+  'pay.pay_rub': 'Перейти к оплате',
+  'pay.pay_ton': 'Получить котировку TON',
+  'pay.pay': 'Заплатить',
+  'pay.working': 'Один момент…',
+  'pay.off': 'Не включено',
+  'pay.usdc_note':
+    'USDC на Base не предлагается: сервер пока не умеет сам подтвердить перевод, поэтому взял бы деньги и не открыл бы клуб.',
+  'pay.paid': 'Оплачено. Доступ открыт.',
+  'pay.pending': 'Ждём, пока платёж появится…',
+  'pay.expired': 'Котировка истекла. Запросите новую.',
+  'pay.error.off': 'Этот способ на сервере не включён.',
+  'pay.error.lang': 'Рубли предлагаются только русскоязычным читателям.',
+  'pay.error.bad_email': 'Проверьте email.',
+  'pay.error.bad_route': 'Проверьте курс.',
+  'pay.error.no_rate': 'Цену сейчас прочитать не вышло. Попробуйте ещё раз.',
+  'pay.error.busy': 'Заказ создать не вышло. Попробуйте ещё раз.',
+  'pay.error.network': 'Сервер не ответил. Попробуйте ещё раз.',
 }
 
 // Exported so a test can compare the two dictionaries as objects. The

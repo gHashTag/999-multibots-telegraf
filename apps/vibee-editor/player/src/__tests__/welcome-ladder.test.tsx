@@ -130,7 +130,7 @@ describe('the pinned button', () => {
       )
       const primary = host.querySelector('.welcome-exit--primary')
       expect(primary?.getAttribute('data-stage')).toBe('order')
-      expect(primary?.getAttribute('href')).toBe('/profile')
+      expect(primary?.getAttribute('href')).toBe('/pay')
     } finally {
       vi.unstubAllGlobals()
     }

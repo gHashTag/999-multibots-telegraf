@@ -332,32 +332,21 @@ export function paymentUrl(
   },
   env: NodeJS.ProcessEnv = process.env
 ): string {
-  const base = publicBase(env)
-  const back = `${base}/api/course/checkout/return?order=${o.orderId}`
-  const sig: PaymentSignatureInput = {
-    login: cfg.login,
-    outSum: String(o.rub),
-    invId: String(o.invId),
-    resultUrl2: `${base}/api/course/checkout/result`,
-    successUrl2: back,
-    successUrl2Method: 'GET',
-    failUrl2: back,
-    failUrl2Method: 'GET',
-    pass1: cfg.pass1,
-  }
+  // The bot's proven formula (src/scenes/getRuBillWizard/helper.ts):
+  // MD5(MerchantLogin:OutSum:InvId:Password#1), upper-case, and ResultURL
+  // outside the signature. Robokassa answered error 29 to the longer
+  // documented base that put ResultUrl2/SuccessUrl2 inside the hash.
+  const resultUrl = `${publicBase(env)}/api/course/checkout/result`
+  const sig = md5(
+    `${cfg.login}:${o.rub}:${o.invId}:${cfg.pass1}`
+  ).toUpperCase()
   const q = new URLSearchParams({
     MerchantLogin: cfg.login,
-    OutSum: sig.outSum,
-    InvId: sig.invId,
+    OutSum: String(o.rub),
+    InvId: String(o.invId),
     Description: `t27 club: ${CLUB_DAYS} days of course access`,
-    Email: o.email,
-    Culture: o.lang,
-    ResultUrl2: sig.resultUrl2!,
-    SuccessUrl2: sig.successUrl2!,
-    SuccessUrl2Method: 'GET',
-    FailUrl2: sig.failUrl2!,
-    FailUrl2Method: 'GET',
-    SignatureValue: paymentSignature(sig),
+    SignatureValue: sig,
+    ResultURL: resultUrl,
   })
   if (cfg.test) q.set('IsTest', '1')
   return `${ROBOKASSA_URL}?${q.toString()}`

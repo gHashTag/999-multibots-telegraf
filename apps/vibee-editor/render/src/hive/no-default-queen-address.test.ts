@@ -52,7 +52,7 @@ describe('no address is assumed for the Queen', () => {
 
   it('the Queen client asks nobody', async () => {
     const queen = await import('./queen-client')
-    expect(queen.QUEEN_BASE).toBe('')
+    expect(queen.queenBase()).toBe('')
     await expect(queen.queenPublic('/queen/board')).rejects.toThrow(
       'not configured'
     )
