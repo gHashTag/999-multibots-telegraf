@@ -62,6 +62,11 @@ import {
   type Words,
 } from '../vendor/t27-chat/lib/homeChat.gen'
 import { studioCopy } from '@/components/Studio/copy'
+import {
+  keptWork,
+  type CrewEvent,
+} from '../../../packages/vibee-atoms/src/agent-run'
+import { TALK_EVENTS } from '../../../packages/vibee-atoms/src/spec/crew-workshop.gen'
 
 export { wantsDeck, type Deck, type Lang }
 export const studioWords = (lang: Lang): Words => WORDS[lang]
@@ -79,6 +84,8 @@ export interface StudioItem {
   /** A line to Hermes or DSH, and what it answered. */
   crew?: CrewId
   text?: string
+  /** What the boxed agent did for that line, the last of it. */
+  work?: CrewEvent[]
   /** What the person asked for. */
   said: string
   /** How many messages stood above it, so it keeps its place in the talk. */
@@ -510,7 +517,7 @@ export function useStudio(thread: string, lang: Lang, model: string) {
   const askCrew = useAskCrew()
   const talk = useCallback(
     async (id: string, crew: CrewId, said: string, me: number) => {
-      patch(id, { step: 0, note: undefined, retry: false })
+      patch(id, { step: 0, note: undefined, retry: false, work: undefined })
       const before = latest.current
         .filter(x => x.kind === 'talk' && x.crew === crew && x.text)
         .slice(-4)
@@ -538,7 +545,14 @@ export function useStudio(thread: string, lang: Lang, model: string) {
         )
         got = r?.text ?? null
         by = r?.model ?? ''
-      } else got = await askCrew(crew, text, stop.signal)
+      } else {
+        let work: CrewEvent[] = []
+        got = await askCrew(crew, text, stop.signal, event => {
+          if (me !== turn.current) return
+          work = keptWork(work, event, TALK_EVENTS)
+          patch(id, { work })
+        })
+      }
       if (me !== turn.current) return
       patch(
         id,

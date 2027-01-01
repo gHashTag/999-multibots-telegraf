@@ -29,6 +29,7 @@
 'use strict'
 
 const { execSync } = require('node:child_process')
+const fs = require('node:fs')
 
 const SCOPE = /^(src|apps\/vibee-editor\/render\/src)\/.+\.tsx?$/
 const SKIP =
@@ -105,11 +106,37 @@ function addedLines(diff) {
   return out
 }
 
+/**
+ * A merge in progress adds no new logic: the incoming lines were gated on
+ * their own commits. The same law as no-cyrillic-guard, stated there with
+ * the numbers: a merge of main flagged 610 lines, none written by the
+ * author of the merge. `git rev-parse --git-path` rather than a literal
+ * .git/MERGE_HEAD: agents work from worktrees, where .git is a file and
+ * that path does not exist.
+ */
+function mergeInProgress() {
+  try {
+    const p = execSync('git rev-parse --git-path MERGE_HEAD', {
+      encoding: 'utf8',
+    }).trim()
+    return fs.existsSync(p)
+  } catch {
+    return false
+  }
+}
+
 function main() {
   const mode = process.argv[2]
   if (mode !== 'staged') {
     console.error('usage: t27-only-guard.cjs staged')
     process.exit(2)
+  }
+  if (mergeInProgress()) {
+    console.log(
+      't27-only-guard: merge in progress, skipping the staged check ' +
+        '(the incoming lines were gated on their own commits).'
+    )
+    return
   }
   const diff = execSync(
     'git diff --cached -U1 --no-color --diff-filter=AM -- "*.ts" "*.tsx"',

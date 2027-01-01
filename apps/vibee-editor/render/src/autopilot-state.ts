@@ -296,7 +296,7 @@ export function postHashtags(tags: string[]): string[] {
  */
 export function topicLocale(
   topic: TopicLocaleText & { ru?: Partial<TopicLocaleText> },
-  lang: 'ru' | 'en',
+  lang: 'ru' | 'en'
 ): TopicLocaleText {
   if (lang === 'ru' && topic.ru?.title) {
     return {

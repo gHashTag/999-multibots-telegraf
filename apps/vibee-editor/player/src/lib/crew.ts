@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { API_BASE } from '@/config'
 import { authHeaders } from '@/lib/apiFetch'
-import type { RunState } from '../../../packages/vibee-atoms/src/agent-run'
+import type {
+  CrewEvent,
+  RunState,
+} from '../../../packages/vibee-atoms/src/agent-run'
 import type { CrewId } from '../../../packages/vibee-atoms/src/chat-studio'
 
 /**
@@ -28,6 +31,8 @@ export interface RunView {
   /** What the supervisor did when a hand fell. */
   mended?: { from: string; to: string; why: string }[]
   steps: { who: string; text: string; why?: string; model?: string }[]
+  /** What the boxed hands did, as it happened. */
+  work?: CrewEvent[]
   note: string
 }
 export interface RunAnswer {
@@ -64,6 +69,48 @@ export const seeRun = (id: string): Promise<RunAnswer> =>
     .then(answered)
     .catch(() => ({ error: 'network' }))
 
+/** The owner's press: what a run committed goes up as a draft pull request. */
+export const openPr = (
+  id: string,
+  repo: string,
+  commit: string
+): Promise<{ url?: string; error?: string }> =>
+  fetch(`${API_BASE}/api/crew`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ do: 'pr', id, repo, commit }),
+  })
+    .then(async r => {
+      const a = (await r.json()) as { url?: string; error?: string }
+      return a.url ? { url: a.url } : { error: a.error ?? String(r.status) }
+    })
+    .catch(() => ({ error: 'network' }))
+
+/** The answer of a line, its steps told on as they arrive. */
+async function heard(r: Response, onEvent?: (event: CrewEvent) => void) {
+  let rest = ''
+  let answer: { ok?: boolean; text?: string } = {}
+  const take = (line: string) => {
+    if (!line.trim()) return
+    const said = JSON.parse(line)
+    if (said.ev) onEvent?.(said as CrewEvent)
+    else answer = said
+  }
+  const feed = (part: string) => {
+    const lines = (rest + part).split('\n')
+    rest = lines.pop() ?? ''
+    lines.forEach(take)
+  }
+  const reader = r.body?.getReader()
+  if (reader) {
+    const letters = new TextDecoder()
+    for (let got = await reader.read(); !got.done; got = await reader.read())
+      feed(letters.decode(got.value, { stream: true }))
+  } else feed(await r.text())
+  take(rest)
+  return answer
+}
+
 /** `owner`: the door is open to this person, so GODMODE is too. */
 export function useCrew(on: boolean): { awake: Awake; owner: boolean } {
   const [awake, setAwake] = useState<Awake>(ALONE)
@@ -98,16 +145,17 @@ export function useAskCrew() {
     async (
       agent: CrewId,
       text: string,
-      signal?: AbortSignal
+      signal?: AbortSignal,
+      onEvent?: (event: CrewEvent) => void
     ): Promise<string | null> => {
       try {
         const r = await fetch(`${API_BASE}/api/crew`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ agent, text }),
+          body: JSON.stringify({ agent, text, stream: true }),
           signal,
         })
-        const a = (await r.json()) as { ok?: boolean; text?: string }
+        const a = await heard(r, onEvent)
         return a.ok && a.text ? a.text : null
       } catch {
         return null

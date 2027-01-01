@@ -30,5 +30,5 @@ node --check "$OUT/passport-server.cjs"
 
 cp "$(dirname "$0")/../../deploy/t27-services/AGENTS.md" "$OUT/"
 # shellcheck disable=SC2016
-tar -C "$OUT" -cf - install.sh caddy-add.py agent-gate.py crew-gate.py gate.json AGENTS.md passport-server.cjs \
+tar -C "$OUT" -cf - install.sh caddy-add.py agent-gate.py crew-gate.py crew_workshop_gen.py gate.json AGENTS.md passport-server.cjs \
   | ssh "$DEST" 'D="$(mktemp -d /root/t27-install.XXXXXX)" && tar -xf - -C "$D" && bash "$D/install.sh"'

@@ -56,7 +56,9 @@ export function RoomPage({ id }: { id: string }) {
   const { refresh } = useRooms(true)
   const { seen, error, waits, act, say, unsay } = useRoom(id)
   const [rail, setRail] = useState(false)
-  const [workspace, setWorkspace] = useState(typeof window !== 'undefined' && window.innerWidth > 900)
+  const [workspace, setWorkspace] = useState(
+    typeof window !== 'undefined' && window.innerWidth > 900
+  )
   const [text, setText] = useState('')
   const [to, setTo] = useState('')
   const [sending, setSending] = useState(false)

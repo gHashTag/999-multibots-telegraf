@@ -661,15 +661,36 @@ describe('Telegram captions in Russian, X drafts in English (owner rule)', () =>
       lesson: 'C',
       ru: { title: 'A-ru', subtitle: 'B-ru', lesson: 'C-ru' },
     }
-    expect(topicLocale(topic, 'ru')).toEqual({ title: 'A-ru', subtitle: 'B-ru', lesson: 'C-ru' })
-    expect(topicLocale(topic, 'en')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
+    expect(topicLocale(topic, 'ru')).toEqual({
+      title: 'A-ru',
+      subtitle: 'B-ru',
+      lesson: 'C-ru',
+    })
+    expect(topicLocale(topic, 'en')).toEqual({
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+    })
   })
 
   it('a topic with no ru title falls back to English — never invents text', () => {
     const topic = { title: 'A', subtitle: 'B', lesson: 'C' }
-    expect(topicLocale(topic, 'ru')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
-    const partial = { title: 'A', subtitle: 'B', lesson: 'C', ru: { subtitle: 'only-subtitle' } }
-    expect(topicLocale(partial, 'ru')).toEqual({ title: 'A', subtitle: 'B', lesson: 'C' })
+    expect(topicLocale(topic, 'ru')).toEqual({
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+    })
+    const partial = {
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+      ru: { subtitle: 'only-subtitle' },
+    }
+    expect(topicLocale(partial, 'ru')).toEqual({
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+    })
   })
 })
 
@@ -712,11 +733,14 @@ describe('star dust reel', () => {
       dateline: '2027-01-01 · 1 min',
       url: 't27.ai',
       year: '2027',
-      slides: [{
-        h: 'h', t: 't',
-        plateSvg: '<rect x="10" y="10" width="100" height="50"/>',
-        bbox: [10, 10, 110, 60],
-      }],
+      slides: [
+        {
+          h: 'h',
+          t: 't',
+          plateSvg: '<rect x="10" y="10" width="100" height="50"/>',
+          bbox: [10, 10, 110, 60],
+        },
+      ],
     })
     expect(p.cloudArms).toBe(3)
     expect(p.cloudTwist).toBe(3.12)
@@ -728,8 +752,10 @@ describe('star dust reel', () => {
       100
     )
     expect(homes.length).toBeGreaterThan(50)
-    const onRect = homes.filter(([x, y]) =>
-      (x === 0 || x === 100) && y >= 0 && y <= 100 || (y === 0 || y === 100) && x >= 0 && x <= 100
+    const onRect = homes.filter(
+      ([x, y]) =>
+        ((x === 0 || x === 100) && y >= 0 && y <= 100) ||
+        ((y === 0 || y === 100) && x >= 0 && x <= 100)
     ).length
     expect(onRect).toBeGreaterThan(0)
     expect(homes.some(([x, y]) => y === 200 && x >= 0 && x <= 100)).toBe(true)
@@ -742,10 +768,15 @@ describe('star dust reel', () => {
   })
   it('assignHomes pairs every grain to a plate point, rows ordered', () => {
     const seeds = cloudSeeds(300, 3, 3.12, 1.42, 5)
-    const homes = plateHomes('<rect x="0" y="0" width="200" height="100"/>' as never, 300)
+    const homes = plateHomes(
+      '<rect x="0" y="0" width="200" height="100"/>' as never,
+      300
+    )
     const pairs = assignHomes(seeds, homes)
     expect(pairs.length).toBe(300)
-    const inside = pairs.filter(([x, y]) => x >= 0 && x <= 200 && y >= 0 && y <= 100)
+    const inside = pairs.filter(
+      ([x, y]) => x >= 0 && x <= 200 && y >= 0 && y <= 100
+    )
     expect(inside.length).toBe(300)
   })
   it('smootherstep clamps at the ends', () => {

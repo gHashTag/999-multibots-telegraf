@@ -45,9 +45,15 @@ describe('the project of a room', () => {
 
 describe('a room project keeps only web text files', () => {
   it('refuses scripts, binaries and a path out of the project', () => {
-    expect(cleanRoomProject({ 'index.html': '<h1>x</h1>', 'run.sh': 'rm -rf' })).toBeNull()
-    expect(cleanRoomProject({ 'index.html': '<h1>x</h1>', 'app.exe': 'MZ' })).toBeNull()
-    expect(cleanRoomProject({ 'index.html': '<h1>x</h1>', 'a.min.js': '1' })).not.toBeNull()
+    expect(
+      cleanRoomProject({ 'index.html': '<h1>x</h1>', 'run.sh': 'rm -rf' })
+    ).toBeNull()
+    expect(
+      cleanRoomProject({ 'index.html': '<h1>x</h1>', 'app.exe': 'MZ' })
+    ).toBeNull()
+    expect(
+      cleanRoomProject({ 'index.html': '<h1>x</h1>', 'a.min.js': '1' })
+    ).not.toBeNull()
     expect(cleanRoomProject({ 'sub/../index.html': '<h1>x</h1>' })).toBeNull()
     expect(cleanRoomProject({ '/tmp/index.html': '<h1>x</h1>' })).toBeNull()
   })

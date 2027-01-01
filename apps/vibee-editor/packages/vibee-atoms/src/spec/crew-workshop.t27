@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crew-workshop.t27 -- what a boxed agent of the chat may do, and what the chat shows of it.
+// Host: 999-multibots-telegraf: deploy/t27-services/crew-gate.py reads the generated crew_workshop_gen.py;
+// apps/vibee-editor (render crew routes and runs, the player's cards) reads crew-workshop.gen.ts.
+// Trace: owner 2026-12-29 (translated): "the agents in the chat can do nothing; fix it so that the whole
+// development is seen in the chats".
+// phi^2 + 1/phi^2 = 3 | TRINITY
+// Every rule here is a table: the gate is Python, and `t27c gen-python` lowers declarations, not bodies.
+
+module automation::crew_workshop {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crew-workshop";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 3;
+
+    // The shell. The inner sandbox of the harness has no runner on the server, so it is switched off for a
+    // program only when every one of these holds; the outer box of the gate is the guard.
+    pub const SHELL_AGENTS : [1]str = ["dsh"];
+    pub const SHELL_NEEDS : [4]str = ["listed", "boxed", "walled", "clean"];
+    pub const SHELL_VAR : str = "DSH_PERMISSION_MODE";
+    pub const SHELL_MODE : str = "danger-full-access";
+    // "walled": of this machine the ladder of models only, name lookup only at the server's own resolvers, no other
+    // datagram and nothing of the private networks. The rest of the internet is open, and the agent is told so.
+    pub const OWN_PORTS : [1]u32 = [3131];
+    pub const RESOLVER_FILE : str = "/etc/resolv.conf";
+    pub const PRIVATE_NETS : [5]str = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10"];
+    // "clean": the box begins from an EMPTY root. These, read only, are all it sees of the server, with the program
+    // of the agent and the folder of its own run. A list of closed places would always miss one.
+    pub const SEEN : [14]str = ["/usr/bin", "/usr/lib", "/usr/lib64", "/usr/libexec", "/usr/share", "/etc/ssl/certs", "/etc/ssl/openssl.cnf", "/etc/passwd", "/etc/group", "/etc/nsswitch.conf", "/etc/hosts", "/etc/resolv.conf", "/etc/ld.so.cache", "/etc/alternatives"];
+    pub const ROOT_LINKS : [3]str = ["bin", "lib", "lib64"];
+    pub const PROGRAM : str = "/root/deepseek-harness";
+    pub const PROGRAM_HIDDEN : [1]str = [".git"];
+    pub const ZIG_PREFIX : str = "/opt/zig-";
+    // A run has a filesystem of its own, so it cannot take more than this; its /tmp lives in memory.
+    pub const RUN_MB : u32 = 1536;
+    pub const TMP_MB : u32 = 256;
+    // The names the box is asked about with `command -v`: what the agent is told is what answered, not a list.
+    pub const ASKED : [7]str = ["git", "node", "python3", "zig", "gh", "bun", "cargo"];
+
+    // The workshop: public repositories only. The box has an open network, so nothing private is ever listed.
+    // Checked 2026-12-29: t27-apps-factory is private, so it is not here.
+    pub const REPOS : u32 = 3;
+    pub const REPO_NAMES : [3]str = ["t27", "t27-god-mode", "trinity"];
+    pub const REPO_SLUGS : [3]str = ["Trinity-S-AI-DNA/t27", "Trinity-S-AI-DNA/t27-god-mode", "Trinity-S-AI-DNA/trinity"];
+    pub const REPO_BRANCHES : [3]str = ["master", "main", "main"];
+    pub const REPO_HOST : str = "https://github.com/";
+    pub const MIRROR_FRESH_MIN : u32 = 30;
+    // The rule by which the work of old runs goes away: too old, too many, or too large together (oldest first).
+    pub const KEEP_HOURS : u32 = 48;
+    pub const RUNS_KEEP : u32 = 8;
+    pub const DISK_MB : u32 = 3072;
+    pub const FILE_LIMIT_MB : u32 = 1024;
+    // Under this much free room on the disk no repository is opened.
+    pub const FREE_MIN_GB : u32 = 6;
+
+    // INV-02: without a trace id nothing starts.
+    pub const TRACE : str = "^[A-Za-z0-9_-]{8,64}$";
+
+    // What the chat is shown of a run.
+    pub const COMMAND_TOOLS : [1]str = ["bash"];
+    pub const READ_TOOLS : [3]str = ["read", "grep", "glob"];
+    pub const WRITE_TOOLS : [2]str = ["write", "edit"];
+    pub const WHAT_CHARS : u32 = 300;
+    pub const TAIL_LINES : u32 = 12;
+    pub const LINE_CHARS : u32 = 240;
+    pub const FILES_MAX : u32 = 30;
+    pub const PATCH_CHARS : u32 = 40000;
+    // All patches of one card together. What a card does not show whole cannot be sent.
+    pub const CARD_CHARS : u32 = 120000;
+    pub const EVENTS_MAX : u32 = 240;
+    // A talk kept in the app holds the last events only.
+    pub const TALK_EVENTS : u32 = 40;
+    pub const SECRET_CUT : str = "[secret cut]";
+    // "name: value" in output is cut however short the value is.
+    pub const NAMED : str = "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]*.?[ ]*[=:][ ]*.?[!-~]+";
+    // What keeps a commit back. Looked for in ADDED lines only: a token of a known shape (SECRETS), or after a secret's
+    // name a value that is a literal of a secret's shape: a quoted word of 6 or more with a digit, or a bare one of 12
+    // or more with letters and digits that ends the line. A call, a name and a type are not one.
+    pub const HELD : [2]str = ["(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]{0,40}[\"'`]?(?:[ ]*:[ ]*[A-Za-z_][A-Za-z0-9_<>]*)?[ ]*(?:==|=>|:=|[=:])[ ]*[\"'`](?=[^\"'` ]*[0-9])[^\"'` $<{#][^\"'` ]{5,}[\"'`]", "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?key)[a-z0-9_]{0,40}[\"'`]?[ ]*[=:][ ]*(?=[A-Za-z0-9_!@#%^&*+=/~-]*[0-9])(?=[A-Za-z0-9_!@#%^&*+=/~-]*(?-i:[a-z]))[A-Za-z0-9_!@#%^&*+=/~-]{12,}[;,]?(?:[ ]+#.*)?[ ]*$"];
+    // Characters a screen does not show, beyond control, format and space ones: Unicode 17.0, the property
+    // Default_Ignorable_Code_Point (DerivedCoreProperties.txt, as Node's regular expressions know it), with the two
+    // blank signs U+2800 and U+1D159. Pairs of first and last. SELECTORS pass only right after a symbol they draw.
+    pub const UNSEEN_FROM : [19]u32 = [173, 847, 1564, 4447, 6068, 6155, 8203, 8234, 8288, 10240, 12644, 65024, 65279, 65440, 65520, 113824, 119129, 119155, 917504];
+    pub const UNSEEN_TO : [19]u32 = [173, 847, 1564, 4448, 6069, 6159, 8207, 8238, 8303, 10240, 12644, 65039, 65279, 65440, 65528, 113827, 119129, 119162, 921599];
+    pub const SELECTORS : [2]u32 = [65038, 65039];
+    pub const SECRETS : [11]str = ["AIza[0-9A-Za-z_-]{30,}", "gh[pousr]_[A-Za-z0-9]{20,}", "github_pat_[A-Za-z0-9_]{20,}", "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "AKIA[0-9A-Z]{16}", "[0-9]{8,12}:[A-Za-z0-9_-]{35}", "eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{6,}[.][A-Za-z0-9_-]{10,}", "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(-----END [A-Z ]*PRIVATE KEY-----)?", "[Bb]earer [A-Za-z0-9._-]{16,}", "://[A-Za-z0-9._~%-]+:[A-Za-z0-9._~%!*+=-]+@"];
+
+    // A pull request: a draft, from a branch of its own, never a default branch, never a merge.
+    pub const PR_PREFIX : str = "crew/";
+    pub const PR_DRAFT : bool = true;
+    pub const PR_MERGES : bool = false;
+    pub const PR_NEVER : [2]str = ["main", "master"];
+    // A workflow on a branch of the repository runs with the repository's secrets: such a change does not go up.
+    // What does not go up: a name that is not plain, anything of git or of its hosting (a workflow on a branch runs
+    // with the repository's secrets), and a link or a submodule.
+    pub const PLAIN_NAME : str = "[A-Za-z0-9._@+=-][A-Za-z0-9._@+= -]*";
+    pub const PR_CLOSED : [4]str = [".git", ".github", ".gitattributes", ".gitmodules"];
+    pub const PR_MODES : [3]str = ["000000", "100644", "100755"];
+    pub const PR_PATCH_MB : u32 = 2;
+    pub const PR_DIFF_MB : u32 = 8;
+    // Looked at before a change is read: objects and their unpacked size in the bundle, then files changed, their
+    // depth and their size. And every step of it has so many seconds. Above any of these the change is refused.
+    pub const PR_OBJECTS : u32 = 2000;
+    pub const PR_UNPACKED_MB : u32 = 32;
+    pub const PR_ENTRIES : u32 = 500;
+    pub const PR_DEPTH : u32 = 16;
+    pub const PR_BYTES_MB : u32 = 8;
+    pub const PR_SECONDS : u32 = 60;
+    pub const PR_API : str = "https://api.github.com/repos/";
+    pub const NOT_CONNECTED : str = "not connected";
+
+    test "only a listed, boxed and walled program gets a shell" {
+        assert(SHELL_NEEDS.len == 4);
+        assert(SHELL_AGENTS.len == 1);
+        assert(SHELL_AGENTS[0] == "dsh");
+    }
+    test "of this machine only the models" {
+        assert(OWN_PORTS.len == 1);
+        assert(OWN_PORTS[0] == 3131);
+    }
+    test "every repository has its three parts" {
+        assert(REPO_NAMES.len == REPOS);
+        assert(REPO_SLUGS.len == REPOS);
+        assert(REPO_BRANCHES.len == REPOS);
+    }
+    test "old work goes away" {
+        assert(RUNS_KEEP >= 1);
+        assert(KEEP_HOURS >= 1);
+        assert(DISK_MB <= 4096);
+    }
+    test "a pull request is a draft and nothing is merged" {
+        assert(PR_DRAFT);
+        assert(PR_MERGES == false);
+        assert(PR_PREFIX == "crew/");
+    }
+}
+// phi^2 + 1/phi^2 = 3 | TRINITY

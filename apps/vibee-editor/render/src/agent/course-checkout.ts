@@ -350,9 +350,7 @@ export function paymentUrl(
   // outside the signature. Robokassa answered error 29 to the longer
   // documented base that put ResultUrl2/SuccessUrl2 inside the hash.
   const resultUrl = `${publicBase(env)}/api/course/checkout/result`
-  const sig = md5(
-    `${cfg.login}:${o.rub}:${o.invId}:${cfg.pass1}`
-  ).toUpperCase()
+  const sig = md5(`${cfg.login}:${o.rub}:${o.invId}:${cfg.pass1}`).toUpperCase()
   const q = new URLSearchParams({
     MerchantLogin: cfg.login,
     OutSum: String(o.rub),
