@@ -66,58 +66,68 @@ const FACE_HOSTS =
   /^https:\/\/([a-z0-9-]+\.)*(t\.me|telegram\.org|telesco\.pe|t27\.ai)\//i
 
 let table: Promise<unknown> | null = null
+
+/**
+ * Idempotent: creates the rooms/project tables if absent.
+ * Safe to call at boot and on first use. Extracted from `ready` so the
+ * migration runs at render start, not only lazily on the first room request.
+ */
+export async function ensureTables(db: Db) {
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_rooms (
+       id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL,
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_people (
+       n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, username TEXT, telegram_id TEXT,
+       place TEXT NOT NULL, role TEXT NOT NULL, name TEXT, photo TEXT, called_by TEXT,
+       called_at TIMESTAMPTZ NOT NULL DEFAULT now(), joined_at BIGINT NOT NULL DEFAULT 0)`
+  )
+  await db.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_name ON team_room_people (room, username)`
+  )
+  await db.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_id ON team_room_people (room, telegram_id)`
+  )
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_lines (
+       n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, person BIGINT, agent TEXT,
+       text TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE INDEX IF NOT EXISTS team_room_lines_room ON team_room_lines (room, n)`
+  )
+  // One project per room (automation/room-project.t27): the row is named by
+  // the room id, so one room can never open another room's project.
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_projects (
+       room TEXT PRIMARY KEY REFERENCES team_rooms(id) ON DELETE CASCADE,
+       files JSONB NOT NULL DEFAULT '{}'::jsonb,
+       entry TEXT NOT NULL DEFAULT 'index.html',
+       rev INT NOT NULL DEFAULT 1,
+       updated_by BIGINT,
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_project_versions (
+       id BIGSERIAL PRIMARY KEY,
+       room TEXT NOT NULL REFERENCES team_rooms(id) ON DELETE CASCADE,
+       rev INT NOT NULL,
+       files JSONB NOT NULL,
+       entry TEXT NOT NULL DEFAULT 'index.html',
+       saved_by BIGINT,
+       saved_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE INDEX IF NOT EXISTS team_room_project_versions_room
+       ON team_room_project_versions (room, id DESC)`
+  )
+}
+
 const ready = (db: Db) =>
   (table ??= (async () => {
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_rooms (
-         id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL,
-         created_at TIMESTAMPTZ NOT NULL DEFAULT now())`
-    )
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_room_people (
-         n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, username TEXT, telegram_id TEXT,
-         place TEXT NOT NULL, role TEXT NOT NULL, name TEXT, photo TEXT, called_by TEXT,
-         called_at TIMESTAMPTZ NOT NULL DEFAULT now(), joined_at BIGINT NOT NULL DEFAULT 0)`
-    )
-    await db.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_name ON team_room_people (room, username)`
-    )
-    await db.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_id ON team_room_people (room, telegram_id)`
-    )
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_room_lines (
-         n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, person BIGINT, agent TEXT,
-         text TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`
-    )
-    await db.query(
-      `CREATE INDEX IF NOT EXISTS team_room_lines_room ON team_room_lines (room, n)`
-    )
-    // One project per room (automation/room-project.t27): the row is named by
-    // the room id, so one room can never open another room's project.
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_room_projects (
-         room TEXT PRIMARY KEY REFERENCES team_rooms(id) ON DELETE CASCADE,
-         files JSONB NOT NULL DEFAULT '{}'::jsonb,
-         entry TEXT NOT NULL DEFAULT 'index.html',
-         rev INT NOT NULL DEFAULT 1,
-         updated_by BIGINT,
-         updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`
-    )
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_room_project_versions (
-         id BIGSERIAL PRIMARY KEY,
-         room TEXT NOT NULL REFERENCES team_rooms(id) ON DELETE CASCADE,
-         rev INT NOT NULL,
-         files JSONB NOT NULL,
-         entry TEXT NOT NULL DEFAULT 'index.html',
-         saved_by BIGINT,
-         saved_at TIMESTAMPTZ NOT NULL DEFAULT now())`
-    )
-    await db.query(
-      `CREATE INDEX IF NOT EXISTS team_room_project_versions_room
-         ON team_room_project_versions (room, id DESC)`
-    )
+    await ensureTables(db)
   })().catch(e => {
     table = null
     throw e
