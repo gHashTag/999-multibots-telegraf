@@ -265,6 +265,49 @@ export function videoSpendMode(
  * on a plain local Postgres, where a silent file-fallback would look exactly
  * like a working database.
  */
+export interface TopicLocaleText {
+  title: string
+  subtitle: string
+  lesson: string
+}
+
+/**
+ * Hashtags for one post: two constants plus the topic's own tags, capped at
+ * five (the publisher's reach rule), and UNIQUE — the queue repeats 't27' as
+ * a topic tag, and the caption printed '#t27 #t27' for every topic until this
+ * gate. First occurrence wins; '#' is added only when missing.
+ */
+export function postHashtags(tags: string[]): string[] {
+  const out: string[] = []
+  for (const raw of ['#TrinityS3AI', '#t27', ...tags]) {
+    const tag = raw.startsWith('#') ? raw : `#${raw}`
+    if (!out.includes(tag)) out.push(tag)
+  }
+  return out.slice(0, 5)
+}
+
+/**
+ * Language split per channel (owner rule 2027-01-01): Telegram in Russian,
+ * X in English. The queue carries English at the top level and an optional
+ * `ru` block per topic; channelTick captions with `ru`, X drafts keep
+ * English. A topic without a complete `ru.title` falls back to English —
+ * the queue is hand-written and a machine-translation fallback would publish
+ * words nobody wrote.
+ */
+export function topicLocale(
+  topic: TopicLocaleText & { ru?: Partial<TopicLocaleText> },
+  lang: 'ru' | 'en',
+): TopicLocaleText {
+  if (lang === 'ru' && topic.ru?.title) {
+    return {
+      title: topic.ru.title,
+      subtitle: topic.ru.subtitle ?? topic.subtitle,
+      lesson: topic.ru.lesson ?? topic.lesson,
+    }
+  }
+  return { title: topic.title, subtitle: topic.subtitle, lesson: topic.lesson }
+}
+
 export async function openDb(): Promise<{
   db: Db
   close(): Promise<void>
