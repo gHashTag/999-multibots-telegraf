@@ -22,6 +22,7 @@ export const ROOM_TOOLS = ["web_search", "web_read", "templates_list", "t27_spec
 export const TOOL_FENCE = "room-tool" satisfies string;
 export const TOOL_ROUNDS = 3 satisfies number;
 export const TOOL_ANSWER_MAX = 2500 satisfies number;
+export const DOOR_TEXT = 48000 satisfies number;
 export const DOOR_LEFT = 18000 satisfies number;
 export const PARTS_TEXT_MAX = 8000 satisfies number;
 export const RESULT_FRAME = 400 satisfies number;
@@ -31,6 +32,7 @@ export const RESULT_FRAME = 400 satisfies number;
 // t27c gen-ts: fn may_run was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn one_only was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn fits_door was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: fn project_room was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn has_place was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn tool_runs was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn asks_again was not emitted -- this backend lowers declarations, not bodies.
@@ -45,7 +47,7 @@ export const RESULT_FRAME = 400 satisfies number;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROUTE", "PART_IDS", "SKILLS", "CRONS", "AGENTS", "FUNCTIONS", "TOOLS", "PROVIDERS", "ATTACHED_MAX", "NAME_MAX", "NOTE_MAX", "ROOM_TOOLS", "TOOL_FENCE", "TOOL_ROUNDS", "TOOL_ANSWER_MAX", "DOOR_LEFT", "PARTS_TEXT_MAX", "RESULT_FRAME"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROUTE", "PART_IDS", "SKILLS", "CRONS", "AGENTS", "FUNCTIONS", "TOOLS", "PROVIDERS", "ATTACHED_MAX", "NAME_MAX", "NOTE_MAX", "ROOM_TOOLS", "TOOL_FENCE", "TOOL_ROUNDS", "TOOL_ANSWER_MAX", "DOOR_TEXT", "DOOR_LEFT", "PARTS_TEXT_MAX", "RESULT_FRAME"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

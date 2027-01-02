@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { KitButton, KitInput } from '@/components/Kit/controls'
 import { pressPart, seeParts, type PartsSeen } from '@/lib/rooms'
+import { pressCommons } from '@/lib/commons'
 import type { Lang } from '@/lib/studio'
+import { KINDS } from '../../../../packages/vibee-atoms/src/spec/room-commons.gen'
 import {
   PART_IDS,
   type PartId,
   type PartRow,
 } from '../../../../packages/vibee-atoms/src/room-parts'
+import { Commons } from './Commons'
 import { roomCopy } from './copy'
 import './ChatParts.css'
 
@@ -17,30 +20,53 @@ import './ChatParts.css'
  * server decides who may, this only draws the answer.
  */
 export function ChatParts({ lang, room }: { lang: Lang; room: string | null }) {
-  const c = roomCopy(lang).parts
-  const [open, setOpen] = useState<PartId | null>(null)
+  const { parts: c, commons: k } = roomCopy(lang)
+  const [open, setOpen] = useState<string | null>(null)
+  const head = (id: string, name: string, body: () => ReactNode) => (
+    <div key={id}>
+      <KitButton
+        role="bare"
+        own
+        className="chat-parts__head"
+        aria-expanded={open === id}
+        aria-pressed={undefined}
+        onClick={() => setOpen(open === id ? null : id)}
+      >
+        <span>{name}</span>
+        <span aria-hidden="true">{open === id ? '−' : '+'}</span>
+      </KitButton>
+      {open === id ? body() : null}
+    </div>
+  )
   return (
-    <section className="chat-parts" aria-label={c.title}>
-      <p className="conv-rail__day">{c.title}</p>
-      {PART_IDS.map(part => (
-        <div key={part}>
-          <KitButton
-            role="bare"
-            own
-            className="chat-parts__head"
-            aria-expanded={open === part}
-            aria-pressed={undefined}
-            onClick={() => setOpen(open === part ? null : part)}
-          >
-            <span>{c.names[part]}</span>
-            <span aria-hidden="true">{open === part ? '−' : '+'}</span>
-          </KitButton>
-          {open === part ? (
+    <>
+      <section className="chat-parts" aria-label={k.title}>
+        <p className="conv-rail__day">{k.title}</p>
+        {KINDS.map(kind =>
+          head(kind, k.names[kind], () => (
+            <>
+              <Commons lang={lang} room={room} kind={kind} />
+              {kind === 'crons' || kind === 'functions' ? (
+                <>
+                  <p className="conv-rail__day">{k.jobs}</p>
+                  <Section lang={lang} room={room} part={kind} />
+                </>
+              ) : null}
+            </>
+          ))
+        )}
+      </section>
+      <section className="chat-parts" aria-label={c.title}>
+        <p className="conv-rail__day">{c.title}</p>
+        {PART_IDS.filter(
+          part => !(KINDS as readonly string[]).includes(part)
+        ).map(part =>
+          head(part, c.names[part], () => (
             <Section lang={lang} room={room} part={part} />
-          ) : null}
-        </div>
-      ))}
-    </section>
+          ))
+        )}
+      </section>
+    </>
   )
 }
 
@@ -95,6 +121,21 @@ function Section({
     await load()
   }
 
+  const openJob = async (row: PartRow) => {
+    if (!room || busy || (part !== 'crons' && part !== 'functions')) return
+    setBusy(true)
+    const a = await pressCommons(room, {
+      do: 'job',
+      kind: part,
+      id: row.id,
+      on: !row.opened,
+    })
+    if (!alive.current) return
+    setBusy(false)
+    if (typeof a === 'string') return fail(a)
+    await load()
+  }
+
   if (!seen) return <p className="chat-parts__note">{c.loading}</p>
   const rows = seen.rows ?? []
   const wanted = query.trim().toLowerCase()
@@ -139,6 +180,11 @@ function Section({
             }
             busy={busy}
             onPress={(what, name) => void press(what, row, name)}
+            onOpen={
+              room && row.runs !== undefined
+                ? () => void openJob(row)
+                : undefined
+            }
           />
         ))}
       </ul>
@@ -155,6 +201,7 @@ function Row({
   own,
   busy,
   onPress,
+  onOpen,
 }: {
   row: PartRow
   lang: Lang
@@ -166,8 +213,10 @@ function Row({
   own?: string
   busy: boolean
   onPress: (what: 'attach' | 'detach' | 'run', name?: string) => void
+  /** An admin opens a job of the server to everybody, or closes it. */
+  onOpen?: () => void
 }) {
-  const c = roomCopy(lang).parts
+  const { parts: c, commons: k } = roomCopy(lang)
   const [name, setName] = useState('')
   return (
     <li className="chat-parts__row" data-attached={row.attached || undefined}>
@@ -208,6 +257,15 @@ function Row({
               onClick={() => onPress('run')}
             >
               {c.run}
+            </KitButton>
+          ) : null}
+          {onOpen ? (
+            <KitButton
+              disabled={busy}
+              aria-label={`${row.opened ? k.closeJob : k.openJob}: ${row.name}`}
+              onClick={onOpen}
+            >
+              {row.opened ? k.closeJob : k.openJob}
             </KitButton>
           ) : null}
         </div>

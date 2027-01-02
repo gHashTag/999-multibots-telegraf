@@ -74,3 +74,52 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* A work of the library, looked at before it is taken. */
+.commons-look {
+  width: min(960px, calc(100vw - 24px));
+  height: min(860px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #333333;
+  border-radius: 16px;
+  background: #000;
+  color: #f8f8f8;
+}
+.commons-look::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.commons-look > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.commons-look header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid #333333;
+}
+.commons-look header b {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.commons-look :is(iframe, pre) {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  background: #000;
+}
+.commons-look pre {
+  padding: 16px;
+  overflow: auto;
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1.5;
+}

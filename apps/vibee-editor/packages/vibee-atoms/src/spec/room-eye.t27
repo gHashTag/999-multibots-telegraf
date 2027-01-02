@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/room-eye.t27 -- Builder sees what it builds: the page is photographed and measured after each change.
+// Host: 999-multibots-telegraf apps/vibee-editor: player/src/lib/roomEye.ts opens the page in a sealed frame, takes the
+// picture and the measures; render/src/rooms/eye.ts reads the picture with our vision model and gives all of it
+// to Builder.
+// Trace: owner 2027-01-03 (translated): "and the agent Builder must have sight, to see what it does; study T27 Vision".
+// From T27 Vision: a real picture and not a guess; before and after are compared; a pair without a difference is not
+// a pass; reading the picture is a step of its own and says when nobody did it.
+// Claim status: the eye is the browser of a member who has the project open; with nobody there the page is not seen.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::room_eye {
+    pub const KIND : str = "automation";
+    pub const ID : str = "room-eye";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // POST /api/rooms/<room>/eye {rev, views}: one look at one revision.
+    pub const ROUTE : str = "eye";
+    // A phone and a computer.
+    pub const WIDTHS : [2]u32 = [390, 1280];
+    pub const HEIGHTS : [2]u32 = [844, 800];
+    pub const SETTLE_MS : u32 = 1200;
+    pub const WAIT_MS : u32 = 8000;
+    pub const TOUCH_PX : u32 = 44;
+    // A pixel over the edge is rounding, more is a page that slides sideways.
+    pub const OVER_PX : u32 = 2;
+
+    pub const LIST_MAX : u32 = 6;
+    pub const TEXT_MAX : u32 = 160;
+    pub const WORDS_MAX : u32 = 600;
+    pub const SHOT_MAX : u32 = 600000;
+    pub const BODY_BYTES : u32 = 1500000;
+    pub const VISION_MS : u32 = 20000;
+    pub const VISION_TOKENS : u32 = 220;
+
+    // Builder mends its own page this many times in a row, then waits for a person.
+    pub const FIXES_MAX : u32 = 2;
+
+    // Wrong is what a machine can be sure of. Taste is not here: that is said by a person.
+    pub fn is_wrong(errors : u32, over_px : u32, small : u32, is_empty : bool) -> bool {
+        return errors > 0 or over_px > OVER_PX or small > 0 or is_empty;
+    }
+    // Two equal pictures mean that the change did not reach the screen.
+    pub fn no_change(has_before : bool, changed_pixels : u32) -> bool {
+        return has_before and changed_pixels == 0;
+    }
+    // Only a page that Builder wrote itself is sent back to it, and not for ever.
+    pub fn sends_back(by_builder : bool, wrong : bool, round : u32) -> bool {
+        return by_builder and wrong and round < FIXES_MAX;
+    }
+
+    test "what a machine is sure of is wrong and the rest is not" {
+        assert(!is_wrong(0, 0, 0, false));
+        assert(!is_wrong(0, OVER_PX, 0, false));
+        assert(is_wrong(1, 0, 0, false));
+        assert(is_wrong(0, OVER_PX + 1, 0, false));
+        assert(is_wrong(0, 0, 1, false));
+        assert(is_wrong(0, 0, 0, true));
+    }
+    test "two equal pictures are not a pass" {
+        assert(no_change(true, 0));
+        assert(!no_change(true, 1));
+        assert(!no_change(false, 0));
+    }
+    test "builder mends only its own page and stops" {
+        assert(sends_back(true, true, 0));
+        assert(!sends_back(false, true, 0));
+        assert(!sends_back(true, false, 0));
+        assert(!sends_back(true, true, FIXES_MAX));
+    }
+    test "the page is seen on a phone and on a computer" {
+        assert(WIDTHS[0] < 400);
+        assert(WIDTHS[1] > 1000);
+        assert(TOUCH_PX >= 44);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

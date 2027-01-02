@@ -79,9 +79,12 @@ export function RoomPage({ id }: { id: string }) {
   // Default: open on desktop (>900px), closed on mobile. Resize keeps it in sync
   // without unmounting the workspace — no existing logic is removed.
   useEffect(() => {
-    const onResize = () => setWorkspace(window.innerWidth > 900)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    // Only when the line between the two is crossed: the keyboard of a phone is a
+    // resize too, and it used to close the panel under the typing person.
+    const wide = window.matchMedia('(min-width: 901px)')
+    const cross = () => setWorkspace(wide.matches)
+    wide.addEventListener('change', cross)
+    return () => wide.removeEventListener('change', cross)
   }, [])
 
   const home = () => {
@@ -288,7 +291,15 @@ export function RoomPage({ id }: { id: string }) {
             roomName={seen.room.name}
             lang={l}
             open={workspace}
+            beat={count}
+            onOpen={() => setWorkspace(true)}
             onClose={() => setWorkspace(false)}
+            onAsk={words => {
+              setTo('builder')
+              setText(words)
+              if (window.innerWidth <= 900) setWorkspace(false)
+              field.current?.focus()
+            }}
           />
         ) : null}
       </div>

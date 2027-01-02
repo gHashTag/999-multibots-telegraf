@@ -3,11 +3,11 @@
 // The spec's own fn bodies, compiled: t27c gen (Zig) -> zig 0.17.1 (wasm32).
 // Change the spec in gHashTag/t27, vendor it, regenerate. A rule written
 // by hand beside this file is the thing this file exists to end.
-// spec-sha256: cea5f4c8f9e68e098b02651cf7219a51b3b907342d8236e54045bba5971f3942
+// spec-sha256: a3c7b0c7fdc1402a354b6d5d59ecaccdfe64d24560d5ba3d6cdea04028a1982c
 /* eslint-disable */
 
 const WASM =
-  'AGFzbQEAAAABEwNgAX8Bf2ACf38Bf2ADf39/AX8DCgkAAQABAAIBAgEEBQFwAQEBBQMBABAGCQF/AUGAgMAACweqAQsGbWVtb3J5AgAPX19zdGFja19wb2ludGVyAwAOdDI3X2Fza3NfYWdhaW4AAA10MjdfdG9vbF9ydW5zAAENdDI3X2hhc19wbGFjZQACDXQyN19maXRzX2Rvb3IAAwx0Mjdfb25lX29ubHkABAt0MjdfbWF5X3J1bgAFDnQyN19hZ2VudF9maXRzAAYOdDI3X21heV9hdHRhY2gABwt0MjdfbWF5X3NlZQAICqMBCQcAIABBA0kLBwAgACABcQsHACAAQRhJCxAAIAFB1BZsIABqQdGMAUkLBwAgAEEFRgslAQF/QQAhAwJAAkAgAEF/ag4DAAEAAQsgASACQQFzcSEDCyADCwoAIAAgAXJBAXELIgACQAJAIABBf2oOAwEAAQALIABBBkkgASACcnEhAgsgAgscAAJAAkAgAEF/ag4DAQABAAsgAEEGSSEBCyABCw=='
+  'AGFzbQEAAAABEwNgAX8Bf2ACf38Bf2ADf39/AX8DCwoAAQAAAQACAQIABAUBcAEBAQUDAQAQBgkBfwFBgIDAAAsHvQEMBm1lbW9yeQIAD19fc3RhY2tfcG9pbnRlcgMADnQyN19hc2tzX2FnYWluAAANdDI3X3Rvb2xfcnVucwABDXQyN19oYXNfcGxhY2UAAhB0MjdfcHJvamVjdF9yb29tAAMNdDI3X2ZpdHNfZG9vcgAEDHQyN19vbmVfb25seQAFC3QyN19tYXlfcnVuAAYOdDI3X2FnZW50X2ZpdHMABw50MjdfbWF5X2F0dGFjaAAIC3QyN19tYXlfc2VlAAkKjQEKBwAgAEEDSQsHACAAIAFxCwcAIABBGEkLEwBBAEGEswIgAGsgAEGDswJLGwsQACABQdQWbCAAakHRjAFJCwcAIABBBUYLJQEBf0EAIQMCQAJAIABBf2oOAwABAAELIAEgAkEBc3EhAwsgAwsKACAAIAFyQQFxCw0AIABBBkkgASACcnELBwAgAEEGSQs='
 
 const W = new WebAssembly.Instance(
   new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))
@@ -21,11 +21,10 @@ function int(v: number, lo: number, hi: number, at: string): number {
 }
 
 /** spec fn may_see */
-export function maySee(part: number, isAdmin: boolean): boolean {
+export function maySee(part: number): boolean {
   return (
     ((W.t27_may_see as (...a: number[]) => number)(
-      int(part, 0, 4294967295, 'may_see.part'),
-      isAdmin ? 1 : 0
+      int(part, 0, 4294967295, 'may_see.part')
     ) &
       1) !==
     0
@@ -98,6 +97,15 @@ export function fitsDoor(partsText: number, rounds: number): boolean {
     ) &
       1) !==
     0
+  )
+}
+
+/** spec fn project_room */
+export function projectRoom(asked: number): number {
+  return (
+    (W.t27_project_room as (...a: number[]) => number)(
+      int(asked, 0, 4294967295, 'project_room.asked')
+    ) >>> 0
   )
 }
 

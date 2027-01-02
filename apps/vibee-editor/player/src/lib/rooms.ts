@@ -56,7 +56,10 @@ export interface Rooms {
   rooms: RoomRow[]
 }
 
-const ask = async <T>(path: string, body?: unknown): Promise<T | string> => {
+export const ask = async <T>(
+  path: string,
+  body?: unknown
+): Promise<T | string> => {
   try {
     const r = await fetch(`${API_BASE}/api/rooms${path}`, {
       method: body ? 'POST' : 'GET',
@@ -69,7 +72,7 @@ const ask = async <T>(path: string, body?: unknown): Promise<T | string> => {
     return 'network'
   }
 }
-const at = (id: string) => `/${encodeURIComponent(id)}`
+export const at = (id: string) => `/${encodeURIComponent(id)}`
 
 /** One list for the whole app: the rail, the picker and the call at the top read it. */
 const roomsAtom = atom<Rooms | null>(null)

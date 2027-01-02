@@ -9,18 +9,14 @@ import {
   mayRun,
   maySee,
   oneOnly,
+  projectRoom,
   toolRuns,
 } from './room-parts.logic'
 
 describe('room-parts.t27, its own tests', () => {
-  it('the jobs of the server are seen and attached by an admin only', () => {
-    for (const job of [SPEC.CRONS, SPEC.FUNCTIONS]) {
-      expect(maySee(job, false)).toBe(false)
-      expect(maySee(job, true)).toBe(true)
-      expect(mayAttach(job, true, false)).toBe(false)
-      expect(mayAttach(job, false, true)).toBe(true)
-    }
-    expect(maySee(SPEC.TOOLS, false)).toBe(true)
+  it('every section is open to everybody', () => {
+    for (const part of SPEC.PART_IDS.keys()) expect(maySee(part)).toBe(true)
+    expect(maySee(SPEC.PART_IDS.length)).toBe(false)
   })
   it('a member looks and the owner of the room chooses', () => {
     expect(mayAttach(SPEC.SKILLS, false, false)).toBe(false)
@@ -28,7 +24,7 @@ describe('room-parts.t27, its own tests', () => {
     expect(mayAttach(SPEC.AGENTS, true, false)).toBe(true)
     expect(mayAttach(SPEC.TOOLS, false, true)).toBe(true)
     expect(mayAttach(SPEC.PART_IDS.length, true, true)).toBe(false)
-    expect(maySee(SPEC.PART_IDS.length, true)).toBe(false)
+    expect(mayAttach(SPEC.CRONS, true, false)).toBe(true)
   })
   it('an agent in training is not given to a client', () => {
     expect(agentFits(false, false)).toBe(false)
@@ -62,5 +58,8 @@ describe('room-parts.t27, its own tests', () => {
   it('the line of the person is never cut by the parts', () => {
     expect(fitsDoor(SPEC.PARTS_TEXT_MAX, SPEC.TOOL_ROUNDS)).toBe(true)
     expect(fitsDoor(SPEC.DOOR_LEFT, 1)).toBe(false)
+    expect(projectRoom(SPEC.DOOR_TEXT)).toBe(0)
+    expect(projectRoom(1000) + 1000).toBeLessThan(SPEC.DOOR_TEXT)
+    expect(projectRoom(1000)).toBeGreaterThan(30000)
   })
 })

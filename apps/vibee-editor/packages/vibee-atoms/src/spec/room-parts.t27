@@ -38,20 +38,19 @@ module automation::room_parts {
     pub const TOOL_ROUNDS : u32 = 3;
     pub const TOOL_ANSWER_MAX : u32 = 2500;
     // The gate of the agents cuts a question at 48000 letters, from its end, where the person's own line stands.
+    pub const DOOR_TEXT : u32 = 48000;
     // The talk, the persona and that line may take 30000 of them: the parts and the tools share the rest.
     pub const DOOR_LEFT : u32 = 18000;
     pub const PARTS_TEXT_MAX : u32 = 8000;
     // Around each result: who asked for what, and that it is data.
     pub const RESULT_FRAME : u32 = 400;
 
-    // Crons and functions are jobs of the server: their names carry the state of the work inside.
-    pub fn may_see(part : u32, is_admin : bool) -> bool {
-        if (part == CRONS or part == FUNCTIONS) { return is_admin; }
+    // Every section is open. Of the jobs of the server a person sees those an admin opened (room-commons.t27).
+    pub fn may_see(part : u32) -> bool {
         return part <= PROVIDERS;
     }
-    // The owner of the room chooses its skills, agents, tools and providers; the jobs of the server are the admin's.
+    // The owner of the room chooses its parts, out of what the owner sees.
     pub fn may_attach(part : u32, is_owner : bool, is_admin : bool) -> bool {
-        if (part == CRONS or part == FUNCTIONS) { return is_admin; }
         return part <= PROVIDERS and (is_owner or is_admin);
     }
     // An agent in training is shown and not given to a client.
@@ -69,6 +68,11 @@ module automation::room_parts {
     pub fn fits_door(parts_text : u32, rounds : u32) -> bool {
         return parts_text + rounds * (TOOL_ANSWER_MAX + RESULT_FRAME) <= DOOR_LEFT;
     }
+    // Builder reads the files of the project in the letters that are still free, after the tools kept theirs.
+    pub fn project_room(asked : u32) -> u32 {
+        if (asked + TOOL_ROUNDS * (TOOL_ANSWER_MAX + RESULT_FRAME) >= DOOR_TEXT) { return 0; }
+        return DOOR_TEXT - asked - TOOL_ROUNDS * (TOOL_ANSWER_MAX + RESULT_FRAME);
+    }
     pub fn has_place(attached : u32) -> bool {
         return attached < ATTACHED_MAX;
     }
@@ -80,14 +84,11 @@ module automation::room_parts {
         return rounds_done < TOOL_ROUNDS;
     }
 
-    test "the jobs of the server are seen and attached by an admin only" {
-        assert(!may_see(CRONS, false));
-        assert(!may_see(FUNCTIONS, false));
-        assert(may_see(CRONS, true));
-        assert(may_see(TOOLS, false));
-        assert(!may_attach(CRONS, true, false));
-        assert(!may_attach(FUNCTIONS, true, false));
-        assert(may_attach(FUNCTIONS, false, true));
+    test "every section is open to everybody" {
+        assert(may_see(CRONS));
+        assert(may_see(FUNCTIONS));
+        assert(may_see(TOOLS));
+        assert(!may_see(6));
     }
     test "a member looks and the owner of the room chooses" {
         assert(!may_attach(SKILLS, false, false));
@@ -95,7 +96,7 @@ module automation::room_parts {
         assert(may_attach(AGENTS, true, false));
         assert(may_attach(TOOLS, false, true));
         assert(!may_attach(6, true, true));
-        assert(!may_see(6, true));
+        assert(may_attach(CRONS, true, false));
     }
     test "an agent in training is not given to a client" {
         assert(!agent_fits(false, false));
@@ -129,6 +130,9 @@ module automation::room_parts {
     test "the line of the person is never cut by the parts" {
         assert(fits_door(PARTS_TEXT_MAX, TOOL_ROUNDS));
         assert(!fits_door(DOOR_LEFT, 1));
+        assert(project_room(DOOR_TEXT) == 0);
+        assert(project_room(1000) + 1000 < DOOR_TEXT);
+        assert(project_room(1000) > 30000);
     }
 }
 

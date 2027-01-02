@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/room-commons.t27 -- the common library of the community: screens, functions, crons and logic.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/rooms/commons.ts keeps it and puts a work into the
+// project of a room; player/src/components/Rooms/Commons.tsx draws it in the left sidebar of a chat.
+// Trace: owner 2027-01-03 (translated): "create Screens in the left sidebar, all screens of the community are common,
+// to reuse the work of one another, this is the meaning of a cooperative AGI"; "functions, crons and logic are
+// common to all, together we are strong".
+// Claim status: a work is shared by a press of a person and never by itself; whoever takes it gets a copy.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::room_commons {
+    pub const KIND : str = "automation";
+    pub const ID : str = "room-commons";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // GET /api/rooms?commons=<kind> lists, with &n=<number> gives one work whole.
+    // POST /api/rooms/<room>/commons {do: share | take | withdraw | job} changes.
+    pub const ROUTE : str = "commons";
+    pub const KINDS : [4]str = ["screens", "functions", "crons", "logic"];
+    // One work is one text file; a copy in a project is called by its word and number: screen-12.html.
+    pub const WORDS : [4]str = ["screen", "function", "cron", "logic"];
+    pub const ENDS : [4]str = ["html", "js", "json", "t27"];
+
+    pub const NAME_MAX : u32 = 64;
+    pub const NOTE_MAX : u32 = 280;
+    pub const TEXT_MAX : u32 = 524288;
+    pub const PAGE : u32 = 100;
+    pub const SHARES_PER_DAY : u32 = 30;
+
+    // The files of a room can hold the business of a client: its owner decides what leaves it.
+    pub fn may_share(is_owner : bool, is_admin : bool) -> bool {
+        return is_owner or is_admin;
+    }
+    // Taking is open to every member: this is what the library is for.
+    pub fn may_take(is_member : bool) -> bool {
+        return is_member;
+    }
+    // The author takes a work back from the list; the copies people made stay theirs.
+    pub fn may_withdraw(is_author : bool, is_admin : bool) -> bool {
+        return is_author or is_admin;
+    }
+    // A job of the server is opened to everybody by an admin, one by one: its name may tell the business of a client.
+    pub fn may_open_job(is_admin : bool) -> bool {
+        return is_admin;
+    }
+    pub fn job_seen(is_admin : bool, opened : bool) -> bool {
+        return is_admin or opened;
+    }
+    pub fn size_fits(size : u32) -> bool {
+        return size > 0 and size <= TEXT_MAX;
+    }
+    pub fn shares_left(today : u32) -> bool {
+        return today < SHARES_PER_DAY;
+    }
+    // The author's own copy is not a sign that the work is useful to others.
+    pub fn counts(is_author : bool, had_it : bool) -> bool {
+        return !is_author and !had_it;
+    }
+
+    test "the owner of a room decides what leaves it and every member takes" {
+        assert(!may_share(false, false));
+        assert(may_share(true, false));
+        assert(may_share(false, true));
+        assert(may_take(true));
+        assert(!may_take(false));
+    }
+    test "only its author or an admin takes a work back" {
+        assert(!may_withdraw(false, false));
+        assert(may_withdraw(true, false));
+        assert(may_withdraw(false, true));
+    }
+    test "a job of the server is common after an admin opened it" {
+        assert(!may_open_job(false));
+        assert(may_open_job(true));
+        assert(!job_seen(false, false));
+        assert(job_seen(false, true));
+        assert(job_seen(true, false));
+    }
+    test "a work is one file of a bounded size" {
+        assert(!size_fits(0));
+        assert(size_fits(1));
+        assert(size_fits(TEXT_MAX));
+        assert(!size_fits(TEXT_MAX + 1));
+        assert(shares_left(0));
+        assert(!shares_left(SHARES_PER_DAY));
+    }
+    test "a work is counted when another person takes it for the first time" {
+        assert(counts(false, false));
+        assert(!counts(true, false));
+        assert(!counts(false, true));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -16,6 +16,8 @@ export interface PartRow {
   fits: boolean
   runs?: boolean
   attached?: boolean
+  /** A job of the server that an admin opened to everybody. */
+  opened?: boolean
 }
 export interface Attached {
   part: string

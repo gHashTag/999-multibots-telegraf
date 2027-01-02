@@ -104,10 +104,11 @@ export function defaultProject(roomName: string): RoomProject {
 /** The CSP meta the preview wears: no network, no app origin, only its own inline code. */
 const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${SPEC.PREVIEW_CSP}">`
 
-export function documentFor(project: RoomProject): string {
-  const entry = project.files[project.entry]
+/** One page of the project as one file: its own styles and scripts inside. */
+export function pageOf(project: RoomProject, page = project.entry): string {
+  const entry = project.files[page]
   if (entry === undefined) return ''
-  const inlined = entry
+  return entry
     .replace(
       /<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi,
       (tag, href: string) =>
@@ -122,9 +123,20 @@ export function documentFor(project: RoomProject): string {
           ? `<script>${project.files[src]}</script>`
           : tag
     )
+}
+
+/** The page as a frame gets it: sealed from the network, `first` runs before its own code. */
+export function documentFor(
+  project: RoomProject,
+  page = project.entry,
+  first = ''
+): string {
+  const inlined = pageOf(project, page)
+  if (!inlined) return ''
+  const head = cspMeta + first
   return /<head\b[^>]*>/i.test(inlined)
-    ? inlined.replace(/<head\b[^>]*>/i, m => `${m}\n${cspMeta}`)
-    : `${cspMeta}\n${inlined}`
+    ? inlined.replace(/<head\b[^>]*>/i, m => `${m}\n${head}`)
+    : `${head}\n${inlined}`
 }
 
 const ask = async <T>(room: string, body?: unknown): Promise<T | string> => {
@@ -149,7 +161,13 @@ export function useRoomProject(roomId: string) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
+  /** The server has a newer revision than the one that is being edited here. */
+  const [newer, setNewer] = useState(false)
   const live = useRef(true)
+  const editing = useRef(false)
+  useEffect(() => {
+    editing.current = dirty
+  }, [dirty])
   useEffect(() => {
     live.current = true
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a room switch must drop the previous room's project at once
@@ -168,8 +186,21 @@ export function useRoomProject(roomId: string) {
       return
     }
     setError('')
-    setSeen(a)
+    // Somebody is typing: their words stay, and the newer revision is announced.
+    setSeen(old => {
+      if (!old || !editing.current) return a
+      setNewer(a.project?.rev !== old.project?.rev)
+      return { ...a, project: old.project }
+    })
   }, [roomId])
+
+  /** Drop what was typed and take the revision of the server. */
+  const takeNewer = useCallback(async () => {
+    editing.current = false
+    setDirty(false)
+    setNewer(false)
+    await load()
+  }, [load])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fills state when the fetch resolves
@@ -214,6 +245,28 @@ export function useRoomProject(roomId: string) {
     [project, edit]
   )
 
+  const change = useCallback(
+    (next: RoomProject) => {
+      setSeen(old => (old ? { ...old, project: next } : old))
+      setDirty(true)
+    },
+    [setSeen]
+  )
+  /** The entry stays: a project without its first page does not open. */
+  const remove = useCallback(
+    (path: string) => {
+      if (path === project.entry) return
+      const files = { ...project.files }
+      delete files[path]
+      change({ ...project, files })
+    },
+    [project, change]
+  )
+  const open = useCallback(
+    (path: string) => change({ ...project, entry: path }),
+    [project, change]
+  )
+
   const save = useCallback(
     async (next?: RoomProject) => {
       const send = next ?? project
@@ -232,11 +285,14 @@ export function useRoomProject(roomId: string) {
         return false
       }
       setError('')
-      setSeen(old => (old ? { ...old, project: a.project } : old))
+      editing.current = false
       setDirty(false)
+      setNewer(false)
+      setSeen(old => (old ? { ...old, project: a.project } : old))
+      await load()
       return true
     },
-    [roomId, project]
+    [roomId, project, load]
   )
 
   const reset = useCallback(() => {
@@ -265,11 +321,14 @@ export function useRoomProject(roomId: string) {
         return false
       }
       setError('')
-      setSeen(old => (old ? { ...old, project: a.project } : old))
+      editing.current = false
       setDirty(false)
+      setNewer(false)
+      setSeen(old => (old ? { ...old, project: a.project } : old))
+      await load()
       return true
     },
-    [roomId]
+    [roomId, load]
   )
 
   return {
@@ -280,6 +339,10 @@ export function useRoomProject(roomId: string) {
     error,
     busy,
     dirty,
+    newer,
+    takeNewer,
+    remove,
+    openWith: open,
     edit,
     add,
     save,

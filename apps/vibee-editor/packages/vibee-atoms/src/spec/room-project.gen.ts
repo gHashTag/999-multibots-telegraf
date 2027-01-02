@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "room-project" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
+export const VERSION = 2 satisfies number;
 export const ROUTE = "project" satisfies string;
 export const ENTRY = "index.html" satisfies string;
 export const FENCE = "room-project" satisfies string;
@@ -24,7 +24,7 @@ export const SURFACE = "#0a0a0a" satisfies string;
 export const TOUCH_PX = 44 satisfies number;
 export const PILL_PX = 999 satisfies number;
 export const APPS_FROM = "app-tabs" satisfies string;
-export const EXTS = ["html", "css", "js", "svg", "txt", "json"] as const satisfies readonly [string, string, string, string, string, string];
+export const EXTS = ["html", "css", "js", "svg", "txt", "json", "t27"] as const satisfies readonly [string, string, string, string, string, string, string];
 export const HISTORY_KEEP = 20 satisfies number;
 export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'" satisfies string;
 export const DEFAULT_ENTRY = "index.html" satisfies string;

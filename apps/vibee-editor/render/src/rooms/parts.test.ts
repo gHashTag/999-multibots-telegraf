@@ -136,9 +136,11 @@ describe('the six sections', () => {
     expect(agents.find(a => a.id === 'job')?.fits).toBe(false)
     expect(agents.find(a => a.id === 'manager')?.fits).toBe(true)
   })
-  it('the jobs of the server are closed to everybody but an admin', async () => {
-    for (const job of [SPEC.CRONS, SPEC.FUNCTIONS])
-      await expect(list(job, false)).rejects.toMatchObject({ status: 403 })
+  it('a person without rights gets only the jobs an admin opened', async () => {
+    expect(await list(SPEC.CRONS, false)).toEqual([])
+    const opened = [{ id: 'app/a', name: 'nightly', note: 'CRON:0 9 * * *' }]
+    const rows = await listPart(asked, door, SPEC.CRONS, false, 'en', opened)
+    expect(rows).toEqual([{ ...opened[0], fits: true, opened: true }])
   })
   it('the render server hears the person who asks and no other header', async () => {
     let sent: any

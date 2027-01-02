@@ -13,7 +13,7 @@ module automation::room_project {
     pub const KIND : str = "automation";
     pub const ID : str = "room-project";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
     // The route under /api/rooms/<room>: GET reads the project, POST saves it.
     pub const ROUTE : str = "project";
@@ -45,7 +45,8 @@ module automation::room_project {
     pub const APPS_FROM : str = "app-tabs";
 
     // Only these file endings may enter a room project, and the last versions kept.
-    pub const EXTS : [6]str = ["html", "css", "js", "svg", "txt", "json"];
+    // A .t27 file is the law of the app: kept and shared, not run by the preview.
+    pub const EXTS : [7]str = ["html", "css", "js", "svg", "txt", "json", "t27"];
     pub const HISTORY_KEEP : u32 = 20;
     // What the preview page may load: nothing from the network, only its own inline code and data.
     pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
@@ -62,7 +63,7 @@ module automation::room_project {
         assert(FENCE == "room-project");
     }
     test "a room project holds only web text files and keeps its last versions" {
-        assert(EXTS.len == 6);
+        assert(EXTS.len == 7);
         assert(EXTS[0] == "html");
         assert(HISTORY_KEEP >= 10);
         assert(PREVIEW_CSP.len > 0);
