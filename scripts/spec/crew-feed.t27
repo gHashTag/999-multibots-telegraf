@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/crew-feed.t27 -- the turn that keeps the crew busy and never lets it break what was green.
+// Host: 999-multibots-telegraf bin/helpers/crew-feed.mjs (tri crew-feed); the desk is t27-crew (automation/crew-desk.t27).
+// Trace: owner 2027-01-03 (translated): "make an endless cycle of improvements, and a new turn of the cron must not break
+// the past work; look for anomalies and heal by yourself".
+// A turn: first look at everything that was accepted before; if one green spec is not green any more, stop the desk and
+// say so, and hand out nothing. Then, when the desk has room, find broken specs and give them out as small tasks.
+// Claim status: free models only, public t27 only; the turn itself asks no model.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::crew_feed {
+    pub const KIND : str = "automation";
+    pub const ID : str = "crew-feed";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // Minutes between two turns.
+    pub const EVERY_MIN : u32 = 30;
+    // The desk is full at this many tasks that wait or are at work; a turn adds no more than ADD_MAX.
+    pub const OPEN_MAX : u32 = 6;
+    pub const ADD_MAX : u32 = 3;
+    // How many specs one turn looks at, and how long it may look. The next turn goes on from there.
+    pub const LOOK_MAX : u32 = 60;
+    pub const LOOK_S : u32 = 240;
+    pub const ONE_S : u32 = 60;
+    // States of a task of the desk that take room.
+    pub const TAKES_ROOM : [4]str = ["queued", "working", "checking", "gated"];
+
+    pub const BRIEF : [8]str = [
+        "Change only this one file. Keep the change small. Keep every comment and every law of the file.",
+        "Never delete or rename a test, never delete or weaken an assert, never replace a real body with a constant.",
+        "A test that is red after it compiles shows a bug in a body: fix the body by its own comments.",
+        ".t27 is neither Rust nor Zig: no Ok(), no Some, no method calls on numbers or strings, no @names of Zig.",
+        "Look for the way other specs do it: grep -rn in specs/.",
+        "ASCII only.",
+        "If the thing cannot be done without breaking a law, change nothing and say why.",
+        "End with the last lines of the report."
+    ];
+
+    pub fn room(open: u32) -> u32 {
+        if (open >= OPEN_MAX) { return 0; }
+        if (OPEN_MAX - open > ADD_MAX) { return ADD_MAX; }
+        return OPEN_MAX - open;
+    }
+
+    // Green is a report with tests that passed and none that failed. A blocked spec has no report.
+    pub fn green(blocked: bool, passed: u32, failed: u32) -> bool {
+        return !blocked and passed > 0 and failed == 0;
+    }
+
+    // Worth a task: broken, and the desk has never had it. A spec without tests is another kind of work.
+    pub fn itch(blocked: bool, failed: u32, known: bool) -> bool {
+        if (known) { return false; }
+        return blocked or failed > 0;
+    }
+
+    // What was green and is not any more: the past work is broken, and the desk stops.
+    pub fn broke(was: bool, now: bool) -> bool {
+        return was and !now;
+    }
+
+    test "a full desk gets nothing and an empty one gets no flood" {
+        assert(room(OPEN_MAX) == 0);
+        assert(room(OPEN_MAX + 5) == 0);
+        assert(room(0) == ADD_MAX);
+        assert(room(OPEN_MAX - 1) == 1);
+    }
+    test "blocked and empty are not green" {
+        assert(green(false, 3, 0));
+        assert(!green(true, 0, 0));
+        assert(!green(false, 0, 0));
+        assert(!green(false, 3, 1));
+    }
+    test "a broken spec is given out once" {
+        assert(itch(true, 0, false));
+        assert(itch(false, 1, false));
+        assert(!itch(true, 0, true));
+        assert(!itch(false, 0, false));
+    }
+    test "only the loss of green stops the desk" {
+        assert(broke(true, false));
+        assert(!broke(true, true));
+        assert(!broke(false, false));
+        assert(!broke(false, true));
+    }
+    test "a turn ends before the next one begins" {
+        assert(LOOK_S + ONE_S < EVERY_MIN * 60);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

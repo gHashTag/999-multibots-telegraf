@@ -50,6 +50,7 @@ tri — оболочка Trinity S³AI
   tri fresh      сверить рабочую копию с origin/main (частая причина ложных диагнозов)
   tri vps        что не так на сервере: пропавшие настройки (имена), упавшие службы, жалобы за сутки
   tri crew [up|board|goal|add|doctor|mcp]  раздать задачи агентам: своё дерево у каждого, решает проверка (specs: packages/t27-crew/specs/crew-desk.t27)
+  tri crew-feed [--dry|install|remove]    виток вечного цикла: прошлое зелёное? тогда найти сломанные спеки и раздать их бесплатным агентам (crew-feed.t27)
   tri kit [--check|--write|sheet]                  что в приложении не из UI Kit; sheet пишет controls.css из спеки
   tri disk       освободить место и проверить сам инструмент чистки
   tri pipeline   проверка конвейера без единой траты кредитов
@@ -703,6 +704,7 @@ case "${1:-}" in
   pipeline) (cd "$RENDER" && npx tsx scripts/pipeline-check.ts) ;;
   card)   shift; bash "$ROOT/bin/helpers/card.sh" "$ROOT" "$@" ;;
   vps)    bash "$ROOT/bin/helpers/vps.sh" ;;
+  crew-feed) shift; bash "$ROOT/bin/helpers/crew-feed.sh" "$ROOT" "$@" ;;
   crew)   shift; bash "$ROOT/bin/helpers/crew.sh" "$ROOT" "$@" ;;
   # One design system: `tri kit` counts the controls drawn by hand,
   # `tri kit sheet` writes controls.css from kit-controls.t27.
