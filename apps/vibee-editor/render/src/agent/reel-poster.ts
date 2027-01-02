@@ -27,19 +27,21 @@ type Pool = {
 }
 
 /** spec picture_of: a kept poster is the picture; else the browser's frame. */
-export function pictureOf(poster: number): number {
-  return poster === SPEC.POSTER_KEPT ? SPEC.PICTURE_POSTER : SPEC.PICTURE_FRAME
-}
+/**
+ * The spec's own compiled bodies (plan-reel.logic.ts), re-exported, not
+ * retyped: picture_of, poster_swept, posters_this_round.
+ */
+import {
+  pictureOf,
+  posterSwept,
+  postersThisRound,
+} from '../spec/plan-reel.logic'
 
-/** spec poster_swept: only a reel that came out, and only if never tried. */
-export function posterSwept(reelOut: boolean, poster: number): boolean {
-  return reelOut && poster === SPEC.POSTER_NONE
-}
-
-/** spec posters_this_round: how many of the waiting posters one round draws. */
-export function postersThisRound(waiting: number): number {
-  return Math.min(waiting, SPEC.POSTER_SWEEP_MAX)
-}
+export {
+  pictureOf,
+  posterSwept,
+  postersThisRound,
+} from '../spec/plan-reel.logic'
 
 /** The state of a stored poster column (see the table above). */
 export function posterState(stored: unknown): number {

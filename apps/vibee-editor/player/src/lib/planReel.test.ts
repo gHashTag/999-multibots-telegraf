@@ -15,6 +15,9 @@ import {
   previewShown,
   previewSrc,
   previewsShown,
+  shareOf,
+  storiesShown,
+  storyShown,
 } from './planReel'
 
 describe('plan-reel.t27, in the player', () => {
@@ -68,5 +71,29 @@ describe('plan-reel.t27, in the player', () => {
   it("the trial is the plan's first reel", () => {
     expect(isTrial(SPEC.TRIAL_SCENES)).toBe(true)
     expect(isTrial(SPEC.FULL_SCENES)).toBe(false)
+  })
+
+  // ---- v4: the stories screen and the share ----
+  it('only reels that came out, with their video, are stories', () => {
+    expect(storyShown(SPEC.JOB_DONE, true)).toBe(true)
+    expect(storyShown(SPEC.JOB_DONE, false)).toBe(false)
+    expect(storyShown('making', true)).toBe(false)
+    expect(storyShown('failed', true)).toBe(false)
+  })
+
+  it('the screen carries at most STORIES_MAX stories, as many as the cabinet shows', () => {
+    expect(storiesShown(0)).toBe(0)
+    expect(storiesShown(2)).toBe(2)
+    expect(storiesShown(3)).toBe(3)
+    expect(storiesShown(12)).toBe(SPEC.STORIES_MAX)
+    expect(SPEC.STORIES_MAX).toBe(SPEC.PREVIEWS_MAX)
+    expect(SPEC.STORY_PLAY_MS).toBeGreaterThan(0)
+  })
+
+  it('share takes the file when the device can, the link when it can less, the clipboard when it can nothing', () => {
+    expect(shareOf(true, true)).toBe(SPEC.SHARE_FILE)
+    expect(shareOf(false, true)).toBe(SPEC.SHARE_LINK)
+    expect(shareOf(true, false)).toBe(SPEC.SHARE_COPY)
+    expect(shareOf(false, false)).toBe(SPEC.SHARE_COPY)
   })
 })

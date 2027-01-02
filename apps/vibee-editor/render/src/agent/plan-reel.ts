@@ -27,49 +27,35 @@ export function statusCode(status: unknown): number {
 }
 
 /** spec press_offered: an idea, while nothing of the person's is being made. */
-export function pressOffered(status: number, busy: boolean): boolean {
-  return status === SPEC.STATUS_IDEA && !busy
-}
+/**
+ * The spec's own compiled bodies (plan-reel.logic.ts), re-exported, not
+ * retyped: press_offered, card_taken, preview_shown, scenes_for, call_of,
+ * course_whole, lesson_added, previews_shown, preview_height (v4 law: the
+ * whole plan-reel logic runs from the spec, t27-logic.mjs compiled it).
+ */
+import {
+  callOf,
+  cardTaken,
+  courseWhole,
+  lessonAdded,
+  pressOffered,
+  previewHeight,
+  previewShown,
+  previewsShown,
+  scenesFor,
+} from '../spec/plan-reel.logic'
 
-/** spec card_taken: a press takes its card only while it is an idea. */
-export function cardTaken(status: number): boolean {
-  return status === SPEC.STATUS_IDEA
-}
-
-/** spec preview_shown: a reel that came out stands on its card. */
-export function previewShown(hasReel: boolean): boolean {
-  return hasReel
-}
-
-/** spec scenes_for: the first reel from the plan is the one-scene trial. */
-export function scenesFor(reelsOut: number): number {
-  return reelsOut === 0 ? SPEC.TRIAL_SCENES : SPEC.FULL_SCENES
-}
-
-/** spec call_of: a card linking a lesson ends its reel on the lesson. */
-export function callOf(linksLesson: boolean): number {
-  return linksLesson ? SPEC.CALL_LESSON : SPEC.CALL_OWN
-}
-
-/** spec course_whole: the course is taken in whole or not at all. */
-export function courseWhole(lessons: number): boolean {
-  return lessons === SPEC.COURSE_LESSONS
-}
-
-/** spec lesson_added: a lesson that is a card already is not added again. */
-export function lessonAdded(alreadyACard: boolean): boolean {
-  return !alreadyACard
-}
-
-/** spec previews_shown: the cabinet's story card shows at most PREVIEWS_MAX. */
-export function previewsShown(reelsOut: number): number {
-  return Math.min(reelsOut, SPEC.PREVIEWS_MAX)
-}
-
-/** spec preview_height: a reel's picture is 9:16. */
-export function previewHeight(width: number): number {
-  return Math.floor((width * SPEC.PREVIEW_H) / SPEC.PREVIEW_W)
-}
+export {
+  callOf,
+  cardTaken,
+  courseWhole,
+  lessonAdded,
+  pressOffered,
+  previewHeight,
+  previewShown,
+  previewsShown,
+  scenesFor,
+} from '../spec/plan-reel.logic'
 
 /**
  * The address of one lesson: its static page (spec v2), which carries the
@@ -331,3 +317,9 @@ export function lessonCard(l: CourseLesson): { title: string; note: string } {
     note: [l.goal, lessonLink(l.id)].filter(Boolean).join('\n'),
   }
 }
+
+// ---- The stories screen and the share (plan-reel v4) ------------------------------
+// The spec's own compiled bodies (plan-reel.logic.ts), re-exported, not
+// retyped: the host of the spec holds every law the spec speaks, jobs and all.
+
+export { shareOf, storiesShown, storyShown } from '../spec/plan-reel.logic'

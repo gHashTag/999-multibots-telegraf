@@ -6,7 +6,7 @@
 export const KIND = "automation" satisfies string;
 export const ID = "plan-reel" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 3 satisfies number;
+export const VERSION = 4 satisfies number;
 export const STATUS_IDEA = 0 satisfies number;
 export const STATUS_DOING = 1 satisfies number;
 export const STATUS_DONE = 2 satisfies number;
@@ -31,6 +31,12 @@ export const POSTER_TRIED = 1 satisfies number;
 export const POSTER_KEPT = 2 satisfies number;
 export const PICTURE_FRAME = 0 satisfies number;
 export const PICTURE_POSTER = 1 satisfies number;
+export const STORIES_MAX = 3 satisfies number;
+export const STORY_PLAY_MS = 15000 satisfies number;
+export const JOB_DONE = "done" satisfies string;
+export const SHARE_FILE = 0 satisfies number;
+export const SHARE_LINK = 1 satisfies number;
+export const SHARE_COPY = 2 satisfies number;
 // t27c gen-ts: fn press_offered was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn card_taken was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn preview_shown was not emitted -- this backend lowers declarations, not bodies.
@@ -43,6 +49,12 @@ export const PICTURE_POSTER = 1 satisfies number;
 // t27c gen-ts: fn poster_swept was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn posters_this_round was not emitted -- this backend lowers declarations, not bodies.
 // t27c gen-ts: fn preview_height was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: fn story_shown was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: fn stories_shown was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: fn share_of was not emitted -- this backend lowers declarations, not bodies.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
@@ -56,7 +68,7 @@ export const PICTURE_POSTER = 1 satisfies number;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "STATUS_IDEA", "STATUS_DOING", "STATUS_DONE", "TRIAL_SCENES", "FULL_SCENES", "CALL_OWN", "CALL_LESSON", "COURSE_LESSONS", "COURSE_SOURCES", "COURSE_RU_SOURCE", "LESSON_ROUTE", "PREVIEW_SEEK_MS", "PREVIEW_W", "PREVIEW_H", "PREVIEW_CARD_PX", "PREVIEWS_MAX", "POSTER_DENSITY", "POSTER_W", "POSTER_SWEEP_MAX", "POSTER_NONE", "POSTER_TRIED", "POSTER_KEPT", "PICTURE_FRAME", "PICTURE_POSTER"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "STATUS_IDEA", "STATUS_DOING", "STATUS_DONE", "TRIAL_SCENES", "FULL_SCENES", "CALL_OWN", "CALL_LESSON", "COURSE_LESSONS", "COURSE_SOURCES", "COURSE_RU_SOURCE", "LESSON_ROUTE", "PREVIEW_SEEK_MS", "PREVIEW_W", "PREVIEW_H", "PREVIEW_CARD_PX", "PREVIEWS_MAX", "POSTER_DENSITY", "POSTER_W", "POSTER_SWEEP_MAX", "POSTER_NONE", "POSTER_TRIED", "POSTER_KEPT", "PICTURE_FRAME", "PICTURE_POSTER", "STORIES_MAX", "STORY_PLAY_MS", "JOB_DONE", "SHARE_FILE", "SHARE_LINK", "SHARE_COPY"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

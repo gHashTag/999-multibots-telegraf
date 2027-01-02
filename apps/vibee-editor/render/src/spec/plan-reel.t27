@@ -49,6 +49,13 @@
 //   - A poster is tried once. The sweep draws the posters of reels that came out without one
 //     (before v3, or their process died), at most POSTER_SWEEP_MAX a round; a poster that
 //     could not be drawn is marked tried and left to the browser's frame (v3).
+//   - The stories screen shows the reels that came out, with their video, newest last:
+//     at most STORIES_MAX, oldest first, so the screen advances the way they were made (v4).
+//   - A story is shown for STORY_PLAY_MS; a longer video ends the story when the video
+//     ends. The video plays with sound off and never by itself between stories (v4).
+//   - A share press sends what is already out and never re-uploads: the reel's file when
+//     the device's share can carry one, the reel's link when it can share but not files,
+//     the link copied to the clipboard when the device has no share at all (v4).
 // Claim status: v1 written 2026-10-08 with its host; the first trial reel is the owner's
 //       press on one lesson card after the deploy -- not yet made when this was written.
 // v1 (2026-10-08): the press on a card, the trial, the course's lesson call, the course
@@ -64,6 +71,12 @@
 //       fetched the video's metadata to show one frame, and a phone's webview may draw
 //       nothing before playback. The feed's videos already carry a server-drawn cover; the
 //       story reel did not. Now the server draws the poster once and the card shows it.
+// v4 (2027-01-02, the owner's ORDER "stories: the screen and the share"): a person's finished reels
+//       play as stories on her own screen -- the ring and the full-screen viewer (the built
+//       player components Stories.tsx, mounted nowhere until now) fed by the jobs the widget
+//       already carries: no new table, no server read, nothing leaves the person's screen.
+//       A finished reel is shared by the device's own share, file first, link when the
+//       device cannot carry a file, the copied link when the device has no share at all.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::plan_reel {
@@ -71,7 +84,7 @@ module automation::plan_reel {
     pub const KIND : str = "automation";
     pub const ID : str = "plan-reel";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 3;
+    pub const VERSION : u8 = 4;
 
     // ---- A card's status, as the plan stores it ------------------------------------------
     pub const STATUS_IDEA : u8 = 0;   // not made yet
@@ -113,6 +126,14 @@ module automation::plan_reel {
     pub const POSTER_KEPT : u8 = 2;         // drawn and stored
     pub const PICTURE_FRAME : u8 = 0;       // the browser draws the frame from the video
     pub const PICTURE_POSTER : u8 = 1;      // the stored poster is shown
+
+    // ---- The stories screen and the share (v4) ------------------------------------------
+    pub const STORIES_MAX : u8 = 3;           // her last reels on the screen, as in the cabinet
+    pub const STORY_PLAY_MS : u16 = 15000;    // the template's reel: three scenes, about 15 s
+    pub const JOB_DONE : str = "done";        // story_jobs.status of a reel that came out
+    pub const SHARE_FILE : u8 = 0;            // the device's share takes the reel's file
+    pub const SHARE_LINK : u8 = 1;            // the device's share takes the reel's link
+    pub const SHARE_COPY : u8 = 2;            // no device share: the press copies the link
 
     // A card offers the press when it is not made yet and nothing of the person's is made now.
     fn press_offered(status: u8, busy: bool) -> bool {
@@ -189,6 +210,30 @@ module automation::plan_reel {
         return width * PREVIEW_H / PREVIEW_W;
     }
 
+    // A story of the stories screen: a reel that came out, with its video.
+    fn story_shown(status: str, has_url: bool) -> bool {
+        return status == JOB_DONE && has_url;
+    }
+
+    // How many stories the screen carries, given how many came out.
+    fn stories_shown(found: u16) -> u16 {
+        if found < STORIES_MAX {
+            return found;
+        }
+        return STORIES_MAX;
+    }
+
+    // What the share press does on this device.
+    fn share_of(can_file: bool, can_share: bool) -> u8 {
+        if can_share && can_file {
+            return SHARE_FILE;
+        }
+        if can_share {
+            return SHARE_LINK;
+        }
+        return SHARE_COPY;
+    }
+
     test "a card offers the press only while it is an idea and nothing is being made" {
         assert(press_offered(STATUS_IDEA, false));
         assert(!press_offered(STATUS_IDEA, true));
@@ -256,6 +301,29 @@ module automation::plan_reel {
         assert(posters_this_round(0) == 0);
         assert(posters_this_round(2) == 2);
         assert(posters_this_round(40) == POSTER_SWEEP_MAX);
+    }
+
+    test "only reels that came out, with their video, are stories" {
+        assert(story_shown(JOB_DONE, true));
+        assert(!story_shown(JOB_DONE, false));
+        assert(!story_shown("making", true));
+        assert(!story_shown("failed", true));
+    }
+
+    test "the screen carries at most STORIES_MAX stories, as many as the cabinet shows" {
+        assert(stories_shown(0) == 0);
+        assert(stories_shown(2) == 2);
+        assert(stories_shown(3) == 3);
+        assert(stories_shown(12) == STORIES_MAX);
+        assert(STORIES_MAX == PREVIEWS_MAX);
+        assert(STORY_PLAY_MS > 0);
+    }
+
+    test "share takes the file when the device can, the link when it can less, the clipboard when it can nothing" {
+        assert(share_of(true, true) == SHARE_FILE);
+        assert(share_of(false, true) == SHARE_LINK);
+        assert(share_of(true, false) == SHARE_COPY);
+        assert(share_of(false, false) == SHARE_COPY);
     }
 }
 

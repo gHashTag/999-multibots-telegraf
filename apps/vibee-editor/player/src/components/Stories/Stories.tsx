@@ -1,6 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight, Share, Check } from 'lucide-react'
 import { useLanguage } from '@/hooks/useLanguage'
+import { KitButton } from '../Kit/controls'
+import type { ShareOutcome } from '@/lib/shareReel'
 import './Stories.css'
 
 export interface Story {
@@ -76,18 +78,21 @@ export function Stories({
   return (
     <div className="stories">
       {canScrollLeft && (
-        <button
+        <KitButton
           className="stories__arrow stories__arrow--left"
           onClick={() => scroll('left')}
         >
           <ChevronLeft size={20} />
-        </button>
+        </KitButton>
       )}
 
       <div className="stories__scroll" ref={scrollRef}>
         {/* Add Story Button */}
         {onAddStory && (
-          <button className="story-item story-item--add" onClick={onAddStory}>
+          <KitButton
+            className="story-item story-item--add"
+            onClick={onAddStory}
+          >
             <div className="story-item__avatar-wrapper">
               {currentUserAvatar ? (
                 <img
@@ -107,12 +112,12 @@ export function Stories({
               </div>
             </div>
             <span className="story-item__name">{t('stories.your_story')}</span>
-          </button>
+          </KitButton>
         )}
 
         {/* Story Groups */}
         {storyGroups.map(group => (
-          <button
+          <KitButton
             key={group.userId}
             className={`story-item ${group.hasUnviewed ? 'story-item--unviewed' : ''}`}
             onClick={() => onStoryClick(group, 0)}
@@ -137,17 +142,17 @@ export function Stories({
             <span className="story-item__name">
               {group.displayName || group.username}
             </span>
-          </button>
+          </KitButton>
         ))}
       </div>
 
       {canScrollRight && (
-        <button
+        <KitButton
           className="stories__arrow stories__arrow--right"
           onClick={() => scroll('right')}
         >
           <ChevronRight size={20} />
-        </button>
+        </KitButton>
       )}
     </div>
   )
@@ -160,6 +165,11 @@ interface StoryViewerProps {
   onClose: () => void
   onNext?: () => void
   onPrev?: () => void
+  /**
+   * The share press (plan-reel.t27 v4): when it is given, the header carries
+   * it; the outcome shows on the press itself and fades.
+   */
+  onShare?: (story: Story) => Promise<ShareOutcome>
 }
 
 export function StoryViewer({
@@ -168,12 +178,23 @@ export function StoryViewer({
   onClose,
   onNext,
   onPrev,
+  onShare,
 }: StoryViewerProps) {
   const { t } = useLanguage()
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [mediaBroken, setMediaBroken] = useState(false)
   const [progress, setProgress] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
+  // The share press answers on itself: 'copied'/'failed' shows for a moment
+  // on the story it was pressed on, and fades (plan-reel.t27 v4).
+  const [share, setShare] = useState<{ at: number; how: ShareOutcome } | null>(
+    null
+  )
+  useEffect(() => {
+    if (!share) return
+    const id = window.setTimeout(() => setShare(null), 2500)
+    return () => window.clearTimeout(id)
+  }, [share])
   const videoRef = useRef<HTMLVideoElement>(null)
   const timerRef = useRef<number | undefined>(undefined)
 
@@ -276,9 +297,33 @@ export function StoryViewer({
           <span className="story-viewer__username">{group.username}</span>
         </div>
 
-        <button className="story-viewer__close" onClick={onClose}>
+        <KitButton className="story-viewer__close" onClick={onClose}>
           ×
-        </button>
+        </KitButton>
+        {onShare && (
+          <KitButton
+            type="button"
+            className="story-viewer__share"
+            aria-label={t('story.share')}
+            title={t(
+              share?.at === currentIndex && share.how === 'copied'
+                ? 'story.share_copied'
+                : share?.at === currentIndex && share.how === 'failed'
+                  ? 'story.share_failed'
+                  : 'story.share'
+            )}
+            onClick={() => {
+              const at = currentIndex
+              void onShare(currentStory).then(how => setShare({ at, how }))
+            }}
+          >
+            {share?.at === currentIndex && share.how === 'copied' ? (
+              <Check size={20} />
+            ) : (
+              <Share size={20} />
+            )}
+          </KitButton>
+        )}
       </div>
 
       <div

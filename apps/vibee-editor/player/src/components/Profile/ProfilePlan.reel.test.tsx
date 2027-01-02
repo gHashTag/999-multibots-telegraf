@@ -124,7 +124,7 @@ describe('the plan, its cards and their reels', () => {
 
   it('a reel that came out stands on its card as a picture that opens it', async () => {
     await show()
-    const pic = host.querySelector<HTMLAnchorElement>('a.reel-preview')
+    const pic = host.querySelector<HTMLAnchorElement>('a.reel-preview__open')
     expect(pic?.getAttribute('href')).toBe('https://bucket.example/reel-10.mp4')
     expect(pic?.closest('.profile-plan__item')?.textContent).toContain(
       'FPGA — это сетка'
@@ -140,7 +140,7 @@ describe('the plan, its cards and their reels', () => {
   it('a reel whose poster the server kept shows the poster, not the video (v3)', async () => {
     await show()
     const pic = [
-      ...host.querySelectorAll<HTMLAnchorElement>('a.reel-preview'),
+      ...host.querySelectorAll<HTMLAnchorElement>('a.reel-preview__open'),
     ].find(a =>
       a.closest('.profile-plan__item')?.textContent?.includes('Тернарный')
     )
