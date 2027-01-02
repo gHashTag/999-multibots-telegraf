@@ -20,6 +20,7 @@ import {
   ORBIT_START_DEG,
   ORBIT_TURN_S,
   OWNER_MODES,
+  PAPER_IN,
   PHONE_SIDE_MAX,
   REEL_SIZE,
   REEL_SLIDES,
@@ -48,6 +49,10 @@ export const CREW_LIST: readonly CrewMember[] = CREW.map((id, i) => ({
   turn: ORBIT_TURN_S[i],
   start: ORBIT_START_DEG[i],
 }))
+
+/** The crew agent whose chat carries the paper panel (chat-studio.t27 v5, PAPER_IN). */
+export const PAPER_CREW = PAPER_IN as CrewId
+export const isPaperCrew = (crew: CrewId): boolean => crew === PAPER_IN
 
 export type MemberId = (typeof MEMBERS)[number]
 /** Builder and Telegram: the same agent with a chat and a trade of its own. */

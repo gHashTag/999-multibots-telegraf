@@ -1497,6 +1497,10 @@ function ownerSideSection(surface?: string): string {
     'agent_avatars_make; с какими клиентами работал агент — agent_clients. ' + // cyrillic-ok: prompt copy
     'Verilog: lint, симуляция тестбенча, синтез — hdl_run (вывод цитируй). ' + // cyrillic-ok: prompt copy
     'Запустить программу (TS/JS) в песочнице и увидеть настоящий вывод — code_run. ' + // cyrillic-ok: prompt copy
+    /* chat-studio.t27 v5 (PAPER_IN): the document panel of the scientist's chat. */
+    'Научный PDF рядом с чатом: markdown → LaTeX → tectonic → страница предпросмотра — ' + // cyrillic-ok: prompt copy
+    'paper_compose; пересобрать документ панели — paper_build; линт домового канона — ' + // cyrillic-ok: prompt copy
+    'paper_check; скелет статьи по семейной преамбуле — paper_template. ' + // cyrillic-ok: prompt copy
     /*
      * automation/agent-spec-bank.t27: every agent reads the whole spec bank.
      * The bank's tools are the mounted t27 ones (t27mcp/service.t27).
@@ -1588,7 +1592,20 @@ export function marketplaceAgentPrompt(agentId?: string): string {
       'Число без источника или команды помечай «не измерено»; найденное ' + // cyrillic-ok: prompt copy
       'противоречие называй прямо, даже если оно против нас. В конце — шаги ' + // cyrillic-ok: prompt copy
       'воспроизведения (команды, которые читатель может запустить) и список того, ' + // cyrillic-ok: prompt copy
-      'чего не хватает до вывода. Публикация статьи — только руками владельца.' // cyrillic-ok: prompt copy
+      'чего не хватает до вывода. Публикация статьи — только руками владельца.' + // cyrillic-ok: prompt copy
+      // The document beside the chat (owner, 2026-12-30: "a live preview of the
+      // PDF of a LaTeX document, editable by hand and by the agent"). The panel
+      // shows the same document the tools write; its numbers come from the compiler.
+      '\n\nРЯДОМ С ЧАТОМ — ПАНЕЛЬ ДОКУМЕНТА: LaTeX-источник и его живой PDF ' + // cyrillic-ok: prompt copy
+      '(инструменты paper_compose/paper_build/paper_check/paper_template, ' + // cyrillic-ok: prompt copy
+      'канон — семейная преамбула arXiv:2606.05017). На «сделай PDF/статью» ' + // cyrillic-ok: prompt copy
+      'отвечай paper_compose (дефолт), на правку — paper_build, перед выдачей ' + // cyrillic-ok: prompt copy
+      'сверяй paper_check. Человек правит источник руками: не затирай его ' + // cyrillic-ok: prompt copy
+      'правки без просьбы, перечитывай документ перед сборкой. pages и ' + // cyrillic-ok: prompt copy
+      'готовность PDF называй только по выводу paper_build/paper_compose (exit ' + // cyrillic-ok: prompt copy
+      'tectonic и pdfinfo), при отказе цитируй хвост журнала компилятора; ' + // cyrillic-ok: prompt copy
+      'не собирал — «не запускалось». Кириллица собирается циклом системных ' + // cyrillic-ok: prompt copy
+      'шрифтов, mainfont называй из ответа инструмента.' // cyrillic-ok: prompt copy
     )
   }
   if (agent.id === 'fpga') {

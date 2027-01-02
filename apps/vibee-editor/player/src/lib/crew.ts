@@ -8,13 +8,15 @@ import type {
 import type { CrewId } from '../../../packages/vibee-atoms/src/chat-studio'
 
 /**
- * HERMES AND DSH, FROM THE APP (render src/crew/routes.ts). They live on the
- * server with its files and its shell, so the door opens to admins only; for
- * anyone else, or while one of them is down, the picker shows it asleep. TRI is
- * the app's own agent and is always there.
+ * HERMES, DSH AND UCZENIY, FROM THE APP (render src/crew/routes.ts). Hermes
+ * and DSH live on the server with its files and its shell, so the door opens
+ * to admins only; for anyone else, or while one of them is down, the picker
+ * shows it asleep. TRI is the app's own agent and is always there. UCZENIY
+ * (chat-studio.t27 v5) answers from the render service itself — his awake
+ * flag is the status the crew endpoint carries (`scientist.awake`).
  */
 export type Awake = Record<CrewId, boolean>
-const ALONE: Awake = { tri: true, hermes: false, dsh: false }
+const ALONE: Awake = { tri: true, hermes: false, dsh: false, scientist: false }
 
 /** A goal carried to its end on the server (render src/crew/runs.ts, agent-run.t27). */
 export interface RunView {
@@ -127,6 +129,7 @@ export function useCrew(on: boolean): { awake: Awake; owner: boolean } {
           tri: true,
           hermes: a.crew.hermes?.awake === true,
           dsh: a.crew.dsh?.awake === true,
+          scientist: a.crew.scientist?.awake === true,
         })
       })
       .catch(() => {

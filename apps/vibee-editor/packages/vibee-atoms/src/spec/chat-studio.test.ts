@@ -60,8 +60,15 @@ describe('chat-studio.t27, its own tests', () => {
     expect(new Set(CREW_LIST.map(c => c.radius)).size).toBe(CREW_LIST.length)
     expect(Math.max(...SPEC.ORBIT_RADIUS_PC)).toBeLessThanOrEqual(100)
     expect(new Set(SPEC.ORBIT_TURN_S).size).toBe(1)
-    expect(SPEC.ORBIT_START_DEG[0] - SPEC.ORBIT_START_DEG[1]).toBe(120)
-    expect(SPEC.ORBIT_START_DEG[1] - SPEC.ORBIT_START_DEG[2]).toBe(120)
+    expect(SPEC.ORBIT_START_DEG[0] - SPEC.ORBIT_START_DEG[1]).toBe(90)
+    expect(SPEC.ORBIT_START_DEG[1] - SPEC.ORBIT_START_DEG[2]).toBe(90)
+    expect(SPEC.ORBIT_START_DEG[2] - SPEC.ORBIT_START_DEG[3]).toBe(90)
+  })
+  it('the paper panel has one home', () => {
+    expect(SPEC.PAPER_IN).toBe('scientist')
+    expect(SPEC.CREW[3]).toBe(SPEC.PAPER_IN)
+    expect(SPEC.CREW_NAMES[3]).toBe('Scientist')
+    expect(crewOf('scientist')).toBe('scientist')
   })
   it('a finger catches a flying agent', () => {
     expect(SPEC.BODY_PX).toBeGreaterThanOrEqual(44)

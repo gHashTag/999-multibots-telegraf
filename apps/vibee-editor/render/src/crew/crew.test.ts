@@ -85,6 +85,24 @@ describe('the door to Hermes and DSH', () => {
     for (const agent of ['tri', 'bash', undefined])
       expect((await post('1', { agent, text: 'hi' })).status).toBe(400)
   })
+
+  /*
+   * chat-studio.t27 v5 (PAPER_IN): UCZENIY joined the crew, and he is NOT
+   * behind the unix gate -- the render service answers him in-process with
+   * the paper tools. The bridge must route him there (no gate line at all);
+   * without a database his answer says `no db`, which proves the route.
+   */
+  it('answers the scientist in-process, never through the gate', async () => {
+    asked.length = 0
+    const r = await post('1', { agent: 'scientist', text: ' compose a paper ' })
+    expect(await r.json()).toEqual({ ok: false, error: 'no db' })
+    expect(asked.filter(l => (l as any).agent === 'scientist')).toEqual([])
+  })
+
+  it('the status says the scientist is awake: he lives in this service', async () => {
+    const st = await (await fetch(base, { headers: { 'x-who': '1' } })).json()
+    expect(st.crew.scientist).toEqual({ awake: true })
+  })
 })
 
 describe('what an agent does is seen as it happens', () => {

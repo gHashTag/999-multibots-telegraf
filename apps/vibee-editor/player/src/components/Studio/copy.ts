@@ -227,6 +227,7 @@ const RU: StudioCopy = {
     tri: 'презентации, рилсы, всё приложение', // cyrillic-ok
     hermes: 'поиск, память, поручения', // cyrillic-ok
     dsh: 'код и сервер', // cyrillic-ok
+    scientist: 'статьи, доказательства, научный PDF', // cyrillic-ok
   },
   members: {
     builder: 'приложения и боты', // cyrillic-ok
@@ -477,6 +478,7 @@ const EN: StudioCopy = {
     tri: 'presentations, reels, the whole app',
     hermes: 'search, memory, errands',
     dsh: 'code and the server',
+    scientist: 'papers, proofs, the scientific PDF',
   },
   members: { builder: 'apps and bots', telegram: 'clients, chats, posts' },
   asleep: 'asleep',

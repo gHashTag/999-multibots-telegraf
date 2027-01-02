@@ -85,6 +85,8 @@ import { StudioHero } from '@/components/Studio/StudioHero'
 import { studioCopy } from '@/components/Studio/copy'
 import { readyDeck, useStudio, wantsDeck, type StudioItem } from '@/lib/studio'
 import { useCrew } from '@/lib/crew'
+import PaperPanel from '@/components/Paper/PaperPanel'
+import { isPaperCrew } from '@/components/Paper/paper'
 import { RunCard } from '@/components/Studio/RunCard'
 import { RoomPage } from '@/components/Rooms/RoomPage'
 import { RoomCalls } from '@/components/Rooms/RoomCalls'
@@ -400,7 +402,8 @@ function ChatThread({
   const member = makes ? memberIn(conversation) : null
   // Hermes and DSH answer or carry a goal; the rest is made by TRI.
   const mode = crew === 'tri' || chosen === 'god' ? chosen : 'auto'
-  const crewName = crew === 'dsh' ? 'DSH' : 'Hermes'
+  const crewName =
+    crew === 'dsh' ? 'DSH' : crew === 'scientist' ? 'Учёный' : 'Hermes'
   useEffect(() => {
     if (!makes) return
     let live = true
@@ -704,6 +707,9 @@ function ChatThread({
     }
     if (attachments.length > 0 && crew === 'tri') return send(text)
     if (crew !== 'tri') {
+      // Paper crews (UCZENIY) answer in the chat itself, where the paper
+      // tools live; sayTo (the crew bridge) is for the server agents.
+      if (isPaperCrew(crew)) return send(text)
       if (!awake[crew]) return setAttachmentError(copy.sleeping(crewName))
       if (!whole || studio.busy) return
       studio.sayTo(crew, whole, messages.length)
@@ -1673,6 +1679,14 @@ function ChatThread({
               />
             ) : null}
           </div>
+          {/*
+            The paper panel of the UCZENIY's chat (chat-studio.t27 v5,
+            PAPER_IN): the LaTeX source of THIS conversation and its live
+            PDF, editable by hand and by the agent.
+          */}
+          {makes && isPaperCrew(crew) && conversation ? (
+            <PaperPanel agent="scientist" conversation={conversation} />
+          ) : null}
         </div>
         {/*
         Rendered whenever the thread is about a client; the stylesheet decides

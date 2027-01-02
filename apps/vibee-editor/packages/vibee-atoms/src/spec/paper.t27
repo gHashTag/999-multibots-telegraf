@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/paper.t27 -- the numbers and the two rules of the scientist's paper panel.
+// Host: 999-multibots-telegraf apps/vibee-editor render/src/agent/paper.ts (chat-studio.t27 v5, PAPER_IN):
+// the LaTeX source of the UCZENIY chat, its compile in the hdl-run sandbox pattern, its PDF on the shelf.
+// Trace: owner 2026-12-30 (translated): "add a new mode to the chat, UCZENIY: on the right a live preview
+// of the PDF of a LaTeX document, editable by hand and by agents".
+// Generated: t27c gen-ts and scripts/t27-logic.mjs; vendored in packages/vibee-atoms/src/spec/.
+// The budget is per person and per hour; a compile that ran nothing is not a compile (hdl-run law):
+// the host keeps that answer in the doc, this spec keeps the numbers the answer is measured with.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::paper {
+    pub const KIND : str = "automation";
+    pub const ID : str = "paper";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The largest LaTeX source the panel accepts (bytes). A bigger one is refused
+    // before the sandbox, so a paste cannot grow a build into the service.
+    pub const MAX_TEX_BYTES : u32 = 262144;
+
+    // Compiles one person may start in one hour. The sandbox costs the service real CPU.
+    pub const PAPER_RUNS_PER_HOUR : u8 = 20;
+
+    // One tectonic run gets this wall-clock in milliseconds; then it is killed (SIGKILL),
+    // and the answer says the compiler was stopped, not that it finished.
+    pub const COMPILE_MS : u32 = 180000;
+
+    // How much of the compiler's log reaches the panel. tectonic talks a lot; the
+    // tail is what shows the reason, and the temp files stay inside the sandbox dir.
+    pub const LOG_TAIL_CHARS : u16 = 1500;
+
+    // The lead bytes of Cyrillic in UTF-8 (U+0400..U+04FF start with D0, D1, D2 --
+    // 208, 209, 210). XeTeX sets Cyrillic only through fontspec + a system font
+    // (measured on the t27 server 2026-12-24); the panel's loop tries the fonts
+    // in order, and this is the one byte rule that says a source needs that loop.
+    pub const CYRILLIC_LEAD_MIN : u8 = 208;
+    pub const CYRILLIC_LEAD_MAX : u8 = 210;
+
+    // Does this source hold a Cyrillic byte. Pure, byte by byte.
+    pub fn is_cyrillic(s: []const u8) -> bool {
+        var i : usize = 0;
+        while (i < s.len) {
+            if (s[i] >= CYRILLIC_LEAD_MIN and s[i] <= CYRILLIC_LEAD_MAX) {
+                return true;
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    // Is one more compile allowed when `n` of them already ran this hour.
+    pub fn runs_ok(n: u32, limit: u8) -> bool {
+        return n < limit;
+    }
+
+    test "a Latin source needs no font loop and a Cyrillic byte is seen at once" {
+        assert(!is_cyrillic("DejaVu Serif compiles Latin"));
+        assert(!is_cyrillic(""));
+        assert(is_cyrillic("\xD0\x9F")); // Cyrillic capital er
+        assert(is_cyrillic("ascii \xD1\x82 ascii")); // Cyrillic te
+        assert(CYRILLIC_LEAD_MIN == 208);
+        assert(CYRILLIC_LEAD_MAX == 210);
+    }
+
+    test "the hour of compiles ends at the number, not after it" {
+        assert(runs_ok(0, PAPER_RUNS_PER_HOUR));
+        assert(runs_ok(19, PAPER_RUNS_PER_HOUR));
+        assert(!runs_ok(20, PAPER_RUNS_PER_HOUR));
+        assert(!runs_ok(21, PAPER_RUNS_PER_HOUR));
+        assert(MAX_TEX_BYTES == 262144);
+        assert(COMPILE_MS == 180000);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
