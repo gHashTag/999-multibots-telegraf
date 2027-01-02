@@ -26,6 +26,8 @@ module automation::team_rooms {
     // /chat?room=leela and /chat?room=turbobot are the addresses people type.
     pub const SEEDS : [5]str = ["builder", "givel", "good-time-agency", "leela", "turbobot"];
     pub const SEED_NAMES : [5]str = ["Builder", "GIVEL", "Good Time Agency", "Leela", "TURBOBOT"];
+    // A room id is a slug of its name: at most this many characters.
+    pub const SLUG_MAX : u8 = 32;
 
     pub const ROLES : [2]str = ["owner", "member"];
     pub const PLACES : [5]str = ["none", "invited", "member", "left", "removed"];

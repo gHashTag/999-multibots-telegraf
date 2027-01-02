@@ -9,6 +9,7 @@ export const REPO = "999-multibots-telegraf" satisfies string;
 export const VERSION = 1 satisfies number;
 export const SEEDS = ["builder", "givel", "good-time-agency", "leela", "turbobot"] as const satisfies readonly [string, string, string, string, string];
 export const SEED_NAMES = ["Builder", "GIVEL", "Good Time Agency", "Leela", "TURBOBOT"] as const satisfies readonly [string, string, string, string, string];
+export const SLUG_MAX = 32 satisfies number;
 export const ROLES = ["owner", "member"] as const satisfies readonly [string, string];
 export const PLACES = ["none", "invited", "member", "left", "removed"] as const satisfies readonly [string, string, string, string, string];
 export const MOVES = 9 satisfies number;
@@ -41,7 +42,7 @@ export const FACE_PX = 44 satisfies number;
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SEEDS", "SEED_NAMES", "ROLES", "PLACES", "MOVES", "FROM", "EVENT", "TO", "STRANGER_STATUS", "INVITED_READS", "HISTORY_FROM_JOIN", "OWNER_READS_ALL", "SEEN", "INVITE_BY", "INVITE_BOUND_TO_PERSON", "INVITES_PER_DAY", "AGENTS", "AGENTS_OF_ALL", "AGENT_READS_LAST", "AGENT_CALLS_PER_DAY", "MESSAGE_MAX", "PAGE", "PEOPLE_MAX", "NAME_MAX", "LOOK_EVERY_S", "FACE_PX"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "SEEDS", "SEED_NAMES", "SLUG_MAX", "ROLES", "PLACES", "MOVES", "FROM", "EVENT", "TO", "STRANGER_STATUS", "INVITED_READS", "HISTORY_FROM_JOIN", "OWNER_READS_ALL", "SEEN", "INVITE_BY", "INVITE_BOUND_TO_PERSON", "INVITES_PER_DAY", "AGENTS", "AGENTS_OF_ALL", "AGENT_READS_LAST", "AGENT_CALLS_PER_DAY", "MESSAGE_MAX", "PAGE", "PEOPLE_MAX", "NAME_MAX", "LOOK_EVERY_S", "FACE_PX"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

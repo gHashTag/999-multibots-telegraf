@@ -390,6 +390,76 @@
   font-size: 12px;
   line-height: 1.4;
 }
+/* THE ROOM'S APP IN THE FEED: preview, versions, Restore. */
+.room-feed-preview {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 14px;
+  padding: 10px;
+  border: 1px solid var(--kit-line);
+  border-radius: var(--kit-card);
+  background: var(--kit-surface);
+  color: var(--kit-metal);
+  box-sizing: border-box;
+}
+.room-feed-preview__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.room-feed-preview__head b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.room-feed-preview__head small {
+  color: var(--kit-muted);
+  font-size: 12px;
+}
+.room-feed-preview__stage {
+  height: min(58vh, 420px);
+  overflow: hidden;
+  border: 1px solid var(--kit-line);
+  border-radius: var(--kit-card);
+  background: #000000;
+}
+.room-feed-preview__stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000000;
+}
+.room-feed-preview__versions {
+  display: grid;
+  gap: 6px;
+}
+.room-feed-preview__versions p {
+  margin: 0;
+  color: var(--kit-muted);
+  font-size: 12px;
+}
+.room-feed-preview__version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.room-feed-preview__version > span:first-child {
+  font-family: var(--kit-mono);
+}
+.room-feed-preview__version > span:nth-child(2) {
+  flex: 1 1 auto;
+  color: var(--kit-muted);
+}
+.room-feed-preview__note {
+  margin: 0;
+  color: var(--kit-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 .room-workspace__apps {
   display: grid;
   gap: 6px;
