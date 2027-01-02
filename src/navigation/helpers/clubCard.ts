@@ -170,10 +170,12 @@ function clubOfferText(isRu: boolean, s: ClubStatus): string {
     ? [
         '⭐ <b>Клуб — ваш цифровой двойник</b>',
         '',
-        'Двойник отвечает в личке и в группах вашим голосом, делает рилсы в вашем стиле и ведёт контент-план.',
+        'Digital twin отвечает в личке и в группах вашим голосом, делает рилсы в вашем стиле, ведёт контент-план и блог.',
+        'В клуб входят все агенты: Manager — заявки в CRM, Blogger — контент, Developer — навыки и инструменты под ваши задачи.',
+        'С клубом открыты все курсы t27.ai.',
         '',
-        `• <b>${num(s.stars, isRu)} ⭐ за ${s.periodDays} дней</b> — подписка Telegram Stars`,
-        `• <b>${num(s.tokensPerPeriod, isRu)} токенов</b> возвращаются на баланс с каждого платежа`,
+        `• <b>${num(s.stars, isRu)} ⭐ за ${s.periodDays} дней</b> — одна подписка Telegram Stars на всех агентов`,
+        `• <b>${num(s.tokensPerPeriod, isRu)} токенов</b> возвращаются на баланс с каждого платежа (30%)`,
         `• продление само каждые ${s.periodDays} дней, отмена — в настройках Telegram`,
         '',
         'Всё остальное — токены: их можно докупить в «Пополнить баланс».',
@@ -181,10 +183,12 @@ function clubOfferText(isRu: boolean, s: ClubStatus): string {
     : [
         '⭐ <b>The club — your digital twin</b>',
         '',
-        'Your twin answers in DMs and groups in your voice, makes reels in your style and keeps your content plan.',
+        'Your digital twin answers in DMs and groups in your voice, makes reels in your style, keeps a content plan and a blog.',
+        'The club opens all agents: Manager for leads in the CRM, Blogger for content, Developer for skills and tools for your tasks.',
+        'Every t27.ai course is open with the club.',
         '',
-        `• <b>${num(s.stars, isRu)} ⭐ for ${s.periodDays} days</b> — a Telegram Stars subscription`,
-        `• <b>${num(s.tokensPerPeriod, isRu)} tokens</b> back on your balance from every payment`,
+        `• <b>${num(s.stars, isRu)} ⭐ for ${s.periodDays} days</b> — one Telegram Stars subscription for all agents`,
+        `• <b>${num(s.tokensPerPeriod, isRu)} tokens</b> back on your balance from every payment (30%)`,
         `• renews by itself every ${s.periodDays} days, cancel in Telegram settings`,
         '',
         'Everything else runs on tokens — top them up under "Top up".',
@@ -225,6 +229,12 @@ export function clubCardKeyboard(
   opts: { app: boolean }
 ) {
   const rows: InlineKeyboardButton[][] = []
+  rows.push([
+    Markup.button.url(
+      isRu ? '🌐 Страница клуба' : '🌐 The club page',
+      'https://t27.ai/game.html#/foundry'
+    ),
+  ])
   if (!s.active) {
     rows.push([
       Markup.button.callback(
