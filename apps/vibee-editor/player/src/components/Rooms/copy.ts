@@ -1,5 +1,6 @@
 import type { RoomAgent } from '../../../../packages/vibee-atoms/src/team-rooms'
 import { AGENT_READS_LAST } from '../../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import type { PartId } from '../../../../packages/vibee-atoms/src/room-parts'
 import type { Lang } from '@/lib/studio'
 
 export interface RoomCopy {
@@ -33,6 +34,24 @@ export interface RoomCopy {
   gone: string
   back: string
   privacy: string
+  parts: {
+    title: string
+    names: Record<PartId, string>
+    attach: string
+    detach: string
+    attached: string
+    run: string
+    runSure: (name: string) => string
+    started: (name: string) => string
+    ownName: string
+    find: string
+    loading: string
+    none: string
+    notFit: string
+    onlySee: string
+    openTeam: string
+    errors: Record<string, string>
+  }
   workspace: {
     title: string
     view: string
@@ -96,6 +115,38 @@ const RU: RoomCopy = {
   gone: 'Такого чата нет или тебя в нём нет.', // cyrillic-ok
   back: 'К своим чатам', // cyrillic-ok
   privacy: 'Кто что видит', // cyrillic-ok
+  parts: {
+    title: 'Что подключено', // cyrillic-ok
+    names: {
+      skills: 'Скиллы', // cyrillic-ok
+      crons: 'Расписания', // cyrillic-ok
+      agents: 'Агенты', // cyrillic-ok
+      functions: 'Функции', // cyrillic-ok
+      tools: 'Инструменты', // cyrillic-ok
+      providers: 'Провайдеры', // cyrillic-ok
+    },
+    attach: 'Подключить', // cyrillic-ok
+    detach: 'Отключить', // cyrillic-ok
+    attached: 'подключено', // cyrillic-ok
+    run: 'Запустить', // cyrillic-ok
+    runSure: name => `Запустить «${name}» на сервере сейчас?`, // cyrillic-ok
+    started: name => `Запущено: ${name}`, // cyrillic-ok
+    ownName: 'Имя под вашим брендом', // cyrillic-ok
+    find: 'Найти', // cyrillic-ok
+    loading: 'Загружаю…', // cyrillic-ok
+    none: 'Здесь пока пусто', // cyrillic-ok
+    notFit: 'Для чата команды недоступно', // cyrillic-ok
+    onlySee: 'Подключает владелец чата', // cyrillic-ok
+    openTeam: 'Чтобы подключить, откройте чат команды', // cyrillic-ok
+    errors: {
+      admins_only: 'Только для администраторов', // cyrillic-ok
+      owner_only: 'Подключает владелец чата', // cyrillic-ok
+      not_for_a_room: 'Для чата команды недоступно', // cyrillic-ok
+      guarded: 'Эту функцию отсюда запускать нельзя', // cyrillic-ok
+      limit: 'Подключено слишком много: сначала отключите лишнее', // cyrillic-ok
+      other: 'Не получилось получить список. Попробуйте ещё раз', // cyrillic-ok
+    },
+  },
   workspace: {
     title: 'Проект чата', // cyrillic-ok
     view: 'Вид', // cyrillic-ok
@@ -178,6 +229,38 @@ const EN: RoomCopy = {
   gone: 'There is no such chat, or you are not in it.',
   back: 'To my chats',
   privacy: 'Who sees what',
+  parts: {
+    title: 'Connected parts',
+    names: {
+      skills: 'Skills',
+      crons: 'Crons',
+      agents: 'Agents',
+      functions: 'Functions',
+      tools: 'Tools',
+      providers: 'Providers',
+    },
+    attach: 'Connect',
+    detach: 'Disconnect',
+    attached: 'connected',
+    run: 'Run',
+    runSure: name => `Run "${name}" on the server now?`,
+    started: name => `Started: ${name}`,
+    ownName: 'Name under your brand',
+    find: 'Find',
+    loading: 'Loading…',
+    none: 'Nothing here yet',
+    notFit: 'Not available in a team chat',
+    onlySee: 'The owner of the chat connects parts',
+    openTeam: 'Open a team chat to connect parts',
+    errors: {
+      admins_only: 'For administrators only',
+      owner_only: 'The owner of the chat connects parts',
+      not_for_a_room: 'Not available in a team chat',
+      guarded: 'This function cannot be started from here',
+      limit: 'Too many parts: disconnect one first',
+      other: 'The list did not load. Try again',
+    },
+  },
   workspace: {
     title: 'Chat project',
     view: 'View',

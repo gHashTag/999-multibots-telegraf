@@ -423,14 +423,15 @@ with root.
 
 `render/passport-server.ts` is one process (port 8095). Every door below is in `deploy/t27-services/{caddy-add.py,install.sh}` and in the list of `bin/helpers/ship-local.sh`: a new door is added in all three.
 
-| Door                       | Law                 | Code                                                     | What it does                                                                                                     |
-| -------------------------- | ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/api/files`               | `file-shelf.t27`    | `src/files/shelf.ts`                                     | files up to 200 MB on our own disk; MCP tools `file_link`, `file_from_url`, `file_put`, `files_list`             |
-| `/api/invite`, `/i/<code>` | `invite-links.t27`  | `src/invite/invite.ts`                                   | whose link brought whom and who paid; the page `/invite` draws the QR and the 9:16 story                         |
-| `/api/voiceover`           | `voice-over.t27`    | `src/voiceover/voiceover.ts`, `voice-gate.py`, `film.py` | the owner's voice over his film, only with a live consent of the kind `voiceover`                                |
-| `/api/replies`             | `reply-desk.t27`    | `src/replies/`                                           | an answer and a presentation for whoever waits; sent only by a press                                             |
-| `/api/promo`               | `promo-factory.t27` | `src/promo/`                                             | posts and stories by a plan                                                                                      |
-| `/api/crew`                | `agent-run.t27`     | `src/crew/`, `crew-gate.py`                              | DSH in a box (`t27crew`), Hermes still outside it (issue 4222); their own law is `deploy/t27-services/AGENTS.md` |
+| Door                       | Law                 | Code                                                     | What it does                                                                                                                                             |
+| -------------------------- | ------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/files`               | `file-shelf.t27`    | `src/files/shelf.ts`                                     | files up to 200 MB on our own disk; MCP tools `file_link`, `file_from_url`, `file_put`, `files_list`                                                     |
+| `/api/invite`, `/i/<code>` | `invite-links.t27`  | `src/invite/invite.ts`                                   | whose link brought whom and who paid; the page `/invite` draws the QR and the 9:16 story                                                                 |
+| `/api/voiceover`           | `voice-over.t27`    | `src/voiceover/voiceover.ts`, `voice-gate.py`, `film.py` | the owner's voice over his film, only with a live consent of the kind `voiceover`                                                                        |
+| `/api/replies`             | `reply-desk.t27`    | `src/replies/`                                           | an answer and a presentation for whoever waits; sent only by a press                                                                                     |
+| `/api/promo`               | `promo-factory.t27` | `src/promo/`                                             | posts and stories by a plan                                                                                                                              |
+| `/api/rooms/<id>/parts`    | `room-parts.t27`    | `src/rooms/parts.ts`                                     | skills, crons, agents, functions, tools and providers of a chat: listed with the rights of who asks, attached by the owner of the room, given to Builder |
+| `/api/crew`                | `agent-run.t27`     | `src/crew/`, `crew-gate.py`                              | DSH in a box (`t27crew`), Hermes still outside it (issue 4222); their own law is `deploy/t27-services/AGENTS.md`                                         |
 
 - Look for the folder before making one: `src/voice/` and `src/voiceover/` are two different things, and an overwritten module was caught only by `git diff --stat`.
 - `player/index.html` and `gift.html` are not formatted by prettier: tests read them as text.

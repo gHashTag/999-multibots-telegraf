@@ -1,0 +1,76 @@
+/* The six sections of a chat in its sidebar; the controls are the kit's. */
+.chat-parts__field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  /* A smaller letter makes a phone zoom into the field. */
+  font-size: 16px;
+}
+.chat-parts__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: #f8f8f8;
+  font-size: 15px;
+  text-align: left;
+}
+.chat-parts__head:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: #1c1c1c;
+}
+.chat-parts__body {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 8px 10px;
+}
+.chat-parts__note {
+  margin: 0;
+  padding: 4px 10px;
+  color: #a6a6a6;
+  font-size: 13px;
+}
+.chat-parts ul {
+  display: grid;
+  gap: 8px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.chat-parts__row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #1c1c1c;
+}
+.chat-parts__row b {
+  color: #f8f8f8;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.chat-parts__row small {
+  color: #a6a6a6;
+  font-size: 12px;
+}
+.chat-parts__row p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #a6a6a6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.chat-parts__do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -85,6 +85,8 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   const told: string[] = []
   const heard: any[] = []
   let builderReply = 'built'
+  let replies: string[] = []
+  const ran: unknown[] = []
   const names: Record<string, string> = {
     '1': 'boss',
     '2': 'guest_one',
@@ -99,7 +101,30 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
       isAdmin: async id => id === '1',
       door: async line => {
         heard.push(line)
-        return { ok: true, text: builderReply }
+        return {
+          ok: true,
+          text: replies.shift() ?? builderReply,
+          model: 'Two',
+        }
+      },
+      parts: {
+        tool: async (r, name, args) => {
+          ran.push([r.headers['x-who'], name, args])
+          if (name === 'skills_list')
+            return { скиллы: [{ id: 7, name: 'Tone', content: 'Be short.' }] } // cyrillic-ok: field of skills_list
+          if (name !== 'inngest_functions') return { found: 'green tea' }
+          const functions = [
+            { id: 'a', name: 'nightly', triggers: ['CRON:0 9 * * *'] },
+            { id: 'b', name: 'pay', triggers: [], guarded: true },
+          ]
+          return { apps: [{ id: 'app', functions }] }
+        },
+        tools: async () => [{ name: 'web_search' }, { name: 'tg_send' }],
+        providers: async () => [
+          { id: 'm1', name: 'One', from: 'a', ok: true },
+          { id: 'm2', name: 'Two', from: 'b', ok: true },
+          { id: 'm3', name: 'Three', from: 'b', ok: false },
+        ],
       },
       tell: async (_db, id, words) => {
         told.push(`${id}: ${(words('ru') as any).text}`)
@@ -232,6 +257,95 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
       text: 'built',
       person: null,
     })
+  })
+  it('the owner attaches parts, a member only sees them, a stranger nothing', async () => {
+    const P = `${G}/parts`
+    const press = (who: string, part: string, id: string, more = {}) =>
+      call(who, P, { do: 'attach', part, id, ...more })
+    expect((await call('3', P)).status).toBe(404)
+    expect((await press('2', 'skills', '7')).status).toBe(403)
+    expect((await press('1', 'skills', '7')).status).toBe(200)
+    expect(
+      (await press('1', 'agents', 'blogger', { name: 'Mira' })).status
+    ).toBe(200)
+    expect(await press('1', 'agents', 'job')).toMatchObject({
+      status: 409,
+      error: 'not_for_a_room',
+    })
+    expect((await press('1', 'tools', 'tg_send')).status).toBe(409)
+    expect((await press('1', 'tools', 'web_search')).status).toBe(200)
+    expect((await press('1', 'tools', 'nobody')).status).toBe(404)
+    const seen = await call('2', `${P}?kind=agents`)
+    expect(seen.chooses).toBe(false)
+    expect(JSON.stringify(seen)).toContain('Mira')
+    expect(JSON.stringify(seen)).not.toContain('blogger')
+    expect((await call('1', `${P}?kind=skills`)).rows[0].attached).toBe(true)
+    expect(
+      (await call('1', `${P}?kind=agents&lang=ru`)).rows.find(
+        (r: any) => r.id === 'manager'
+      ).name
+    ).toBe('Менеджер агент') // cyrillic-ok: the market's own name
+    expect((await call('2', '?parts=crons')).status).toBe(403)
+    expect((await call('2', '?parts=skills')).rows[0].name).toBe('Tone')
+  })
+  it('Builder hears the parts and its tool runs as the person who asked', async () => {
+    heard.length = ran.length = 0
+    replies = [
+      '```room-tool web_search\n{"query":"tea"}\n```',
+      'Green tea it is.',
+    ]
+    await call('2', G, { do: 'say', text: 'find a tea', agent: 'builder' })
+    await new Promise(r => setTimeout(r, 400))
+    expect(heard).toHaveLength(2)
+    expect(heard[0].text).toContain('Be short.')
+    expect(heard[1].text).toContain('green tea')
+    expect(ran).toEqual([['2', 'web_search', { query: 'tea' }]])
+    expect((await call('2', G)).lines.at(-1).text).toBe(
+      'Green tea it is.\n\n[web_search]'
+    )
+    // TRI has no parts.
+    heard.length = 0
+    await call('2', G, { do: 'say', text: 'hi', agent: 'tri' })
+    await new Promise(r => setTimeout(r, 200))
+    expect(heard[0].text).not.toContain('Be short.')
+    heard.length = 0
+  })
+  it('a room thinks with the one provider it chose, and the answer names it', async () => {
+    const press = (id: string) =>
+      call('1', `${G}/parts`, { do: 'attach', part: 'providers', id })
+    expect((await press('m3')).status).toBe(409)
+    await press('m1')
+    const now = (await press('m2')).attached
+    expect(
+      now.filter((a: any) => a.part === 'providers').map((a: any) => a.id)
+    ).toEqual(['m2'])
+    heard.length = 0
+    await call('2', G, { do: 'say', text: 'hi', agent: 'builder' })
+    await new Promise(r => setTimeout(r, 300))
+    expect(heard[0].model).toBe('m2')
+    expect((await call('2', G)).lines.at(-1).text).toBe('built\n\n[Two]')
+    await call('1', `${G}/parts`, { do: 'detach', part: 'providers', id: 'm2' })
+    heard.length = 0
+  })
+  it('a job starts by the press of an admin and never when it is guarded', async () => {
+    const run = (who: string, part: string, id: string) =>
+      call(who, `${G}/parts`, { do: 'run', part, id })
+    ran.length = 0
+    expect((await run('2', 'crons', 'app/a')).status).toBe(403)
+    expect((await run('1', 'functions', 'app/b')).status).toBe(403)
+    expect(ran.filter((r: any) => r[1] === 'inngest_invoke')).toEqual([])
+    expect((await run('1', 'crons', 'app/a')).started).toBe('app/a')
+    expect(ran.at(-1)).toEqual([
+      '1',
+      'inngest_invoke',
+      { app: 'app', function: 'a' },
+    ])
+    const off = await call('1', `${G}/parts`, {
+      do: 'detach',
+      part: 'skills',
+      id: '7',
+    })
+    expect(off.attached.map((a: any) => a.id)).not.toContain('7')
   })
   it('sent away means out at once, and back only by a new call', async () => {
     const guest = (await call('1', G)).people.find(
