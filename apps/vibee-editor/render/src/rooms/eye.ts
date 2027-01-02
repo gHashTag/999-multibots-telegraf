@@ -129,10 +129,11 @@ export async function takeLook(
     [room, rev, JSON.stringify(first)]
   )
   if (!rows[0]) return null
-  await db.query(`DELETE FROM team_room_looks WHERE room = $1 AND rev <= $2`, [
-    room,
-    rev - SPEC.LOOKS_KEEP,
-  ])
+  await db.query(
+    `DELETE FROM team_room_looks WHERE room = $1 AND rev <= $2
+        AND at < now() - interval '1 day'`,
+    [room, rev - SPEC.LOOKS_KEEP]
+  )
   const day = await db.query(
     `SELECT count(*)::int AS n FROM team_room_looks
       WHERE room = $1 AND at > now() - interval '1 day'`,

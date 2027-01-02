@@ -48,14 +48,15 @@ export function useRoomEye(
       .then(async shots => {
         if (!live) return
         before.current = shots
-        done = true
         setSight(old => ({ ...old, shots }))
         if (known.current >= rev) {
+          done = true
           setSight(old => ({ ...old, looking: false }))
           return
         }
         const a = await sendLook(room, rev, shots)
         if (!live) return
+        done = true
         setSight({
           looking: false,
           shots,

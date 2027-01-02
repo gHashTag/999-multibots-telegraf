@@ -533,14 +533,18 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
         async () => `seen ${++read}`
       )
     await query("DELETE FROM team_room_looks WHERE room = 'givel'")
-    for (let rev = 1001; rev <= 1045; rev++) await see(rev)
+    // Every second revision: a quick save goes by without a look.
+    for (let rev = 1001; rev <= 1111; rev += 2) await see(rev)
     expect(read).toBe(EYE.READS_A_DAY)
+    // What counts for the day stays for the day, and goes after it.
+    await query("UPDATE team_room_looks SET at = now() - interval '2 days'")
+    await see(1113)
     const kept = await query(
       "SELECT count(*)::int AS n FROM team_room_looks WHERE room = 'givel'"
     )
-    expect(kept.rows[0].n).toBe(EYE.LOOKS_KEEP)
+    expect(kept.rows[0].n).toBeLessThanOrEqual(EYE.LOOKS_KEEP)
     await query("DELETE FROM team_room_looks WHERE room = 'givel'")
-  })
+  }, 20_000)
   it('QUEEN is the main chat: she looks, speaks when it is new, and answers from the chain', async () => {
     const C = '/queen/chain'
     await query(

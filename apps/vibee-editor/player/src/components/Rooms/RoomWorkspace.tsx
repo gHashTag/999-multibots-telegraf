@@ -223,6 +223,7 @@ export function RoomWorkspace({
       {tab === 'preview' ? (
         <SightLine
           w={w}
+          before={ws.looked > 0 && ws.looked >= (ws.project.rev ?? 0)}
           sight={sight}
           wrong={wrong}
           onMore={() => setTab('eye')}
@@ -351,8 +352,11 @@ function SightLine({
   sight,
   wrong,
   onMore,
+  before,
 }: {
   w: Words
+  /** Somebody else's browser has looked at this revision. */
+  before: boolean
   sight: Sight
   wrong: number
   onMore: () => void
@@ -362,7 +366,9 @@ function SightLine({
     : sight.mending
       ? w.mending
       : !sight.shots.length
-        ? w.notSeen
+        ? before
+          ? w.seenBefore
+          : w.notSeen
         : wrong
           ? w.wrong(wrong)
           : w.fine

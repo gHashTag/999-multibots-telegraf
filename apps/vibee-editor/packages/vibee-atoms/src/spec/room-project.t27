@@ -32,12 +32,12 @@ module automation::room_project {
     pub const TOTAL_BYTES_MAX : u32 = 1048576;
     pub const BODY_BYTES : u32 = 2097152;
 
-    // Black, white and grey (t27-ui-kit src/lib/kitTokens.ts); the preview page wears the same tokens.
+    // Black with white lines, no grey surface (t27-ui-kit src/lib/kitTokens.ts); the preview page wears the same tokens.
     pub const BG : str = "#000000";
     pub const TEXT : str = "#f8f8f8";
     pub const MUTED : str = "#a6a6a6";
     pub const LINE : str = "#333333";
-    pub const SURFACE : str = "#0a0a0a";
+    pub const SURFACE : str = "#000000";
     pub const TOUCH_PX : u32 = 44;
     pub const PILL_PX : u32 = 999;
 

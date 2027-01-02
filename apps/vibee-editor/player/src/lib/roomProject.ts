@@ -75,7 +75,7 @@ export function defaultProject(roomName: string): RoomProject {
   body { margin: 0; min-height: 100vh; display: grid; place-items: center;
     background: ${SPEC.BG}; color: ${SPEC.TEXT};
     font-family: Outfit, system-ui, sans-serif; }
-  main { width: min(560px, calc(100vw - 32px)); padding: 28px;
+  main { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); padding: 28px;
     border: 1px solid ${SPEC.LINE}; border-radius: 16px; background: ${SPEC.SURFACE}; }
   h1 { margin: 0 0 8px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
   p { margin: 0 0 18px; color: ${SPEC.MUTED}; line-height: 1.5; }
@@ -306,7 +306,8 @@ export function useRoomProject(roomId: string) {
     if (!seen) return
     setSeen({
       ...seen,
-      project: defaultProject(seen.room.name),
+      // The same revision, or the server would take this for an old page.
+      project: { ...defaultProject(seen.room.name), rev: seen.project?.rev },
     })
     setDirty(true)
   }, [seen])

@@ -450,14 +450,30 @@ async function writeRoomProject(
   room: string,
   by: string,
   next: RoomProjectPayload
-): Promise<RoomProjectPayload> {
+): Promise<RoomProjectPayload>
+async function writeRoomProject(
+  db: Db,
+  room: string,
+  by: string,
+  next: RoomProjectPayload,
+  from: number | undefined
+): Promise<RoomProjectPayload | null>
+async function writeRoomProject(
+  db: Db,
+  room: string,
+  by: string,
+  next: RoomProjectPayload,
+  /** The revision the writer had before its eyes; a newer one is not written over. */
+  from?: number
+): Promise<RoomProjectPayload | null> {
   // The version that is replaced stays in the history: a reset or a wrong
   // write is never a lost project.
   await db.query(
     `INSERT INTO team_room_project_versions (room, rev, files, entry, saved_by)
      SELECT room, rev, files, entry, updated_by
-       FROM team_room_projects WHERE room = $1`,
-    [room]
+       FROM team_room_projects
+      WHERE room = $1 AND ($2::int IS NULL OR rev = $2::int)`,
+    [room, from ?? null]
   )
   const { rows } = await db.query(
     `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
@@ -468,9 +484,11 @@ async function writeRoomProject(
             rev = team_room_projects.rev + 1,
             updated_by = EXCLUDED.updated_by,
             updated_at = now()
+        WHERE $5::int IS NULL OR team_room_projects.rev = $5::int
      RETURNING rev::int, updated_at::text`,
-    [room, JSON.stringify(next.files), next.entry, by]
+    [room, JSON.stringify(next.files), next.entry, by, from ?? null]
   )
+  if (!rows[0]) return null
   await db.query(
     `DELETE FROM team_room_project_versions
       WHERE room = $1 AND id NOT IN (
@@ -895,15 +913,19 @@ export async function handleRooms(
     const clean = cleanRoomProject(body.files, body.entry)
     if (!clean) return json(400, { ok: false, error: 'project' })
     // Somebody wrote in between: an old full set would take their work away.
-    if (
-      body.rev !== undefined &&
-      Number(body.rev) !== ((await readRoomProject(db, room))?.rev ?? 0)
+    const from = Number(body.rev)
+    const written = await writeRoomProject(
+      db,
+      room,
+      id,
+      clean,
+      Number.isSafeInteger(from) ? from : undefined
     )
-      return json(409, { ok: false, error: 'newer' })
+    if (!written) return json(409, { ok: false, error: 'newer' })
     return json(200, {
       ok: true,
       room: { id: room, name: title },
-      project: await writeRoomProject(db, room, id, clean),
+      project: written,
     })
   }
 

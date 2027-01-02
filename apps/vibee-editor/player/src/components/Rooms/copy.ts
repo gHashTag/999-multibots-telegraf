@@ -156,6 +156,7 @@ export interface RoomCopy {
     eyeHint: string
     looking: string
     notSeen: string
+    seenBefore: string
     fine: string
     wrong: (n: number) => string
     mending: string
@@ -389,6 +390,7 @@ const RU: RoomCopy = {
     eyeHint: 'Так Builder видит страницу после каждой правки', // cyrillic-ok
     looking: 'Builder смотрит на страницу…', // cyrillic-ok
     notSeen: 'Страницу ещё не смотрели', // cyrillic-ok
+    seenBefore: 'Страницу уже смотрели, откройте «Зрение»', // cyrillic-ok
     fine: 'Ошибок не видно', // cyrillic-ok
     wrong: n => `Найдено проблем: ${n}`, // cyrillic-ok
     mending: 'Builder увидел ошибку и исправляет её', // cyrillic-ok
@@ -643,6 +645,7 @@ const EN: RoomCopy = {
     eyeHint: 'This is how Builder sees the page after each change',
     looking: 'Builder is looking at the page…',
     notSeen: 'Nobody has looked at the page yet',
+    seenBefore: 'This page was looked at already, open Sight',
     fine: 'No errors in sight',
     wrong: n => `Problems found: ${n}`,
     mending: 'Builder saw a mistake and is mending it',
