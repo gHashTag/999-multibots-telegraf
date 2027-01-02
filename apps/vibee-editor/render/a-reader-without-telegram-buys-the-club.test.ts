@@ -77,8 +77,9 @@ function fakePool() {
           route: params[2],
           lang: params[3],
           rub: params[4],
-          from_placement: params[5] ?? null,
-          source: params[6] ?? null,
+          sandbox: params[5] === true, // payment-sandbox.t27
+          from_placement: params[6] ?? null,
+          source: params[7] ?? null,
           status: 'pending',
           key: null,
           until: null,
@@ -339,6 +340,7 @@ describe('the off switch', () => {
     const on = harness()
     expect((await on.call('GET', '/api/course/checkout')).body).toEqual({
       on: true,
+      mode: 'live', // payment-sandbox.t27: the offer names the mode
       rub: 13430,
       days: CLUB_DAYS,
       stars: 10000,
@@ -351,6 +353,7 @@ describe('the off switch', () => {
     const off = harness({ ...ENV, ROBOKASSA_PASSWORD_2: '' })
     expect((await off.call('GET', '/api/course/checkout')).body).toEqual({
       on: false,
+      mode: 'live', // the word says what the env says; the keys close the shop
       ton: { on: false },
     })
     const r = await off.call(

@@ -61,6 +61,14 @@
  */
 import crypto from 'node:crypto'
 import * as SPEC from '../spec/course-access.gen'
+import * as PAY from '../spec/payment-sandbox.gen'
+import {
+  marksSandbox,
+  noticeWord,
+  robokassaTest,
+  tonNetwork,
+  wordOf,
+} from '../spec/payment-sandbox.logic'
 import { keyDays, mintOk } from '../spec/course-access.logic'
 import {
   courseKeySecret,
@@ -227,6 +235,8 @@ export type CheckoutConfig =
       login: string
       pass1: string
       pass2: string
+      /** payment-sandbox.t27 MODE_LIVE or MODE_SANDBOX (payMode). */
+      mode: number
       test: boolean
       secret: Buffer
     }
@@ -237,17 +247,21 @@ export type CheckoutConfig =
  * must never leave the shop open. An explicit off value (0/false/no/off)
  * closes it; any other non-empty value keeps the old rule (keys present = on).
  */
-export function payEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const v = String(env.PAY_ENABLED ?? '').trim()
-  if (!v) return false
-  return !/^(0|false|no|off)$/i.test(v)
-}
+/**
+ * The mode the shop runs on lives in pay-mode.ts (payment-sandbox.t27): the
+ * word PAY_MODE (off | sandbox | live), fail closed on any other word, with
+ * the pre-word switches (PAY_ENABLED, ROBOKASSA_TEST_MODE) read by the spec.
+ * Re-exported here because the checkout's own tests read it from this module.
+ */
+export { payMode } from './pay-mode'
+import { payMode } from './pay-mode'
 
-/** On with PAY_ENABLED not off, all three Robokassa values and course keys. */
+/** On with a mode that is not off, all three Robokassa values and course keys. */
 export function checkoutConfig(
   env: NodeJS.ProcessEnv = process.env
 ): CheckoutConfig {
-  if (!payEnabled(env)) return { on: false }
+  const mode = payMode(env)
+  if (mode === PAY.MODE_OFF) return { on: false }
   const login = String(
     env.ROBOKASSA_MERCHANT_LOGIN || env.MERCHANT_LOGIN || ''
   ).trim()
@@ -255,10 +269,15 @@ export function checkoutConfig(
   const pass2 = String(env.ROBOKASSA_PASSWORD_2 || '')
   const secret = courseKeySecret(env)
   if (!login || !pass1 || !pass2 || !secret) return { on: false }
-  const test = /^(1|true|yes|on)$/i.test(
-    String(env.ROBOKASSA_TEST_MODE ?? '').trim()
-  )
-  return { on: true, login, pass1, pass2, test, secret }
+  return {
+    on: true,
+    login,
+    pass1,
+    pass2,
+    mode,
+    test: robokassaTest(mode),
+    secret,
+  }
 }
 
 const md5 = (s: string) =>
@@ -359,7 +378,7 @@ export function paymentUrl(
     SignatureValue: sig,
     ResultURL: resultUrl,
   })
-  if (cfg.test) q.set('IsTest', '1')
+  if (cfg.test) q.set(PAY.IS_TEST_PARAM, PAY.IS_TEST_VALUE)
   return `${ROBOKASSA_URL}?${q.toString()}`
 }
 
@@ -382,6 +401,7 @@ export async function ensureCheckoutTables(pool: Queryable): Promise<void> {
       lang text NOT NULL,
       rub integer NOT NULL,
       pay_via text NOT NULL DEFAULT 'robokassa',
+      sandbox boolean NOT NULL DEFAULT false,
       from_placement text,
       source text,
       status text NOT NULL DEFAULT 'pending',
@@ -393,6 +413,10 @@ export async function ensureCheckoutTables(pool: Queryable): Promise<void> {
     // A table made before a column existed gets it here; re-running is free.
     for (const col of [
       `pay_via text NOT NULL DEFAULT 'robokassa'`,
+      // payment-sandbox.t27: an order made in sandbox carries the mark for life.
+      `sandbox boolean NOT NULL DEFAULT false`,
+      // The net a TON order names, frozen at creation (payMode at that moment).
+      `ton_net text`,
       `from_placement text`,
       `source text`,
       // TON orders: the transfer comment, the nanoton frozen at creation, the
@@ -489,11 +513,21 @@ export async function createOrder(
   const { rub } = await clubPrice(env, deps.fetchRate, now.getTime())
   const id = crypto.randomBytes(24).toString('base64url') // 32 chars
   // The amount is frozen here; the ResultURL check reads it back from the row.
+  // The sandbox mark is frozen with it (payment-sandbox.t27).
   const r = await pool.query(
     `INSERT INTO course_order
-       (id, email, route, lang, rub, pay_via, from_placement, source)
-     VALUES ($1, $2, $3, $4, $5, 'robokassa', $6, $7) RETURNING inv_id`,
-    [id, email, route, 'ru', rub, tag(body.from), tag(body.source)]
+       (id, email, route, lang, rub, pay_via, sandbox, from_placement, source)
+     VALUES ($1, $2, $3, $4, $5, 'robokassa', $6, $7, $8) RETURNING inv_id`,
+    [
+      id,
+      email,
+      route,
+      'ru',
+      rub,
+      marksSandbox(cfg.mode),
+      tag(body.from),
+      tag(body.source),
+    ]
   )
   const invId = Number(r.rows[0]?.inv_id)
   return {
@@ -645,7 +679,7 @@ export async function settle(
   }
   const claim = await pool.query(
     `UPDATE course_order SET status = 'paid', paid_at = now()
-      WHERE inv_id = $1 AND status = 'pending' RETURNING inv_id, email, route, rub, from_placement, source`,
+      WHERE inv_id = $1 AND status = 'pending' RETURNING inv_id, email, route, rub, sandbox, from_placement, source`,
     [invId]
   )
   if (!claim.rows.length) return { status: 200, text: `OK${invId}` }
@@ -662,11 +696,16 @@ function paidNotice(
     route: unknown
     from_placement?: unknown
     source?: unknown
+    sandbox?: unknown
   },
   paid: string,
   minted: { until: string } | null
 ): string {
+  // A sandbox payment is proof of the road, not money: the notice says so
+  // in its first word (payment-sandbox.t27, notice_word).
+  const mark = noticeWord(won.sandbox === true)
   return (
+    (mark ? `${mark}: ` : '') +
     `Course checkout: ${maskEmail(String(won.email))} paid ${paid} on t27.ai for "${won.route}"` +
     saleOrigin(won) +
     (minted
@@ -692,7 +731,13 @@ export async function tonOffer(
 > {
   const cfg = tonConfig(env)
   // No key secret, no key: TON is not taken for a key that cannot be minted.
-  if (!cfg.on || !courseKeySecret(env)) return { on: false }
+  // The net comes from the mode (payment-sandbox.t27): no net, no offer.
+  if (
+    !cfg.on ||
+    tonNetwork(payMode(env)) !== cfg.network ||
+    !courseKeySecret(env)
+  )
+    return { on: false }
   const fx = await tonUsd(fetchFn, nowMs)
   if (!fx) return { on: false }
   return {
@@ -706,14 +751,27 @@ export async function tonOffer(
 
 /** The transfer a TON order asks for, from its own row. */
 function tonTransfer(
-  row: { ton_code: unknown; ton_nano: unknown; expires_at: unknown },
+  row: {
+    ton_code: unknown
+    ton_nano: unknown
+    expires_at: unknown
+    ton_net?: unknown
+  },
   env: NodeJS.ProcessEnv
 ): Record<string, unknown> {
   const cfg = tonConfig(env)
   const address = cfg.on ? cfg.address : ''
   const nano = BigInt(String(row.ton_nano ?? '0'))
   const comment = String(row.ton_code ?? '')
-  const network = cfg.on ? cfg.network : 'mainnet'
+  // The net is the one the order was made on (frozen in its row), not the one
+  // the mode says today: an order opened on mainnet is read on mainnet.
+  const net = String(row.ton_net ?? '')
+  const network =
+    net === PAY.NET_MAINNET || net === PAY.NET_TESTNET
+      ? net
+      : cfg.on
+        ? cfg.network
+        : PAY.NET_MAINNET
   return {
     address,
     amount: nanoToTon(nano),
@@ -735,7 +793,11 @@ export async function createTonOrder(
 ): Promise<CheckoutReply> {
   const env = deps.env ?? process.env
   const cfg = tonConfig(env)
-  if (!cfg.on || !courseKeySecret(env))
+  // The net is the mode's (payment-sandbox.t27): sandbox reads testnet, live
+  // reads mainnet, off reads nothing. A wallet on another net is refused, not
+  // quietly moved: the order must be readable where it is made.
+  const net = tonNetwork(payMode(env))
+  if (!cfg.on || net !== cfg.network || !courseKeySecret(env))
     return { status: 200, body: { ok: false, reason: 'off' } }
   const email = String(body.email ?? '')
     .trim()
@@ -764,18 +826,20 @@ export async function createTonOrder(
       // rub is 0: a TON order carries no rouble amount; ton_nano is its price.
       await pool.query(
         `INSERT INTO course_order
-           (id, email, route, lang, rub, pay_via, from_placement, source,
-            ton_code, ton_nano, created_at, expires_at)
-         VALUES ($1, $2, $3, $4, 0, 'ton', $5, $6, $7, $8, $9, $10)`,
+           (id, email, route, lang, rub, pay_via, sandbox, from_placement, source,
+            ton_code, ton_nano, ton_net, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, 0, 'ton', $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
           id,
           email,
           route,
           lang,
+          marksSandbox(payMode(env)),
           tag(body.from),
           tag(body.source),
           c,
           nano.toString(),
+          tonNetwork(payMode(env)),
           now.toISOString(),
           expires.toISOString(),
         ]
@@ -792,7 +856,12 @@ export async function createTonOrder(
       ok: true,
       order: id,
       ton: tonTransfer(
-        { ton_code: code, ton_nano: nano.toString(), expires_at: expires },
+        {
+          ton_code: code,
+          ton_nano: nano.toString(),
+          expires_at: expires,
+          ton_net: tonNetwork(payMode(env)),
+        },
         env
       ),
     },
@@ -849,7 +918,7 @@ async function settleTon(
       claim = await pool.query(
         `UPDATE course_order SET status = 'paid', paid_at = now(), ton_tx = $2
           WHERE id = $1 AND status = 'pending' AND pay_via = 'ton'
-          RETURNING inv_id, email, route, ton_nano, from_placement, source`,
+          RETURNING inv_id, email, route, ton_nano, sandbox, from_placement, source`,
         [orderId, tx.hash]
       )
     } catch (e) {
@@ -886,10 +955,11 @@ export async function handleCheckout(
   if (path === '/api/course/checkout' && req.method === 'GET') {
     const now = (deps.now ?? (() => new Date()))()
     const ton = await tonOffer(env, deps.fetchTon, now.getTime())
+    const mode = wordOf(payMode(env))
     if (!checkoutConfig(env).on)
-      return { status: 200, body: { on: false, ton } }
+      return { status: 200, body: { on: false, mode, ton } }
     const p = await clubPrice(env, deps.fetchRate, now.getTime())
-    return { status: 200, body: { on: true, ...p, ton } }
+    return { status: 200, body: { on: true, mode, ...p, ton } }
   }
   if (path === '/api/course/checkout/return' && req.method === 'GET')
     return returnTo(await deps.getPool(), url.searchParams.get('order') || '')

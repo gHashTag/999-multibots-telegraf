@@ -33,6 +33,11 @@ Two facts worth reading twice:
 - `ROBOKASSA_TEST_MODE` does not gate the shop; it only chooses test vs production. Missing =
   production.
 
+Since 2027-01-02 the shop has one word for the mode, `PAY_MODE` (`off` | `sandbox` | `live`,
+fail-closed), and `sandbox` is what puts `IsTest=1` on the pay URL. The old switches are mapped
+onto the same rule by `specs/automation/payment-sandbox.t27`. Full table and the owner's part:
+`docs/owner/PAY_MODE_SANDBOX_2027-01-02.md`.
+
 ## 2. What is missing for the shop to answer at all
 
 The route exists on the branch and is dispatched:

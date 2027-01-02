@@ -1,0 +1,20 @@
+[
+  {
+    "name": "the screen hides Stars on no screen at all",
+    "file": "src/pages/Pay.tsx",
+    "from": "{payOpen && inside && starsOffered(mode) && (",
+    "to": "{payOpen && inside && ("
+  },
+  {
+    "name": "the sandbox mark is put on every screen",
+    "file": "src/pages/Pay.tsx",
+    "from": "{payOpen && screenSaysMode(mode) && (",
+    "to": "{payOpen && ("
+  },
+  {
+    "name": "the mode is read from the answer as live whatever it says",
+    "file": "src/pages/Pay.tsx",
+    "from": "const mode = modeOf(offer?.mode ?? 'off')",
+    "to": "const mode = 2"
+  }
+]

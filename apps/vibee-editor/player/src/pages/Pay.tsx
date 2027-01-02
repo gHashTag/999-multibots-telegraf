@@ -21,6 +21,10 @@
  * Access is never claimed by this screen: the paid key appears in
  * `GET /api/course/checkout/order` only after the server has verified the
  * payment, so a pending order shows a waiting line, not a door.
+ *
+ * The mode comes from the same answer (payment-sandbox.t27): a sandbox answer
+ * puts the mark on the screen and takes the Stars rail off it -- Telegram has
+ * no test payment -- and the rails that can carry a test stay.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
@@ -36,6 +40,11 @@ import {
   type CheckoutOffer,
   type TonTransfer,
 } from '@/lib/checkout'
+import {
+  modeOf,
+  screenSaysMode,
+  starsOffered,
+} from '@/spec/payment-sandbox.logic'
 import {
   KitAnchor,
   KitButton,
@@ -194,6 +203,10 @@ export default function Pay() {
   // rouble form, no TON card. Turning payments on is the owner's act, not
   // this screen's.
   const payOpen = offerOn
+  // The mode the server runs on (payment-sandbox.t27): sandbox shows its mark
+  // and hides Stars -- a Stars payment has no test form, so a rail that takes
+  // real money never stands on a screen the owner switched to test.
+  const mode = modeOf(offer?.mode ?? 'off')
 
   return (
     <main className="pay">
@@ -233,8 +246,15 @@ export default function Pay() {
         </p>
       )}
 
+      {/* The sandbox mark: what is paid here is test money (payment-sandbox.t27). */}
+      {payOpen && screenSaysMode(mode) && (
+        <p className="pay__sandbox" role="status">
+          {t('pay.sandbox')}
+        </p>
+      )}
+
       {/* STARS: the method Telegram itself takes. */}
-      {payOpen && inside && (
+      {payOpen && inside && starsOffered(mode) && (
         <section className="pay__method">
           <h2>{t('pay.stars_title')}</h2>
           <p>

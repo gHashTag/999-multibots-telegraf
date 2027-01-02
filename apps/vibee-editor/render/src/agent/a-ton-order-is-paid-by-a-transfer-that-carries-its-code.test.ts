@@ -97,6 +97,8 @@ interface Row {
   learner_id: string | null
   ton_code: string | null
   ton_nano: string | null
+  ton_net: string | null
+  sandbox: boolean
   created_at: string
   expires_at: string | null
   ton_tx: string | null
@@ -112,7 +114,10 @@ function fakeDb() {
       const s = sql.replace(/\s+/g, ' ').trim()
       if (s.startsWith('INSERT INTO course_order ')) {
         const ton = s.includes('ton_code')
-        const code = ton ? String(values[6]) : null
+        // Column order (course-checkout.ts): id, email, route, lang,
+        // [rub | sandbox], pay_via, [sandbox | from, source], ton_code,
+        // ton_nano, ton_net, created_at, expires_at.
+        const code = ton ? String(values[7]) : null
         if (ton && orders.some(o => o.ton_code === code)) {
           throw { code: '23505' } // the unique ton_code index
         }
@@ -123,14 +128,18 @@ function fakeDb() {
           route: String(values[2]),
           rub: ton ? 0 : Number(values[4]),
           pay_via: ton ? 'ton' : 'robokassa',
+          sandbox: ton ? values[4] === true : values[5] === true,
           status: 'pending',
           key: null,
           until: null,
           learner_id: null,
           ton_code: code,
-          ton_nano: ton ? String(values[7]) : null,
-          created_at: ton ? String(values[8]) : new Date(clockMs).toISOString(),
-          expires_at: ton ? String(values[9]) : null,
+          ton_nano: ton ? String(values[8]) : null,
+          ton_net: ton ? String(values[9]) : null,
+          created_at: ton
+            ? String(values[10])
+            : new Date(clockMs).toISOString(),
+          expires_at: ton ? String(values[11]) : null,
           ton_tx: null,
         })
         return { rows: [{ inv_id: inv }], rowCount: 1 }
