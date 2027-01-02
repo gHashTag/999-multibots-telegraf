@@ -34,6 +34,18 @@ interface Answers {
   verdicts?: unknown
   avatars?: unknown
 }
+
+/** The window the page runs in: all the test stands in, all the page calls. */
+type RunWin = {
+  eval: (code: string | null) => unknown
+  fetch: (url: string, init?: { body?: string }) => Promise<unknown>
+  localStorage: Storage
+  matchMedia: (query: string) => { matches: boolean }
+  navigator: Navigator
+  scrollTo: (x: number, y: number) => void
+  IntersectionObserver: unknown
+  Telegram: unknown
+}
 async function run({
   answers = {} as Answers | null,
   telegram = false,
@@ -44,8 +56,8 @@ async function run({
     url: `https://app.t27.ai/welcome/givel${search}`,
     runScripts: 'outside-only',
   })
-  const win = dom.window as unknown as Record<string, any>
-  const posts: Array<{ path: string; body: any }> = []
+  const win = dom.window as unknown as RunWin
+  const posts: Array<{ path: string; body: Record<string, unknown> }> = []
   const asked: string[] = []
   const opened: string[] = []
   const watchers: Array<(there: boolean) => void> = []
@@ -239,7 +251,7 @@ describe('the bare address', () => {
       url: 'https://app.t27.ai/welcome',
       runScripts: 'outside-only',
     })
-    const win = dom.window as unknown as Record<string, any>
+    const win = dom.window as unknown as RunWin
     win.matchMedia = () => ({ matches: true })
     win.fetch = async () => ({ ok: true, json: async () => ({}) })
     for (const script of dom.window.document.querySelectorAll('script'))
