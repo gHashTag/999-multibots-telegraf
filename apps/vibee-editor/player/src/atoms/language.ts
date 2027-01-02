@@ -3199,6 +3199,38 @@ types:
   'pay.error.no_rate': 'The price could not be read right now. Try again.',
   'pay.error.busy': 'The order could not be made. Try again.',
   'pay.error.network': 'The server did not answer. Try again.',
+  'pay.eyebrow': 'T27 CLUB',
+  'pay.offer_title': 'Access to all T27 agents for 30 days',
+  'pay.offer_lead':
+    'One club period opens all agents on t27.ai for 30 days. Pay by card in roubles, in TON, or with Telegram Stars.',
+  'pay.price_for': 'for {days} days',
+  'pay.price_or_stars': 'or {stars} ★ in Telegram',
+  'pay.cta_pay': 'Pay · {rub} ₽',
+  'pay.included_title': 'What is included',
+  'pay.included_all': 'All agents of the club for {days} days.',
+  'pay.included_key': 'Your access key is sent to your email.',
+  'pay.included_receipt': 'The receipt comes to the same email.',
+  'pay.included_nocard':
+    'Card details are entered only on the Robokassa payment page.',
+  'pay.rub_method': 'Roubles by card',
+  'pay.trust':
+    'Secure payment via Robokassa. Card data never reaches this site.',
+  'pay.faq_title': 'Questions',
+  'pay.faq_access_q': 'When does access open?',
+  'pay.faq_access_a':
+    'Right after the payment is confirmed. The key comes to your email, and access lasts {days} days.',
+  'pay.faq_refund_q': 'Can I get a refund?',
+  'pay.faq_refund_a':
+    'Under the Terms of Service, fees are non-refundable unless stated otherwise. If access did not open, email support.',
+  'pay.faq_support_q': 'Where do I write if something goes wrong?',
+  'pay.faq_support_a':
+    'Email us and include the payment date and amount.',
+  'pay.already_title': 'Club access is already open',
+  'pay.already_until': 'Access is valid until {date}.',
+  'pay.already_body': 'You do not need to pay again.',
+  'pay.open_feed': 'Open the feed',
+  'pay.paid_lead':
+    'Your access is open. The key was sent to the email from the order.',
 }
 
 const ru: Translations = {
@@ -6319,6 +6351,38 @@ types:
   'pay.error.no_rate': 'Цену сейчас прочитать не вышло. Попробуйте ещё раз.',
   'pay.error.busy': 'Заказ создать не вышло. Попробуйте ещё раз.',
   'pay.error.network': 'Сервер не ответил. Попробуйте ещё раз.',
+  'pay.eyebrow': 'КЛУБ T27',
+  'pay.offer_title': 'Доступ ко всем агентам T27 на 30 дней',
+  'pay.offer_lead':
+    'Один период клуба открывает всех агентов на t27.ai на 30 дней. Заплатите картой в рублях, в TON или звёздами Telegram.',
+  'pay.price_for': 'на {days} дней',
+  'pay.price_or_stars': 'или {stars} ★ в Telegram',
+  'pay.cta_pay': 'Оплатить · {rub} ₽',
+  'pay.included_title': 'Что входит',
+  'pay.included_all': 'Все агенты клуба на {days} дней.',
+  'pay.included_key': 'Ключ доступа приходит на ваш email.',
+  'pay.included_receipt': 'Чек приходит на тот же email.',
+  'pay.included_nocard':
+    'Данные карты вводятся только на странице оплаты Робокассы.',
+  'pay.rub_method': 'Картой в рублях',
+  'pay.trust':
+    'Безопасная оплата через Робокассу. Данные карты не попадают на сайт.',
+  'pay.faq_title': 'Вопросы',
+  'pay.faq_access_q': 'Когда откроется доступ?',
+  'pay.faq_access_a':
+    'Сразу после подтверждения оплаты. Ключ приходит на ваш email, доступ действует {days} дней.',
+  'pay.faq_refund_q': 'Можно ли вернуть деньги?',
+  'pay.faq_refund_a':
+    'По условиям сервиса оплата не возвращается, если не указано иное. Если доступ не открылся, напишите в поддержку.',
+  'pay.faq_support_q': 'Куда писать, если что-то пошло не так?',
+  'pay.faq_support_a':
+    'Напишите нам и укажите дату и сумму платежа.',
+  'pay.already_title': 'Доступ к клубу уже открыт',
+  'pay.already_until': 'Доступ действует до {date}.',
+  'pay.already_body': 'Платить ещё раз не нужно.',
+  'pay.open_feed': 'Открыть ленту',
+  'pay.paid_lead':
+    'Доступ открыт. Ключ отправлен на email из заказа.',
 }
 
 // Exported so a test can compare the two dictionaries as objects. The
