@@ -111,4 +111,30 @@ describe('tri gate post', () => {
     expect(said()).toContain('state=failure')
     expect(said()).toContain('full-run render stale')
   })
+  it('a full run in a worktree, where .git is a file, keeps its verdict', () => {
+    const tree = at('tree')
+    git('worktree', 'add', '-q', tree)
+    for (const f of ['gate.mjs', 'full-run.mjs'])
+      cpSync(
+        path.resolve(__dirname, '../bin/helpers', f),
+        path.join(tree, 'bin/helpers', f)
+      )
+    const dir = path.join(tree, 'apps/vibee-editor/render')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(
+      at('path/npx'),
+      `#!/bin/sh\necho " RUN  v5 $PWD"\necho " Test Files  1 passed"\necho " Tests  3 passed"\n`,
+      { mode: 0o755 }
+    )
+    const run = (...a: string[]) => {
+      const r = spawnSync('node', a, { env, encoding: 'utf8' })
+      return { rc: r.status, out: `${r.stdout}${r.stderr}` }
+    }
+    const r = run(path.join(tree, 'bin/helpers/full-run.mjs'), 'render')
+    expect(r.out).toContain('render: green')
+    expect(r.rc).toBe(0)
+    expect(run(path.join(tree, 'bin/helpers/gate.mjs'), 'show').out).toContain(
+      'full-run render'
+    )
+  })
 })
