@@ -23,7 +23,6 @@ vi.mock('@/hooks/useAgentAvatars', () => ({ useAgentAvatars: () => ({}) }))
 vi.mock('@/lib/traffic', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/traffic')>()),
   reportArrival: async () => false,
-  reportWelcomeStep: async () => false,
 }))
 /* The acceptance verdicts are the server's (production, unstubbed): none here. */
 vi.mock('@/hooks/useAgentAcceptance', async importOriginal => ({
@@ -45,9 +44,7 @@ vi.setConfig({ testTimeout: 30_000 })
 
 async function freshMemory() {
   vi.resetModules()
-  const memory = await import('@/components/Navigation/RouteMemory')
-  const { markWelcomed } = await import('@/lib/welcomeMemory')
-  return { ...memory, markWelcomed }
+  return await import('@/components/Navigation/RouteMemory')
 }
 
 function WhereAmI({ report }: { report: (path: string) => void }) {
@@ -117,14 +114,6 @@ describe('the first launch', () => {
     expect(await landing()).toBe('/feed')
   })
 
-  it('does not greet twice in one session -- the header logo links to "/"', async () => {
-    const memory = await freshMemory()
-    memory.markWelcomed()
-    // Even when the write to storage was lost.
-    window.localStorage.clear()
-    expect(await landing(memory)).toBe('/feed')
-  })
-
   it('does not greet on every launch when storage cannot be written', async () => {
     const write = vi
       .spyOn(Storage.prototype, 'setItem')
@@ -140,93 +129,5 @@ describe('the first launch', () => {
 
   it('keeps "greeted" through the storage reset', () => {
     expect(survivesStorageReset(STORAGE_KEYS.welcomeSeen)).toBe(true)
-  })
-})
-
-describe('the welcome screen', () => {
-  let host: HTMLDivElement
-  let root: Root | null = null
-
-  beforeEach(() => {
-    window.localStorage.clear()
-    host = document.createElement('div')
-    document.body.appendChild(host)
-  })
-
-  afterEach(() => {
-    act(() => root?.unmount())
-    root = null
-    host.remove()
-    window.localStorage.clear()
-  })
-
-  async function render() {
-    const { WelcomePage } = await import('@/pages/Welcome')
-    root = createRoot(host)
-    await act(async () => {
-      root!.render(
-        <MemoryRouter initialEntries={['/welcome']}>
-          <WelcomePage />
-        </MemoryRouter>
-      )
-    })
-  }
-
-  it('marks the person greeted as soon as it is shown', async () => {
-    await render()
-    expect(window.localStorage.getItem(STORAGE_KEYS.welcomeSeen)).toBe('1')
-  })
-
-  it('offers all agents for the one price and no other', async () => {
-    await render()
-    const card = host.querySelector('[data-testid="all-agents"]')
-    expect(card).not.toBeNull()
-    const text = (host.textContent ?? '').replace(/[\s,\u00a0\u202f]/g, '')
-    expect(text).toContain('10000')
-    expect(text).not.toMatch(/6250|12500|\$1/)
-  })
-
-  it('never says "exchange" (325-FZ art. 9)', async () => {
-    await render()
-    expect(host.textContent).not.toMatch(/бирж|exchange/i) // cyrillic-ok
-  })
-
-  it('always has a way out to the market and to the feed', async () => {
-    await render()
-    const targets = [...host.querySelectorAll('a')].map(a =>
-      a.getAttribute('href')
-    )
-    expect(targets).toContain('/agents')
-    expect(targets).toContain('/feed')
-  })
-
-  it('lets a person skip from the first screen, not only from the bottom', async () => {
-    await render()
-    const skip = host.querySelector('.welcome-topline a[href="/feed"]')
-    expect(skip).not.toBeNull()
-    expect(skip?.getAttribute('aria-label')).toMatch(/ленту/) // cyrillic-ok
-  })
-
-  it('names every section by its own heading', async () => {
-    await render()
-    const sections = host.querySelectorAll('section')
-    expect(sections.length).toBeGreaterThan(0)
-    for (const section of sections) {
-      const id = section.getAttribute('aria-labelledby')
-      expect(id, section.className).toBeTruthy()
-      expect(host.querySelector(`#${id}`)?.tagName).toBe('H2')
-    }
-  })
-
-  it('says what happens after "Order", in three steps', async () => {
-    await render()
-    expect(host.querySelectorAll('.welcome-steps li')).toHaveLength(3)
-  })
-
-  it('asks the team through a real link, so a browser or the game frame can follow it', async () => {
-    await render()
-    const ask = host.querySelector('.all-agents a[target="_blank"]')
-    expect(ask?.tagName).toBe('A')
-    expect(ask?.getAttribute('href')).toMatch(/^https:\/\/t\.me\//)
   })
 })

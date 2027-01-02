@@ -146,18 +146,6 @@
   }
 }
 
-/* The page's own top line stays above the particles, its pinned bar below. */
-.welcome-page .cosmic {
-  --cosmic-floor: 148px;
-
-  margin-top: -72px;
-}
-
-.welcome-page:has(.cosmic) .welcome-topline {
-  position: relative;
-  z-index: 3;
-}
-
 /* The sign-in is the stage and nothing else. */
 .is-entrance:has(.cosmic) {
   /* The app's tab bar stands over the foot of this page. */

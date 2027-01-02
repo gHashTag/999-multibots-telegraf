@@ -1,12 +1,11 @@
 import { STORAGE_KEYS } from '@vibee/atoms'
 
 /**
- * Read once, when the module loads -- before any redirect can write the flag,
- * like RouteMemory's REMEMBERED -- and updated in memory by markWelcomed(),
- * or the header logo (a link to "/") would send a person back to the
- * greeting for the rest of their first session.
+ * Read once, when the module loads, like RouteMemory's REMEMBERED. The welcome
+ * page is a document of its own and writes the flag itself, so the next load of
+ * the app reads it from storage.
  */
-let welcomed = readWelcomed()
+const welcomed = readWelcomed()
 
 /**
  * Storage that cannot be read, or cannot be written, counts as "already
@@ -24,17 +23,6 @@ function readWelcomed(): boolean {
     return false
   } catch {
     return true
-  }
-}
-
-/** The welcome screen was shown: remember it for this session and the next. */
-export function markWelcomed(): void {
-  welcomed = true
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1')
-  } catch {
-    // This session already knows; the next launch reads storage that cannot
-    // be written as "greeted" too, so the screen cannot loop.
   }
 }
 

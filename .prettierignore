@@ -15,3 +15,6 @@ deployment/queen-watch/schema-baseline.json
 apps/vibee-editor/player/src/vendor/
 apps/vibee-editor/player/public/kit/deck/
 apps/vibee-editor/player/public/door/
+
+# Built by the apps factory and named by a hash of its bytes: never reformatted.
+apps/vibee-editor/player/public/generated/

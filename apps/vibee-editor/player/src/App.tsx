@@ -7,6 +7,7 @@ import {
   Navigate,
   Link,
   useLocation,
+  useParams,
 } from 'react-router-dom'
 import { useAtomValue } from 'jotai'
 import { LanguageProvider, useLanguage } from '@/hooks/useLanguage'
@@ -35,6 +36,7 @@ import { TelegramLoginButton } from '@/components/Auth/TelegramLoginButton'
 import '@/components/Kit/kit.css'
 import { FirstScreen } from '@/components/Welcome/FirstScreen'
 import { currentDoor } from '@/lib/door'
+import { doorId } from '../../packages/vibee-atoms/src/welcome-doors'
 import '@/components/Passport/Passport.css'
 import { EmbedGuestGate } from '@/components/Navigation/EmbedGuestGate'
 import './App.css'
@@ -44,7 +46,6 @@ const HomePage = lazy(() => import('@/pages/Home'))
 const EditorPage = lazy(() => import('@/pages/Editor'))
 const ChatPage = lazy(() => import('@/pages/Chat'))
 const AgentsPage = lazy(() => import('@/pages/Agents'))
-const WelcomePage = lazy(() => import('@/pages/Welcome'))
 const RoadMapPage = lazy(() => import('@/pages/RoadMap'))
 const AgentHarnessPage = lazy(() => import('@/pages/AgentHarness'))
 const AgentDashboardPage = lazy(() => import('@/pages/AgentDashboard'))
@@ -220,6 +221,26 @@ function ProfileNeedsSignIn() {
 }
 
 /**
+ * THE FIRST PAGE IS A DOCUMENT OF ITS OWN (welcome/specs/welcome.t27, built
+ * into public/generated), so the app leaves for it, keeping the query and
+ * Telegram's launch data. Without a server that answers the address (vite
+ * dev) the app is loaded there again, and then the built file is asked for by
+ * name instead of going round in a circle.
+ */
+function ToWelcome() {
+  const door = doorId(useParams().door)
+  useEffect(() => {
+    const address = door ? `/welcome/${door}` : '/welcome'
+    const [entry] = performance.getEntriesByType?.('navigation') ?? []
+    const again = entry && new URL(entry.name).pathname === address
+    const file = `/generated/welcome${door ? `-${door}` : ''}.html`
+    const to = again ? file : address
+    window.location.replace(to + window.location.search + window.location.hash)
+  }, [door])
+  return <PageLoader />
+}
+
+/**
  * THE ROUTE TABLE, ON ITS OWN.
  *
  * Exported so a test can mount it inside a MemoryRouter and ask "where does
@@ -355,9 +376,9 @@ function RouteTable() {
       {/* One group, read-only: what was said and who said it (#2950). */}
       <Route path="/crm/g/:chatId/chat" element={<CrmGroupPage />} />
       <Route path="/templates" element={<TemplatesPage />} />
-      <Route path="/welcome" element={<WelcomePage />} />
+      <Route path="/welcome" element={<ToWelcome />} />
       <Route path="/welcome/map" element={<RoadMapPage />} />
-      <Route path="/welcome/:door" element={<WelcomePage />} />
+      <Route path="/welcome/:door" element={<ToWelcome />} />
       <Route path="/agents" element={<AgentsPage />} />
       <Route path="/agents/connect" element={<AgentHarnessPage />} />
       <Route path="/agents/:agentId/work" element={<ChatPage />} />

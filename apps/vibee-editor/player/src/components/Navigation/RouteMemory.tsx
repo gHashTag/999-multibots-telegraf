@@ -37,7 +37,7 @@ import {
 
 /**
  * THE FIRST SCREEN OF A FIRST LAUNCH: who we are and what is sold
- * (pages/Welcome.tsx). Shown once; the page sets the flag as it opens
+ * (welcome/specs/welcome.t27). Shown once; the page sets the flag as it opens
  * (lib/welcomeMemory.ts).
  */
 export const WELCOME = '/welcome'

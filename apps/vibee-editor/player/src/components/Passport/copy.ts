@@ -1,4 +1,4 @@
-/** The passport's words, both languages side by side (as pages/Welcome.tsx). */
+/** The passport's words, both languages side by side (as the profile screens). */
 import type { Language } from '@/hooks/useLanguage'
 
 const en = {
