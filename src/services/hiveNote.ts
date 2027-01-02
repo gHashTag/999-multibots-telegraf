@@ -21,7 +21,7 @@ import type { SweepOutcome } from './crmProactive'
  */
 const BASE =
   process.env.RENDER_BASE_URL ||
-  'https://app.t27.ai'
+  'https://vibee-render-production.up.railway.app'
 const TIMEOUT_MS = 10_000
 
 export type HiveNote = {

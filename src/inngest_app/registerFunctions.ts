@@ -34,7 +34,6 @@ import {
 // Training Functions
 import { morphImages } from './functions/training/morphImages'
 import { checkStuckTrainings } from './functions/training/checkStuckTrainings'
-import { renderJobWatchdog } from './functions/render/renderJobWatchdog'
 import { welcomeAvatarGeneration } from './functions/welcomeAvatarGeneration'
 // Обработчик завершения обучения. Живой путь v1 (generateModelTrainingFunction)
 // регистрирует webhook Replicate, тот шлёт model/training.completed — но
@@ -125,7 +124,6 @@ const allFunctionsRaw = [
   // self-terminating and there is no refund path, so it cannot loop or
   // double-pay. See docs/audit/feature-inventory.md.
   checkStuckTrainings,
-  renderJobWatchdog,
 
   // Webhook guard (1)
   validateWebhookBeforeGeneration,

@@ -44,15 +44,6 @@ export const ROOT_VERBS = [
   'ingest',
   'plan',
   /*
-   * THE QUEUE OF DRAFTS WAITING FOR THE OWNER'S PRESS.
-   *
-   * The moderation gate (spec crm-autosend-moderation-gate) closes every
-   * auto-send by default, so prepared cards pile up here until a hand
-   * presses. The queue is the gate's visible half: what the owner can
-   * approve one press at a time.
-   */
-  'queue',
-  /*
    * The morning post for the room: the owner reads the exact words and
    * presses. Nothing else writes to a room of people.
    */
@@ -113,7 +104,7 @@ export const SCOPE_VERBS = [
 ] as const
 
 export const CRM_ROOT_RE =
-  /^crm:(menu|auto|autooff|leads|summary|sweep|model|ingest|plan|queue|halt|room)$/
+  /^crm:(menu|auto|autooff|leads|summary|sweep|model|ingest|plan|halt|room)$/
 export const CRM_LEAD_RE =
   /^crm:(lead|prep|gift|later|refuse!?|drop!?|undrop|back|unmute|mute):(\d{5,15})$/
 export const CRM_SCOPE_RE =
@@ -245,7 +236,6 @@ export function rootMenu(
       btn('🗓 План', crmCallback('plan')),
       btn('🧠 Модель', crmCallback('model')),
     ],
-    [btn('📋 Очередь', crmCallback('queue'))],
     [btn('📥 Загрузить переписку', crmCallback('ingest'))],
   ])
 }

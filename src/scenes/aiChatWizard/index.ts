@@ -14,7 +14,6 @@ import { isRussianFromState } from '@/helpers/centralizedLanguage'
 import {
   chatWithAI,
   ChatMessage,
-  CHAT_MODES,
   AI_CHAT_MODELS,
   getModelLabel,
 } from '@/services/aiChatService'
@@ -25,29 +24,26 @@ import {
 } from '@/services/chatMemoryService'
 import { sendGenericErrorMessage } from '@/navigation'
 import { logger } from '@/utils/logger'
-import { isUserBotOwner } from '@/core/supabase/getOwnedBots'
-import { withTimeout } from '@/core/bot/launchWhenItAnswers'
 
 /** Resolve bot_name for memory scoping. */
 function botName(ctx: MyContext): string {
   return ctx.botInfo?.username ?? 'default'
 }
 
-// Step 1: Welcome + mode selection
+// Step 1: Welcome + model selection
 const welcomeStep = async (ctx: MyContext) => {
   const isRu = isRussianFromState(ctx)
 
   ctx.session.wizardData = {
     chatHistory: [] as ChatMessage[],
-    selectedMode: 'default',
-    selectedModel: 'deepseek',
+    selectedModel: AI_CHAT_MODELS.gpt4.id,
   }
 
   const keyboard = Markup.inlineKeyboard([
-    ...Object.entries(CHAT_MODES).map(([key, mode]) => [
+    ...Object.entries(AI_CHAT_MODELS).map(([key, m]) => [
       Markup.button.callback(
-        isRu ? mode.label_ru : mode.label_en,
-        `ai_chat_mode_${key}`
+        isRu ? m.label_ru : m.label_en,
+        `ai_chat_model_${key}`
       ),
     ]),
     [
@@ -70,48 +66,15 @@ const welcomeStep = async (ctx: MyContext) => {
 
   await ctx.reply(
     isRu
-      ? '🤖 AI Ассистент (powered by Hermes)\nЯ помню наши предыдущие разговоры и учусь на ваших запросах.\n\nВыберите режим общения:'
-      : '🤖 AI Assistant (powered by Hermes)\nI remember our previous conversations and learn from your requests.\n\nSelect a chat mode:',
+      ? '🤖 AI Ассистент (powered by Hermes)\nЯ помню наши предыдущие разговоры и учусь на ваших запросах.\n\nВыберите модель ИИ для общения:'
+      : '🤖 AI Assistant (powered by Hermes)\nI remember our previous conversations and learn from your requests.\n\nSelect an AI model to chat with:',
     keyboard
   )
 
   return ctx.wizard.next()
 }
 
-// Step 2: Model selection after mode is chosen
-const modelStep = async (ctx: MyContext) => {
-  const isRu = isRussianFromState(ctx)
-
-  const keyboard = Markup.inlineKeyboard([
-    ...Object.entries(AI_CHAT_MODELS).map(([key, model]) => [
-      Markup.button.callback(
-        isRu ? model.label_ru : model.label_en,
-        `ai_chat_model_${key}`
-      ),
-    ]),
-    [
-      Markup.button.callback(
-        isRu ? '🔄 Выбрать другой режим' : '🔄 Choose different mode',
-        'ai_chat_restart'
-      ),
-    ],
-  ])
-
-  await ctx.reply(
-    (isRu
-      ? `Выберите модель для режима "${CHAT_MODES[ctx.session.wizardData?.selectedMode ?? 'default'].label_ru}"`
-      : `Select a model for "${CHAT_MODES[ctx.session.wizardData?.selectedMode ?? 'default'].label_en}"`) +
-      ':\n\n' +
-      '🧠 **GPT-4.1 Mini** - General purpose model\n' +
-      '🤖 **DeepSeek** - Coding assistant model\n' +
-      '📝 **Claude Sonnet** - Creative writing model',
-    keyboard
-  )
-
-  return ctx.wizard.next()
-}
-
-// Step 3: Conversation loop - receive text, send to AI, reply
+// Step 2: Conversation loop - receive text, send to AI, reply
 const conversationStep = async (ctx: MyContext) => {
   const isRu = isRussianFromState(ctx)
 
@@ -141,10 +104,7 @@ const conversationStep = async (ctx: MyContext) => {
 
   const wizardData = ctx.session.wizardData || {}
   const history: ChatMessage[] = wizardData.chatHistory || []
-  const mode = CHAT_MODES[wizardData.selectedMode ?? 'default']
-  const modelId: string = wizardData.selectedModel
-    ? AI_CHAT_MODELS[wizardData.selectedModel].id
-    : AI_CHAT_MODELS.deepseek.id
+  const model: string = wizardData.selectedModel || AI_CHAT_MODELS.gpt4.id
   const tid = String(ctx.from?.id ?? '')
 
   // In-flight guard: conversationStep calls the paid chatWithAI (a Replicate
@@ -169,18 +129,14 @@ const conversationStep = async (ctx: MyContext) => {
   const thinkingMsg = await ctx.reply(isRu ? '🤔 Думаю...' : '🤔 Thinking...')
 
   try {
-    // Resolve {{model}} placeholder in system prompt
-    const systemPromptContent = mode.systemPrompt.replace(
-      /\{\{model\}\}/g,
-      modelId
-    )
     const systemPrompt: ChatMessage = {
       role: 'system',
-      content: systemPromptContent,
+      content:
+        'You are a helpful AI assistant (Hermes). You have persistent memory of previous conversations. Reply in the same language the user writes in.',
     }
 
     // chatWithAI now loads DB history and saves messages automatically
-    const response = await chatWithAI([systemPrompt, ...history], modelId, {
+    const response = await chatWithAI([systemPrompt, ...history], model, {
       telegramId: tid,
       botName: botName(ctx),
     })
@@ -204,13 +160,12 @@ const conversationStep = async (ctx: MyContext) => {
     history.push({ role: 'assistant', content: answer })
     ctx.session.wizardData = { ...wizardData, chatHistory: history }
 
-    // Delete "thinking" message and send response with mode and model tags
+    // Delete "thinking" message and send response with model tag
     await ctx.telegram
       .deleteMessage(ctx.chat!.id, thinkingMsg.message_id)
       .catch(() => {})
-    const modeTag = `[${isRu ? mode.label_ru : mode.label_en}]`
-    const modelTag = `[${isRu ? getModelLabel(modelId) : getModelLabel(modelId)}]`
-    const fullReply = `${answer}\n\n_${modeTag} / ${modelTag}_`
+    const modelTag = `[${getModelLabel(model)}]`
+    const fullReply = `${answer}\n\n_${modelTag}_`
     // Buttons under every model answer: the person taps, not types.
     const kb = standardButtons(isRu, { app: ctx.chat?.type === 'private' })
     await ctx
@@ -219,7 +174,7 @@ const conversationStep = async (ctx: MyContext) => {
         reply_markup: kb.reply_markup,
       })
       .catch(async () => {
-        await ctx.reply(`${answer}\n\n${modeTag} / ${modelTag}`, kb)
+        await ctx.reply(`${answer}\n\n${modelTag}`, kb)
       })
   } catch (error) {
     await ctx.telegram
@@ -239,81 +194,8 @@ const conversationStep = async (ctx: MyContext) => {
 export const aiChatWizard = new Scenes.WizardScene<MyContext>(
   ModeEnum.AiChat,
   welcomeStep,
-  modelStep,
   conversationStep
 )
-
-// Mode selection action handlers
-Object.entries(CHAT_MODES).forEach(([key, mode]) => {
-  aiChatWizard.action(`ai_chat_mode_${key}`, async ctx => {
-    await ctx.answerCbQuery()
-
-    const isRu = isRussianFromState(ctx)
-    const tid = String(ctx.from?.id ?? '')
-
-    // FPGA mode requires bot ownership — server-side guard,
-    // cannot be bypassed by forging callback data. Fail closed.
-    // The check is bounded by a 5 s timeout so a hung Supabase cannot
-    // stall the wizard indefinitely.
-    let ownershipError = false
-    if (mode.id === 'fpga') {
-      let allowed = false
-      try {
-        allowed = await withTimeout(isUserBotOwner(tid), 5_000)
-      } catch {
-        // Timeout or Supabase failure — distinguish from "not an owner".
-        ownershipError = true
-        allowed = false
-      }
-      if (ownershipError) {
-        await ctx.reply(
-          isRu
-            ? '⚠️ Не удалось проверить права доступа к FPGA-режиму. Попробуйте позже.'
-            : '⚠️ Could not verify FPGA access rights. Please try again later.'
-        )
-        return
-      }
-      if (!allowed) {
-        await ctx.reply(
-          isRu
-            ? '🔒 **FPGA-режим доступен только владельцу бота**\n\n' +
-                'FPGA-режим даёт доступ к инструментам тернарного квантования моделей для Artix-7.\n\n' +
-                'Для доступа нужно владеть хотя бы одним ботом на платформе.'
-            : '🔒 **FPGA mode is for bot owners only**\n\n' +
-                'FPGA mode gives access to ternary quantization tools for Artix-7.\n\n' +
-                'You need to own at least one bot on the platform.'
-        )
-        return
-      }
-    }
-
-    const wizardData = ctx.session.wizardData || {}
-    wizardData.selectedMode = mode.id
-
-    // Load previous conversation from DB instead of starting empty
-    const dbHistory = await loadHistory(tid, botName(ctx))
-    wizardData.chatHistory = dbHistory.map(h => ({
-      role: h.role,
-      content: h.content,
-    }))
-
-    ctx.session.wizardData = wizardData
-
-    const memNote =
-      dbHistory.length > 0
-        ? isRu
-          ? `\n\nЗагружено ${dbHistory.length} сообщений из памяти.`
-          : `\n\nLoaded ${dbHistory.length} messages from memory.`
-        : ''
-
-    await ctx.reply(
-      (isRu ? `Режим: ${mode.label_ru}` : `Mode: ${mode.label_en}`) +
-        memNote +
-        (isRu ? '\n\nТеперь выберите модель:' : '\n\nNow select a model:'),
-      Markup.keyboard([[isRu ? '🏠 Главное меню' : '🏠 Main menu']]).resize()
-    )
-  })
-})
 
 // Model selection action handlers
 Object.entries(AI_CHAT_MODELS).forEach(([key, model]) => {
@@ -321,19 +203,17 @@ Object.entries(AI_CHAT_MODELS).forEach(([key, model]) => {
     await ctx.answerCbQuery()
 
     const isRu = isRussianFromState(ctx)
+    const tid = String(ctx.from?.id ?? '')
     const wizardData = ctx.session.wizardData || {}
-    wizardData.selectedModel = key
-    ctx.session.wizardData = wizardData
-
-    const mode = CHAT_MODES[wizardData.selectedMode ?? 'default']
+    wizardData.selectedModel = model.id
 
     // Load previous conversation from DB instead of starting empty
-    const tid = String(ctx.from?.id ?? '')
     const dbHistory = await loadHistory(tid, botName(ctx))
     wizardData.chatHistory = dbHistory.map(h => ({
       role: h.role,
       content: h.content,
     }))
+
     ctx.session.wizardData = wizardData
 
     const memNote =
@@ -345,21 +225,12 @@ Object.entries(AI_CHAT_MODELS).forEach(([key, model]) => {
 
     await ctx.reply(
       (isRu
-        ? `Режим: ${mode.label_ru}, модель: ${model.label_ru}`
-        : `Mode: ${mode.label_en}, model: ${model.label_en}`) +
-        memNote +
-        (isRu
-          ? '\n\nОтправьте сообщение для начала диалога.'
-          : '\n\nSend a message to start chatting.'),
+        ? `Модель: ${model.label_ru}\n\nОтправьте сообщение для начала диалога.`
+        : `Model: ${model.label_en}\n\nSend a message to start chatting.`) +
+        memNote,
       Markup.keyboard([[isRu ? '🏠 Главное меню' : '🏠 Main menu']]).resize()
     )
   })
-})
-
-// Restart mode selection
-aiChatWizard.action('ai_chat_restart', async ctx => {
-  await ctx.answerCbQuery()
-  return ctx.wizard.selectStep(0)
 })
 
 // Clear history action

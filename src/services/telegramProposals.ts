@@ -31,7 +31,7 @@ import type { InlineKeyboardButton } from 'telegraf/types'
 import { logger } from '@/utils/logger'
 import { rewriteRow, rewriteStyleRows } from '@/navigation/helpers/rewriteMenu'
 
-const BASE = 'https://app.t27.ai'
+const BASE = 'https://vibee-render-production.up.railway.app'
 
 /** Callback prefixes. Kept short: Telegram allows 64 bytes of callback data. */
 export const PROPOSAL_OK = 'tgp:ok:'
@@ -151,7 +151,7 @@ const CARD_WHAT_CHARS = 300
 const THEIR_WORDS_CHARS = 160
 const cardLeads = new Map<
   string,
-  { lead: string; what: string; at: number; until: number; secret?: string }
+  { lead: string; what: string; at: number; until: number }
 >()
 
 const draftWords = (p: { what?: string; media?: BotMedia }): string => {
@@ -172,12 +172,6 @@ export function rememberCard(p: {
   media?: BotMedia
   /** When the card stops being pressable, as the render reported it. */
   expiresAt?: number
-  /**
-   * The one-time secret riding in the card's buttons. Stored so the
-   * moderation queue can re-issue the same two buttons; still never sent
-   * anywhere by itself.
-   */
-  secret?: string
 }): void {
   const lead = cardLeadOf(p)
   if (!lead) return
@@ -193,54 +187,7 @@ export function rememberCard(p: {
     if (oldest === undefined) break
     cardLeads.delete(oldest)
   }
-  cardLeads.set(p.id, {
-    lead,
-    what: draftWords(p),
-    at: now,
-    until,
-    secret: p.secret,
-  })
-}
-
-/**
- * THE QUEUE THE OWNER READS: every card still waiting for its press.
- *
- * Backed by the same memo the rewrite press reads, so the queue and the
- * cards agree on what is pending and what has been answered. Oldest first:
- * the person who has waited longest is answered first.
- */
-export function listPendingCards(): Array<{
-  id: string
-  lead: string
-  what: string
-  at: number
-  until: number
-  secret?: string
-}> {
-  const now = Date.now()
-  const rows: Array<{
-    id: string
-    lead: string
-    what: string
-    at: number
-    until: number
-    secret?: string
-  }> = []
-  for (const [id, v] of cardLeads) {
-    if (now > v.until) {
-      cardLeads.delete(id)
-      continue
-    }
-    rows.push({
-      id,
-      lead: v.lead,
-      what: v.what,
-      at: v.at,
-      until: v.until,
-      secret: v.secret,
-    })
-  }
-  return rows.sort((a, b) => a.at - b.at)
+  cardLeads.set(p.id, { lead, what: draftWords(p), at: now, until })
 }
 
 export function takeCardLead(id: string): string | null {

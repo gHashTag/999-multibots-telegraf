@@ -28,7 +28,7 @@ export async function renderOnServer(params: {
   timeoutMs?: number
 }): Promise<RemoteRenderResult> {
   // '' when nothing names the render: no literal host at the end of the
-  // chain, so "not configured" stays a refusal (the decommissioned .shop VPS host class).
+  // chain, so "not configured" stays a refusal (three-head-dragon.shop class).
   const base = renderBaseUrl()
   if (!base) {
     throw new Error(

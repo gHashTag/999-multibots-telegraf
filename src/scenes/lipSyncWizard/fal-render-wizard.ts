@@ -777,7 +777,6 @@ export const falRenderWizard = new Scenes.WizardScene<MyContext>(
           falApiKey: ctx.session.aiReelsRender.falApiKey,
           falResolution: ctx.session.aiReelsRender.falResolution,
           botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
-          costStars: estimatedCost,
         }
       )
 

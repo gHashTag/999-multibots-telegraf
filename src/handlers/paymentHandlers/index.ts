@@ -57,7 +57,7 @@ export async function postStarPaid(payload: string): Promise<{
   amount?: number
 }> {
   const target = new URL(
-    'https://app.t27.ai/api/star-paid'
+    'https://vibee-render-production.up.railway.app/api/star-paid'
   )
   const r = await fetch(target, {
     method: 'POST',
@@ -97,7 +97,7 @@ export async function postStarsCredit(payment: {
   amount: number
 }): Promise<{ ok: boolean; credited?: boolean; reason?: string }> {
   const target = new URL(
-    'https://app.t27.ai/api/stars/credit'
+    'https://vibee-render-production.up.railway.app/api/stars/credit'
   )
   const r = await fetch(target, {
     method: 'POST',

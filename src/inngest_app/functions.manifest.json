@@ -141,8 +141,7 @@
       "control": "spec+code",
       "export": "generateAdvancedLoopingVideoFunction",
       "notes": [
-        "on_failure: log -> admin-telegram (onFailure handler added in this PR)",
-        "2026-10-09: the delivery bot is resolved from event.data.bot_name (getBotByName; token stays in env); bot_token in the payload is honoured only as a deprecated fallback with a warning. Spec: t27 specs/functions/reels-loop-generate.t27"
+        "on_failure: log -> admin-telegram (onFailure handler added in this PR)"
       ]
     },
     {
@@ -297,32 +296,6 @@
         "safe mode: send-completion-events is skipped (fan-out to training-model-complete would message users)",
         "probe 2026-09-10: same work as the 30-min cron; send-completion-events is skipped in safe mode",
         "Replicate 404 for a training id: the row is retired (status failed, error names training-stuck-check), one warn to admin, no event and no user message; skipped in safe mode. Before: the same 404 was logged every 30 min (rows from 2025-12-02 still alerting 2026-09-10)"
-      ]
-    },
-    {
-      "id": "render-job-watchdog",
-      "legacy_id": "",
-      "domain": "render",
-      "trigger": "cron",
-      "event": "",
-      "legacy_events": [],
-      "cron": "*/10 * * * *",
-      "tz": "UTC",
-      "file": "src/inngest_app/functions/render/renderJobWatchdog.ts",
-      "steps": ["find-stuck-render-jobs", "notify-stuck-render-jobs"],
-      "retries": 2,
-      "on_failure": "admin-telegram",
-      "side_effects": ["messages-user", "messages-admin"],
-      "guard": "none",
-      "safe_probe": "{}",
-      "probe_result": "not-deployed",
-      "probe_expect": "COMPLETED",
-      "deployed_2026_09_09": false,
-      "control": "spec+code",
-      "export": "renderJobWatchdog",
-      "notes": [
-        "#4178: scans videoTaskStore every 10 min; a task undelivered after 30 min gets one user notice + one admin alert per process",
-        "money contract: the watchdog NEVER refunds -- delivery deletes the store entry, so presence means 'not delivered YET'; a late webhook after a watchdog refund would mint. Refunds stay on definitive failure events (#4176, #4184)"
       ]
     },
     {
@@ -521,8 +494,7 @@
         "validate-input",
         "check-permissions",
         "fetch-users",
-        "send-batch-${firstId}",
-        "pause-after-${firstId}",
+        "send-messages",
         "analyze-results"
       ],
       "retries": 3,
@@ -539,8 +511,7 @@
         "file corrected: '(empty)' -> 'src/inngest_app/functions/broadcast/broadcastMessage.ts'",
         "steps re-extracted from code: [] -> ['validate-input', 'check-permissions', 'fetch-users', 'send-messages', 'analyze-results']",
         "retries: None -> 3 (null = SDK default)",
-        "on_failure: log -> admin-telegram (onFailure handler added in this PR)",
-        "2026-09-17: send-messages split into send-batch-${firstId} steps of 25 recipients with pause-after-${firstId} sleeps between them; concurrency 1 per bot_name; the service receives the batch as recipients and waits out Telegram 429 retry_after instead of failing the batch. Spec: t27 specs/functions/broadcast-message-send.t27"
+        "on_failure: log -> admin-telegram (onFailure handler added in this PR)"
       ]
     },
     {
@@ -663,8 +634,7 @@
       "control": "spec+code",
       "export": "generateContentScripts",
       "notes": [
-        "on_failure: log -> admin-telegram (onFailure handler added in this PR)",
-        "2026-10-09: openai_api_key removed from the event schema (zod strips it); the key comes from OPENAI_API_KEY inside transcribe-audio and generate-scripts. Spec: t27 specs/functions/content-scripts-generate.t27"
+        "on_failure: log -> admin-telegram (onFailure handler added in this PR)"
       ]
     },
     {

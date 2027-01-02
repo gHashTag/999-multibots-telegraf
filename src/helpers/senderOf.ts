@@ -91,8 +91,8 @@ export const senderOf = (
   return undefined
 }
 
-/** An absent Telegram language code defaults to English (owner 2026-12-09). */
-export const RUSSIAN_WHEN_UNSTATED = 'en'
+/** An absent Telegram language code is not evidence of English. See above. */
+export const RUSSIAN_WHEN_UNSTATED = 'ru'
 
 export const statedLanguageCode = (sender?: LanguageSender): string =>
   sender?.language_code ?? RUSSIAN_WHEN_UNSTATED

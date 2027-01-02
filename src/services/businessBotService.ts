@@ -7,7 +7,6 @@
  * via the business connection so the message appears FROM the owner.
  */
 
-import { mayOfferLink } from '@/spec/guest-welcome.logic'
 import { Telegraf } from 'telegraf'
 import { dmLeadMenu, takeoverMenu } from '@/navigation/helpers/crmMenu'
 import { clientStopMenu } from '@/navigation/helpers/clientStopMenu'
@@ -29,10 +28,6 @@ import {
   releaseOwnerNotice,
   claimClientAck,
 } from '@/services/assistantOptOut'
-import {
-  classifyBusinessMessage,
-  recordBusinessAgentSend,
-} from '@/services/businessAgentSends'
 import {
   type LookOption,
   parseLookOffers,
@@ -474,8 +469,6 @@ export function customerMedia(msg: BusinessMessage): CustomerMedia | undefined {
   return undefined
 }
 const LEAD_START_PARAM = 'dm'
-/** The one label the business-DM row into the bot carries. */
-const OPEN_IN_BOT = '🚀 Открыть в боте'
 
 export function escapeHtml(text: string): string {
   return text
@@ -485,67 +478,12 @@ export function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;')
 }
 
-/**
- * A door only when THE ANSWER names one.
- *
- * Owner, 2026-12-05: the constant "Open in bot" under every reply made the
- * agent look dumb -- a row that is always there tells nothing. Now the row
- * exists only when this very answer gives the person a real place to go:
- *
- * - the answer links a screen of this bot's app (`?start=app_<route>` or
- *   `?startapp=<route>`, already rewritten by rewriteAppUrls) -- the button
- *   opens exactly that screen;
- * - otherwise the GUEST'S OWN words are about one of the services (the same
- *   stem matcher the inline query uses) -- the button opens that scene.
- *
- * Until 2026-12-28 the matcher read the ANSWER, and ordinary words like
- * "text" and "photo" put a button under 27 answers of 56, seven times the very
- * same one twice running. Who may get a link and how often is a rule of
- * automation/guest-welcome.t27; this only finds the link.
- */
-export function replyButton(
-  botUsername: string,
-  reply: string,
-  asked = '',
-  hoursSince: (url: string) => number | null = () => null
-): { text: string; url: string } | null {
-  const appLink = reply.match(
-    new RegExp(
-      `https://t\\.me/${botUsername}\\?(?:start=app_[A-Za-z0-9_-]+|startapp=[A-Za-z0-9_-]+)`
-    )
-  )?.[0]
-  // The matcher answers "every card" when a message has no word to search by
-  // ("ok", "yes", a smile): that names nothing.
-  const named = matchCards(asked)
-  const [card] =
-    named.length === matchCards('').length
-      ? []
-      : named.filter(c => c.key !== 'chat')
-  const url = appLink ?? (card ? deepLink(botUsername, card) : null)
-  if (!url) return null
-  const hours = hoursSince(url)
-  return mayOfferLink(
-    Boolean(card),
-    Boolean(appLink),
-    hours === null,
-    hours ?? 0
-  )
-    ? { text: OPEN_IN_BOT, url }
-    : null
-}
-
-/** chat + link -> when it last stood under an answer. A restart forgets, and then a link may be offered once more. */
-const linkOfferedAt = new Map<string, number>()
-const LINKS_KEPT = 5000 // t27-plumbing: the size of a cache in memory
-function rememberLink(chat: string, url: string): void {
-  linkOfferedAt.delete(`${chat} ${url}`)
-  linkOfferedAt.set(`${chat} ${url}`, Date.now())
-  if (linkOfferedAt.size > LINKS_KEPT)
-    linkOfferedAt.delete(linkOfferedAt.keys().next().value as string)
-}
-function hoursSinceLink(chat: string, url: string): number | null {
-  const at = linkOfferedAt.get(`${chat} ${url}`)
-  return at === undefined ? null : Math.floor((Date.now() - at) / 3_600_000)
+/** The button under every AI reply: the service the customer asked about, or the bot itself. */
+export function replyButtonUrl(botUsername: string, text: string): string {
+  const card = matchCards(text)[0]
+  return card
+    ? deepLink(botUsername, card)
+    : `https://t.me/${botUsername}?start=${LEAD_START_PARAM}`
 }
 
 export function buildLeadNotification(
@@ -634,15 +572,15 @@ const SALES_PROMPT = [
   '- У этих услуг тарифов и подписок НЕТ. Оплата — токенами за звёзды Telegram, счёт приходит',
   '  прямо в этот чат. НЕ ПРЕДЛАГАЙ ОПЛАТУ ПЕРВЫМ — клиент должен захотеть сам.',
   '  Не называй сумм по памяти: только если человек САМ хочет оплатить или',
-  '  спрашивает цену — скажи, что счёт придёт следующим сообщением.',
+  '  спрашивает цену — скажи, что счёт придёт следующим сообщением, и предложи',
+  '  открыть бота (кнопка ниже).',
   '- Про другой продукт владельца (игра, приложение, бот по ссылке) цен не называй',
   '  и пакеты токенов к нему не прикладывай: скажи, что уточнишь у владельца.',
   '',
   'Правила:',
   '- Будь дружелюбным и кратким (2-4 предложения).',
   '- Отвечай на языке клиента.',
-  '- Если спрашивают о функции — ответь по существу здесь, в чате. Бота и ссылку сам',
-  '  не предлагай и не повторяй: кнопку ставит система, когда человек об этом просит.',
+  '- Если спрашивают о функции — предложи попробовать в боте.',
   '- Если не знаешь ответ — скажи что передашь вопрос владельцу.',
   '- Не выдумывай цены и функции которых нет в списке.',
 ].join('\n')
@@ -1420,49 +1358,23 @@ async function admitBusinessMessage(
   // The owner typed in this chat themselves: hand the conversation to them.
   if (msg.from?.id === conn.userId) {
     /*
-     * ...unless it was the agent speaking AS the owner. The bot is the only
-     * writer into this chat, so every send it made is recorded at send time
-     * (business_agent_sends, spec business-self-echo.t27) and the echo
-     * comes back classified, never guessed:
-     *   echo   -- our own send replayed by Telegram: AI stays on.
-     *   owner  -- the lookup POSITIVELY says "not the agent": real takeover.
-     *   unknown -- nobody could confirm either way: pause NOTHING, touch no
-     *              countdown, stay silent in this turn only (unknownPauses
-     *              Nothing). The old code fell through to "owner" on any
-     *              lookup failure and paused the AI for 30 minutes -- that
-     *              is the 2026-12-06 self-echo incident.
+     * ...unless it was the agent speaking AS the owner. A confirmed proposal
+     * leaves through the owner's own session, and Telegram Business hands it
+     * back here as the owner's message. Measured 2026-09-13: the send at
+     * 14:16:14 paused the AI at 14:16:15 and the client's next five messages
+     * went unanswered. The render remembers its sends by message id; ask it.
      */
-    const verdict = await classifyBusinessMessage(
-      conn.userId,
-      chatId,
-      msg.message_id
-    )
-    if (verdict === 'echo') {
-      logger.info('[Business] Agent-sent message, AI stays on', {
-        connId,
-        chatId,
-      })
-      return null
-    }
-    if (verdict === 'unknown') {
-      if (msg.from?.id === conn.userId) {
-        // The owner's own line, but the lookup did not answer: arm the
-        // pause silently -- unknown_pauses_nothing keeps the announcement
-        // off, while the owner's words still take the chat back.
-        ownerTakeoverUntil.set(chatKey, Date.now() + OWNER_TAKEOVER_MS)
-        takeoverAnnounced.set(chatKey, Date.now() + OWNER_TAKEOVER_MS)
-        logger.info('[Business] owner line, lookup unknown; paused silently', {
+    try {
+      const { wasAgentSent } = await import('@/services/modelSwitch')
+      if (await wasAgentSent(conn.userId, chatId, msg.message_id)) {
+        logger.info('[Business] Agent-sent message, AI stays on', {
           connId,
           chatId,
-          msgId: msg.message_id,
         })
         return null
       }
-      logger.warn(
-        '[Business] cannot classify the owner line; pausing nothing',
-        { connId, chatId, msgId: msg.message_id }
-      )
-      return null
+    } catch {
+      // Unknown -> treat as the owner's own words, as before.
     }
     const announced = takeoverAnnounced.get(chatKey) ?? 0
     ownerTakeoverUntil.set(chatKey, Date.now() + OWNER_TAKEOVER_MS)
@@ -1826,7 +1738,7 @@ async function runBusinessBatch(
               inline_keyboard: [
                 [
                   {
-                    text: OPEN_IN_BOT,
+                    text: '🚀 Открыть в боте',
                     url: card
                       ? deepLink(botUsername, card)
                       : `https://t.me/${botUsername}?start=${LEAD_START_PARAM}`,
@@ -1923,37 +1835,25 @@ async function runBusinessBatch(
      * the owner's rule is that payment is never offered first.
      */
     const looks = offered.looks
-    /*
-     * THE GENERIC ROW ONLY WHEN THE ANSWER EARNS IT.
-     *
-     * The row used to stand under EVERY answer, which is exactly why it said
-     * nothing: a row that is always there is decoration. Now it appears only
-     * when this answer names its own place -- a screen of the app it links,
-     * or the service it is about (see replyButton). The looks are already
-     * this answer's own taps into the bot, so a service row on top of them
-     * would repeat what they say.
-     *
-     * No rows at all -- no keyboard at all: Telegram must not receive an
-     * empty inline keyboard.
-     */
-    const openRow = looks.length
-      ? null
-      : replyButton(botUsername, reply, text, url =>
-          hoursSinceLink(chatKey, url)
-        )
-    const rows = [
-      ...(pay ? [[pay]] : []),
-      ...looks.map(l => [
-        {
-          text: l.label,
-          url: `https://t.me/${botUsername}?start=look_${l.n}`,
-        },
-      ]),
-      ...(openRow ? [[openRow]] : []),
-    ]
-    const keyboard = rows.length
-      ? { reply_markup: { inline_keyboard: rows } }
-      : {}
+    const keyboard = {
+      reply_markup: {
+        inline_keyboard: [
+          ...(pay ? [[pay]] : []),
+          ...looks.map(l => [
+            {
+              text: l.label,
+              url: `https://t.me/${botUsername}?start=look_${l.n}`,
+            },
+          ]),
+          [
+            {
+              text: '🚀 Открыть в боте',
+              url: replyButtonUrl(botUsername, text),
+            },
+          ],
+        ],
+      },
+    }
     // Telegram refuses a text over 4096 characters outright: the answer is
     // split, and the keyboard rides on the LAST chunk.
     const parts = splitLongAnswer(reply)
@@ -1987,13 +1887,6 @@ async function runBusinessBatch(
       sentAsOwner = (await sendAsOwner(parts[i], lastPart ? keyboard : {})) as
         | { message_id?: number }
         | undefined
-      // Row first (business-self-echo.t27): remember THIS send by its own
-      // message id, so Telegram's replay of it classifies as 'echo' and
-      // never re-arms the takeover.
-      if (lastPart && openRow) rememberLink(chatKey, openRow.url)
-      if (sentAsOwner?.message_id != null) {
-        recordBusinessAgentSend(conn.userId, chatId, sentAsOwner.message_id)
-      }
       sentParts.push(parts[i])
     }
 
@@ -2381,18 +2274,9 @@ async function announceClientStop(
   let acked: string | null = null
   if (!silent && !held && (await claimClientAck(owner, client))) {
     try {
-      const ack = await bot.telegram.sendMessage(client, STOP_ACK[stop.lang], {
+      await bot.telegram.sendMessage(client, STOP_ACK[stop.lang], {
         business_connection_id: connId,
       } as any)
-      // This ack ALSO travels into the chat as the owner's message; record
-      // it so the replay classifies as 'echo' (business-self-echo.t27).
-      if ((ack as { message_id?: number } | undefined)?.message_id != null) {
-        recordBusinessAgentSend(
-          owner,
-          client,
-          (ack as { message_id: number }).message_id
-        )
-      }
       acked = STOP_ACK[stop.lang]
     } catch (error) {
       logger.warn('[Business] stop acknowledgement not sent', {

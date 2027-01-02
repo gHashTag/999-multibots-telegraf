@@ -16,15 +16,7 @@ interface VideoTaskContext {
   modelId: string
   duration: number
   createdAt: number
-  isRu?: boolean // UI language at submit time, drives the watchdog notice
   botName?: string // Имя бота для multi-bot режима (опционально для обратной совместимости)
-  // #4190 crash safety: while the paid-cancel window is open the charge is
-  // done but nothing was dispatched. If the process dies inside the window,
-  // this stamp is the definitive proof of "charged, never dispatched" that
-  // lets the watchdog refund without minting (a dispatched render clears it
-  // by overwriting the entry, and a cancelled one deletes it).
-  paidCancelUntil?: number
-  costStars?: number // debited amount, so a lost-window refund knows the size
 }
 
 class VideoTaskStore {

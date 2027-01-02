@@ -30,8 +30,6 @@ import {
 } from './heygen-avatars-config'
 import { videoTaskStore } from '@/services/video-task-store'
 import { refundAndTell } from '@/price/helpers/refundAndTell'
-import { aiReelsCancelWindow, CANCEL_WINDOW_MS } from './ai-reels-cancel-core'
-import { buildPreviewCaption } from './ai-reels-preview-core'
 import { standardButtons } from '@/navigation/helpers/actionButtons'
 import { showMainMenu } from '@/navigation/helpers/menuKeyboard'
 import {
@@ -1185,38 +1183,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         }
       )
 
-      // #4189 preview before payment: show what the stars will buy BEFORE
-      // step 6 charges. Reuses the uploaded avatar photo (zero provider cost,
-      // zero added latency) with the caption texts the video will speak; the
-      // charge path below is untouched, and a Telegram failure here must not
-      // block the purchase (best-effort on purpose).
-      try {
-        const previewCaption = buildPreviewCaption({
-          isRu: isRu || false,
-          introText1: ctx.session.aiReelsRender.introText1,
-          introText2: ctx.session.aiReelsRender.introText2,
-        })
-        if (ctx.session.aiReelsRender.imageUrl) {
-          await ctx.replyWithPhoto(ctx.session.aiReelsRender.imageUrl, {
-            caption: previewCaption,
-            parse_mode: 'HTML',
-          })
-        } else {
-          await ctx.reply(previewCaption, { parse_mode: 'HTML' })
-        }
-        logger.info('[AI REELS RENDER] preview shown before charge (#4189)', {
-          telegramId,
-          withPhoto: Boolean(ctx.session.aiReelsRender.imageUrl),
-        })
-      } catch (previewError) {
-        logger.warn('[AI REELS RENDER] preview failed, charge continues', {
-          description:
-            previewError instanceof Error
-              ? previewError.message
-              : String(previewError),
-        })
-      }
-
       return ctx.wizard.next()
     } else {
       await ctx.reply(
@@ -1395,9 +1361,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
           botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
         }
       )
-      // Progress heartbeat (#4177 recipe, ai-reels follow-up): the progress
-      // fields are attached to this payload further down, right after the
-      // status placeholder message is created (it only exists there).
       // ✅ ВАЛИДАЦИЯ: Проверяем что токен ElevenLabs есть
       const elevenLabsToken = process.env.ELEVENLABS_API_KEY
       if (!elevenLabsToken) {
@@ -1455,9 +1418,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         estimatedCost,
         markup: 1.5,
       })
-      // The payload was built before the price was known (step ordering);
-      // attach the charge now so the onFailure handler can refund it.
-      payload.cost_stars = estimatedCost
 
       // Проверка баланса
       console.log('🔴 [STEP 6] Getting user balance...')
@@ -1515,89 +1475,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         return ctx.scene.leave()
       }
       console.log('🔴 [STEP 6] User charged successfully!')
-
-      // #4190: a fair window. The charge is done, the render is not started:
-      // for CANCEL_WINDOW_MS the person may back out and get every star back,
-      // and the dispatch below simply waits for that answer. A cancel here
-      // never mints -- nothing was dispatched yet. After the dispatch the
-      // window is closed for good (post-dispatch refunds mint, see #1331).
-      try {
-        await ctx.reply(
-          isRu
-            ? `💳 Оплата принята: ${estimatedCost}⭐\n\nЗапуск через ${Math.round(CANCEL_WINDOW_MS / 1000)} с — успеете передумать:`
-            : `💳 Payment accepted: ${estimatedCost}⭐\n\nStarting in ${Math.round(CANCEL_WINDOW_MS / 1000)} s — you can still change your mind:`,
-          Markup.inlineKeyboard([
-            [
-              Markup.button.callback(
-                isRu
-                  ? '↩️ Отменить и вернуть ⭐'
-                  : '↩️ Cancel and get stars back',
-                `ai_reels_cancel_paid:${payload.job_id}`
-              ),
-            ],
-          ])
-        )
-      } catch (paidNoticeError) {
-        // The window notice is best-effort; a Telegram rejection must not
-        // block the dispatch (the person is charged either way).
-        logger.warn('[AI REELS RENDER] paid-cancel notice failed to send', {
-          description:
-            paidNoticeError instanceof Error
-              ? paidNoticeError.message
-              : String(paidNoticeError),
-        })
-      }
-
-      // #4190 crash safety: while the window is open the store must hold the
-      // proof of "charged, never dispatched" (the stamp + the debited size).
-      // The saveTask below (just before the dispatch) overwrites this entry
-      // WITHOUT the stamp, so a live stamp past its deadline can only mean a
-      // dead process. The watchdog refunds on exactly that, and nothing else.
-      videoTaskStore.saveTask(payload.job_id, {
-        telegramId: parseInt(telegramId),
-        chatId: ctx.chat?.id || parseInt(telegramId),
-        messageId: 0,
-        prompt: ctx.session.aiReelsRender.text || 'AI Reels generation',
-        modelId: `ai-reels-${avatarService}`,
-        duration: duration,
-        createdAt: Date.now(),
-        isRu: isRu || false,
-        botName: ctx.botInfo?.username || undefined,
-        paidCancelUntil: Date.now() + CANCEL_WINDOW_MS,
-        costStars: estimatedCost,
-      })
-
-      const cancelOutcome = await aiReelsCancelWindow.open(payload.job_id)
-      if (cancelOutcome === 'cancelled') {
-        logger.info('[AI REELS RENDER] cancelled in the paid window', {
-          telegramId,
-          jobId: payload.job_id,
-        })
-        const refunded = await refundAndTell({
-          ctx,
-          telegramId,
-          amount: estimatedCost,
-          description: `AI Reels Render cancelled before dispatch (${avatarService})`,
-          reason: {
-            ru: 'вы отменили заказ до запуска генерации',
-            en: 'you cancelled before the render started',
-          },
-          isRu,
-        })
-        if (!refunded) {
-          logger.error('[AI REELS RENDER] paid-window refund failed', {
-            telegramId,
-            jobId: payload.job_id,
-            amount: estimatedCost,
-          })
-        }
-        if (ctx.session) ctx.session.aiReelsRenderInProgress = false
-        // No render was ever started, so delivery will not delete this entry;
-        // leaving it would let the watchdog see an "expired window" forever
-        // and refund a second time. Deleting IS the once-only guarantee.
-        videoTaskStore.deleteTask(payload.job_id)
-        return ctx.scene.leave()
-      }
 
       console.log('🔴 [STEP 6] Sending event to render-server...')
       // dispatched: once sendRenderAvatarVideoEvent returns, the render job is
@@ -1661,14 +1538,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
             : '⏳ Sending request to render-server...'
         )
 
-        // Progress heartbeat (#4177 recipe, ai-reels follow-up): the status
-        // placeholder below becomes the heartbeat target -- the riddle pipeline
-        // edits THIS message at milestones instead of the chat staying silent
-        // for 2-5 minutes. The fields ride on the payload created above.
-        payload.progress_chat_id = telegramId
-        payload.progress_message_id = statusMessage.message_id
-        payload.progress_started_at = Date.now()
-
         videoTaskStore.saveTask(payload.job_id, {
           telegramId: telegramId,
           chatId: ctx.chat?.id || parseInt(telegramId),
@@ -1677,7 +1546,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
           modelId: `ai-reels-${avatarService}`,
           duration: duration,
           createdAt: Date.now(),
-          isRu: (await isRussianFromState(ctx)) || false,
           botName: ctx.botInfo?.username || undefined,
         })
         console.log('✅ [STEP 6] Task saved to videoTaskStore:', payload.job_id)
@@ -1693,9 +1561,6 @@ export const aiReelsRenderWizard = new Scenes.WizardScene<MyContext>(
         console.log('🔴 [STEP 6] About to call sendRenderAvatarVideoEvent()...')
         const { eventId } = await sendRenderAvatarVideoEvent(payload)
         dispatched = true
-        // The window is closed the moment the job is out (#1331): any late
-        // cancel tap gets the honest refusal from the action handler below.
-        aiReelsCancelWindow.dispose()
         console.log('🔴 [STEP 6] Event sent! Event ID:', eventId)
 
         console.log('🔴 [STEP 6] Updating status message for user...')
@@ -1875,36 +1740,6 @@ aiReelsRenderWizard.action('ai_reels_cancel', async ctx => {
       description: telegramErrorInfo(error).description,
     })
   })
-})
-
-/**
- * #4190: the cancel button INSIDE the paid window (after the charge, before
- * the dispatch). The wizard's step is awaiting the window, so resolving it
- * here stops the dispatch; the step itself does the refundAndTell. Outside
- * the window (expired or dispatched) the tap gets an honest refusal, not a
- * fake refund: post-dispatch refunds would mint (#1331).
- */
-aiReelsRenderWizard.action(/^ai_reels_cancel_paid:(.+)$/, async ctx => {
-  await ctx.answerCbQuery().catch(() => {})
-  const isRu = isRussianFromState(ctx)
-  const jobId = ctx.match?.[1] ?? ''
-  const took = aiReelsCancelWindow.cancel(jobId)
-  logger.info('[AI REELS RENDER] paid-cancel tap', {
-    telegramId: ctx.from?.id,
-    jobId,
-    took,
-  })
-  await ctx
-    .reply(
-      took
-        ? isRu
-          ? '↩️ Отменяю заказ — возвращаю звёзды…'
-          : '↩️ Cancelling the order — returning your stars…'
-        : isRu
-          ? '⏳ Окно отмены закрыто: генерация уже запущена. Если видео не придёт, напишите в поддержку — разберёмся.'
-          : '⏳ The cancel window has closed: the render already started. If the video does not arrive, contact support — we will sort it out.'
-    )
-    .catch(() => {})
 })
 
 export default aiReelsRenderWizard

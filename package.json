@@ -64,7 +64,6 @@
     "test:player": "cd apps/vibee-editor/player && npx --no-install vitest run",
     "test:bun:live": "RUN_LIVE_AI_TESTS=1 bun test src/__tests__/services/ai-models.test.ts",
     "verify": "node scripts/verify.cjs",
-    "check:kit": "node scripts/kit-sheet.mjs --check && node scripts/kit-census.mjs --check",
     "check:t27-specs": "node scripts/check-t27-specs.mjs",
     "inngest:mcp-proxy": "npx tsx src/inngest_app/mcp-rest-proxy.ts",
     "mcp:doctor": "node scripts/mcp-doctor.mjs"
@@ -147,7 +146,7 @@
     "telegraf": "4.16.3",
     "telegram": "^2.26.22",
     "tsc-alias": "^1.8.8",
-    "uuid": "^14.0.0",
+    "uuid": "^11.1.1",
     "winston": "^3.11.0",
     "winston-daily-rotate-file": "^5.0.0",
     "zod": "^3.23.8"

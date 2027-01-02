@@ -28,9 +28,6 @@ import {
   formatPriceMessage,
 } from '@/helpers/ai-reels-pricing'
 import { refundAndTell } from '@/price/helpers/refundAndTell'
-import { aiReelsCancelWindow, CANCEL_WINDOW_MS } from './ai-reels-cancel-core'
-import { videoTaskStore } from '@/services/video-task-store'
-import { buildPreviewCaption } from './ai-reels-preview-core'
 import { standardButtons } from '@/navigation/helpers/actionButtons'
 
 logger.info('📦 [HEDRA RENDER WIZARD] Module loaded')
@@ -545,37 +542,6 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         step: 'processing',
       }
 
-      // #4189 preview before payment: show what the stars will buy BEFORE
-      // the price/charge below. Reuses the uploaded avatar photo (zero
-      // provider cost, zero added latency); a Telegram failure here must not
-      // block the purchase (best-effort on purpose).
-      try {
-        const previewCaption = buildPreviewCaption({
-          isRu: isRu || false,
-          introText1: ctx.session.aiReelsRender.introText1,
-          introText2: ctx.session.aiReelsRender.introText2,
-        })
-        if (ctx.session.aiReelsRender.imageUrl) {
-          await ctx.replyWithPhoto(ctx.session.aiReelsRender.imageUrl, {
-            caption: previewCaption,
-            parse_mode: 'HTML',
-          })
-        } else {
-          await ctx.reply(previewCaption, { parse_mode: 'HTML' })
-        }
-        logger.info('[hedra-render] preview shown before charge (#4189)', {
-          telegramId,
-          withPhoto: Boolean(ctx.session.aiReelsRender.imageUrl),
-        })
-      } catch (previewError) {
-        logger.warn('[hedra-render] preview failed, charge continues', {
-          description:
-            previewError instanceof Error
-              ? previewError.message
-              : String(previewError),
-        })
-      }
-
       // Расчет стоимости
       const priceBreakdown = calculateAIReelsPrice({
         text: ctx.session.aiReelsRender.text || '',
@@ -690,16 +656,6 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
         ctx,
         ctx.session.aiReelsRender.imageUrl
       )
-      // Placeholder for the pipeline progress heartbeat (#4177): the
-      // render-riddle milestones edit THIS message instead of the chat
-      // staying silent for 2-3 minutes. Its final edit is the full
-      // confirmation below.
-      const placeholder = await ctx.reply(
-        isRu
-          ? '⏳ Отправляю заказ на рендер-ферму…'
-          : '⏳ Sending your order to the render farm…'
-      )
-
       const payload = createRenderAvatarPayload(
         telegramId,
         ctx.session.aiReelsRender.text || '',
@@ -713,10 +669,6 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
           introText2: introText2,
           avatarService: 'hedra',
           botName: ctx.botInfo?.username || 'MetaMuse_Manifest_bot',
-          costStars: estimatedCost,
-          progressChatId: telegramId,
-          progressMessageId: placeholder.message_id,
-          progressStartedAt: Date.now(),
         }
       )
 
@@ -724,98 +676,12 @@ export const hedraRenderWizard = new Scenes.WizardScene<MyContext>(
       // queued and the callback owns its outcome; a throw in the confirmation
       // reply AFTER this must NOT refund (heygen-render is the oracle). See #1331.
       let dispatched = false
-      // #4190 parity: a fair window. The charge is done, the render is not
-      // started: for CANCEL_WINDOW_MS the person may back out and get every
-      // star back, and the dispatch below waits for that answer. A cancel here
-      // never mints -- nothing was dispatched yet. After the dispatch the
-      // window is closed for good (post-dispatch refunds mint, see #1331).
-      try {
-        await ctx.reply(
-          isRu
-            ? `💳 Оплата принята: ${estimatedCost}⭐\n\nЗапуск через ${Math.round(CANCEL_WINDOW_MS / 1000)} с — успеете передумать:`
-            : `💳 Payment accepted: ${estimatedCost}⭐\n\nStarting in ${Math.round(CANCEL_WINDOW_MS / 1000)} s — you can still change your mind:`,
-          Markup.inlineKeyboard([
-            [
-              Markup.button.callback(
-                isRu
-                  ? '↩️ Отменить и вернуть ⭐'
-                  : '↩️ Cancel and get stars back',
-                `hedra_cancel_paid:${payload.job_id}`
-              ),
-            ],
-          ])
-        )
-      } catch (paidNoticeError) {
-        // The window notice is best-effort; a Telegram rejection must not
-        // block the dispatch (the person is charged either way).
-        logger.warn('[HEDRA RENDER] paid-cancel notice failed to send', {
-          description:
-            paidNoticeError instanceof Error
-              ? paidNoticeError.message
-              : String(paidNoticeError),
-        })
-      }
-
-      // #4190 crash safety, same contract as ai-reels: the store holds the
-      // "charged, never dispatched" proof while the window is open; a refund
-      // in the window deletes it, the dispatch overwrite drops the stamp.
-      videoTaskStore.saveTask(payload.job_id, {
-        telegramId: parseInt(telegramId),
-        chatId: ctx.chat?.id || parseInt(telegramId),
-        messageId: placeholder.message_id,
-        prompt: ctx.session.aiReelsRender.text || 'AI Reels generation',
-        modelId: 'ai-reels-hedra',
-        duration: 0,
-        createdAt: Date.now(),
-        isRu: isRu || false,
-        botName: ctx.botInfo?.username || undefined,
-        paidCancelUntil: Date.now() + CANCEL_WINDOW_MS,
-        costStars: estimatedCost,
-      })
-
-      const cancelOutcome = await aiReelsCancelWindow.open(payload.job_id)
-      if (cancelOutcome === 'cancelled') {
-        logger.info('[HEDRA RENDER] cancelled in the paid window', {
-          telegramId,
-          jobId: payload.job_id,
-        })
-        const refunded = await refundAndTell({
-          ctx,
-          telegramId,
-          amount: estimatedCost,
-          description: 'Hedra Render cancelled before dispatch',
-          reason: {
-            ru: 'вы отменили заказ до запуска генерации',
-            en: 'you cancelled before the render started',
-          },
-          isRu,
-        })
-        if (!refunded) {
-          logger.error('[HEDRA RENDER] paid-window refund failed', {
-            telegramId,
-            jobId: payload.job_id,
-            amount: estimatedCost,
-          })
-        }
-        // Session cleanup
-        delete ctx.session.aiReelsRender
-        // No render was ever started: delete the entry so the watchdog's
-        // lost-window refund can never fire twice for the same job.
-        videoTaskStore.deleteTask(payload.job_id)
-        return ctx.scene.leave()
-      }
       // Отправка на render-server
       try {
         const { eventId } = await sendRenderAvatarVideoEvent(payload)
         dispatched = true
-        // The window is closed the moment the job is out (#1331): any late
-        // cancel tap gets the honest refusal from the action handler below.
-        aiReelsCancelWindow.dispose()
 
-        await ctx.telegram.editMessageText(
-          telegramId,
-          placeholder.message_id,
-          undefined,
+        await ctx.reply(
           isRu
             ? `✅ Запрос отправлен на render-server!\n\n` +
                 `🔄 Event ID: ${eventId}\n` +
@@ -920,36 +786,6 @@ hedraRenderWizard.action('hedra_cancel', async ctx => {
       telegramId: ctx.from?.id,
     })
   }
-})
-
-/**
- * #4190 parity: the cancel button INSIDE the paid window (after the charge,
- * before the dispatch). The wizard's step is awaiting the window, so resolving
- * it here stops the dispatch; the step itself does the refundAndTell. Outside
- * the window (expired or dispatched) the tap gets an honest refusal, not a
- * fake refund: post-dispatch refunds would mint (#1331).
- */
-hedraRenderWizard.action(/^hedra_cancel_paid:(.+)$/, async ctx => {
-  await ctx.answerCbQuery().catch(() => {})
-  const isRu = isRussianFromState(ctx)
-  const jobId = ctx.match?.[1] ?? ''
-  const took = aiReelsCancelWindow.cancel(jobId)
-  logger.info('[HEDRA RENDER] paid-cancel tap', {
-    telegramId: ctx.from?.id,
-    jobId,
-    took,
-  })
-  await ctx
-    .reply(
-      took
-        ? isRu
-          ? '↩️ Отменяю заказ — возвращаю звёзды…'
-          : '↩️ Cancelling the order — returning your stars…'
-        : isRu
-          ? '⏳ Окно отмены закрыто: генерация уже запущена. Если видео не придёт, напишите в поддержку — разберёмся.'
-          : '⏳ The cancel window has closed: the render already started. If the video does not arrive, contact support — we will sort it out.'
-    )
-    .catch(() => {})
 })
 
 export default hedraRenderWizard

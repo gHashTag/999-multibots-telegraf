@@ -54,7 +54,7 @@ export async function uploadTelegramFileLocal(
       process.env.NODE_ENV === 'development'
         ? 'http://localhost:3000' // Локальный development
         : // dead-domain-ok: mentioned in prose; the host is no longer in the code.
-          // Был зашит the decommissioned .shop VPS host — старый сервер, не отвечающий
+          // Был зашит three-head-dragon.shop — старый сервер, не отвечающий
           // вовсе. По этому адресу наружу отдавались ссылки на файлы.
           process.env.BASE_WEBHOOK_URL
 
