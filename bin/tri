@@ -50,6 +50,7 @@ tri — оболочка Trinity S³AI
   tri fresh      сверить рабочую копию с origin/main (частая причина ложных диагнозов)
   tri vps        что не так на сервере: пропавшие настройки (имена), упавшие службы, жалобы за сутки
   tri crew [up|board|goal|add|doctor|mcp]  раздать задачи агентам: своё дерево у каждого, решает проверка (specs: packages/t27-crew/specs/crew-desk.t27)
+  tri crew-feed [--dry|install|remove]    виток вечного цикла: прошлое зелёное? тогда найти сломанные спеки и раздать их бесплатным агентам (crew-feed.t27)
   tri kit [--check|--write|sheet]                  что в приложении не из UI Kit; sheet пишет controls.css из спеки
   tri disk       освободить место и проверить сам инструмент чистки
   tri pipeline   проверка конвейера без единой траты кредитов
@@ -136,6 +137,7 @@ tri — оболочка Trinity S³AI
   tri busy < логи                               идёт ли в рендере задача рилса или ход агента (пары started/ended); код 1 — сливать рано
   tri gate                                      таблица локальных ворот для PR из того, что реально прогнано на ЭТОМ дереве; иное — stale
   tri snapshot-diff [ref]                       что забудет снимок test-gate после --save: по файлам ушло/пришло, LOSS там, где ушло больше (пропущенный тест ≠ удалённый)
+  tri gate post                                 ставит на коммит отметку `local/gate` с тем, что прогнано на нём: зелёное без платных Actions
   tri gate forget <имя> [почему]                снять с учёта проверку, которую больше не запустят под этим именем (переименована) — иначе она вечно stale
   tri image-gate                                ворота образа плеера как при деплое (tsc + scripts/test-gate.mjs); запись в tri gate
   tri tail [N] -- <команда>                     последние N строк И код САМОЙ команды (не tail); одна строка в кавычках — bash с pipefail; весь вывод — .git/tri-tail.log
@@ -702,6 +704,7 @@ case "${1:-}" in
   pipeline) (cd "$RENDER" && npx tsx scripts/pipeline-check.ts) ;;
   card)   shift; bash "$ROOT/bin/helpers/card.sh" "$ROOT" "$@" ;;
   vps)    bash "$ROOT/bin/helpers/vps.sh" ;;
+  crew-feed) shift; bash "$ROOT/bin/helpers/crew-feed.sh" "$ROOT" "$@" ;;
   crew)   shift; bash "$ROOT/bin/helpers/crew.sh" "$ROOT" "$@" ;;
   # One design system: `tri kit` counts the controls drawn by hand,
   # `tri kit sheet` writes controls.css from kit-controls.t27.
@@ -2161,7 +2164,7 @@ PYEOF
   full-run) shift; node "$ROOT/bin/helpers/full-run.mjs" "$@" ;;
   busy) shift; node "$ROOT/bin/helpers/busy.mjs" "$@" ;;
   gate) shift
-    if [ "${1:-}" = forget ]; then node "$ROOT/bin/helpers/gate.mjs" "$@"
+    if [ "${1:-}" = forget ] || [ "${1:-}" = post ]; then node "$ROOT/bin/helpers/gate.mjs" "$@"
     else node "$ROOT/bin/helpers/gate.mjs" show "$@"; fi ;;
   image-gate) shift; node "$ROOT/bin/helpers/image-gate.mjs" "$@" ;;
   tail) shift; node "$ROOT/bin/helpers/tail.mjs" "$@" ;;
