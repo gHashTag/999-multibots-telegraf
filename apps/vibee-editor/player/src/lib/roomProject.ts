@@ -28,6 +28,8 @@ export interface RoomProjectSeen {
   project: RoomProject | null
   apps: readonly RoomApp[]
   history: { rev: number; saved_at: string }[]
+  /** The newest revision somebody's browser has looked at. */
+  looked?: number
 }
 
 /** Safe relative path: letters, digits, dot, dash, underscore and slash; no `..`, no leading `/`. */
@@ -278,8 +280,13 @@ export function useRoomProject(roomId: string) {
       const a = await ask<{ project: RoomProject }>(roomId, {
         files: send.files,
         entry: send.entry,
+        rev: project.rev ?? 0,
       })
       setBusy(false)
+      if (a === 'newer') {
+        setNewer(true)
+        return false
+      }
       if (typeof a === 'string') {
         setError(a)
         return false
@@ -336,6 +343,7 @@ export function useRoomProject(roomId: string) {
     project,
     apps: seen?.apps ?? [],
     history: seen?.history ?? [],
+    looked: seen?.looked ?? 0,
     error,
     busy,
     dirty,

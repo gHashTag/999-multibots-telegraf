@@ -90,7 +90,13 @@ export function RoomWorkspace({
   const w = roomCopy(lang).workspace
   const ws = useRoomProject(roomId)
   const { reload } = ws
-  const sight = useRoomEye(roomId, ws.project, !ws.dirty)
+  const sight = useRoomEye(
+    roomId,
+    ws.project,
+    !ws.dirty,
+    open || (ws.project.rev ?? 0) > ws.looked,
+    ws.looked
+  )
   const [tab, setTab] = useState<Tab>('preview')
   const [picked, setPicked] = useState<string | null>(null)
   const [full, setFull] = useState(false)

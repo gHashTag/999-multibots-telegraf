@@ -13,13 +13,15 @@ const PATH = `${at(ROOM)}/${ROUTE}`
 export function useChain(beat: number) {
   const [chain, setChain] = useState<Chain | null>(null)
   const [state, setState] = useState<'' | 'looking' | 'early'>('')
-  const read = useCallback(async () => {
-    const a = await ask<{ chain: Chain | null }>(PATH)
-    if (typeof a !== 'string') setChain(a.chain)
-  }, [])
   useEffect(() => {
-    void read()
-  }, [beat, read])
+    let live = true
+    void ask<{ chain: Chain | null }>(PATH).then(a => {
+      if (live && typeof a !== 'string') setChain(a.chain)
+    })
+    return () => {
+      live = false
+    }
+  }, [beat])
   const look = useCallback(async () => {
     setState('looking')
     const a = await ask<{ chain: Chain | null; done: string }>(PATH, {

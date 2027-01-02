@@ -47,7 +47,7 @@ import { resumeRuns } from './src/crew/runs'
 import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
-import { ensureTables as ensureRooms, handleRooms } from './src/rooms/rooms'
+import { handleRooms, ready as roomsReady } from './src/rooms/rooms'
 import { queenTick } from './src/rooms/queen'
 import { partsDoor } from './src/rooms/parts'
 import { handleChats } from './src/chats/chats'
@@ -261,7 +261,7 @@ async function start(): Promise<void> {
   )
   // QUEEN looks by herself. The timer only knocks: the database says whether a look is due.
   const queen = () =>
-    ensureRooms(pool)
+    roomsReady(pool)
       .then(() => queenTick(pool))
       .catch(e => console.error('[queen]', (e as Error)?.name ?? 'Error'))
   setInterval(queen, 60_000).unref() // t27-plumbing: how often the clock knocks; the pace is TICK_MIN

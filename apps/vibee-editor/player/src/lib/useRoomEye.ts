@@ -19,7 +19,11 @@ const BLIND: Sight = { looking: false, shots: [], look: null, mending: false }
 export function useRoomEye(
   room: string,
   project: RoomProject,
-  saved: boolean
+  saved: boolean,
+  /** The panel is open, or nobody has looked at this revision yet. */
+  wanted: boolean,
+  /** The newest revision the server has a look of. */
+  looked: number
 ): Sight {
   const [sight, setSight] = useState(BLIND)
   const before = useRef<EyeShot[]>([])
@@ -28,10 +32,15 @@ export function useRoomEye(
   useEffect(() => {
     page.current = project
   })
-  const rev = saved ? (project.rev ?? 0) : 0
+  const rev = saved && wanted ? (project.rev ?? 0) : 0
+  const known = useRef(looked)
+  useEffect(() => {
+    known.current = looked
+  })
   useEffect(() => {
     if (!rev || rev === last.current) return
     let live = true
+    let done = false
     last.current = rev
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the look starts here and its end fills the state
     setSight(old => ({ ...old, looking: true, mending: false }))
@@ -39,7 +48,12 @@ export function useRoomEye(
       .then(async shots => {
         if (!live) return
         before.current = shots
+        done = true
         setSight(old => ({ ...old, shots }))
+        if (known.current >= rev) {
+          setSight(old => ({ ...old, looking: false }))
+          return
+        }
         const a = await sendLook(room, rev, shots)
         if (!live) return
         setSight({
@@ -54,6 +68,9 @@ export function useRoomEye(
       })
     return () => {
       live = false
+      // Cut off in the middle: this revision has not been seen.
+      if (!done) last.current = 0
+      setSight(old => ({ ...old, looking: false }))
     }
   }, [room, rev])
   return sight

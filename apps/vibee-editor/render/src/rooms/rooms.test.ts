@@ -10,6 +10,7 @@ import {
   type RoomDeps,
 } from './rooms'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import * as EYE from '../../../packages/vibee-atoms/src/spec/room-eye.gen'
 import * as PROJECT from '../../../packages/vibee-atoms/src/spec/room-project.gen'
 
 describe('what an agent of a room hears', () => {
@@ -467,6 +468,9 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     expect(heard).toHaveLength(3)
     expect(heard[1].text).toContain('slides sideways by 50px')
     expect(heard[1].text).toContain('a page with a button')
+    // What the page says is data in <seen>, never the order of the person who asks.
+    const order = heard[1].text.split('The person who asks you now writes:')[1]
+    expect(order).not.toContain('a page with a button')
     // The same revision is looked at once; a good page sends nobody back.
     expect((await look('1', { over: 50 })).again).toBe(false)
     replies = [page('five')]
@@ -484,10 +488,60 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     heard.length = 0
     replies = []
   })
+  it('an old full set does not take away what was written in between', async () => {
+    const P = `${G}/project`
+    const now = (await call('2', P)).project ?? {
+      rev: 0,
+      entry: PROJECT.ENTRY,
+      files: { [PROJECT.ENTRY]: '<h1>start</h1>' },
+    }
+    const files = { ...now.files, 'mine.html': '<p>mine</p>' }
+    const first = await call('2', P, { files, entry: now.entry, rev: now.rev })
+    expect(first.status).toBe(200)
+    const late = { files: now.files, entry: now.entry, rev: now.rev }
+    expect(await call('2', P, late)).toMatchObject({
+      status: 409,
+      error: 'newer',
+    })
+    expect((await call('2', P)).project.files['mine.html']).toBeTruthy()
+    await query("DELETE FROM team_room_projects WHERE room = 'givel'")
+  })
+  it('a day of one room has a limit of looks read by the model, and old looks go', async () => {
+    const { takeLook } = await import('./eye')
+    let read = 0
+    const db = { query } as never
+    const see = (rev: number) =>
+      takeLook(
+        db,
+        'givel',
+        rev,
+        [
+          {
+            width: 390,
+            errors: [],
+            over: 0,
+            small: [],
+            empty: false,
+            words: '',
+            changed: null,
+            shot: 'x',
+          },
+        ],
+        async () => `seen ${++read}`
+      )
+    await query("DELETE FROM team_room_looks WHERE room = 'givel'")
+    for (let rev = 1001; rev <= 1045; rev++) await see(rev)
+    expect(read).toBe(EYE.READS_A_DAY)
+    const kept = await query(
+      "SELECT count(*)::int AS n FROM team_room_looks WHERE room = 'givel'"
+    )
+    expect(kept.rows[0].n).toBe(EYE.LOOKS_KEEP)
+    await query("DELETE FROM team_room_looks WHERE room = 'givel'")
+  })
   it('QUEEN is the main chat: she looks, speaks when it is new, and answers from the chain', async () => {
     const C = '/queen/chain'
     await query(
-      'UPDATE team_queen SET looked_at = NULL, chain = NULL, front = NULL'
+      'UPDATE team_queen SET looked_at = NULL, chain = NULL, front = NULL, spoke = 0'
     )
     expect((await call('1', '')).rooms.some((r: any) => r.id === 'queen')).toBe(
       true
@@ -511,6 +565,14 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     await later()
     expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
     expect(await said()).toHaveLength(2)
+    // At the limit of a day she is silent and forgets nothing: tomorrow it is told.
+    await query('UPDATE team_queen SET spoke = 8')
+    chain = { ...chain, links: [{ ...chain.links[0], stage: 1 }] }
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('looked')
+    await query('UPDATE team_queen SET spoke_on = current_date - 1')
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
     heard.length = 0
     expect(
       (

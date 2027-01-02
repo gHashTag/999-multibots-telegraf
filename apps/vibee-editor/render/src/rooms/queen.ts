@@ -30,7 +30,8 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 export async function ensureQueen(db: Db): Promise<void> {
   await db.query(
     `CREATE TABLE IF NOT EXISTS team_queen (
-       id TEXT PRIMARY KEY, looked_at TIMESTAMPTZ, chain JSONB, front TEXT)`
+       id TEXT PRIMARY KEY, looked_at TIMESTAMPTZ, chain JSONB,
+       front TEXT, spoke_on DATE, spoke INT NOT NULL DEFAULT 0)`
   )
   await db.query(
     `INSERT INTO team_queen (id) VALUES ($1) ON CONFLICT DO NOTHING`,
@@ -58,6 +59,15 @@ const line = (raw: unknown, max: number) =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max)
+
+/** A title from outside: no address to open or to draw as a picture, no markdown. */
+const titleOf = (raw: unknown) =>
+  line(
+    String(raw ?? '')
+      .replace(/\S*:\/\/\S*/g, ' ')
+      .replace(/[[\]*!]/g, ' '),
+    90
+  )
 
 /** Every check in one word. No answer is no yes, and skipped is not green. */
 export function checksOf(runs: any[], states: any[] = []): number {
@@ -106,21 +116,34 @@ export const inCore = (files: any[]): boolean =>
     )
   )
 
+const PAGE = 100 // t27-plumbing: the most GitHub gives on one page
+
 const linkOf = async (
   get: Fetch,
   repo: ChainLink['repo'],
   pr: any
 ): Promise<ChainLink> => {
   const head = pr.head.sha
-  const [full, runs, states, comments, files] = await Promise.all([
-    ask(get, `${repo}/pulls/${pr.number}`),
+  const full = await ask(get, `${repo}/pulls/${pr.number}`)
+  // The mark of a reader stands among the last words, so the last page is read.
+  const page = Math.max(1, Math.ceil((full.comments ?? 0) / PAGE))
+  const [runs, states, comments, files] = await Promise.all([
     ask(get, `${repo}/commits/${head}/check-runs?per_page=100`),
-    ask(get, `${repo}/commits/${head}/status`),
-    ask(get, `${repo}/issues/${pr.number}/comments?per_page=100`),
+    ask(get, `${repo}/commits/${head}/status?per_page=100`),
+    ask(get, `${repo}/issues/${pr.number}/comments?per_page=100&page=${page}`),
     ask(get, `${repo}/pulls/${pr.number}/files?per_page=100`),
   ])
-  const checks = checksOf(runs.check_runs ?? [], states.statuses ?? [])
+  // What did not fit on one page is not known: no yes of the checks, and the owner looks.
+  const some = (all: unknown, got: any[]) => Number(all ?? 0) > got.length
+  const seen = checksOf(runs.check_runs ?? [], states.statuses ?? [])
+  const checks =
+    seen !== SPEC.C_RED &&
+    (some(runs.total_count, runs.check_runs ?? []) ||
+      some(states.total_count, states.statuses ?? []))
+      ? SPEC.C_NONE
+      : seen
   const core =
+    some(full.changed_files, files) ||
     inCore(files) ||
     !(SPEC.TRUSTED as readonly string[]).includes(pr.author_association)
   const stage = stageOf(
@@ -133,7 +156,7 @@ const linkOf = async (
   return {
     repo,
     n: pr.number,
-    title: line(pr.title, 90),
+    title: titleOf(pr.title),
     url: `https://github.com/${repo}/pull/${Number(pr.number)}`,
     stage,
     checks,
@@ -187,6 +210,23 @@ export async function lookAtChain(get: Fetch = fetch): Promise<Chain> {
         : { repo: s.repo, open: s.open, red: s.red }
     ),
     links,
+  }
+}
+
+/** A repository that is silent now stands as it was seen last: silence is not news. */
+export function withOld(now: Chain, old: Chain | null): Chain {
+  const deaf = now.repos.filter(r => r.error).map(r => r.repo)
+  if (!old || !deaf.length) return now
+  return {
+    at: now.at,
+    repos: now.repos.map(r =>
+      r.error
+        ? { ...r, red: old.repos.find(o => o.repo === r.repo)?.red ?? false }
+        : r
+    ),
+    links: [...now.links, ...old.links.filter(l => deaf.includes(l.repo))]
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, SPEC.LINKS_MAX),
   }
 }
 
@@ -310,30 +350,41 @@ export async function queenTick(
   if (!room.rows.length) return 'no room'
   const due = await db.query(
     `UPDATE team_queen SET looked_at = now() WHERE id = $1
-       AND (looked_at IS NULL OR looked_at < now() - $2 * interval '1 minute') RETURNING front`,
-    [SPEC.ROOM, pressed ? SPEC.LOOK_GAP_MIN : SPEC.TICK_MIN]
+       AND (looked_at IS NULL OR looked_at < now() - $2 * interval '1 minute') RETURNING front, chain,
+       CASE WHEN spoke_on = current_date THEN spoke ELSE 0 END AS spoke`,
+    // Without a key GitHub answers sixty questions an hour: a press does not hurry her then.
+    [
+      SPEC.ROOM,
+      pressed && process.env.GITHUB_TOKEN ? SPEC.LOOK_GAP_MIN : SPEC.TICK_MIN,
+    ]
   )
   if (!due.rows.length) return 'not due'
-  const chain = await look()
+  const now = await look()
   // Everybody silent: the last picture stays, a blind look is not an empty chain.
-  if (chain.repos.every(r => r.error)) return 'looked'
+  if (now.repos.every(r => r.error)) return 'looked'
+  const { front: before, chain: old, spoke } = due.rows[0]
+  const chain = withOld(now, old)
   const front = frontOf(chain)
-  await db.query(
-    `UPDATE team_queen SET chain = $2::jsonb, front = $3 WHERE id = $1`,
-    [SPEC.ROOM, JSON.stringify(chain), front]
-  )
+  await db.query(`UPDATE team_queen SET chain = $2::jsonb WHERE id = $1`, [
+    SPEC.ROOM,
+    JSON.stringify(chain),
+  ])
+  if (!speaks(front !== before, spoke)) return 'looked'
   const { rows } = await db.query(
-    `SELECT count(*) FILTER (WHERE agent = $2 AND at > now() - interval '1 day')::int AS said,
-            (array_agg(text ORDER BY n DESC) FILTER (WHERE person IS NOT NULL))[1] AS last
+    `SELECT (array_agg(text ORDER BY n DESC) FILTER (WHERE person IS NOT NULL))[1] AS last
        FROM team_room_lines WHERE room = $1`,
-    [SPEC.ROOM, SPEC.AGENT]
+    [SPEC.ROOM]
   )
-  if (!speaks(front !== due.rows[0].front, rows[0].said)) return 'looked'
   // In the language of the last person who wrote here; nobody yet: the language of the owner.
   const ru = !rows[0].last || /[\u0400-\u04ff]/.test(rows[0].last)
   await db.query(
     `INSERT INTO team_room_lines (room, agent, text) VALUES ($1, $2, $3)`,
     [SPEC.ROOM, SPEC.AGENT, wordsOf(chain, ru)]
+  )
+  // Only what was told is old news: a day of silence by the limit loses nothing.
+  await db.query(
+    `UPDATE team_queen SET front = $2, spoke_on = current_date, spoke = $3 WHERE id = $1`,
+    [SPEC.ROOM, front, spoke + 1]
   )
   return 'spoke'
 }

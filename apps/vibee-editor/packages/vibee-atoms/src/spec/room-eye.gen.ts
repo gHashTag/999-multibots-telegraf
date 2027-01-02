@@ -19,6 +19,8 @@ export const TEXT_MAX = 160 satisfies number;
 export const WORDS_MAX = 600 satisfies number;
 export const SHOT_MAX = 600000 satisfies number;
 export const BODY_BYTES = 1500000 satisfies number;
+export const READS_A_DAY = 20 satisfies number;
+export const LOOKS_KEEP = 40 satisfies number;
 export const VISION_MS = 20000 satisfies number;
 export const VISION_TOKENS = 220 satisfies number;
 export const FIXES_MAX = 2 satisfies number;
@@ -29,10 +31,11 @@ export const FIXES_MAX = 2 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROUTE", "WIDTHS", "HEIGHTS", "SETTLE_MS", "WAIT_MS", "TOUCH_PX", "OVER_PX", "LIST_MAX", "TEXT_MAX", "WORDS_MAX", "SHOT_MAX", "BODY_BYTES", "VISION_MS", "VISION_TOKENS", "FIXES_MAX"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "ROUTE", "WIDTHS", "HEIGHTS", "SETTLE_MS", "WAIT_MS", "TOUCH_PX", "OVER_PX", "LIST_MAX", "TEXT_MAX", "WORDS_MAX", "SHOT_MAX", "BODY_BYTES", "READS_A_DAY", "LOOKS_KEEP", "VISION_MS", "VISION_TOKENS", "FIXES_MAX"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not
