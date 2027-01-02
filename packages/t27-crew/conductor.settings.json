@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "allow": [
+      "Read",
+      "mcp__t27-crew__desk_accept",
+      "mcp__t27-crew__desk_board",
+      "mcp__t27-crew__desk_diff",
+      "mcp__t27-crew__desk_goal",
+      "mcp__t27-crew__desk_halt",
+      "mcp__t27-crew__desk_lessons",
+      "mcp__t27-crew__desk_plan",
+      "mcp__t27-crew__desk_recheck",
+      "mcp__t27-crew__desk_reject",
+      "mcp__t27-crew__desk_stop",
+      "mcp__t27-crew__desk_task",
+      "mcp__t27-crew__desk_wait"
+    ],
+    "deny": ["Bash", "Write", "Edit", "NotebookEdit", "Agent", "WebFetch"]
+  }
+}

@@ -17,6 +17,11 @@ const HELP = `tri crew <command>
   add <title> --brief <text> --paths a,b --checks test [--agent x] [--after 1,2] [--gate deploy...]
   yes <id> [text]   the owner's answer to a waiting task
   stop <id>
+  diff <id>         what a task changes
+  accept <id> <why> accept a task in review; reject <id> <why> sends it back
+  recheck <id>      run the checks of finished work again
+  trace <id>        everything that happened to a task
+  halt [why]        end every agent at once; resume starts the crew again
   rules [on|off id] lessons, and which of them are rules
   learn             write the rules into .claude/skills/t27-crew/RULES.md
   doctor            look for anomalies and take away what is left over
@@ -141,6 +146,51 @@ export async function main(
         return 0
       case 'stop':
         out(show(store.stop(rest[0])))
+        return 0
+      case 'diff':
+        out(await desk.git.diff(store.task(rest[0]).head))
+        return 0
+      case 'accept':
+        out(
+          show(
+            store.accept(
+              rest[0],
+              store.task(rest[0]).evidence?.proof,
+              rest.slice(1).join(' '),
+              'owner'
+            )
+          )
+        )
+        return 0
+      case 'reject':
+        out(show(store.reject(rest[0], rest.slice(1).join(' '), 'owner')))
+        return 0
+      case 'recheck':
+        out(show(store.askAgain(rest[0], 'owner')))
+        return 0
+      case 'trace': {
+        const t = store.task(rest[0])
+        out(
+          [
+            t.trace,
+            ...store
+              .events(0, 1e6)
+              .filter(e => e.task === t.id)
+              .map(
+                e =>
+                  `${new Date(e.at).toISOString()}  ${e.by.padEnd(10)} ${e.kind.padEnd(9)} ${e.text.split('\n')[0].slice(0, 160)}`
+              ),
+          ].join('\n')
+        )
+        return 0
+      }
+      case 'halt':
+        store.halt(rest.join(' '), 'owner')
+        out('stopped: no agent works until "tri crew resume"')
+        return 0
+      case 'resume':
+        store.resume('owner')
+        out('the crew works again')
         return 0
       case 'rules':
         if (rest[0]) store.setRule(Number(rest[1]), rest[0] === 'on')

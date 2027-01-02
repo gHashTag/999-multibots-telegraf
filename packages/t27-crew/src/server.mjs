@@ -69,6 +69,7 @@ export function createWeb(desk, { github }) {
       states: LAW.STATES,
     },
     planner: config.planner,
+    halted: store.halted(),
     checks: Object.keys(config.checks),
     agents: Object.entries(config.agents).map(([name, a]) => ({
       name,
@@ -107,6 +108,11 @@ export function createWeb(desk, { github }) {
     },
     reply: b => store.reply(b.id, String(b.text ?? '')),
     stop: b => store.stop(b.id),
+    accept: b =>
+      store.accept(b.id, b.proof, b.why || 'read in the browser', 'owner'),
+    reject: b => store.reject(b.id, b.why, 'owner'),
+    halt: b => store.halt(b.why, 'owner'),
+    resume: () => store.resume('owner'),
     rule: b => store.setRule(b.id, b.on === true),
     'github/start': () => github.start(),
     'github/poll': () => github.poll(),

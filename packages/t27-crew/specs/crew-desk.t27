@@ -6,27 +6,32 @@
 // It continues agent-run.t27: the same budget, the same gated actions, a lesson becomes a rule only by a press. What is
 // new: the judge is a command with an exit code, and the paths of two tasks at work never overlap.
 // An event without a rule changes nothing (t27-ecsm-core, fail closed). The first row whose guard is true wins.
+// v2 (2026-12-28): green checks are not the end any more. The one who gave the task reads the evidence and accepts it,
+// the checks run again on the merged result, and accepted work that fails later is taken back. The invariants of this
+// mode stand in godmode-invariants.t27.
 // Claim status: executed by a small reader (src/spec.mjs) that takes constants and asserts; t27c was not at hand.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module automation::crew_desk {
     pub const KIND : str = "automation";
     pub const ID : str = "crew-desk";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
-    pub const STATES : [6]str = ["queued", "working", "checking", "waiting", "done", "stopped"];
+    pub const STATES : [8]str = ["queued", "working", "checking", "waiting", "review", "landing", "done", "stopped"];
     pub const INITIAL : str = "queued";
-    // From this index on a state is terminal and ignores every event.
-    pub const TERMINAL_FROM : u32 = 4;
+    // From this index on nobody works on a task any more. Only "withdrawn" leads out of "done", nothing out of "stopped".
+    pub const TERMINAL_FROM : u32 = 6;
 
-    pub const RULES : u32 = 18;
-    pub const FROM : [18]str = ["queued", "queued", "queued", "working", "working", "working", "working", "working", "working", "working", "checking", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting"];
-    pub const EVENT : [18]str = ["claim", "gate", "stop", "submit", "failed", "failed", "lost", "lost", "ask", "stop", "passed", "red", "red", "conflict", "conflict", "stop", "reply", "stop"];
-    pub const GUARD : [18]str = ["free_paths", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else"];
-    pub const TO : [18]str = ["working", "waiting", "stopped", "checking", "queued", "waiting", "queued", "waiting", "waiting", "stopped", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued", "stopped"];
+    pub const RULES : u32 = 30;
+    pub const FROM : [30]str = ["queued", "queued", "queued", "working", "working", "working", "working", "working", "working", "working", "checking", "checking", "checking", "checking", "checking", "checking", "checking", "waiting", "waiting", "review", "review", "review", "review", "landing", "landing", "landing", "landing", "landing", "landing", "done"];
+    pub const EVENT : [30]str = ["claim", "gate", "stop", "submit", "failed", "failed", "lost", "lost", "ask", "stop", "passed", "passed", "red", "red", "conflict", "conflict", "stop", "reply", "stop", "accept", "reject", "reject", "stop", "passed", "red", "red", "conflict", "conflict", "stop", "withdrawn"];
+    pub const GUARD : [30]str = ["free_paths", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else", "needs_accept", "else", "may_retry", "else", "may_retry", "else", "else", "else", "else", "else", "may_retry", "else", "else", "else", "may_retry", "else", "may_retry", "else", "else", "else"];
+    pub const TO : [30]str = ["working", "waiting", "stopped", "checking", "queued", "waiting", "queued", "waiting", "waiting", "stopped", "review", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued", "stopped", "landing", "queued", "waiting", "stopped", "done", "queued", "waiting", "queued", "waiting", "stopped", "queued"];
 
     // While a task is in one of these states nobody else may take its paths.
-    pub const HOLDS_PATHS : [2]str = ["working", "checking"];
+    pub const HOLDS_PATHS : [4]str = ["working", "checking", "review", "landing"];
+    // These count against TASKS_AT_ONCE: work that waits for a reader costs nothing.
+    pub const BUSY : [2]str = ["working", "checking"];
 
     pub const TASKS_AT_ONCE : u32 = 3;
     pub const RETRY_MAX : u32 = 3;
@@ -45,6 +50,21 @@ module automation::crew_desk {
     pub const CHECK_REQUIRED : bool = true;
     pub const INTEGRATION : str = "crew/integration";
 
+    // Who accepts: never one who worked on the task. He names the proof he has read, so he cannot accept what he has not seen.
+    pub const ACCEPT_REQUIRED : bool = true;
+    pub const NOT_A_WORKER : [2]str = ["conductor", "owner"];
+    pub const DIFF_MAX : u32 = 40000;
+    // A conductor asks once and is told when he is needed, instead of asking again and again.
+    pub const WAIT_MAX_S : u32 = 240;
+
+    // Money: agents whose crew.json says "free", and a model that is named as one.
+    pub const FREE_ONLY : bool = true;
+    pub const FREE_MODELS : [2]str = ["-free", "/big-pickle"];
+    pub const DAY_ATTEMPTS : u32 = 120;
+
+    // An agent and a check run in a box: no home of the owner, no keys, no door to other programs.
+    pub const BOX_REQUIRED : bool = true;
+
     // The same six as in agent-run.t27. Such a task is born waiting and only the owner lets it go.
     pub const GATED : [6]str = ["publish", "message other people", "spend money or tokens", "delete", "change access or keys", "deploy to production"];
     pub const RULE_AFTER_SEEN : u32 = 2;
@@ -54,8 +74,12 @@ module automation::crew_desk {
     // A line that a task adds may not hold one of these.
     pub const SECRET_MARKS : [7]str = ["ghp_", "gho_", "ghu_", "github_pat_", "sk-ant-", "AKIA", "PRIVATE KEY-----"];
 
-    // An agent never changes who works and what is checked, whatever paths he was given.
-    pub const PROTECTED : [1]str = ["crew.json"];
+    // Hidden in everything the desk writes down, when at least MASK_FROM letters of a key follow.
+    pub const MASK : [9]str = ["ghp_", "gho_", "ghu_", "github_pat_", "sk-ant-", "sk-", "AKIA", "tri_", "Bearer "];
+    pub const MASK_FROM : u32 = 16;
+
+    // An agent never changes who works, what is checked and what a commit starts, whatever paths he was given.
+    pub const PROTECTED : [6]str = ["crew.json", "lefthook.yml", ".husky", ".githooks", ".gitattributes", "opencode.json"];
 
     // GitHub: what a person's sign-in asks for. A pull request is merged only when every check is green.
     pub const GITHUB_SCOPE : str = "repo";
@@ -75,14 +99,19 @@ module automation::crew_desk {
         assert(INITIAL == STATES[0]);
         assert(STATES[TERMINAL_FROM] == "done");
         assert(STATES.len == TERMINAL_FROM + 2);
+        assert(TO[RULES - 1] == "queued");
     }
     test "the budget is bounded" {
         assert(TASKS_AT_ONCE <= 3);
         assert(RETRY_MAX <= 3);
         assert(BEAT_S < LEASE_S);
+        assert(DAY_ATTEMPTS >= GOAL_TASKS_MAX * RETRY_MAX);
+        assert(FREE_ONLY);
     }
     test "a check decides and a rule needs a press" {
         assert(CHECK_REQUIRED);
+        assert(ACCEPT_REQUIRED);
+        assert(BOX_REQUIRED);
         assert(RULE_BY_PRESS_ONLY);
         assert(MERGE_NEEDS_CHECKS);
     }

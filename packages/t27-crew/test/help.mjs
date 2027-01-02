@@ -29,12 +29,15 @@ export function newRepo(more = {}) {
     join(repo, 'crew.json'),
     JSON.stringify({
       agents: {
-        ada: { cmd: ['node', AGENT] },
-        bob: { cmd: ['node', AGENT] },
-        eve: {},
+        ada: { cmd: ['node', AGENT], cost: 'free' },
+        bob: { cmd: ['node', AGENT], cost: 'free' },
+        eve: { cost: 'free' },
       },
       checks: { ok: CHECK, red: ['node', '-e', 'process.exit(1)'] },
       github: { clientId: 'Iv1.test' },
+      // Most tests look at the desk alone; the reader and the box have their own in godmode.test.mjs.
+      accept: 'check',
+      box: false,
       ...more,
     })
   )

@@ -127,8 +127,11 @@ test('a hanging agent is ended by time, a crashed one is tried again, a missing 
   const r = await room(
     {
       agents: {
-        ada: { cmd: ['node', new URL('agent.mjs', import.meta.url).pathname] },
-        ghost: { cmd: ['no-such-program'] },
+        ada: {
+          cmd: ['node', new URL('agent.mjs', import.meta.url).pathname],
+          cost: 'free',
+        },
+        ghost: { cmd: ['no-such-program'], cost: 'free' },
       },
     },
     { agentMs: 400 }
@@ -192,7 +195,10 @@ test('a conflict with fresh code starts again from it', async () => {
 test('a goal from the browser is split by the planner; talk instead of a plan is told', async () => {
   const p = new URL('agent.mjs', import.meta.url).pathname,
     r = await room({
-      agents: { ada: { cmd: ['node', p] }, boss: { cmd: ['node', p, 'plan'] } },
+      agents: {
+        ada: { cmd: ['node', p], cost: 'free' },
+        boss: { cmd: ['node', p, 'plan'], cost: 'free' },
+      },
       planner: 'boss',
     })
   r.store.addGoal('two files', { plan: true })
@@ -201,7 +207,7 @@ test('a goal from the browser is split by the planner; talk instead of a plan is
   assert.equal(r.store.tasks().length, 2)
   r.end()
   const q = await room({
-    agents: { boss: { cmd: ['node', p] } },
+    agents: { boss: { cmd: ['node', p], cost: 'free' } },
     planner: 'boss',
   })
   q.store.addGoal('x', { plan: true })
@@ -237,8 +243,13 @@ test('Hermes and DSH: the door of crew-gate.py is spoken as it is', async () => 
   writeFileSync(
     join(r.repo, 'crew.json'),
     JSON.stringify({
-      agents: { dsh: { socket: sock }, off: { socket: `${sock}x` } },
+      agents: {
+        dsh: { socket: sock, cost: 'free' },
+        off: { socket: `${sock}x`, cost: 'free' },
+      },
       checks: {},
+      accept: 'check',
+      box: false,
     })
   )
   const d = await openDesk(r.repo, { home: r.home }),
@@ -304,7 +315,7 @@ test('eight processes fight for tasks: nobody gets the same one', async () => {
       paths: [i < 3 ? 'same' : `p${i}`],
       checks: ['ok'],
     })
-  const code = `import {openDesk} from ${JSON.stringify(new URL('../src/desk.mjs', import.meta.url).href)};const d=await openDesk(${JSON.stringify(r.repo)},{home:${JSON.stringify(r.home)}});console.log(d.store.claim({worker:process.argv[1]})?.id??'-')`
+  const code = `import {openDesk} from ${JSON.stringify(new URL('../src/desk.mjs', import.meta.url).href)};const d=await openDesk(${JSON.stringify(r.repo)},{home:${JSON.stringify(r.home)}});console.log(d.store.claim({worker:process.argv[1],agent:'eve'})?.id??'-')`
   const got = await Promise.all(
     Array.from(
       { length: 8 },

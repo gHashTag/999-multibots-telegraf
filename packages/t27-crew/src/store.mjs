@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, chmodSync } from 'node:fs'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { LAW } from './spec.mjs'
 
 export class Refused extends Error {}
@@ -46,9 +46,29 @@ export const overlap = (a, b) =>
 
 export const terminal = state => LAW.STATES.indexOf(state) >= LAW.TERMINAL_FROM
 
+const HIDE = new RegExp(
+  `(${LAW.MASK.map(m => m.replace(/[^\w ]/g, '\\$&')).join('|')})[\\w.\\-]{${LAW.MASK_FROM},}`,
+  'g'
+)
+/** Nothing that looks like a key is written down. */
+export const mask = text => String(text).replace(HIDE, '$1****')
+
+/** What the one who accepts has to name: another commit, file or exit code gives another proof. */
+export const proofOf = e =>
+  createHash('sha256')
+    .update(
+      JSON.stringify([
+        e.head ?? null,
+        e.files ?? [],
+        (e.checks ?? []).map(c => [c.name, c.exit]),
+        e.report ?? null,
+      ])
+    )
+    .digest('hex')
+    .slice(0, 16)
+
 /** The state after an event, or null when the table has no such rule. */
 export function nextState(state, event, guards = {}) {
-  if (terminal(state)) return null
   for (let i = 0; i < LAW.RULES; i++)
     if (
       LAW.FROM[i] === state &&
@@ -70,6 +90,19 @@ export function openStore(
     'pragma journal_mode=wal; pragma busy_timeout=8000; pragma foreign_keys=on'
   )
   db.exec(SCHEMA)
+  // A desk of version 1 has no traces yet.
+  for (const t of ['tasks', 'events'])
+    if (
+      !db
+        .prepare(`pragma table_info(${t})`)
+        .all()
+        .some(c => c.name === 'trace')
+    )
+      try {
+        db.exec(`alter table ${t} add column trace text not null default ''`)
+      } catch (e) {
+        if (!/duplicate column/.test(e.message)) throw e
+      }
   chmodSync(file, 0o600)
   const one = (sql, ...a) => db.prepare(sql).get(...a)
   const all = (sql, ...a) => db.prepare(sql).all(...a)
@@ -98,15 +131,17 @@ export function openStore(
     no(`no task ${id}`)
   const say = (kind, text, { goal = null, task: t = null, by = 'desk' } = {}) =>
     run(
-      'insert into events(goal,task,kind,text,by,at) values(?,?,?,?,?,?)',
+      "insert into events(goal,task,kind,text,by,at,trace) values(?,?,?,?,?,?,coalesce((select trace from tasks where id=?),''))",
       goal,
       t,
       kind,
-      String(text).slice(0, 4000),
+      mask(text).slice(0, 4000),
       by,
-      now()
+      now(),
+      t
     )
 
+  const accepting = config.accept !== 'check' && LAW.ACCEPT_REQUIRED
   const FIELDS = [
     'lease',
     'worker',
@@ -124,6 +159,7 @@ export function openStore(
     const to = nextState(t.state, event, {
       may_retry: t.tries < LAW.RETRY_MAX,
       free_paths: patch.free === true,
+      needs_accept: accepting,
     })
     if (!to) no(`task ${t.id} is ${t.state}: "${event}" has no rule there`)
     const set = { ...patch, state: to, moved: now() }
@@ -135,6 +171,7 @@ export function openStore(
       })
     if (set.evidence && typeof set.evidence !== 'string')
       set.evidence = JSON.stringify(set.evidence)
+    for (const k of ['note', 'evidence']) if (set[k]) set[k] = mask(set[k])
     const keys = Object.keys(set)
     for (const k of keys)
       if (![...FIELDS, 'state', 'moved'].includes(k))
@@ -160,6 +197,26 @@ export function openStore(
     return t
   }
 
+  const free = name =>
+    !LAW.FREE_ONLY ||
+    (Object.hasOwn(config.agents, name) && config.agents[name].cost === 'free')
+  const halted = () => {
+    const h = one("select v from kv where k='halt'")
+    return h ? JSON.parse(h.v) : null
+  }
+  /** Everybody who ever held this task. */
+  const authors = id =>
+    all("select distinct by from events where task=? and kind='claim'", id).map(
+      e => e.by
+    )
+  function reader(id, by) {
+    const t = task(id)
+    if (t.state !== 'review') no(`task ${id} is ${t.state}, not in review`)
+    if (!by || authors(t.id).includes(by))
+      no(`${by || 'nobody'} worked on task ${id}: another one accepts it`)
+    return t
+  }
+
   function addTask(goal, x, by) {
     const g =
       one('select * from goals where id=?', Number(goal)) ??
@@ -177,6 +234,8 @@ export function openStore(
       no(
         `no agent "${agent}"; there are: ${Object.keys(config.agents).join(', ')}`
       )
+    if (agent !== 'any' && !free(agent))
+      no(`${agent} costs money: only agents with "cost": "free" get tasks`)
     if (config.agents[agent]?.socket && kind === 'write')
       no(`${agent} works in a folder of its own on the server: only read tasks`)
     const list = (v, n) => {
@@ -210,7 +269,7 @@ export function openStore(
     )
       no(`a goal holds at most ${LAW.GOAL_TASKS_MAX} tasks`)
     const { lastInsertRowid } = run(
-      'insert into tasks(goal,title,brief,kind,agent,paths,after,checks,gate,state,at,moved) values(?,?,?,?,?,?,?,?,?,?,?,?)',
+      'insert into tasks(goal,title,brief,kind,agent,paths,after,checks,gate,state,at,moved,trace) values(?,?,?,?,?,?,?,?,?,?,?,?,?)',
       g.id,
       title,
       brief,
@@ -222,7 +281,8 @@ export function openStore(
       gate,
       LAW.INITIAL,
       now(),
-      now()
+      now(),
+      `t27-${randomUUID()}`
     )
     const t = task(Number(lastInsertRowid))
     say('added', title, { goal: g.id, task: t.id, by })
@@ -291,9 +351,17 @@ export function openStore(
       kinds = LAW.TASK_KINDS,
     }) =>
       tx(() => {
+        if (LAW.NOT_A_WORKER.includes(worker)) no(`${worker} does not work`)
+        if (halted() || !free(agent)) return null
+        const day = one(
+          "select count(*) n from events where kind='claim' and at>?",
+          now() - 86400000
+        ).n
+        if (day >= LAW.DAY_ATTEMPTS) return null
         const busy = held()
         if (
-          busy.length >= LAW.TASKS_AT_ONCE ||
+          busy.filter(t => LAW.BUSY.includes(t.state)).length >=
+            LAW.TASKS_AT_ONCE ||
           busy.some(t => t.worker === worker)
         )
           return null
@@ -381,6 +449,68 @@ export function openStore(
           ...patch,
         })
       ),
+    /** The word of the one who gave the task. The checks run once more after it, on the merged result. */
+    accept: (id, proof, why, by) =>
+      tx(() => {
+        const t = reader(id, by),
+          have = t.evidence?.proof
+        if (!have || have !== proof)
+          no(`the proof of task ${id} is another one: read desk_task again`)
+        if (
+          t.kind === 'write' &&
+          (!t.evidence.files?.length || !t.evidence.checks?.length)
+        )
+          no(`task ${id} has no evidence`)
+        if (!String(why ?? '').trim()) no('say what you have looked at')
+        return move(t, 'accept', why, {}, by)
+      }),
+    reject: (id, why, by) =>
+      tx(() => {
+        const t = reader(id, by)
+        if (!String(why ?? '').trim())
+          no('say what is wrong: the agent reads it')
+        return move(t, 'reject', why, { note: String(why).slice(0, 8000) }, by)
+      }),
+    /** Accepted work that turned out red: it goes back to work, with the words of the check. */
+    withdraw: (id, why) =>
+      tx(() =>
+        move(task(id), 'withdrawn', why, {
+          note: String(why).slice(0, 8000),
+          tries: 0,
+          head: null,
+        })
+      ),
+    askAgain: (id, by) =>
+      tx(() => {
+        const t = task(id)
+        if (t.state !== 'done') no(`task ${id} is ${t.state}, not done`)
+        run("insert or replace into kv values(?,'1')", `again:${t.id}`)
+        say('recheck', 'to be checked again', { goal: t.goal, task: t.id, by })
+        return t
+      }),
+    nextAgain: () => {
+      const k = one(
+        "select k from kv where k like 'again:%' order by k limit 1"
+      )
+      return k ? Number(k.k.slice(6)) : null
+    },
+    halted,
+    halt: (why, by) =>
+      tx(() => {
+        run(
+          "insert or replace into kv values('halt',?)",
+          JSON.stringify({ why: mask(why || 'stop'), by, at: now() })
+        )
+        say('halt', why || 'stop', { by })
+        return halted()
+      }),
+    resume: by =>
+      tx(() => {
+        if (by !== 'owner') no('only the owner starts the crew again')
+        run("delete from kv where k='halt'")
+        say('resume', 'the crew works again', { by })
+      }),
+    authors,
     reply: (id, answer) =>
       tx(() => {
         const t = task(id)

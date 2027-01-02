@@ -15,9 +15,10 @@ export function readSpec(path) {
   const text = readFileSync(path, 'utf8')
   const out = {}
   for (const m of text.matchAll(
-    /^\s*pub const (\w+)\s*:\s*(\[(\d+)\])?\w+\s*=\s*(.+);\s*$/gm
+    /^\s*pub const (\w+)\s*:\s*(\[(\d+)\])?(?:\[\d+\])*\w+\s*=\s*(\[[\s\S]*?\]|[^\n]+);\s*$/gm
   )) {
-    const value = JSON.parse(m[4])
+    // A list may stand on several lines, with a comma after its last one.
+    const value = JSON.parse(m[4].replace(/,(\s*\])/g, '$1'))
     if (m[3] && value.length !== Number(m[3]))
       throw new Error(`${m[1]}: declared ${m[3]}, holds ${value.length}`)
     out[m[1]] = value
@@ -45,3 +46,4 @@ export function runSpecTests(path) {
 }
 
 export const LAW = readSpec(specPath('crew-desk'))
+export const GODMODE = readSpec(specPath('godmode-invariants'))

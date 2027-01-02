@@ -354,8 +354,23 @@ function chat() {
 
 function board() {
   if (!S.tasks.length) return el('p', { className: 'muted' }, t('empty_board'))
-  const order = ['waiting', 'working', 'checking', 'queued', 'done', 'stopped']
-  return [...S.tasks]
+  const order = [
+    'waiting',
+    'review',
+    'working',
+    'checking',
+    'landing',
+    'queued',
+    'done',
+    'stopped',
+  ]
+  const all = el(
+    'div',
+    { className: 'row apart' },
+    el('span', {}, S.halted ? `${t('halted')}: ${S.halted.why}` : ''),
+    S.halted ? act(t('resume'), 'resume') : act(t('halt'), 'halt')
+  )
+  const cards = [...S.tasks]
     .sort(
       (a, b) => order.indexOf(a.state) - order.indexOf(b.state) || b.id - a.id
     )
@@ -402,10 +417,22 @@ function board() {
                   .join('\n')
             )
           ),
-        ['queued', 'working', 'checking'].includes(x.state) &&
+        x.state === 'review' &&
+          el(
+            'div',
+            {},
+            act(
+              t('accept'),
+              'accept',
+              { id: x.id, proof: x.evidence?.proof },
+              { className: 'primary' }
+            )
+          ),
+        ['queued', 'working', 'checking', 'review'].includes(x.state) &&
           el('div', {}, act(t('stop'), 'stop', { id: x.id }))
       )
     )
+  return [all, ...cards]
 }
 
 async function poll() {
