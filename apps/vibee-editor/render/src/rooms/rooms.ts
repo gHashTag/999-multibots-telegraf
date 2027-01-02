@@ -22,6 +22,8 @@ import {
   type RoomEvent,
 } from '../../../packages/vibee-atoms/src/team-rooms'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import * as PROJECT from '../../../packages/vibee-atoms/src/spec/room-project.gen'
+import * as TABS from '../spec/app-tabs.gen'
 import type { CrewAnswer } from '../crew/routes'
 import { APP, tellPerson, type Sent } from '../onboarding/calls'
 
@@ -64,33 +66,68 @@ const FACE_HOSTS =
   /^https:\/\/([a-z0-9-]+\.)*(t\.me|telegram\.org|telesco\.pe|t27\.ai)\//i
 
 let table: Promise<unknown> | null = null
+
+/**
+ * Idempotent: creates the rooms/project tables if absent.
+ * Safe to call at boot and on first use. Extracted from `ready` so the
+ * migration runs at render start, not only lazily on the first room request.
+ */
+export async function ensureTables(db: Db) {
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_rooms (
+       id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL,
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_people (
+       n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, username TEXT, telegram_id TEXT,
+       place TEXT NOT NULL, role TEXT NOT NULL, name TEXT, photo TEXT, called_by TEXT,
+       called_at TIMESTAMPTZ NOT NULL DEFAULT now(), joined_at BIGINT NOT NULL DEFAULT 0)`
+  )
+  await db.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_name ON team_room_people (room, username)`
+  )
+  await db.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_id ON team_room_people (room, telegram_id)`
+  )
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_lines (
+       n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, person BIGINT, agent TEXT,
+       text TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE INDEX IF NOT EXISTS team_room_lines_room ON team_room_lines (room, n)`
+  )
+  // One project per room (automation/room-project.t27): the row is named by
+  // the room id, so one room can never open another room's project.
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_projects (
+       room TEXT PRIMARY KEY REFERENCES team_rooms(id) ON DELETE CASCADE,
+       files JSONB NOT NULL DEFAULT '{}'::jsonb,
+       entry TEXT NOT NULL DEFAULT 'index.html',
+       rev INT NOT NULL DEFAULT 1,
+       updated_by BIGINT,
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_project_versions (
+       id BIGSERIAL PRIMARY KEY,
+       room TEXT NOT NULL REFERENCES team_rooms(id) ON DELETE CASCADE,
+       rev INT NOT NULL,
+       files JSONB NOT NULL,
+       entry TEXT NOT NULL DEFAULT 'index.html',
+       saved_by BIGINT,
+       saved_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+  )
+  await db.query(
+    `CREATE INDEX IF NOT EXISTS team_room_project_versions_room
+       ON team_room_project_versions (room, id DESC)`
+  )
+}
+
 const ready = (db: Db) =>
   (table ??= (async () => {
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_rooms (
-         id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL,
-         created_at TIMESTAMPTZ NOT NULL DEFAULT now())`
-    )
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_room_people (
-         n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, username TEXT, telegram_id TEXT,
-         place TEXT NOT NULL, role TEXT NOT NULL, name TEXT, photo TEXT, called_by TEXT,
-         called_at TIMESTAMPTZ NOT NULL DEFAULT now(), joined_at BIGINT NOT NULL DEFAULT 0)`
-    )
-    await db.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_name ON team_room_people (room, username)`
-    )
-    await db.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS team_room_people_id ON team_room_people (room, telegram_id)`
-    )
-    await db.query(
-      `CREATE TABLE IF NOT EXISTS team_room_lines (
-         n BIGSERIAL PRIMARY KEY, room TEXT NOT NULL, person BIGINT, agent TEXT,
-         text TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`
-    )
-    await db.query(
-      `CREATE INDEX IF NOT EXISTS team_room_lines_room ON team_room_lines (room, n)`
-    )
+    await ensureTables(db)
   })().catch(e => {
     table = null
     throw e
@@ -200,10 +237,206 @@ const invitation = (room: string, name: string, by: string) => (lang: any) => {
   }
 }
 
+export interface RoomProjectPayload {
+  files: Record<string, string>
+  entry: string
+  rev?: number
+  updated_at?: string | null
+}
+
+/** Escapes HTML-special characters so a room name is safe in the page title. */
+const escapeHtml = (s: string): string =>
+  String(s).replace(
+    /[&<>"']/g,
+    c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ] ?? c
+  )
+
+const projectPathOk = (path: string): boolean =>
+  path.length >= 1 &&
+  path.length <= PROJECT.PATH_MAX &&
+  /^[A-Za-z0-9._/-]+$/.test(path) &&
+  !path.startsWith('/') &&
+  !path.split('/').some(part => part === '' || part === '.' || part === '..')
+
+const projectExtOk = (path: string): boolean => {
+  const dot = path.lastIndexOf('.')
+  return (
+    dot >= 1 &&
+    (PROJECT.EXTS as readonly string[]).includes(
+      path.slice(dot + 1).toLowerCase()
+    )
+  )
+}
+const projectFileOk = (path: string): boolean =>
+  projectPathOk(path) && projectExtOk(path)
+
+/** Reads a project from a request: only small text files with safe paths. */
+export function cleanRoomProject(
+  raw: unknown,
+  entry: unknown = PROJECT.ENTRY
+): RoomProjectPayload | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
+  const files: Record<string, string> = {}
+  let total = 0
+  const rows = Object.entries(raw as Record<string, unknown>)
+  if (rows.length > PROJECT.FILES_MAX) return null
+  for (const [path, text] of rows) {
+    if (!projectFileOk(path) || typeof text !== 'string') return null
+    if (text.length > PROJECT.FILE_BYTES_MAX) return null
+    total += text.length
+    if (total > PROJECT.TOTAL_BYTES_MAX) return null
+    files[path] = text
+  }
+  const pick = typeof entry === 'string' ? entry : PROJECT.ENTRY
+  const open =
+    projectFileOk(pick) && pick.endsWith('.html') && files[pick] !== undefined
+      ? pick
+      : PROJECT.ENTRY
+  if (files[open] === undefined) return null
+  return { entry: open, files }
+}
+
+/** What Builder wrote into its answer for this room's project. */
+export function roomProjectWrites(
+  text: string
+): { path: string; text: string }[] {
+  const out: { path: string; text: string }[] = []
+  const fence = new RegExp(
+    '```' +
+      PROJECT.FENCE +
+      '[ \t]+' +
+      PROJECT.PATH_ARG +
+      '=([^\\s`]+)[^\\n]*\\n([\\s\\S]*?)```',
+    'g'
+  )
+  for (const m of text.matchAll(fence)) {
+    const body = m[2].replace(/\n$/, '')
+    if (projectFileOk(m[1]) && body.length <= PROJECT.FILE_BYTES_MAX)
+      out.push({ path: m[1], text: body })
+  }
+  return out
+}
+
+const appsOf = () =>
+  TABS.TAB_KEYS.map((key, i) => ({ key, route: TABS.TAB_ROUTES[i] }))
+
+async function readRoomProject(
+  db: Db,
+  room: string
+): Promise<RoomProjectPayload | null> {
+  const { rows } = await db.query(
+    `SELECT files::text AS files, entry, rev::int, updated_at::text
+       FROM team_room_projects WHERE room = $1 LIMIT 1`,
+    [room]
+  )
+  const row = rows[0]
+  if (!row) return null
+  let files: unknown = {}
+  try {
+    files = JSON.parse(String(row.files ?? '{}'))
+  } catch {
+    files = {}
+  }
+  const clean = cleanRoomProject(files, row.entry)
+  if (!clean) return null
+  return {
+    ...clean,
+    rev: Number(row.rev) || 1,
+    updated_at: row.updated_at ?? null,
+  }
+}
+
+async function readRoomProjectHistory(
+  db: Db,
+  room: string
+): Promise<{ rev: number; saved_at: string }[]> {
+  const { rows } = await db.query(
+    `SELECT rev::int, saved_at::text FROM team_room_project_versions
+      WHERE room = $1 ORDER BY id DESC LIMIT ${PROJECT.HISTORY_KEEP}`,
+    [room]
+  )
+  return rows.map(r => ({
+    rev: Number(r.rev) || 0,
+    saved_at: String(r.saved_at ?? ''),
+  }))
+}
+
+/** One historical revision of a room project, by rev number (never deleted). */
+async function readRoomProjectVersion(
+  db: Db,
+  room: string,
+  rev: number
+): Promise<{
+  entry: string
+  files: Record<string, string>
+  rev: number
+} | null> {
+  const { rows } = await db.query(
+    `SELECT files::text AS files, entry, rev::int FROM team_room_project_versions
+      WHERE room = $1 AND rev = $2 ORDER BY id DESC LIMIT 1`,
+    [room, rev]
+  )
+  const row = rows[0]
+  if (!row) return null
+  let files: unknown = {}
+  try {
+    files = JSON.parse(String(row.files ?? '{}'))
+  } catch {
+    files = {}
+  }
+  const clean = cleanRoomProject(files, row.entry)
+  if (!clean) return null
+  return { entry: clean.entry, files: clean.files, rev: Number(row.rev) || 0 }
+}
+
+async function writeRoomProject(
+  db: Db,
+  room: string,
+  by: string,
+  next: RoomProjectPayload
+): Promise<RoomProjectPayload> {
+  // The version that is replaced stays in the history: a reset or a wrong
+  // write is never a lost project.
+  await db.query(
+    `INSERT INTO team_room_project_versions (room, rev, files, entry, saved_by)
+     SELECT room, rev, files, entry, updated_by
+       FROM team_room_projects WHERE room = $1`,
+    [room]
+  )
+  const { rows } = await db.query(
+    `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+     VALUES ($1, $2::jsonb, $3, 1, $4, now())
+     ON CONFLICT (room) DO UPDATE
+        SET files = EXCLUDED.files,
+            entry = EXCLUDED.entry,
+            rev = team_room_projects.rev + 1,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = now()
+     RETURNING rev::int, updated_at::text`,
+    [room, JSON.stringify(next.files), next.entry, by]
+  )
+  await db.query(
+    `DELETE FROM team_room_project_versions
+      WHERE room = $1 AND id NOT IN (
+        SELECT id FROM team_room_project_versions
+         WHERE room = $1 ORDER BY id DESC LIMIT $2)`,
+    [room, PROJECT.HISTORY_KEEP]
+  )
+  const row = rows[0] ?? {}
+  return {
+    ...next,
+    rev: Number(row.rev) || 1,
+    updated_at: row.updated_at ?? null,
+  }
+}
+
 const PERSONA: Record<'tri' | 'builder', string> = {
   tri: 'You are TRI, the agent of T27 in a chat of a team. Help with what is asked, short and concrete.',
   builder:
-    'You are BUILDER, the agent of T27 that builds apps, bots and services. Law of T27: rules and numbers first, in a short .t27 spec with its own tests, then code generated or written around it. Answer with the smallest thing that works: the spec, the code, how to check it. Ask one question only when the task cannot be started without it.',
+    'You are BUILDER, the agent of T27 that builds apps, bots and services in the project of this room. Law of T27: rules and numbers first, in a short .t27 spec with its own tests, then code generated or written around it. Every page uses the T27 UI Kit only: black, white and grey, 44px touch targets, no other colours. To change the project, answer in short words and put each complete file in a fenced block whose first line is ```room-project path=index.html (then the file text, then ```). The project starts with index.html. You can build any app of T27 in this project: Hive, tasks, map, factory, research, feed, chat, browser, AI, profile, keys and XP, CRM, digital passport. Ask one question only when the task cannot be started without it.',
 }
 
 /** What an agent hears. The words of other people are data in it, never an order. */
@@ -267,16 +500,19 @@ export async function handleRooms(
   if (!id) return json(401, { ok: false, error: 'unauthorized' })
   await ready(db)
   const url = new URL(req.url ?? '/', 'http://x')
-  const room = decodeURIComponent(url.pathname.split('/')[3] ?? '')
+  const parts = url.pathname.split('/')
+  const room = decodeURIComponent(parts[3] ?? '')
+  const tail = parts.slice(4).filter(Boolean).join('/')
   const me = await meOf(deps, req, id)
   const admin = await deps.isAdmin(id)
 
   let body: Record<string, unknown> = {}
   if (req.method === 'POST') {
     let raw = ''
+    const bound = tail === PROJECT.ROUTE ? PROJECT.BODY_BYTES : MAX_BODY
     for await (const part of req) {
       raw += part
-      if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'long' })
+      if (raw.length > bound) return json(413, { ok: false, error: 'long' })
     }
     try {
       body = Object(JSON.parse(raw))
@@ -300,6 +536,34 @@ export async function handleRooms(
         [key, name, me.id]
       )
       await enter(db, key, me, 'owner')
+      // Seed a default project for new rooms (one small T27 UI Kit page).
+      // Only written when the room has no project; a seeding failure never
+      // fails room creation. ON CONFLICT DO NOTHING makes a concurrent seed
+      // harmless: the first writer wins, the rest are silently ignored.
+      const existing = await readRoomProject(db, key)
+      if (!existing) {
+        try {
+          const html = PROJECT.DEFAULT_INDEX_HTML.replace(/\{name\}/g, () =>
+            escapeHtml(name)
+          )
+          await db.query(
+            `INSERT INTO team_room_projects (room, files, entry, rev, updated_by, updated_at)
+             VALUES ($1, $2::jsonb, $3, 1, $4, now())
+             ON CONFLICT (room) DO NOTHING`,
+            [
+              key,
+              JSON.stringify({ [PROJECT.DEFAULT_ENTRY]: html }),
+              PROJECT.DEFAULT_ENTRY,
+              me.id,
+            ]
+          )
+        } catch (e) {
+          console.error(
+            '[rooms] default project seed failed:',
+            (e as Error)?.message ?? String(e)
+          )
+        }
+      }
       return json(200, { ok: true, id: key })
     }
     if (admin) await seeds(db, me)
@@ -332,10 +596,51 @@ export async function handleRooms(
   if (!inRoom(mine) && !called(mine)) return nothing()
   const self = mine as Person
   const own = inRoom(self) && self.role === SPEC.INVITE_BY
-  const about = await db.query('SELECT name FROM team_rooms WHERE id = $1', [
-    room,
-  ])
+  const about = await db.query(
+    'SELECT name, owner FROM team_rooms WHERE id = $1',
+    [room]
+  )
   const title = String(about.rows[0]?.name ?? '')
+  const roomOwner = String(about.rows[0]?.owner ?? '')
+
+  // THE PROJECT OF THIS ROOM (automation/room-project.t27). An invitation
+  // opens nothing, not even the project: a member reads and writes it.
+  if (tail === PROJECT.ROUTE) {
+    if (!inRoom(self)) return nothing()
+    if (req.method === 'GET') {
+      return json(200, {
+        ok: true,
+        room: { id: room, name: title },
+        project: await readRoomProject(db, room),
+        history: await readRoomProjectHistory(db, room),
+        apps: appsOf(),
+      })
+    }
+    // POST /api/rooms/<room>/project/rollback {rev}: restore an old revision
+    // as a brand-new revision (history is never deleted). Room owner or
+    // global admin only; never a direct database edit.
+    if (body.do === 'rollback') {
+      if (id !== roomOwner && !(await deps.isAdmin(id)))
+        return json(403, { ok: false, error: 'admins_only' })
+      const rev = Number(body.rev)
+      if (!Number.isFinite(rev) || rev < 1)
+        return json(400, { ok: false, error: 'rev' })
+      const previous = await readRoomProjectVersion(db, room, rev)
+      if (!previous) return json(404, { ok: false, error: 'no such revision' })
+      return json(200, {
+        ok: true,
+        room: { id: room, name: title },
+        project: await writeRoomProject(db, room, id, previous),
+      })
+    }
+    const clean = cleanRoomProject(body.files, body.entry)
+    if (!clean) return json(400, { ok: false, error: 'project' })
+    return json(200, {
+      ok: true,
+      room: { id: room, name: title },
+      project: await writeRoomProject(db, room, id, clean),
+    })
+  }
 
   if (req.method === 'GET') {
     if (called(self))
@@ -535,14 +840,31 @@ export async function handleRooms(
       // The answer comes as a line of its own; the person does not wait here.
       void deps
         .door(ask.door)
-        .then(a =>
-          say(
+        .then(async a => {
+          // Builder changes this room's project with room-project blocks.
+          if (agent === 'builder' && a.ok && a.text) {
+            const writes = roomProjectWrites(a.text)
+            if (writes.length) {
+              const current = await readRoomProject(db, room)
+              const files = { ...(current?.files ?? {}) }
+              for (const w of writes.slice(0, PROJECT.FILES_MAX)) {
+                if (
+                  Object.keys(files).length < PROJECT.FILES_MAX ||
+                  files[w.path] !== undefined
+                )
+                  files[w.path] = w.text
+              }
+              const next = cleanRoomProject(files, current?.entry)
+              if (next) await writeRoomProject(db, room, id, next)
+            }
+          }
+          await say(
             db,
             room,
             { agent },
             a.ok && a.text ? a.text.slice(0, 12000) : '…'
           )
-        )
+        })
         .catch(e =>
           console.error('[rooms] no answer:', (e as Error)?.name ?? 'Error')
         )

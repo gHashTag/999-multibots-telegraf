@@ -75,6 +75,7 @@ const PassportPage = lazy(() => import('@/pages/Passport'))
 const PublicPassportPage = lazy(() => import('@/pages/PublicPassport'))
 const PairPage = lazy(() => import('@/pages/Pair'))
 const TriBindPage = lazy(() => import('@/pages/TriBind'))
+const PayPage = lazy(() => import('@/pages/Pay'))
 
 // Redirect /profile to /:username for current user
 // Экспортируется РАДИ ПРОВЕРОК: три ветки этой функции (имя есть / имя знает
@@ -405,6 +406,7 @@ function RouteTable() {
       {/* The TRI wallet from a wallet app's own browser: no person needed,
           it only proposes (pages/TriBind.tsx). */}
       <Route path="/tri/bind" element={<TriBindPage />} />
+      <Route path="/pay" element={<PayPage />} />
       <Route path="/:username" element={<ProfilePage />} />
     </Routes>
   )

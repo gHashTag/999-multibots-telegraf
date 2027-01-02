@@ -34,14 +34,19 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   cursorFor,
+  imageSpendWanted,
   loadState,
   ownerFromEnv,
   paidSlotDue,
   saveState,
+  videoSpendMode,
   withDb,
   type AutopilotState,
+  topicLocale,
+  postHashtags,
 } from '../src/autopilot-state'
 import { deliverToChannel } from '../src/channel-delivery'
+import { draftTick, draftSender } from '../src/draft-delivery'
 import { readFaceSourceFile } from '../src/face-source'
 import {
   assetStillThere,
@@ -307,28 +312,25 @@ async function main() {
   }
 
   /**
-   * THE ENGRAVING IS ON BY DEFAULT NOW. That switch IS the outage.
+   * SPEND GATE: BOTH PAID LAYERS ARE OFF BY DEFAULT (owner rule,
+   * AUTOPILOT_AUDIT 2027-01-01 -- a tick that spends is gated off where
+   * 0/unset means off; the gate itself lives in src/autopilot-state.ts,
+   * reachable by typecheck and unit tests).
    *
-   * It was gated behind `--with-image`, and the only thing that launches this
-   * script in production -- the supervised child spawned in render-server.ts --
-   * never passed it. Nothing else launches it: no crontab, no npm script, no
-   * Dockerfile. So /api/generate/image was never called by the factory at all.
-   * Two independent witnesses agreed: posterUrl is absent from all 12 newest
-   * feed rows, and the service log holds not one `[Generate]` line, while the
-   * b-roll layer eleven lines below -- same function, same try/catch, gated on
-   * no flag -- did produce artefacts. A feature switched on nowhere is a
-   * deleted feature that still ships a comment claiming it works.
-   *
-   * Off stays reachable, because it spends money: AUTOPILOT_IMAGE=0 or
-   * --no-image. `--with-image` still means yes and overrides the env.
+   * History kept where it survives the container: the engraving was gated
+   * behind `--with-image`, and the only thing that launches this script in
+   * production -- the supervised child spawned in render-server.ts -- never
+   * passed a flag. A default-ON inversion was then made to revive the layer,
+   * and it did: with the var unset the daemon paid the image provider from the
+   * channel's purse on every deploy, an unrequested bill. Opt-in
+   * (AUTOPILOT_IMAGE=1 / --with-image) revives the layer without the default
+   * bill; --no-image wins over everything.
    */
-  const withImage =
-    process.argv.includes('--with-image') ||
-    (!process.argv.includes('--no-image') &&
-      process.env.AUTOPILOT_IMAGE !== '0')
-  // Последний пост дня автоматически с b-roll: один видео-слой в день —
-  // визуальный апгрейд канала при стабильном расходе (1 генерация/день).
-  const forceVideo = process.argv.includes('--with-video')
+  const withImage = imageSpendWanted(process.argv, process.env)
+  // The paid b-roll layer is gated the same way: 'always' (--with-video),
+  // 'daily' (AUTOPILOT_VIDEO=1 -- the one-slot-per-day behaviour the old
+  // default gave on the last post), 'off' (default: no paid video).
+  const videoMode = videoSpendMode(process.argv, process.env)
   const state0 = await readState()
   const state = state0
 
@@ -371,7 +373,9 @@ async function main() {
   // typecheck and a unit test can both reach them. It reads `postedToday` --
   // the same number the cap below uses -- and not the local-file counter it
   // used to read, which stops agreeing with the cap after any deploy.
-  const withVideo = paidSlotDue(postedToday, MAX_POSTS_PER_DAY, forceVideo)
+  const withVideo =
+    videoMode === 'always' ||
+    (videoMode === 'daily' && paidSlotDue(postedToday, MAX_POSTS_PER_DAY))
 
   // 1. Лимит постов на сегодня — главный предохранитель автономности.
   if (postedToday >= MAX_POSTS_PER_DAY) {
@@ -958,18 +962,19 @@ async function main() {
   // хук (IG обрезает всё после неё в превью), тело с абзацами, CTA звезды,
   // блок хештегов в конце (3–5, не больше — размытие охвата), честная
   // AI-маркировка (SB 942 / EU AI Act).
-  const hashtags = [
-    '#TrinityS3AI',
-    '#t27',
-    ...topic.tags.map(t => '#' + t),
-  ].slice(0, 5)
+  // Unique hashtags, cap 5 (postHashtags): the queue repeats 't27' as a
+  // topic tag and the old inline list printed '#t27 #t27'.
+  const hashtags = postHashtags(topic.tags)
+  // Telegram captions in Russian (owner rule 2027-01-01); X drafts keep
+  // English. topicLocale falls back to English when a topic has no ru block.
+  const ruText = topicLocale(topic, 'ru')
   const igText = [
-    title,
+    ruText.title,
     '',
     // A face reel is not about the queued topic -- its words are the clip's
     // own. Describing it with the topic's subtitle would caption one video
     // with another video's meaning.
-    faceDescription || `${topic.subtitle}. ${topic.lesson}.`,
+    faceDescription || `${ruText.subtitle}. ${ruText.lesson}.`,
     '',
     'Понравилось? Тапни ⭐ под роликом — звезда падает автору на баланс.',
     '',
@@ -1095,6 +1100,17 @@ async function once() {
       log(`падение витка: ${String(e).slice(0, 300)}`)
     }
     await channelTick()
+    await withDb(db =>
+      draftTick({
+        db,
+        log,
+        env: process.env,
+        // Delivery to the owner's DM. draftSender refuses any chat that is
+        // not OWNER_TELEGRAM_ID, so a drafts row can only ever message the
+        // owner, never a third party.
+        send: draftSender(process.env),
+      })
+    )
   } finally {
     виток_идёт = false
   }

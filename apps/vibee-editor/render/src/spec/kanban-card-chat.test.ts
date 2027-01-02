@@ -75,7 +75,7 @@ import { readFileSync } from 'node:fs'
  */
 
 vi.mock('../hive/queen-client', () => ({
-  QUEEN_BASE: 'https://queen.test',
+  queenBase: () => 'https://queen.test',
   queenIndex: async () => ({ repo: 'gHashTag/t27', cards: new Map() }),
 }))
 

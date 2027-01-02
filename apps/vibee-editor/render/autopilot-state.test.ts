@@ -26,6 +26,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {
   cursorFor,
+  imageSpendWanted,
   loadState,
   mergeState,
   paidSlotDue,
@@ -33,6 +34,9 @@ import {
   ownerFromEnv,
   rollDay,
   saveState,
+  topicLocale,
+  postHashtags,
+  videoSpendMode,
   withDb,
   type AutopilotState,
 } from './src/autopilot-state'
@@ -613,5 +617,171 @@ describe('who gets the one paid medallion slot of the day', () => {
 
   it('the manual flag overrides the counter, because a person asked', () => {
     expect(paidSlotDue(0, 4, true)).toBe(true)
+  })
+})
+
+describe('spend gates: a tick that spends is off where 0/unset means off', () => {
+  // The production launcher (the supervised child in render-server.ts) spawns
+  // with NO argv flags: with the old default-ON inversion, an unset
+  // AUTOPILOT_IMAGE was a paying switch the moment the daemon started.
+  it('a daemon spawn with no flags and no env pays for nothing', () => {
+    expect(imageSpendWanted([], {})).toBe(false)
+    expect(videoSpendMode([], {})).toBe('off')
+  })
+
+  it('the layers are opt-in via env', () => {
+    expect(imageSpendWanted([], { AUTOPILOT_IMAGE: '1' })).toBe(true)
+    expect(imageSpendWanted([], { AUTOPILOT_IMAGE: '0' })).toBe(false)
+    expect(videoSpendMode([], { AUTOPILOT_VIDEO: '1' })).toBe('daily')
+    expect(videoSpendMode([], { AUTOPILOT_VIDEO: '0' })).toBe('off')
+  })
+
+  it('argv flags keep their old meaning', () => {
+    expect(imageSpendWanted(['--with-image'], {})).toBe(true)
+    expect(imageSpendWanted(['--with-image'], { AUTOPILOT_IMAGE: '0' })).toBe(
+      true
+    )
+    expect(videoSpendMode(['--with-video'], {})).toBe('always')
+  })
+
+  it('an explicit no-flag wins over everything', () => {
+    expect(imageSpendWanted(['--no-image'], { AUTOPILOT_IMAGE: '1' })).toBe(
+      false
+    )
+    expect(videoSpendMode(['--no-video'], { AUTOPILOT_VIDEO: '1' })).toBe('off')
+    expect(videoSpendMode(['--no-video', '--with-video'], {})).toBe('off')
+  })
+})
+
+describe('Telegram captions in Russian, X drafts in English (owner rule)', () => {
+  it('ru channel text uses the topic ru block; en draft text keeps English', () => {
+    const topic = {
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+      ru: { title: 'A-ru', subtitle: 'B-ru', lesson: 'C-ru' },
+    }
+    expect(topicLocale(topic, 'ru')).toEqual({
+      title: 'A-ru',
+      subtitle: 'B-ru',
+      lesson: 'C-ru',
+    })
+    expect(topicLocale(topic, 'en')).toEqual({
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+    })
+  })
+
+  it('a topic with no ru title falls back to English — never invents text', () => {
+    const topic = { title: 'A', subtitle: 'B', lesson: 'C' }
+    expect(topicLocale(topic, 'ru')).toEqual({
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+    })
+    const partial = {
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+      ru: { subtitle: 'only-subtitle' },
+    }
+    expect(topicLocale(partial, 'ru')).toEqual({
+      title: 'A',
+      subtitle: 'B',
+      lesson: 'C',
+    })
+  })
+})
+
+describe('hashtags of a post are unique, capped at 5 (owner fix)', () => {
+  it('the repeated topic tag t27 appears exactly once', () => {
+    expect(postHashtags(['блог', 't27'])).toEqual([
+      '#TrinityS3AI',
+      '#t27',
+      '#блог',
+    ])
+  })
+
+  it('cap 5, first occurrence wins, missing # is added', () => {
+    expect(postHashtags(['a', '#t27', 'b', 'c', 'd', 'e'])).toEqual([
+      '#TrinityS3AI',
+      '#t27',
+      '#a',
+      '#b',
+      '#c',
+    ])
+    expect(new Set(postHashtags(['t27', '#t27', 'TrinityS3AI'])).size).toBe(2)
+  })
+})
+
+// ---- StarDustReel: the deck language in video (deck-template reel)
+import {
+  StarDustReelSchema,
+  plateHomes,
+  cloudSeeds,
+  assignHomes,
+  smootherstep,
+} from './src/compositions/StarDustReel'
+
+describe('star dust reel', () => {
+  it('schema parses deck-shaped props with cloud defaults', () => {
+    const p = StarDustReelSchema.parse({
+      lang: 'ru',
+      title: 'Аудитор сделал ошибку, которую аудирует',
+      subtitle: 's',
+      dateline: '2027-01-01 · 1 min',
+      url: 't27.ai',
+      year: '2027',
+      slides: [
+        {
+          h: 'h',
+          t: 't',
+          plateSvg: '<rect x="10" y="10" width="100" height="50"/>',
+          bbox: [10, 10, 110, 60],
+        },
+      ],
+    })
+    expect(p.cloudArms).toBe(3)
+    expect(p.cloudTwist).toBe(3.12)
+    expect(p.particles).toBe(4200)
+  })
+  it('plate homes land on plate geometry (rect perimeter + segments)', () => {
+    const homes = plateHomes(
+      '<rect x="0" y="0" width="100" height="100"/><path d="M0 200L100 200"/>' as never,
+      100
+    )
+    expect(homes.length).toBeGreaterThan(50)
+    const onRect = homes.filter(
+      ([x, y]) =>
+        ((x === 0 || x === 100) && y >= 0 && y <= 100) ||
+        ((y === 0 || y === 100) && x >= 0 && x <= 100)
+    ).length
+    expect(onRect).toBeGreaterThan(0)
+    expect(homes.some(([x, y]) => y === 200 && x >= 0 && x <= 100)).toBe(true)
+  })
+  it('cloud seeding is deterministic and full-count', () => {
+    const a = cloudSeeds(500, 3, 3.12, 1.42, 11)
+    const b = cloudSeeds(500, 3, 3.12, 1.42, 11)
+    expect(a.length).toBe(500)
+    expect(a).toEqual(b)
+  })
+  it('assignHomes pairs every grain to a plate point, rows ordered', () => {
+    const seeds = cloudSeeds(300, 3, 3.12, 1.42, 5)
+    const homes = plateHomes(
+      '<rect x="0" y="0" width="200" height="100"/>' as never,
+      300
+    )
+    const pairs = assignHomes(seeds, homes)
+    expect(pairs.length).toBe(300)
+    const inside = pairs.filter(
+      ([x, y]) => x >= 0 && x <= 200 && y >= 0 && y <= 100
+    )
+    expect(inside.length).toBe(300)
+  })
+  it('smootherstep clamps at the ends', () => {
+    expect(smootherstep(0)).toBe(0)
+    expect(smootherstep(1)).toBe(1)
+    expect(smootherstep(0.5)).toBeCloseTo(0.5)
   })
 })

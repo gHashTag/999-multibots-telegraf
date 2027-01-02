@@ -3,12 +3,17 @@
  * language the deck is to be written.
  */
 import {
-  CYRILLIC_WEIGHT,
-  LATIN_WORDS_MIN,
+  LANG_EN,
+  LANG_NONE,
+  LANG_RU,
   SAID_MAX,
   SAID_MIN,
   WORDS_BETWEEN,
 } from './spec/deck-ask.gen'
+import {
+  changedIn as ruleOfChange,
+  writtenIn as rule,
+} from './spec/deck-ask.logic'
 
 /* eslint-disable prettier/prettier */
 // cyrillic-ok-next-line
@@ -94,13 +99,25 @@ export function slidesSaid(said: string): number | null {
 }
 export const withinDeck = (n: number): number => Math.min(SAID_MAX, n)
 
+// "translate it to X" names a language; "trade to X ports" does not.
+const TURN =
+  '(?:translat\\p{L}*(?:\\s+\\p{L}+){0,3}?\\s+(?:to|into)|(?:in|into))'
 const NAMED: ['ru' | 'en', RegExp][] = [
-  // cyrillic-ok-next-line
-  ['ru', /(?<!\p{L})(?:на\s+русск\p{L}*|по-русски|in\s+russian)(?!\p{L})/giu],
+  [
+    'ru',
+    new RegExp(
+      // cyrillic-ok-next-line
+      `(?<!\\p{L})(?:на\\s+русск\\p{L}*|по[-\\s]русски|${TURN}\\s+russian)(?!\\p{L})`,
+      'giu'
+    ),
+  ],
   [
     'en',
-    // cyrillic-ok-next-line
-    /(?<!\p{L})(?:на\s+английск\p{L}*|по-английски|in\s+english|into\s+english)(?!\p{L})/giu,
+    new RegExp(
+      // cyrillic-ok-next-line
+      `(?<!\\p{L})(?:на\\s+английск\\p{L}*|на\\s+англ\\.|по[-\\s]английски|${TURN}\\s+english)(?!\\p{L})`,
+      'giu'
+    ),
   ],
 ]
 /** A language named in words; the last one named, when there are two. */
@@ -116,13 +133,26 @@ export function langNamed(said: string): 'ru' | 'en' | null {
   return best
 }
 
+type Said = 'ru' | 'en'
+const code = (l: Said | null) =>
+  l === 'ru' ? LANG_RU : l === 'en' ? LANG_EN : LANG_NONE
+const word = (n: number): Said => (n === LANG_RU ? 'ru' : 'en')
+
 /** The language of the deck: the one named, else the one the message is written in. */
-export function deckLang(said: string, buttons: 'ru' | 'en'): 'ru' | 'en' {
-  const named = langNamed(said)
-  if (named) return named
+export function deckLang(said: string, buttons: Said): Said {
   const cyrillic = (said.match(/\p{Script=Cyrillic}/gu) ?? []).length
   const latin = (said.match(/\p{Script=Latin}+/gu) ?? []) as string[]
-  if (cyrillic)
-    return cyrillic * CYRILLIC_WEIGHT >= latin.join('').length ? 'ru' : 'en'
-  return latin.length < LATIN_WORDS_MIN ? buttons : 'en'
+  return word(
+    rule(
+      code(langNamed(said)),
+      cyrillic,
+      latin.join('').length,
+      latin.length,
+      code(buttons)
+    )
+  )
 }
+
+/** The language a change to a deck is written in. */
+export const changedLang = (said: string, deck: Said): Said =>
+  word(ruleOfChange(code(langNamed(said)), code(deck)))

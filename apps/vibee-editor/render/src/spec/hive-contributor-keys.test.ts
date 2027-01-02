@@ -1,23 +1,39 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { Readable } from 'node:stream'
+import { personKeysDb } from '../../test-support/person-keys-db'
 import {
-  contributorKeyPath,
+  handleContributorKeys,
   isContributorIdentity,
-  isModelName,
+  ownKeys,
   safeContributionBody,
-  safeModelBody,
 } from '../hive/contributor-keys-route'
+import { seal } from '../agent/meta-connect'
 import * as SPEC from './hive-contributor-keys.gen'
+import * as RULES from './hive-contributor-keys.logic'
 
-// Each spec test below exercises the actual render boundary. Provider and route
-// I/O, ownership isolation and response redaction are exercised by the adapter's
-// integration tests; the spec does not claim a live provider response.
+// Each spec test below exercises the render's own store, or the compiled rule
+// the host runs. The turn's side is proven by
+// agent/a-persons-own-key-serves-only-her-turn.test.ts.
 const subject = '900000001'
-const payload = (apiKey = 'test-fixture', label?: string) =>
-  JSON.stringify({
-    provider: 'nvidia',
-    apiKey,
-    ...(label === undefined ? {} : { label }),
-  })
+const key = 'test-fixture-made-up-key-0001'
+const env = { META_TOKEN_KEY: 'test-only-sealing-secret' } // secret-guard-ok: made-up test fixture
+const payload = (apiKey = key) => JSON.stringify({ provider: 'nvidia', apiKey })
+
+const call = (path: string, method: string, body = '', more = {}) =>
+  handleContributorKeys(
+    Object.assign(Readable.from(body ? [body] : []), {
+      url: path,
+      method,
+      headers: { 'content-type': 'application/json' },
+    }) as any,
+    {
+      identity: () => ({ via: 'session', allowed: true, telegramId: subject }),
+      db: async () => personKeysDb(),
+      env,
+      fetchImpl: (async () => new Response('{}')) as any,
+      ...more,
+    }
+  )
 
 describe('hive contributor key spec binds to the render boundary', () => {
   it('only an allowed person session with a verified subject can manage keys', () => {
@@ -54,61 +70,42 @@ describe('hive contributor key spec binds to the render boundary', () => {
   })
 
   it('the request body is bounded by UTF8 bytes including JSON whitespace', () => {
-    const raw = payload()
     for (const bytes of [SPEC.BODY_MAX_BYTES - 1, SPEC.BODY_MAX_BYTES]) {
-      expect(safeContributionBody(raw.padEnd(bytes))).toEqual({
+      expect(safeContributionBody(payload().padEnd(bytes))).toEqual({
         provider: 'nvidia',
-        apiKey: 'test-fixture',
+        apiKey: key,
       })
     }
-    expect(safeContributionBody(raw.padEnd(SPEC.BODY_MAX_BYTES + 1))).toBeNull()
-    // Valid user text, short enough in code units but too long in UTF8 bytes.
-    const unicode = payload('test-fixture', '\u00e9')
-    expect(safeContributionBody(unicode.padEnd(SPEC.BODY_MAX_BYTES))).toBeNull()
+    expect(
+      safeContributionBody(payload().padEnd(SPEC.BODY_MAX_BYTES + 1))
+    ).toBeNull()
   })
 
-  it('secrets have a nonempty bounded printable value without whitespace', () => {
-    for (const secret of ['x', 'x'.repeat(SPEC.MAX_SECRET_CHARS)]) {
+  it('a secret is printable, without spaces, and long enough to be masked', () => {
+    for (const secret of [
+      'x'.repeat(SPEC.MIN_SECRET_CHARS),
+      'x'.repeat(SPEC.MAX_SECRET_CHARS),
+    ]) {
       expect(safeContributionBody(payload(secret))?.apiKey).toBe(secret)
     }
     for (const secret of [
       '',
+      'x'.repeat(SPEC.MIN_SECRET_CHARS - 1),
       'x'.repeat(SPEC.MAX_SECRET_CHARS + 1),
-      'x y',
-      ' x',
-      'x ',
-      'x\n',
-      'x\r',
-      'x\r\ny',
-      'x\ty',
-      'x\u0000y',
-      '\u00e9',
+      `${key} y`,
+      ` ${key}`,
+      `${key}\n`,
+      `${key}\u0000`,
+      `${key}\u00e9`,
     ]) {
       expect(safeContributionBody(payload(secret))).toBeNull()
     }
+    expect(SPEC.MASK_CHARS * 4).toBeLessThanOrEqual(SPEC.MIN_SECRET_CHARS)
   })
 
-  it('an optional label is bounded before trimming', () => {
-    expect(safeContributionBody(payload('test-fixture'))).not.toBeNull()
-    expect(safeContributionBody(payload('test-fixture', ''))).not.toBeNull()
-    const label = 'L'.repeat(SPEC.MAX_LABEL_CHARS)
-    expect(safeContributionBody(payload('test-fixture', label))?.label).toBe(
-      label
-    )
-    expect(
-      safeContributionBody(payload('test-fixture', ` ${label} `))
-    ).toBeNull()
-    expect(
-      safeContributionBody(payload('test-fixture', ' label '))?.label
-    ).toBe('label')
-    expect(
-      safeContributionBody(payload('test-fixture', `${label}L`))
-    ).toBeNull()
-  })
-
-  it('only provider credentials and an optional label cross the boundary', () => {
-    for (const provider of ['nvidia', 'zai']) {
-      const value = { provider, apiKey: 'test-fixture' }
+  it('only a provider and a key cross the boundary', () => {
+    for (const provider of SPEC.PROVIDERS.split(',')) {
+      const value = { provider, apiKey: key }
       expect(safeContributionBody(JSON.stringify(value))).toEqual(value)
     }
     for (const raw of [
@@ -117,140 +114,121 @@ describe('hive contributor key spec binds to the render boundary', () => {
       'true',
       '"secret"',
       '{',
-      JSON.stringify({ provider: 'unknown', apiKey: 'test-fixture' }),
+      JSON.stringify({ provider: 'openai', apiKey: key }),
       JSON.stringify({ provider: 'nvidia', apiKey: 1 }),
-      JSON.stringify({ provider: 'nvidia', apiKey: 'test-fixture', label: 1 }),
     ]) {
       expect(safeContributionBody(raw)).toBeNull()
     }
-    for (const field of [
-      'owner',
-      'github',
-      'githubLogin',
-      'url',
-      'subject',
-      'telegramId',
-      'enabled',
-    ]) {
-      const value = {
-        provider: 'nvidia',
-        apiKey: 'test-fixture',
-        [field]: 'untrusted',
-      }
+    for (const field of ['owner', 'url', 'subject', 'telegramId', 'label']) {
+      const value = { provider: 'nvidia', apiKey: key, [field]: 'untrusted' }
       expect(safeContributionBody(JSON.stringify(value))).toBeNull()
     }
   })
 
-  it('key actions require the exact route and a safe signed integer', () => {
-    expect(contributorKeyPath('/api/hive/keys')).toBe('/queen/contributor-keys')
-    for (const id of [
-      '0',
-      '1',
-      '-1',
-      String(Number.MAX_SAFE_INTEGER),
-      String(-Number.MAX_SAFE_INTEGER),
-    ]) {
-      for (const action of ['probe', 'enable', 'disable']) {
-        expect(contributorKeyPath(`/api/hive/keys/${id}/${action}`)).toBe(
-          `/queen/contributor-keys/${id}/${action}`
-        )
+  it('key actions require the exact route, a catalogue provider and a known action', async () => {
+    // A known route of an absent row answers 404 from the store; an unknown one
+    // never reaches it.
+    for (const provider of SPEC.PROVIDERS.split(',')) {
+      for (const action of SPEC.ACTIONS.split(',')) {
+        const db = personKeysDb()
+        await call(`/api/hive/keys/${provider}/${action}`, 'POST', '{}', {
+          db: async () => db,
+        })
+        expect(db.statements.length).toBeGreaterThan(0)
       }
     }
     for (const path of [
       '/api/hive/keys/',
-      '/api/hive/keys/1/delete',
-      '/api/hive/keys/1/probe/extra',
-      '/api/hive/keys/1/probe\n',
-      '/api/hive/keys/1/probe?owner=other',
-      '/api/hive/keys/../probe',
-      '/api/hive/keys/1.5/probe',
-      '/api/hive/keys/1e2/probe',
-      '/api/hive/keys/9007199254740992/probe',
-      '/api/hive/keys/-9007199254740992/probe',
-      '/api/hive/keys/%31/probe',
-      '/api/other/keys/1/probe',
+      '/api/hive/keys/openai/check',
+      '/api/hive/keys/nvidia/delete',
+      '/api/hive/keys/nvidia/check/extra',
+      '/api/hive/keys/../check',
+      '/api/hive/keys/1/probe',
+      '/api/other/keys/nvidia/check',
     ]) {
-      expect(contributorKeyPath(path)).toBeNull()
+      const db = personKeysDb()
+      const out = await call(path, 'POST', '{}', { db: async () => db })
+      expect(out.status).toBe(404)
+      expect(db.statements).toEqual([])
     }
   })
 
-  it('a model name is a bounded nonempty catalog identifier', () => {
-    for (const model of [
-      'm',
-      'z-ai/glm-5.3',
-      'glm-4.5-flash',
-      'M'.repeat(SPEC.MAX_MODEL_CHARS),
+  it('without the sealing secret or a database nothing is saved', async () => {
+    const db = personKeysDb()
+    for (const more of [
+      { env: {}, db: async () => db },
+      { db: async () => null },
     ]) {
-      expect(isModelName(model)).toBe(true)
-      expect(
-        safeModelBody(JSON.stringify({ provider: 'nvidia', model }))
-      ).toEqual({ provider: 'nvidia', model })
+      const out = await call('/api/hive/keys', 'POST', payload(), more)
+      expect(out.status).toBe(SPEC.STORE_OFF_STATUS)
     }
-    for (const model of [
-      '',
-      'M'.repeat(SPEC.MAX_MODEL_CHARS + 1),
-      ' glm',
-      'glm ',
-      'glm 5',
-      '../glm',
-      'glm\n',
-      '\u00e9',
-      5,
-      null,
-    ]) {
-      expect(isModelName(model)).toBe(false)
-      expect(
-        safeModelBody(JSON.stringify({ provider: 'nvidia', model }))
-      ).toBeNull()
-    }
+    expect(db.rows).toEqual([])
   })
 
-  it('only a provider and a model cross the model boundary', () => {
-    for (const provider of ['nvidia', 'zai']) {
-      const value = { provider, model: 'glm-5.3' }
-      expect(safeModelBody(JSON.stringify(value))).toEqual(value)
-    }
-    for (const raw of [
-      'null',
-      '[]',
-      '"glm-5.3"',
-      '{',
-      JSON.stringify({ provider: 'openai', model: 'glm-5.3' }),
-      JSON.stringify({ model: 'glm-5.3' }),
-      JSON.stringify({ provider: 'nvidia', model: 'glm' }).padEnd(
-        SPEC.BODY_MAX_BYTES + 1
-      ),
-    ]) {
-      expect(safeModelBody(raw)).toBeNull()
-    }
-    for (const field of ['owner', 'subject', 'apiKey', 'url', 'keys']) {
-      const value = { provider: 'nvidia', model: 'glm-5.3', [field]: 'x' }
-      expect(safeModelBody(JSON.stringify(value))).toBeNull()
-    }
-    expect(contributorKeyPath('/api/hive/keys/model')).toBe(
-      '/queen/contributor-keys/model'
-    )
-    for (const provider of ['nvidia', 'zai']) {
-      expect(contributorKeyPath(`/api/hive/keys/models/${provider}`)).toBe(
-        `/queen/contributor-keys/models/${provider}`
+  it('a check tells a refused key from a provider that did not answer', async () => {
+    for (const [status, state] of [
+      [200, SPEC.STATE_OK],
+      [401, SPEC.STATE_REFUSED],
+      [503, SPEC.STATE_UNREACHABLE],
+    ] as const) {
+      const out = await call(
+        '/api/hive/keys',
+        'POST',
+        JSON.stringify({ provider: 'zai', apiKey: key }),
+        { fetchImpl: async () => new Response('{}', { status }) }
       )
-    }
-    for (const path of [
-      '/api/hive/keys/models/openai',
-      '/api/hive/keys/models/',
-      '/api/hive/keys/models/nvidia/extra',
-      '/api/hive/keys/models/../keys',
-      '/api/hive/keys/model/nvidia',
-    ]) {
-      expect(contributorKeyPath(path)).toBeNull()
+      expect((out.body as any).key.state).toBe(state)
     }
   })
 
-  it("the proxy outlasts the Queen's slowest model check", () => {
-    expect(SPEC.PROXY_TIMEOUT_MS).toBeGreaterThan(SPEC.QUEEN_MODEL_CHECK_MS)
+  it('only an authentication answer marks a key refused', () => {
+    expect([401, 403].map(RULES.refusesKey)).toEqual([true, true])
+    expect([0, 402, 429, 500].map(RULES.refusesKey)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ])
+  })
+
+  it('a turn uses only an enabled key that opens and was not refused', async () => {
+    const db = personKeysDb()
+    const row = {
+      person: subject,
+      provider: 'zai',
+      sealed: seal(
+        JSON.stringify({ person: subject, provider: 'zai', key }),
+        env
+      ),
+      mask: '0001',
+      enabled: true,
+      state: 'ok',
+      created_at: new Date(),
+      checked_at: null,
+    }
+    const used = async (more: Partial<typeof row>) => {
+      db.rows.splice(0, db.rows.length, { ...row, ...more })
+      return (await ownKeys(db, subject, env)).providers.length
+    }
+    expect(await used({})).toBe(1)
+    expect(await used({ state: 'unreachable' })).toBe(1)
+    expect(await used({ enabled: false })).toBe(0)
+    expect(await used({ state: 'refused' })).toBe(0)
+    expect(await used({ sealed: 'a.b.c' })).toBe(0)
+  })
+
+  it('a business chat and an unattended sweep never spend a personal key', () => {
+    expect(RULES.ownKeyTurn(false, false)).toBe(true)
+    expect(RULES.ownKeyTurn(true, false)).toBe(false)
+    expect(RULES.ownKeyTurn(false, true)).toBe(false)
+  })
+
+  it('a personal key moves no common state and pays for no picture', () => {
+    expect(SPEC.PERSONAL_MOVES_COMMON_STATE).toBe(false)
+    expect(SPEC.PERSONAL_SERVES_MEDIA).toBe(false)
   })
 
   it("VERSION says what the header's last note says", () => {
-    expect(SPEC.VERSION).toBe(2)
+    expect(SPEC.VERSION).toBe(4)
   })
 })

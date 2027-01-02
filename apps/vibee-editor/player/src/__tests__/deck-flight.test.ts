@@ -57,3 +57,23 @@ describe('a slide flies into the next one', () => {
     expect(page).toContain("'t27-deck:deck'")
   })
 })
+
+// The same lift for the change that comes by message (a deck translated in the chat).
+const take = /async function take_\(\) \{[\s\S]*?\n}\n/.exec(page)?.[0] ?? ''
+
+describe('a deck changed in place', () => {
+  it('takes the language of the new deck for its buttons', async () => {
+    const run = new Function(
+      'next',
+      'read_',
+      `let up_ = true, taking_ = false, next_ = next, code_ = 'old', deck_, lang = 'ru', flight = false, slide = 0
+       const D = { words: { en: {}, ru: {} } }, shelve_ = () => {}, open = async () => {}
+       ${take}
+       return take_().then(() => lang)`
+    ) as (
+      next: string,
+      read: () => Promise<{ lang: string }>
+    ) => Promise<string>
+    expect(await run('new', async () => ({ lang: 'en' }))).toBe('en')
+  })
+})

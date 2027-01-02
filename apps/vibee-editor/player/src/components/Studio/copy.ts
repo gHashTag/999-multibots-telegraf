@@ -22,7 +22,24 @@ export interface HolidayPick {
 }
 
 /** GODMODE and the field itself. */
+export interface WorkCopy {
+  title: string
+  kinds: Record<'command' | 'read' | 'write' | 'other', string>
+  steps: (n: number) => string
+  exit: (code: number) => string
+  unknown: string
+  earlier: (n: number) => string
+  clipped: string
+  files: (n: number) => string
+  notWhole: (n: number) => string
+  blocked: Record<string, string>
+  pr: string
+  prOpen: string
+  prOff: string
+  prFailed: string
+}
 export interface RunCopy {
+  work: WorkCopy
   states: Record<RunState, string>
   doing: (name: string) => string
   steps: (n: number) => string
@@ -121,6 +138,38 @@ const RU: StudioCopy = {
     keep: 'Запомнить правило', // cyrillic-ok
     kept: 'Правило запомнено', // cyrillic-ok
     lost: 'Нет связи с сервером, пробую снова.', // cyrillic-ok
+    work: {
+      title: 'Что сделано', // cyrillic-ok
+      kinds: {
+        command: 'Команда', // cyrillic-ok
+        read: 'Читает', // cyrillic-ok
+        write: 'Пишет', // cyrillic-ok
+        other: 'Инструмент', // cyrillic-ok
+      },
+      steps: n => `Шагов: ${n}`, // cyrillic-ok
+      exit: code => `код ${code}`, // cyrillic-ok
+      unknown: 'код неизвестен', // cyrillic-ok
+      earlier: n => `Ещё ${n} строк выше не показаны`, // cyrillic-ok
+      clipped: 'Вывод обрезан', // cyrillic-ok
+      files: n => `Файлов: ${n}`, // cyrillic-ok
+      notWhole: n => `Не целиком показаны файлы: ${n}`, // cyrillic-ok
+      blocked: {
+        path: 'Нельзя отправить: в изменении есть необычное имя файла или файлы git и GitHub.', // cyrillic-ok
+        mode: 'Нельзя отправить: в изменении есть ссылка или подмодуль.', // cyrillic-ok
+        secret:
+          'Нельзя отправить: в добавленной строке секрет. Убери значение (пусть берётся из окружения) и попроси агента сдать работу ещё раз.', // cyrillic-ok
+        'too large': 'Нельзя отправить: изменение слишком большое.', // cyrillic-ok
+        'not shown': 'Нельзя отправить: часть изменения здесь не показана.', // cyrillic-ok
+        'hidden characters':
+          'Нельзя отправить: в изменении есть невидимые символы.', // cyrillic-ok
+        'changed since it was shown':
+          'Изменение уже другое: смотри новую карточку.', // cyrillic-ok
+      },
+      pr: 'Открыть черновик PR', // cyrillic-ok
+      prOpen: 'Черновик PR открыт', // cyrillic-ok
+      prOff: 'GitHub не подключён: нужен ключ владельца на сервере.', // cyrillic-ok
+      prFailed: 'PR не открылся', // cyrillic-ok
+    },
     notes: {
       running: 'Одна цель уже в работе. Дождись её или останови.', // cyrillic-ok
       admins_only: 'GODMODE открыт владельцу: агенты работают на сервере.', // cyrillic-ok
@@ -337,6 +386,38 @@ const EN: StudioCopy = {
     keep: 'Remember this rule',
     kept: 'The rule is remembered',
     lost: 'No connection to the server, trying again.',
+    work: {
+      title: 'What was done',
+      kinds: {
+        command: 'Command',
+        read: 'Reads',
+        write: 'Writes',
+        other: 'Tool',
+      },
+      steps: n => `${n} steps`,
+      exit: code => `exit ${code}`,
+      unknown: 'exit unknown',
+      earlier: n => `${n} earlier lines not shown`,
+      clipped: 'Output was cut',
+      files: n => `${n} files`,
+      notWhole: n => `${n} files are not shown whole`,
+      blocked: {
+        path: 'Cannot be sent: the change holds an unusual file name, or files of git or GitHub.',
+        mode: 'Cannot be sent: the change holds a link or a submodule.',
+        secret:
+          'Cannot be sent: an added line holds a secret. Take the value out (read it from the environment) and ask the agent to report again.',
+        'too large': 'Cannot be sent: the change is too large.',
+        'not shown': 'Cannot be sent: part of the change is not shown here.',
+        'hidden characters':
+          'Cannot be sent: the change holds characters a screen does not show.',
+        'changed since it was shown':
+          'The change is a different one now: see the new card.',
+      },
+      pr: 'Open a draft pull request',
+      prOpen: 'The draft pull request is open',
+      prOff: "GitHub is not connected: the server needs the owner's key.",
+      prFailed: 'The pull request did not open',
+    },
     notes: {
       running: 'One goal is already in work. Wait for it or stop it.',
       admins_only:

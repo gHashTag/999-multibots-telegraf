@@ -247,7 +247,175 @@
 .room-page .chat-container {
   min-height: 0;
 }
+
+/* Persistent right sidebar on desktop: chat-main is a row so the workspace
+   sits beside the talk, not below it. On mobile it stays a block so the
+   workspace media query (max-width: 900px) turns it into a bottom sheet. */
+@media (min-width: 901px) {
+  .room-page .chat-main {
+    display: flex;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+  .room-page .chat-container {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+  }
+  .room-page .room-workspace {
+    flex: 0 0 min(380px, 38vw);
+    max-height: none;
+    height: auto;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .room-page .chat-main {
+    display: block;
+  }
+  .room-page .chat-container {
+    flex: none;
+    width: 100%;
+  }
+}
 .room-people .room-law {
   overflow-y: auto;
   max-height: 34dvh;
+}
+
+/* THE PROJECT OF THIS ROOM: a column beside its talk, a sheet on a phone.
+   Every control inside it is a T27 UI Kit control (components/Kit). */
+.room-workspace {
+  display: flex;
+  flex: 0 0 min(380px, 38vw);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 10px;
+  padding: 12px;
+  overflow: auto;
+  border-left: 1px solid var(--kit-hair);
+  background: var(--kit-surface);
+  color: var(--kit-metal);
+  box-sizing: border-box;
+}
+.room-workspace__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.room-workspace__title {
+  display: grid;
+  flex: 1 1 120px;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
+}
+.room-workspace__title b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.room-workspace__title small {
+  overflow: hidden;
+  color: var(--kit-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-workspace__close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+.room-workspace__stage {
+  flex: 1 1 320px;
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--kit-line);
+  border-radius: var(--kit-card);
+  background: var(--kit-bg, #000000);
+}
+.room-workspace__stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  border: 0;
+  background: #000000;
+}
+.room-workspace__code {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 8px;
+}
+.room-workspace__new {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.room-workspace__new > :first-child {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.room-workspace__editor {
+  flex: 1 1 240px;
+  min-height: 220px;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--kit-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  white-space: pre;
+}
+.room-workspace__row {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.room-workspace__dirty {
+  color: var(--kit-muted);
+  font-size: 12px;
+}
+.room-workspace__note {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--kit-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.room-workspace__apps {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--kit-hair);
+}
+.room-workspace__apps p {
+  margin: 0;
+  color: var(--kit-muted);
+  font-size: 12px;
+}
+.room-workspace__applinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  .room-workspace {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 60;
+    flex: none;
+    width: 100%;
+    max-height: 78dvh;
+    border-left: 0;
+    border-top: 1px solid var(--kit-line);
+    border-radius: var(--kit-card) var(--kit-card) 0 0;
+  }
 }

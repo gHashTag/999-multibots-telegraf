@@ -49,6 +49,8 @@ const ENV = {
   TON_WALLET_ADDRESS: WALLET,
   SESSION_SIGNING_KEY: SIGNING,
   PUBLIC_URL: 'https://render.example',
+  PAY_ENABLED: '1',
+  TON_PAY_ENABLED: '1',
 } as NodeJS.ProcessEnv
 
 const T0 = new Date('2026-10-13T12:00:00Z')
@@ -320,8 +322,29 @@ describe('GET /api/course/checkout carries the TON offer', () => {
   it('the wallet is the bot variable; testnet only when asked', () => {
     const c = tonConfig(ENV)
     expect(c.on && c.api).toBe('https://toncenter.com/api/v2')
-    const t = tonConfig({ ...ENV, TON_NETWORK: 'testnet' })
+    const TEST_WALLET = ['0Q', 'T'.repeat(23), 'E'.repeat(23)].join('')
+    const t = tonConfig({
+      ...ENV,
+      TON_WALLET_ADDRESS: TEST_WALLET,
+      TON_NETWORK: 'testnet',
+    })
     expect(t.on && t.api).toBe('https://testnet.toncenter.com/api/v2')
+    // A mainnet address with testnet on (and the reverse) is off.
+    expect(tonConfig({ ...ENV, TON_WALLET_ADDRESS: TEST_WALLET }).on).toBe(
+      false
+    )
+    expect(tonConfig({ ...ENV, TON_NETWORK: 'testnet' }).on).toBe(false)
+    // TON can be hidden alone, and the master switch closes TON too.
+    // Unset (or empty) is off for both flags.
+    expect(tonConfig({ ...ENV, TON_PAY_ENABLED: '0' }).on).toBe(false)
+    expect(tonConfig({ ...ENV, PAY_ENABLED: '0' }).on).toBe(false)
+    expect(tonConfig({ ...ENV, TON_PAY_ENABLED: '' }).on).toBe(false)
+    expect(tonConfig({ ...ENV, PAY_ENABLED: '' }).on).toBe(false)
+    // Testnet never gets the mainnet Tonkeeper link.
+    expect(tonLink(TEST_WALLET, NANO, 'T27-ABCDEFGH', 'testnet')).toBeNull()
+    expect(tonLink(WALLET, NANO, 'T27-ABCDEFGH', 'mainnet')).toContain(
+      'app.tonkeeper.com'
+    )
   })
 })
 
@@ -342,7 +365,8 @@ describe("POST with pay:'ton' makes a TON order", () => {
         amount: 29.5,
         nano: '29500000000',
         comment: o.ton_code,
-        link: `ton://transfer/${WALLET}?amount=29500000000&text=${o.ton_code}`,
+        network: 'mainnet',
+        link: `https://app.tonkeeper.com/transfer/${WALLET}?amount=29500000000&text=${o.ton_code}`,
         expiresAt: '2026-10-13T13:00:00.000Z',
       },
     })
@@ -364,7 +388,7 @@ describe("POST with pay:'ton' makes a TON order", () => {
 
   it('the deeplink encodes the comment', () => {
     expect(tonLink(WALLET, 1n, 'a b')).toBe(
-      `ton://transfer/${WALLET}?amount=1&text=a%20b`
+      `https://app.tonkeeper.com/transfer/${WALLET}?amount=1&text=a%20b`
     )
   })
 
@@ -447,6 +471,7 @@ describe('the poll reads the chain and claims a paid TON order once', () => {
           getPool: async () => h.pool,
           isServer: () => false,
           readBody: async () => '',
+          now: () => h.clock.now,
           club: async () => ({ active: false, daysLeft: 0 }),
         }
       )

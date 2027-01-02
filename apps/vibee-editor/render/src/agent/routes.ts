@@ -1291,6 +1291,8 @@ export async function handleAgentChat(
           surface: поверхность, // cyrillic-ok: local defined earlier in this file
           signal: gone.signal,
           toolsOnly: body.tools_only === true,
+          // The person asking is the person served: their own key may answer.
+          ownKey: true,
           // The Manager Agent: words only. It can only remove tools, so it is
           // taken from any caller (client-facing.ts TEXT_ONLY_TOOLS).
           textOnly: body.text_only === true,

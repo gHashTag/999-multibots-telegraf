@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import * as SPEC from '../spec/kanban-card-chat.gen'
 import { keepers } from '../hive/roles'
-import { QUEEN_BASE, queenIndex } from '../hive/queen-client'
+import { queenBase, queenIndex } from '../hive/queen-client'
 import { parseTask } from './task-thread'
 
 /**
@@ -282,6 +282,7 @@ async function readFeed(
   opts: { fetchImpl?: typeof fetch; now?: () => number }
 ): Promise<FeedBody | null> {
   const now = opts.now ?? Date.now
+  const base = queenBase()
   const hit = cache.get(query)
   if (hit && now() - hit.at < SPEC.BEE_CACHE_S * 1000) return hit.body
   const pending = inFlight.get(query)
@@ -291,7 +292,7 @@ async function readFeed(
     const timer = setTimeout(() => stop.abort(), 6000)
     try {
       const r = await (opts.fetchImpl ?? fetch)(
-        `${QUEEN_BASE}${SPEC.BEE_SOURCE}?${query}`,
+        `${base}${SPEC.BEE_SOURCE}?${query}`,
         { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal }
       )
       if (!r.ok) return null
@@ -343,7 +344,8 @@ export async function handleCardWork(
   const task = parseTask(url.searchParams.get(SPEC.FIELD))
   if (!task) return send(400, { error: 'bad_task' })
   const token = (opts.env ?? process.env)[SPEC.BEE_TOKEN_ENV]
-  if (!token) return send(503, { configured: false })
+  const base = queenBase()
+  if (!token || !base) return send(503, { configured: false })
 
   let boardRepo = ''
   try {

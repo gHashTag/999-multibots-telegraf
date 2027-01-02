@@ -13,7 +13,8 @@ export interface McpClient {
   name: string
   /** A shell command, or the file the snippet belongs in. */
   where: 'terminal' | string
-  snippet: (url: string, key: string) => string
+  /** `name` is what the client calls this server; one per group of tools. */
+  snippet: (url: string, key: string, name?: string) => string
 }
 
 const json = (value: unknown) => JSON.stringify(value, null, 2)
@@ -23,8 +24,8 @@ export const MCP_CLIENTS: readonly McpClient[] = [
     id: 'claude-code',
     name: 'Claude Code',
     where: 'terminal',
-    snippet: (url, key) =>
-      `claude mcp add --transport http --scope user t27 ${url} --header "${MCP_KEY_HEADER}: ${key}"`,
+    snippet: (url, key, name = 't27') =>
+      `claude mcp add --transport http --scope user ${name} ${url} --header "${MCP_KEY_HEADER}: ${key}"`,
   },
   {
     id: 'claude-desktop',
@@ -32,10 +33,10 @@ export const MCP_CLIENTS: readonly McpClient[] = [
     where: 'claude_desktop_config.json',
     // Its file knows only local programs, so mcp-remote carries the calls. The
     // header has no space after the colon: Windows splits arguments on it.
-    snippet: (url, key) =>
+    snippet: (url, key, name = 't27') =>
       json({
         mcpServers: {
-          t27: {
+          [name]: {
             command: 'npx',
             args: [
               '-y',
@@ -53,26 +54,26 @@ export const MCP_CLIENTS: readonly McpClient[] = [
     id: 'cursor',
     name: 'Cursor',
     where: '~/.cursor/mcp.json',
-    snippet: (url, key) =>
+    snippet: (url, key, name = 't27') =>
       json({
-        mcpServers: { t27: { url, headers: { [MCP_KEY_HEADER]: key } } },
+        mcpServers: { [name]: { url, headers: { [MCP_KEY_HEADER]: key } } },
       }),
   },
   {
     id: 'codex',
     name: 'Codex',
     where: '~/.codex/config.toml',
-    snippet: (url, key) =>
-      `[mcp_servers.t27]\nurl = "${url}"\nhttp_headers = { "${MCP_KEY_HEADER}" = "${key}" }`,
+    snippet: (url, key, name = 't27') =>
+      `[mcp_servers.${name}]\nurl = "${url}"\nhttp_headers = { "${MCP_KEY_HEADER}" = "${key}" }`,
   },
   {
     id: 'vscode',
     name: 'VS Code',
     where: '.vscode/mcp.json',
-    snippet: (url, key) =>
+    snippet: (url, key, name = 't27') =>
       json({
         servers: {
-          t27: { type: 'http', url, headers: { [MCP_KEY_HEADER]: key } },
+          [name]: { type: 'http', url, headers: { [MCP_KEY_HEADER]: key } },
         },
       }),
   },
@@ -80,10 +81,10 @@ export const MCP_CLIENTS: readonly McpClient[] = [
     id: 'gemini',
     name: 'Gemini CLI',
     where: '~/.gemini/settings.json',
-    snippet: (url, key) =>
+    snippet: (url, key, name = 't27') =>
       json({
         mcpServers: {
-          t27: { httpUrl: url, headers: { [MCP_KEY_HEADER]: key } },
+          [name]: { httpUrl: url, headers: { [MCP_KEY_HEADER]: key } },
         },
       }),
   },
@@ -91,10 +92,27 @@ export const MCP_CLIENTS: readonly McpClient[] = [
     id: 'any',
     name: 'HTTP',
     where: 'terminal',
+    // no server name in a bare tools/list curl: the snippet takes only url and key
     snippet: (url, key) =>
       `curl -s ${url} \\\n  -H '${MCP_KEY_HEADER}: ${key}' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },
 ]
+
+/**
+ * The settings for several servers at once. A JSON file holds one object with
+ * all of them; commands and TOML tables simply follow one another.
+ */
+export function snippetFor(
+  client: McpClient,
+  servers: readonly { name: string; url: string }[],
+  key: string
+): string {
+  const parts = servers.map(s => client.snippet(s.url, key, s.name))
+  if (!parts[0]?.startsWith('{')) return parts.join('\n')
+  const files = parts.map(p => JSON.parse(p))
+  const [top] = Object.keys(files[0])
+  return json({ [top]: Object.assign({}, ...files.map(f => f[top])) })
+}
 
 export interface McpCheck {
   server: string

@@ -1058,7 +1058,7 @@ async function take_() {
       const deck = await read_(code).catch(() => null)
       if (!deck) continue
       while (flight) await new Promise((done) => setTimeout(done, 60))
-      code_ = code; deck_ = deck; shelve_()
+      code_ = code; deck_ = deck; if (D.words[deck.lang]) lang = deck.lang; shelve_()
       await open(slide)
     }
   } catch (e) { console.error('deck', e) } finally { taking_ = false }

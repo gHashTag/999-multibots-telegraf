@@ -97,7 +97,7 @@ export function AllAgentsCard({
           role="primary"
           own
           className="all-agents__go"
-          to="/profile"
+          to="/pay"
           onClick={() => onAction?.('buy')}
         >
           {text.go(allAgentsPrice(l))}

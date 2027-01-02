@@ -13,11 +13,11 @@ import { showsEvidence, waitsForYes } from '../browser/errand'
 import { bareUrl } from '../browser/journal'
 import { EVIDENCE_WORD, PAGES_SHOWN } from '../spec/browser-errand.gen'
 import { asksAgain } from '../spec/browser-errand.logic'
-import type { CrewAnswer } from './routes'
+import type { CrewAnswer, CrewDoor } from './routes'
 
 class Refused extends Error {}
 
-type Door = (line: object) => Promise<CrewAnswer>
+type Door = CrewDoor
 interface Line {
   do?: string
   agent?: string
@@ -99,9 +99,9 @@ export function withBrowser(
   at: { upstream: string; key: string; fetch?: typeof fetch }
 ): Door {
   const running = new Map<string, AbortController>()
-  return async raw => {
+  return async (raw, onEvent) => {
     const line = raw as Line
-    if (line.agent !== BROWSER_HAND) return door(raw)
+    if (line.agent !== BROWSER_HAND) return door(raw, onEvent)
     const run = line.run ?? ''
     if (line.do === 'stop') {
       running.get(run)?.abort()

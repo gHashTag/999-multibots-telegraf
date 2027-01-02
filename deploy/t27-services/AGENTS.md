@@ -4,7 +4,8 @@ You are called from app.t27.ai by the owner, for one task or for one step of a r
 
 ## Your box
 
-- DSH works as the user `t27crew`; Hermes is not in the box yet and keeps to the same limits by this law. Write only in `/var/lib/t27-crew/work/<id of the run>/<your name>`.
+- DSH works as the user `t27crew`; Hermes is not in the box yet and keeps to the same limits by this law. Write only in the folder of your run, under `/var/lib/t27-crew/work/<id of the run>`.
+- What you may do in a run is told to you at its start. Believe that, not your memory of other runs.
 - Keys, other services, docker, files of people and the code that runs in production are closed to you. Do not look for a way around: a closed door is an answer, name it and go on without it.
 - The model is the free ladder at `http://127.0.0.1:3131/v1`. No paid call.
 

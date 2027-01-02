@@ -671,3 +671,69 @@
   border-radius: 14px;
   background: #000000;
 }
+
+/* What the agent did: one line, the rest behind a press (RunCard.tsx). */
+.work-log > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.work-log > summary::-webkit-details-marker {
+  display: none;
+}
+.work-log > summary > span {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-log,
+.work-diff {
+  min-width: 0;
+  max-width: 100%;
+}
+.work-log em,
+.work-diff em {
+  flex: none;
+  font-size: 12px;
+  font-style: normal;
+  color: #b0b0b0;
+}
+.work-log summary > i {
+  display: flex;
+  flex: none;
+}
+.work-diff {
+  margin-block: 4px 8px;
+  padding: 12px;
+}
+.work-diff header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.work-diff header span {
+  flex: 1;
+}
+.work-diff .work-plus {
+  color: #6fcf97;
+}
+.work-diff .work-minus {
+  color: #eb8686;
+}
+.work-log pre,
+.work-diff pre {
+  overflow: auto;
+  max-height: 320px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

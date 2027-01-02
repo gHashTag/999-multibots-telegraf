@@ -37,8 +37,8 @@ DOORS = [(name, prefix, port) for name, prefix, port, on in (
     ("t27road", "/api/onboarding/*", int(os.environ.get("PORT") or 8094), os.environ.get("ROAD") == "yes"),
     # The picture of a person's browser. Without it the app answers /live/ with itself and frames itself forever.
     ("t27live", "/live/* /watch/*", 8090, os.environ.get("LIVE") == "yes"),
-    # The gate of /mcp. When it does not answer, Caddy goes to the render server itself.
-    ("t27mcp", "/mcp", int(os.environ.get("PORT") or 8094), os.environ.get("MCP") == "yes"),
+    # The gate of /mcp and of its groups /mcp/<group>. When it does not answer, Caddy goes to the render server itself.
+    ("t27mcp", "/mcp /mcp/*", int(os.environ.get("PORT") or 8094), os.environ.get("MCP") == "yes"),
 ) if on]
 
 out, depth, found, i = [], 0, 0, 0
@@ -47,6 +47,10 @@ out, depth, found, i = [], 0, 0, 0
 if "@t27agent path /api/agent /api/agent/*" in text:
     text = text.replace("@t27agent path /api/agent /api/agent/*", "@t27agent path /api/agent/models /api/agent/run")
     print("/api/agent/* is back with the render server; only /models and /run are ours")
+# The gate's first block took /mcp alone; its groups are addresses under it.
+if os.environ.get("MCP") == "yes" and re.search(r"@t27mcp path /mcp\n", text):
+    text = re.sub(r"@t27mcp path /mcp\n", "@t27mcp path /mcp /mcp/*\n", text)
+    print("/mcp/* goes to the gate too")
 lines = text.split("\n")
 while i < len(lines):
     line = lines[i]

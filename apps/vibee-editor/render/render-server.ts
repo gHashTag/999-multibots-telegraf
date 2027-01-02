@@ -1,4 +1,21 @@
 // ETIMEDOUT AggregateError на fetch к api.replicate.com (витки №121/173):
+
+// STARTUP CHECK: log missing required env var names only (never values)
+// This runs at server start to fail fast before the keys screen loads
+function startupCheckMissingQueenVars(): void {
+  const required = [
+    'QUEEN_CONTRIBUTOR_PROXY_TOKEN',
+    'QUEEN_BASE_URL',
+    'OWNER_TELEGRAM_ID',
+    'META_TOKEN_KEY',
+  ]
+  const missing = required.filter(name => !process.env[name])
+  if (missing.length > 0) {
+    console.error('[startup] Missing required env vars: ' + missing.join(', '))
+  }
+}
+startupCheckMissingQueenVars()
+
 // undici первым пробует IPv6, в этой сети он чёрной дырой — таймаут.
 // IPv4-first лечит; curl работал, потому что резолвил иначе.
 import { configureEventTabs } from './src/topic-event-tabs'
@@ -48,6 +65,7 @@ import {
   isAuthHost,
 } from './src/auth/refresh-cookie'
 import { ensureAuthTables, pollRevocations } from './session-store'
+import { ensureTables } from './src/rooms/rooms'
 import { report } from './src/hive/queen-report'
 import { record } from './src/hive/journal'
 import { sendToTelegram } from './src/auth/telegram-sender'
@@ -259,6 +277,9 @@ import {
   getCompositions,
 } from '@remotion/renderer'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+// ESM (package.json "type":"module"): __dirname is not a global.
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
   hasServerKey,
   authenticate,
@@ -288,7 +309,7 @@ import {
 } from './src/image-chain'
 import { generateImageViaPollinations } from './src/pollinations-image'
 import fs from 'node:fs'
-import { randomUUID, createHmac, createHash } from 'node:crypto'
+import { randomUUID, createHmac, createHash, randomBytes } from 'node:crypto'
 import { execSync, execFileSync, spawn } from 'node:child_process'
 
 /**
@@ -8928,10 +8949,12 @@ const server = createServer(async (req, res) => {
     return
   }
 
-  // Personal credentials use a full app session or signed Telegram identity.
-  // Game and delegated agent tokens never cross this server-to-server door.
+  // A person's own provider keys use a full app session or a signed Telegram
+  // identity. Game and delegated agent tokens never open this door.
   if (isContributorKeyPath(req.url?.split('?')[0] || '')) {
-    const out = await handleContributorKeys(req, {})
+    const out = await handleContributorKeys(req, {
+      db: async () => (await getPool()) as any,
+    })
     res.writeHead(out.status, {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
@@ -9368,8 +9391,7 @@ const server = createServer(async (req, res) => {
         await c.connect()
         return c
       },
-      случайныйКлюч: () =>
-        require('node:crypto').randomBytes(24).toString('base64url'),
+      случайныйКлюч: () => randomBytes(24).toString('base64url'),
       выйтиВTelegram: async session => {
         const c: any = new TelegramClient(
           new StringSession(session),
@@ -13445,6 +13467,9 @@ async function main() {
         console.log(`👁 [browser:watch] ${describeWatch(state, Date.now())}`)
     })()
   }, 5 * 60_000).unref?.()
+
+  // Idempotent migration: ensure rooms/project tables exist before serving.
+  await ensureTables(getPool())
 
   server.listen(Number(PORT), '0.0.0.0', () => {
     console.log(`🚀 Remotion render server running on 0.0.0.0:${PORT}`)

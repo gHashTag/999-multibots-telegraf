@@ -14,7 +14,11 @@
     "content-factory-storage, noTestReachesTheNetwork -- красные на main до и без правок ветки.",
     "2026-12-15, добавлено вручную: security/no-secrets-in-repo — красный на origin/main e0f4707b9",
     "(есть в прогоне /tmp/main-baseline и git diff main пуст на env.example и сам тест);",
-    "виновник — строка подключения с паролем в apps/vibee-editor/render/deploy/vps/env.example, чужой долг."
+    "виновник — строка подключения с паролем в apps/vibee-editor/render/deploy/vps/env.example, чужой долг.",
+    "2026-12-29, Lane E independent review: the 22 files added by b2db787 were run one by one",
+    "and together with these 24 on base 573baf2 and on PR head b2db787. All 22 pass,",
+    "367 tests, 0 failures; the 46-file run has 13 failures, all in these 24. The 22 are",
+    "green, so the baseline stays at 24. Report: docs/lane-e-22-review.md"
   ],
   "снято": "2026-09-29",
   "всего_файлов": 1214,
