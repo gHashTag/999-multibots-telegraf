@@ -113,7 +113,9 @@ describe('the story-reels card', () => {
     ]
     await show(true)
     await act(async () => undefined)
-    const pics = [...host.querySelectorAll<HTMLAnchorElement>('a.reel-preview')]
+    const pics = [
+      ...host.querySelectorAll<HTMLAnchorElement>('a.reel-preview__open'),
+    ]
     expect(pics.map(a => a.getAttribute('href'))).toEqual([
       'https://bucket.example/6.mp4',
       'https://bucket.example/4.mp4',

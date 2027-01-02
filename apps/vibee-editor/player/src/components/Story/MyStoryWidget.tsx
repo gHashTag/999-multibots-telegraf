@@ -6,7 +6,10 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { crmErrorText } from '@/lib/crmErrorText'
 import { StoryFacePicker } from '@/components/Crm/StoryFacePicker'
 import { ReelPreview } from '@/components/Story/ReelPreview'
+import { Stories, StoryViewer } from '@/components/Stories'
 import { previewShown } from '@/lib/planReel'
+import { herStory } from '@/lib/storyScreen'
+import { shareReel } from '@/lib/shareReel'
 import {
   loadMyStory,
   saveMyStoryFace,
@@ -58,6 +61,8 @@ export function MyStoryWidget({
   const [topic, setTopic] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Reached<StoryStart> | null>(null)
+  // Which story of the ring the viewer has open (plan-reel.t27 v4).
+  const [view, setView] = useState<number | null>(null)
 
   const reload = useCallback(async () => {
     setState(await loadMyStory())
@@ -91,6 +96,12 @@ export function MyStoryWidget({
   }
 
   const s = state.data
+  // The reels that came out play as stories on her screen (plan-reel.t27 v4):
+  // the ring of them, and the viewer opened from a press.
+  const ring = s
+    ? herStory(s.jobs, { avatarUrl: s.face || s.avatar || undefined })
+    : null
+
   const why = crmErrorText(state, lang, t)
 
   if (onlyReady && !s?.ready) return null
@@ -180,6 +191,29 @@ export function MyStoryWidget({
       {s ? (
         <section className="crm__panel">
           <h3 className="crm__panel-title">{t('story.mine')}</h3>
+          {ring && (
+            <>
+              <Stories
+                storyGroups={[ring]}
+                onStoryClick={(_g, i) => setView(i)}
+                currentUserAvatar={s.face || s.avatar || undefined}
+              />
+              {view !== null && (
+                <StoryViewer
+                  group={ring}
+                  initialIndex={view}
+                  onClose={() => setView(null)}
+                  onShare={story => {
+                    const j = s.jobs.find(x => String(x.id) === story.id)
+                    return shareReel(
+                      story.mediaUrl,
+                      j?.topic ? j.topic : t('story.mine')
+                    )
+                  }}
+                />
+              )}
+            </>
+          )}
           {s.jobs.length === 0 ? (
             <p className="crm__empty">{t('story.none')}</p>
           ) : (

@@ -248,3 +248,20 @@
   font-size: 14px;
   text-align: center;
 }
+
+/* v4 (plan-reel.t27): the share press, beside the close press of the viewer. */
+.story-viewer__share {
+  position: absolute;
+  top: 16px;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+}

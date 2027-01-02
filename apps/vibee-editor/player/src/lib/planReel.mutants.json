@@ -118,5 +118,23 @@
     "file": "src/components/Story/ReelPreview.tsx",
     "from": "          onError={() => setBroken(true)}\n",
     "to": "\n"
+  },
+  {
+    "name": "the stories screen shows reels still being made",
+    "file": "src/lib/planReel.ts",
+    "from": "return status === SPEC.JOB_DONE && hasUrl",
+    "to": "return hasUrl"
+  },
+  {
+    "name": "the stories screen shows every finished reel",
+    "file": "src/lib/planReel.ts",
+    "from": "return Math.min(found, SPEC.STORIES_MAX)",
+    "to": "return found"
+  },
+  {
+    "name": "share ignores the file the device can carry",
+    "file": "src/lib/planReel.ts",
+    "from": "if (canShare && canFile) return SPEC.SHARE_FILE",
+    "to": "if (canShare) return SPEC.SHARE_LINK"
   }
 ]

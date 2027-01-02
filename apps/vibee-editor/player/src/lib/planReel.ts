@@ -44,4 +44,10 @@ export function isTrial(scenes: number): boolean {
   return scenes === SPEC.TRIAL_SCENES
 }
 
+/**
+ * The spec's own compiled bodies (plan-reel.logic.ts), re-exported, not
+ * retyped (v4): story_shown, stories_shown, share_of.
+ */
+export { shareOf, storiesShown, storyShown } from '@/spec/plan-reel.logic'
+
 export const PREVIEW_CARD_PX = SPEC.PREVIEW_CARD_PX

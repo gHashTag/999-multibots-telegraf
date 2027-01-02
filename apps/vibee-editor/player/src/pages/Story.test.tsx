@@ -10,6 +10,11 @@ import {
   it,
   vi,
 } from 'vitest'
+import { shareReel } from '@/lib/shareReel'
+
+vi.mock('@/lib/shareReel', () => ({
+  shareReel: vi.fn(async () => 'shared' as const),
+}))
 
 /**
  * MY REELS: the person's own story-reel page (?start=app_story).
@@ -158,15 +163,41 @@ describe('my reels', () => {
   it('a reel that came out is its own picture, bigger than a finger, opening it (plan-reel)', async () => {
     serve(() => READY)
     await draw()
-    const pic = host.querySelector<HTMLAnchorElement>('a.reel-preview')!
+    const pic = host.querySelector<HTMLAnchorElement>('a.reel-preview__open')!
+    const card = host.querySelector<HTMLDivElement>('div.reel-preview')!
     expect(pic.getAttribute('href')).toBe(READY.jobs[0].url)
     expect(pic.querySelector('video')?.getAttribute('src')).toBe(
       `${READY.jobs[0].url}#t=1`
     )
-    expect(parseInt(pic.style.width)).toBeGreaterThanOrEqual(44)
-    expect(parseInt(pic.style.height)).toBeGreaterThanOrEqual(44)
+    expect(parseInt(card.style.width)).toBeGreaterThanOrEqual(44)
+    expect(parseInt(card.style.height)).toBeGreaterThanOrEqual(44)
   })
 
+  it('the finished reels stand as a story ring, and its press opens the viewer with the share press (plan-reel v4)', async () => {
+    serve(() => READY)
+    await draw()
+    const ring = host.querySelector<HTMLButtonElement>('button.story-item')
+    expect(ring).not.toBeNull()
+    await act(async () => ring!.click())
+    expect(host.querySelector('.story-viewer')).not.toBeNull()
+    expect(host.querySelector('.story-viewer__progress-bar')).not.toBeNull()
+    const share = host.querySelector<HTMLButtonElement>(
+      'button.story-viewer__share'
+    )
+    expect(share).not.toBeNull()
+    await act(async () => share!.click())
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 0))
+    })
+    expect(vi.mocked(shareReel)).toHaveBeenCalledWith(
+      'https://bucket.example/reel.mp4',
+      'Одна ваза — три комнаты'
+    )
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('.story-viewer__close')!.click()
+    )
+    expect(host.querySelector('.story-viewer')).toBeNull()
+  })
   it('a reel whose poster the server kept shows it, and the video is not fetched (plan-reel v3)', async () => {
     serve(() => ({
       ...READY,
@@ -177,7 +208,7 @@ describe('my reels', () => {
     }))
     await draw()
     const [kept, tried] = [
-      ...host.querySelectorAll<HTMLAnchorElement>('a.reel-preview'),
+      ...host.querySelectorAll<HTMLAnchorElement>('a.reel-preview__open'),
     ]
     expect(kept.querySelector('img')?.getAttribute('src')).toBe(
       'https://shelf.example/s3/reel.jpg'

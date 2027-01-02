@@ -1,12 +1,16 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as SPEC from '@/spec/plan-reel.gen'
+import { shareReel } from '@/lib/shareReel'
 import { ReelPreview } from './ReelPreview'
+
+vi.mock('@/lib/shareReel', () => ({ shareReel: vi.fn() }))
 
 /**
  * A REEL AS A PICTURE (plan-reel.t27 v3): the server's poster where one is
  * kept, so the card never fetches the video; the browser's frame otherwise.
+ * v4: the card carries the share press beside the watch press.
  */
 ;(
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -33,7 +37,7 @@ describe('ReelPreview', () => {
 
   it('a kept poster is the picture, and the video is never asked for', async () => {
     await show('https://shelf.example/s3/p.jpg')
-    const img = host.querySelector('a.reel-preview img')
+    const img = host.querySelector('a.reel-preview__open img')
     expect(img?.getAttribute('src')).toBe('https://shelf.example/s3/p.jpg')
     expect(img?.getAttribute('loading')).toBe('lazy')
     expect(host.querySelector('video')).toBeNull()
@@ -67,8 +71,21 @@ describe('ReelPreview', () => {
 
   it('is 9:16 at the card width either way', async () => {
     await show('https://shelf.example/s3/p.jpg')
-    const a = host.querySelector<HTMLAnchorElement>('a.reel-preview')!
-    expect(a.style.width).toBe(`${SPEC.PREVIEW_CARD_PX}px`)
-    expect(a.style.height).toBe('128px')
+    const box = host.querySelector<HTMLDivElement>('div.reel-preview')!
+    expect(box.style.width).toBe(`${SPEC.PREVIEW_CARD_PX}px`)
+    expect(box.style.height).toBe('128px')
+  })
+
+  it("carries the share press, and it shares the reel's own address", async () => {
+    vi.mocked(shareReel).mockResolvedValue('copied')
+    await show('https://shelf.example/s3/p.jpg')
+    const btn = host.querySelector<HTMLButtonElement>(
+      'button.reel-preview__share'
+    )
+    expect(btn).not.toBeNull()
+    await act(async () => btn!.click())
+    expect(shareReel).toHaveBeenCalledWith(REEL, 'watch: x')
+    // 'copied' answers on the press itself.
+    expect(host.querySelector('button.reel-preview__share svg')).not.toBeNull()
   })
 })
