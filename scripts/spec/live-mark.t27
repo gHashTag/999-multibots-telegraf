@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/live-mark.t27 -- "it is live" is said only about what answers live.
+// Host: 999-multibots-telegraf scripts/live-mark.mjs (tri live).
+// Trace: owner 2027-01-02, law "live verification": a claim about a release needs a request past the cache.
+// A green build, a local file or an old answer of a cache are not the release.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::live_mark {
+    pub const KIND : str = "automation";
+    pub const ID : str = "live-mark";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // A release may need minutes to arrive: so many looks, so far apart, one answer no longer than this.
+    pub const LOOKS : u32 = 10;
+    pub const GAP_S : u32 = 15;
+    pub const ASK_MS : u32 = 15000;
+    // A marker shorter than this is found in any page.
+    pub const MARK_MIN : u32 = 6;
+
+    pub fn mark_ok(length : u32) -> bool {
+        return length >= MARK_MIN;
+    }
+    // An error page may carry the marker too: only a full answer counts.
+    pub fn is_live(status : u32, has_mark : bool) -> bool {
+        return status == 200 and has_mark;
+    }
+
+    test "only a full answer with the marker of this release is live" {
+        assert(is_live(200, true));
+        assert(!is_live(200, false));
+        assert(!is_live(404, true));
+        assert(!is_live(0, false));
+    }
+    test "a short marker proves nothing" {
+        assert(!mark_ok(0));
+        assert(!mark_ok(MARK_MIN - 1));
+        assert(mark_ok(MARK_MIN));
+    }
+}
+// phi^2 + 1/phi^2 = 3 | TRINITY
