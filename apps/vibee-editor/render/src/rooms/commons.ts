@@ -62,7 +62,7 @@ const line = (raw: unknown, max: number) =>
 
 /** A key in a shared text would be everybody's key. */
 const KEYS =
-  /\b(sk-[A-Za-z0-9_-]{20,}|nvapi-[\w-]{20,}|gh[pousr]_\w{20,}|AKIA[A-Z0-9]{16}|\d{8,10}:[\w-]{35})\b|PRIVATE KEY-----/
+  /\b(sk-[A-Za-z0-9_-]{20,}|nvapi-[\w-]{20,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[A-Z0-9]{16}|AIza[\w-]{30,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|\d{8,10}:[\w-]{35})\b|PRIVATE KEY-----|\b\w+:\/\/[^\s:@/]+:[^\s@/]{4,}@/
 
 const ROWS = `SELECT c.n::int, c.name, c.note, c.by_name AS by, c.by_id, length(c.text)::int AS size,
     p.name AS parent, p.by_name AS parent_by,
@@ -98,7 +98,7 @@ const workOf = async (db: Db, rawKind: unknown, n: unknown) =>
     await db.query(
       `SELECT n::int, kind, name, text, by_id FROM team_commons
         WHERE n = $1 AND kind = $2 AND ref IS NULL AND NOT gone`,
-      [Number(n) || 0, String(rawKind)]
+      [Number.isSafeInteger(Number(n)) ? Number(n) : 0, String(rawKind)]
     )
   ).rows[0]
 

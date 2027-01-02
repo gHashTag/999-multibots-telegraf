@@ -291,11 +291,14 @@ export async function pressPart(
 }
 
 const FENCE = '```'
+/** The door of a fence written by somebody else. It is changed, not cut out: a cut can build a new one. */
+export const FENCES =
+  /<(?=\s*\/?\s*(?:talk|parts|result|project|seen|chain)\b)/gi
 /** What Builder learns about the parts of its room. */
 export function partsWords(parts: readonly Attached[]): string {
   if (!parts.length) return ''
   const of = (part: string) => parts.filter(p => p.part === part)
-  const clean = (t: string) => t.replace(/<\/?(talk|parts|result)>/g, '')
+  const clean = (t: string) => t.replace(FENCES, '(')
   const lines = [
     ...of('skills').map(s => `skill "${s.name}": ${s.note}`),
     ...of('agents').map(
@@ -326,7 +329,7 @@ export function projectWords(
     project.entry,
     ...Object.keys(project.files).filter(f => f !== project.entry),
   ]
-  const clean = (t: string) => t.replace(/<\/?(talk|project|seen)>/g, '')
+  const clean = (t: string) => t.replace(FENCES, '(')
   let out = `The project of this room has: ${names.join(', ')}. It opens with ${project.entry}.`
   if (seen) out += `\n<seen>\n${clean(seen)}\n</seen>`
   const hidden: string[] = []

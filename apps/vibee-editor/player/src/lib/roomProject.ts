@@ -28,6 +28,8 @@ export interface RoomProjectSeen {
   project: RoomProject | null
   apps: readonly RoomApp[]
   history: { rev: number; saved_at: string }[]
+  /** The newest revision somebody's browser has looked at. */
+  looked?: number
 }
 
 /** Safe relative path: letters, digits, dot, dash, underscore and slash; no `..`, no leading `/`. */
@@ -73,7 +75,7 @@ export function defaultProject(roomName: string): RoomProject {
   body { margin: 0; min-height: 100vh; display: grid; place-items: center;
     background: ${SPEC.BG}; color: ${SPEC.TEXT};
     font-family: Outfit, system-ui, sans-serif; }
-  main { width: min(560px, calc(100vw - 32px)); padding: 28px;
+  main { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); padding: 28px;
     border: 1px solid ${SPEC.LINE}; border-radius: 16px; background: ${SPEC.SURFACE}; }
   h1 { margin: 0 0 8px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
   p { margin: 0 0 18px; color: ${SPEC.MUTED}; line-height: 1.5; }
@@ -278,8 +280,13 @@ export function useRoomProject(roomId: string) {
       const a = await ask<{ project: RoomProject }>(roomId, {
         files: send.files,
         entry: send.entry,
+        rev: project.rev ?? 0,
       })
       setBusy(false)
+      if (a === 'newer') {
+        setNewer(true)
+        return false
+      }
       if (typeof a === 'string') {
         setError(a)
         return false
@@ -299,7 +306,8 @@ export function useRoomProject(roomId: string) {
     if (!seen) return
     setSeen({
       ...seen,
-      project: defaultProject(seen.room.name),
+      // The same revision, or the server would take this for an old page.
+      project: { ...defaultProject(seen.room.name), rev: seen.project?.rev },
     })
     setDirty(true)
   }, [seen])
@@ -336,6 +344,7 @@ export function useRoomProject(roomId: string) {
     project,
     apps: seen?.apps ?? [],
     history: seen?.history ?? [],
+    looked: seen?.looked ?? 0,
     error,
     busy,
     dirty,

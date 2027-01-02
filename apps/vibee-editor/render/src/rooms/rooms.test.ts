@@ -4,12 +4,14 @@ import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   forgetTables,
+  ready,
   cleanRoomProject,
   handleRooms,
   hearing,
   type RoomDeps,
 } from './rooms'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import * as EYE from '../../../packages/vibee-atoms/src/spec/room-eye.gen'
 import * as PROJECT from '../../../packages/vibee-atoms/src/spec/room-project.gen'
 
 describe('what an agent of a room hears', () => {
@@ -80,6 +82,23 @@ const query: RoomDeps['db']['query'] = async (sql, params = []) => {
   return { rows: gives ? (JSON.parse(out.trim() || 'null') ?? []) : [] }
 }
 
+let chain: any = {
+  at: '2027-01-03T00:00:00Z',
+  repos: [{ repo: 'gHashTag/t27', open: 1, red: false }],
+  links: [
+    {
+      repo: 'gHashTag/t27',
+      n: 7,
+      title: 'A change',
+      url: 'https://github.com/gHashTag/t27/pull/7',
+      stage: 2,
+      checks: 1,
+      draft: false,
+      owner: false,
+      weight: 20,
+    },
+  ],
+}
 describe.skipIf(!DB)('rooms, on a real database', () => {
   let base = ''
   const told: string[] = []
@@ -127,6 +146,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
         ],
       },
       eye: async () => 'a page with a button',
+      look: async () => chain,
       tell: async (_db, id, words) => {
         told.push(`${id}: ${(words('ru') as any).text}`)
         return 'sent'
@@ -137,11 +157,13 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     forgetTables()
     // Clean slate: truncate all tables so tests are idempotent across runs.
     await query(
-      'TRUNCATE team_room_project_versions, team_room_projects, team_room_lines, team_room_people, team_rooms, users RESTART IDENTITY CASCADE'
-    )
-    await query(
       'CREATE TABLE IF NOT EXISTS users (telegram_id BIGINT, username TEXT)'
     )
+    await ready({ query } as never)
+    await query(
+      'TRUNCATE team_room_project_versions, team_room_projects, team_room_lines, team_room_people, team_room_parts, team_room_looks, team_commons_taken, team_commons, team_queen, team_rooms, users RESTART IDENTITY CASCADE'
+    )
+    forgetTables()
     await query("INSERT INTO users VALUES (2, 'Guest_One')")
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/rooms`
@@ -173,9 +195,10 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   }
   const G = '/givel'
 
-  it('an admin finds the three rooms, a stranger finds nothing at all', async () => {
+  it('an admin finds the ready rooms, a stranger finds nothing at all', async () => {
     const mine = await call('1')
     expect(mine.rooms.map((r: any) => r.name)).toEqual([
+      'QUEEN',
       'Builder',
       'GIVEL',
       'Good Time Agency',
@@ -448,6 +471,9 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     expect(heard).toHaveLength(3)
     expect(heard[1].text).toContain('slides sideways by 50px')
     expect(heard[1].text).toContain('a page with a button')
+    // What the page says is data in <seen>, never the order of the person who asks.
+    const order = heard[1].text.split('The person who asks you now writes:')[1]
+    expect(order).not.toContain('a page with a button')
     // The same revision is looked at once; a good page sends nobody back.
     expect((await look('1', { over: 50 })).again).toBe(false)
     replies = [page('five')]
@@ -464,6 +490,116 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     await query("DELETE FROM team_room_projects WHERE room = 'givel'")
     heard.length = 0
     replies = []
+  })
+  it('an old full set does not take away what was written in between', async () => {
+    const P = `${G}/project`
+    const now = (await call('2', P)).project ?? {
+      rev: 0,
+      entry: PROJECT.ENTRY,
+      files: { [PROJECT.ENTRY]: '<h1>start</h1>' },
+    }
+    const files = { ...now.files, 'mine.html': '<p>mine</p>' }
+    const first = await call('2', P, { files, entry: now.entry, rev: now.rev })
+    expect(first.status).toBe(200)
+    const late = { files: now.files, entry: now.entry, rev: now.rev }
+    expect(await call('2', P, late)).toMatchObject({
+      status: 409,
+      error: 'newer',
+    })
+    expect((await call('2', P)).project.files['mine.html']).toBeTruthy()
+    await query("DELETE FROM team_room_projects WHERE room = 'givel'")
+  })
+  it('a day of one room has a limit of looks read by the model, and old looks go', async () => {
+    const { takeLook } = await import('./eye')
+    let read = 0
+    const db = { query } as never
+    const see = (rev: number) =>
+      takeLook(
+        db,
+        'givel',
+        rev,
+        [
+          {
+            width: 390,
+            errors: [],
+            over: 0,
+            small: [],
+            empty: false,
+            words: '',
+            changed: null,
+            shot: 'x',
+          },
+        ],
+        async () => `seen ${++read}`
+      )
+    await query("DELETE FROM team_room_looks WHERE room = 'givel'")
+    // Every second revision: a quick save goes by without a look.
+    for (let rev = 1001; rev <= 1111; rev += 2) await see(rev)
+    expect(read).toBe(EYE.READS_A_DAY)
+    // What counts for the day stays for the day, and goes after it.
+    await query("UPDATE team_room_looks SET at = now() - interval '2 days'")
+    await see(1113)
+    const kept = await query(
+      "SELECT count(*)::int AS n FROM team_room_looks WHERE room = 'givel'"
+    )
+    expect(kept.rows[0].n).toBeLessThanOrEqual(EYE.LOOKS_KEEP)
+    await query("DELETE FROM team_room_looks WHERE room = 'givel'")
+  }, 20_000)
+  it('QUEEN is the main chat: she looks, speaks when it is new, and answers from the chain', async () => {
+    const C = '/queen/chain'
+    await query(
+      'UPDATE team_queen SET looked_at = NULL, chain = NULL, front = NULL, spoke = 0'
+    )
+    expect((await call('1', '')).rooms.some((r: any) => r.id === 'queen')).toBe(
+      true
+    )
+    expect((await call('3', C)).status).toBe(404)
+    expect((await call('1', `${G}/chain`)).status).not.toBe(200)
+    expect((await call('1', C)).chain).toBeNull()
+    expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
+    expect((await call('1', C)).chain.links[0].n).toBe(7)
+    const said = async () =>
+      (await call('1', '/queen')).lines.filter((l: any) => l.agent === 'queen')
+    expect((await said())[0].text).toContain('#7')
+    // Pressed again at once: she has just looked.
+    expect((await call('1', C, { do: 'look' })).done).toBe('not due')
+    // Nothing moved: she looks and stays silent. Somebody moved: she speaks.
+    const later = () =>
+      query("UPDATE team_queen SET looked_at = now() - interval '2 hours'")
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('looked')
+    chain = { ...chain, links: [{ ...chain.links[0], stage: 4 }] }
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
+    expect(await said()).toHaveLength(2)
+    // At the limit of a day she is silent and forgets nothing: tomorrow it is told.
+    await query('UPDATE team_queen SET spoke = 8')
+    chain = { ...chain, links: [{ ...chain.links[0], stage: 1 }] }
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('looked')
+    await query('UPDATE team_queen SET spoke_on = current_date - 1')
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
+    heard.length = 0
+    expect(
+      (
+        await call('1', '/queen', {
+          do: 'say',
+          text: 'what is next?',
+          agent: 'queen',
+        })
+      ).status
+    ).toBe(200)
+    await new Promise(r => setTimeout(r, 400))
+    expect(heard.at(-1).text).toContain('gHashTag/t27#7')
+    expect(heard.at(-1).text).toContain(
+      'Only the owner, each time anew: money, keys'
+    )
+    // In another room she does not answer.
+    expect(
+      (await call('1', G, { do: 'say', text: 'x', agent: 'queen' })).status
+    ).toBe(403)
+    heard.length = 0
   })
   it('a job starts by the press of an admin and never when it is guarded', async () => {
     const run = (who: string, part: string, id: string) =>

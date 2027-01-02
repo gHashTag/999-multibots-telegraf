@@ -19,11 +19,11 @@ module automation::team_rooms {
     pub const KIND : str = "automation";
     pub const ID : str = "team-rooms";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
 
-    // The rooms that every admin finds ready.
-    pub const SEEDS : [3]str = ["builder", "givel", "good-time-agency"];
-    pub const SEED_NAMES : [3]str = ["Builder", "GIVEL", "Good Time Agency"];
+    // The rooms that every admin finds ready. The first is the main chat (automation/room-queen.t27).
+    pub const SEEDS : [4]str = ["queen", "builder", "givel", "good-time-agency"];
+    pub const SEED_NAMES : [4]str = ["QUEEN", "Builder", "GIVEL", "Good Time Agency"];
 
     pub const ROLES : [2]str = ["owner", "member"];
     pub const PLACES : [5]str = ["none", "invited", "member", "left", "removed"];

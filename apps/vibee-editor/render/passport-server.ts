@@ -47,7 +47,8 @@ import { resumeRuns } from './src/crew/runs'
 import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
-import { handleRooms } from './src/rooms/rooms'
+import { handleRooms, ready as roomsReady } from './src/rooms/rooms'
+import { queenTick } from './src/rooms/queen'
 import { partsDoor } from './src/rooms/parts'
 import { handleChats } from './src/chats/chats'
 import { FILE_MAX } from '../packages/vibee-atoms/src/file-shelf'
@@ -258,6 +259,12 @@ async function start(): Promise<void> {
   await resumeRuns({ db: pool, door: hands }).catch(e =>
     console.error('[runs] not resumed:', (e as Error)?.name ?? 'Error')
   )
+  // QUEEN looks by herself. The timer only knocks: the database says whether a look is due.
+  const queen = () =>
+    roomsReady(pool)
+      .then(() => queenTick(pool))
+      .catch(e => console.error('[queen]', (e as Error)?.name ?? 'Error'))
+  setInterval(queen, 60_000).unref() // t27-plumbing: how often the clock knocks; the pace is TICK_MIN
   server.listen(PORT, '0.0.0.0', () =>
     console.log(`[passport] on ${PORT}, released: ${deps.released()}`)
   )

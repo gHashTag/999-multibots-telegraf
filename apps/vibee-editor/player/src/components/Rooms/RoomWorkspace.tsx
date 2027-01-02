@@ -90,7 +90,13 @@ export function RoomWorkspace({
   const w = roomCopy(lang).workspace
   const ws = useRoomProject(roomId)
   const { reload } = ws
-  const sight = useRoomEye(roomId, ws.project, !ws.dirty)
+  const sight = useRoomEye(
+    roomId,
+    ws.project,
+    !ws.dirty,
+    open || (ws.project.rev ?? 0) > ws.looked,
+    ws.looked
+  )
   const [tab, setTab] = useState<Tab>('preview')
   const [picked, setPicked] = useState<string | null>(null)
   const [full, setFull] = useState(false)
@@ -217,6 +223,7 @@ export function RoomWorkspace({
       {tab === 'preview' ? (
         <SightLine
           w={w}
+          before={ws.looked > 0 && ws.looked >= (ws.project.rev ?? 0)}
           sight={sight}
           wrong={wrong}
           onMore={() => setTab('eye')}
@@ -345,8 +352,11 @@ function SightLine({
   sight,
   wrong,
   onMore,
+  before,
 }: {
   w: Words
+  /** Somebody else's browser has looked at this revision. */
+  before: boolean
   sight: Sight
   wrong: number
   onMore: () => void
@@ -356,7 +366,9 @@ function SightLine({
     : sight.mending
       ? w.mending
       : !sight.shots.length
-        ? w.notSeen
+        ? before
+          ? w.seenBefore
+          : w.notSeen
         : wrong
           ? w.wrong(wrong)
           : w.fine
@@ -401,7 +413,13 @@ function Eye({
         const bad = troubles(v, w)
         return (
           <figure key={v.width} className="room-workspace__shot">
-            {v.shot ? <img src={v.shot} alt={w.at(v.width)} /> : null}
+            {v.shot ? (
+              <img
+                src={v.shot}
+                alt={w.at(v.width)}
+                onError={e => (e.currentTarget.hidden = true)}
+              />
+            ) : null}
             <figcaption>
               <b>
                 {w.at(v.width)} · {v.width} px

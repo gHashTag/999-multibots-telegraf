@@ -464,14 +464,14 @@
 }
 
 :is(#kit, body) .message .message-content {
-  background: rgba(29, 29, 29, 0.72);
-  border-color: rgba(48, 48, 48, 0.72);
+  background: #000;
+  border-color: var(--kit-hair);
   border-radius: 14px;
-  box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 :is(#kit, body) .message.user .message-content {
-  background: rgba(0, 0, 0, 0.55);
+  background: #000;
   border-color: rgba(255, 255, 255, 0.35);
 }
 
@@ -935,6 +935,13 @@
 :is(#kit, body) .kit-sky.profile-page,
 :is(#kit, body) .kit-sky.remote-browser {
   background-color: #000;
+}
+
+:is(#kit, body) .kit-sky.chat-page {
+  --kit-surface: #000;
+  --kit-field: #000;
+  --surface: #000;
+  --surface-2: #000;
 }
 
 :is(#kit, body)

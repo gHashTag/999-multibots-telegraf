@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/room-queen.t27 -- QUEEN, the main chat: she watches the golden chain and speaks first.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/rooms/queen.ts (the look, the clock, her words) and
+// player/src/components/Rooms/QueenChain.tsx (the chain on the right of her chat).
+// Trace: owner 2027-01-02 (translated): "make the main chat QUEEN in the left sidebar: a proactive orchestrator in
+// GODMODE; join everything about QUEEN and GODMODE into one GOLDEN CHAIN and start her, so that she improves the project
+// by herself, by the rules and laws of T27".
+// It continues specs/queen/golden_chain.t27 (the stages of one link), specs/t27os/evolve.t27 (what comes first),
+// automation/crew-desk.t27 (who builds) and GODMODE of Trinity-S-AI-DNA/t27-god-mode (who may merge).
+// Claim status: she looks, orders and speaks. She builds nothing herself: the crew does, in branches of its own, and a
+// merge is the word of the judge.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::room_queen {
+    pub const KIND : str = "automation";
+    pub const ID : str = "room-queen";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- who she is ----
+    pub const ROOM : str = "queen";
+    pub const NAME : str = "QUEEN";
+    pub const AGENT : str = "queen";
+    pub const ROUTE : str = "chain";
+    // What she looks after. Public repositories only: what she says may be read by everybody in her room.
+    pub const REPOS : [4]str = ["gHashTag/t27", "gHashTag/999-multibots-telegraf", "Trinity-S-AI-DNA/t27-apps-factory", "Trinity-S-AI-DNA/t27-god-mode"];
+
+    // Whose word counts on GitHub, and what only the owner changes: TRUSTED and CORE of rules/godmode.t27.
+    pub const TRUSTED : [3]str = ["OWNER", "MEMBER", "COLLABORATOR"];
+    pub const CORE : [9]str = ["godmode", "rules/allowed.txt", "tests/", ".github/", ".claude/", ".mcp.json", "CLAUDE.md", "crew.json", "lefthook.yml"];
+    // A reader says it in this way, with the version he has read, and the change says who wrote it.
+    pub const READ_MARK : str = "GODMODE accept";
+    pub const AUTHOR_MARK : str = "Agent:";
+
+    // ---- the golden chain ----
+    // A change is a link. It goes through the stages in this order and stands at the first one that is not golden:
+    // the same walk as gc_next_stage of specs/queen/golden_chain.t27, one floor up, from a pull request to main.
+    pub const STAGES : [5]str = ["build", "check", "read", "judge", "land"];
+    pub const S_BUILD : u32 = 0;
+    pub const S_CHECK : u32 = 1;
+    pub const S_READ : u32 = 2;
+    pub const S_JUDGE : u32 = 3;
+    pub const S_LAND : u32 = 4;
+    // What the checks say; no answer is no yes.
+    pub const C_NONE : u32 = 0;
+    pub const C_GREEN : u32 = 1;
+    pub const C_RED : u32 = 2;
+
+    // A conflict goes back to the one who builds. A red or a silent check stops it. Somebody else than the author has to
+    // read this very version. A draft and a change of the core wait at the judge: a draft is not offered, the core is
+    // the owner's.
+    pub fn stage_of(conflict: bool, checks: u32, read: bool, draft: bool, core: bool) -> u32 {
+        if (conflict) { return S_BUILD; }
+        if (checks != C_GREEN) { return S_CHECK; }
+        if (!read) { return S_READ; }
+        if (draft or core) { return S_JUDGE; }
+        return S_LAND;
+    }
+
+    // ---- what comes first ----
+    // The order of specs/t27os/evolve.t27: a red main stops everybody; then what is nearest to the end, since a
+    // thing that is almost done is worth more than a thing just begun (finish before you start).
+    pub const U_MAIN_RED : u32 = 100;
+    pub const U_RED : u32 = 1;
+    pub fn urgency(main_red: bool, stage: u32, checks: u32) -> u32 {
+        if (main_red) { return U_MAIN_RED; }
+        if (stage == S_CHECK and checks == C_RED) { return stage * 10 + U_RED; }
+        return stage * 10;
+    }
+
+    // ---- GODMODE: what she may ----
+    // 0 on her own, 1 only through the judge while GODMODE is on, 2 the owner, each time anew.
+    pub const ACTS : [12]str = ["look", "say", "plan", "build in a branch", "merge", "release", "deploy", "money", "keys", "delete data", "message people", "change the rules"];
+    pub const LEVEL : [12]u32 = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2];
+    pub fn may(level: u32, god: bool) -> bool {
+        if (level == 0) { return true; }
+        return level == 1 and god;
+    }
+    // Nobody accepts his own work.
+    pub fn may_read_for(same_author: bool) -> bool {
+        return !same_author;
+    }
+
+    // ---- how often ----
+    pub const TICK_MIN : u32 = 60;
+    pub const LOOK_GAP_MIN : u32 = 5;
+    // Open changes she opens one by one, with a key for GitHub and without one (60 questions an hour).
+    pub const DEEP : u32 = 8;
+    pub const DEEP_NO_KEY : u32 = 1;
+    pub const LINKS_MAX : u32 = 40;
+    pub const ASK_MS : u32 = 8000;
+    // She speaks first, and only when there is something new: a report a person learns to skip is no report.
+    pub const SAY_A_DAY : u32 = 8;
+    pub fn speaks(changed: bool, said_today: u32) -> bool {
+        return changed and said_today < SAY_A_DAY;
+    }
+
+    test "a link stands at the first stage that is not golden" {
+        assert(stage_of(true, C_GREEN, true, false, false) == S_BUILD);
+        assert(stage_of(false, C_NONE, true, false, false) == S_CHECK);
+        assert(stage_of(false, C_RED, true, false, false) == S_CHECK);
+        assert(stage_of(false, C_GREEN, false, false, false) == S_READ);
+        assert(stage_of(false, C_GREEN, true, true, false) == S_JUDGE);
+        assert(stage_of(false, C_GREEN, true, false, true) == S_JUDGE);
+        assert(stage_of(false, C_GREEN, true, false, false) == S_LAND);
+        assert(STAGES.len == S_LAND + 1);
+    }
+    test "a red main comes first and then what is nearest to the end" {
+        assert(urgency(true, S_BUILD, C_NONE) > urgency(false, S_LAND, C_GREEN));
+        assert(urgency(false, S_LAND, C_GREEN) > urgency(false, S_READ, C_GREEN));
+        assert(urgency(false, S_CHECK, C_RED) > urgency(false, S_CHECK, C_NONE));
+        assert(urgency(false, S_READ, C_GREEN) > urgency(false, S_CHECK, C_RED));
+    }
+    test "money, keys, deleting, messages and the rules stay with the owner" {
+        assert(ACTS.len == LEVEL.len);
+        assert(may(0, false));
+        assert(!may(1, false));
+        assert(may(1, true));
+        assert(!may(2, true));
+        assert(LEVEL[7] == 2);
+        assert(LEVEL[8] == 2);
+        assert(LEVEL[9] == 2);
+        assert(LEVEL[10] == 2);
+        assert(LEVEL[11] == 2);
+    }
+    test "nobody accepts his own work" {
+        assert(!may_read_for(true));
+        assert(may_read_for(false));
+    }
+    test "she speaks when something is new and not without end" {
+        assert(speaks(true, 0));
+        assert(!speaks(false, 0));
+        assert(!speaks(true, SAY_A_DAY));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

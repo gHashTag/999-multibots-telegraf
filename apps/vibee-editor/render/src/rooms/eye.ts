@@ -8,6 +8,7 @@
  *
  * No page of a room is ever opened on the server itself.
  */
+import { FENCES } from './parts'
 import { askVision, visionConfig } from '../agent/media-vision'
 import type {
   EyeLook,
@@ -128,7 +129,18 @@ export async function takeLook(
     [room, rev, JSON.stringify(first)]
   )
   if (!rows[0]) return null
-  const phone = shots.find(s => s.shot)?.shot
+  await db.query(
+    `DELETE FROM team_room_looks WHERE room = $1 AND rev <= $2
+        AND at < now() - interval '1 day'`,
+    [room, rev - SPEC.LOOKS_KEEP]
+  )
+  const day = await db.query(
+    `SELECT count(*)::int AS n FROM team_room_looks
+      WHERE room = $1 AND at > now() - interval '1 day'`,
+    [room]
+  )
+  const phone =
+    day.rows[0].n <= SPEC.READS_A_DAY && shots.find(s => s.shot)?.shot
   const said = phone ? await read(phone) : null
   const look = { ...first, seen: said ? line(said, SPEC.WORDS_MAX) : null }
   if (look.seen)
@@ -171,5 +183,5 @@ export function lookWords(look: EyeLook): string {
       : 'Nobody read the picture itself: you know the measures only, so do not say that it looks good.',
   ]
     .join('\n')
-    .replace(/<\/?(talk|parts|result|project|seen)>/g, '')
+    .replace(FENCES, '(')
 }

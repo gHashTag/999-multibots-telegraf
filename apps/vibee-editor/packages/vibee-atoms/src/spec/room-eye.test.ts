@@ -3,6 +3,9 @@ import * as SPEC from './room-eye.gen'
 import { isWrong, noChange, sendsBack } from './room-eye.logic'
 
 describe('room-eye.t27, its own tests', () => {
+  it('the looks that are kept are enough to count a day', () => {
+    expect(SPEC.LOOKS_KEEP).toBeGreaterThan(SPEC.READS_A_DAY)
+  })
   it('what a machine is sure of is wrong and the rest is not', () => {
     expect(isWrong(0, 0, 0, false)).toBe(false)
     expect(isWrong(0, SPEC.OVER_PX, 0, false)).toBe(false)

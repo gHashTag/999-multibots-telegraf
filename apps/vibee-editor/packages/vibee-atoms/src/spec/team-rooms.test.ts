@@ -21,6 +21,8 @@ describe('team-rooms.t27, its own tests', () => {
   it('the agents that hold the server are not for everybody', () => {
     expect(agentsFor(false)).toEqual(['tri', 'builder'])
     expect(agentsFor(true)).toContain('dsh')
+    expect(agentsFor(true)).not.toContain('queen')
+    expect(agentsFor(false, 'queen')[0]).toBe('queen')
   })
   it('a finger fits a face', () => {
     expect(SPEC.FACE_PX).toBeGreaterThanOrEqual(44)

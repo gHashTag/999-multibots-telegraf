@@ -31,6 +31,9 @@ module automation::room_eye {
     pub const WORDS_MAX : u32 = 600;
     pub const SHOT_MAX : u32 = 600000;
     pub const BODY_BYTES : u32 = 1500000;
+    // A day of one room: so many looks are read by the vision model, and so many looks are kept.
+    pub const READS_A_DAY : u32 = 20;
+    pub const LOOKS_KEEP : u32 = 40;
     pub const VISION_MS : u32 = 20000;
     pub const VISION_TOKENS : u32 = 220;
 
@@ -50,6 +53,9 @@ module automation::room_eye {
         return by_builder and wrong and round < FIXES_MAX;
     }
 
+    test "the looks that are kept are enough to count a day" {
+        assert(LOOKS_KEEP > READS_A_DAY);
+    }
     test "what a machine is sure of is wrong and the rest is not" {
         assert(!is_wrong(0, 0, 0, false));
         assert(!is_wrong(0, OVER_PX, 0, false));
