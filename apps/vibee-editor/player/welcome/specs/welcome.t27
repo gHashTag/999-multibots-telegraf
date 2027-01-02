@@ -29,6 +29,9 @@ module welcome {
     pub const API_FROM : str = "../../packages/vibee-atoms/src/defaults.ts";
     pub const STEPS_FROM : str = "../../packages/vibee-atoms/src/welcome-steps.ts";
     pub const START_TO : str = "/profile";
+    // The Stars button of the price card: the app's payment screen (owner,
+    // 2027-01-01: Stars, roubles by card, TON -- all of them are behind /pay).
+    pub const BUY_TO : str = "/pay";
     pub const SKIP_TO : str = "/feed";
     pub const SKIP : str = "Skip";
     pub const SKIP_SAID : str = "Skip the introduction and open the feed";
@@ -104,7 +107,7 @@ module welcome {
         "Working now",
         "What proves the job",
         "What happens next",
-        "You sign in and pay in Stars",
+        "You choose how to pay",
         "Your SOUL.md is written ahead",
         "The agents start working",
         "One price for all agents",
@@ -127,7 +130,7 @@ module welcome {
         "",
         "Details|Talk to the agent",
         "",
-        "One subscription for a month opens all the agents.",
+        "Stars in Telegram, roubles by card or TON. One subscription for a month opens all the agents.",
         "The draft comes from your own profile and channel; you check it.",
         "A message to a person leaves only after you confirm it.",
         "big",
@@ -156,7 +159,7 @@ module welcome {
         "",
         "",
         "https://t27.ai/",
-        "/profile",
+        "/pay",
         "/agents"
     ];
     pub const BLOCK_STEPS : [21]str = [
@@ -241,6 +244,7 @@ module welcome {
     test "the two ways off the first screen" {
         assert(SKIP_TO == "/feed");
         assert(START_TO == "/profile");
+        assert(BUY_TO == "/pay");
     }
     test "the one price is a block of the page" {
         assert(BLOCK_KINDS[17] == "package");
