@@ -1,25 +1,26 @@
 .hive-account {
   --account-line: var(--vibee-border, #343434);
   --account-muted: var(--vibee-text-secondary, #b5b5b5);
+  --account-glow: var(--vibee-accent, #f8f8f8);
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 28px 48px;
+  padding: 32px 28px 64px;
   color: var(--vibee-text, #f4f4f6);
   font-size: 15px;
-  line-height: 1.5;
-  accent-color: var(--vibee-accent, #f8f8f8);
+  line-height: 1.55;
+  accent-color: var(--account-glow);
   scrollbar-color: var(--account-muted) transparent;
 }
 .hive-account ::selection {
-  background: #4a4a4a;
-  color: #fff;
+  background: var(--account-glow);
+  color: #0b0b0b;
 }
 .hive-account :is(input, select) {
-  caret-color: var(--vibee-accent, #f8f8f8);
+  caret-color: var(--account-glow);
 }
 .hive-account :is(a, button, input, select):focus-visible,
 .hive-account-entry:focus-visible {
-  outline: 2px solid var(--vibee-accent, #f8f8f8);
+  outline: 2px solid var(--account-glow);
   outline-offset: 4px;
 }
 .hive-account :is(button, input, select) {
@@ -57,56 +58,86 @@
   gap: 20px;
 }
 .hive-account h1 {
-  font-size: clamp(26px, 4vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  margin: 20px 0 12px;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin: 0 0 8px;
   text-wrap: balance;
+  color: var(--vibee-text, #ffffff);
 }
 .hive-account h2 {
   font-size: 20px;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   line-height: 1.3;
+  color: var(--vibee-text, #ffffff);
 }
 .hive-account p {
   max-width: 72ch;
-  margin: 8px 0 16px;
+  margin: 6px 0 18px;
 }
 .hive-account__heading p,
 .hive-account__muted {
   color: var(--account-muted);
+  font-size: 14px;
 }
-.hive-account section {
-  padding: 28px 0;
+.hive-account__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #1a1a1a;
+  border: 1px solid var(--account-line);
+  color: var(--account-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.hive-account__badge strong {
+  color: var(--account-glow);
+}
+.section {
+  padding: 30px 0;
   border-top: 1px solid var(--account-line);
 }
 .hive-account__status {
   min-height: 28px;
-  margin: 12px 0;
-  color: var(--vibee-accent, #f8f8f8);
+  margin: 14px 0;
+  color: var(--account-glow);
 }
 .hive-account__message {
   padding: 16px;
   margin: 20px 0;
-  background: #232323;
+  background: #1e1e1e;
+  border: 1px solid var(--account-line);
   border-radius: 12px;
   color: #e6e6e6;
 }
 .hive-account__message p {
   margin: 0 0 12px;
 }
+.hive-account__message.is-error {
+  border-color: #5c3a3a;
+  background: #241c1c;
+  color: #f4c7c7;
+}
 .hive-account__list {
   list-style: none;
   padding: 0;
-  margin: 20px 0 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 12px;
 }
 .hive-account__key {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(150px, 1fr) minmax(170px, 1fr) auto;
   align-items: center;
-  gap: 20px;
-  padding: 20px 0;
+  gap: 16px;
+  padding: 16px 0;
   border-top: 1px solid var(--account-line);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.01));
+}
+.hive-account__key:first-child {
+  border-top: none;
 }
 .hive-account__key-name,
 .hive-account__health {
@@ -118,6 +149,10 @@
 .hive-account__key-name {
   overflow-wrap: anywhere;
 }
+.hive-account__key-name strong {
+  color: var(--vibee-text, #ffffff);
+  font-size: 15px;
+}
 .hive-account__key-name code,
 .hive-account__health > span:not(:first-child),
 .hive-account__health time {
@@ -126,24 +161,41 @@
 }
 .hive-account__key-name code {
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 .hive-account__state {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .hive-account__state.is-ok {
-  color: #ffffff;
+  color: #7ee787;
+}
+.hive-account__state.is-refused {
+  color: #f4a261;
+}
+.hive-account__state.is-unreachable {
+  color: #94a3b8;
+}
+.hive-account__state.is-unchecked {
+  color: var(--account-muted);
 }
 .hive-account__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  justify-content: flex-end;
 }
 .hive-account__actions button {
-  font-size: 13px;
+  font-size: 12px;
+  padding: 6px 10px;
 }
 .hive-account__empty {
-  padding: 24px 0;
+  grid-column: 1 / -1;
+  padding: 32px 0;
+  color: var(--account-muted);
+  text-align: center;
 }
 .hive-account__add h2 {
   display: flex;
@@ -152,19 +204,21 @@
 }
 .hive-account fieldset {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 16px;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 12px;
   max-width: 720px;
   padding: 0;
-  margin: 20px 0 0;
+  margin: 16px 0 0;
   border: 0;
+  align-items: end;
 }
 .hive-account label {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12.5px;
+  color: var(--account-muted);
 }
 .hive-account :is(input, select) {
   width: 100%;
@@ -173,12 +227,19 @@
   color: inherit;
   background: var(--vibee-bg-elevated, #1d1d1d);
   border: 1px solid var(--account-line);
+  border-radius: 10px;
 }
 .hive-account fieldset > button {
-  grid-column: 1 / -1;
+  grid-column: 3 / 4;
 }
 .hive-account button.hive-account__primary {
   justify-self: start;
+  background: var(--account-glow);
+  color: #0b0b0b;
+  font-weight: 600;
+}
+.hive-account button.hive-account__primary:hover {
+  opacity: 0.92;
 }
 .hive-account-entry {
   display: flex;
@@ -191,6 +252,7 @@
   color: var(--vibee-text, #f4f4f6);
   text-decoration: none;
   background: var(--vibee-bg-elevated, #1d1d1d);
+  border: 1px solid var(--account-line);
   border-radius: 12px;
 }
 .hive-account-entry span {
@@ -198,6 +260,7 @@
 }
 .hive-account-entry:hover {
   background: var(--vibee-bg-hover, #2b2b2b);
+  border-color: var(--account-glow);
 }
 @media (max-width: 850px) {
   .hive-account__key {
@@ -205,19 +268,29 @@
   }
   .hive-account__actions {
     grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+  .hive-account__actions button {
+    flex: 1;
+  }
+  .hive-account fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hive-account fieldset > button {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 480px) {
   .hive-account {
-    padding: 16px 18px 32px;
+    padding: 18px 16px 40px;
   }
   .hive-account__heading {
     display: block;
   }
   .hive-account__heading > button {
-    margin-bottom: 12px;
+    margin-top: 12px;
   }
-  .hive-account fieldset {
-    grid-template-columns: minmax(0, 1fr);
+  .hive-account h1 {
+    font-size: 24px;
   }
 }

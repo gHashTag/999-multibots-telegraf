@@ -939,6 +939,11 @@ const en: Translations = {
   'story.card.open': 'Open story reels',
   'story.card.recent': 'Latest reels',
   'story.watch': 'Watch the reel: {topic}',
+  // One's own model-provider keys, own profile only (components/Profile/KeysCard.tsx)
+  'profile.keys.title': 'My keys',
+  'profile.keys.note':
+    'Your model provider keys answer your chat first. Add, check, turn on or off on the account page.',
+  'profile.keys.open': 'Open account keys',
   // A plan card one press from its reel (plan-reel.t27, ProfilePlan.tsx)
   'plan.reel.make': 'Reel',
   'plan.reel.making': 'making…',
@@ -4107,6 +4112,11 @@ const ru: Translations = {
   'story.card.open': 'Открыть рилсы',
   'story.card.recent': 'Последние рилсы',
   'story.watch': 'Смотреть рилс: {topic}',
+  // One's own model-provider keys, own profile only (components/Profile/KeysCard.tsx)
+  'profile.keys.title': 'Мои ключи',
+  'profile.keys.note':
+    'Ваши ключи провайдеров моделей отвечают в чате первыми. Добавляйте, проверяйте, включайте и выключайте на странице аккаунта.',
+  'profile.keys.open': 'Открыть ключи аккаунта',
   'plan.reel.make': 'Рилс',
   'plan.reel.making': 'делается…',
   'plan.reel.trial':

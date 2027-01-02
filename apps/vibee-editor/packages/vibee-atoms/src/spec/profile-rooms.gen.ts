@@ -11,8 +11,8 @@ export const ROOMS = ["work", "agent", "money", "people"] as const satisfies rea
 export const ROOM_MARK = ["reel", "tri", "coin", "face"] as const satisfies readonly [string, string, string, string];
 export const TABS = ["templates", "pending", "plan", "files", "blog", "agent", "soul", "skills", "followers", "following"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string];
 export const TAB_ROOM = ["work", "work", "work", "work", "work", "agent", "agent", "agent", "people", "people"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string];
-export const CARDS = ["story", "soul", "bots", "networks", "meta", "topup", "wallet", "claim", "crm"] as const satisfies readonly [string, string, string, string, string, string, string, string, string];
-export const CARD_ROOM = ["work", "agent", "agent", "agent", "agent", "money", "money", "money", "people"] as const satisfies readonly [string, string, string, string, string, string, string, string, string];
+export const CARDS = ["story", "keys", "soul", "bots", "networks", "meta", "topup", "wallet", "claim", "crm"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string];
+export const CARD_ROOM = ["work", "work", "agent", "agent", "agent", "agent", "money", "money", "money", "people"] as const satisfies readonly [string, string, string, string, string, string, string, string, string, string];
 export const ROOMS_MAX = 4 satisfies number;
 export const TITLE_PX = 168 satisfies number;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
