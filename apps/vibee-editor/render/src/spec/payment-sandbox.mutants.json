@@ -1,0 +1,62 @@
+[
+  {
+    "name": "the mode word is never read: PAY_MODE decides nothing",
+    "file": "src/agent/pay-mode.ts",
+    "from": "    word(env.PAY_MODE),\n",
+    "to": "    '', // mutant: the word the owner writes is dropped\n"
+  },
+  {
+    "name": "an absent PAY_ENABLED leaves the shop live",
+    "file": "src/agent/pay-mode.ts",
+    "from": "    word(env.PAY_ENABLED),",
+    "to": "    '1', // mutant: an unset switch reads as on"
+  },
+  {
+    "name": "the live pay URL carries the test marker too",
+    "file": "src/agent/course-checkout.ts",
+    "from": "if (cfg.test) q.set(PAY.IS_TEST_PARAM, PAY.IS_TEST_VALUE)",
+    "to": "q.set(PAY.IS_TEST_PARAM, PAY.IS_TEST_VALUE)"
+  },
+  {
+    "name": "the order row keeps no sandbox mark",
+    "file": "src/agent/course-checkout.ts",
+    "from": "marksSandbox(cfg.mode),",
+    "to": "false,"
+  },
+  {
+    "name": "the owner is told a sandbox payment as plain money",
+    "file": "src/agent/course-checkout.ts",
+    "from": "noticeWord(won.sandbox === true)",
+    "to": "''"
+  },
+  {
+    "name": "the TON offer ignores the net the mode names",
+    "file": "src/agent/course-checkout.ts",
+    "from": "    tonNetwork(payMode(env)) !== cfg.network ||\n",
+    "to": ""
+  },
+  {
+    "name": "a TON order is opened on a wallet of the other net",
+    "file": "src/agent/course-checkout.ts",
+    "from": "if (!cfg.on || net !== cfg.network || !courseKeySecret(env))",
+    "to": "if (!cfg.on || !courseKeySecret(env))"
+  },
+  {
+    "name": "the transfer names the live net whatever the row says",
+    "file": "src/agent/course-checkout.ts",
+    "from": "    net === PAY.NET_MAINNET || net === PAY.NET_TESTNET\n      ? net",
+    "to": "    net === PAY.NET_MAINNET || net === PAY.NET_TESTNET\n      ? PAY.NET_MAINNET"
+  },
+  {
+    "name": "the offer always answers live",
+    "file": "src/agent/course-checkout.ts",
+    "from": "const mode = wordOf(payMode(env))",
+    "to": "const mode = PAY.WORD_LIVE"
+  },
+  {
+    "name": "the Stars cashier answers in sandbox too",
+    "file": "src/agent/club-membership.ts",
+    "from": "if (!starsOffered(payMode(process.env))) {",
+    "to": "if (false) {"
+  }
+]

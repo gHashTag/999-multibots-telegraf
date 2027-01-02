@@ -79,7 +79,7 @@ function fakePool() {
         return { rows: [] }
       }
       if (/^INSERT INTO course_order .*'ton'/i.test(s)) {
-        if (orders.some(o => o.ton_code === params[6]))
+        if (orders.some(o => o.ton_code === params[7]))
           throw Object.assign(new Error('dup code'), { code: '23505' })
         orders.push({
           id: params[0],
@@ -89,12 +89,14 @@ function fakePool() {
           lang: params[3],
           rub: 0,
           pay_via: 'ton',
-          from_placement: params[4] ?? null,
-          source: params[5] ?? null,
-          ton_code: params[6],
-          ton_nano: params[7],
-          created_at: new Date(String(params[8])),
-          expires_at: new Date(String(params[9])),
+          sandbox: params[4] === true, // payment-sandbox.t27
+          from_placement: params[5] ?? null,
+          source: params[6] ?? null,
+          ton_code: params[7],
+          ton_nano: params[8],
+          ton_net: params[9], // the net frozen at creation
+          created_at: new Date(String(params[10])),
+          expires_at: new Date(String(params[11])),
           ton_tx: null,
           status: 'pending',
           key: null,
@@ -285,6 +287,7 @@ describe('GET /api/course/checkout carries the TON offer', () => {
     // Robokassa is not configured here: the rouble side is off, TON is on.
     expect(r.body).toEqual({
       on: false,
+      mode: 'live', // payment-sandbox.t27: the offer names the mode
       ton: {
         on: true,
         amount: 29.5,
@@ -300,6 +303,7 @@ describe('GET /api/course/checkout carries the TON offer', () => {
     h.world.rate = new Error('coingecko down')
     expect((await h.call('GET', '/api/course/checkout')).body).toEqual({
       on: false,
+      mode: 'live', // payment-sandbox.t27
       ton: { on: false },
     })
   })
@@ -313,6 +317,7 @@ describe('GET /api/course/checkout carries the TON offer', () => {
       const h = harness(env)
       expect((await h.call('GET', '/api/course/checkout')).body).toEqual({
         on: false,
+        mode: 'live', // payment-sandbox.t27
         ton: { on: false },
       })
       expect(h.world.calls).toEqual([])

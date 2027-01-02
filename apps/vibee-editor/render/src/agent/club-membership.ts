@@ -53,6 +53,8 @@ import { noteCashierFailure, noteInvoiceMinted } from './payment-alarms'
 import { telegramApiFor } from '../telegram-api'
 import { PLATFORM_OWNER_FALLBACK } from '../platform-owner'
 import { владелец as isAdminId } from './billing-shared' // cyrillic-ok: existing export name
+import { payMode } from './pay-mode'
+import { starsOffered } from '../spec/payment-sandbox.logic'
 
 type Queryable = {
   query: (sql: string, params?: unknown[]) => Promise<any>
@@ -631,6 +633,17 @@ export async function clubInvoiceFor(
   input: ClubInvoiceInput
 ): Promise<ClubInvoiceOutcome> {
   const who = input.who
+  // Stars has no test payment (payment-sandbox.t27, measured 2027-01-02: Bot
+  // API 7.0 removed sendInvoice's `test`, createInvoiceLink never had one), so
+  // this rail opens only in live mode. In sandbox it is refused: a person who
+  // believes he is testing must never pay real stars.
+  if (!starsOffered(payMode(process.env))) {
+    return {
+      kind: 'unavailable',
+      code: 503,
+      error: 'sandbox: касса звёзд закрыта (PAY_MODE не live)', // cyrillic-ok: user-facing error
+    }
+  }
   if (!input.botToken) {
     // Our fault, not the person's: alarm at the point of failure.
     await noteCashierFailure(

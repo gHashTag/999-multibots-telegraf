@@ -31,6 +31,8 @@ export type TonOffer =
 
 export interface CheckoutOffer {
   on: boolean
+  /** The shop's mode as the server names it: off | sandbox | live (payment-sandbox.t27). */
+  mode?: string
   rub?: number
   days?: number
   stars?: number

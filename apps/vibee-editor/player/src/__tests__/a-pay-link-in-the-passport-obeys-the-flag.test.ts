@@ -36,8 +36,11 @@ describe('the pay link obeys the flag, and the flag is off by default', () => {
     // Four method sections, each one behind payOpen.
     const sections = pay.match(/<section className="pay__method/g) ?? []
     const flat = pay.replace(/\s+/g, ' ')
+    // The window after payOpen is wide enough for the Stars rail's own law
+    // ("payOpen && inside && starsOffered(mode) &&", payment-sandbox.t27):
+    // removing payOpen from any section still leaves it ungated here.
     const gated =
-      flat.match(/\{payOpen && [^<]{0,24}<section className="pay__method/g) ??
+      flat.match(/\{payOpen && [^<]{0,48}<section className="pay__method/g) ??
       []
     expect(sections.length).toBeGreaterThan(0)
     expect(gated).toHaveLength(sections.length)

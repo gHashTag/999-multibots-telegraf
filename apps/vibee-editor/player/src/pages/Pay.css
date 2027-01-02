@@ -104,3 +104,11 @@
   color: var(--pay-muted);
   overflow-wrap: anywhere;
 }
+
+/* payment-sandbox.t27: the sandbox mark, read before any press. */
+.pay__sandbox {
+  margin: 0 0 16px;
+  border: 1px solid var(--pay-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}

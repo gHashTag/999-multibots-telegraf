@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/payment-sandbox.t27 -- the club's pay screen runs on three rails (Telegram
+// Stars, roubles through Robokassa, native TON). The owner must be able to walk one whole rail
+// with TEST money and see that it works, without anybody paying and without a real charge
+// coming by surprise. One word switches the shop: off, sandbox, live.
+// Host: 999-multibots-telegraf apps/vibee-editor/render/src/agent/course-checkout.ts (the
+//       rouble rail, the order row, the owner's paid notice), course-checkout-ton.ts (the TON
+//       rail and its net); the player's pages/Pay.tsx and lib/checkout.ts (the screen and the
+//       offer it reads), atoms/club.ts (the Stars press).
+// Generated: `t27c gen-ts` of this file is vendored into the host as
+//       apps/vibee-editor/render/src/spec/payment-sandbox.gen.ts and copied to the player's
+//       src/spec/. The host imports the numbers and the compiled fns below and never restates
+//       them (plan-reel.logic.ts is the pattern).
+// Why: the owner's ORDER "payments: the sandbox" (2027-01-02), following what #4282 measured:
+//       with the env the server has, deploying the checkout route turns the shop on in
+//       PRODUCTION mode, because ROBOKASSA_TEST_MODE only picks test against production and an
+//       absent value means production. A mode nobody wrote must not be a mode that charges.
+// Measured 2027-01-02 (core.telegram.org/bots/api): Bot API 7.0 removed sendInvoice's `test`,
+//       and createInvoiceLink never had one -- a Telegram Stars payment has NO test form at
+//       all. Robokassa answers IsTest=1 with its own test page and signs the ResultURL notice
+//       exactly as in production (docs.robokassa.ru; the host's test-mode order carries it).
+//       TON keeps a test net with its own address form (0Q / kQ) and its own API
+//       (testnet.toncenter.com).
+// Laws:
+//   - One word names the mode: PAY_MODE = off | sandbox | live, written in words the owner
+//     writes. An empty word, an unknown word, a word with the wrong case: OFF. The shop offers
+//     nothing it was not told to offer.
+//   - The shop had two switches before the word (PAY_ENABLED, ROBOKASSA_TEST_MODE); they map
+//     onto the same rule and mean the same thing: not enabled is off, enabled with the test
+//     flag is sandbox, enabled without it is live. The word wins over both when it is written.
+//   - Sandbox marks the rails that can carry a test: the rouble pay URL carries IsTest=1 in
+//     sandbox and never in live; the TON rail names the test net in sandbox and mainnet in
+//     live, and no net at all when the shop is off.
+//   - Stars is offered on every screen except a sandbox one. A rail with no test payment
+//     must never stand on a screen the owner switched to sandbox: a person who believes he is
+//     testing must not pay. The shop's own off switch (PAY_ENABLED) is not this law's business:
+//     the Stars cashier has answered without it since before the mode existed, and the pay
+//     screen already offers nothing at all when the shop is off.
+//   - An order made in sandbox carries the mark for its whole life. A marked order is never
+//     revenue, and the owner's paid notice begins with the mark: a sandbox payment is proof of
+//     the road, not money.
+//   - The pay screen names the mode when it is sandbox, and says nothing extra in live: the
+//     person sees that what he presses is test money.
+// v1 (2027-01-02, the owner's ORDER "payments: the sandbox"): the mode word, the words the two
+//       old switches answer with, the legacy map, the rail marks, the Stars rule, the order
+//       mark, the notice and the screen.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::payment_sandbox {
+
+    pub const KIND : str = "automation";
+    pub const ID : str = "payment-sandbox";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // ---- The mode ----------------------------------------------------------------------
+    pub const MODE_OFF : u8 = 0;       // nothing is offered, nothing is charged
+    pub const MODE_SANDBOX : u8 = 1;   // the whole road, test money
+    pub const MODE_LIVE : u8 = 2;      // the whole road, real money
+
+    pub const WORD_OFF : str = "off";
+    pub const WORD_SANDBOX : str = "sandbox";
+    pub const WORD_LIVE : str = "live";
+
+    // The words the two old switches answer with, spelled out so the reading is
+    // the spec's, not a regex in a host: PAY_ENABLED is off on an empty word or
+    // on any of these (in any case); ROBOKASSA_TEST_MODE is the test flag on any
+    // of these (in any case). Each list ends with its separator.
+    pub const OFF_WORDS : str = "0,false,no,off,";
+    pub const TEST_FLAG_WORDS : str = "1,true,yes,on,";
+    pub const WORD_SEP : u8 = 44; // the comma
+
+    // ---- The rails' marks --------------------------------------------------------------
+    pub const IS_TEST_PARAM : str = "IsTest";  // Robokassa's test page marker
+    pub const IS_TEST_VALUE : str = "1";
+    pub const NET_MAINNET : str = "mainnet";   // the net that carries money
+    pub const NET_TESTNET : str = "testnet";   // the net that carries nothing
+    pub const NET_NONE : str = "";             // off: no net, no TON offer
+    pub const SANDBOX_MARK : str = "SANDBOX";  // the paid notice's first word
+
+    // The word the owner writes names the mode. Anything else is off, fail closed.
+    fn mode_of(word: str) -> u8 {
+        if word == WORD_SANDBOX {
+            return MODE_SANDBOX;
+        }
+        if word == WORD_LIVE {
+            return MODE_LIVE;
+        }
+        return MODE_OFF;
+    }
+
+    // The two switches that existed before the word: PAY_ENABLED, ROBOKASSA_TEST_MODE.
+    fn mode_legacy(enabled: bool, test_flag: bool) -> u8 {
+        if !enabled {
+            return MODE_OFF;
+        }
+        if test_flag {
+            return MODE_SANDBOX;
+        }
+        return MODE_LIVE;
+    }
+
+    // ASCII lowercase of one byte (the spec has no locale: these are env words).
+    fn lower_byte(c: u8) -> u8 {
+        if c >= 'A' && c <= 'Z' {
+            return c + 32;
+        }
+        return c;
+    }
+
+    // Is `word` exactly one entry of `list` (comma separated, ending with a
+    // comma), read case-insensitively? The spec has no regex, so the reading
+    // walks the bytes: a word longer than the entry, or shorter, is not it.
+    fn in_words(list: str, word: str) -> bool {
+        var i : usize = 0;
+        while i < list.len {
+            var w : usize = 0;
+            var ok : bool = true;
+            while i < list.len && list[i] != WORD_SEP {
+                if w < word.len && lower_byte(word[w]) == lower_byte(list[i]) {
+                    w = w + 1;
+                } else {
+                    ok = false;
+                }
+                i = i + 1;
+            }
+            if ok && w == word.len {
+                return true;
+            }
+            i = i + 1; // step over the separator
+        }
+        return false;
+    }
+
+    // PAY_ENABLED as the owner writes it: an empty word is off, as is any of the
+    // OFF words in any case; anything else is on (the shop is open by a word that
+    // does not close it).
+    fn enabled_of(word: str) -> bool {
+        if word.len == 0 {
+            return false;
+        }
+        return !in_words(OFF_WORDS, word);
+    }
+
+    // ROBOKASSA_TEST_MODE as the owner writes it: 1, true, yes, on in any case.
+    fn test_flag_of(word: str) -> bool {
+        return in_words(TEST_FLAG_WORDS, word);
+    }
+
+    // The whole reading in one step: the three words the owner writes, as they
+    // stand in the env (the host trims them; a word with a space in it is that
+    // word). This is what a server's env answers.
+    fn mode_of_words(word: str, enabled_word: str, test_word: str) -> u8 {
+        if word.len > 0 {
+            return mode_of(word);
+        }
+        return mode_legacy(enabled_of(enabled_word), test_flag_of(test_word));
+    }
+
+    // The mode the server runs on: the word when it is written, the old switches when it is not.
+    fn mode_of_env(word: str, enabled: bool, test_flag: bool) -> u8 {
+        if word.len > 0 {
+            return mode_of(word);
+        }
+        return mode_legacy(enabled, test_flag);
+    }
+
+    // Robokassa's test page: sandbox carries it, live never does.
+    fn robokassa_test(mode: u8) -> bool {
+        return mode == MODE_SANDBOX;
+    }
+
+    // The net the TON rail reads and names on the screen.
+    fn ton_network(mode: u8) -> str {
+        if mode == MODE_SANDBOX {
+            return NET_TESTNET;
+        }
+        if mode == MODE_LIVE {
+            return NET_MAINNET;
+        }
+        return NET_NONE;
+    }
+
+    // Stars has no test payment (measured 2027-01-02): a sandbox screen never
+    // carries it. The shop's own off switch is not this law's business -- the
+    // Stars cashier kept answering without it since before the mode existed.
+    fn stars_offered(mode: u8) -> bool {
+        return mode != MODE_SANDBOX;
+    }
+
+    // An order made in sandbox carries the mark.
+    fn marks_sandbox(mode: u8) -> bool {
+        return mode == MODE_SANDBOX;
+    }
+
+    // A marked order is never revenue.
+    fn revenue_counts(marked: bool) -> bool {
+        return !marked;
+    }
+
+    // The owner's paid notice begins with the mark for a sandbox payment, with nothing in live.
+    fn notice_word(marked: bool) -> str {
+        if marked {
+            return SANDBOX_MARK;
+        }
+        return "";
+    }
+
+    // The screen names the mode in sandbox only.
+    fn screen_says_mode(mode: u8) -> bool {
+        return mode == MODE_SANDBOX;
+    }
+
+    // The offer answers with the mode named in words -- the same words the owner writes.
+    fn word_of(mode: u8) -> str {
+        if mode == MODE_SANDBOX {
+            return WORD_SANDBOX;
+        }
+        if mode == MODE_LIVE {
+            return WORD_LIVE;
+        }
+        return WORD_OFF;
+    }
+
+    test "the word names the mode and anything else is off" {
+        assert(mode_of(WORD_SANDBOX) == MODE_SANDBOX);
+        assert(mode_of(WORD_LIVE) == MODE_LIVE);
+        assert(mode_of(WORD_OFF) == MODE_OFF);
+        assert(mode_of("") == MODE_OFF);
+        assert(mode_of("Live") == MODE_OFF);
+        assert(mode_of("prod") == MODE_OFF);
+        assert(mode_of("sandbox ") == MODE_OFF);
+    }
+
+    test "the old switches map onto the same rule and the word wins" {
+        assert(mode_legacy(false, false) == MODE_OFF);
+        assert(mode_legacy(false, true) == MODE_OFF);
+        assert(mode_legacy(true, false) == MODE_LIVE);
+        assert(mode_legacy(true, true) == MODE_SANDBOX);
+        assert(mode_of_env(WORD_SANDBOX, true, false) == MODE_SANDBOX);
+        assert(mode_of_env(WORD_LIVE, true, true) == MODE_LIVE);
+        assert(mode_of_env(WORD_OFF, true, true) == MODE_OFF);
+        assert(mode_of_env("", true, true) == MODE_SANDBOX);
+        assert(mode_of_env("", false, true) == MODE_OFF);
+    }
+
+    test "the sandbox marks the rouble url and live never" {
+        assert(robokassa_test(MODE_SANDBOX));
+        assert(!robokassa_test(MODE_LIVE));
+        assert(!robokassa_test(MODE_OFF));
+        assert(IS_TEST_VALUE == "1");
+    }
+
+    test "the ton net follows the mode" {
+        assert(ton_network(MODE_SANDBOX) == NET_TESTNET);
+        assert(ton_network(MODE_LIVE) == NET_MAINNET);
+        assert(ton_network(MODE_OFF) == NET_NONE);
+        assert(NET_TESTNET != NET_MAINNET);
+    }
+
+    test "stars is offered on every screen except a sandbox one" {
+        assert(stars_offered(MODE_LIVE));
+        assert(!stars_offered(MODE_SANDBOX));
+        assert(stars_offered(MODE_OFF));
+    }
+
+    test "a sandbox order is marked and is never revenue" {
+        assert(marks_sandbox(MODE_SANDBOX));
+        assert(!marks_sandbox(MODE_LIVE));
+        assert(!marks_sandbox(MODE_OFF));
+        assert(!revenue_counts(true));
+        assert(revenue_counts(false));
+        assert(notice_word(true) == SANDBOX_MARK);
+        assert(notice_word(false) == "");
+    }
+
+    test "the screen names the mode in sandbox only" {
+        assert(screen_says_mode(MODE_SANDBOX));
+        assert(!screen_says_mode(MODE_LIVE));
+        assert(!screen_says_mode(MODE_OFF));
+    }
+
+    test "the offer names the mode in the words the owner writes, and they read back" {
+        assert(word_of(MODE_SANDBOX) == WORD_SANDBOX);
+        assert(word_of(MODE_LIVE) == WORD_LIVE);
+        assert(word_of(MODE_OFF) == WORD_OFF);
+        assert(mode_of(word_of(MODE_SANDBOX)) == MODE_SANDBOX);
+        assert(mode_of(word_of(MODE_LIVE)) == MODE_LIVE);
+        assert(mode_of(word_of(MODE_OFF)) == MODE_OFF);
+    }
+
+    test "the shop switch is read from the owner's words" {
+        assert(enabled_of("1"));
+        assert(enabled_of("true"));
+        assert(enabled_of("YES"));
+        assert(enabled_of("On"));
+        assert(!enabled_of(""));
+        assert(!enabled_of("0"));
+        assert(!enabled_of("OFF"));
+        assert(!enabled_of("No"));
+        assert(!enabled_of("FALSE"));
+        // A word that does not close the shop leaves it open: the switch is the
+        // owner's act of writing an off word, not a parser of anything else.
+        assert(enabled_of("off by"));
+    }
+
+    test "the test flag is read from the owner's words" {
+        assert(test_flag_of("1"));
+        assert(test_flag_of("TRUE"));
+        assert(test_flag_of("yes"));
+        assert(test_flag_of("On"));
+        assert(!test_flag_of(""));
+        assert(!test_flag_of("2"));
+        assert(!test_flag_of("oneline"));
+        assert(!test_flag_of("off"));
+    }
+
+    test "the three words an env carries answer the mode" {
+        assert(mode_of_words("sandbox", "1", "0") == MODE_SANDBOX);
+        assert(mode_of_words("live", "", "") == MODE_LIVE);
+        assert(mode_of_words("off", "1", "1") == MODE_OFF);
+        assert(mode_of_words("", "1", "1") == MODE_SANDBOX);
+        assert(mode_of_words("", "1", "") == MODE_LIVE);
+        assert(mode_of_words("", "off", "1") == MODE_OFF);
+        assert(mode_of_words("", "", "1") == MODE_OFF);
+        assert(mode_of_words("", "0", "true") == MODE_OFF);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
