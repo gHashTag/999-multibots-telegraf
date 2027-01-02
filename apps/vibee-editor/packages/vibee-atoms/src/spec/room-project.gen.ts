@@ -26,7 +26,7 @@ export const PILL_PX = 999 satisfies number;
 export const APPS_FROM = "app-tabs" satisfies string;
 export const EXTS = ["html", "css", "js", "svg", "txt", "json"] as const satisfies readonly [string, string, string, string, string, string];
 export const HISTORY_KEEP = 20 satisfies number;
-export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'" satisfies string;
+export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai https://t27.ai; media-src https://app.t27.ai https://t27.ai; frame-src https://t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'" satisfies string;
 export const DEFAULT_ENTRY = "index.html" satisfies string;
 export const DEFAULT_INDEX_HTML = "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'><meta name='robots' content='noindex'><title>{name}</title></head><body><main><section class='screen screen--story'><div class='track' style='--slides:1;--step:100'><div class='stage'><h1>{name}</h1><p>Welcome to {name} in T27.</p><button class='kit-primary wide' data-go='catalog'>Explore</button></div></section></section></main></body></html>" satisfies string;
 // t27c gen-ts: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.

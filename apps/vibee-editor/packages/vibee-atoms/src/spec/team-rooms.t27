@@ -22,8 +22,12 @@ module automation::team_rooms {
     pub const VERSION : u8 = 1;
 
     // The rooms that every admin finds ready.
-    pub const SEEDS : [3]str = ["builder", "givel", "good-time-agency"];
-    pub const SEED_NAMES : [3]str = ["Builder", "GIVEL", "Good Time Agency"];
+    // Client rooms use the same slug as the app in /apps (owner, 2027-01-02):
+    // /chat?room=leela and /chat?room=turbobot are the addresses people type.
+    pub const SEEDS : [5]str = ["builder", "givel", "good-time-agency", "leela", "turbobot"];
+    pub const SEED_NAMES : [5]str = ["Builder", "GIVEL", "Good Time Agency", "Leela", "TURBOBOT"];
+    // A room id is a slug of its name: at most this many characters.
+    pub const SLUG_MAX : u8 = 32;
 
     pub const ROLES : [2]str = ["owner", "member"];
     pub const PLACES : [5]str = ["none", "invited", "member", "left", "removed"];

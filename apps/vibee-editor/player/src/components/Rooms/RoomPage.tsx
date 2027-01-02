@@ -31,6 +31,7 @@ import {
 import { MESSAGE_MAX } from '../../../../packages/vibee-atoms/src/spec/team-rooms.gen'
 import { AGENT_NAMES, roomCopy } from './copy'
 import { Face } from './Face'
+import { RoomFeedPreview } from './RoomFeedPreview'
 import { RoomPeople } from './RoomPeople'
 import { RoomWorkspace } from './RoomWorkspace'
 import '@/components/Studio/Studio.css'
@@ -83,6 +84,14 @@ export function RoomPage({ id }: { id: string }) {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+
+  // A saved old link (a random legacy room id) opens the same room; the
+  // server answers with its canonical slug, and the address bar follows it.
+  useEffect(() => {
+    const canonical = seen?.room?.id
+    if (canonical && canonical !== id)
+      go(`/chat?room=${encodeURIComponent(canonical)}`, { replace: true })
+  }, [seen?.room?.id, id, go])
 
   const home = () => {
     void refresh()
@@ -217,6 +226,13 @@ export function RoomPage({ id }: { id: string }) {
                   </p>
                   <KitButton onClick={home}>{c.back}</KitButton>
                 </div>
+              ) : null}
+              {seen?.place === 'member' ? (
+                <RoomFeedPreview
+                  roomId={id}
+                  roomName={seen.room.name}
+                  lang={l}
+                />
               ) : null}
               {seen?.place === 'member' && !count ? (
                 <p className="room-door">{c.empty}</p>

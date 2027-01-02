@@ -30,6 +30,125 @@ import { APP, tellPerson, type Sent } from '../onboarding/calls'
 interface Db {
   query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>
 }
+
+/**
+ * Room ids handed out before rooms were named by a slug, and the slug each
+ * one became. A saved link with the old id opens the same room.
+ */
+export const LEGACY_ROOM_IDS: Readonly<Record<string, string>> = {
+  rmydu4s60e1uwyh: 'leela',
+  rmydu5qw7v5sb1b: 'turbobot',
+}
+
+/** A room id made from its name: latin lowercase, digits and single dashes. */
+export function roomSlugOf(name: string): string {
+  // Cyrillic letters as escapes: the source stays ASCII-only.
+  const cyr: Record<string, string> = {
+    '\u0430': 'a',
+    '\u0431': 'b',
+    '\u0432': 'v',
+    '\u0433': 'g',
+    '\u0434': 'd',
+    '\u0435': 'e',
+    '\u0451': 'e',
+    '\u0436': 'zh',
+    '\u0437': 'z',
+    '\u0438': 'i',
+    '\u0439': 'y',
+    '\u043a': 'k',
+    '\u043b': 'l',
+    '\u043c': 'm',
+    '\u043d': 'n',
+    '\u043e': 'o',
+    '\u043f': 'p',
+    '\u0440': 'r',
+    '\u0441': 's',
+    '\u0442': 't',
+    '\u0443': 'u',
+    '\u0444': 'f',
+    '\u0445': 'h',
+    '\u0446': 'ts',
+    '\u0447': 'ch',
+    '\u0448': 'sh',
+    '\u0449': 'sch',
+    '\u044a': '',
+    '\u044b': 'y',
+    '\u044c': '',
+    '\u044d': 'e',
+    '\u044e': 'yu',
+    '\u044f': 'ya',
+  }
+  const slug = String(name)
+    .toLowerCase()
+    .split('')
+    .map(ch => cyr[ch] ?? ch)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SPEC.SLUG_MAX)
+    .replace(/-+$/g, '')
+  return slug || 'room'
+}
+
+async function aliasRoom(db: Db, alias: string, room: string): Promise<void> {
+  await db.query(
+    `INSERT INTO team_room_aliases (alias, room)
+     SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM team_rooms WHERE id = $2)
+     ON CONFLICT (alias) DO NOTHING`,
+    [alias, room]
+  )
+}
+
+/**
+ * Idempotent: an old random room id becomes its slug, everything in the room
+ * moves with it, and the old id stays as an alias so saved links still open
+ * the same room. Safe on every boot and on every database state.
+ */
+export async function migrateRoomSlugs(
+  db: Db,
+  legacy: Readonly<Record<string, string>> = LEGACY_ROOM_IDS
+): Promise<void> {
+  for (const [oldId, slug] of Object.entries(legacy)) {
+    if (oldId === slug) continue
+    const oldRow = await db.query('SELECT id FROM team_rooms WHERE id = $1', [
+      oldId,
+    ])
+    const newRow = await db.query('SELECT id FROM team_rooms WHERE id = $1', [
+      slug,
+    ])
+    if (oldRow.rows.length && !newRow.rows.length) {
+      // Copy the room row under the slug, move everything, drop the old row.
+      await db.query(
+        `INSERT INTO team_rooms (id, name, owner, created_at)
+         SELECT $2, name, owner, created_at FROM team_rooms WHERE id = $1
+         ON CONFLICT (id) DO NOTHING`,
+        [oldId, slug]
+      )
+      for (const table of [
+        'team_room_people',
+        'team_room_lines',
+        'team_room_projects',
+        'team_room_project_versions',
+      ])
+        await db.query(`UPDATE ${table} SET room = $2 WHERE room = $1`, [
+          oldId,
+          slug,
+        ])
+      await db.query('DELETE FROM team_rooms WHERE id = $1', [oldId])
+    }
+    await aliasRoom(db, oldId, slug)
+  }
+}
+
+/** The current room id for a slug or for any legacy id saved in an old link. */
+async function roomOf(db: Db, room: string): Promise<string> {
+  if (!room) return room
+  const { rows } = await db.query(
+    'SELECT room FROM team_room_aliases WHERE alias = $1 LIMIT 1',
+    [room]
+  )
+  return rows[0]?.room ? String(rows[0].room) : room
+}
 export interface RoomDeps {
   db: Db
   who: (req: IncomingMessage) => string | null
@@ -123,6 +242,13 @@ export async function ensureTables(db: Db) {
     `CREATE INDEX IF NOT EXISTS team_room_project_versions_room
        ON team_room_project_versions (room, id DESC)`
   )
+  // Old room ids that still sit in saved links: alias -> current room id.
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS team_room_aliases (
+       alias TEXT PRIMARY KEY,
+       room TEXT NOT NULL REFERENCES team_rooms(id) ON DELETE CASCADE)`
+  )
+  await migrateRoomSlugs(db)
 }
 
 const ready = (db: Db) =>
@@ -209,6 +335,8 @@ async function seeds(db: Db, me: Me): Promise<void> {
     if (rows.length) await enter(db, id, me, 'owner')
     // Another admin finds the ready rooms too.
     else if (!(await placeOf(db, id, me))) await enter(db, id, me, 'owner')
+    for (const [oldId, target] of Object.entries(LEGACY_ROOM_IDS))
+      if (target === id) await aliasRoom(db, oldId, id)
   }
 }
 const enter = (db: Db, room: string, me: Me, role: string) =>
@@ -501,7 +629,8 @@ export async function handleRooms(
   await ready(db)
   const url = new URL(req.url ?? '/', 'http://x')
   const parts = url.pathname.split('/')
-  const room = decodeURIComponent(parts[3] ?? '')
+  const asked = decodeURIComponent(parts[3] ?? '')
+  const room = await roomOf(db, asked)
   const tail = parts.slice(4).filter(Boolean).join('/')
   const me = await meOf(deps, req, id)
   const admin = await deps.isAdmin(id)
@@ -530,7 +659,20 @@ export async function handleRooms(
         .trim()
         .slice(0, SPEC.NAME_MAX)
       if (!name) return json(400, { ok: false, error: 'name' })
-      const key = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+      // A room is named by the slug of its name, never by a random key:
+      // /chat?room=<slug> is the address people type and share.
+      const base = roomSlugOf(name)
+      let key = base
+      for (let n = 2; ; n++) {
+        const taken = await db.query(
+          `SELECT 1 FROM team_rooms WHERE id = $1
+           UNION ALL SELECT 1 FROM team_room_aliases WHERE alias = $1 LIMIT 1`,
+          [key]
+        )
+        if (!taken.rows.length) break
+        const tail = `-${n}`
+        key = `${base.slice(0, SPEC.SLUG_MAX - tail.length).replace(/-+$/, '')}${tail}`
+      }
       await db.query(
         `INSERT INTO team_rooms (id, name, owner) VALUES ($1, $2, $3)`,
         [key, name, me.id]
@@ -603,6 +745,22 @@ export async function handleRooms(
   const title = String(about.rows[0]?.name ?? '')
   const roomOwner = String(about.rows[0]?.owner ?? '')
 
+  /** Restore a stored revision as a new revision; owner or admin only. */
+  const rollbackRoomProject = async (rm: string, name: string) => {
+    if (id !== roomOwner && !(await deps.isAdmin(id)))
+      return json(403, { ok: false, error: 'admins_only' })
+    const rev = Number(body.rev)
+    if (!Number.isFinite(rev) || rev < 1)
+      return json(400, { ok: false, error: 'rev' })
+    const previous = await readRoomProjectVersion(db, rm, rev)
+    if (!previous) return json(404, { ok: false, error: 'no such revision' })
+    return json(200, {
+      ok: true,
+      room: { id: rm, name },
+      project: await writeRoomProject(db, rm, id, previous),
+    })
+  }
+
   // THE PROJECT OF THIS ROOM (automation/room-project.t27). An invitation
   // opens nothing, not even the project: a member reads and writes it.
   if (tail === PROJECT.ROUTE) {
@@ -616,22 +774,12 @@ export async function handleRooms(
         apps: appsOf(),
       })
     }
-    // POST /api/rooms/<room>/project/rollback {rev}: restore an old revision
-    // as a brand-new revision (history is never deleted). Room owner or
-    // global admin only; never a direct database edit.
+    // Restore an old revision as a brand-new revision (history is never
+    // deleted). Room owner or global admin only. The player sends this to
+    // /project {do:'rollback'}; the dedicated /project/rollback path below
+    // accepts the same call for direct API use.
     if (body.do === 'rollback') {
-      if (id !== roomOwner && !(await deps.isAdmin(id)))
-        return json(403, { ok: false, error: 'admins_only' })
-      const rev = Number(body.rev)
-      if (!Number.isFinite(rev) || rev < 1)
-        return json(400, { ok: false, error: 'rev' })
-      const previous = await readRoomProjectVersion(db, room, rev)
-      if (!previous) return json(404, { ok: false, error: 'no such revision' })
-      return json(200, {
-        ok: true,
-        room: { id: room, name: title },
-        project: await writeRoomProject(db, room, id, previous),
-      })
+      return await rollbackRoomProject(room, title)
     }
     const clean = cleanRoomProject(body.files, body.entry)
     if (!clean) return json(400, { ok: false, error: 'project' })
@@ -640,6 +788,13 @@ export async function handleRooms(
       room: { id: room, name: title },
       project: await writeRoomProject(db, room, id, clean),
     })
+  }
+
+  // POST /api/rooms/<room>/project/rollback {rev}: the dedicated path for
+  // the same restore; the UI uses /project with do:'rollback'.
+  if (tail === PROJECT.ROUTE + '/rollback' && req.method === 'POST') {
+    if (!inRoom(self)) return nothing()
+    return await rollbackRoomProject(room, title)
   }
 
   if (req.method === 'GET') {

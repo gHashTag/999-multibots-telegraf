@@ -47,8 +47,10 @@ module automation::room_project {
     // Only these file endings may enter a room project, and the last versions kept.
     pub const EXTS : [6]str = ["html", "css", "js", "svg", "txt", "json"];
     pub const HISTORY_KEEP : u32 = 20;
-    // What the preview page may load: nothing from the network, only its own inline code and data.
-    pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai; media-src https://app.t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+    // What the preview page may load: its own inline code and data, and a
+    // frame of a published client app on t27.ai (owner, 2027-01-02: the room
+    // project shows its app in the chat). Nothing else from the network.
+    pub const PREVIEW_CSP : str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: https://app.t27.ai https://t27.ai; media-src https://app.t27.ai https://t27.ai; frame-src https://t27.ai; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
     // Default project seeded into a new room: one small T27 UI Kit page,
     // black / white / grey, title and body carry the room name.

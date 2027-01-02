@@ -7,6 +7,8 @@ import {
   cleanRoomProject,
   handleRooms,
   hearing,
+  migrateRoomSlugs,
+  roomSlugOf,
   type RoomDeps,
 } from './rooms'
 import * as SPEC from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
@@ -147,12 +149,21 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   }
   const G = '/givel'
 
-  it('an admin finds the three rooms, a stranger finds nothing at all', async () => {
+  it('an admin finds the seeded rooms, a stranger finds nothing at all', async () => {
     const mine = await call('1')
+    expect(mine.rooms.map((r: any) => r.id)).toEqual([
+      'builder',
+      'givel',
+      'good-time-agency',
+      'leela',
+      'turbobot',
+    ])
     expect(mine.rooms.map((r: any) => r.name)).toEqual([
       'Builder',
       'GIVEL',
       'Good Time Agency',
+      'Leela',
+      'TURBOBOT',
     ])
     expect((await call('')).status).toBe(401)
     expect((await call('3')).rooms).toEqual([])
@@ -270,6 +281,35 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     expect(seen.project.rev).toBe(2)
     expect(seen.history.map((h: any) => h.rev)).toEqual([1])
   })
+  it('Restore works on both rollback paths and keeps the history', async () => {
+    const id = 'builder'
+    // The player sends do:'rollback' to /project.
+    const first = await call('1', `/${id}/project`, { do: 'rollback', rev: 1 })
+    expect(first).toMatchObject({
+      ok: true,
+      project: { rev: 3, files: { 'index.html': '<h1>builder</h1>' } },
+    })
+    const seen1 = await call('1', `/${id}/project`)
+    expect(seen1.project.rev).toBe(3)
+    expect(seen1.history.map((h: any) => h.rev)).toContain(2)
+    // The dedicated /project/rollback path accepts the same call.
+    const second = await call('1', `/${id}/project/rollback`, {
+      rev: 2,
+    })
+    expect(second).toMatchObject({
+      ok: true,
+      project: { rev: 4, files: { 'index.html': '<h1>second</h1>' } },
+    })
+    const seen2 = await call('1', `/${id}/project`)
+    expect(seen2.project.rev).toBe(4)
+    expect(seen2.project.files['index.html']).toBe('<h1>second</h1>')
+    // History is never deleted by a restore.
+    expect(seen2.history.map((h: any) => h.rev)).toEqual([3, 2, 1])
+    // A missing revision is refused, not a silent no-op.
+    expect(
+      (await call('1', `/${id}/project`, { do: 'rollback', rev: 99 })).status
+    ).toBe(404)
+  })
   it('a non-member and an invited person cannot read or write a project', async () => {
     const body = { files: { 'index.html': '<h1>x</h1>' }, entry: 'index.html' }
     // A stranger learns nothing, not even that the room exists (STRANGER_STATUS 404).
@@ -347,6 +387,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   it('a new room is auto-seeded with the default project', async () => {
     const created = await call('1', '', { name: 'New Chat' })
     expect(created.ok).toBe(true)
+    expect(created.id).toBe('new-chat')
     const id = created.id
     const seen = await call('1', `/${id}/project`)
     expect(seen.ok).toBe(true)
@@ -356,6 +397,60 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     expect(html).toContain('<title>New Chat</title>')
     expect(html).toContain('<h1>New Chat</h1>')
     expect(html).toContain('kit-primary')
+  })
+
+  it('a room id is the slug of its name, never a random key; a second one gets a suffix', async () => {
+    const one = await call('1', '', { name: 'Sunset Tours' })
+    expect(one.ok).toBe(true)
+    expect(one.id).toBe('sunset-tours')
+    const two = await call('1', '', { name: 'Sunset Tours' })
+    expect(two.ok).toBe(true)
+    expect(two.id).toBe('sunset-tours-2')
+    // A name that is not latin still becomes a slug (escaped: source stays ASCII).
+    const cyr = await call('1', '', { name: '\u0411\u0430\u043b\u0443' })
+    expect(cyr.ok).toBe(true)
+    expect(cyr.id).toBe('balu')
+    // The id the server returned is the address that opens the room.
+    expect((await call('1', '/sunset-tours')).room.id).toBe('sunset-tours')
+  })
+
+  it('a saved legacy id opens the seeded client room under its slug', async () => {
+    const leela = await call('1', '/rmydu4s60e1uwyh')
+    expect(leela.ok).toBe(true)
+    expect(leela.room.id).toBe('leela')
+    const turbo = await call('1', '/rmydu5qw7v5sb1b')
+    expect(turbo.ok).toBe(true)
+    expect(turbo.room.id).toBe('turbobot')
+  })
+
+  it('a legacy room id is renamed to its slug; people, lines and project move, old id still opens it', async () => {
+    await query(
+      `INSERT INTO team_rooms (id, name, owner) VALUES ('legacykey', 'Old Client', '1') ON CONFLICT DO NOTHING`
+    )
+    await query(
+      `INSERT INTO team_room_people (room, username, telegram_id, place, role, name, photo) VALUES ('legacykey', null, '1', 'member', 'owner', 'boss', null) ON CONFLICT DO NOTHING`
+    )
+    await query(
+      `INSERT INTO team_room_lines (room, person, text) VALUES ('legacykey', null, 'hello old')`
+    )
+    await query(
+      `INSERT INTO team_room_projects (room, files, entry, rev) VALUES ('legacykey', '{"index.html":"<h1>old</h1>"}'::jsonb, 'index.html', 2) ON CONFLICT DO NOTHING`
+    )
+    await migrateRoomSlugs({ query }, { legacykey: 'old-client' })
+    expect(
+      (await query(`SELECT id FROM team_rooms WHERE id = 'old-client'`)).rows
+    ).toHaveLength(1)
+    expect(
+      (await query(`SELECT id FROM team_rooms WHERE id = 'legacykey'`)).rows
+    ).toHaveLength(0)
+    // Idempotent: a second run changes nothing and keeps the alias.
+    await migrateRoomSlugs({ query }, { legacykey: 'old-client' })
+    const seen = await call('1', '/legacykey')
+    expect(seen.ok).toBe(true)
+    expect(seen.room).toEqual({ id: 'old-client', name: 'Old Client' })
+    expect(seen.lines.map((l: any) => l.text)).toContain('hello old')
+    expect((await call('1', '/old-client/project')).project.rev).toBe(2)
+    expect((await call('1', '/old-client')).room.id).toBe('old-client')
   })
 
   it('room name with $& is inserted literally, not as a replace pattern', async () => {
@@ -473,6 +568,18 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
 })
 
 /* cleanRoomProject bounds: pure, no database needed. */
+describe('roomSlugOf', () => {
+  it('makes a lower-case latin slug from any room name', () => {
+    expect(roomSlugOf('Leela')).toBe('leela')
+    expect(roomSlugOf('Good Time Agency')).toBe('good-time-agency')
+    expect(roomSlugOf('TURBOBOT')).toBe('turbobot')
+    expect(roomSlugOf('  Sunset   Tours!  ')).toBe('sunset-tours')
+    expect(roomSlugOf('Caf\u00e9 24/7')).toBe('caf-24-7')
+    expect(roomSlugOf('---')).toBe('room')
+    expect(roomSlugOf('A'.repeat(80))).toHaveLength(32)
+  })
+})
+
 describe('cleanRoomProject file-size bounds', () => {
   const entry = 'index.html'
   const under = 'x'.repeat(PROJECT.FILE_BYTES_MAX - 1) // one byte under the cap
