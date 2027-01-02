@@ -107,6 +107,43 @@ it.skipIf(!NODE)('gives out broken specs, a few at a time, each once', () => {
   expect(said()).not.toContain('good')
   expect(said().match(/specs\/a\.t27/g)).toHaveLength(1)
 })
+it.skipIf(!NODE)('a path the gate closes for an agent is not given out', () => {
+  mkdirSync(at('desk/gen/c/policy'), { recursive: true })
+  writeFileSync(
+    at('desk/gen/c/policy/vf_write_gate.c'),
+    `#include <stdint.h>
+#include <string.h>
+unsigned check_vf_writes(uint8_t*b,unsigned n,uint8_t*o,unsigned m){return strstr((char*)b,"specs/a.t27")!=0;}
+`
+  )
+  git('add', '-A')
+  git('commit', '-qm', 'a gate')
+  expect(turn().rc).toBe(0)
+  expect(said()).not.toContain('specs/a.t27')
+  expect(said()).toContain('specs/b.t27')
+})
+it.skipIf(!NODE)('a compiler that says nothing stops nobody', () => {
+  spec('a', 'green')
+  git('commit', '-qam', 'a is mended')
+  turn()
+  rmSync(at('said'), { force: true })
+  spec('b', 'green')
+  git('commit', '-qam', 'another head')
+  writeFileSync(at('bin/t27c'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  const r = turn()
+  expect(r.rc).toBe(2)
+  expect(r.out).toContain('said nothing')
+  expect(said()).toBe('')
+})
+it.skipIf(!NODE)('a spec that was taken away is not a lost green', () => {
+  spec('a', 'green')
+  git('commit', '-qam', 'a is mended')
+  turn()
+  git('rm', '-q', 'specs/a.t27')
+  git('commit', '-qm', 'a went')
+  expect(turn().rc).toBe(0)
+  expect(said()).not.toContain('halt')
+})
 it.skipIf(!NODE)('a dry turn changes nothing', () => {
   expect(turn('--dry').out).toContain('itch specs/a.t27')
   expect(said()).toBe('')

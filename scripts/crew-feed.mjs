@@ -15,13 +15,14 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import * as law from './spec/crew-feed.gen.ts'
 import { broke, green, itch, room } from './spec/crew-feed.logic.ts'
@@ -30,7 +31,7 @@ const HERE = import.meta.dirname
 const HOME = join(homedir(), '.t27-crew')
 const DESK = process.env.CREW_DESK ?? join(homedir(), 'src/t27-desk')
 const BIN =
-  process.env.CREW_BIN ?? join(HERE, '../packages/t27-crew/bin/tri-crew')
+  process.env.CREW_BIN ?? join(HOME, 'release/packages/t27-crew/bin/tri-crew')
 const TREE = process.env.CREW_LOOK ?? join(HOME, 'queen-look')
 const STATE = process.env.CREW_FEED_STATE ?? join(HOME, 'queen-feed.json')
 const say = s => console.log(`${new Date().toISOString().slice(0, 19)} ${s}`)
@@ -50,6 +51,8 @@ export function read(out) {
   const n = k =>
     Number(new RegExp(`^\\s+${k}\\s+(\\d+)\\s*$`, 'm').exec(out)?.[1] ?? 0)
   return {
+    /** A tool that is missing or too slow says nothing, and nothing is not red. */
+    told: /^\s+(?:BLOCKED\b|(?:pass|FAIL)\s+\d)/m.test(out),
     blocked: /^\s+BLOCKED\b/m.test(out),
     passed: n('pass'),
     failed: n('FAIL'),
@@ -58,6 +61,27 @@ export function read(out) {
 }
 const report = file =>
   read(run('t27c', ['test-report', file], TREE, law.ONE_S * 1000).out)
+
+/**
+ * The repository's own gate of who may write where, built once a turn. A path it
+ * closes for an agent would be refused at every commit, round after round.
+ */
+const GATE = 'gen/c/policy/vf_write_gate.c'
+function mayWrite() {
+  if (!existsSync(join(TREE, GATE))) return () => true
+  const bin = join(mkdtempSync(join(tmpdir(), 'feed-gate-')), 'gate')
+  const main = `#include "${GATE}"
+#include <stdio.h>
+int main(void){static char b[1<<16],o[1<<16];unsigned n=check_vf_writes((uint8_t*)b,fread(b,1,sizeof b,stdin),(uint8_t*)o,sizeof o-1);return n!=0;}
+`
+  const made = spawnSync('cc', ['-w', '-I', '.', '-x', 'c', '-o', bin, '-'], {
+    cwd: TREE,
+    input: main,
+  })
+  if (made.status !== 0) throw new Error(`${GATE} was not built`)
+  return file =>
+    spawnSync(bin, [], { input: `agent\n--\nM\t${file}\n` }).status === 0
+}
 
 /** The state and the paths of every task the desk has ever had. */
 export const tasksOf = board =>
@@ -128,12 +152,23 @@ function turn(dry) {
 
   // 1. The past first: what was accepted stays green.
   const base = git('merge-base', 'origin/master', head)
-  const files = git('diff', '--name-only', base, head, '--', 'specs')
+  for (const f of Object.keys(state.green))
+    if (!existsSync(join(TREE, f))) delete state.green[f]
+  const files = git(
+    'diff',
+    '--name-only',
+    '--diff-filter=d',
+    base,
+    head,
+    '--',
+    'specs'
+  )
     .split('\n')
     .filter(f => f.endsWith('.t27'))
   if (state.head !== head)
     for (const f of files) {
       const r = report(f)
+      if (!r.told) throw new Error(`t27c said nothing about ${f}`)
       const now = green(r.blocked, r.passed, r.failed)
       if (broke(Boolean(state.green[f]), now)) {
         say(`RED ${f} was green and is not: ${r.why || `${r.failed} failed`}`)
@@ -145,6 +180,10 @@ function turn(dry) {
   state.head = head
   say(`past work: ${Object.keys(state.green).length} specs stay green`)
 
+  // What was seen is kept before anything is handed out: a desk that refuses
+  // one task must not make every later turn stumble over the same spec.
+  if (!dry) keep()
+
   // 2. Then the next itch, when the desk has room.
   const tasks = tasksOf(crew('board'))
   const known = new Set(tasks.flatMap(t => t.paths))
@@ -154,15 +193,23 @@ function turn(dry) {
     .split('\n')
     .filter(f => f.endsWith('.t27'))
   const until = Date.now() + law.LOOK_S * 1000
+  const open = mayWrite()
   let looked = 0
-  while (left && looked < law.LOOK_MAX && Date.now() < until && all.length) {
+  let steps = 0
+  while (
+    left &&
+    looked < law.LOOK_MAX &&
+    steps++ < all.length &&
+    Date.now() < until
+  ) {
     const f = all[state.next % all.length]
     state.next = (state.next + 1) % all.length
+    if (known.has(f) || !open(f)) continue
     looked++
-    if (known.has(f)) continue
     const r = report(f)
-    if (!itch(r.blocked, r.failed, false)) continue
+    if (!r.told || !itch(r.blocked, r.failed, false)) continue
     left--
+    if (!dry) keep()
     say(`itch ${f}: ${r.why || `${r.failed} tests are red`}`)
     if (!dry)
       crew(
@@ -179,7 +226,9 @@ function turn(dry) {
         '--paths',
         f,
         '--checks',
-        'spec'
+        'spec',
+        '--milestone',
+        law.MILESTONE
       )
   }
   say(`looked at ${looked} of ${all.length} specs, next is ${state.next}`)

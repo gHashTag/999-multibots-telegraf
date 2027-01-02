@@ -167,13 +167,26 @@ if (cmd === 'post') {
    */
   const git = (...a) =>
     execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim()
-  if (!here.length) process.exit(1)
+  // One small check is not the word for a commit, and a name that was told to
+  // be forgotten cannot hide a red suite: both suites must have run on it.
+  const SUITES = ['full-run render', 'full-run player']
+  const not = SUITES.filter(
+    s => rows.findLast(r => r.check === s && !r.forgotten)?.tree !== now
+  )
+  if (not.length) {
+    console.error(`no mark: ${not.join(' and ')} did not run on this commit`)
+    process.exit(1)
+  }
+  const sound = SUITES.every(
+    s => rows.findLast(r => r.check === s && !r.forgotten).ok
+  )
   if (git('rev-parse', 'HEAD^{tree}') !== now) {
     console.error('no mark: the checks ran on edits that are not committed')
     process.exit(1)
   }
   const sha = git('rev-parse', 'HEAD')
   const words = [
+    ...(sound ? [] : ['a full run is RED']),
     ...here.map(r => `${r.check} ${r.ok ? 'ok' : 'RED'}`),
     ...stale.map(r => `${r.check} stale`),
   ].join(', ')
@@ -183,7 +196,7 @@ if (cmd === 'post') {
       'api',
       `repos/{owner}/{repo}/statuses/${sha}`,
       '-f',
-      `state=${green ? 'success' : 'failure'}`,
+      `state=${green && sound ? 'success' : 'failure'}`,
       '-f',
       'context=local/gate',
       '-f',
@@ -194,5 +207,6 @@ if (cmd === 'post') {
     { cwd: ROOT, encoding: 'utf8' }
   )
   console.log(`${said.trim()} on ${sha.slice(0, 9)}`)
+  process.exit(green && sound ? 0 : 1)
 }
 process.exit(green ? 0 : 1)

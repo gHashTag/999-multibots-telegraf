@@ -13,6 +13,7 @@ export const ADD_MAX = 3 satisfies number;
 export const LOOK_MAX = 60 satisfies number;
 export const LOOK_S = 240 satisfies number;
 export const ONE_S = 60 satisfies number;
+export const MILESTONE = "https://github.com/Trinity-S-AI-DNA/t27/milestone/24" satisfies string;
 export const TAKES_ROOM = ["queued", "working", "checking", "gated"] as const satisfies readonly [string, string, string, string];
 export const BRIEF = ["Change only this one file. Keep the change small. Keep every comment and every law of the file.", "Never delete or rename a test, never delete or weaken an assert, never replace a real body with a constant.", "A test that is red after it compiles shows a bug in a body: fix the body by its own comments.", ".t27 is neither Rust nor Zig: no Ok(), no Some, no method calls on numbers or strings, no @names of Zig.", "Look for the way other specs do it: grep -rn in specs/.", "ASCII only.", "If the thing cannot be done without breaking a law, change nothing and say why.", "End with the last lines of the report."] as const satisfies readonly [string, string, string, string, string, string, string, string];
 // t27c gen-ts: fn room was not emitted -- this backend lowers declarations, not bodies.
@@ -27,7 +28,7 @@ export const BRIEF = ["Change only this one file. Keep the change small. Keep ev
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [] as const;
-export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "EVERY_MIN", "OPEN_MAX", "ADD_MAX", "LOOK_MAX", "LOOK_S", "ONE_S", "TAKES_ROOM", "BRIEF"] as const;
+export const __DECL_ORDER__ = ["KIND", "ID", "REPO", "VERSION", "EVERY_MIN", "OPEN_MAX", "ADD_MAX", "LOOK_MAX", "LOOK_S", "ONE_S", "MILESTONE", "TAKES_ROOM", "BRIEF"] as const;
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

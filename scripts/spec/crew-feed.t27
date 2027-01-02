@@ -24,6 +24,7 @@ module automation::crew_feed {
     pub const LOOK_S : u32 = 240;
     pub const ONE_S : u32 = 60;
     // States of a task of the desk that take room.
+    pub const MILESTONE : str = "https://github.com/Trinity-S-AI-DNA/t27/milestone/24"; // every task of the desk stands in one
     pub const TAKES_ROOM : [4]str = ["queued", "working", "checking", "gated"];
 
     pub const BRIEF : [8]str = [

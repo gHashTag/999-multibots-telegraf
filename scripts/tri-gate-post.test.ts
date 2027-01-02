@@ -72,6 +72,7 @@ afterEach(() => rmSync(box, { recursive: true, force: true }))
 describe('tri gate post', () => {
   it('marks the commit with what ran on it', () => {
     gate('record', 'full-run render', 'ok', '10 passed')
+    gate('record', 'full-run player', 'ok', '5 passed')
     expect(gate('post').rc).toBe(0)
     expect(said()).toContain(`statuses/${git('rev-parse', 'HEAD')}`)
     expect(said()).toContain('state=success')
@@ -107,9 +108,23 @@ describe('tri gate post', () => {
       '-qm',
       'two'
     )
+    const r = gate('post')
+    expect(r.rc).toBe(1)
+    expect(r.out).toContain('full-run render did not run on this commit')
+    expect(said()).toBe('')
+  })
+  it('one small check is no word for a commit', () => {
+    gate('record', 'shot x 390 ru', 'ok', 'fine')
+    expect(gate('post').rc).toBe(1)
+    expect(said()).toBe('')
+  })
+  it('a red suite cannot be forgotten into a green mark', () => {
+    gate('record', 'full-run render', 'ok', '10 passed')
+    gate('record', 'full-run player', 'fail', '1 failed')
+    gate('forget', 'full-run player', 'flaky')
     expect(gate('post').rc).toBe(1)
     expect(said()).toContain('state=failure')
-    expect(said()).toContain('full-run render stale')
+    expect(said()).toContain('a full run is RED')
   })
   it('a full run in a worktree, where .git is a file, keeps its verdict', () => {
     const tree = at('tree')

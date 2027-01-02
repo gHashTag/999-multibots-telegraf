@@ -29,6 +29,11 @@ process.env.TRI_GATE_START = spawnSync(
   [join(ROOT, 'bin', 'helpers', 'gate.mjs'), 'tree'],
   { encoding: 'utf8' }
 ).stdout.trim()
+if (!process.env.TRI_GATE_START) {
+  // Without it nobody would see that the tree changed under the run.
+  console.error('not started: the tree of this checkout could not be read')
+  process.exit(2)
+}
 // In a worktree .git is a FILE: a log opened under it threw ENOTDIR after the
 // whole suite had run, and the verdict was lost (2027-01-03; gate.mjs had the same).
 const GIT = spawnSync('git', ['rev-parse', '--absolute-git-dir'], {
