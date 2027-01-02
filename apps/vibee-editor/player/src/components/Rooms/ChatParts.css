@@ -1,0 +1,125 @@
+/* The six sections of a chat in its sidebar; the controls are the kit's. */
+.chat-parts__field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  /* A smaller letter makes a phone zoom into the field. */
+  font-size: 16px;
+}
+.chat-parts__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: #f8f8f8;
+  font-size: 15px;
+  text-align: left;
+}
+.chat-parts__head:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: #1c1c1c;
+}
+.chat-parts__body {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 8px 10px;
+}
+.chat-parts__note {
+  margin: 0;
+  padding: 4px 10px;
+  color: #a6a6a6;
+  font-size: 13px;
+}
+.chat-parts ul {
+  display: grid;
+  gap: 8px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.chat-parts__row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #1c1c1c;
+}
+.chat-parts__row b {
+  color: #f8f8f8;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.chat-parts__row small {
+  color: #a6a6a6;
+  font-size: 12px;
+}
+.chat-parts__row p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #a6a6a6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.chat-parts__do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* A work of the library, looked at before it is taken. */
+.commons-look {
+  width: min(960px, calc(100vw - 24px));
+  height: min(860px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #333333;
+  border-radius: 16px;
+  background: #000;
+  color: #f8f8f8;
+}
+.commons-look::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.commons-look > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.commons-look header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid #333333;
+}
+.commons-look header b {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.commons-look :is(iframe, pre) {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  background: #000;
+}
+.commons-look pre {
+  padding: 16px;
+  overflow: auto;
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1.5;
+}

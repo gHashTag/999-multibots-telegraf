@@ -48,6 +48,7 @@ import { handlePassportRoute } from './src/passport/routes'
 import { handleMcp } from './src/onboarding/mcp-gate'
 import { handleRoad } from './src/onboarding/routes'
 import { handleRooms } from './src/rooms/rooms'
+import { partsDoor } from './src/rooms/parts'
 import { handleChats } from './src/chats/chats'
 import { FILE_MAX } from '../packages/vibee-atoms/src/file-shelf'
 import { resolveFinalUrl } from './src/agent/web-guard'
@@ -120,6 +121,12 @@ const replies = {
 /** The render server in the same docker network. */
 const upstream = process.env.RENDER_UPSTREAM || 'http://t27ai-render:8080'
 
+/** Skills, jobs and tools for the chats, each with the rights of who asks. */
+const roomParts = partsDoor(
+  upstream,
+  process.env.AGENT_MODELS || 'http://127.0.0.1:8093/api/agent/models'
+)
+
 /** The hands with everything they need: the owner's browser, and a way for a file to the owner. */
 const hands = withShelf(
   withBrowser(crewDoor, { upstream, key: process.env.RENDER_API_KEY ?? '' }),
@@ -187,6 +194,7 @@ const server = createServer((req, res) => {
               ...road,
               signed: verifiedTelegramId,
               door: crewDoor,
+              parts: roomParts,
             })
           : path === '/api/files' || path.startsWith('/api/files/')
             ? handleFiles(req, res, files)

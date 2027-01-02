@@ -9,7 +9,7 @@ describe('room-project.t27, its own tests', () => {
     expect(SPEC.DEFAULT_ENTRY).toBe('index.html')
   })
   it('a room project holds only web text files and keeps its last versions', () => {
-    expect(SPEC.EXTS).toHaveLength(6)
+    expect(SPEC.EXTS).toHaveLength(7)
     expect(SPEC.EXTS[0]).toBe('html')
     expect(SPEC.HISTORY_KEEP).toBeGreaterThanOrEqual(10)
     expect(SPEC.PREVIEW_CSP.length).toBeGreaterThan(0)

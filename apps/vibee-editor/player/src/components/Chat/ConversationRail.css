@@ -29,6 +29,10 @@
   .conv-rail--open {
     transform: translateX(0);
   }
+  /* As a sheet it lies over the talk: the see-through back of a column is unreadable here. */
+  :is(#kit, body) .kit-sky .conv-rail.conv-rail--open {
+    background-color: #000;
+  }
 }
 
 @media (min-width: 901px) {

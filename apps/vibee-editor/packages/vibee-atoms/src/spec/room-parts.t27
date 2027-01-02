@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/automation/room-parts.t27 -- the working parts of a chat: skills, crons, agents, functions, tools, providers.
+// Host: 999-multibots-telegraf apps/vibee-editor: render/src/rooms/parts.ts lists and attaches them, rooms.ts gives
+// the attached ones to Builder; player/src/components/Rooms/ChatParts.tsx draws the six sections in the sidebar.
+// Trace: owner 2027-01-02 (translated): "these tools are not connected to the agent in the chat; add these sections
+// to the sidebar of the chat, make them work in the constructor, everything connected".
+// Generated: t27c gen-ts and scripts/t27-logic.mjs.
+// Claim status: a tool runs with the rights of the person who asks and only when its answer is open to everybody.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module automation::room_parts {
+    pub const KIND : str = "automation";
+    pub const ID : str = "room-parts";
+    pub const REPO : str = "999-multibots-telegraf";
+    pub const VERSION : u8 = 1;
+
+    // The route under /api/rooms/<room>: GET ?kind=<part> lists, POST attaches, detaches or runs.
+    // Without a room the same list is GET /api/rooms?parts=<part>.
+    pub const ROUTE : str = "parts";
+    pub const PART_IDS : [6]str = ["skills", "crons", "agents", "functions", "tools", "providers"];
+    pub const SKILLS : u32 = 0;
+    pub const CRONS : u32 = 1;
+    pub const AGENTS : u32 = 2;
+    pub const FUNCTIONS : u32 = 3;
+    pub const TOOLS : u32 = 4;
+    pub const PROVIDERS : u32 = 5;
+
+    // Bounds of what one room carries: all of it goes into every question to Builder.
+    pub const ATTACHED_MAX : u32 = 24;
+    pub const NAME_MAX : u32 = 64;
+    pub const NOTE_MAX : u32 = 2000;
+
+    // The tools a room may use. Everybody in the room reads the answer, so a tool is here only when it reads what
+    // is open to everybody, writes nothing and costs nothing.
+    pub const ROOM_TOOLS : [6]str = ["web_search", "web_read", "templates_list", "t27_specs", "t27_examples", "t27_check"];
+    // How Builder asks for one, how many times in one answer, and how much of the result it reads.
+    pub const TOOL_FENCE : str = "room-tool";
+    pub const TOOL_ROUNDS : u32 = 3;
+    pub const TOOL_ANSWER_MAX : u32 = 2500;
+    // The gate of the agents cuts a question at 48000 letters, from its end, where the person's own line stands.
+    pub const DOOR_TEXT : u32 = 48000;
+    // The talk, the persona and that line may take 30000 of them: the parts and the tools share the rest.
+    pub const DOOR_LEFT : u32 = 18000;
+    pub const PARTS_TEXT_MAX : u32 = 8000;
+    // Around each result: who asked for what, and that it is data.
+    pub const RESULT_FRAME : u32 = 400;
+
+    // Every section is open. Of the jobs of the server a person sees those an admin opened (room-commons.t27).
+    pub fn may_see(part : u32) -> bool {
+        return part <= PROVIDERS;
+    }
+    // The owner of the room chooses its parts, out of what the owner sees.
+    pub fn may_attach(part : u32, is_owner : bool, is_admin : bool) -> bool {
+        return part <= PROVIDERS and (is_owner or is_admin);
+    }
+    // An agent in training is shown and not given to a client.
+    pub fn agent_fits(live : bool, on_sale : bool) -> bool {
+        return live or on_sale;
+    }
+    // Only a press of an admin starts a job, never a word of an agent; money and mass mail are not started here.
+    pub fn may_run(part : u32, is_admin : bool, guarded : bool) -> bool {
+        return (part == CRONS or part == FUNCTIONS) and is_admin and !guarded;
+    }
+    // A provider is the model that Builder thinks with: a room has one, and the next one takes its place.
+    pub fn one_only(part : u32) -> bool {
+        return part == PROVIDERS;
+    }
+    pub fn fits_door(parts_text : u32, rounds : u32) -> bool {
+        return parts_text + rounds * (TOOL_ANSWER_MAX + RESULT_FRAME) <= DOOR_LEFT;
+    }
+    // Builder reads the files of the project in the letters that are still free, after the tools kept theirs.
+    pub fn project_room(asked : u32) -> u32 {
+        if (asked + TOOL_ROUNDS * (TOOL_ANSWER_MAX + RESULT_FRAME) >= DOOR_TEXT) { return 0; }
+        return DOOR_TEXT - asked - TOOL_ROUNDS * (TOOL_ANSWER_MAX + RESULT_FRAME);
+    }
+    pub fn has_place(attached : u32) -> bool {
+        return attached < ATTACHED_MAX;
+    }
+    // Builder calls a tool when the law lists it and this room has it.
+    pub fn tool_runs(listed : bool, attached : bool) -> bool {
+        return listed and attached;
+    }
+    pub fn asks_again(rounds_done : u32) -> bool {
+        return rounds_done < TOOL_ROUNDS;
+    }
+
+    test "every section is open to everybody" {
+        assert(may_see(CRONS));
+        assert(may_see(FUNCTIONS));
+        assert(may_see(TOOLS));
+        assert(!may_see(6));
+    }
+    test "a member looks and the owner of the room chooses" {
+        assert(!may_attach(SKILLS, false, false));
+        assert(may_attach(SKILLS, true, false));
+        assert(may_attach(AGENTS, true, false));
+        assert(may_attach(TOOLS, false, true));
+        assert(!may_attach(6, true, true));
+        assert(may_attach(CRONS, true, false));
+    }
+    test "an agent in training is not given to a client" {
+        assert(!agent_fits(false, false));
+        assert(agent_fits(true, false));
+        assert(agent_fits(false, true));
+    }
+    test "a job starts by the press of an admin and never when it is guarded" {
+        assert(may_run(CRONS, true, false));
+        assert(may_run(FUNCTIONS, true, false));
+        assert(!may_run(FUNCTIONS, true, true));
+        assert(!may_run(FUNCTIONS, false, false));
+        assert(!may_run(TOOLS, true, false));
+    }
+    test "a tool runs when the law lists it and the room has it" {
+        assert(tool_runs(true, true));
+        assert(!tool_runs(false, true));
+        assert(!tool_runs(true, false));
+    }
+    test "the work of one answer has an end" {
+        assert(asks_again(0));
+        assert(asks_again(TOOL_ROUNDS - 1));
+        assert(!asks_again(TOOL_ROUNDS));
+        assert(has_place(0));
+        assert(!has_place(ATTACHED_MAX));
+    }
+    test "a room thinks with one provider" {
+        assert(one_only(PROVIDERS));
+        assert(!one_only(SKILLS));
+        assert(!one_only(TOOLS));
+    }
+    test "the line of the person is never cut by the parts" {
+        assert(fits_door(PARTS_TEXT_MAX, TOOL_ROUNDS));
+        assert(!fits_door(DOOR_LEFT, 1));
+        assert(project_room(DOOR_TEXT) == 0);
+        assert(project_room(1000) + 1000 < DOOR_TEXT);
+        assert(project_room(1000) > 30000);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

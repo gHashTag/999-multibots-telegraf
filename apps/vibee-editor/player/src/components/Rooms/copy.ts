@@ -1,5 +1,7 @@
 import type { RoomAgent } from '../../../../packages/vibee-atoms/src/team-rooms'
 import { AGENT_READS_LAST } from '../../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import type { CommonKind } from '../../../../packages/vibee-atoms/src/room-commons'
+import type { PartId } from '../../../../packages/vibee-atoms/src/room-parts'
 import type { Lang } from '@/lib/studio'
 
 export interface RoomCopy {
@@ -33,6 +35,54 @@ export interface RoomCopy {
   gone: string
   back: string
   privacy: string
+  commons: {
+    names: Record<CommonKind, string>
+    title: string
+    hint: Record<CommonKind, string>
+    empty: string
+    by: (name: string) => string
+    from: (name: string, by: string) => string
+    taken: (n: number) => string
+    look: string
+    take: string
+    takeBack: string
+    takeBackSure: (name: string) => string
+    landed: (path: string) => string
+    openRoom: string
+    jobs: string
+    openJob: string
+    closeJob: string
+    newCron: string
+    cronWhen: string
+    cronWhat: string
+    cronNote: string
+    share: string
+    shareTo: string
+    shareSure: string
+    name: string
+    note: string
+    shared: string
+    close: string
+    errors: Record<string, string>
+  }
+  parts: {
+    title: string
+    names: Record<PartId, string>
+    attach: string
+    detach: string
+    attached: string
+    run: string
+    runSure: (name: string) => string
+    started: (name: string) => string
+    ownName: string
+    find: string
+    loading: string
+    none: string
+    notFit: string
+    onlySee: string
+    openTeam: string
+    errors: Record<string, string>
+  }
   workspace: {
     title: string
     view: string
@@ -53,6 +103,46 @@ export interface RoomCopy {
     versions: string
     dirty: string
     apps: string
+    clean: string
+    newer: string
+    takeNewer: string
+    page: string
+    device: string
+    phone: string
+    tablet: string
+    computer: string
+    reload: string
+    full: string
+    small: string
+    close: string
+    width: string
+    first: string
+    makeFirst: string
+    remove: string
+    removeSure: (path: string) => string
+    copy: string
+    copied: string
+    download: string
+    current: string
+    restoreSure: (rev: number) => string
+    resetSure: string
+    noVersions: string
+    eye: string
+    eyeHint: string
+    looking: string
+    notSeen: string
+    fine: string
+    wrong: (n: number) => string
+    mending: string
+    fix: string
+    at: (px: number) => string
+    over: (px: number) => string
+    tiny: (what: string) => string
+    blank: string
+    same: string
+    says: string
+    noVision: string
+    fixAsk: string
     errors: Record<string, string>
   }
   law: readonly string[]
@@ -96,6 +186,90 @@ const RU: RoomCopy = {
   gone: 'Такого чата нет или тебя в нём нет.', // cyrillic-ok
   back: 'К своим чатам', // cyrillic-ok
   privacy: 'Кто что видит', // cyrillic-ok
+  commons: {
+    title: 'Общее для всех', // cyrillic-ok
+    names: {
+      screens: 'Экраны', // cyrillic-ok
+      functions: 'Функции', // cyrillic-ok
+      crons: 'Расписания', // cyrillic-ok
+      logic: 'Логика', // cyrillic-ok
+    },
+    hint: {
+      screens: 'Готовые страницы. Возьмите чужую и меняйте свою копию.', // cyrillic-ok
+      functions: 'Готовый код для страниц.', // cyrillic-ok
+      crons: 'Рецепты: когда и что делать. Сами пока не запускаются.', // cyrillic-ok
+      logic: 'Правила приложений на языке .t27.', // cyrillic-ok
+    },
+    empty:
+      'Пока никто не поделился. Станьте первым: откройте файл в проекте и нажмите «Поделиться».', // cyrillic-ok
+    by: name => `автор ${name}`, // cyrillic-ok
+    from: (name, by) => `на основе «${name}», автор ${by}`, // cyrillic-ok
+    taken: n => `взяли: ${n}`, // cyrillic-ok
+    look: 'Посмотреть', // cyrillic-ok
+    take: 'Взять в проект', // cyrillic-ok
+    takeBack: 'Убрать', // cyrillic-ok
+    takeBackSure: name =>
+      `Убрать «${name}» из общей библиотеки? Копии, которые уже взяли, останутся.`, // cyrillic-ok
+    landed: path => `В проекте: ${path}`, // cyrillic-ok
+    openRoom: 'Чтобы взять, откройте чат команды', // cyrillic-ok
+    jobs: 'Задания сервера', // cyrillic-ok
+    openJob: 'Открыть всем', // cyrillic-ok
+    closeJob: 'Скрыть от всех', // cyrillic-ok
+    newCron: 'Новое расписание', // cyrillic-ok
+    cronWhen: 'Когда, например 0 9 * * 1', // cyrillic-ok
+    cronWhat: 'Что сделать', // cyrillic-ok
+    cronNote: 'Пять полей: минута, час, день, месяц, день недели', // cyrillic-ok
+    share: 'Поделиться', // cyrillic-ok
+    shareTo: 'Поделиться со всеми', // cyrillic-ok
+    shareSure:
+      'Файл и ваше имя увидят все участники T27. Проверьте, что в нём нет данных клиента.', // cyrillic-ok
+    name: 'Название', // cyrillic-ok
+    note: 'Коротко: для чего это', // cyrillic-ok
+    shared: 'Теперь это доступно всем', // cyrillic-ok
+    close: 'Закрыть', // cyrillic-ok
+    errors: {
+      owner_shares: 'Делиться файлами чата может его владелец', // cyrillic-ok
+      has_key:
+        'В файле похоже на секретный ключ. Уберите его и попробуйте снова', // cyrillic-ok
+      work: 'Нужны название и непустой файл', // cyrillic-ok
+      limit: 'На сегодня хватит: лимит публикаций исчерпан', // cyrillic-ok
+      no_room_for_it: 'В проекте нет места: удалите лишний файл', // cyrillic-ok
+      no_work: 'Автор уже убрал эту работу', // cyrillic-ok
+      other: 'Не получилось. Попробуйте ещё раз', // cyrillic-ok
+    },
+  },
+  parts: {
+    title: 'Что подключено', // cyrillic-ok
+    names: {
+      skills: 'Скиллы', // cyrillic-ok
+      crons: 'Расписания', // cyrillic-ok
+      agents: 'Агенты', // cyrillic-ok
+      functions: 'Функции', // cyrillic-ok
+      tools: 'Инструменты', // cyrillic-ok
+      providers: 'Провайдеры', // cyrillic-ok
+    },
+    attach: 'Подключить', // cyrillic-ok
+    detach: 'Отключить', // cyrillic-ok
+    attached: 'подключено', // cyrillic-ok
+    run: 'Запустить', // cyrillic-ok
+    runSure: name => `Запустить «${name}» на сервере сейчас?`, // cyrillic-ok
+    started: name => `Запущено: ${name}`, // cyrillic-ok
+    ownName: 'Имя под вашим брендом', // cyrillic-ok
+    find: 'Найти', // cyrillic-ok
+    loading: 'Загружаю…', // cyrillic-ok
+    none: 'Здесь пока пусто', // cyrillic-ok
+    notFit: 'Для чата команды недоступно', // cyrillic-ok
+    onlySee: 'Подключает владелец чата', // cyrillic-ok
+    openTeam: 'Чтобы подключить, откройте чат команды', // cyrillic-ok
+    errors: {
+      admins_only: 'Только для администраторов', // cyrillic-ok
+      owner_only: 'Подключает владелец чата', // cyrillic-ok
+      not_for_a_room: 'Для чата команды недоступно', // cyrillic-ok
+      guarded: 'Эту функцию отсюда запускать нельзя', // cyrillic-ok
+      limit: 'Подключено слишком много: сначала отключите лишнее', // cyrillic-ok
+      other: 'Не получилось получить список. Попробуйте ещё раз', // cyrillic-ok
+    },
+  },
   workspace: {
     title: 'Проект чата', // cyrillic-ok
     view: 'Вид', // cyrillic-ok
@@ -116,11 +290,53 @@ const RU: RoomCopy = {
     versions: 'Версии', // cyrillic-ok
     dirty: 'Есть несохранённые правки', // cyrillic-ok
     apps: 'Приложения T27', // cyrillic-ok
+    clean: 'Сохранено', // cyrillic-ok
+    newer: 'Проект изменили, пока вы правили', // cyrillic-ok
+    takeNewer: 'Взять новую версию', // cyrillic-ok
+    page: 'Страница', // cyrillic-ok
+    device: 'Размер экрана', // cyrillic-ok
+    phone: 'Телефон', // cyrillic-ok
+    tablet: 'Планшет', // cyrillic-ok
+    computer: 'Компьютер', // cyrillic-ok
+    reload: 'Обновить', // cyrillic-ok
+    full: 'На весь экран', // cyrillic-ok
+    small: 'Свернуть', // cyrillic-ok
+    close: 'Закрыть', // cyrillic-ok
+    width: 'Ширина панели', // cyrillic-ok
+    first: 'стартовая', // cyrillic-ok
+    makeFirst: 'Сделать стартовой', // cyrillic-ok
+    remove: 'Удалить', // cyrillic-ok
+    removeSure: path => `Удалить ${path} из проекта?`, // cyrillic-ok
+    copy: 'Копировать', // cyrillic-ok
+    copied: 'Скопировано', // cyrillic-ok
+    download: 'Скачать', // cyrillic-ok
+    current: 'сейчас', // cyrillic-ok
+    restoreSure: rev => `Вернуть версию ${rev}? Текущая останется в истории.`, // cyrillic-ok
+    resetSure:
+      'Заменить проект пустой страницей? Он останется в истории после сохранения.', // cyrillic-ok
+    noVersions: 'Прежних версий пока нет', // cyrillic-ok
+    eye: 'Зрение', // cyrillic-ok
+    eyeHint: 'Так Builder видит страницу после каждой правки', // cyrillic-ok
+    looking: 'Builder смотрит на страницу…', // cyrillic-ok
+    notSeen: 'Страницу ещё не смотрели', // cyrillic-ok
+    fine: 'Ошибок не видно', // cyrillic-ok
+    wrong: n => `Найдено проблем: ${n}`, // cyrillic-ok
+    mending: 'Builder увидел ошибку и исправляет её', // cyrillic-ok
+    fix: 'Попросить исправить', // cyrillic-ok
+    at: px => (px < 700 ? 'Телефон' : 'Компьютер'), // cyrillic-ok
+    over: px => `Страница шире экрана на ${px} px`, // cyrillic-ok
+    tiny: what => `Трудно попасть пальцем: ${what}`, // cyrillic-ok
+    blank: 'Страница пустая', // cyrillic-ok
+    same: 'После правки на экране ничего не изменилось', // cyrillic-ok
+    says: 'Модель зрения', // cyrillic-ok
+    noVision: 'Снимок измерен, но моделью не прочитан', // cyrillic-ok
+    fixAsk: 'Исправь на странице:', // cyrillic-ok
     errors: {
       project: 'Файлы не подходят: проверь имена и размер.', // cyrillic-ok
       too_large: 'Проект слишком большой.', // cyrillic-ok
       network: 'Нет связи.', // cyrillic-ok
       unauthorized: 'Войди через Telegram.', // cyrillic-ok
+      admins_only: 'Вернуть версию может владелец чата.', // cyrillic-ok
     },
   },
   law: [
@@ -178,6 +394,89 @@ const EN: RoomCopy = {
   gone: 'There is no such chat, or you are not in it.',
   back: 'To my chats',
   privacy: 'Who sees what',
+  commons: {
+    title: 'Common to all',
+    names: {
+      screens: 'Screens',
+      functions: 'Functions',
+      crons: 'Crons',
+      logic: 'Logic',
+    },
+    hint: {
+      screens: 'Ready pages. Take one and change your own copy.',
+      functions: 'Ready code for pages.',
+      crons: 'Recipes: when and what to do. Nothing starts them by itself yet.',
+      logic: 'Rules of apps in the .t27 language.',
+    },
+    empty:
+      'Nobody has shared yet. Be the first: open a file of the project and press Share.',
+    by: name => `by ${name}`,
+    from: (name, by) => `made from "${name}" by ${by}`,
+    taken: n => `taken: ${n}`,
+    look: 'Look',
+    take: 'Take into the project',
+    takeBack: 'Take back',
+    takeBackSure: name =>
+      `Take "${name}" out of the common library? Copies people took stay.`,
+    landed: path => `In the project: ${path}`,
+    openRoom: 'Open a team chat to take a work',
+    jobs: 'Jobs of the server',
+    openJob: 'Open to all',
+    closeJob: 'Close to all',
+    newCron: 'New cron',
+    cronWhen: 'When, for example 0 9 * * 1',
+    cronWhat: 'What to do',
+    cronNote: 'Five fields: minute, hour, day, month, weekday',
+    share: 'Share',
+    shareTo: 'Share with everybody',
+    shareSure:
+      'Everybody in T27 will see the file and your name. Check that no data of a client is in it.',
+    name: 'Name',
+    note: 'In short: what it is for',
+    shared: 'Everybody has it now',
+    close: 'Close',
+    errors: {
+      owner_shares: 'The owner of the chat shares its files',
+      has_key: 'The file seems to hold a secret key. Remove it and try again',
+      work: 'A name and a file that is not empty are needed',
+      limit: 'The limit of today is reached',
+      no_room_for_it: 'The project is full: delete a file first',
+      no_work: 'The author took this work back',
+      other: 'It did not work. Try again',
+    },
+  },
+  parts: {
+    title: 'Connected parts',
+    names: {
+      skills: 'Skills',
+      crons: 'Crons',
+      agents: 'Agents',
+      functions: 'Functions',
+      tools: 'Tools',
+      providers: 'Providers',
+    },
+    attach: 'Connect',
+    detach: 'Disconnect',
+    attached: 'connected',
+    run: 'Run',
+    runSure: name => `Run "${name}" on the server now?`,
+    started: name => `Started: ${name}`,
+    ownName: 'Name under your brand',
+    find: 'Find',
+    loading: 'Loading…',
+    none: 'Nothing here yet',
+    notFit: 'Not available in a team chat',
+    onlySee: 'The owner of the chat connects parts',
+    openTeam: 'Open a team chat to connect parts',
+    errors: {
+      admins_only: 'For administrators only',
+      owner_only: 'The owner of the chat connects parts',
+      not_for_a_room: 'Not available in a team chat',
+      guarded: 'This function cannot be started from here',
+      limit: 'Too many parts: disconnect one first',
+      other: 'The list did not load. Try again',
+    },
+  },
   workspace: {
     title: 'Chat project',
     view: 'View',
@@ -198,11 +497,54 @@ const EN: RoomCopy = {
     versions: 'Versions',
     dirty: 'Unsaved changes',
     apps: 'T27 apps',
+    clean: 'Saved',
+    newer: 'The project changed while you were editing',
+    takeNewer: 'Take the new version',
+    page: 'Page',
+    device: 'Screen size',
+    phone: 'Phone',
+    tablet: 'Tablet',
+    computer: 'Computer',
+    reload: 'Reload',
+    full: 'Full screen',
+    small: 'Back to the side',
+    close: 'Close',
+    width: 'Width of the panel',
+    first: 'start page',
+    makeFirst: 'Make it the start page',
+    remove: 'Delete',
+    removeSure: path => `Delete ${path} from the project?`,
+    copy: 'Copy',
+    copied: 'Copied',
+    download: 'Download',
+    current: 'now',
+    restoreSure: rev =>
+      `Bring version ${rev} back? The current one stays in the history.`,
+    resetSure:
+      'Replace the project with an empty page? It stays in the history after you save.',
+    noVersions: 'No earlier versions yet',
+    eye: 'Sight',
+    eyeHint: 'This is how Builder sees the page after each change',
+    looking: 'Builder is looking at the page…',
+    notSeen: 'Nobody has looked at the page yet',
+    fine: 'No errors in sight',
+    wrong: n => `Problems found: ${n}`,
+    mending: 'Builder saw a mistake and is mending it',
+    fix: 'Ask to mend',
+    at: px => (px < 700 ? 'Phone' : 'Computer'),
+    over: px => `The page is ${px} px wider than the screen`,
+    tiny: what => `Hard to hit with a finger: ${what}`,
+    blank: 'The page is empty',
+    same: 'Nothing changed on the screen after the edit',
+    says: 'Vision model',
+    noVision: 'The picture is measured, no model has read it',
+    fixAsk: 'Mend on the page:',
     errors: {
       project: 'Files are not valid: check names and sizes.',
       too_large: 'The project is too large.',
       network: 'No connection.',
       unauthorized: 'Sign in with Telegram.',
+      admins_only: 'The owner of the chat brings a version back.',
     },
   },
   law: [

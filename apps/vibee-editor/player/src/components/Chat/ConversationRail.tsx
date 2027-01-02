@@ -13,6 +13,7 @@ import {
   type Conversation,
   type DayGroup,
 } from '@/lib/conversations'
+import { ChatParts } from '@/components/Rooms/ChatParts'
 import { RoomList } from '@/components/Rooms/RoomList'
 import './ConversationRail.css'
 import { KitButton, KitInput } from '../Kit/controls'
@@ -147,6 +148,11 @@ export function ConversationRail({
             onOpen={onClose}
           />
         )}
+        <ChatParts
+          key={room ?? ''}
+          lang={lang === 'ru' ? 'ru' : 'en'}
+          room={room}
+        />
         {failed ? (
           <p className="conv-rail__note">{t('chat.conv.unavailable')}</p>
         ) : null}

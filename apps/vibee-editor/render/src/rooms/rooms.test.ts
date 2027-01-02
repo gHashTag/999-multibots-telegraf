@@ -85,6 +85,8 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   const told: string[] = []
   const heard: any[] = []
   let builderReply = 'built'
+  let replies: string[] = []
+  const ran: unknown[] = []
   const names: Record<string, string> = {
     '1': 'boss',
     '2': 'guest_one',
@@ -99,8 +101,32 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
       isAdmin: async id => id === '1',
       door: async line => {
         heard.push(line)
-        return { ok: true, text: builderReply }
+        return {
+          ok: true,
+          text: replies.shift() ?? builderReply,
+          model: 'Two',
+        }
       },
+      parts: {
+        tool: async (r, name, args) => {
+          ran.push([r.headers['x-who'], name, args])
+          if (name === 'skills_list')
+            return { скиллы: [{ id: 7, name: 'Tone', content: 'Be short.' }] } // cyrillic-ok: field of skills_list
+          if (name !== 'inngest_functions') return { found: 'green tea' }
+          const functions = [
+            { id: 'a', name: 'nightly', triggers: ['CRON:0 9 * * *'] },
+            { id: 'b', name: 'pay', triggers: [], guarded: true },
+          ]
+          return { apps: [{ id: 'app', functions }] }
+        },
+        tools: async () => [{ name: 'web_search' }, { name: 'tg_send' }],
+        providers: async () => [
+          { id: 'm1', name: 'One', from: 'a', ok: true },
+          { id: 'm2', name: 'Two', from: 'b', ok: true },
+          { id: 'm3', name: 'Three', from: 'b', ok: false },
+        ],
+      },
+      eye: async () => 'a page with a button',
       tell: async (_db, id, words) => {
         told.push(`${id}: ${(words('ru') as any).text}`)
         return 'sent'
@@ -232,6 +258,232 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
       text: 'built',
       person: null,
     })
+  })
+  it('the owner attaches parts, a member only sees them, a stranger nothing', async () => {
+    const P = `${G}/parts`
+    const press = (who: string, part: string, id: string, more = {}) =>
+      call(who, P, { do: 'attach', part, id, ...more })
+    expect((await call('3', P)).status).toBe(404)
+    expect((await press('2', 'skills', '7')).status).toBe(403)
+    expect((await press('1', 'skills', '7')).status).toBe(200)
+    expect(
+      (await press('1', 'agents', 'blogger', { name: 'Mira' })).status
+    ).toBe(200)
+    expect(await press('1', 'agents', 'job')).toMatchObject({
+      status: 409,
+      error: 'not_for_a_room',
+    })
+    expect((await press('1', 'tools', 'tg_send')).status).toBe(409)
+    expect((await press('1', 'tools', 'web_search')).status).toBe(200)
+    expect((await press('1', 'tools', 'nobody')).status).toBe(404)
+    const seen = await call('2', `${P}?kind=agents`)
+    expect(seen.chooses).toBe(false)
+    expect(JSON.stringify(seen)).toContain('Mira')
+    expect(JSON.stringify(seen)).not.toContain('blogger')
+    expect((await call('1', `${P}?kind=skills`)).rows[0].attached).toBe(true)
+    expect(
+      (await call('1', `${P}?kind=agents&lang=ru`)).rows.find(
+        (r: any) => r.id === 'manager'
+      ).name
+    ).toBe('Менеджер агент') // cyrillic-ok: the market's own name
+    expect((await call('2', '?parts=crons')).rows).toEqual([])
+    expect((await call('2', '?parts=skills')).rows[0].name).toBe('Tone')
+  })
+  it('Builder hears the parts and its tool runs as the person who asked', async () => {
+    heard.length = ran.length = 0
+    replies = [
+      '```room-tool web_search\n{"query":"tea"}\n```',
+      'Green tea it is.',
+    ]
+    await call('2', G, { do: 'say', text: 'find a tea', agent: 'builder' })
+    await new Promise(r => setTimeout(r, 400))
+    expect(heard).toHaveLength(2)
+    expect(heard[0].text).toContain('Be short.')
+    expect(heard[1].text).toContain('green tea')
+    expect(ran).toEqual([['2', 'web_search', { query: 'tea' }]])
+    expect((await call('2', G)).lines.at(-1).text).toBe(
+      'Green tea it is.\n\n[web_search]'
+    )
+    // TRI has no parts.
+    heard.length = 0
+    await call('2', G, { do: 'say', text: 'hi', agent: 'tri' })
+    await new Promise(r => setTimeout(r, 200))
+    expect(heard[0].text).not.toContain('Be short.')
+    heard.length = 0
+  })
+  it('a room thinks with the one provider it chose, and the answer names it', async () => {
+    const press = (id: string) =>
+      call('1', `${G}/parts`, { do: 'attach', part: 'providers', id })
+    expect((await press('m3')).status).toBe(409)
+    await press('m1')
+    const now = (await press('m2')).attached
+    expect(
+      now.filter((a: any) => a.part === 'providers').map((a: any) => a.id)
+    ).toEqual(['m2'])
+    heard.length = 0
+    await call('2', G, { do: 'say', text: 'hi', agent: 'builder' })
+    await new Promise(r => setTimeout(r, 300))
+    expect(heard[0].model).toBe('m2')
+    expect((await call('2', G)).lines.at(-1).text).toBe('built\n\n[Two]')
+    await call('1', `${G}/parts`, { do: 'detach', part: 'providers', id: 'm2' })
+    heard.length = 0
+  })
+  it('a work is shared by the owner, seen by everybody and taken as a copy', async () => {
+    const C = `${G}/commons`
+    const share = (who: string, more = {}) =>
+      call(who, C, {
+        do: 'share',
+        kind: 'screens',
+        name: 'Menu',
+        note: '',
+        text: '<h1>Menu</h1>',
+        ...more,
+      })
+    expect((await share('2')).status).toBe(403)
+    expect((await share('1', { text: '' })).status).toBe(400)
+    expect((await share('1', { text: `x ghp_${'a'.repeat(36)}` })).error).toBe(
+      'has_key'
+    )
+    const { n } = await share('1')
+    // A person who is in no room sees the library; only a member of a room takes from it.
+    const row = (await call('3', '?commons=screens')).rows[0]
+    expect(row).toMatchObject({
+      n,
+      name: 'Menu',
+      by: 'boss',
+      taken: 0,
+      mine: false,
+    })
+    expect(JSON.stringify(row)).not.toContain('by_id')
+    expect(
+      (await call('3', C, { do: 'take', kind: 'screens', n })).status
+    ).toBe(404)
+    const was = (await call('2', `${G}/project`)).project
+    const took = await call('2', C, { do: 'take', kind: 'screens', n })
+    expect(took.path).toBe(`screen-${n}.html`)
+    const now = (await call('2', `${G}/project`)).project
+    expect(now.files[took.path]).toBe('<h1>Menu</h1>')
+    expect(now.entry).toBe(was?.entry ?? 'index.html')
+    // Taken again: the copy may hold changes and is left as it is.
+    await call('2', C, { do: 'take', kind: 'screens', n })
+    expect((await call('2', `${G}/project`)).project.rev).toBe(now.rev)
+    expect((await call('3', '?commons=screens')).rows[0].taken).toBe(1)
+    // What is made from it names it.
+    await share('1', { name: 'Better menu', path: took.path })
+    const made = (await call('3', '?commons=screens')).rows.find(
+      (r: any) => r.name === 'Better menu'
+    )
+    expect(made.from).toEqual({ name: 'Menu', by: 'boss' })
+    expect(
+      (await call('2', C, { do: 'withdraw', kind: 'screens', n })).status
+    ).toBe(403)
+    await call('1', C, { do: 'withdraw', kind: 'screens', n })
+    expect((await call('3', `?commons=screens&n=${n}`)).status).toBe(404)
+    expect((await call('2', `${G}/project`)).project.files[took.path]).toBe(
+      '<h1>Menu</h1>'
+    )
+  })
+  it('an admin opens a job of the server and then everybody sees it', async () => {
+    const C = `${G}/commons`
+    const job = (who: string, on: boolean) =>
+      call(who, C, { do: 'job', kind: 'crons', id: 'app/a', on })
+    expect((await job('2', true)).status).toBe(403)
+    expect((await job('1', true)).status).toBe(200)
+    expect(
+      (await call('2', '?parts=crons')).rows.map((r: any) => r.name)
+    ).toEqual(['nightly'])
+    await job('1', false)
+    expect((await call('2', '?parts=crons')).rows).toEqual([])
+  })
+  it('Builder sees its page, mends it, and stops', async () => {
+    const page = (words: string) =>
+      '```room-project path=index.html\n<h1>' + words + '</h1>\n```'
+    const view = (more = {}) => ({
+      width: 390,
+      errors: [],
+      over: 0,
+      small: [],
+      empty: false,
+      words: 'hi',
+      changed: null,
+      shot: 'data:image/jpeg;base64,AAAA',
+      ...more,
+    })
+    const rev = async () => (await call('2', `${G}/project`)).project.rev
+    const look = async (who: string, more = {}) =>
+      call(who, `${G}/eye`, { rev: await rev(), views: [view(more)] })
+    // Waits for the answer itself, not for a guess of how long it takes.
+    const settle = async () => {
+      const at = Date.now()
+      const before = lines
+      while (Date.now() - at < 5000) {
+        lines = (await call('1', G)).lines.at(-1)?.n ?? 0
+        const last = (await call('1', G)).lines.at(-1)
+        if (last?.agent === 'builder' && last.n !== before) return
+        await new Promise(r => setTimeout(r, 50))
+      }
+    }
+    let lines = 0
+    heard.length = 0
+    replies = [page('one'), page('two'), page('three'), page('four')]
+    await call('2', G, { do: 'say', text: 'make a page', agent: 'builder' })
+    await settle()
+    expect((await call('2', G)).lines.at(-1).text).toBe('`index.html`')
+    // It reads the files it is asked to change.
+    expect(heard[0].text).toContain('--- index.html')
+    expect((await look('3', { over: 50 })).status).toBe(404)
+    expect(
+      (await call('2', `${G}/eye`, { rev: 1, views: [view()] })).status
+    ).toBe(409)
+    for (const [round, again] of [
+      [1, true],
+      [2, true],
+      [3, false],
+    ] as const) {
+      const a = await look('2', { over: 50 })
+      expect([round, a.again]).toEqual([round, again])
+      expect(a.look.seen).toBe('a page with a button')
+      if (again) await settle()
+    }
+    expect(heard).toHaveLength(3)
+    expect(heard[1].text).toContain('slides sideways by 50px')
+    expect(heard[1].text).toContain('a page with a button')
+    // The same revision is looked at once; a good page sends nobody back.
+    expect((await look('1', { over: 50 })).again).toBe(false)
+    replies = [page('five')]
+    await call('2', G, { do: 'say', text: 'again', agent: 'builder' })
+    await settle()
+    expect((await look('2')).again).toBe(false)
+    // A person's own page is not sent to Builder.
+    await call('2', `${G}/project`, {
+      files: { 'index.html': 'x' },
+      entry: 'index.html',
+    })
+    expect((await look('2', { empty: true })).again).toBe(false)
+    // The tests after this one begin with a room that has no project.
+    await query("DELETE FROM team_room_projects WHERE room = 'givel'")
+    heard.length = 0
+    replies = []
+  })
+  it('a job starts by the press of an admin and never when it is guarded', async () => {
+    const run = (who: string, part: string, id: string) =>
+      call(who, `${G}/parts`, { do: 'run', part, id })
+    ran.length = 0
+    expect((await run('2', 'crons', 'app/a')).status).toBe(403)
+    expect((await run('1', 'functions', 'app/b')).status).toBe(403)
+    expect(ran.filter((r: any) => r[1] === 'inngest_invoke')).toEqual([])
+    expect((await run('1', 'crons', 'app/a')).started).toBe('app/a')
+    expect(ran.at(-1)).toEqual([
+      '1',
+      'inngest_invoke',
+      { app: 'app', function: 'a' },
+    ])
+    const off = await call('1', `${G}/parts`, {
+      do: 'detach',
+      part: 'skills',
+      id: '7',
+    })
+    expect(off.attached.map((a: any) => a.id)).not.toContain('7')
   })
   it('sent away means out at once, and back only by a new call', async () => {
     const guest = (await call('1', G)).people.find(

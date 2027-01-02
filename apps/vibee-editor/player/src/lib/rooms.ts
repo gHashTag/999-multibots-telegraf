@@ -11,6 +11,12 @@ import {
   LOOK_EVERY_S,
   PAGE,
 } from '../../../packages/vibee-atoms/src/spec/team-rooms.gen'
+import {
+  type Attached,
+  type PartId,
+  type PartRow,
+} from '../../../packages/vibee-atoms/src/room-parts'
+import { ROUTE } from '../../../packages/vibee-atoms/src/spec/room-parts.gen'
 import type { RoomAgent } from '../../../packages/vibee-atoms/src/team-rooms'
 
 export interface RoomRow {
@@ -50,7 +56,10 @@ export interface Rooms {
   rooms: RoomRow[]
 }
 
-const ask = async <T>(path: string, body?: unknown): Promise<T | string> => {
+export const ask = async <T>(
+  path: string,
+  body?: unknown
+): Promise<T | string> => {
   try {
     const r = await fetch(`${API_BASE}/api/rooms${path}`, {
       method: body ? 'POST' : 'GET',
@@ -63,7 +72,7 @@ const ask = async <T>(path: string, body?: unknown): Promise<T | string> => {
     return 'network'
   }
 }
-const at = (id: string) => `/${encodeURIComponent(id)}`
+export const at = (id: string) => `/${encodeURIComponent(id)}`
 
 /** One list for the whole app: the rail, the picker and the call at the top read it. */
 const roomsAtom = atom<Rooms | null>(null)
@@ -162,3 +171,27 @@ export function useRoom(id: string) {
   )
   return { seen, error, waits, act, say, unsay }
 }
+
+/** What is attached to a room, and the rows of one section (room-parts.t27). */
+export interface PartsSeen {
+  rows?: PartRow[]
+  attached?: Attached[]
+  /** May this person attach here; absent outside a room. */
+  chooses?: boolean
+  started?: string
+}
+export const seeParts = (room: string | null, kind: PartId, lang: string) =>
+  ask<PartsSeen>(
+    room
+      ? `${at(room)}/${ROUTE}?kind=${kind}&lang=${lang}`
+      : `?${ROUTE}=${kind}&lang=${lang}`
+  )
+export const pressPart = (
+  room: string,
+  body: {
+    do: 'attach' | 'detach' | 'run'
+    part: PartId
+    id: string
+    name?: string
+  }
+) => ask<PartsSeen>(`${at(room)}/${ROUTE}`, body)

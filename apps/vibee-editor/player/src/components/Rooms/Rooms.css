@@ -262,12 +262,6 @@
     min-width: 0;
     overflow: auto;
   }
-  .room-page .room-workspace {
-    flex: 0 0 min(380px, 38vw);
-    max-height: none;
-    height: auto;
-    border-radius: 0;
-  }
 }
 
 @media (max-width: 900px) {
@@ -284,138 +278,253 @@
   max-height: 34dvh;
 }
 
-/* THE PROJECT OF THIS ROOM: a column beside its talk, a sheet on a phone.
-   Every control inside it is a T27 UI Kit control (components/Kit). */
+/* THE PROJECT OF THIS ROOM: a column as wide as a person drags it, a sheet on a
+   phone, the whole screen on a press. Its controls are the kit's. */
 .room-workspace {
+  position: relative;
   display: flex;
-  flex: 0 0 min(380px, 38vw);
+  flex: 0 0 var(--panel, 440px);
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   gap: 10px;
-  padding: 12px;
-  overflow: auto;
+  padding: 12px 14px;
+  overflow: hidden;
   border-left: 1px solid var(--kit-hair);
   background: var(--kit-surface);
   color: var(--kit-metal);
   box-sizing: border-box;
 }
+.room-workspace--full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  border: 0;
+}
+.room-workspace__edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.room-workspace__edge:is(:hover, :focus-visible) {
+  background: linear-gradient(90deg, var(--kit-metal) 2px, transparent 2px);
+  outline: none;
+}
+.room-workspace--full .room-workspace__edge {
+  display: none;
+}
 .room-workspace__head {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: 8px;
 }
 .room-workspace__title {
   display: grid;
-  flex: 1 1 120px;
+  flex: 1;
   gap: 2px;
   min-width: 0;
-  padding: 8px 12px;
 }
 .room-workspace__title b {
-  font-size: 14px;
-  font-weight: 600;
-}
-.room-workspace__title small {
   overflow: hidden;
-  color: var(--kit-muted);
-  font-size: 12px;
+  font-size: 16px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.room-workspace__close {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  font-size: 22px;
+.room-workspace__title small {
+  color: var(--kit-muted);
+  font-size: 12px;
 }
-.room-workspace__stage {
-  flex: 1 1 320px;
-  min-height: 280px;
-  overflow: hidden;
-  border: 1px solid var(--kit-line);
-  border-radius: var(--kit-card);
-  background: var(--kit-bg, #000000);
+.room-workspace__title small[data-dirty] {
+  color: var(--kit-metal);
 }
-.room-workspace__stage iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 280px;
-  border: 0;
-  background: #000000;
-}
-.room-workspace__code {
+.room-workspace__tabs {
   display: flex;
+  flex: none;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--kit-hair);
+  scrollbar-width: none;
+}
+.room-workspace__tab {
   flex: 1 0 auto;
-  flex-direction: column;
-  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.room-workspace__new {
+.room-workspace__tab i {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: var(--kit-metal);
+  color: #000;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 18px;
+}
+.room-workspace__bar {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.room-workspace__new > :first-child {
-  flex: 1 1 140px;
-  min-width: 0;
-}
-.room-workspace__editor {
-  flex: 1 1 240px;
-  min-height: 220px;
-  width: 100%;
-  box-sizing: border-box;
-  font-family: var(--kit-mono);
-  font-size: 13px;
-  line-height: 1.5;
-  resize: vertical;
-  white-space: pre;
-}
-.room-workspace__row {
-  display: flex;
-  flex: 0 0 auto;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.room-workspace__dirty {
+.room-workspace__bar > span {
+  flex: 1 1 140px;
+  font-size: 13px;
+}
+.room-workspace__page {
+  flex: 1 1 120px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  /* A smaller letter makes a phone zoom into the field. */
+  font-size: 16px;
+}
+.room-workspace__set {
+  display: flex;
+  gap: 4px;
+}
+.room-workspace__stage {
+  position: relative;
+  flex: 1 1 320px;
+  min-height: 260px;
+  overflow: hidden;
+  border: 1px solid var(--kit-line);
+  border-radius: var(--kit-card);
+  background: #000;
+}
+.room-workspace__stage iframe {
+  position: absolute;
+  top: 0;
+  border: 0;
+  background: #000;
+  transform-origin: 0 0;
+}
+.room-workspace__sight {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #1c1c1c;
   color: var(--kit-muted);
-  font-size: 12px;
+  font-size: 13px;
+  text-align: left;
+}
+.room-workspace__sight[data-wrong] {
+  color: var(--kit-metal);
+}
+.room-workspace__scroll,
+.room-workspace__code {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.room-workspace__scroll > * {
+  flex: none;
+}
+.room-workspace__editor {
+  flex: 1 1 260px;
+  min-height: 200px;
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  font-family: var(--kit-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  white-space: pre;
+}
+.room-workspace__share {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--kit-line);
+  border-radius: 12px;
 }
 .room-workspace__note {
-  flex: 0 0 auto;
+  flex: none;
   margin: 0;
   color: var(--kit-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
 }
-.room-workspace__apps {
+.room-workspace__shot {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  align-items: start;
+  margin: 0;
+}
+.room-workspace__shot img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--kit-line);
+  border-radius: 12px;
+}
+.room-workspace__shot figcaption {
   display: grid;
   gap: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--kit-hair);
-}
-.room-workspace__apps p {
-  margin: 0;
   color: var(--kit-muted);
-  font-size: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
-.room-workspace__applinks {
+.room-workspace__shot b {
+  color: var(--kit-metal);
+  font-weight: 500;
+}
+.room-workspace__shot ul {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--kit-metal);
+}
+.room-workspace__version {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #1c1c1c;
+  font-size: 13px;
+}
+.room-workspace__version span {
+  flex: 1;
+  color: var(--kit-muted);
+}
+.room-workspace__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
 }
 @media (max-width: 900px) {
-  .room-workspace {
+  .room-workspace:not(.room-workspace--full) {
     position: fixed;
     inset: auto 0 0 0;
     z-index: 60;
-    flex: none;
     width: 100%;
-    max-height: 78dvh;
+    height: 88dvh;
     border-left: 0;
     border-top: 1px solid var(--kit-line);
     border-radius: var(--kit-card) var(--kit-card) 0 0;
+  }
+  .room-workspace__edge {
+    display: none;
   }
 }
