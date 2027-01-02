@@ -6,9 +6,9 @@
 export const KIND = "automation" satisfies string;
 export const ID = "team-rooms" satisfies string;
 export const REPO = "999-multibots-telegraf" satisfies string;
-export const VERSION = 1 satisfies number;
-export const SEEDS = ["builder", "givel", "good-time-agency"] as const satisfies readonly [string, string, string];
-export const SEED_NAMES = ["Builder", "GIVEL", "Good Time Agency"] as const satisfies readonly [string, string, string];
+export const VERSION = 2 satisfies number;
+export const SEEDS = ["queen", "builder", "givel", "good-time-agency"] as const satisfies readonly [string, string, string, string];
+export const SEED_NAMES = ["QUEEN", "Builder", "GIVEL", "Good Time Agency"] as const satisfies readonly [string, string, string, string];
 export const ROLES = ["owner", "member"] as const satisfies readonly [string, string];
 export const PLACES = ["none", "invited", "member", "left", "removed"] as const satisfies readonly [string, string, string, string, string];
 export const MOVES = 9 satisfies number;

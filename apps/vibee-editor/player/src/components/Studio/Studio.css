@@ -35,10 +35,8 @@
 }
 .chat-page--studio .chat-input-container::after {
   z-index: -1;
-  background: rgba(14, 14, 14, 0.94);
-  box-shadow:
-    inset 0 0 40px rgba(255, 255, 255, 0.03),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 .chat-page--studio .chat-input-container::before {
   z-index: 1;
@@ -57,9 +55,7 @@
   animation: kit-turn 4.8s linear infinite;
 }
 .chat-page--studio .chat-input-container:has(textarea:focus)::after {
-  box-shadow:
-    inset 0 0 40px rgba(255, 255, 255, 0.03),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 :is(#kit, body) .chat-page--studio .chat-input--area {
   grid-area: field;

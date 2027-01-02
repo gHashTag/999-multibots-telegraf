@@ -7,8 +7,10 @@ import {
   PLACES,
   TO,
 } from './spec/team-rooms.gen'
+import { AGENT, ROOM } from './spec/room-queen.gen'
 
-export type RoomAgent = (typeof AGENTS)[number]
+/** QUEEN answers in her own room only (automation/room-queen.t27). */
+export type RoomAgent = (typeof AGENTS)[number] | typeof AGENT
 export type Place = (typeof PLACES)[number]
 export type RoomEvent = (typeof EVENT)[number]
 
@@ -19,11 +21,16 @@ export const placeAfter = (place: Place, event: RoomEvent): Place => {
 }
 
 export const roomAgent = (raw: unknown): RoomAgent | null =>
-  AGENTS.find(id => id === raw) ?? null
+  raw === AGENT ? AGENT : (AGENTS.find(id => id === raw) ?? null)
 
-/** Whom this person may ask in a room. */
-export const agentsFor = (admin: boolean): readonly RoomAgent[] =>
-  admin ? AGENTS : AGENTS.slice(0, AGENTS_OF_ALL)
+/** Whom this person may ask in a room; QUEEN comes first in hers. */
+export const agentsFor = (
+  admin: boolean,
+  room: string | null = null
+): readonly RoomAgent[] => [
+  ...(room === ROOM ? ([AGENT] as const) : []),
+  ...(admin ? AGENTS : AGENTS.slice(0, AGENTS_OF_ALL)),
+]
 
 /** "@Name", "t.me/name", "https://t.me/name" -> "name"; null when it cannot be a username. */
 export const usernameOf = (raw: unknown): string | null =>

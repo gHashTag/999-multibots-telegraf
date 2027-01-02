@@ -28,10 +28,15 @@ import {
   roomAgent,
   type RoomAgent,
 } from '../../../../packages/vibee-atoms/src/team-rooms'
+import {
+  AGENT as QUEEN_AGENT,
+  ROOM as QUEEN,
+} from '../../../../packages/vibee-atoms/src/spec/room-queen.gen'
 import { MESSAGE_MAX } from '../../../../packages/vibee-atoms/src/spec/team-rooms.gen'
 import { AGENT_NAMES, roomCopy } from './copy'
 import { Face } from './Face'
 import { RoomPeople } from './RoomPeople'
+import { QueenChain } from './QueenChain'
 import { RoomWorkspace } from './RoomWorkspace'
 import '@/components/Studio/Studio.css'
 import './Rooms.css'
@@ -48,6 +53,9 @@ const plain = (text: string): ReactNode =>
     )
   )
 
+/** QUEEN wears the mark of the house. */
+const markOf = (a: RoomAgent) => (a === QUEEN_AGENT ? 'tri' : a)
+
 export function RoomPage({ id }: { id: string }) {
   const { t, lang } = useLanguage()
   const l = lang === 'ru' ? 'ru' : 'en'
@@ -60,7 +68,9 @@ export function RoomPage({ id }: { id: string }) {
     typeof window !== 'undefined' && window.innerWidth > 900
   )
   const [text, setText] = useState('')
-  const [to, setTo] = useState('')
+  // In the main chat a line goes to QUEEN unless somebody else is chosen.
+  const queen = id === QUEEN
+  const [to, setTo] = useState<string>(queen ? QUEEN_AGENT : '')
   const [sending, setSending] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -119,7 +129,7 @@ export function RoomPage({ id }: { id: string }) {
         {mine || same ? null : (
           <span className="studio-who">
             {x.agent ? (
-              <CrewIcon id={x.agent} size={18} />
+              <CrewIcon id={markOf(x.agent)} size={18} />
             ) : (
               <Face name={name} src={who?.avatar} size={24} />
             )}
@@ -173,9 +183,9 @@ export function RoomPage({ id }: { id: string }) {
                 role="chip"
                 aria-pressed={workspace}
                 onClick={() => setWorkspace(v => !v)}
-                title={c.workspace.title}
+                title={queen ? c.queen.title : c.workspace.title}
               >
-                {c.workspace.title}
+                {queen ? c.queen.title : c.workspace.title}
               </KitButton>
             ) : null}
           </header>
@@ -265,7 +275,7 @@ export function RoomPage({ id }: { id: string }) {
                         id: a,
                         name: AGENT_NAMES[a],
                         hint: c.agents[a],
-                        icon: <CrewIcon id={a} size={18} />,
+                        icon: <CrewIcon id={markOf(a)} size={18} />,
                       })),
                     ]}
                     onPick={setTo}
@@ -285,7 +295,14 @@ export function RoomPage({ id }: { id: string }) {
             </div>
           ) : null}
         </div>
-        {seen?.place === 'member' ? (
+        {queen && seen?.place === 'member' && workspace ? (
+          <QueenChain
+            lang={l}
+            beat={count}
+            onClose={() => setWorkspace(false)}
+          />
+        ) : null}
+        {!queen && seen?.place === 'member' ? (
           <RoomWorkspace
             roomId={id}
             roomName={seen.room.name}

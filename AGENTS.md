@@ -433,6 +433,7 @@ with root.
 | `/api/rooms/<id>/parts`    | `room-parts.t27`    | `src/rooms/parts.ts`                                     | skills, crons, agents, functions, tools and providers of a chat: listed with the rights of who asks, attached by the owner of the room, given to Builder |
 | `/api/rooms/<id>/commons`  | `room-commons.t27`  | `src/rooms/commons.ts`                                   | the common library: a screen, a function, a cron or logic is shared by a press and taken as a copy, the author named                                     |
 | `/api/rooms/<id>/eye`      | `room-eye.t27`      | `src/rooms/eye.ts`                                       | the sight of Builder: a member's browser photographs and measures the page, Builder mends what is wrong, twice at most                                   |
+| `/api/rooms/queen/chain`   | `room-queen.t27`    | `src/rooms/queen.ts`                                     | QUEEN, the main chat: every open change at its stage of the golden chain; she looks by herself and speaks when the front moved                           |
 | `/api/crew`                | `agent-run.t27`     | `src/crew/`, `crew-gate.py`                              | DSH in a box (`t27crew`), Hermes still outside it (issue 4222); their own law is `deploy/t27-services/AGENTS.md`                                         |
 
 - Look for the folder before making one: `src/voice/` and `src/voiceover/` are two different things, and an overwritten module was caught only by `git diff --stat`.

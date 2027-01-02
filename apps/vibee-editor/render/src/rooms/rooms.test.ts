@@ -80,6 +80,23 @@ const query: RoomDeps['db']['query'] = async (sql, params = []) => {
   return { rows: gives ? (JSON.parse(out.trim() || 'null') ?? []) : [] }
 }
 
+let chain: any = {
+  at: '2027-01-03T00:00:00Z',
+  repos: [{ repo: 'gHashTag/t27', open: 1, red: false }],
+  links: [
+    {
+      repo: 'gHashTag/t27',
+      n: 7,
+      title: 'A change',
+      url: 'https://github.com/gHashTag/t27/pull/7',
+      stage: 2,
+      checks: 1,
+      draft: false,
+      owner: false,
+      weight: 20,
+    },
+  ],
+}
 describe.skipIf(!DB)('rooms, on a real database', () => {
   let base = ''
   const told: string[] = []
@@ -127,6 +144,7 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
         ],
       },
       eye: async () => 'a page with a button',
+      look: async () => chain,
       tell: async (_db, id, words) => {
         told.push(`${id}: ${(words('ru') as any).text}`)
         return 'sent'
@@ -173,9 +191,10 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
   }
   const G = '/givel'
 
-  it('an admin finds the three rooms, a stranger finds nothing at all', async () => {
+  it('an admin finds the ready rooms, a stranger finds nothing at all', async () => {
     const mine = await call('1')
     expect(mine.rooms.map((r: any) => r.name)).toEqual([
+      'QUEEN',
       'Builder',
       'GIVEL',
       'Good Time Agency',
@@ -464,6 +483,54 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     await query("DELETE FROM team_room_projects WHERE room = 'givel'")
     heard.length = 0
     replies = []
+  })
+  it('QUEEN is the main chat: she looks, speaks when it is new, and answers from the chain', async () => {
+    const C = '/queen/chain'
+    await query(
+      'UPDATE team_queen SET looked_at = NULL, chain = NULL, front = NULL'
+    )
+    expect((await call('1', '')).rooms.some((r: any) => r.id === 'queen')).toBe(
+      true
+    )
+    expect((await call('3', C)).status).toBe(404)
+    expect((await call('1', `${G}/chain`)).status).not.toBe(200)
+    expect((await call('1', C)).chain).toBeNull()
+    expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
+    expect((await call('1', C)).chain.links[0].n).toBe(7)
+    const said = async () =>
+      (await call('1', '/queen')).lines.filter((l: any) => l.agent === 'queen')
+    expect((await said())[0].text).toContain('#7')
+    // Pressed again at once: she has just looked.
+    expect((await call('1', C, { do: 'look' })).done).toBe('not due')
+    // Nothing moved: she looks and stays silent. Somebody moved: she speaks.
+    const later = () =>
+      query("UPDATE team_queen SET looked_at = now() - interval '2 hours'")
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('looked')
+    chain = { ...chain, links: [{ ...chain.links[0], stage: 4 }] }
+    await later()
+    expect((await call('1', C, { do: 'look' })).done).toBe('spoke')
+    expect(await said()).toHaveLength(2)
+    heard.length = 0
+    expect(
+      (
+        await call('1', '/queen', {
+          do: 'say',
+          text: 'what is next?',
+          agent: 'queen',
+        })
+      ).status
+    ).toBe(200)
+    await new Promise(r => setTimeout(r, 400))
+    expect(heard.at(-1).text).toContain('gHashTag/t27#7')
+    expect(heard.at(-1).text).toContain(
+      'Only the owner, each time anew: money, keys'
+    )
+    // In another room she does not answer.
+    expect(
+      (await call('1', G, { do: 'say', text: 'x', agent: 'queen' })).status
+    ).toBe(403)
+    heard.length = 0
   })
   it('a job starts by the press of an admin and never when it is guarded', async () => {
     const run = (who: string, part: string, id: string) =>

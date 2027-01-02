@@ -14,13 +14,13 @@
   width: 100%;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 0;
   color: #f8f8f8;
   font-size: 15px;
   text-align: left;
 }
 .chat-parts__head:is(:hover, :focus-visible, [aria-expanded='true']) {
-  background: #1c1c1c;
+  background: linear-gradient(90deg, #f8f8f8 2px, transparent 2px);
 }
 .chat-parts__body {
   display: grid;
@@ -35,7 +35,6 @@
 }
 .chat-parts ul {
   display: grid;
-  gap: 8px;
   max-height: 46vh;
   margin: 0;
   padding: 0;
@@ -47,8 +46,7 @@
   gap: 6px;
   min-width: 0;
   padding: 10px;
-  border-radius: 12px;
-  background: #1c1c1c;
+  border-bottom: 1px solid var(--kit-hair);
 }
 .chat-parts__row b {
   color: #f8f8f8;

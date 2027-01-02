@@ -1,0 +1,78 @@
+/* The golden chain of QUEEN; the frame is the one of the project panel. */
+.queen-chain__repos,
+.queen-chain__links {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.queen-chain :is(.queen-chain__repos li, .queen-chain__links a) {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--kit-hair);
+  color: var(--kit-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.queen-chain__links a:is(:hover, :focus-visible) {
+  border-bottom-color: #f8f8f8;
+}
+.queen-chain b {
+  color: #f8f8f8;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.queen-chain__links b {
+  font-size: 14px;
+}
+.queen-chain__links :is(.queen-chain__why, .queen-chain__name) {
+  grid-column: 2 / -1;
+}
+.queen-chain__name {
+  font-family: var(--kit-mono);
+  font-size: 11px;
+}
+.queen-chain__law {
+  font-size: 13px;
+}
+.queen-chain__law summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f8f8f8;
+  cursor: pointer;
+}
+.queen-chain__law p {
+  margin: 0 0 8px;
+  color: var(--kit-muted);
+}
+.queen-chain__law b {
+  color: #f8f8f8;
+  font-weight: 500;
+}
+/* QUEEN stands above the teams. */
+.room-list__row.is-queen {
+  min-height: 56px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--kit-hair);
+}
+.room-list__row.is-queen .queen-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+/* Five stages stand in the width of a phone. */
+.queen-chain .room-workspace__tab {
+  padding: 0 2px;
+  font-size: 13px;
+}
+.queen-chain .room-workspace__tab i {
+  min-width: 16px;
+  margin-left: 4px;
+  line-height: 16px;
+}

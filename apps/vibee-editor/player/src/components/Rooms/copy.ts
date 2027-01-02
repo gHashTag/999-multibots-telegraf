@@ -1,9 +1,33 @@
+import {
+  C_RED,
+  type ACTS,
+  type STAGES,
+} from '../../../../packages/vibee-atoms/src/spec/room-queen.gen'
+import type { ChainLink } from '../../../../packages/vibee-atoms/src/room-queen'
 import type { RoomAgent } from '../../../../packages/vibee-atoms/src/team-rooms'
 import { AGENT_READS_LAST } from '../../../../packages/vibee-atoms/src/spec/team-rooms.gen'
 import type { CommonKind } from '../../../../packages/vibee-atoms/src/room-commons'
 import type { PartId } from '../../../../packages/vibee-atoms/src/room-parts'
 import type { Lang } from '@/lib/studio'
 
+export interface QueenCopy {
+  title: string
+  main: string
+  look: string
+  looking: string
+  early: string
+  never: string
+  at: (time: string) => string
+  stages: Record<(typeof STAGES)[number], string>
+  red: string
+  deaf: string
+  none: string
+  why: (l: ChainLink) => string
+  law: string
+  every: (min: number) => string
+  levels: readonly string[]
+  acts: Record<(typeof ACTS)[number], string>
+}
 export interface RoomCopy {
   teams: string
   team: string
@@ -29,6 +53,7 @@ export interface RoomCopy {
   place: string
   placeTo: (name: string) => string
   agents: Record<RoomAgent, string>
+  queen: QueenCopy
   hears: string
   thinks: (name: string) => string
   empty: string
@@ -174,11 +199,56 @@ const RU: RoomCopy = {
   you: 'ты', // cyrillic-ok
   place: 'Сообщение команде', // cyrillic-ok
   placeTo: name => `Поручить ${name}`, // cyrillic-ok
+  queen: {
+    title: 'Золотая цепь', // cyrillic-ok
+    main: 'Главный чат', // cyrillic-ok
+    look: 'Посмотреть сейчас', // cyrillic-ok
+    looking: 'Смотрит цепь…', // cyrillic-ok
+    early: 'Только что смотрела, подождите пять минут', // cyrillic-ok
+    never: 'Ещё не смотрела', // cyrillic-ok
+    at: time => `Проверено в ${time}`, // cyrillic-ok
+    stages: {
+      build: 'Сборка', // cyrillic-ok
+      check: 'Тесты', // cyrillic-ok
+      read: 'Чтение', // cyrillic-ok
+      judge: 'Судья', // cyrillic-ok
+      land: 'Готово', // cyrillic-ok
+    },
+    red: 'основная ветка красная, чиним первой', // cyrillic-ok
+    deaf: 'не ответил', // cyrillic-ok
+    none: 'Здесь пусто', // cyrillic-ok
+    why: l =>
+      [
+        'Спорит с основной веткой', // cyrillic-ok
+        l.checks === C_RED ? 'Проверки красные' : 'Проверки ещё не ответили', // cyrillic-ok
+        'Зелёное, нужен второй читатель', // cyrillic-ok
+        l.owner ? 'Решаете вы' : 'Прочитано, но ещё черновик', // cyrillic-ok
+        'Слово за судьёй', // cyrillic-ok
+      ][l.stage],
+    law: 'Что ей можно', // cyrillic-ok
+    every: min => `Смотрит сама каждые ${min} минут и пишет, когда есть новое.`, // cyrillic-ok
+    levels: ['Сама:', 'Только через судью:', 'Только вы:'], // cyrillic-ok
+    acts: {
+      look: 'смотреть', // cyrillic-ok
+      say: 'писать сюда', // cyrillic-ok
+      plan: 'планировать', // cyrillic-ok
+      'build in a branch': 'строить в ветке', // cyrillic-ok
+      merge: 'слияние', // cyrillic-ok
+      release: 'выпуск', // cyrillic-ok
+      deploy: 'выкладка', // cyrillic-ok
+      money: 'деньги', // cyrillic-ok
+      keys: 'ключи', // cyrillic-ok
+      'delete data': 'удаление данных', // cyrillic-ok
+      'message people': 'сообщения людям', // cyrillic-ok
+      'change the rules': 'изменение правил', // cyrillic-ok
+    },
+  },
   agents: {
     tri: 'ответит всей команде', // cyrillic-ok
     builder: 'соберёт приложение или бота', // cyrillic-ok
     hermes: 'поиск и поручения, твоя строка', // cyrillic-ok
     dsh: 'код и сервер, твоя строка', // cyrillic-ok
+    queen: 'ведёт золотую цепь', // cyrillic-ok
   },
   hears: 'Видят люди, агенты не отвечают', // cyrillic-ok
   thinks: name => `${name} отвечает`, // cyrillic-ok
@@ -382,11 +452,57 @@ const EN: RoomCopy = {
   you: 'you',
   place: 'Message the team',
   placeTo: name => `Hand it to ${name}`,
+  queen: {
+    title: 'Golden chain',
+    main: 'Main chat',
+    look: 'Look now',
+    looking: 'Looking at the chain…',
+    early: 'She has just looked, wait five minutes',
+    never: 'Has not looked yet',
+    at: time => `Checked at ${time}`,
+    stages: {
+      build: 'Build',
+      check: 'Tests',
+      read: 'Reading',
+      judge: 'Judge',
+      land: 'Ready',
+    },
+    red: 'the main branch is red and comes first',
+    deaf: 'did not answer',
+    none: 'Nothing here',
+    why: l =>
+      [
+        'Does not fit the main branch',
+        l.checks === C_RED ? 'The checks are red' : 'No check has answered yet',
+        'Green, needs a second reader',
+        l.owner ? 'You decide' : 'Read, but still a draft',
+        'The judge has the word',
+      ][l.stage],
+    law: 'What she may do',
+    every: min =>
+      `She looks by herself every ${min} minutes and writes when there is something new.`,
+    levels: ['On her own:', 'Only through the judge:', 'Only you:'],
+    acts: {
+      look: 'look',
+      say: 'write here',
+      plan: 'plan',
+      'build in a branch': 'build in a branch',
+      merge: 'merge',
+      release: 'release',
+      deploy: 'deploy',
+      money: 'money',
+      keys: 'keys',
+      'delete data': 'delete data',
+      'message people': 'message people',
+      'change the rules': 'change the rules',
+    },
+  },
   agents: {
     tri: 'answers the whole team',
     builder: 'builds an app or a bot',
     hermes: 'search and errands, your line only',
     dsh: 'code and the server, your line only',
+    queen: 'leads the golden chain',
   },
   hears: 'People read it, agents stay silent',
   thinks: name => `${name} is answering`,
@@ -570,4 +686,5 @@ export const AGENT_NAMES: Record<RoomAgent, string> = {
   builder: 'Builder',
   hermes: 'Hermes',
   dsh: 'DSH',
+  queen: 'QUEEN',
 }

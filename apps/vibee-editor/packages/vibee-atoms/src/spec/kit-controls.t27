@@ -18,6 +18,8 @@
 // the ring of the keyboard focus stays. MCP and the open page glow: the turning metal edge of the kit.
 // In the header only the open page wears its pill, the other doors stand bare (owner, 2026-12-27); the bar at the bottom keeps its own look.
 // All of them are 36 pixels high and stand on one line; the finger still gets 44, the rest is an unseen margin.
+// v7 (2027-01-03): a chat is black: no grey fill behind a line, a field or a row, a hairline parts them (owner:
+// "no grey, black").
 // Generated: t27c gen-ts; vendored spec and generated constants in packages/vibee-atoms/src/spec/.
 // Claim status: the numbers are those of t27-ui-kit src/lib/kitTokens.ts, black, white and grey.
 // phi^2 + 1/phi^2 = 3 | TRINITY
@@ -26,7 +28,7 @@ module automation::kit_controls {
     pub const KIND : str = "automation";
     pub const ID : str = "kit-controls";
     pub const REPO : str = "999-multibots-telegraf";
-    pub const VERSION : u8 = 6;
+    pub const VERSION : u8 = 7;
 
     // Black, white, grey (t27-ui-kit src/lib/kitTokens.ts).
     pub const BG : str = "#000000";
@@ -168,8 +170,8 @@ module automation::kit_controls {
     ];
     pub const LOOK_CARD : [3][3]str = [
         ["", "^ %card", "background: rgba(10, 10, 10, 0.82); border: 1px solid var(--kit-hair); border-radius: var(--kit-card); box-shadow: none"],
-        ["", "^ .message .message-content", "background: rgba(29, 29, 29, 0.72); border-color: rgba(48, 48, 48, 0.72); border-radius: 14px; box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.03)"],
-        ["", "^ .message.user .message-content", "background: rgba(0, 0, 0, 0.55); border-color: rgba(255, 255, 255, 0.35)"]
+        ["", "^ .message .message-content", "background: #000; border-color: var(--kit-hair); border-radius: 14px; box-shadow: none"],
+        ["", "^ .message.user .message-content", "background: #000; border-color: rgba(255, 255, 255, 0.35)"]
     ];
     pub const LOOK_TAB : [19][3]str = [
         ["", "^ %tab, .ai-pipeline__item, .profile-tabs__tab", "position: relative; color: var(--kit-muted); background: transparent; border-color: transparent; border-radius: 0; box-shadow: none"],
@@ -239,10 +241,11 @@ module automation::kit_controls {
         ["", "^ %bare:not(input):focus-visible", "outline: 2px solid var(--kit-metal); outline-offset: -2px"],
         ["", "^ %bare:disabled", "color: #888; opacity: 1; cursor: not-allowed"]
     ];
-    pub const LOOK_PAGE : [5][3]str = [
+    pub const LOOK_PAGE : [6][3]str = [
         ["", ".kit-empty", "display: flex; flex-direction: column; gap: 20px; align-items: center; justify-content: center; min-height: 46vh; padding: 24px; color: var(--kit-muted); font-size: 17px; line-height: 1.5; text-align: center; text-wrap: balance"],
         ["", ".kit-empty > p", "max-width: 420px; margin: 0"],
         ["", "^ .kit-sky.chat-page, .kit-sky.generate-page, .kit-sky.script-page, .kit-sky.agents-page, .kit-sky.profile-page, .kit-sky.remote-browser", "background-color: #000"],
+        ["", "^ .kit-sky.chat-page", "--kit-surface: #000; --kit-field: #000; --surface: #000; --surface-2: #000"],
         ["", "^ .kit-sky :is(.generate-sidebar, .generate-content, .script-panel, .script-output, .script-main, .conv-rail, .results-gallery, .chat-messages, .chat-input-area, .chat-toolbar)", "background-color: transparent"],
         ["@media (prefers-reduced-motion: reduce)", "^ :is(button, a):is(.kit-primary, .kit-chip, .send-btn, .conv-rail__new, .script-chip, .form-chip)", "animation: none"]
     ];
