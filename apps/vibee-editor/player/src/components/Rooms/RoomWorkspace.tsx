@@ -413,7 +413,13 @@ function Eye({
         const bad = troubles(v, w)
         return (
           <figure key={v.width} className="room-workspace__shot">
-            {v.shot ? <img src={v.shot} alt={w.at(v.width)} /> : null}
+            {v.shot ? (
+              <img
+                src={v.shot}
+                alt={w.at(v.width)}
+                onError={e => (e.currentTarget.hidden = true)}
+              />
+            ) : null}
             <figcaption>
               <b>
                 {w.at(v.width)} · {v.width} px
