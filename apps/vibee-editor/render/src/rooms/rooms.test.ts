@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   forgetTables,
+  ready,
   cleanRoomProject,
   handleRooms,
   hearing,
@@ -156,11 +157,13 @@ describe.skipIf(!DB)('rooms, on a real database', () => {
     forgetTables()
     // Clean slate: truncate all tables so tests are idempotent across runs.
     await query(
-      'TRUNCATE team_room_project_versions, team_room_projects, team_room_lines, team_room_people, team_rooms, users RESTART IDENTITY CASCADE'
-    )
-    await query(
       'CREATE TABLE IF NOT EXISTS users (telegram_id BIGINT, username TEXT)'
     )
+    await ready({ query } as never)
+    await query(
+      'TRUNCATE team_room_project_versions, team_room_projects, team_room_lines, team_room_people, team_room_parts, team_room_looks, team_commons_taken, team_commons, team_queen, team_rooms, users RESTART IDENTITY CASCADE'
+    )
+    forgetTables()
     await query("INSERT INTO users VALUES (2, 'Guest_One')")
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/rooms`
