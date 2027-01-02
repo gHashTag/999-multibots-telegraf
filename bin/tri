@@ -136,6 +136,7 @@ tri — оболочка Trinity S³AI
   tri busy < логи                               идёт ли в рендере задача рилса или ход агента (пары started/ended); код 1 — сливать рано
   tri gate                                      таблица локальных ворот для PR из того, что реально прогнано на ЭТОМ дереве; иное — stale
   tri snapshot-diff [ref]                       что забудет снимок test-gate после --save: по файлам ушло/пришло, LOSS там, где ушло больше (пропущенный тест ≠ удалённый)
+  tri gate post                                 ставит на коммит отметку `local/gate` с тем, что прогнано на нём: зелёное без платных Actions
   tri gate forget <имя> [почему]                снять с учёта проверку, которую больше не запустят под этим именем (переименована) — иначе она вечно stale
   tri image-gate                                ворота образа плеера как при деплое (tsc + scripts/test-gate.mjs); запись в tri gate
   tri tail [N] -- <команда>                     последние N строк И код САМОЙ команды (не tail); одна строка в кавычках — bash с pipefail; весь вывод — .git/tri-tail.log
@@ -2161,7 +2162,7 @@ PYEOF
   full-run) shift; node "$ROOT/bin/helpers/full-run.mjs" "$@" ;;
   busy) shift; node "$ROOT/bin/helpers/busy.mjs" "$@" ;;
   gate) shift
-    if [ "${1:-}" = forget ]; then node "$ROOT/bin/helpers/gate.mjs" "$@"
+    if [ "${1:-}" = forget ] || [ "${1:-}" = post ]; then node "$ROOT/bin/helpers/gate.mjs" "$@"
     else node "$ROOT/bin/helpers/gate.mjs" show "$@"; fi ;;
   image-gate) shift; node "$ROOT/bin/helpers/image-gate.mjs" "$@" ;;
   tail) shift; node "$ROOT/bin/helpers/tail.mjs" "$@" ;;

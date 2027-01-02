@@ -122,9 +122,9 @@ if (cmd === 'forget') {
   console.log(`forgot "${check}": it no longer counts, fresh or stale`)
   process.exit(0)
 }
-if (cmd !== 'show') {
+if (cmd !== 'show' && cmd !== 'post') {
   console.error(
-    'usage: tri gate [forget <check> [why]]   (records come from full-run, mutants, spec-controls, image-gate, shot)'
+    'usage: tri gate [post | forget <check> [why]]   (records come from full-run, mutants, spec-controls, image-gate, shot)'
   )
   process.exit(2)
 }
@@ -156,4 +156,43 @@ if (!here.length) {
 }
 for (const r of stale)
   console.log(`stale: ${r.check} ran on another tree (${r.at}) -- run it again`)
-process.exit(here.length && here.every(r => r.ok) && !stale.length ? 0 : 1)
+const green = here.length > 0 && here.every(r => r.ok) && !stale.length
+if (cmd === 'post') {
+  /*
+   * THE MARK ON THE COMMIT, WITHOUT A PAID RUNNER. Actions are off here
+   * (CI_ENABLED, billing) and the bridge that wrote `railway/checks` went
+   * with Railway, so every pull request stood with skipped jobs only: no
+   * red, and no green either. The mark says what ran, and on this commit:
+   * uncommitted edits or a commit GitHub has not seen get no mark at all.
+   */
+  const git = (...a) =>
+    execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim()
+  if (!here.length) process.exit(1)
+  if (git('rev-parse', 'HEAD^{tree}') !== now) {
+    console.error('no mark: the checks ran on edits that are not committed')
+    process.exit(1)
+  }
+  const sha = git('rev-parse', 'HEAD')
+  const words = [
+    ...here.map(r => `${r.check} ${r.ok ? 'ok' : 'RED'}`),
+    ...stale.map(r => `${r.check} stale`),
+  ].join(', ')
+  const said = execFileSync(
+    'gh',
+    [
+      'api',
+      `repos/{owner}/{repo}/statuses/${sha}`,
+      '-f',
+      `state=${green ? 'success' : 'failure'}`,
+      '-f',
+      'context=local/gate',
+      '-f',
+      `description=${words.slice(0, 140)}`,
+      '--jq',
+      '.state + " " + .context',
+    ],
+    { cwd: ROOT, encoding: 'utf8' }
+  )
+  console.log(`${said.trim()} on ${sha.slice(0, 9)}`)
+}
+process.exit(green ? 0 : 1)
