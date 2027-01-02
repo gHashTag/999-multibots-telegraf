@@ -1,0 +1,123 @@
+name: Deploy Hermes to w3070
+
+# Persistent deployment for the Hermes pilot container on w3070
+# (win11-3070, WSL2, SSH via pangolin tunnel). The compose file and
+# this workflow are the source of truth, so the setup survives
+# manual edits on the host: re-running this workflow restores the
+# same container shape (gateway run, loopback 8642, existing data
+# volume). Secret values come only from GitHub secrets and are
+# written to a server-side env file (chmod 600) during the run.
+# Never commit secret values to this repository.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - docker-compose.hermes.yml
+      - .github/workflows/deploy-hermes-w3070.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hermes-w3070
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy hermes-pilot to w3070
+    runs-on: ubuntu-latest
+    env:
+      W3070_SSH_KEY: ${{ secrets.W3070_SSH_KEY }}
+      TELEGRAM_BOT_TOKEN_T27AI: ${{ secrets.TELEGRAM_BOT_TOKEN_T27AI }}
+      TELEGRAM_ALLOWED_USERS: ${{ secrets.TELEGRAM_ALLOWED_USERS }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      GLM_API_KEY: ${{ secrets.GLIM_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        run: |
+          missing=0
+          if [ -z "$W3070_SSH_KEY" ]; then
+            echo "::error::Missing required secret: W3070_SSH_KEY"
+            missing=1
+          fi
+          if [ -z "$TELEGRAM_BOT_TOKEN_T27AI" ]; then
+            echo "::error::Missing required secret: TELEGRAM_BOT_TOKEN_T27AI"
+            missing=1
+          fi
+          if [ -z "$TELEGRAM_ALLOWED_USERS" ]; then
+            echo "::error::Missing required secret: TELEGRAM_ALLOWED_USERS"
+            missing=1
+          fi
+          if [ -z "$OPENROUTER_API_KEY$ANTHROPIC_API_KEY$NVIDIA_API_KEY$GLM_API_KEY" ]; then
+            echo "::error::Set at least one provider key secret: OPENROUTER_API_KEY, ANTHROPIC_API_KEY, NVIDIA_API_KEY, or GLM_API_KEY" # secret-guard-ok: variable names only, no secret values
+            missing=1
+          fi
+          exit $missing
+
+      - name: Prepare SSH key and server env file
+        run: |
+          mkdir -p ~/.ssh ~/hermes-pilot
+          printf '%s' "$W3070_SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          umask 077
+          : > ~/hermes-pilot/hermes.env
+          printf 'TELEGRAM_BOT_TOKEN=%s\n' "$TELEGRAM_BOT_TOKEN_T27AI" >> ~/hermes-pilot/hermes.env
+          printf 'TELEGRAM_ALLOWED_USERS=%s\n' "$TELEGRAM_ALLOWED_USERS" >> ~/hermes-pilot/hermes.env
+          if [ -n "$OPENROUTER_API_KEY" ]; then
+            printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_API_KEY" >> ~/hermes-pilot/hermes.env
+          fi
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY" >> ~/hermes-pilot/hermes.env
+          fi
+          if [ -n "$NVIDIA_API_KEY" ]; then
+            printf 'NVIDIA_API_KEY=%s\n' "$NVIDIA_API_KEY" >> ~/hermes-pilot/hermes.env
+          fi
+          if [ -n "$GLM_API_KEY" ]; then
+            printf 'GLM_API_KEY=%s\n' "$GLM_API_KEY" >> ~/hermes-pilot/hermes.env
+          fi
+          cp docker-compose.hermes.yml ~/hermes-pilot/
+          chmod 600 ~/hermes-pilot/hermes.env
+
+      - name: Copy files to w3070
+        run: |
+          ssh -i ~/.ssh/id_rsa -p 22022 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new t27ssh@pangolin.reactotron.ru 'mkdir -p ~/hermes-pilot && chmod 700 ~/hermes-pilot'
+          scp -P 22022 -i ~/.ssh/id_rsa -o IdentitiesOnly=yes ~/hermes-pilot/docker-compose.hermes.yml ~/hermes-pilot/hermes.env t27ssh@pangolin.reactotron.ru:~/hermes-pilot/
+
+      - name: Deploy and verify on w3070
+        run: |
+          ssh -i ~/.ssh/id_rsa -p 22022 -o IdentitiesOnly=yes t27ssh@pangolin.reactotron.ru 'bash -s' <<'EOSSH'
+          set -e
+          cd ~/hermes-pilot
+          chmod 600 hermes.env
+          docker stop hermes-pilot >/dev/null 2>&1 || true
+          docker rm hermes-pilot >/dev/null 2>&1 || true
+          docker compose -f docker-compose.hermes.yml up -d
+          python3 - <<'PYEOF'
+          import time, urllib.request, urllib.error
+          ok = False
+          for _ in range(24):
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:8642/health", timeout=3) as r:
+                      if r.status == 200:
+                          ok = True
+                          break
+              except Exception:
+                  time.sleep(5)
+          print("health_200", ok)
+          raise SystemExit(0 if ok else 1)
+          PYEOF
+          docker inspect hermes-pilot --format 'RestartCount={{.RestartCount}} Status={{.State.Status}}'
+          docker compose -f docker-compose.hermes.yml ps
+          EOSSH
+
+      - name: Cleanup runner secrets
+        if: always()
+        run: |
+          rm -f ~/.ssh/id_rsa ~/hermes-pilot/hermes.env
