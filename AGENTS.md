@@ -239,6 +239,19 @@ The papers: [Slacker](https://www.usenix.org/conference/fast16/technical-session
   of t27.ai took the older `t27-chat` its submodule names. Push `t27-chat` first,
   move the submodule in trinity to that commit, never edit `embed.html` in the
   pages repository by hand. `verify-site.sh` there now refuses such a publish.
+- **A merge into `main` does not reach the render container.** The `t27ai-render`
+  image is built **on the VPS** from the copied tree at `/opt/t27ai-render/src`
+  (`docker build -f render/Dockerfile`), and `ship-local.sh` ships the app and the
+  passport service only. Measured 2027-01-02: main had `payment-sandbox` for an
+  hour, the live image had no `pay-mode.ts`, `GET /api/course/checkout` answered
+  with no `mode`, and the running container kept an env value from before its
+  file was edited. `bin/helpers/ship-render.sh` is the road: it sends the source,
+  backs the tree up, builds `t27ai-render:new`, keeps `prev-<time>` as the way
+  back, restarts, and checks `/health` and the route's own answer.
+- **The ship scripts name a host this machine cannot resolve.** `ship-local.sh`,
+  `deploy-services.sh` and `deploy-editor.sh` default to `givel-vps`; from the
+  owner's Mac the route is `vps-fornex`. Pass `VPS_SSH_DEST=vps-fornex` —
+  otherwise the release stops in 15 s with "Could not resolve hostname".
 - **Never hand a whole `/api/...` prefix to a new service in Caddy.** On
   2026-12-26 a rule for `/api/agent/*` cut the app off its chat and keys for
   eight minutes. Name the exact paths and check the neighbours afterwards.
